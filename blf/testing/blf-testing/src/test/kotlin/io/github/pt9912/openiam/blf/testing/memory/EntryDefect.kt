@@ -10,6 +10,12 @@ enum class EntryDefect {
     /** `runDue` bearbeitet alle fälligen Einheiten, nicht eine Gruppe. */
     WORK_PROCESSES_ALL,
 
+    /** `runDue` bearbeitet eine Einheit weniger als die Gruppe. */
+    WORK_GROUP_SHORT,
+
+    /** `runDue` bearbeitet eine Einheit mehr als die Gruppe. */
+    WORK_GROUP_PLUS_ONE,
+
     /** `more` ist wahr, sobald eine ganze Gruppe bearbeitet wurde, auch ohne Rest. */
     WORK_MORE_AT_EXACT_GROUP,
 
@@ -105,6 +111,18 @@ enum class EntryDefect {
 
     /** `list` prüft `limit` nicht. */
     JOB_LIST_LIMIT_UNCHECKED,
+
+    /** `list` weist `limit` 1000 ab. */
+    JOB_LIST_LIMIT_MAX_EXCLUSIVE,
+
+    /** `list` nimmt `limit` 1001 an. */
+    JOB_LIST_LIMIT_ABOVE_MAX_ACCEPTED,
+
+    /** `list` nimmt `limit` 0 an. */
+    JOB_LIST_LIMIT_ZERO_ACCEPTED,
+
+    /** `list` weist `limit` 1 ab. */
+    JOB_LIST_LIMIT_ONE_REJECTED,
 
     /** Die Voreinstellung von `limit` ist 50. */
     JOB_LIST_DEFAULT_LIMIT_WRONG,
@@ -204,6 +222,12 @@ enum class EntryDefect {
 
     /** Eine `commandId` hat höchstens 127 Zeichen. */
     JOB_CMD_LENGTH_127,
+
+    /** Eine `commandId` hat höchstens 129 Zeichen. */
+    JOB_CMD_LENGTH_129,
+
+    /** Eine leere `commandId` gilt. */
+    JOB_CMD_EMPTY_ACCEPTED,
 
     /** Ein Aufruf eines anderen Ports ist vor `READY` möglich. */
     LIFE_PROBE_OPEN,

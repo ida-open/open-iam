@@ -88,7 +88,7 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         val tenantId = tenantOf(context)
         val defaultLimit = if (defect == EntryDefect.JOB_LIST_DEFAULT_LIMIT_WRONG) DEFAULT_LIMIT / 2 else DEFAULT_LIMIT
         val size = limit ?: defaultLimit
-        if ((size < 1 || size > MAX_LIMIT) && defect != EntryDefect.JOB_LIST_LIMIT_UNCHECKED) {
+        if (size !in limitRange() && defect != EntryDefect.JOB_LIST_LIMIT_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
         val visible = jobs.filter { defect == EntryDefect.JOB_LIST_IGNORES_TENANT || it.tenantId == tenantId }
@@ -181,8 +181,23 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         commands[key] = Command(jobId)
     }
 
+    private fun limitRange(): IntRange {
+        val low = when (defect) {
+            EntryDefect.JOB_LIST_LIMIT_ONE_REJECTED -> 2
+            EntryDefect.JOB_LIST_LIMIT_ZERO_ACCEPTED -> 0
+            else -> 1
+        }
+        val high = when (defect) {
+            EntryDefect.JOB_LIST_LIMIT_MAX_EXCLUSIVE -> MAX_LIMIT - 1
+            EntryDefect.JOB_LIST_LIMIT_ABOVE_MAX_ACCEPTED -> MAX_LIMIT + 1
+            else -> MAX_LIMIT
+        }
+        return low..high
+    }
+
     private fun requireForm(commandId: String) {
-        val valid = commandId.length in 1..maxLength() && COMMAND_ID.matches(commandId)
+        val empty = commandId.isEmpty() && defect == EntryDefect.JOB_CMD_EMPTY_ACCEPTED
+        val valid = empty || (commandId.length in 1..maxLength() && COMMAND_ID.matches(commandId))
         if (!valid && defect != EntryDefect.JOB_CMD_FORM_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
@@ -209,7 +224,11 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         if (defect == EntryDefect.JOB_ACT_MESSAGE_REVEALS_REASON) BlfException(code, "$code: $reason")
         else BlfException(code)
 
-    private fun maxLength() = if (defect == EntryDefect.JOB_CMD_LENGTH_127) MAX_COMMAND_ID - 1 else MAX_COMMAND_ID
+    private fun maxLength() = when (defect) {
+        EntryDefect.JOB_CMD_LENGTH_127 -> MAX_COMMAND_ID - 1
+        EntryDefect.JOB_CMD_LENGTH_129 -> MAX_COMMAND_ID + 1
+        else -> MAX_COMMAND_ID
+    }
 
     private val sharedAcrossIssuers =
         defect == EntryDefect.JOB_CMD_SHARED_ACROSS_PRINCIPALS || defect == EntryDefect.JOB_CMD_IGNORES_ISSUER

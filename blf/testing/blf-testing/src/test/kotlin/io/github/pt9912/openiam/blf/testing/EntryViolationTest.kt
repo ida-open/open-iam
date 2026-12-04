@@ -28,6 +28,8 @@ class EntryViolationTest {
 
     private val violations = listOf(
         work(EntryDefect.WORK_PROCESSES_ALL, "BGW-SC-02", "BGW-SC-06"),
+        work(EntryDefect.WORK_GROUP_SHORT, "BGW-SC-02", "BGW-SC-06"),
+        work(EntryDefect.WORK_GROUP_PLUS_ONE, "BGW-SC-02", "BGW-SC-06"),
         work(EntryDefect.WORK_MORE_AT_EXACT_GROUP, "BGW-SC-02"),
         work(EntryDefect.WORK_MORE_ALWAYS, "BGW-SC-01", "BGW-SC-02"),
         work(EntryDefect.WORK_MORE_NEVER, "BGW-SC-02", "BGW-SC-06"),
@@ -60,6 +62,10 @@ class EntryViolationTest {
         job(EntryDefect.JOB_LIST_CURSOR_INCLUSIVE, "RJP-SC-01", "RJP-SC-02", "RJP-SC-04"),
         job(EntryDefect.JOB_LIST_IGNORES_LIMIT, "RJP-SC-01", "RJP-SC-02", "RJP-SC-04"),
         job(EntryDefect.JOB_LIST_LIMIT_UNCHECKED, "RJP-SC-02"),
+        job(EntryDefect.JOB_LIST_LIMIT_MAX_EXCLUSIVE, "RJP-SC-02"),
+        job(EntryDefect.JOB_LIST_LIMIT_ABOVE_MAX_ACCEPTED, "RJP-SC-02"),
+        job(EntryDefect.JOB_LIST_LIMIT_ZERO_ACCEPTED, "RJP-SC-02"),
+        job(EntryDefect.JOB_LIST_LIMIT_ONE_REJECTED, "RJP-SC-01", "RJP-SC-02", "RJP-SC-04"),
         job(EntryDefect.JOB_LIST_DEFAULT_LIMIT_WRONG, "RJP-SC-02"),
         job(EntryDefect.JOB_LIST_CURSOR_ALWAYS, "RJP-SC-01", "RJP-SC-02", "RJP-SC-04"),
         job(EntryDefect.JOB_LIST_CURSOR_FOR_FORBIDDEN, "RJP-SC-04"),
@@ -93,6 +99,8 @@ class EntryViolationTest {
         job(EntryDefect.JOB_CMD_RECORDS_REJECTION, "RJP-SC-08"),
         job(EntryDefect.JOB_CMD_FORM_UNCHECKED, "RJP-SC-09"),
         job(EntryDefect.JOB_CMD_LENGTH_127, "RJP-SC-09"),
+        job(EntryDefect.JOB_CMD_LENGTH_129, "RJP-SC-09"),
+        job(EntryDefect.JOB_CMD_EMPTY_ACCEPTED, "RJP-SC-09"),
         life(EntryDefect.LIFE_PROBE_OPEN, "FLC-SC-01", "FLC-SC-04", "FLC-SC-05", "FLC-SC-07"),
         life(EntryDefect.LIFE_REPORT_NOT_KEPT, "FLC-SC-02"),
         life(EntryDefect.LIFE_SAME_REQUEST_INVALID, "FLC-SC-02"),

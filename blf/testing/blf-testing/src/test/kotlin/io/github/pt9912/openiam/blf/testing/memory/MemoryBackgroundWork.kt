@@ -122,7 +122,12 @@ class MemoryBackgroundWork(private val defect: EntryDefect?) : BackgroundWorkPor
                 return WorkResult(0, false)
             }
             val list = units.getOrPut(work to tenantId) { ArrayList() }
-            val size = if (defect == EntryDefect.WORK_PROCESSES_ALL) Int.MAX_VALUE else GROUP_SIZE
+            val size = when (defect) {
+                EntryDefect.WORK_PROCESSES_ALL -> Int.MAX_VALUE
+                EntryDefect.WORK_GROUP_SHORT -> GROUP_SIZE - 1
+                EntryDefect.WORK_GROUP_PLUS_ONE -> GROUP_SIZE + 1
+                else -> GROUP_SIZE
+            }
             taken = list.take(size)
             if (defect != EntryDefect.WORK_NO_LEASE) list.removeAll(taken.toSet())
             more = moreAfter(list.size - if (defect == EntryDefect.WORK_NO_LEASE) taken.size else 0, taken.size)
