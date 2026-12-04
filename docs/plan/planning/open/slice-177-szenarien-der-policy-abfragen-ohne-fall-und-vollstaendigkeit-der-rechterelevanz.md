@@ -42,7 +42,7 @@ Testkit `blf-testing`, die gegen ein Testdouble laufen und unter Mutation rot we
 `rightsRelevant` vollständig nach `SPEC-386` Nr. 1.
 
 `SPEC-299` Nr. 2 b) verlangt Szenarien für jeden Driving Port;
-[`slice-162`](../in-progress/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) baut sie für
+[`slice-162`](../done/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) baut sie für
 `checkModel` und `simulate` (`PQP-SC-01` bis `PQP-SC-13`) und führt die übrigen vier Operationen mit `limits`, `path`,
 `unconsidered` und `policy.query` als „benannt statt gebaut“. Der Architect hat die Formen und Lesarten in `SPEC-387`
 Nr. 9 und Nr. 10 festgelegt; der Slice leitet daraus die Szenarien ab (Fixture-Kennung `PQP-SC-nn`, fortlaufend nach
@@ -118,7 +118,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[`slice-162`](../in-progress/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) liegt in `done/`
+[`slice-162`](../done/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) liegt in `done/`
 (Fixture, Einstieg und Double, auf denen der Slice aufbaut), und kein Slice, der dieselben Dateien in `blf-testing`
 ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: `make contract-test` führt dann jede Operation der
 Liste.
