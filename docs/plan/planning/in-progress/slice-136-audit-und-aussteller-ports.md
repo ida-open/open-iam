@@ -131,7 +131,7 @@ färbt, die dieselbe Zusage prüfen.
   `TEN-E2E-003`, `SPEC-482` Nr. 8 nennt E2E-028 und `make audit-chain-verify`, `SPEC-300` Nr. 2 e) nennt `ISO-09`
   für den Driving Adapter, `SPEC-480` Nr. 6 f) keines), Lücke G-1. Träger-Vorschlag: ein Slice in `open/` nach dem
   Muster von `slice-171`, den die Closure anlegt.
-- `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1): Fälle des Driving Adapters, Träger `slice-142`, wie `slice-171` §1 es führt.
+- `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1): Fälle des Driving Adapters, Träger `slice-152` (dessen §1 sie führt).
 - `InitializationReport.auditVerification` gegen einen Adapter mit echter Kette (`E2E-028`): braucht die Umsetzung,
   `wave-004-kern`; die Szenarien laufen gegen ein Double.
 - Logeintrag `ERROR` zu `MANIPULATION` und `NOT_EXECUTED` (`SPEC-482` Nr. 5): kein Port sieht ihn; der Teil-Vermerk
