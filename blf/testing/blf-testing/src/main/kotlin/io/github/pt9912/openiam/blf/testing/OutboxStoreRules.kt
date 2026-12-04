@@ -133,8 +133,8 @@ internal object OutboxStoreRules {
     /**
      * `PERS-CT-23`: `purgeSent` entfernt höchstens `limit` Zeilen mit `sentAt` nicht nach `sentUntil` (auch die mit
      * `sentAt` gleich `sentUntil`), nie eine ohne `sentAt`, und nennt ihre Zahl; B ändert sich nicht. `markHandled` und
-     * `markSent` mit einer unbekannten `eventId` und mit der einer Zeile von B sind `false` ohne Wirkung und
-     * ohne Ausnahme.
+     * `markSent` mit einer unbekannten `eventId` und mit der einer Zeile von B sind `false` ohne Wirkung und ohne
+     * Ausnahme.
      */
     internal fun purgeBoundaryAndUnknownMarks(subject: OutboxStoreSubject) = with(subject) {
         val until = Instant.parse("2029-06-01T12:00:00Z")

@@ -616,4 +616,19 @@ enum class Defect {
 
     /** `putBlock` ersetzt die `inputs` eines bestehenden Vermerks nicht. */
     BLOCK_PUT_KEEPS_INPUTS,
+
+    /** Der Schlüssel eines offenen Eintrags führt die `changeId` nicht. */
+    OPEN_CAUSE_KEY_WITHOUT_CHANGE,
+
+    /** Der Schlüssel eines offenen Eintrags führt die `objectId` nicht. */
+    OPEN_CAUSE_KEY_WITHOUT_OBJECT,
+
+    /** Der Schlüssel eines offenen Eintrags führt die `attributeId` nicht. */
+    OPEN_CAUSE_KEY_WITHOUT_ATTRIBUTE,
+
+    /** Der Schlüssel eines offenen Eintrags führt die `relationTypeId` nicht. */
+    OPEN_CAUSE_KEY_WITHOUT_RELATION,
+
+    /** Der Schlüssel eines offenen Eintrags führt die `targetId` nicht. */
+    OPEN_CAUSE_KEY_WITHOUT_TARGET,
 }

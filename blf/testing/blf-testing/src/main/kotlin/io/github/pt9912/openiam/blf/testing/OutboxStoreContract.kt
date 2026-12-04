@@ -26,8 +26,7 @@ interface OutboxRows : OutboxReader {
 
     /**
      * Schreibt eine Zeile ohne gültiges `CauseSet` und ohne Inhalt; `eventId`, `occurredAt` und `messageDigest`
-     * gleichen
-     * denen von [entry], der Mandant ist angelegt.
+     * gleichen denen von [entry], der Mandant ist angelegt.
      */
     fun plantWithoutCauses(tenantId: TenantId, entry: OutboxEntry)
 }

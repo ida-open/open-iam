@@ -140,7 +140,7 @@ class OutboxUndNeuberechnungsspeicherTest {
         }
     }
 
-    /** Jede Operation des Neuberechnungsspeichers, die der Adapter nicht umsetzt (vierzehn). */
+    /** Jede Operation des Neuberechnungsspeichers, die der Adapter nicht umsetzt. */
     private fun unsupportedOfJobs(): Map<String, (Transaction, TenantId) -> Unit> {
         val any = UUID.randomUUID()
         val activation = { t: TenantId -> ActivationJob(t, "p", 1, "identity", causes, null, false, 1) }

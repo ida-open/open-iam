@@ -82,7 +82,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
     override fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause) {
         tx.checkScope(defect, tenantId)
         checkArgumentTenant(defect, tenantId, cause.tenantId)
-        val key = Key("opencause", tenantId.value, cause.key())
+        val key = Key("opencause", tenantId.value, cause.key(defect))
         if (tx.memory().get(key) != null && defect != Defect.ADD_OPEN_CAUSE_OVERWRITES) return
         tx.memory().put(key, cause)
     }
@@ -92,7 +92,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         val wanted = if (defect == Defect.OPEN_CAUSES_FIRST_OBJECT_ONLY) objectIds.take(1) else objectIds
         return causes(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
             .filter { defect == Defect.OPEN_CAUSES_IGNORES_OBJECTS || it.objectId in wanted }
-            .sortedWith { left, right -> causeOrder(defect).compare(left.key(), right.key()) }
+            .sortedWith { left, right -> causeOrder(defect).compare(left.key(defect), right.key(defect)) }
     }
 
     override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) {
@@ -122,10 +122,11 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         tx.checkScope(defect, tenantId)
         val open = causes(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
             .filter { defect == Defect.UNATTACHED_INCLUDES_ATTACHED || it.jobs == null }
-        if (defect == Defect.UNATTACHED_AFTER_NEEDS_ENTRY && after != null && open.none { it.key() == after.key() }) {
+        if (defect == Defect.UNATTACHED_AFTER_NEEDS_ENTRY && after != null && open.none { it.key(defect) == after.key(defect) }) {
             return emptyList()
         }
-        return open.pageAfter(OpenInputCause::key, causeOrder(defect), after?.key(), limit, defect, UNATTACHED_PAGING)
+        val order = causeOrder(defect)
+        return open.pageAfter({ it.key(defect) }, order, after?.key(defect), limit, defect, UNATTACHED_PAGING)
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
