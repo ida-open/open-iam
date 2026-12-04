@@ -275,7 +275,7 @@
   <testcase classname="memory.undetermined-value" name="UVP-SC-09 (Teil)"/>
   <testcase classname="memory.undetermined-value" name="UVP-SC-10 (Teil)"/>
   <testcase classname="memory.undetermined-value" name="UVP-SC-11 (Teil)"/>
-  <testcase classname="memory.policy-query" name="ISO-10"/>
+  <testcase classname="memory.policy-query" name="ISO-10 (Teil)"/>
   <testcase classname="memory.policy-query" name="PQP-SC-01 (Teil)"/>
   <testcase classname="memory.policy-query" name="PQP-SC-02 (Teil)"/>
   <testcase classname="memory.policy-query" name="PQP-SC-03 (Teil)"/>
