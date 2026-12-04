@@ -105,7 +105,8 @@ class MemoryDeputies(
     ): DeputyshipView {
         if (on(DeputyDefect.APPOINT_EXISTENCE_BEFORE_PERMISSION) &&
             !(known(representedIdentityId) && known(deputyIdentityId))) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        if (on(DeputyDefect.CONDITION_BEFORE_PERMISSION) && world.identityOf(context) == null) {
+        val named = known(representedIdentityId) && known(deputyIdentityId)
+        if (on(DeputyDefect.CONDITION_BEFORE_PERMISSION) && named && world.identityOf(context) == null) {
             throw rejected(ErrorCode.IDENTITY_CONTEXT_MISSING)
         }
         val content = listOf(representedIdentityId, deputyIdentityId, validFrom, validTo)
