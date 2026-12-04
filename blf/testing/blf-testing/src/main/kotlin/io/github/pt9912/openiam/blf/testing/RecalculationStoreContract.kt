@@ -37,11 +37,20 @@ object RecalculationStoreContract {
         ContractCase("PERS-CT-06", ::causesAreUnitedAndStaleLeaseIsRefused),
         ContractCase("PERS-CT-12", ::pendingWork),
         ContractCase("PERS-CT-18", RecalculationStoreScope::scopeIsChecked),
+        ContractCase("PERS-CT-24", RecalculationStoreKeyCases::countsAndCompletion),
+        ContractCase("PERS-CT-25", ::keysAndPutBlock),
+        ContractCase("PERS-CT-26", RecalculationStoreKeyCases::eraseCounts),
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-02", ::selectionStaysInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
         ContractCase("ISO-06", ::workersStayInTheTenant),
     )
+
+    /** `PERS-CT-25`: die Schlüssel und die Ordnung der offenen Einträge und Vermerke, dann `putBlock`. */
+    private fun keysAndPutBlock(subject: RecalculationStoreSubject) {
+        RecalculationStoreKeyCases.openEntryKeys(subject)
+        RecalculationStoreKeyCases.blockKeys(subject)
+    }
 
     private fun RecalculationStoreSubject.find(tenantId: TenantId, id: UUID) =
         unitOfWork.read(tenantId) { tx -> store.find(tx, tenantId, id, false) }

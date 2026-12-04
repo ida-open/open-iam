@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-387` Nr. 1, Nr. 6 und Nr. 8 · `SPEC-382` · `SPEC-500`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w1, Zweig `slice-162`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` (`main`, `test`) | update | Fälle zu den Operationen; Double mit Verletzungsliste |
 | Aufrufer von `PolicyQueryPort` | update | folgen der Signatur; eine Ursache |
 
-- Der Signaturstand ([`slice-147`](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)) zieht nach
+- Der Signaturstand ([`slice-147`](../open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)) zieht nach
   `SPEC-532` Nr. 6 nach, wenn er vor diesem Slice abgelegt wurde.
 
 ## 4. Trigger

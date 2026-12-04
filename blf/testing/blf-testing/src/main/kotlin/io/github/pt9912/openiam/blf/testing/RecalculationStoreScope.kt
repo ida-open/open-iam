@@ -51,11 +51,15 @@ internal object RecalculationStoreScope {
     }
 
     /** Alle 24 Operationen des Ports mit dem Mandanten [t], in einer Folge, die in jeder Geltung von [t] gelingt. */
-    private fun RecalculationStoreSubject.operations(t: TenantId, n: Long): List<Pair<String, (Transaction) -> Unit>> {
+    private fun RecalculationStoreSubject.operations(
+        t: TenantId,
+        n: Long,
+        objectNumber: Long,
+    ): List<Pair<String, (Transaction) -> Unit>> {
         val job = recalcJob(t, n)
         val activation = activation(t, OBJECT_TYPE, n)
-        val cause = openCause(t, n, recalcObject(n))
-        val block = recalcBlock(t, recalcObject(n), "name")
+        val cause = openCause(t, n, recalcObject(objectNumber))
+        val block = recalcBlock(t, recalcObject(objectNumber), "name")
         return listOf(
             "find" to { tx -> store.find(tx, t, job.jobId, false) },
             "findByCause" to { tx ->
@@ -110,7 +114,7 @@ internal object RecalculationStoreScope {
         )
         val beforeA = stand(A)
         val beforeB = stand(B)
-        val operations = operations(B, 302)
+        val operations = operations(B, 302, 35)
         oracle(operations.size == OPERATIONS) { "der Port hat ${operations.size} Operationen statt $OPERATIONS" }
         for ((name, call) in operations) {
             expectScopeViolation("$name mit B in TENANT(A)", listOf(B.value)) {
@@ -130,8 +134,8 @@ internal object RecalculationStoreScope {
             }
         }
         oracle(stand(A) == beforeA && stand(B) == beforeB) { "ein Datensatz mit fremdem Mandanten wirkte" }
-        unitOfWork.execute(TransactionScope.Installation) { tx -> operations(B, 302).forEach { it.second(tx) } }
-        unitOfWork.execute(TransactionScope.Tenant(A)) { tx -> operations(A, 303).forEach { it.second(tx) } }
+        unitOfWork.execute(TransactionScope.Installation) { tx -> operations(B, 302, 35).forEach { it.second(tx) } }
+        unitOfWork.execute(TransactionScope.Tenant(A)) { tx -> operations(A, 303, 36).forEach { it.second(tx) } }
         oracle(stand(A) == EMPTY && stand(B) == EMPTY) {
             "eraseTenant in der Installation und in TENANT(A) entfernte nicht alle Datensätze"
         }

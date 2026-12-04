@@ -24,7 +24,7 @@ private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]+")
 /**
  * `RecalculationJobPort` im Speicher mit der Fixture dahinter (SPEC-489, SPEC-443). Die Rechte eines Principals trägt
  * sein Sicherheitskontext als `recalculation.resume:<objectId>` und `object.read:<objectId>`. Ein verworfener Auftrag
- * fehlt in `list`: Die Sicht kann `DISCARDED` nicht nennen.
+ * fehlt in `list`; `DISCARDED` steht als Name, nicht als `RecalculationStatus`.
  */
 class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJobPort, RecalculationJobFixture {
     private class Stored(val tenantId: TenantId, var view: RecalculationJobView, var status: String)
