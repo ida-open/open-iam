@@ -206,7 +206,10 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
                 }
         } else {
             objectsOf(tx, tenantId, ignoreTenant).entries.filter { (key, value) ->
-                (key.id as ObjectKey).typeId == typeId && (value as ObjectInstance).properties[attributeId] in values
+                (key.id as ObjectKey).typeId == typeId && (value as ObjectInstance).let { instance ->
+                    if (defect == Defect.COLUMN_IGNORES_ATTRIBUTE) instance.properties.values.any { it in values }
+                    else instance.properties[attributeId] in values
+                }
             }.map { ObjectEntry((it.key.id as ObjectKey).objectId, (it.value as ObjectInstance).version) }
         }
         val distinct = if (defect == Defect.PAGE_BY_VALUE_DUPLICATES) entries else entries.distinct()
@@ -485,7 +488,10 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
     ): RelationInstance? {
         check(tx, tenantId)
         return visible(tx, tenantId, relationTypeId, defect == Defect.IGNORES_TENANT_SELECTION)
-            .firstOrNull { it.sourceId == sourceId && it.targetId == targetId }
+            .firstOrNull {
+                (it.sourceId == sourceId || defect == Defect.BETWEEN_IGNORES_SOURCE) &&
+                    (it.targetId == targetId || defect == Defect.BETWEEN_IGNORES_TARGET)
+            }
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {

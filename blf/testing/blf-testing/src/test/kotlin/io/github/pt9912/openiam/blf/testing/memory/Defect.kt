@@ -173,6 +173,15 @@ enum class Defect {
     /** `insert` einer Relation prüft `max` 1 nicht. */
     MAX_ONE_NOT_ENFORCED,
 
+    /** `between` beachtet das Ziel nicht und nennt die erste Relation der Quelle. */
+    BETWEEN_IGNORES_TARGET,
+
+    /** `between` beachtet die Quelle nicht und nennt die erste Relation zum Ziel. */
+    BETWEEN_IGNORES_SOURCE,
+
+    /** `pageByValue` mit `COLUMN` vergleicht den Wert jedes Attributs, nicht den des genannten. */
+    COLUMN_IGNORES_ATTRIBUTE,
+
     /** `byTarget` beachtet `after` nicht. */
     BY_TARGET_IGNORES_AFTER,
 

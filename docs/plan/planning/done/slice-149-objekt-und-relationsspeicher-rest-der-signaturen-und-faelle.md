@@ -60,25 +60,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ObjectStore` und `RelationStore` tragen die Operationen und Typen der genannten Liste (darunter der Eintrag des
-  Löschprotokolls und die Seitenform nach `SPEC-440`); die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den
-  IAM-Modulen und der Referenzanwendung sind nachgezogen, `make durchstich` grün.
-- [ ] Die Fälle `PERS-CT-04`, `ISO-02` (Objekte), `ISO-04` (Objekte, `UNIQUENESS_VIOLATED`), `ISO-05`, `ISO-06`
-  (Löschprotokoll) und `PERS-CT-18` (Geltungsraum, `ScopeViolation`) laufen grün gegen ein vertragskonformes Testdouble
-  und rot gegen eines mit eingespielter Verletzung (je Fall eine), dazu die Teile, die `slice-134` §3 für `ObjectStore`
-  und `RelationStore` als „nicht baubar“ führt (`delete`, `OBJECT_REFERENCED`, `RELATION_INVALID`, `after` von
-  `byTarget`).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `ObjectStore` (in den Teilen `ObjectStoreReads`, `ObjectStoreWrites`, `ObjectStoreDeletions`) und `RelationStore`
+      tragen die Operationen und Typen der genannten Liste nach `SPEC-441` Nr. 4 und Nr. 10 (Seitenform des Speichers:
+      `List<ObjectEntry>` mit `{ id, version }`; darunter der Eintrag des Löschprotokolls); die Aufrufer in
+      `blf-engine`, den IAM-Modulen und der Referenzanwendung sind nachgezogen, `make durchstich` grün. Die Seitenform
+      des Driving Ports (`ObjectPage`, `RelationPage`) gehört nicht dazu (§6).
+- [x] Die Fälle `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` bis `PERS-CT-22`, `ISO-01` bis `ISO-04` und
+      `ISO-06` (Löschprotokoll) von `object-store` und `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01`, `ISO-03`,
+      `ISO-05` von `relation-store` laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit
+      eingespielter Verletzung (je Fall eine), dazu die Teile, die `slice-134` §3 für beide Ports als „nicht baubar“
+      führt (`delete`, `OBJECT_REFERENCED` bei eingehender Relation, `RELATION_INVALID` beim Ziel, `after` von
+      `byTarget`).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -97,7 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich` | neu | Fälle der umgesetzten Operationen gegen PostgreSQL (`make durchstich`) |
 | `blf/testing/blf-testing/src/main` | update und neu | Fälle `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` bis `ISO-06` für `object-store` (`ObjectStoreContract`, Isolationsfälle in `ObjectStoreIsolation`, Hilfen in `ObjectStoreSupport`) und `relation-store`; der Aufbau der Subjects trägt den jeweils anderen Speicher; Konstanten, Aufbau und Prüfung von `StoreViolation` in `StoreContractData` |
 | `blf/testing/blf-testing/src/test` | update und neu | Doubles von `ObjectStore` und `RelationStore` in neuer Datei (aus `MemoryStores.kt` herausgelöst), `Defect`, Katalog `ContractViolationTest`, Fixture-Liste `ContractGateTest`, Beobachter des Geltungsraums `MemoryDoublesTest` |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | keine Änderung | `make contract-test` fährt dieselben Ports; die Zeile nennt keine Fälle |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make durchstich` nennt Objekte und Relationen; `make contract-test` fährt dieselben Ports |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 - Lesung vor dem Code: `SPEC-440` und `SPEC-441` Nr. 4 gegen die Deklaration; was die Spezifikation nicht führt, steht
@@ -109,8 +112,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Port (`portId`) | Fälle |
 |---|---|
-| `object-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` (Ordnung, `after`, `versions`), `PERS-CT-21` (Gleichheitsformen, `PseudonymizedValue`, `removeForms`), `PERS-CT-22` (Löschprotokoll, Zähleinheit von `eraseTenant`), `ISO-01`, `ISO-02`, `ISO-03`, `ISO-04`, `ISO-06` (Löschprotokoll) |
-| `relation-store` | `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` (mit `after` von `byTarget`), `ISO-03`, `ISO-05` |
+| `object-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` (Ordnung, `after`, `versions`, Attribut von `pageByValue` `COLUMN`), `PERS-CT-21` (Gleichheitsformen, `PseudonymizedValue`, `removeForms`), `PERS-CT-22` (Löschprotokoll, Zähleinheit von `eraseTenant`), `ISO-01`, `ISO-02`, `ISO-03`, `ISO-04`, `ISO-06` (Löschprotokoll) |
+| `relation-store` | `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` (mit `after` von `byTarget`, `between` je Paar), `ISO-03`, `ISO-05` |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
@@ -144,9 +147,15 @@ geschlossen; die Fälle `PERS-CT-20` bis `PERS-CT-22` und die Typen folgen seine
   Löschprotokolls.
 - Offen, kein Eingriff in `spec/`: `OBJECT_REFERENCED` bei ausgehenden Relationen und `RELATION_INVALID` bei fehlender
   Quelle (`SPEC-441` Nr. 4 c) nennt „eingehend“ nicht ausdrücklich); die Fälle prüfen eingehende Relationen und
-  das Ziel.
+  das Ziel. Beides prüft der Anwendungsfall; Träger: [`slice-140`](../done/slice-140-einstiegs-ports-des-kerns.md)
+  und der erste Slice mit Code der Objekt-Anwendungsfälle in `wave-004-kern` (Trigger: der Start des Slice, der
+  `ObjectCommandPort` und `ObjectQueryPort` umsetzt).
+- Offen: Die Seitenform `ObjectPage` und `RelationPage` mit `nextCursor` (`SPEC-440`) entsteht nicht; sie bildet der
+  Anwendungsfall, Träger: [`slice-170`](../open/slice-170-objekt-ports-operationen-und-typen-nach-der-spezifikation.md).
 - Offen: Das Löschprotokoll und `DeletionEntry` mit `tenantId` (`SPEC-441` Nr. 2 g) (3) nennt „ebenso ein Datensatz mit
   `tenantId`“); der Fall `PERS-CT-18` liest das für `DeletionEntry` und `RelationInstance` als Mandant im Argument.
+- Die Lücke zu `SPEC-181` (dreizehn Operationen, elf je Schnittstelle) schließt `SPEC-441` Nr. 10; der Schnitt in
+  `ObjectStoreReads`, `ObjectStoreWrites` und `ObjectStoreDeletions` folgt ihr, die Aufrufer sind nachgezogen.
 
 **Gelesen wurden (nicht geändert):** `SPEC-440` Nr. 2 f), Nr. 3, Nr. 4 b), `SPEC-441` Nr. 2 g), Nr. 4, Nr. 9,
 `SPEC-125` b), f), `SPEC-411` Nr. 1, Nr. 2 und Nr. 5, `SPEC-235` Nr. 7, `SPEC-238` Nr. 2 und Nr. 3, `SPEC-240` Nr. 1,
@@ -188,10 +197,26 @@ dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze: Aufrufer in rund zwanzig Implementierern; erreicht
   `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie eine Lücke und braucht einen eigenen Slice —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; kein dritter Fall, die Aufrufer sind mechanisch nachgezogen.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa (Löschprotokoll, Seitenform); sie wird
-  als Spec-Lücke benannt, nicht erfunden — **Ausgang:** bei Closure.
-- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** bei Closure.
+  als Spec-Lücke benannt, nicht erfunden — **Ausgang:** eingetreten und geschlossen; der Architect hat Schnitt von
+  `ObjectStore`, Form der Gleichheitsformen, Ordnung, Löschprotokoll und Zähleinheit von `eraseTenant` in der
+  Spezifikation festgelegt.
+- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** entfallen;
+  die drei Durchstich-Targets enden auf `main` mit Exit 0.
+- Seitenform des Driving Ports (`ObjectPage`, `RelationPage`, `RelationQuery`) — **Ausgang:** weiter offen; Träger:
+  `slice-170`; Trigger: Start von `slice-170`.
+- `OBJECT_REFERENCED` bei ausgehenden Relationen und `RELATION_INVALID` bei fehlender Quelle: Sache der
+  Anwendungsfälle der Objektports — **Ausgang:** weiter offen; Träger: `slice-140` als Lesestoff vor dem Bauen und der
+  erste Slice mit Code der Objekt-Anwendungsfälle in `wave-004-kern`; Trigger: Start des Slice, der `ObjectCommandPort`
+  und `ObjectQueryPort` umsetzt.
+- Der PostgreSQL-Adapter trägt `typeOf`, `pageByValue`, `removeForms`, Gleichheitsformen, Löschprotokoll,
+  `eraseTenant` des `ObjectStore` und `UNIQUENESS_VIOLATED` nicht; die Fälle dieses Slice laufen gegen ihn nicht —
+  **Ausgang:** weiter offen; Träger: `wave-003-persistenz`; Trigger: Start des Slice des Adapters.
+- `OBJECT_REFERENCED` meldet der Adapter bei jedem Fremdschlüssel, das Testdouble allein bei eingehender Relation —
+  **Ausgang:** weiter offen; Träger: `wave-003-persistenz`; Trigger: Start des Slice des Adapters.
+- `DeletionEntry` mit `tenantId` im Argument (`SPEC-441` Nr. 2 g) (3)) — **Ausgang:** weiter offen; Träger: Architect,
+  Lesart der Spezifikation; Trigger: Änderung von `SPEC-441` Nr. 2 g).
 
 ## 7. Closure-Notiz
 
@@ -207,12 +232,35 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Seitenform des Driving Ports geht an `slice-170`, der Rest im PostgreSQL-Adapter an
+`wave-003-persistenz`, die Fälle zu ausgehenden Relationen und fehlender Quelle an die Anwendungsfälle der Objektports
+(`wave-004-kern`).
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die Verifikation
+  auf einer anderen Maschine als der Bauer. Der Schnitt von `ObjectStore` in drei Teile hielt `SPEC-181` ein, der
+  Architect bestätigte ihn und fasste ihn als Teile-Regel in die Spezifikation. `make contract-test` führt 197 Fälle
+  PASS, der Katalog der Verletzungen deckt jeden Fall, 14 von 16 Mutationen der Verifikation waren rot, die zwei
+  überlebenden sind mit eigenen Fällen behoben. Beleg: Die drei Durchstich-Targets enden auf `main` (fe7654f3) mit Exit
+  0; seither änderten sich allein Testkit, Beispiele von `a-check`, `.a-check.yml` und Doku, kein Adaptercode;
+  `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Der Plan sagte die Seitenform nach `SPEC-440` zu; sie gehört dem Driving Port und
+  liegt bei `slice-170`, die DoD ist darauf gekürzt. Der Review fand, dass der Adapter `max` 1 am Namen des Index
+  erkannte (jetzt an den Spalten des Index), und eine Zusage zu `PseudonymizedValue` ohne Fall; die Verifikation fand
+  zwei Operationen ohne unterscheidenden Fall (`between`, `pageByValue` mit `COLUMN`) und ein Textmuster in
+  `.a-check.yml`, das Teilnamen von Ports nicht traf. Alles Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-149-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-149-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Eine DoD, die einen
+  Typ „nach `SPEC-<NNN>`“ zusagt, nennt die Nummer des Teils, den der Slice baut; Typen des Driving Ports und des
+  Speichers tragen verschiedene Nummern, und die Fälle, die eine Operation unterscheiden sollen (Ziel, Attribut), haben
+  je ein Gegenbeispiel im Katalog, bevor der Slice schließt. Es wurde nichts verkörpert, deshalb steht kein Feld
+  `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Review F-4, Verifikation V-1) und
+  `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1, Verifikation V-3, V-4) traten wieder auf; die Funde stehen als Datei
+  unter `evidence/`.
+- **Folge-Slices:** `slice-170` (Seitenform); `slice-150` und `slice-151` (übriger Rest der Speicher); die übrigen
+  Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
