@@ -144,8 +144,8 @@ färbt, die dieselbe Zusage prüfen.
   also kein Änderungsbedarf. Was `AuditChainStore.records` bei unbekanntem `after` tut, legt `SPEC-441` Nr. 7 a) nicht
   fest, Lücke G-10.
 - `IssuerKeyRecordPort` und `IssuerRejectionPort` stehen auf der Festlegung von
-  [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md), die `Proposed` ist; die
-  Spezifikation trägt sie schon, eine abweichende Annahme änderte beide Ports (§6).
+  [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md), die
+  `Proposed` ist; die Spezifikation trägt sie schon, eine abweichende Annahme änderte beide Ports (§6).
 - `AuditEvent` ohne die Felder `lifecycle` u. a. von `SPEC-123`: Typ aus `slice-135`; `AuditEntry`
   trägt ihn unverändert, die geschützten Angaben nach `SPEC-481` Nr. 4 sind darin nicht ausdrückbar, Lücke G-7.
 
@@ -199,7 +199,7 @@ mehreren Ketten; `FLC-SC-12` zwei Ketten ohne Schlüsselbestand neben einer gela
 **Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-102`, `SPEC-123`, `SPEC-288`, `SPEC-301`,
 `SPEC-352`, `SPEC-441`, `SPEC-455`, `SPEC-482`, `SPEC-085` (E2E-028), `SPEC-105` (`LIB-E2E-005`).
 
-@@BELEGE@@
+**Belege des Laufs:** folgen nach dem Lauf.
 
 ## 4. Trigger
 
