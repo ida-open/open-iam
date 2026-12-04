@@ -5786,6 +5786,34 @@ hinzukommen, und jeder eigene Adapter erfüllt denselben Vertrag (SPEC-299).
       eine Identität ohne Leserecht und das Anhalten und Entfernen einzelner Knoten. Für eine Bedingung ohne Einstellung
       gibt es kein verletzendes Ziel; die Fälle c) und d) prüfen ihre Folgen. Bei Nr. 14 b) genügt für a) ein beliebiges
       Ziel.
+      Die Mittel sind die Operationen von `BrokerFixture` und `MessagingSubject` im Testkit. **Pflicht** heißt: Fehlt
+      das Mittel, ist jeder Fall, der es braucht, nicht ausführbar und gilt im Bericht nicht als bestanden (SPEC-081).
+      Bei jedem Adapter sind Pflicht:
+      - `setReachable(erreichbar)`: macht den Broker für den Adapter erreichbar oder nicht (`MSG-CT-02`, `-12`).
+      - `setStorageFull(voll)`: lässt den Speicher des Ziels voll sein oder leert ihn; bei vollem Speicher weist der
+        Broker den Versand ab (Nr. 7; `MSG-CT-02`).
+      - `setConsumersRunning(laufend)`: hält alle Verbraucher des Adapters an oder startet sie; was währenddessen
+        versandt wird, bleibt beim Broker (`MSG-CT-06`, `-07`, `-14`).
+      - `stored(messageId)`: die Nachricht, wie der Broker sie führt (`type`, `key`, Header, Zahl der Kopien), sonst
+        `null` (`MSG-CT-01`, `-02`, `-08`, `-13`).
+      - der Ersatz von `MessageIntakePort` (`RecordingIntake`), den das Testkit dem Adapter reicht und den der Aufrufer
+        als Ziel des Empfangs einhängt: Er antwortet je Nachricht und Abonnement mit einer vorgegebenen Folge und führt
+        die Zustellungen mit Abonnement und Nachricht.
+      - die Frist (`timing`, Nr. 11 h)).
+
+      Nur bei einem Adapter, dessen Broker Nr. 12 erfüllt (nicht bei Nr. 14 b)), sind Pflicht:
+      - `violations`, `violate(verletzung)` und `restoreTargets()`: je geprüfter Einstellung ein verletzendes Ziel mit
+        Ziel und Einstellung, das Verletzen des einen Ziels (die anderen bleiben vertragskonform) und die Rückkehr aller
+        Ziele zum vertragskonformen Wert (`MSG-CT-10`, `-12`). Für eine Bedingung ohne Einstellung gibt es keine
+        Verletzung.
+      - `setReadRight(erteilt)`: nimmt der Identität des Adapters das Leserecht auf die Ziele oder gibt es zurück
+        (`MSG-CT-10`).
+      - `state()`: der Zustand von Zielen und Abonnements beim Broker als Text; zwei gleiche Texte heißen, dass nichts
+        angelegt oder geändert wurde (`MSG-CT-10`).
+      - `setNodeRunning(index, laufend)`: hält einen der drei Knoten (`BrokerFixture.NODES`) an oder startet ihn; seine
+        Kopien bleiben auf dem Datenträger (`MSG-CT-13`).
+      - `removeNode(index)`: entfernt einen Knoten samt Datenträger dauerhaft (`MSG-CT-14`).
+      - `leaderNode`: der Knoten, der die Nachrichten des Ziels führt (`MSG-CT-13`, `-14`).
     - f) **Prüfwert:** Je Fall eine Nachricht unter der `eventId` einer anstehenden Verarbeitung auf dem Ziel, einmal
       mit verändertem `type`, einmal mit einem veränderten Byte in `body`, und danach die unveränderte: die veränderten
       `EVENT_MESSAGE_MISMATCH` mit `ACKNOWLEDGE` und ohne Wirkung, die unveränderte mit genau einer Wirkung. Die Fälle
@@ -5804,6 +5832,18 @@ hinzukommen, und jeder eigene Adapter erfüllt denselben Vertrag (SPEC-299).
       `MessageIntakePort` aus `blf-engine` und das Mittel, eine Verarbeitung unter einer `eventId` anstehen zu lassen;
       beides reicht der Aufrufer (e)). Fehlt eines, ist der Fall nicht ausführbar und gilt im Bericht nicht als
       bestanden (SPEC-081). Der Nachweis des Frameworks selbst ist `MSG-E2E-010` (SPEC-307).
+    - j) **Lesart zu Nr. 5 d) und Nr. 6:** Nr. 5 d) nennt je Rolle die Typen, die sie verarbeitet; sie verlangt
+      nicht, dass der Broker ihr andere Typen vorenthält. Ein Adapter darf je Ziel statt je Typ abonnieren: Dann
+      erhält eine Rolle auch Nachrichten von Typen, die sie nicht verarbeitet, und `receive` beantwortet sie ohne
+      Wirkung mit `ACKNOWLEDGE` (Nr. 6). Zugesagt ist allein, dass jede Rolle jede Nachricht ihrer Typen erhält.
+      `MSG-CT-05` hat diesen Aufbau: zwei Rollen, `recalculation` mit `ObjectChanged.v2` und `RelationChanged.v2`
+      und `process` mit diesen und einem weiteren Typ nach SPEC-005 Nr. 5; versandt werden je eine Nachricht der
+      beiden gemeinsamen Typen, eine des Typs allein der Rolle `process` und eine, die `process` mit `RETRY`
+      beantwortet. Das Orakel: Beide Rollen erhalten die Nachrichten der beiden gemeinsamen Typen
+      (`RelationChanged.v2` wird also versandt und zugestellt), `process` erhält die des Typs, den allein sie
+      verarbeitet, und die Quittung der Rolle `recalculation` nimmt die Nachricht der Rolle `process` nicht: Sie
+      wird ihr nach dem `RETRY` erneut zugestellt. Der Fall prüft nicht, ob eine Rolle Nachrichten eines Typs
+      erhält, den sie nicht verarbeitet; beides besteht.
 12. **Dauerhaftigkeit im Broker** ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)): Für jedes
     Ziel, in das er Ereignisse schreibt, verlangt jeder Messaging-Adapter, fest und nicht konfigurierbar:
     - a) jedes Ereignis in mindestens drei Kopien auf verschiedenen Knoten,
@@ -6389,6 +6429,18 @@ Technische Ausführung von [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-
    prüft beide unverändert, ebenso den `timestamp` eines Logeintrags auf die Millisekunde. `OBS-CT-02` prüft für den
    Span ohne `parent` mit laufendem Kontext denselben Trace und ohne laufenden Kontext einen neuen, vom ersten
    verschiedenen. `OBS-CT-04` prüft, dass nach `unregister` kein Abruf mehr erfolgt.
+
+   Die Mittel des Aufrufers sind die Felder von `ObservabilitySubject` im Testkit; jedes ist **Pflicht** bei jedem
+   Adapter, und fehlt eines, ist jeder Fall, der es braucht, nicht ausführbar und gilt im Bericht nicht als bestanden
+   (SPEC-081):
+   - der Test-Empfänger (`SignalReceiver`) mit `received()`, das alle Signale, die ihn bisher erreichten, in der
+     Reihenfolge ihres Eintreffens liefert, und `setReachable(erreichbar)`, das ihn erreichbar oder nicht macht
+     (`OBS-CT-03`),
+   - `export()`: lässt den Adapter einmal exportieren und kehrt zurück, wenn der Zyklus beendet ist; ein Adapter, der in
+     einem festen Abstand exportiert, bietet das Mittel, den Zyklus auszulösen (alle Fälle),
+   - `bufferCapacity`: die Zahl der Signale, die der Puffer des Adapters fasst; `OBS-CT-03` sendet doppelt so viele
+     und eines mehr,
+   - `withCurrentContext(kontext, block)` (`OBS-CT-02`) und die Frist (`timing`, Voreinstellung 10 s).
 
 ### SPEC-267 — TLS-Profil der Transportabsicherung
 Technische Ausführung von SPEC-184: Das Profil legt fest, was das System bei einer TLS-Verbindung anbietet und annimmt.
@@ -20360,3 +20412,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-03 | Ausfall von `SystemRoleProvider` am Autorisierungsschritt: `POLICY_UNAVAILABLE` ohne Frage an den Port, ohne Versuch und Audit-Ereignis, nie `ACCESS_DENIED` (SPEC-382 Nr. 3), Fall `POL-CT-20` |
 | 2026-12-03 | Persistenz-Ports, Mandant im Argument eines Aufrufs: Schlüssel und Aufzeichnung tragen `tenantId` des Aufrufs in jedem Geltungsraum, auch in `INSTALLATION` (SPEC-441 Nr. 2 g) (3)), `INSTALLATION` bleibt für den Mandanten des Aufrufs frei; Pflichtfall `PERS-CT-19`; Rückverfolgbarkeit [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | 2026-12-03 | Annotationen der Typdeklaration: Voreinstellungen der Elemente `managed`, `removedWithTarget` (`false`) und `readableViaObjectPorts` (`true`) von `@Relation` benannt (SPEC-253 Nr. 12) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
+| 2026-12-04 | Messaging-Port: Lesart zu Abonnement je Ziel statt je Typ (SPEC-429 Nr. 11 j), Fall `MSG-CT-05`) und Mittel des Aufrufers der Fälle von Messaging und Observability (SPEC-429 Nr. 11 e), SPEC-455 Nr. 7) |
