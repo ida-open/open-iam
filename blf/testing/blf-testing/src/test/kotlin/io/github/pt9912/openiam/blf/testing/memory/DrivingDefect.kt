@@ -501,6 +501,24 @@ enum class DrivingDefect {
     /** Ohne `tenantId` im Kontext gilt die der Eingabe. */
     RT_TENANT_FROM_REQUEST,
 
+    /** `validate` nimmt eine Eingabe mit anderem Mandanten als der Kontext. */
+    RT_VALIDATE_TENANT_MISMATCH_ACCEPTED,
+
+    /** `evaluate` nimmt eine Eingabe mit anderem Mandanten als der Kontext. */
+    RT_EVALUATE_TENANT_MISMATCH_ACCEPTED,
+
+    /** `analyzeDependencies` nimmt eine Eingabe mit anderem Mandanten als der Kontext. */
+    RT_ANALYZE_TENANT_MISMATCH_ACCEPTED,
+
+    /** `findByAttribute` nimmt eine Eingabe mit anderem Mandanten als der Kontext. */
+    RT_FIND_TENANT_MISMATCH_ACCEPTED,
+
+    /** Verschiedene Mandanten in Kontext und Eingabe sind `TENANT_CONTEXT_MISSING`. */
+    RT_TENANT_MISMATCH_AS_MISSING,
+
+    /** Ein Principal ohne Rechte erhält bei verschiedenen Mandanten `ACCESS_DENIED`: Berechtigung vor dem Mandanten. */
+    RT_TENANT_MISMATCH_AFTER_ACCESS,
+
     /** `evaluate` ohne `ruleId` wertet auch `REJECT` und `SET_CALCULATED_ATTRIBUTE` aus. */
     RT_EVALUATE_ALL_KINDS,
 
@@ -713,4 +731,25 @@ enum class DrivingDefect {
 
     /** Ein Treffer nennt die `version` 0. */
     RT_FIND_VERSION_ZERO,
+
+    /** Die Auswahl nach einem Attribut ohne Index wird angenommen. */
+    RT_FIND_NOT_INDEXED_ACCEPTED,
+
+    /** Die Auswahl nach einem Attribut ohne Index ist `SCHEMA_VALIDATION_FAILED`. */
+    RT_FIND_NOT_INDEXED_AS_INVALID,
+
+    /** Der Index eines deklarierten Attributs wird vor der Leseberechtigung für den Typ geprüft. */
+    RT_FIND_INDEX_BEFORE_TYPE_READ,
+
+    /** Der Index wird vor der Deklaration des Attributs geprüft. */
+    RT_FIND_INDEX_BEFORE_DECLARATION,
+
+    /** `limit` wird vor dem Index geprüft. */
+    RT_FIND_INDEX_AFTER_LIMIT,
+
+    /** Der Cursor wird vor dem Index geprüft. */
+    RT_FIND_INDEX_AFTER_CURSOR,
+
+    /** Der Typ des Werts wird vor dem Index geprüft. */
+    RT_FIND_INDEX_AFTER_VALUE_TYPE,
 }

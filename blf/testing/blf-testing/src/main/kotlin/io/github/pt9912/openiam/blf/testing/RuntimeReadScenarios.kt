@@ -166,12 +166,16 @@ internal object RuntimeReadScenarios {
         }
     }
 
-    /** Prüfreihenfolge nach SPEC-238 Nr. 3 c): Berechtigung, dann Eingabe; `limit` nach SPEC-288. */
+    /**
+     * Prüfreihenfolge nach SPEC-238 Nr. 3 c): Berechtigung, dann Attribut ohne Zusage (`QUERY_ATTRIBUTE_NOT_INDEXED`),
+     * dann Eingabe; `limit` nach SPEC-288.
+     */
     fun checksTheQuery(subject: RuntimeSubject) = with(subject) {
         world()
         for (number in 100L..100L + DEFAULT_LIMIT) {
             fixture.seedObject(A, id(number), 1L, mapOf(RuntimeWorld.REF to text("bulk")))
         }
+        fixture.seedObject(A, id(250), 1L, mapOf(RuntimeWorld.NOTE to text("bulk")))
         val context = full()
         val schema = fixture.schemaVersion()
         val writes = fixture.writes(A)
@@ -207,7 +211,34 @@ internal object RuntimeReadScenarios {
         expectCode(ErrorCode.ACCESS_DENIED, "findByAttribute über ein nicht deklariertes Attribut") {
             port.findByAttribute(context, query(text("bulk"), schema, "undeclared"))
         }
+        checksTheIndexRule(context, blind)
         oracle(fixture.writes(A) == writes) { "findByAttribute schreibt" }
+    }
+
+    /** `NOTE` hat keinen Index: `QUERY_ATTRIBUTE_NOT_INDEXED` nach der Berechtigung und vor der Eingabe. */
+    private fun RuntimeSubject.checksTheIndexRule(context: SecurityContext, blind: SecurityContext) {
+        val schema = fixture.schemaVersion()
+        val notIndexed = ErrorCode.QUERY_ATTRIBUTE_NOT_INDEXED
+        fun byNote(
+            caller: SecurityContext,
+            value: TypedValue = text("bulk"),
+            limit: Int? = null,
+            cursor: String? = null,
+        ) = port.findByAttribute(caller, query(value, schema, RuntimeWorld.NOTE, limit, cursor))
+        expectCode(notIndexed, "findByAttribute über ein Attribut ohne Index") { byNote(context) }
+        expectCode(notIndexed, "findByAttribute ohne Index mit limit 0") { byNote(context, limit = 0) }
+        expectCode(notIndexed, "findByAttribute ohne Index mit limit ${MAX_LIMIT + 1}") {
+            byNote(context, limit = MAX_LIMIT + 1)
+        }
+        expectCode(notIndexed, "findByAttribute ohne Index mit cursor ohne Kennung") {
+            byNote(context, cursor = "not-a-uuid")
+        }
+        expectCode(notIndexed, "findByAttribute ohne Index mit einem Wert falschen Typs") {
+            byNote(context, TypedValue.Bool(true))
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "findByAttribute ohne Index und ohne Leseberechtigung für den Typ") {
+            byNote(blind)
+        }
     }
 
     private fun RuntimeSubject.sizes(context: SecurityContext, value: String, limit: Int?): List<Int> {
