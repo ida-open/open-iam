@@ -17,8 +17,6 @@ enum class DeputyshipAppointedAs { SELF, MANAGER }
 /**
  * Lesesicht einer Vertretung (SPEC-412 Nr. 1) ohne `tenantId`. [endReason], [endedBy] und [endedAt] stehen bei einer
  * beendeten Vertretung.
- *
- * Grenze: Die Spezifikation nennt den Typ von `endedBy` nicht; es ist ein `ActorRecord` wie `appointedBy`.
  */
 data class DeputyshipView(
     val deputyshipId: UUID,
@@ -40,9 +38,6 @@ data class DeputyshipView(
  * Driving Port der Vertretung beim Genehmigen und Rezertifizieren (SPEC-412 Nr. 2; Umsetzung
  * `open-iam-governance`). Eine Wiederholung mit derselben `commandId` liefert das erste Ergebnis. Eine Abweisung
  * wirft `BlfException`.
- *
- * Grenze: Der Block der Spezifikation führt keinen Sicherheitskontext; jeder Port trägt den Mandantenkontext
- * (SPEC-314 Nr. 6), und der Kontext steht wie bei den Ports der Identität als erster Parameter.
  */
 interface DeputyPort {
     /**

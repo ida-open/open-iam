@@ -31,9 +31,13 @@ data class SodExceptionView(
 /** Anlass einer Meldung eines Konflikts, geschlossene Menge (SPEC-311 Nr. 6). */
 enum class SodConflictCause { RULE_ACTIVATION, EXCEPTION_EXPIRED }
 
+/** Ausnahme zu einem Konflikt, in jedem Zustand; gültig ist eine in `ACTIVE` vor `validUntil` (SPEC-311 Nr. 6 d)). */
+data class SodConflictException(val exceptionId: UUID, val state: SodExceptionState, val validUntil: Instant)
+
 /**
  * Meldung eines Konflikts (SPEC-311 Nr. 6) ohne `tenantId`: [identityId] ist die Identität der Person, [identityIds]
- * nennt die Identitäten, an deren Zuweisungen er besteht. [causeRef] ist die Paketversion bzw. die `exceptionId`.
+ * nennt die Identitäten, an deren Zuweisungen er besteht. [causeRef] ist die Paketversion bzw. die `exceptionId`;
+ * [exceptions] nennt die Ausnehmungen zu `(packageId, sodRuleId)`, die jede Identität aus [identityIds] nennen.
  */
 data class SodConflictView(
     val identityId: UUID,
@@ -45,15 +49,12 @@ data class SodConflictView(
     val causeRef: String,
     val detectedAt: Instant,
     val causes: CauseSet,
+    val exceptions: List<SodConflictException>,
 )
 
 /**
  * Driving Port der Ausnahmen der Funktionstrennung und der Konflikte (SPEC-314 Nr. 1; Umsetzung
  * `open-iam-governance`). Eine Abweisung wirft `BlfException`.
- *
- * Grenze: Die Spezifikation nennt den Port, keinen Block seiner Operationen. Operation und Parameter
- * folgen SPEC-311 Nr. 4 und Nr. 6 d) und der Zeile der Schnittstelle (SPEC-330); wie die Antwort von [conflicts] „den
- * Stand der Ausnahmen“ trägt (SPEC-311 Nr. 6 d)), nennt die Spezifikation nicht.
  */
 interface SodExceptionPort {
     /**
@@ -71,6 +72,6 @@ interface SodExceptionPort {
         commandId: String,
     ): SodExceptionView
 
-    /** Die aktuellen Konflikte; `sod.conflict.read` (SPEC-311 Nr. 6 d)). */
+    /** Die aktuellen Konflikte mit dem Stand der Ausnahmen; `sod.conflict.read` (SPEC-311 Nr. 6 d)). */
     fun conflicts(context: SecurityContext, cursor: String?, limit: Int?): IamPage<SodConflictView>
 }

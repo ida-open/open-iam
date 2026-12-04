@@ -21,9 +21,9 @@ set -euo pipefail
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
-# Bestand: B01 bis B19 nach ADR-0069 Nr. 4, B20 bis B28 und B30 bis B31 nach ADR-0073 Nr. 1, B29 nach SPEC-441
+# Bestand: B01 bis B19 nach ADR-0069 Nr. 4, B20 bis B28 und B30 bis B32 nach ADR-0073 Nr. 1, B29 nach SPEC-441
 # Nr. 10 a); ein Beispiel mehr oder weniger aendert diese Zahl.
-beispiele_soll=31
+beispiele_soll=32
 # Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das der gepinnte a-check (a-check.mk) annimmt.
 schluessel=(
 	'allow: []'

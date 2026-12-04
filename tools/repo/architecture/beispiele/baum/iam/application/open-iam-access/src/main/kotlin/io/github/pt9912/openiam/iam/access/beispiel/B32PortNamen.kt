@@ -1,0 +1,14 @@
+package io.github.pt9912.openiam.iam.access.beispiel
+
+interface AccessGrantPort
+interface AccessOfferPort
+interface AccessReportPort
+interface AccessRequestPort
+interface DeputyPort
+interface InventoryPort
+interface RecertificationPort
+interface RoleAssignmentPort
+interface RoleCatalogPort
+interface SodExceptionPort
+interface TargetAdoptionPort
+interface TargetMappingPort
