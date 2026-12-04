@@ -20,7 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
-**Berührte Spec-Stellen:** `SPEC-412` · `SPEC-311` · `SPEC-313` · `SPEC-126` · `SPEC-288` · `SPEC-299` · `SPEC-314`
+**Berührte Spec-Stellen:** `SPEC-412` · `SPEC-311` · `SPEC-313` · `SPEC-126` · `SPEC-288` · `SPEC-299` · `SPEC-314` ·
+`SPEC-367`
 
 **Verantwortlich:** —
 
@@ -79,6 +80,10 @@ geführten, der Wortlaut ist übernommen:
 11. `byIdentity` und `byRole` einer Rolle bzw. Identität, deren Typ ein anderer Mandant führt: Code `OBJECT_NOT_FOUND`
     steht in `SPEC-313` Nr. 1, `SPEC-126` macht ihn von der Leseberechtigung des Typs abhängig; `RPT-SC-04` hält den
     Code von `SPEC-313`.
+12. Doppelte Überschrift `### SPEC-367` in `spec/specification.md` (Befund V-7 der
+    [Verifikation von slice-197](../../../reviews/2026-12-04-slice-197-verifikation.md)): Eine Kennung steht zweimal,
+    die zweite Überschrift trägt „Quellen und Bestandsaufnahme“. Keine Frage von `slice-194`; der Architect vergibt die
+    Kennung neu oder führt die Überschriften zusammen. Das Artefakt ist die Spezifikation, kein Gate zählt Kennungen.
 
 **Vorprüfung gegen die Spezifikation** (Lesung des Planners, keine Entscheidung; der Architect bestätigt oder
 verwirft die Lesart in seinem Entscheid, eine bestätigte Lesart ist keine Lücke mehr und bleibt ein Fall):
@@ -150,7 +155,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Fragen 1 bis 6 und 8 bis 11 aus §1 sind entschieden — als Festlegung in `SPEC-412`, `SPEC-311`, `SPEC-313`,
       `SPEC-314` und `SPEC-288` oder als bestätigte Lesart (Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je
       Lücke); eine Lücke, die der Architect hinter den Port legt, steht mit dieser Angabe in §7. Frage 7 trägt
-      `slice-183`.
+      `slice-183`. Dazu Punkt 12: Die doppelte Überschrift `### SPEC-367` ist behoben.
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls (`DEP-SC`, `SOD-SC`, `RPT-SC`)
       in `open-iam-testing` mit einer Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen oder
       deren Aufbau die Operation ruft; die Teil-Vermerke und Lesarten von `slice-194` fallen weg, wo die Festlegung sie

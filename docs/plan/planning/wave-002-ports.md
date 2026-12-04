@@ -223,15 +223,16 @@ die Liste „In Punkt 1“ aus „Benannt statt gebaut“); `slice-194` und `sli
 
 Aus dem Plan von `slice-194` (§1 und §3, „Benannt statt gebaut“) kommen `slice-199` (die Szenarien von
 `AccessRequestPort` und `RecertificationPort` mit der Fixture für Stufen, Kampagne und Zeit, die `slice-194` nicht
-herstellt) und `slice-200` (die elf Architect-Fragen aus §3 von `slice-194` zu Vertretung, Ausnahme und Bericht;
-Architect-Entscheid, danach Fälle) hinzu; `slice-194` trägt beide nicht. Aus dem Review von `slice-196` (F-2) nimmt
-`slice-198` die Lücken `G-196-1` und `G-196-2` (Prüfreihenfolge von `addressUse` `OTHER` und von `NOT_INITIALIZED` am
-Driving Port von `BusinessLogicRuntime`) auf.
+herstellt) und `slice-200` (die elf Architect-Fragen aus §3 von `slice-194` zu Vertretung, Ausnahme und Bericht und die
+doppelte Überschrift `### SPEC-367` aus der Verifikation von `slice-197`; Architect-Entscheid, danach Fälle) hinzu;
+`slice-194` trägt beide nicht. Aus dem Review von `slice-196` (F-2) nimmt `slice-198` die Lücken `G-196-1` und `G-196-2`
+(Prüfreihenfolge von `addressUse` `OTHER` und von `NOT_INITIALIZED` am Driving Port von `BusinessLogicRuntime`) auf.
 
 Aus §3 von `slice-197` („Träger der Reste von Lücke 1“) kommt `slice-202` (Neuberechnungsauftrag, Audit und Ereignisse
 der vier Ports von Zugriff und Rollen, Zeitsteuerung von Zuweisung und Zugriff, Mandanten-Szenario von `access-grant`
 und Bindung der Berechtigung von `GRT-SC-03`; was `ACCESS_NOT_GRANTED` braucht, trägt `wave-005-iam`) hinzu;
-`slice-183` entscheidet allein die Form des Aufbaus und baut die Reste nicht.
+`slice-183` entscheidet allein die Form des Aufbaus (Lücke 5, gemeinsam mit Lücke 1 von `slice-197`) und baut die
+Reste nicht.
 
 `slice-203` (Stempel für `make contract-test`) ist dringend, Operator-Anforderung vom 2026-12-04: `make gates` dauert
 etwa 5,5 bis 6 Minuten, weil das Gate `contract-test` die Tests von `blf-testing` und `open-iam-testing` ohne Stempel

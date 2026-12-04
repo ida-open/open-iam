@@ -63,7 +63,13 @@ nennt den fehlenden Träger):
    Principal, Mandant, Aussteller und Konfiguration übergibt und wie der Harness einen `IssuerRejectionPort` übergibt
    und seine Aufrufe liest, damit die Aufruf-Hälfte von `ISO-09` baubar wird; dazu, was als Begründung der
    Konfiguration „alle“ zählt (`SPEC-300` Nr. 2 e): leer, Leerzeichen). `AdapterCall` und `DrivingAdapterHarness` sind
-   heute Bau-Setzung von `slice-152`.
+   heute Bau-Setzung von `slice-152`. Der Entscheid zu dieser Lücke ist **gemeinsam mit Lücke 1 von
+   [slice-197](../in-progress/slice-197-luecken-der-rollen-zuweisungs-angebots-und-grant-ports-architect-entscheid-danach-faelle.md)
+   zu treffen**: die Form der Mittel des Aufrufers im Aufbau der Rollen-, Zuweisungs-, Angebots- und Grant-Ports
+   (Zustand lesen, verstellbare Uhr, `IamBackgroundWorkPort`); beide betreffen dieselbe Stelle der Spezifikation
+   (`SPEC-299` Nr. 2 d)). Die Reste, die auf diesen Entscheid warten, trägt
+   [slice-202](slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md);
+   dieser Slice entscheidet allein, `slice-202` baut.
 6. `TGT-CT-04` (`SPEC-450` Nr. 10): die Zahl der Aufrufe von `beforeWrite` je `apply`; ein Ziel mit einem Aufruf
    macht „STOP beim zweiten Aufruf“ zum Teil-Fall.
 7. `TGT-CT-01` (`SPEC-450` Nr. 5 gegen Nr. 7): bei mehr als einem Treffer `MATCH_AMBIGUOUS`, ob zusätzlich `failure`
@@ -105,8 +111,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Lücken 1 bis 10 stehen fest: 1 bis 4 und 6 bis 9 in `SPEC-501`, `SPEC-358`, `SPEC-500` und `SPEC-450`, 5 in
-      `SPEC-299` Nr. 2 d) bzw. `SPEC-304` Nr. 1, 10 als Entscheid zur Sichtbarkeit (Architect, Lastenheft zuerst, mit
-      Lesart-Kennzeichnung je Lücke).
+      `SPEC-299` Nr. 2 d) bzw. `SPEC-304` Nr. 1 (zusammen mit Lücke 1 von `slice-197`), 10 als Entscheid zur
+      Sichtbarkeit (Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je Lücke).
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls in `open-iam-testing` bzw.
       `blf-testing` mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen; die Teil-Vermerke
       von `slice-152` fallen weg, wo die Festlegung sie schließt; die Sichtbarkeit folgt dem Entscheid zu Lücke 10, und
