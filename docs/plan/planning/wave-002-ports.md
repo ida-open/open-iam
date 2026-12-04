@@ -149,6 +149,7 @@ vergessen wird.
 | [slice-199](open/slice-199-szenarien-von-accessrequestport-und-recertificationport-mit-fixture-fuer-stufen-kampagne-und-zeit.md) | Szenarien von `AccessRequestPort` und `RecertificationPort` in `open-iam-testing`, mit Fixture für Stufen, Kampagne und Zeit | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-42](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-200](open/slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md) | Lücken der Governance-Ports (Vertretung, Ausnahme, Bericht): Architect-Entscheid, danach Fälle | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-202](open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md) | Reste der Ports von Zugriff und Rollen: Zustand lesen, Zeitsteuerung, Mandanten-Szenario, Grant-Berechtigung | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-41](../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-203](in-progress/slice-203-stempel-fuer-make-contract-test-die-laeufe-von-blf-testing-und-open-iam-testing-nicht-bei-jedem-make-gates-wiederholen.md) | Stempel für `make contract-test`: die Läufe von `blf-testing` und `open-iam-testing` nicht bei jedem `make gates` wiederholen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -227,6 +228,11 @@ der vier Ports von Zugriff und Rollen, Zeitsteuerung von Zuweisung und Zugriff, 
 und Bindung der Berechtigung von `GRT-SC-03`; was `ACCESS_NOT_GRANTED` braucht, trägt `wave-005-iam`) hinzu;
 `slice-183` entscheidet allein die Form des Aufbaus und baut die Reste nicht.
 
+`slice-203` (Stempel für `make contract-test`) ist dringend, Operator-Anforderung vom 2026-12-04: `make gates` dauert
+etwa 5,5 bis 6 Minuten, weil das Gate `contract-test` die Tests von `blf-testing` und `open-iam-testing` ohne Stempel
+bei jedem Lauf fährt, nur um den Bericht zu schreiben. Der Architect entscheidet im Slice, ob `SPEC-513` und
+`SPEC-081` genügen oder [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) eine Folge-ADR schärft.
+
 Aus dem Review von `slice-175` (F-5) kommt `slice-179` (die Art `ISSUER_REJECTION_SUMMARY` in `BackgroundWork` und ihre
 Szenarien im Testkit); Zähler, Sammelereignis und Metrik in `blf-security` tragen `wave-004-kern` und `wave-005-iam`.
 
@@ -267,6 +273,8 @@ voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` vor
 Spezifikation die Lücken geschlossen hat; `slice-202` folgt `slice-197`, geht `slice-147` voraus und startet erst, wenn
 die Spezifikation die Form des Aufbaus festlegt (Lücke 5 von `slice-183`); `slice-199`, `slice-200` und `slice-202`
 ändern dieselben Dateien in `open-iam-testing` wie `slice-195` und `slice-197` und laufen nacheinander;
+`slice-203` (dringend, Operator-Anforderung) geht `slice-147` voraus und läuft parallel zu allem, das `tools/repo/`
+zu `contract-test`, Stempel und `gradle.sh` nicht berührt;
 `slice-196` folgt `slice-171` und geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus
 und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-198` folgt `slice-171`,
 geht `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-196` und

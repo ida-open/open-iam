@@ -43,7 +43,8 @@ object RoleAssignmentContract {
             ),
             IamCase("ASG-SC-02", ::refusesAssignments).partial(
                 "ohne SOD_CONFLICT, OWN_ADVANTAGE_REJECTED und die Rechte eines Mehrnutzerziels (SPEC-309 Nr. 3 g) " +
-                    "bis j), Nr. 8); $CODE_NOT_LISTED",
+                    "bis j), Nr. 8) und ohne eine noch nicht freigegebene Rolle (Nr. 3 c)): die Fixture stellt " +
+                    "keinen offenen Vorschlag her; $CODE_NOT_LISTED",
             ),
             IamCase("ASG-SC-03", ::revokes),
             IamCase("ASG-SC-04", ::needsThePermission),
@@ -178,7 +179,7 @@ object RoleAssignmentContract {
     /**
      * SPEC-309 Nr. 3 b) und c), SPEC-126: Eine Identität oder Rolle, die der Mandant nicht führt, auch die eines
      * anderen Mandanten, ist `OBJECT_NOT_FOUND`, ohne uneingeschränkte Leseberechtigung des Typs `ACCESS_DENIED`; die
-     * Identität geht der Rolle voraus.
+     * Identität geht der Rolle voraus, auch wenn beide unbekannt sind.
      */
     private fun refusesUnknownTargets(run: Run) {
         val plain = run.role("known")
@@ -195,6 +196,12 @@ object RoleAssignmentContract {
         }
         expectCode(denied, "assign an eine unbekannte Identität ohne object.read") {
             run.assign(plain, who = uuid(0x778), ctx = run.assigning("role.read"))
+        }
+        expectCode(denied, "assign mit unbekannter Rolle und Identität, nur role.read") {
+            run.assign(uuid(0x777), who = uuid(0x778), ctx = run.assigning("role.read"))
+        }
+        expectCode(notFound, "assign mit unbekannter Rolle und Identität, nur object.read") {
+            run.assign(uuid(0x777), who = uuid(0x778), ctx = run.assigning("object.read"))
         }
         fun inB(vararg permissions: String) = run.caller.context(ASSIGN, *permissions, tenant = TENANT_B)
         expectCode(notFound, "assign einer Identität des Mandanten A im Mandanten B") {
@@ -383,22 +390,25 @@ object RoleAssignmentContract {
         }
     }
 
+    /** SPEC-314 Nr. 2, SPEC-313 Nr. 1, SPEC-126: wie beim Bericht entscheidet allein `access.report.read`. */
     private fun listsOnlyKnownIdentities(run: Run) {
-        val reading = run.caller.context(READ, "object.read")
-        fun foreign(vararg permissions: String) = run.caller.context(READ, *permissions, tenant = TENANT_B)
+        val reading = run.caller.context(READ)
+        val withoutRead = run.caller.context(ASSIGN, REVOKE, "object.read", "role.read")
         val notFound = ErrorCode.OBJECT_NOT_FOUND
         val denied = ErrorCode.ACCESS_DENIED
         expectCode(notFound, "assignments einer unbekannten Identität") {
             run.port.assignments(reading, uuid(0x778), null, null)
         }
-        expectCode(denied, "assignments einer unbekannten Identität ohne object.read") {
-            run.port.assignments(run.caller.context(READ), uuid(0x778), null, null)
+        expectCode(denied, "assignments einer unbekannten Identität ohne access.report.read") {
+            run.port.assignments(withoutRead, uuid(0x778), null, null)
         }
         expectCode(notFound, "assignments im Mandanten B") {
-            run.port.assignments(foreign("object.read"), run.target.identityId, null, null)
+            run.port.assignments(run.caller.context(READ, tenant = TENANT_B), run.target.identityId, null, null)
         }
-        expectCode(denied, "assignments im Mandanten B ohne object.read") {
-            run.port.assignments(foreign(), run.target.identityId, null, null)
+        expectCode(denied, "assignments im Mandanten B ohne access.report.read") {
+            run.port.assignments(
+                run.caller.context(ASSIGN, "object.read", tenant = TENANT_B), run.target.identityId, null, null,
+            )
         }
         val none = run.port.assignments(reading, run.cast.other.identityId, null, null)
         oracle(none.items.isEmpty() && none.nextCursor == null) { "assignments einer Identität ohne Zuweisung: $none" }

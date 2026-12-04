@@ -22,14 +22,14 @@ internal val UNSIGNED_ID_ORDER: Comparator<UUID> = Comparator { a, b ->
 }
 
 /** Eine handelnde Person des Falls: ein Principal im Mandanten A mit einer Identität einer Person. */
-internal class Member(val name: String, val identityId: UUID, val person: String) {
-    val actor = Actor(ISSUER, name)
+internal class Member(val name: String, val identityId: UUID, val person: String, val issuer: String = ISSUER) {
+    val actor = Actor(issuer, name)
 
     /** Der Aufruf mit [permissions]; [identified] falsch lässt die Identität des Principals aus dem Kontext. */
     fun context(vararg permissions: String, tenant: String = TENANT_A, identified: Boolean = true) = SecurityContext(
         principalId = name,
         principalType = "USER",
-        issuer = ISSUER,
+        issuer = issuer,
         tenantId = tenant,
         identityId = identityId.takeIf { identified }?.toString(),
         permissions = permissions.toSet(),
@@ -42,7 +42,8 @@ internal class Member(val name: String, val identityId: UUID, val person: String
  * Die Beteiligten eines Falls: [proposer] und [approver] sind verschiedene Personen, [sameAsProposer] ein zweiter
  * Principal der Person von [proposer], [sameAsApprover] einer der Person von [approver], [third] eine dritte Person,
  * [other] eine vierte. [stranger] hat keine
- * zugeordnete Identität (SPEC-348 Nr. 6).
+ * zugeordnete Identität (SPEC-348 Nr. 6); [elsewhere] trägt die `principalId` von [proposer] bei einem anderen
+ * `issuer` und ist ein anderer Principal.
  */
 internal class Cast(val fixture: AccessFixture) {
     private var next = 0x100L
@@ -61,6 +62,7 @@ internal class Cast(val fixture: AccessFixture) {
     val sameAsProposer = member("proposer-b", "person-1")
     val sameAsApprover = member("approver-b", "person-2")
     val stranger = Member("stranger", uuid(0x1FF), "person-5")
+    val elsewhere = Member(proposer.name, uuid(0x1FE), "person-6", "other-$ISSUER")
 }
 
 /** Der Aufruf endet mit `BlfException`, gleich mit welchem Code ([what] nennt ihn); liefert die Ausnahme. */
