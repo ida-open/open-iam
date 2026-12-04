@@ -4422,10 +4422,10 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
       Aufruf `ACCESS_DENIED`, auch wenn `packageRef` oder der Stapel ungültig sind; erst mit der Erlaubnis folgt
       `SCHEMA_VALIDATION_FAILED`. Ohne aktives Modell verlangt `checkModel` keine Erlaubnis (SPEC-384 Nr. 6 b)), und
       Form und Stand von `packageRef` werden zuerst geprüft; `simulate` ist ohne aktives Modell `ACCESS_DENIED` vor
-      allem anderen. Beispiel: Ist ein Modell aktiv und fehlt dem Principal `policy.model.simulate`, ist `checkModel`
-      mit einem unbekannten und mit einem 65 Zeichen langen `packageId` `ACCESS_DENIED`, `simulate` mit
-      `POLICY_BATCH_MAX` + 1 Einträgen ebenso; mit der Erlaubnis ist jeder dieser drei Aufrufe
-      `SCHEMA_VALIDATION_FAILED`.
+      allem anderen, was die Prüfungen von `simulate` betrifft, nach Schritt (1) von Nr. 11 f). Beispiel: Ist ein Modell
+      aktiv und fehlt dem Principal `policy.model.simulate`, ist `checkModel` mit einem unbekannten und mit einem 65
+      Zeichen langen `packageId` `ACCESS_DENIED`, `simulate` mit `POLICY_BATCH_MAX` + 1 Einträgen ebenso; mit der
+      Erlaubnis ist jeder dieser drei Aufrufe `SCHEMA_VALIDATION_FAILED`.
     - b) **Leere Liste (Lesart der Spezifikation):** „Höchstens `POLICY_BATCH_MAX` Einträge“ (Nr. 6) schließt keinen
       Eintrag ein. `check` und `simulate` mit leerer Liste liefern eine leere Liste (gleiche Länge, Nr. 9 c));
       `simulate` prüft vorher die Berechtigung nach a). Ein Fehler ist die leere Liste nicht (wie bei
@@ -4525,14 +4525,14 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
     - g) **`identities` ohne aktives Modell (Lesart der Spezifikation):** Ohne aktives Modell ist jede Entscheidung
       `DENY` (SPEC-384 Nr. 7), auch `policy.query` am Zielobjekt (Nr. 4): `identities` ist `ACCESS_DENIED`, nicht eine
       leere Liste; eine leere Liste ohne `model` gibt es allein für `objects` über den Aufrufer (Nr. 9 f) (1)).
-    - - h) **`FAILED` und nicht aktive Identität in Entscheidung und Erklärung (Lesart der Spezifikation zu
+    - h) **`FAILED` und nicht aktive Identität in Entscheidung und Erklärung (Lesart der Spezifikation zu
       [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
       [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) a) und f)):** Bei `FAILED` ist die Entscheidung `DENY`
       mit dem `code` nach Nr. 6; die Erklärung nennt kein `matched` und kein `reason`, weil eine gefundene Erlaubnis das
       `DENY` nicht ändert ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)) und eine abgebrochene Auswertung
       keine zutreffende Regel festlegt; `limits` folgt Nr. 10 g). Bei `identityStatus` `NOT_ACTIVE` ist `matched` leer,
       `reason` fehlt, und `limits` ist `{ depth: 0, effort: 0 }`, weil nichts ausgewertet wird. `unconsidered` nennt in
-      beiden Fällen für eine abwesende Identität die Regeln nach Nr. 10 e), weil
+      beiden Fällen für jede andere Identität als die des Aufrufers die Regeln nach Nr. 10 e), weil
       [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f) das Ergebnis über sie auch als Erklärung diese Regeln
       nennen lässt; es ist allein leer, wenn der Stand die Regeln nicht liefert (eine nicht lesbare Datenhaltung oder
       ein Stand mit nicht registrierter Kennung, SPEC-385 Nr. 6), und für den Handelnden, der keine hat. `complete`
@@ -21510,3 +21510,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Stempel: Der Bericht von `make contract-test` stammt aus der Einheit des Test-Tasks von `blf-testing` und `open-iam-testing` (Berichtsdateien neben dem Stempel, Abweichung in der Stichprobe, Datei `herkunft`); `make contract-test` fährt keinen eigenen Lauf; die Contract-Tests des Release-Gates und mit Testumgebung bleiben nie übernommen (SPEC-513 Anm. 6, SPEC-081, SPEC-299 Nr. 2, SPEC-024) |
 | 2026-12-04 | Berechtigungsabfragen, Nachbesserung: `unconsidered` auch bei `FAILED` und nicht aktiver Identität ([LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f)), `complete` bei `process` und bei `identities`, Rangfolge der Prüfungen mit `simulate`, `ISO-10` ohne eigenen Adapter, Kennzeichnung der Lesarten (SPEC-387 Nr. 11) |
 | 2026-12-04 | Lücken der Vertragsfälle der IAM-Ports: Form der Mittel des Aufrufers (Aufbau, Uhr, Hintergrundarbeit, Lesen, Auslösen, Berechtigung an einer Ressource, Ersatz des `IssuerRejectionPort`) und Hilfen der Fälle (SPEC-299 Nr. 2 d), e)); Begründung der Konfiguration „alle“ (SPEC-300 Nr. 2 e)) und Aufruf von `record` (`ISO-09`, SPEC-304 Nr. 1); OID-Typ, `value` des Halters und `STOP` bei `REF-CT` (SPEC-501 Nr. 4 c), 5, 6, 11); `position` und Abbruch beim Lesen (SPEC-358 Nr. 1, SPEC-500); mehrere Treffer, Wiederholung der Anlage und Zahl der Aufrufe von `beforeWrite` (SPEC-450 Nr. 5, 6, 10) |
+| 2026-12-04 | Berechtigungsabfragen, Nachzug: Listenstrich von Nr. 11 h), „jede andere Identität als die des Aufrufers“ für `unconsidered` bei `NOT_ACTIVE` und Rangfolge von Nr. 10 a) nach Schritt (1) von Nr. 11 f) (SPEC-387) |
