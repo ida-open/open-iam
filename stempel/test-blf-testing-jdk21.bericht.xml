@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="contract-test" tests="345" failures="0" errors="0">
+  <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
+  <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
+  <testcase classname="memory.unit-of-work" name="ISO-07"/>
+  <testcase classname="memory.object-store" name="PERS-CT-01"/>
+  <testcase classname="memory.object-store" name="PERS-CT-04 (Teil)"/>
+  <testcase classname="memory.object-store" name="PERS-CT-18"/>
+  <testcase classname="memory.object-store" name="PERS-CT-20"/>
+  <testcase classname="memory.object-store" name="PERS-CT-21"/>
+  <testcase classname="memory.object-store" name="PERS-CT-22"/>
+  <testcase classname="memory.object-store" name="ISO-01"/>
+  <testcase classname="memory.object-store" name="ISO-02"/>
+  <testcase classname="memory.object-store" name="ISO-03"/>
+  <testcase classname="memory.object-store" name="ISO-04"/>
+  <testcase classname="memory.object-store" name="ISO-06 (Teil)"/>
+  <testcase classname="memory.relation-store" name="PERS-CT-01"/>
+  <testcase classname="memory.relation-store" name="PERS-CT-04 (Teil)"/>
+  <testcase classname="memory.relation-store" name="PERS-CT-18"/>
+  <testcase classname="memory.relation-store" name="ISO-01"/>
+  <testcase classname="memory.relation-store" name="ISO-03"/>
+  <testcase classname="memory.relation-store" name="ISO-05 (Teil)"/>
+  <testcase classname="memory.outbox-store" name="PERS-CT-01"/>
+  <testcase classname="memory.outbox-store" name="PERS-CT-05"/>
+  <testcase classname="memory.outbox-store" name="PERS-CT-13"/>
+  <testcase classname="memory.outbox-store" name="PERS-CT-18"/>
+  <testcase classname="memory.outbox-store" name="PERS-CT-23"/>
+  <testcase classname="memory.outbox-store" name="ISO-01"/>
+  <testcase classname="memory.outbox-store" name="ISO-03"/>
+  <testcase classname="memory.outbox-store" name="ISO-06"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-01"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-06"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-12"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-18"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-24"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-25"/>
+  <testcase classname="memory.recalculation-store" name="PERS-CT-26"/>
+  <testcase classname="memory.recalculation-store" name="ISO-01"/>
+  <testcase classname="memory.recalculation-store" name="ISO-02"/>
+  <testcase classname="memory.recalculation-store" name="ISO-03"/>
+  <testcase classname="memory.recalculation-store" name="ISO-06"/>
+  <testcase classname="memory.record-store" name="PERS-CT-01"/>
+  <testcase classname="memory.record-store" name="PERS-CT-09"/>
+  <testcase classname="memory.record-store" name="PERS-CT-10"/>
+  <testcase classname="memory.record-store" name="PERS-CT-14 (Teil)"/>
+  <testcase classname="memory.record-store" name="PERS-CT-18"/>
+  <testcase classname="memory.record-store" name="ISO-01"/>
+  <testcase classname="memory.record-store" name="ISO-02"/>
+  <testcase classname="memory.record-store" name="ISO-03"/>
+  <testcase classname="memory.record-store" name="ISO-04"/>
+  <testcase classname="memory.tenant-registry" name="PERS-CT-01"/>
+  <testcase classname="memory.tenant-registry" name="PERS-CT-11"/>
+  <testcase classname="memory.tenant-registry" name="PERS-CT-18"/>
+  <testcase classname="memory.tenant-registry" name="ISO-07"/>
+  <testcase classname="memory.audit-log" name="PERS-CT-01"/>
+  <testcase classname="memory.audit-log" name="PERS-CT-07"/>
+  <testcase classname="memory.audit-log" name="ISO-06"/>
+  <testcase classname="memory.audit-chain-store" name="PERS-CT-01"/>
+  <testcase classname="memory.audit-chain-store" name="PERS-CT-07"/>
+  <testcase classname="memory.audit-chain-store" name="PERS-CT-16"/>
+  <testcase classname="memory.audit-chain-store" name="PERS-CT-18"/>
+  <testcase classname="memory.audit-chain-store" name="ISO-01"/>
+  <testcase classname="memory.audit-chain-store" name="ISO-03"/>
+  <testcase classname="memory.audit-chain-store" name="ISO-06"/>
+  <testcase classname="memory.counter-store" name="PERS-CT-01"/>
+  <testcase classname="memory.counter-store" name="PERS-CT-02"/>
+  <testcase classname="memory.counter-store" name="PERS-CT-15"/>
+  <testcase classname="memory.counter-store" name="PERS-CT-18"/>
+  <testcase classname="memory.counter-store" name="ISO-01"/>
+  <testcase classname="memory.counter-store" name="ISO-03"/>
+  <testcase classname="memory.command-store" name="PERS-CT-01"/>
+  <testcase classname="memory.command-store" name="PERS-CT-08"/>
+  <testcase classname="memory.command-store" name="PERS-CT-17"/>
+  <testcase classname="memory.command-store" name="PERS-CT-18"/>
+  <testcase classname="memory.command-store" name="PERS-CT-19"/>
+  <testcase classname="memory.command-store" name="ISO-01"/>
+  <testcase classname="memory.command-store" name="ISO-03"/>
+  <testcase classname="memory.secret" name="SPV-CT-01"/>
+  <testcase classname="memory.secret" name="SPV-CT-02"/>
+  <testcase classname="memory.secret" name="SPV-CT-03"/>
+  <testcase classname="memory.clock" name="CLK-CT-01"/>
+  <testcase classname="memory.process-execution" name="PRC-CT-01"/>
+  <testcase classname="memory.process-execution" name="PRC-CT-02"/>
+  <testcase classname="memory.process-execution" name="PRC-CT-03"/>
+  <testcase classname="memory.process-execution" name="PRC-CT-04"/>
+  <testcase classname="memory.process-execution" name="PRC-CT-05"/>
+  <testcase classname="memory.process-execution" name="PRC-CT-06"/>
+  <testcase classname="memory.messaging" name="MSG-CT-01"/>
+  <testcase classname="memory.messaging" name="MSG-CT-02"/>
+  <testcase classname="memory.messaging" name="MSG-CT-03"/>
+  <testcase classname="memory.messaging" name="MSG-CT-04"/>
+  <testcase classname="memory.messaging" name="MSG-CT-05"/>
+  <testcase classname="memory.messaging" name="MSG-CT-06"/>
+  <testcase classname="memory.messaging" name="MSG-CT-07"/>
+  <testcase classname="memory.messaging" name="MSG-CT-08"/>
+  <testcase classname="memory.messaging" name="MSG-CT-09"/>
+  <testcase classname="memory.messaging" name="MSG-CT-10"/>
+  <testcase classname="memory.messaging" name="MSG-CT-11"/>
+  <testcase classname="memory.messaging" name="MSG-CT-12"/>
+  <testcase classname="memory.messaging" name="MSG-CT-13"/>
+  <testcase classname="memory.messaging" name="MSG-CT-14"/>
+  <testcase classname="memory.observability" name="OBS-CT-01"/>
+  <testcase classname="memory.observability" name="OBS-CT-02"/>
+  <testcase classname="memory.observability" name="OBS-CT-03"/>
+  <testcase classname="memory.observability" name="OBS-CT-04"/>
+  <testcase classname="memory.pseudonym-key" name="PKP-CT-01"/>
+  <testcase classname="memory.pseudonym-key" name="PKP-CT-02"/>
+  <testcase classname="memory.pseudonym-key" name="PKP-CT-03"/>
+  <testcase classname="memory.pseudonym-key" name="PKP-CT-04"/>
+  <testcase classname="memory.pseudonym-key" name="PKP-CT-05"/>
+  <testcase classname="memory.pseudonym-key" name="ISO-01"/>
+  <testcase classname="memory.pseudonym-vault" name="VLT-CT-01"/>
+  <testcase classname="memory.pseudonym-vault" name="VLT-CT-02"/>
+  <testcase classname="memory.pseudonym-vault" name="VLT-CT-03"/>
+  <testcase classname="memory.pseudonym-vault" name="VLT-CT-04"/>
+  <testcase classname="memory.pseudonym-vault" name="VLT-CT-05"/>
+  <testcase classname="memory.pseudonym-vault" name="VLT-CT-06"/>
+  <testcase classname="memory.pseudonym-vault" name="ISO-01"/>
+  <testcase classname="memory.pseudonym-vault" name="ISO-02"/>
+  <testcase classname="memory.pseudonym-vault" name="ISO-03"/>
+  <testcase classname="memory.pseudonym-vault" name="ISO-04"/>
+  <testcase classname="memory.pseudonym-vault" name="ISO-06"/>
+  <testcase classname="memory.lookup-key" name="LKP-CT-01"/>
+  <testcase classname="memory.lookup-key" name="LKP-CT-02"/>
+  <testcase classname="memory.lookup-key" name="LKP-CT-03"/>
+  <testcase classname="memory.lookup-key" name="ISO-01"/>
+  <testcase classname="memory.deletion-log-archive" name="DLA-CT-01"/>
+  <testcase classname="memory.deletion-log-archive" name="DLA-CT-02"/>
+  <testcase classname="memory.deletion-log-archive" name="ISO-01"/>
+  <testcase classname="memory.deletion-log-archive" name="ISO-04 (Teil)"/>
+  <testcase classname="memory.deletion-log-archive" name="ISO-06"/>
+  <testcase classname="memory.durable-mark-archive" name="DMA-CT-01"/>
+  <testcase classname="memory.durable-mark-archive" name="DMA-CT-02"/>
+  <testcase classname="memory.durable-mark-archive" name="DMA-CT-03"/>
+  <testcase classname="memory.durable-mark-archive" name="ISO-01"/>
+  <testcase classname="memory.durable-mark-archive" name="ISO-03"/>
+  <testcase classname="memory.durable-mark-archive" name="ISO-04 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.1 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.2 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.3 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.4 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.5 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.6 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.7 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.8 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.9 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.10 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.11 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.12 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.13 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.1 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.2 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.3 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.4 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.5 (Teil)"/>
+  <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.6 (Teil)"/>
+  <testcase classname="memory.policy" name="POL-CT-01"/>
+  <testcase classname="memory.policy" name="POL-CT-02"/>
+  <testcase classname="memory.policy" name="POL-CT-03"/>
+  <testcase classname="memory.policy" name="POL-CT-04"/>
+  <testcase classname="memory.policy" name="POL-CT-05"/>
+  <testcase classname="memory.policy" name="POL-CT-07"/>
+  <testcase classname="memory.policy" name="POL-CT-08"/>
+  <testcase classname="memory.policy" name="POL-CT-09"/>
+  <testcase classname="memory.policy" name="POL-CT-10"/>
+  <testcase classname="memory.policy" name="POL-CT-11"/>
+  <testcase classname="memory.policy" name="POL-CT-12"/>
+  <testcase classname="memory.policy" name="POL-CT-13"/>
+  <testcase classname="memory.policy" name="POL-CT-14"/>
+  <testcase classname="memory.policy" name="POL-CT-15"/>
+  <testcase classname="memory.policy" name="POL-CT-16"/>
+  <testcase classname="memory.policy" name="POL-CT-17"/>
+  <testcase classname="memory.policy" name="POL-CT-18"/>
+  <testcase classname="memory.policy" name="POL-CT-19"/>
+  <testcase classname="memory.policy" name="ISO-01"/>
+  <testcase classname="memory.policy" name="ISO-03"/>
+  <testcase classname="memory.policy-data-source" name="PDS-CT-01"/>
+  <testcase classname="memory.policy-data-source" name="PDS-CT-02"/>
+  <testcase classname="memory.policy-data-source" name="PDS-CT-03"/>
+  <testcase classname="memory.policy-data-source" name="PDS-CT-04"/>
+  <testcase classname="memory.policy-data-source" name="PDS-CT-05"/>
+  <testcase classname="memory.policy-data-source" name="ISO-01"/>
+  <testcase classname="memory.system-role" name="SRP-CT-01"/>
+  <testcase classname="memory.system-role" name="SRP-CT-02"/>
+  <testcase classname="memory.system-role" name="SRP-CT-03"/>
+  <testcase classname="memory.system-role" name="ISO-01"/>
+  <testcase classname="memory.system-role" name="ISO-03"/>
+  <testcase classname="memory.cursor-key" name="CKP-CT-01"/>
+  <testcase classname="memory.cursor-key" name="CKP-CT-02"/>
+  <testcase classname="memory.cursor-key" name="CKP-CT-03"/>
+  <testcase classname="memory.cursor-key" name="ISO-01"/>
+  <testcase classname="memory.cursor-key" name="ISO-03"/>
+  <testcase classname="memory.background-work" name="BGW-SC-01 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-02 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-03 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-04 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-05 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-06 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-07 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-08 (Teil)"/>
+  <testcase classname="memory.background-work" name="BGW-SC-09 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-01 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-02 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-03 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-04 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-05 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-06 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-07 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-08 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-09 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-10 (Teil)"/>
+  <testcase classname="memory.recalculation-job" name="RJP-SC-11 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-01 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-02 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-03 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-04 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-05 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-06 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-07 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-08 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-09 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-10 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-11 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-12 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-01 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-02 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-03 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-04 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-05 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-06 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-07 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-08 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-09 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-10 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-11 (Teil)"/>
+  <testcase classname="memory.business-logic-runtime" name="BLR-SC-12 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-01 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-02 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-03 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-04 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-05 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-06 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-07 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-08 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-09 (Teil)"/>
+  <testcase classname="memory.allowlist" name="ALW-SC-10 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-01 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-02 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-03 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-04 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-05 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-06 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-07 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-08 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-09 (Teil)"/>
+  <testcase classname="memory.operator-binding" name="OBP-SC-10 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-01 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-02 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-03 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-04 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-05 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-06 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-07 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-08 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-09 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-10 (Teil)"/>
+  <testcase classname="memory.undetermined-value" name="UVP-SC-11 (Teil)"/>
+  <testcase classname="memory.policy-query" name="ISO-10"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-01 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-02 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-03 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-04 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-05 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-06 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-07 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-08 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-09 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-10 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-11 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-12 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-13 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-14 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-15 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-16 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-17 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-18 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-19 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-20 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-21 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-22 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-23 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-24 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-25 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-26 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-27 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-28 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-29 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-30 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-31 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-32 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-33 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-34 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-35 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-36 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-37 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-38 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-39 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-40 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-41 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-42 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-43 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-44 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-45 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-46 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-47 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-48 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-49 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-50 (Teil)"/>
+  <testcase classname="memory.policy-query" name="PQP-SC-51 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-01 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-02 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-03 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-04 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-05 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-06 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-07 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-08 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-09 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-10 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-11 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-12 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-13 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-14 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-15 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-16 (Teil)"/>
+  <testcase classname="memory.object-query" name="OQP-SC-01 (Teil)"/>
+  <testcase classname="memory.object-query" name="OQP-SC-02 (Teil)"/>
+  <testcase classname="memory.object-query" name="OQP-SC-03 (Teil)"/>
+  <testcase classname="memory.object-query" name="OQP-SC-04 (Teil)"/>
+  <testcase classname="memory.object-query" name="OQP-SC-05 (Teil)"/>
+  <testcase classname="memory.object-query" name="OQP-SC-06 (Teil)"/>
+  <testcase classname="memory.object-query" name="OQP-SC-07 (Teil)"/>
+  <testcase classname="memory.audit-key" name="AKP-CT-01"/>
+  <testcase classname="memory.audit-key" name="AKP-CT-02"/>
+  <testcase classname="memory.audit-key" name="AKP-CT-03"/>
+  <testcase classname="memory.audit-key" name="AKP-CT-04"/>
+  <testcase classname="memory.audit-key" name="ISO-01"/>
+</testsuite>

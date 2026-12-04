@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="contract-test" tests="79" failures="0" errors="0">
+  <testcase classname="memory.target-references" name="REF-CT-01"/>
+  <testcase classname="memory.target-references" name="REF-CT-02"/>
+  <testcase classname="memory.target-references" name="REF-CT-03 (Teil)"/>
+  <testcase classname="memory.identity-source" name="SRC-CT-01"/>
+  <testcase classname="memory.identity-source" name="SRC-CT-02"/>
+  <testcase classname="memory.identity-source" name="SRC-CT-03"/>
+  <testcase classname="memory.identity-source" name="SRC-CT-04"/>
+  <testcase classname="memory.identity-source" name="SRC-CT-05"/>
+  <testcase classname="memory.driving-adapter" name="ISO-08"/>
+  <testcase classname="memory.driving-adapter" name="ISO-09 (Teil)"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-01"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-02"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-03"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-04"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-05"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-06"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-11 (Teil)"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-12 (Teil)"/>
+  <testcase classname="memory.provisioning-target" name="TGT-CT-14 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-01"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-02 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-03 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-04"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-05 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-06 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-07 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-08"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-09"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-10 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-11 (Teil)"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-12"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-13"/>
+  <testcase classname="memory.role-catalog" name="ROL-SC-14 (Teil)"/>
+  <testcase classname="memory.role-assignment" name="ASG-SC-01 (Teil)"/>
+  <testcase classname="memory.role-assignment" name="ASG-SC-02 (Teil)"/>
+  <testcase classname="memory.role-assignment" name="ASG-SC-03"/>
+  <testcase classname="memory.role-assignment" name="ASG-SC-04"/>
+  <testcase classname="memory.role-assignment" name="ASG-SC-05 (Teil)"/>
+  <testcase classname="memory.role-assignment" name="ASG-SC-06 (Teil)"/>
+  <testcase classname="memory.role-assignment" name="ASG-SC-07 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-01"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-02 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-03 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-04"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-05 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-06 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-07 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-08"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-09"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-10 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-11 (Teil)"/>
+  <testcase classname="memory.access-offer" name="OFR-SC-12"/>
+  <testcase classname="memory.access-grant" name="GRT-SC-01 (Teil)"/>
+  <testcase classname="memory.access-grant" name="GRT-SC-02 (Teil)"/>
+  <testcase classname="memory.access-grant" name="GRT-SC-03 (Teil)"/>
+  <testcase classname="memory.access-grant" name="GRT-SC-04 (Teil)"/>
+  <testcase classname="memory.access-grant" name="GRT-SC-05 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-01 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-02 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-03 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-04 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-05 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-06 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-07 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-08 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-09"/>
+  <testcase classname="memory.sod-exception" name="SOD-SC-01 (Teil)"/>
+  <testcase classname="memory.sod-exception" name="SOD-SC-02 (Teil)"/>
+  <testcase classname="memory.sod-exception" name="SOD-SC-03 (Teil)"/>
+  <testcase classname="memory.sod-exception" name="SOD-SC-04 (Teil)"/>
+  <testcase classname="memory.sod-exception" name="SOD-SC-05 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-01 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-02 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-03 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-04"/>
+  <testcase classname="memory.access-report" name="RPT-SC-05 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-06 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-07 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-08 (Teil)"/>
+</testsuite>
