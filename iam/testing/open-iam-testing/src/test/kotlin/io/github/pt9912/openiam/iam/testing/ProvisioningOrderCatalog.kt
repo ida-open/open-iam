@@ -38,6 +38,7 @@ internal object ProvisioningOrderCatalog {
         OrderDefect.RESTRICTED_NEVER_SET to listOf(2, 3),
         OrderDefect.RESTRICTED_ALWAYS_SET to listOf(2),
         OrderDefect.LIMIT_COUNTS_UNREADABLE to listOf(3),
+        OrderDefect.DECIDE_EXISTENCE_BEFORE_PERMISSION to listOf(4),
         OrderDefect.DECIDE_UNCHECKED to listOf(4, 5, 6),
         OrderDefect.DECIDE_FOREIGN_TENANT to listOf(4),
         OrderDefect.DECIDE_CONDITION_BEFORE_PERMISSION to listOf(5),

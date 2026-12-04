@@ -273,6 +273,9 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
             expectCode(denied, "openChange eines unbekannten Ziels $label") { ops.openChange(c, "t-x") }
             expectCode(denied, "readDerivation $label") { ops.derivation(c, "t-1", null, null) }
             expectCode(denied, "readDerivation eines unbekannten Ziels $label") { ops.derivation(c, "t-x", null, null) }
+            expectCode(denied, "resumeDerivation einer unbekannten Neuableitung $label") {
+                ops.resume(c, unknown, cmd())
+            }
         }
     }
 

@@ -13,10 +13,6 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:**
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung);
-[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten);
-[LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen);
-[LH-FA-26](../../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries);
-[LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen);
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
@@ -205,12 +201,14 @@ zweite Principal derselben Identität ist dieselbe Person (`SPEC-348` Nr. 5) und
 
 ### Architect-Fragen (Träger offen, Trigger: seine Antwort)
 
-Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nennen sie.
+Die Fälle halten die Lesarten 1, 3 bis 6 und 9 nicht als Wahrheit fest (die Orakel nehmen jede Abweisung hin); die
+Fälle zu 7 und 8 nehmen die Lesart an (`POR-SC-04`, `ADP-SC-10`). Die Teil-Vermerke nennen sie.
 
 1. Reihenfolge von Berechtigung, `limit` und Existenz bei `list` und `readDerivation`: `SPEC-288` führt diese Listen
    nicht, `SPEC-314` Nr. 8 e) gilt für die Ports der Governance.
-2. `decide`, `resumeDerivation` einer unbekannten Kennung: `SPEC-483` Nr. 5 und `SPEC-408` Nr. 7 d) (6) nennen den
-   Code und die Reihenfolge zur Berechtigung nicht.
+2. Entschieden, keine Frage mehr: Berechtigung vor Existenz bei `decide` und `resumeDerivation` (`SPEC-126`,
+   `SPEC-483` Nr. 5); die Fälle fordern `ACCESS_DENIED` für eine unbekannte Kennung ohne Berechtigung. Offen bleibt der
+   Code einer unbekannten Kennung mit Berechtigung.
 3. `openChange` liefert allein die `PENDING`-Änderung der Art; die Spezifikation nennt „offen“ nur in `open_target_id`.
 4. `REJECT` durch den Vorlegenden: `SPEC-408` Nr. 5 c) nennt keinen Personenvergleich, `SPEC-348` Nr. 8 nennt
    „Freigebender“.
@@ -221,6 +219,9 @@ Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nenn
 7. `decide` erhöht die `version` des Auftrags: `SPEC-483` Nr. 5 nennt es nicht, es folgt aus dem Compare-and-Set.
 8. Eine offene Änderung der Erstübernahme verfällt auch bei schon ausgeschalteter Einstellung: `SPEC-408` Nr. 4 a)
    nennt für diesen Fall allein, dass die Version bleibt.
+9. Zwei Identitäten der Art `PERSON` derselben Person bei `decide`: `SPEC-348` Nr. 13 nennt Aufträge nicht; ob die Regel
+   `SPEC-119` Nr. 3 e) einschließt, ist Lesart. Träger: `slice-205` (Architect-Entscheid, danach Fälle; die Fragen 1
+   bis 9 haben dort ihren Träger; der Slice wird vom Planner angelegt).
 
 ## 4. Trigger
 

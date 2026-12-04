@@ -51,8 +51,9 @@ object ProvisioningOrderContract {
                     "list); resumeTarget, releasableTargets und confirmAccountRelease führt kein Fall",
             ),
             IamCase("POR-SC-05", ::checksTheOrder).partial(
-                "$NO_CODES; $NO_PLAIN; ohne den Fall einer unbekannten Kennung bei decide (Architect-Frage 2) und " +
-                    "ohne die Personen beim Anlegen (subjectPersonIds)",
+                "$NO_CODES; $NO_PLAIN; ohne den Code einer unbekannten Kennung mit Berechtigung bei decide, ohne die " +
+                    "Personen beim Anlegen (subjectPersonIds) und ohne zwei Identitäten der Art PERSON derselben " +
+                    "Person (Lesart offen, Architect-Frage 9)",
             ),
             IamCase("POR-SC-06", ::repeatsByCommandId).partial(
                 "ohne die Geltung je Operation: allein decide ist gefahren; ohne die Bedingung nach SPEC-348 Nr. 2 " +
@@ -234,6 +235,9 @@ object ProvisioningOrderContract {
         oracle(run.view(resumed.orderId) == after) { "DISCARD ändert einen anderen Auftrag" }
         val denied = ErrorCode.ACCESS_DENIED
         val kept = run.seed(target = "t-3")
+        expectCode(denied, "decide einer unbekannten Kennung ohne Berechtigung") {
+            run.port.decide(run.caller.context(READ), uuid(0x777), OrderDecision.RESUME, 1, run.cmd())
+        }
         expectCode(denied, "decide ohne Berechtigung") {
             run.decide(kept, OrderDecision.RESUME, ctx = run.caller.context(READ))
         }
