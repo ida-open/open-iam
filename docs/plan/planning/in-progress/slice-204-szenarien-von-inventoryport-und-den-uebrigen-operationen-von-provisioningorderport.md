@@ -52,8 +52,9 @@ Rückführung nach §4 trennt ihn ab.
   `TargetAdoptionPort` — `slice-195`; sie liegen gebaut vor, ihre Fixture ist der Aufbau, den dieser Slice erweitert.
 - Die Architect-Fragen aus `slice-195` §3 — Träger offen, Trigger: seine Antwort; dieser Slice wählt keine Antwort und
   prüft nur, was die Spezifikation schon festlegt.
-- `InventoryPort` — der Folge-Slice, den der Planner nach der Rückführung (§4) anlegt; der Aufbau (Ziele mit freigegebener
-  Abbildung, Konten im Ziel, Läufe, Berichte, Ausnehmungen) ist ein eigener Gegenstand, den der Lauf nicht trägt.
+- `InventoryPort` — der Folge-Slice, den der Planner nach der Rückführung (§4) anlegt; der Aufbau (Ziele mit
+  freigegebener Abbildung, Konten im Ziel, Läufe, Berichte, Ausnehmungen) ist ein eigener Gegenstand, den der Lauf nicht
+  trägt.
 - Fehlercodes, die `ErrorCode` nicht führt (`ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`) — `slice-205`
   (Architect-Entscheid) und `wave-005-iam`; ein Szenario prüft die Abweisung ohne Zustandsänderung, keinen Code.
 - Umsetzung der Ports in `open-iam-provisioning` — `wave-005-iam`; die Szenarien laufen gegen Doubles des Testkits.
@@ -155,8 +156,8 @@ Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nenn
 10. `resumeTarget`: Form der Berechtigung `provisioning.order.decide` als `ANY_OF_TYPE` je `sourceTypeId` der Abbildung
     (`SPEC-483` Nr. 6 a)); `SecurityContext.permissions` ist flach, die Fälle fahren allein Ziel mit und ohne Abbildung.
 11. `resumeTarget`: Die Ordnung von `items` legt Nr. 6 nicht fest.
-12. `resumeTarget`: ein Principal mit `provisioning.order.decide` ohne `provisioning.order.read`, und ein Auftrag, den er
-    entscheiden, aber nicht lesen darf: aufgenommen oder nicht, und ob in `items` (Nr. 6 b), e)).
+12. `resumeTarget`: ein Principal mit `provisioning.order.decide` ohne `provisioning.order.read`, und ein Auftrag,
+    den er entscheiden, aber nicht lesen darf: aufgenommen oder nicht, und ob in `items` (Nr. 6 b), e)).
 13. `resumeTarget`: Bedingung nach `SPEC-348` Nr. 2 bei leerer Menge: Nr. 6 f) nennt sie nicht.
 14. `resumeTarget`: `version` der aufgenommenen Aufträge (wie Frage 7 bei `decide`).
 15. `releasableTargets` und `confirmAccountRelease`: Ziele mit bestehender Freigabe in der Liste; ein zweites Bestätigen
@@ -192,8 +193,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung —
   **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario; die Lücken stehen in §3 als Fragen 10 bis 18).
 - Der Aufbau für die Freigabe zum Löschen (`PairKind`, `deleted`, `release`) und die gespeicherte Abbildung beschreiben
-  Zustände, die ein Adapter mit Datenbank anders herstellt; die Formen folgen `SPEC-125` i) und `SPEC-483` Nr. 9 b), ihre
-  Herstellung gegen echte Ablagen ist ungeprüft — **Ausgang:** bei Closure.
+  Zustände, die ein Adapter mit Datenbank anders herstellt; die Formen folgen `SPEC-125` i) und `SPEC-483` Nr. 9 b),
+  ihre Herstellung gegen echte Ablagen ist ungeprüft — **Ausgang:** bei Closure.
 - `InventoryPort` hat keine Szenarien — **Ausgang:** bei Closure (Rückführung, Folge-Slice des Planners).
 
 ## 7. Closure-Notiz
