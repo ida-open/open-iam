@@ -56,7 +56,14 @@ bekommt `006.19` den Fall und die Verletzung `PERSON_CHECKED_UNBOUND`.
 Dazu kommen aus `slice-217` Identität und Person je Zuordnung (`assign` mit `AssignedIdentity`; der Wechsel der
 Person einer Dienstidentität; die im Sicherheitskontext genannte Identität, `PSEUDO-E2E-006.19` und `.20`) und aus
 `slice-219` Mandantenzustand, Uhr des Laufports und Löschen eines Objekts, soweit diese Slices vor diesem laufen; sonst
-zieht jener Slice sie im Kern nach.
+zieht jener Slice sie im Kern nach. Aus `slice-219` sind es `setTenantState` (beide Fixtures, Zustände `ACTIVE`,
+`SUSPENDED`, `DELETION_PENDING`, `DELETED`), `deleteObject` (`ReidentificationFixture`) sowie `advance` und
+`commandIdRetention` (`PseudonymizationRunFixture`), und zwei Reste, die am Port nicht herstellbar oder nicht sichtbar
+sind: `G-219-1` (das Leserecht je Objekt: `principal` kennt es nur als Gesamtrecht; die Wiederholung von `request` nach
+dem Löschen endet für einen Principal mit Leserecht allein an einem anderen Objekt mit `ACCESS_DENIED`, `SPEC-443`
+Nr. 4: Frage auf Typebene; `PSEUDO-E2E-006.22` bekommt den Fall samt Verletzung `REPEAT_AFTER_DELETE_OBJECT_LEVEL`)
+und `G-219-2` (ein abgewiesenes `request` im gesperrten Mandanten legt keine Freigabe an, `SPEC-300` Nr. 3 d): der
+Port zählt keine Freigaben; der Kern prüft die Tabelle).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -83,7 +90,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`ReidentificationFixture`) sowie `setReady` und `principal` mit Aussteller (`PseudonymizationRunFixture`) um, und
       jedes Szenario, das sie nutzt, bleibt dabei grün. Dazu der Prüfauftrag `G-217-2` (§1): Der Kern stellt
       entweder die Zuordnung vor der Einbindung her, und `006.19` bekommt den Fall samt `PERSON_CHECKED_UNBOUND`,
-      oder der Teil-Vermerk von `006.19` bleibt mit der Begründung aus der Prüfung.
+      oder der Teil-Vermerk von `006.19` bleibt mit der Begründung aus der Prüfung. Dazu die Mittel aus `slice-219`
+      (`setTenantState`, `deleteObject`, `advance` und `commandIdRetention` des Laufports) und die Prüfaufträge
+      `G-219-1` (Leserecht je Objekt, Fall in `006.22`) und `G-219-2` (keine Freigabe nach abgewiesenem `request`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
