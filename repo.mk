@@ -94,8 +94,9 @@ solid-fixtures: ## Die Beispiele von solid-check in einem Lauf, Faelle mit Exit 
 
 GATE_CHECKS += solid-check solid-fixtures
 
-# Vertragsfaelle der Ports (SPEC-081, SPEC-299 Nr. 2; LH-FA-21). Die Faelle stehen im Testkit blf-testing und laufen dort
-# gegen Testdoubles im Speicher; der Aufruf von Gradle sitzt in tools/repo/gradle.sh (Kommando contract).
+# Vertragsfaelle der Ports (SPEC-081, SPEC-299 Nr. 2; LH-FA-21). Die Faelle stehen im Testkit (blf-testing,
+# open-iam-testing) und laufen dort gegen Testdoubles im Speicher; der Aufruf von Gradle sitzt in tools/repo/gradle.sh
+# (Kommando contract), die Zusammenfuehrung der Berichte in tools/repo/contract-test.sh.
 .PHONY: contract-test
 
 contract-test: ## Faelle der Driven Ports aus dem Testkit gegen Testdoubles, Bericht JSON und JUnit XML in build/reports — in gates

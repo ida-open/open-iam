@@ -4205,8 +4205,8 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
      QueryDecision, identityStatus?: NOT_ACTIVE, reason?: NO_PERMIT,
      matched[] { ruleId?, effect, roleId?, assignmentId?, permission?, path[]?, undisclosed? }, limits
    }
-   ObjectResult { items[] objectId, nextCursor?, restrictedToReadable, complete, unconsidered[], model }
-   IdentityResult { items[] identityId, nextCursor?, restrictedToReadable, complete, unconsidered[], model }
+   ObjectResult { items[] objectId, nextCursor?, restrictedToReadable, complete, unconsidered[], model? }
+   IdentityResult { items[] identityId, nextCursor?, restrictedToReadable, complete, unconsidered[], model? }
    ```
 
    `attribute.*` und `calculated.value.*` verlangen `attributeId`, `relation.*` `relationTypeId` und `targetId` (sonst
@@ -4297,8 +4297,67 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
      Objekt zur Identität; `fromId` und `toId` sind Kennungen (UUID) von Knoten, die der Aufrufer lesen darf, sonst
      steht die Regel als `undisclosed` (Nr. 5).
    - f) `unconsidered` ist eine Liste von `ruleId` (Text), aufsteigend und ohne Doppel (Nr. 2). `model` ist der
-     `PackageRef` des aktiven Stands, nach dem entschieden wurde, und fehlt allein, wenn kein Modell aktiv ist (SPEC-384
-     Nr. 7).
+     `PackageRef` des Stands, nach dem entschieden wurde: bei `check`, `explain`, `objects`, `identities` und bei
+     `active` der aktive Stand, bei `draft` der `packageRef` des Aufrufs. Es fehlt allein, wenn kein Modell aktiv ist
+     (SPEC-384 Nr. 7); `draft.model` fehlt nie.
+     - (1) **`model` ohne Modell (Lesart der Spezifikation):** Die Formen in Nr. 1 führen `model?` bei allen vier
+       Typen, auch bei `ObjectResult` und `IdentityResult`. Ohne aktives Modell ist jede Entscheidung `DENY`
+       (SPEC-384 Nr. 7), kein Kandidat ist lesbar, und eine Liste über den Aufrufer selbst ist leer, ohne `model`.
+     - (2) **`model` von `draft` (Lesart der Spezifikation):** `draft` ist die Entscheidung nach dem Entwurf und nennt
+       dessen `PackageRef`, `active` den aktiven Stand.
+
+10. **Reihenfolge und Randfälle von `checkModel` und `simulate`** (Lesarten der Spezifikation, wo benannt):
+    - a) **Berechtigung vor Form und Stand (Lesart der Spezifikation):** Das Lastenheft verlangt die Verweigerung ohne
+      Erlaubnis ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a)) und dass keine Abfrage offenlegt, was der
+      Aufrufer nicht lesen darf ([LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) g)); SPEC-126 prüft die
+      Berechtigung vor jeder Aussage über Existenz oder Zustand. Ob ein Stand mit `packageId`, `version` und `digest` im
+      Geltungsraum besteht, ist eine solche Aussage. Verlangt der Aufruf `policy.model.simulate` (SPEC-384 Nr. 6 b)),
+      entscheidet der Port darüber zuerst: vor der Form von `packageRef`, vor der Auflösung des Stands, vor der Grenze
+      `POLICY_BATCH_MAX` und vor jedem Eintrag. Fehlt die Erlaubnis oder gilt ein Verbot (SPEC-385 Nr. 2), ist der
+      Aufruf `ACCESS_DENIED`, auch wenn `packageRef` oder der Stapel ungültig sind; erst mit der Erlaubnis folgt
+      `SCHEMA_VALIDATION_FAILED`. Ohne aktives Modell verlangt `checkModel` keine Erlaubnis (SPEC-384 Nr. 6 b)), und
+      Form und Stand von `packageRef` werden zuerst geprüft; `simulate` ist ohne aktives Modell `ACCESS_DENIED` vor
+      allem anderen. Beispiel: Ist ein Modell aktiv und fehlt dem Principal `policy.model.simulate`, ist `checkModel`
+      mit einem unbekannten und mit einem 65 Zeichen langen `packageId` `ACCESS_DENIED`, `simulate` mit
+      `POLICY_BATCH_MAX` + 1 Einträgen ebenso; mit der Erlaubnis ist jeder dieser drei Aufrufe
+      `SCHEMA_VALIDATION_FAILED`.
+    - b) **Leere Liste (Lesart der Spezifikation):** „Höchstens `POLICY_BATCH_MAX` Einträge“ (Nr. 6) schließt keinen
+      Eintrag ein. `check` und `simulate` mit leerer Liste liefern eine leere Liste (gleiche Länge, Nr. 9 c));
+      `simulate` prüft vorher die Berechtigung nach a). Ein Fehler ist die leere Liste nicht (wie bei
+      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) c)).
+    - c) **Reihenfolge von `contentErrors` (Lesart der Spezifikation):** Nr. 9 b) ordnet `testResults` und
+      `rightsRelevant`, nicht diese Liste. Sie steht aufsteigend nach `ruleId`, bei gleicher `ruleId` nach `fieldPath`,
+      dann nach `code`; Text vergleicht die Bytefolge in UTF-8, ein fehlendes `ruleId` bzw. `fieldPath` steht vor jedem
+      vorhandenen, ein gleicher Eintrag steht einmal.
+    - d) **Prüffälle bei Inhaltsfehlern (Lesart der Spezifikation):** Die Prüffälle laufen mit derselben Auswertung
+      (SPEC-384 Nr. 4), und ein Modell mit Inhaltsfehler ist nicht auswertbar (SPEC-385 Nr. 6). Hat `contentErrors`
+      einen Eintrag, ist `testResults` leer.
+    - e) **`unconsidered` (Lesart der Spezifikation zu [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f)):**
+      Die Liste nennt die Regeln, die nach SPEC-385 Nr. 1 für diese Frage ausgewertet würden (Aktion, Ressource,
+      `attributes`, `relationTypes` und `process` passen) und `call.*` oder `principal.*` lesen, gleich ob ihre übrigen
+      Teile zutreffen. Eine Regel einer anderen Aktion oder Ressource steht nicht darin.
+    - f) **Abwesende Identität und `outcome`:** Das `outcome` folgt allein aus den berücksichtigten Regeln nach SPEC-385
+      Nr. 2; ergibt sich `ALLOW`, steht `POSSIBLE` (Nr. 2). Trifft allein eine unberücksichtigte Erlaubnis zu, ist es
+      `DENY` mit `complete` falsch und der Regel in `unconsidered`:
+      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f) lässt e) „ohne diese Regeln“ gelten, und eine Liste
+      führt den Kandidaten dann nicht (Nr. 7).
+    - g) **`limits` bei `FAILED` (Lesart der Spezifikation zu Nr. 9 d)):** Endet die Entscheidung mit
+      `POLICY_LIMIT_EXCEEDED` wegen `POLICY_MAX_DEPTH`, ist `limits.depth` gleich `POLICY_MAX_DEPTH`; wegen
+      `POLICY_MAX_EFFORT` ist `limits.effort` gleich `POLICY_MAX_EFFORT`: Die Beziehung bzw. Einheit, die die Grenze
+      überschritte, zählt nicht. Das jeweils andere Feld und `limits` bei jedem anderen Ende mit `FAILED` legt die
+      Spezifikation nicht fest (ganze Zahlen von mindestens 0), weil die Zahl von der Reihenfolge der Regeln abhängt.
+    - h) **`active` (Lesart der Spezifikation zu Nr. 9 c)):** `active` fehlt genau dann, wenn die Auswertung des
+      Eintrags gegen den aktiven Stand `FAILED` ist (SPEC-385 Nr. 2, Nr. 6); `differs` ist dann wahr. Ein Typ, ein
+      Attribut oder eine Relationsart des Katalogs, den keine Regel des aktiven Stands nennt, macht die Auswertung nicht
+      unmöglich: `active` ist `DENY` (SPEC-385 Nr. 2, „sonst `DENY`“), und `differs` folgt aus den Ergebnissen.
+      Scheitert die Auswertung gegen den Entwurf, ist `draft` `DENY` mit `POLICY_UNAVAILABLE` bzw.
+      `POLICY_LIMIT_EXCEEDED` (Nr. 6).
+    - i) **`rightsRelevant` ist vollständig:** Die Menge ist die nach SPEC-386 Nr. 1, nicht allein die in Regeln
+      genannten Kennungen: Bei einem Schritt `roleOwner` steht `roleOwner` in `relationTypeIds` und `owners` in
+      `attributeIds`, bei `reviewer` steht `reviewer` in `relationTypeIds` (die Prüfenden sind kein Attribut), und bei
+      einem berechneten Attribut stehen alle Attribute und Beziehungen, die seine Berechnung laut `dependencyGraph`
+      transitiv liest, in `attributeIds` bzw. `relationTypeIds` (Lesart der Spezifikation für die Form von `owners` und
+      `reviewer`).
 
 ### SPEC-388 — Autorisierung: Verträge, Datensätze, Audit, Mandant und Datenschutz
 Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell),
@@ -7743,6 +7802,14 @@ Kerns oder `ProvisioningTarget`, statt einen Driving Port aufzurufen; Regel `HEX
 `blf-catalog`; Regel nach SPEC-076 f). Die Ausnahme der Regel ist Teil ihres Wortlauts, keine Ausnahme nach SPEC-080;
 für `architecture-check` gibt es keine.
 
+`ARCH-NEG-27` Die Build-Datei von `blf-testing` führt eine Kante auf ein IAM-Modul, etwa `open-iam-api`; Regel nach
+SPEC-076 h). `blf-testing` hängt von keinem IAM-Modul ab, auch nicht von einem Port-Modul.
+
+`ARCH-NEG-28` Die Build-Datei von `open-iam-testing` führt eine Kante auf ein Fachmodul der Anwendungsschicht, etwa
+`open-iam-identity`, einen Adapter oder einen Connector; Regel nach SPEC-076 h). Die Kanten zu `open-iam-api`,
+`open-iam-domain`, `blf-api`, `blf-model` und `blf-testing` sind erlaubt. Auch hier gibt es keine Ausnahme nach
+SPEC-080.
+
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
 | Fall | Beispiel |
@@ -7762,6 +7829,8 @@ für `architecture-check` gibt es keine.
 | `ARCH-NEG-24` | je Modul `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` ein Import von `UnitOfWork` in einer Klasse im Paket `adapter.driving` |
 | `ARCH-NEG-25` | Import einer Klasse aus `io.kubernetes` in einer Klasse von `blf-rules` |
 | `ARCH-NEG-26` | Build-Datei von `blf-catalog` mit der Kante `project(":blf-policy")` neben den erlaubten Kanten zu `blf-api` und `blf-model` |
+| `ARCH-NEG-27` | Build-Datei von `blf-testing` mit der Kante `project(":open-iam-api")` neben den erlaubten Kanten zu `blf-api` und `blf-model` |
+| `ARCH-NEG-28` | Build-Datei von `open-iam-testing` mit der Kante `project(":open-iam-identity")` neben den erlaubten Kanten zu `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model` und `blf-testing` |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -7791,6 +7860,15 @@ der einzige Befund, gemeldet an Zeile 5 (`dependencies {`; Regel `shape-unlisted
 unter `shapes`). Nimmt man die Zeile
 `io.kubernetes` aus der Konfiguration bzw. lässt die Allowlist von `blf-catalog` die Kante zu, entfällt der Befund; das
 belegt, dass das Beispiel genau diese Zeile trifft.
+
+**Aufbau und Gegenprobe zu `ARCH-NEG-27` und `ARCH-NEG-28`:** Je Modul ein Beispiel, weil jedes Testkit-Modul seine
+eigene Allowlist unter `shapes` trägt. Beide Beispiele sind eine Build-Datei, die die des Moduls ganz ersetzt, und
+tragen in Zeile 5 `dependencies {`. Das Beispiel zu `ARCH-NEG-27` trägt die Kanten zu `blf-api` und `blf-model`
+(Gegenprobe, ohne Befund) und in Zeile 8 `implementation(project(":open-iam-api"))`. Das Beispiel zu `ARCH-NEG-28`
+trägt die fünf erlaubten Kanten in den Zeilen 6 bis 10 (Gegenprobe, ohne Befund) und in Zeile 11
+`implementation(project(":open-iam-identity"))`. Der einzige Befund je Beispiel ist die Zeile 5 (Regel
+`shape-unlisted`, Allowlist der Zeile des Moduls unter `shapes`). Lässt die Allowlist des Moduls die Kante zu, entfällt
+der Befund; das belegt, dass das Beispiel genau diese Zeile trifft.
 
 ### SPEC-279 — Hexagonale Struktur und Nachweis
 
@@ -8190,7 +8268,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065), `P-05` bis `P-05g` und `P-09` (SPEC-066), `make release-evidence-check` mit Gegenproben (SPEC-090) | — (Lieferung) |
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-498](#spec-498--nachweis-von-genehmigungen) | `make supply-chain-check` (SPEC-073), SC-01 bis SC-18 (SPEC-116) | — (Lieferung) |
-| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-26` (SPEC-082) | — (Gate) |
+| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-28` (SPEC-082) | — (Gate) |
 | [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten), [SPEC-500](#spec-500--vertragsfälle-weiterer-driven-ports), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-450](#spec-450--port-provisioningtarget-operationen-und-datentypen), [SPEC-454](#spec-454--prozess-port), [SPEC-455](#spec-455--observability-port), [SPEC-457](#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-532](#7-festlegungen-der-harness-werkzeuge) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make port-signaturen-check` (SPEC-532; Signaturstand ohne Kompatibilitätsaussage), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` und `OWN-ADAPTER-05` (SPEC-299 Nr. 5), `SPV-CT`, `LKP-CT`, `CKP-CT`, `SRP-CT`, `VLT-CT`, `SRC-CT`, `DLA-CT`, `DMA-CT`, `CLK-CT` (SPEC-500), `MSG-CT` (SPEC-429 Nr. 11), `PERS-CT-01` bis `PERS-CT-26` (SPEC-441 Nr. 9), `TGT-CT`, `PRC-CT`, `OBS-CT`, `PDS-CT-01` bis `PDS-CT-05` (SPEC-388 Nr. 7), `JAV-01` (SPEC-104) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
@@ -8227,7 +8305,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | — |
-| [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-034](#spec-034--externe-commands-über-driving-adapter) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-05`, `ARCH-NEG-07` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-26` (SPEC-082) | `make architecture-check` über die Module und die Komposition der Referenzanwendung (SPEC-279), `ARCH-NEG-14` bis `ARCH-NEG-17` (SPEC-082) → Befundzeile des Gates (SPEC-081) |
+| [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-034](#spec-034--externe-commands-über-driving-adapter) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-05`, `ARCH-NEG-07` bis `ARCH-NEG-12`, `ARCH-NEG-14` bis `ARCH-NEG-28` (SPEC-082) | `make architecture-check` über die Module und die Komposition der Referenzanwendung (SPEC-279), `ARCH-NEG-14` bis `ARCH-NEG-17` (SPEC-082) → Befundzeile des Gates (SPEC-081) |
 | [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) | [SPEC-188](#3-defaults-und-konstanten), [SPEC-189](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1, [SPEC-284](#3-defaults-und-konstanten), [SPEC-285](#3-defaults-und-konstanten), [SPEC-400](#3-defaults-und-konstanten) | `make performance-test` (SPEC-203), `PERF-GATE-01`, `PERF-GATE-03`, `PERF-GATE-04` (SPEC-203 Nr. 8) | — |
 | [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) | [SPEC-190](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 2 und Nr. 3 | `make performance-test` (SPEC-203), `PERF-GATE-02` bis `PERF-GATE-04` (SPEC-203 Nr. 8) | — |
 | [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) | [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-042](#spec-042--security-context), [SPEC-300](#spec-300--mandantenkontext-und-isolation), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-456](#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | SEC-01, SEC-12, SEC-29, SEC-31 (SPEC-057), E2E-006, E2E-010, E2E-020, E2E-021 (SPEC-085), `ISO-01` bis `ISO-07` (SPEC-304 Nr. 1), TEN-E2E-008, GOV-E2E-013 (SPEC-317), SEC-34 (SPEC-057), IDN-E2E-002, IDN-E2E-017 (SPEC-344), GOV-E2E-018 (SPEC-317), E2E-022 (SPEC-085), TEN-E2E-009 (SPEC-304 Nr. 3), SEC-45 (SPEC-057), SEC-46, SEC-48 (SPEC-057), POL-E2E-011, POL-E2E-025, POL-E2E-026 (SPEC-399), `ISO-08` (SPEC-304 Nr. 1), SEC-74 (SPEC-057), SEC-79 (SPEC-057), `ISO-09` (SPEC-304 Nr. 1), SEC-80 (SPEC-057), SEC-102, SEC-110 (SPEC-057), E2E-054 (SPEC-085) | — |
@@ -20805,3 +20883,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Ports von Identität, Mandant, Zuordnung und Quellen, Signaturen: `TenantId` als finale Klasse und Java-Nutzbarkeit der Ports mit Fall `JAV-01` (SPEC-300 Nr. 2 b), SPEC-104); Mandantenverwaltung mit Befehl als Text, Reihenfolge der Eingabeprüfung, `get`, Ergebnis und Ordnung von `list`, `suspendOwn` ohne Antwort und Fall `TEN-E2E-010` (SPEC-301 Nr. 8); Ports von Identität, Organisation (`units`) und Ruheeinträgen mit Ergebnissen, Seiten und Kennungen als UUID, Verträge `IdentityLifecycleParticipant` und `IdentityRemovalParticipant` mit Operationen und Parametern, Fall `IDN-E2E-053` (SPEC-341 Nr. 10); `PrincipalLinkPort` und `PrincipalBootstrapPort` (SPEC-349 Nr. 7); `SourcePort` mit Teilen, `sources`, Seite von `runs`, `reject` mit `contentDigest`, Mengen, `counts` und Einträgen des Berichts, Antwort von `heldValues`, Typ von `payload` und Fall `QUE-E2E-053` (SPEC-356 Nr. 4, SPEC-359 Nr. 10, SPEC-360 Nr. 6, SPEC-362 Nr. 5, SPEC-366 Nr. 10) |
 | 2026-12-04 | Persistenz-Ports, Outbox und Neuberechnung: Grenze von `purgeSent`, `markHandled` und `markSent` mit unbekannter `eventId`, Wirkung von `completeJob`, Zustände von `countPending`, `countQuarantined` und `unfinished`, `list` ohne `status` mit verworfenen Aufträgen (SPEC-441 Nr. 5 und Nr. 6, SPEC-489 Nr. 2), `putBlock` ohne `expectedVersion` bei bestehendem Vermerk, Schlüssel und Ordnung von `unattachedCauses` und `blocks`, Einheit der Zählung von `eraseTenant`, Fälle `PERS-CT-23` bis `PERS-CT-26` |
 | 2026-12-04 | Typdeklaration, Java-Klasse ohne Record: Zuordnung von Konstruktorparametern und Feldern nur bei eindeutigen Feldtypen, sonst `TYPE_REGISTRATION_INVALID` (SPEC-253 Nr. 4 g)) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
+| 2026-12-04 | Berechtigungsabfragen, `checkModel` und `simulate`: Berechtigung vor Form und Stand von `packageRef` und vor der Grenze des Stapels (SPEC-126), leere Liste zulässig, Reihenfolge von `contentErrors`, keine Prüffälle bei Inhaltsfehlern, Umfang von `unconsidered`, `outcome` bei allein unberücksichtigter Erlaubnis `DENY`, `limits` bei Überschreiten einer Grenze, `active` fehlt nur bei `FAILED` (Typ ohne Regel ist `DENY`), `model?` auch bei `ObjectResult` und `IdentityResult` und `model` von `draft`, Umfang von `rightsRelevant` (SPEC-387 Nr. 1, Nr. 9 f), Nr. 10) |
+| 2026-12-04 | Negative Fixtures: Fälle `ARCH-NEG-27` (Kante von `blf-testing` auf ein IAM-Modul) und `ARCH-NEG-28` (Kante von `open-iam-testing` auf ein Fachmodul der Anwendungsschicht, einen Adapter oder einen Connector, SPEC-076 h)) mit Zeile in der Beispiel-Tabelle, Aufbau und Gegenprobe; Rückverfolgbarkeit zu [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) und [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) bis `ARCH-NEG-28` |

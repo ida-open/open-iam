@@ -94,6 +94,8 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 27 | `ARCH-NEG-25` | `B27Kubernetes.kt` (`blf-rules`) | `app-impurity` |
 | 28 | `ARCH-NEG-26` | `build.gradle.kts` von `blf-catalog` mit Kante zu `blf-policy` | `shape-unlisted` |
 | 29 | Teil eines Ports | `B29PortTeilname.kt` (`blf-policy`) | `construct-leak` |
+| 30 | `ARCH-NEG-27` | `build.gradle.kts` von `blf-testing` mit Kante zu `open-iam-api` | `shape-unlisted` |
+| 31 | `ARCH-NEG-28` | `build.gradle.kts` von `open-iam-testing` mit Kante zu `open-iam-identity` | `shape-unlisted` |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
