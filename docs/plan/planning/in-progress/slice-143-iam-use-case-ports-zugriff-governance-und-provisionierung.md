@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-api` (`Provisioning.kt`) | keine Änderung | `TargetMappingPort` und `TargetChangeView` tragen `TargetMapping` unverändert, `InventoryEntryView` trägt `TargetGrant`; `ProvisioningOrderPort` nutzt keinen Typ der Datei und kein `FieldKey`, denn `SPEC-483` nennt keinen; die Angleichung von `ProvisioningTarget` und `TargetMapping` an `SPEC-450` und `SPEC-452` ist nach §1 `wave-005-iam` und `wave-006-adapter` |
 | `open-iam-api` (`src/test/java`: `JavaCallersTest.java`) | update | die neuen Ports und Verträge im aufzeichnenden Proxy (Name und Parametertypen jeder Operation gegen die Reflection), `keineOperationTraegtEineVoreinstellung` über die neuen Ports, Obergrenze von elf Operationen je Port (`SPEC-181`); die Stempel der Prüfeinheit `test-open-iam-api` entstehen allein im Lauf (`AGENTS.md` §3.8) |
 | `.a-check.yml` (Zeile `constructs`) | update | die Namen der Driving Ports aus `SPEC-314` Nr. 1 und `SPEC-366` Nr. 1 und `ProvisioningOrderPort` (`SPEC-279` Nr. 4, `HEX-05`); `ProvisioningOrderPort` steht schon in der Liste; Beispiel `B32` zeigt je eine Schnittstelle mit einem der zwölf neuen Namen in `open-iam-access` (zwölf `construct-leak`); Mutationsprobe: Namen aus `constructs` entfernen färbt `make architecture-fixtures` rot |
-| `tools/repo/architecture/beispiele/` (`B32PortNamen.kt`, `erwartet.txt`), `tools/repo/architecture-fixtures.sh` (`beispiele_soll`), `harness/sensors/architecture-check.md` (Tabelle der Beispiele) | neu, update | das Beispiel zu `.a-check.yml` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1; `spec/` bleibt unverändert, die Frage steht als L-11 |
+| `tools/repo/architecture/beispiele/` (`B32PortNamen.kt`, `erwartet.txt`), `tools/repo/architecture-fixtures.sh` (`beispiele_soll`), `harness/sensors/architecture-check.md` (Tabelle der Beispiele) | neu, update | das Beispiel zu `.a-check.yml` nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1; `spec/` bleibt unverändert; das Beispiel gehört zu `ARCH-NEG-17` |
 | `open-iam-provisioning`, `open-iam-access`, `referenzanwendung` | keine Änderung | keine Signatur eines vorhandenen Typs ändert sich; die Zeile „Aufrufer, Signaturänderung“ der Planung entfällt, ebenso der Nachzug |
 | `blf-api` (`ErrorCode`) | keine Änderung | die Fehlercodes der Governance (`SPEC-318`), der Zielkonfiguration (`SPEC-408`) und der Bestandsaufnahme (`SPEC-363`, `SPEC-364`) stehen nicht in `ErrorCode`; die KDocs nennen allein vorhandene Codes und sonst die Stelle der Spezifikation |
 | `blf-testing`, `open-iam-testing` | keine Änderung | die Fälle der Ports gehören nach `open-iam-testing` (`slice-148`, [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) und `slice-152`, nicht hierher |
@@ -150,16 +150,9 @@ Aussagen-Berührung steht hier gar nicht.
 **Spec-Lücken:** Der Architect hat L-1 bis L-10 in `SPEC-314` Nr. 8, `SPEC-311` Nr. 6 d), `SPEC-312` Nr. 3 c) und
 Nr. 9, `SPEC-313` Nr. 1 und Nr. 2, `SPEC-364` Nr. 1 und Nr. 6, `SPEC-366` Nr. 11 und Nr. 12, `SPEC-341` Nr. 11 und
 `SPEC-104` geschlossen; der Bau folgt dem Wortlaut (Operationen, Ergebnisse, `RoleDefinitionInput`, `ErrorCode` in
-Ergebnissen, `version` der Berichte, `ExemptionState`). Es bleiben:
-
-- L-11 Architect-Frage: `SPEC-082` führt die Fälle `ARCH-NEG-*`, `SPEC-279` Nr. 4 ordnet `HEX-05` nur `ARCH-NEG-17` und
-  `ARCH-NEG-09` zu. Das Beispiel `B32` zu den zwölf Namen von `.a-check.yml` hat keine Kennung `ARCH-NEG-*`; ob die
-  Spezifikation sie führt, entscheidet der Architect.
-- L-12 `AssignmentChange.old` und `.new` (`SPEC-364` Nr. 1 und Nr. 3): Die Spezifikation nennt den Typ nicht; er folgt
-  `HeldValue` (`SPEC-360` Nr. 6 a)) statt `Difference` (`SPEC-450` Nr. 5, Listen, ohne `hidden`). Im KDoc als „Grenze“
-  markiert; Träger: Architect.
-- L-13 `SPEC-309` Nr. 8 f): `permissions` und `identityIds` der Verträge `MultiUserTargetPermissions` und
-  `UnapprovedAssignments` stehen ohne Typ; der Bau wählt `Set<String>` und `Set<UUID>`. Träger: Architect.
+Ergebnissen, `version` der Berichte, `ExemptionState`). Es bleiben keine: Der Architect hat L-11 (Beispiel `B32`
+gehört zu `ARCH-NEG-17`), L-12 (`old` und `new` als `List<TypedValue>?`) und L-13 (Typen der Rechte-Verträge)
+entschieden.
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
   Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.

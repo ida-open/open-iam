@@ -55,17 +55,14 @@ data class AssignmentEntry(val externalId: String, val identityId: UUID)
 
 /**
  * Eine Änderung, die die Erstübernahme und der Sollzustand am Konto bewirken (SPEC-364 Nr. 3); [hidden] ist wahr, wo
- * der Wert aus einem Attribut stammt, das der Principal nicht lesen darf, dann fehlen [old] und [new].
- *
- * Grenze: SPEC-364 Nr. 3 nennt den Typ von `old` und `new` nicht. `Difference` (SPEC-450 Nr. 5) führt Listen und keine
- * Angabe `hidden`; dieser Typ führt je einen Wert wie `HeldValue` (SPEC-360 Nr. 6 a)) und bildet ein mehrwertiges
- * Feld nicht ab.
+ * der Wert aus einem Attribut stammt, das der Principal nicht lesen darf, dann fehlen [old] und [new]; sonst
+ * heißt null: nicht vorhanden (SPEC-364 Nr. 3).
  */
 data class AssignmentChange(
     val kind: DifferenceKind,
     val name: String,
-    val old: TypedValue?,
-    val new: TypedValue?,
+    val old: List<TypedValue>?,
+    val new: List<TypedValue>?,
     val hidden: Boolean,
 )
 
