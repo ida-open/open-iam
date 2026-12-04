@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-382` Nr. 1 b) · `SPEC-500` (`SRP-CT`, `CKP-CT`)
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-192
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
