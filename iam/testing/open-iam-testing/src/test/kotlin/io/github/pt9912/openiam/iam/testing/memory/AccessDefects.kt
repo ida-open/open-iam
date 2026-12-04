@@ -172,4 +172,88 @@ enum class ChangeDefect {
 
     /** Die Wiederholung einer Entscheidung prüft den Zustand erneut. */
     DECIDE_REPLAY_RECHECKS_STATE,
+
+    /** `withdraw` durch einen anderen Principal ist nicht `ACCESS_DENIED`, sondern `FOUR_EYES_VIOLATION`. */
+    WITHDRAW_OTHER_WRONG_CODE,
+
+    /** `withdraw` nimmt jeder Principal der Person des Vorschlagenden zurück. */
+    WITHDRAW_BY_SAME_PERSON,
+
+    /** `withdraw` prüft den Zustand vor der Urheberschaft. */
+    WITHDRAW_STATE_BEFORE_AUTHOR,
+
+    /** `withdraw` prüft die Version vor der Urheberschaft. */
+    WITHDRAW_VERSION_BEFORE_AUTHOR,
+
+    /** `withdraw` prüft den Zustand vor der Version. */
+    WITHDRAW_STATE_BEFORE_VERSION,
+
+    /** Ein unbekannter Vorschlag beantwortet `withdraw` mit `ACCESS_DENIED`. */
+    WITHDRAW_UNKNOWN_AS_DENIED,
+
+    /** Die falsche Version von `withdraw` ist kein `OBJECT_VERSION_CONFLICT`. */
+    WITHDRAW_VERSION_WRONG_CODE,
+
+    /** Die falsche Version von `propose` ist kein `OBJECT_VERSION_CONFLICT`. */
+    PROPOSE_VERSION_WRONG_CODE,
+
+    /** `propose` prüft die Version des Objekts vor der Berechtigung. */
+    PROPOSE_VERSION_BEFORE_PERMISSION,
+
+    /** `propose` prüft den offenen Vorschlag vor der Version. */
+    PROPOSE_PENDING_BEFORE_VERSION,
+
+    /** `propose` prüft die Definition vor der Version. */
+    PROPOSE_DEFINITION_BEFORE_VERSION,
+
+    /** Ein unbekanntes Objekt beantwortet `propose` (`UPDATE`, `DELETE`) mit `OBJECT_VERSION_CONFLICT`. */
+    PROPOSE_UNKNOWN_AS_VERSION_CONFLICT,
+
+    /** `baseVersion` eines `UPDATE` und `DELETE` ist 0. */
+    BASE_VERSION_ZERO,
+
+    /** `baseVersion` eines `UPDATE` und `DELETE` ist immer 1. */
+    BASE_VERSION_FIXED_ONE,
+
+    /** `baseVersion` eines `CREATE` nennt die erwartete Version. */
+    CREATE_CARRIES_BASE_VERSION,
+
+    /** `propose` weist die Form nicht ab, bevor es die Berechtigung prüft. */
+    FORM_AFTER_PERMISSION,
+
+    /** Ein `CREATE` mit Kennung des Objekts wird angenommen. */
+    FORM_CREATE_ID_IGNORED,
+
+    /** Ein `CREATE` mit erwarteter Version wird angenommen. */
+    FORM_CREATE_VERSION_IGNORED,
+
+    /** Ein `UPDATE` oder `DELETE` ohne Kennung des Objekts wird nicht als Form abgewiesen. */
+    FORM_ID_MISSING_ACCEPTED,
+
+    /** Ein `UPDATE` oder `DELETE` ohne erwartete Version wird nicht als Form abgewiesen. */
+    FORM_VERSION_MISSING_ACCEPTED,
+
+    /** Ein `CREATE` oder `UPDATE` ohne Definition wird angenommen. */
+    FORM_PROPOSAL_MISSING_ACCEPTED,
+
+    /** Ein `DELETE` mit Definition wird angenommen. */
+    FORM_DELETE_PROPOSAL_IGNORED,
+
+    /** `list` ohne `limit` liefert alle Einträge. */
+    LIMIT_DEFAULT_UNBOUNDED,
+
+    /** `limit` 0 wird angenommen. */
+    LIMIT_ZERO_ACCEPTED,
+
+    /** Ein negatives `limit` wird angenommen. */
+    LIMIT_NEGATIVE_ACCEPTED,
+
+    /** Ein `limit` über 1000 wird angenommen. */
+    LIMIT_ABOVE_MAX_ACCEPTED,
+
+    /** `limit` 1000 wird abgewiesen. */
+    LIMIT_MAX_REJECTED,
+
+    /** `limit` 1 wird abgewiesen. */
+    LIMIT_ONE_REJECTED,
 }

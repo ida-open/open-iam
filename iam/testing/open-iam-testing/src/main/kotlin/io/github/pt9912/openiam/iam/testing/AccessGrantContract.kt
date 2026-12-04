@@ -24,10 +24,13 @@ object AccessGrantContract {
         factory,
         listOf(
             IamCase("GRT-SC-01", ::revokesExactlyTheGrant).partial(
-                "ohne SPEC-386 (Prüfung auf eigene Vorteile), ohne ACCESS_GRANT_CHANGE im Audit und ohne die " +
-                    "Beziehung des Zugriffs (SPEC-424 Nr. 1 d))",
+                "ohne SPEC-386 (Prüfung auf eigene Vorteile), ohne ACCESS_GRANT_CHANGE im Audit, ohne die " +
+                    "Beziehung des Zugriffs (SPEC-424 Nr. 1 d)), ohne die Zugriffsschranke beim Anlegen einer " +
+                    "Beziehung (Nr. 2 und 3) und ohne die version 1 bei der Anlage, die die Fixture legt",
             ),
-            IamCase("GRT-SC-02", ::refusesWithoutAnOpenGrant).partial(CODE_NOT_LISTED),
+            IamCase("GRT-SC-02", ::refusesWithoutAnOpenGrant).partial(
+                "ohne den Fall eines Zugriffs im Mandanten B (SPEC-300 Nr. 6); $CODE_NOT_LISTED",
+            ),
             IamCase("GRT-SC-03", ::needsThePermission).partial(
                 "mit relation.delete als Berechtigung des Kontexts, ohne deren Bindung an Quellobjekt, Art und Ziel",
             ),
@@ -75,7 +78,8 @@ object AccessGrantContract {
         val before = run.record(grant)
         run.revoke(grant)
         val after = run.record(grant)
-        oracle(after.state == AssignmentState.ENDED && after.endReason == "REVOKED" && after.version > before.version) {
+        oracle(after.state == AssignmentState.ENDED && after.endReason == "REVOKED" &&
+            after.version == before.version + 1) {
             "Zugriff nach revoke: $after"
         }
         for ((label, id) in siblings) {
@@ -130,7 +134,7 @@ object AccessGrantContract {
             run.revoke(grant, version = version + 1, ctx = without)
         }
         run.revoke(grant, version = version)
-        oracle(run.record(grant).version > version) { "revoke mit richtiger Version" }
+        oracle(run.record(grant).version == version + 1) { "revoke mit richtiger Version" }
     }
 
     /** SPEC-443 Nr. 2 bis 4: die Wiederholung wirkt nicht erneut, anderer Inhalt ist `COMMAND_ID_CONFLICT`. */

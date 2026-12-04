@@ -24,9 +24,9 @@ class ContractGateTest {
             "identity-source" to (1..5).map { "SRC-CT-%02d".format(it) },
             "driving-adapter" to listOf("ISO-08", "ISO-09"),
             "provisioning-target" to listOf(1, 2, 3, 4, 5, 6, 11, 12, 14).map { "TGT-CT-%02d".format(it) },
-            "role-catalog" to (1..12).map { "ROL-SC-%02d".format(it) },
+            "role-catalog" to (1..14).map { "ROL-SC-%02d".format(it) },
             "role-assignment" to (1..7).map { "ASG-SC-%02d".format(it) },
-            "access-offer" to (1..11).map { "OFR-SC-%02d".format(it) },
+            "access-offer" to (1..12).map { "OFR-SC-%02d".format(it) },
             "access-grant" to (1..5).map { "GRT-SC-%02d".format(it) },
         )
     }
@@ -53,8 +53,8 @@ class ContractGateTest {
             "provisioning-target" to "TGT-CT-12",
             "provisioning-target" to "TGT-CT-14",
         ) + mapOf(
-            "role-catalog" to listOf(3, 5, 6, 7, 10, 11).map { "ROL-SC-%02d".format(it) },
-            "access-offer" to listOf(3, 5, 6, 7, 10, 11).map { "OFR-SC-%02d".format(it) },
+            "role-catalog" to listOf(2, 3, 5, 6, 7, 10, 11, 14).map { "ROL-SC-%02d".format(it) },
+            "access-offer" to listOf(2, 3, 5, 6, 7, 10, 11).map { "OFR-SC-%02d".format(it) },
             "role-assignment" to listOf(1, 2, 5, 6, 7).map { "ASG-SC-%02d".format(it) },
             "access-grant" to listOf(1, 2, 3, 4, 5).map { "GRT-SC-%02d".format(it) },
         ).flatMap { (port, ids) -> ids.map { port to it } }

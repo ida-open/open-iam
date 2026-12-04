@@ -23,6 +23,7 @@ enum class GrantDefect {
     COMMAND_NOT_REPLAYED,
     COMMAND_CONFLICT_UNCHECKED,
     COMMAND_SHARED_BETWEEN_PRINCIPALS,
+    VERSION_STEP_TWO,
 }
 
 /** `AccessGrantPort` im Speicher nach SPEC-424 Nr. 4 a). */
@@ -66,7 +67,10 @@ class MemoryAccessGrants(private val world: MemoryAccessWorld, private val defec
         for (target in targets) {
             if (!on(GrantDefect.KEEPS_STATE)) target.state = AssignmentState.ENDED
             target.endReason = if (on(GrantDefect.WRONG_REASON)) "EXPIRED" else "REVOKED"
-            if (!on(GrantDefect.KEEPS_VERSION)) target.version++
+            when {
+                on(GrantDefect.VERSION_STEP_TWO) -> target.version += 2
+                !on(GrantDefect.KEEPS_VERSION) -> target.version++
+            }
         }
     }
 }

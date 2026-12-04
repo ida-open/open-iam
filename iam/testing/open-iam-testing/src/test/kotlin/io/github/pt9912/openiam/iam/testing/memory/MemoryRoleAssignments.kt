@@ -71,6 +71,29 @@ enum class AssignmentDefect {
     COMMAND_SHARED_BETWEEN_PRINCIPALS,
     COMMAND_SHARED_BETWEEN_OPERATIONS,
     ALLOWS_EXISTING_SCHEDULED,
+    UNKNOWN_ROLE_NOT_FOUND_WITHOUT_READ,
+    UNKNOWN_ROLE_DENIED_WITH_READ,
+    UNKNOWN_IDENTITY_NOT_FOUND_WITHOUT_READ,
+    UNKNOWN_IDENTITY_DENIED_WITH_READ,
+    FOREIGN_TENANT_IDENTITY_ACCEPTED,
+    LIST_INCLUDES_ENDED,
+    LIST_ONLY_ACTIVE,
+    LIST_UNKNOWN_IDENTITY_EMPTY,
+    LIST_UNKNOWN_NOT_FOUND_WITHOUT_READ,
+    LIST_UNKNOWN_DENIED_WITH_READ,
+    LIST_KNOWN_WITHOUT_ASSIGNMENT_NOT_FOUND,
+    LIMIT_DEFAULT_UNBOUNDED,
+    LIMIT_ZERO_ACCEPTED,
+    LIMIT_NEGATIVE_ACCEPTED,
+    LIMIT_ABOVE_MAX_ACCEPTED,
+    LIMIT_MAX_REJECTED,
+    LIMIT_ONE_REJECTED,
+    VERSION_STARTS_AT_ZERO,
+    VERSION_SCHEDULED_STARTS_AT_ZERO,
+    REVOKE_STEPS_BY_TWO,
+    CAUSES_ORIGIN_NOT_COMMAND,
+    CAUSES_ACTOR_WITHOUT_IDENTITY,
+    CAUSES_ACTOR_NOT_CALLER,
 }
 
 /** Die Wiederholung über `commandId` (SPEC-443 Nr. 2 bis 4) eines Ports im Speicher. */
@@ -107,6 +130,19 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
     )
 
     private fun on(x: AssignmentDefect) = defect == x
+
+    private val limits = LimitRules(
+        on(AssignmentDefect.LIMIT_DEFAULT_UNBOUNDED), on(AssignmentDefect.LIMIT_ZERO_ACCEPTED),
+        on(AssignmentDefect.LIMIT_NEGATIVE_ACCEPTED), on(AssignmentDefect.LIMIT_ABOVE_MAX_ACCEPTED),
+        on(AssignmentDefect.LIMIT_MAX_REJECTED), on(AssignmentDefect.LIMIT_ONE_REJECTED),
+    )
+
+    /** SPEC-309 Nr. 3 b), c), SPEC-126: unbekannt ist `OBJECT_NOT_FOUND`, ohne Leseberechtigung des Typs verweigert. */
+    private fun unknown(c: SecurityContext, permission: String, foundWithoutRead: Boolean, deniedWithRead: Boolean) =
+        rejected(
+            if ((foundWithoutRead || permission in c.permissions) && !deniedWithRead) ErrorCode.OBJECT_NOT_FOUND
+            else ErrorCode.ACCESS_DENIED,
+        )
 
     private fun permit(c: SecurityContext, permission: String, unchecked: AssignmentDefect) {
         if (!on(unchecked) && permission !in c.permissions) throw rejected(ErrorCode.ACCESS_DENIED)
@@ -146,10 +182,15 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
     }
 
     private fun checkExistence(c: SecurityContext, identity: IdentitySeed?, role: Stored<RoleDefinition>?) {
-        if (!world.inTenantA(c) || (identity == null && !on(AssignmentDefect.UNKNOWN_IDENTITY_ACCEPTED))) {
-            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        val foreign = !world.inTenantA(c) && !on(AssignmentDefect.FOREIGN_TENANT_IDENTITY_ACCEPTED)
+        if (foreign || (identity == null && !on(AssignmentDefect.UNKNOWN_IDENTITY_ACCEPTED))) {
+            throw unknown(c, "object.read", on(AssignmentDefect.UNKNOWN_IDENTITY_NOT_FOUND_WITHOUT_READ),
+                on(AssignmentDefect.UNKNOWN_IDENTITY_DENIED_WITH_READ))
         }
-        if (role == null && !on(AssignmentDefect.UNKNOWN_ROLE_ACCEPTED)) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        if (role == null && !on(AssignmentDefect.UNKNOWN_ROLE_ACCEPTED)) {
+            throw unknown(c, "role.read", on(AssignmentDefect.UNKNOWN_ROLE_NOT_FOUND_WITHOUT_READ),
+                on(AssignmentDefect.UNKNOWN_ROLE_DENIED_WITH_READ))
+        }
     }
 
     private fun checkIdentity(identity: IdentitySeed, role: Stored<RoleDefinition>) {
@@ -211,12 +252,29 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         val origin = AssignmentOrigin(
             if (on(AssignmentDefect.ORIGIN_NOT_DIRECT)) AssignmentOriginKind.RULE else AssignmentOriginKind.DIRECT,
             actor.takeUnless { on(AssignmentDefect.ORIGIN_WITHOUT_PRINCIPAL) }, null, null, null, null, null,
-            CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(c.issuer, c.principalId))), emptyList(),
+            causes(c), emptyList(),
         )
         val validFrom = if (on(AssignmentDefect.VALID_FROM_NOT_NOW) && from == null) Instant.EPOCH else start
-        val entry = AssignmentEntry(world.nextId(), identityId, roleId, validFrom, to, state, null, origin, 1L)
+        val first = when {
+            on(AssignmentDefect.VERSION_STARTS_AT_ZERO) -> 0L
+            on(AssignmentDefect.VERSION_SCHEDULED_STARTS_AT_ZERO) && state == AssignmentState.SCHEDULED -> 0L
+            else -> 1L
+        }
+        val entry = AssignmentEntry(world.nextId(), identityId, roleId, validFrom, to, state, null, origin, first)
         world.assignments[entry.id] = entry
         return entry.view()
+    }
+
+    /** SPEC-309 Nr. 4: `causes` einer direkten Zuweisung ist die Zeile `COMMAND` mit dem Aufrufer als `ActorRecord`. */
+    private fun causes(c: SecurityContext): CauseSet {
+        val actors = when {
+            on(AssignmentDefect.CAUSES_ACTOR_NOT_CALLER) -> setOf(ActorRecord("other-issuer", "other"))
+            on(AssignmentDefect.CAUSES_ACTOR_WITHOUT_IDENTITY) -> setOf(ActorRecord(c.issuer, c.principalId))
+            else -> setOf(ActorRecord(c.issuer, c.principalId, c.identityId?.let(UUID::fromString)))
+        }
+        val origins = if (on(AssignmentDefect.CAUSES_ORIGIN_NOT_COMMAND)) setOf(CauseOrigin.PROCESS)
+        else setOf(CauseOrigin.COMMAND)
+        return CauseSet.of(origins, actors)
     }
 
     private fun AssignmentEntry.view() =
@@ -249,6 +307,21 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         }
     }
 
+    private fun checkKnown(context: SecurityContext, identityId: UUID) {
+        val foreign = !world.inTenantA(context) && !on(AssignmentDefect.LIST_FOREIGN_TENANT)
+        val absent = identityId !in world.identities && !on(AssignmentDefect.LIST_UNKNOWN_IDENTITY_EMPTY)
+        if (foreign || absent) {
+            throw unknown(context, "object.read", on(AssignmentDefect.LIST_UNKNOWN_NOT_FOUND_WITHOUT_READ),
+                on(AssignmentDefect.LIST_UNKNOWN_DENIED_WITH_READ))
+        }
+    }
+
+    private fun listed(entry: AssignmentEntry) = when (entry.state) {
+        AssignmentState.ENDED -> on(AssignmentDefect.LIST_INCLUDES_ENDED)
+        AssignmentState.SCHEDULED -> !on(AssignmentDefect.LIST_ONLY_ACTIVE)
+        AssignmentState.ACTIVE -> true
+    }
+
     private fun order(entries: List<AssignmentEntry>) = when {
         on(AssignmentDefect.LIST_UNSORTED) -> entries
         on(AssignmentDefect.LIST_SIGNED_ORDER) -> entries.sortedBy { it.id }
@@ -265,7 +338,10 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
             if (!on(AssignmentDefect.REVOKE_KEEPS_STATE)) target.state = AssignmentState.ENDED
             target.endReason = if (on(AssignmentDefect.REVOKE_WRONG_REASON)) AssignmentEndReason.EXPIRED
             else AssignmentEndReason.REVOKED
-            if (!on(AssignmentDefect.REVOKE_KEEPS_VERSION)) target.version++
+            when {
+                on(AssignmentDefect.REVOKE_STEPS_BY_TWO) -> target.version += 2
+                !on(AssignmentDefect.REVOKE_KEEPS_VERSION) -> target.version++
+            }
         }
     }
 
@@ -275,15 +351,16 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
             throw rejected(ErrorCode.OBJECT_NOT_FOUND)
         }
         permit(context, "access.report.read", AssignmentDefect.LIST_UNCHECKED)
-        if (!world.inTenantA(context) && !on(AssignmentDefect.LIST_FOREIGN_TENANT)) {
-            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        }
+        checkKnown(context, identityId)
         val mine = world.assignments.values.filter {
-            it.identityId == identityId || on(AssignmentDefect.LIST_ALL_IDENTITIES)
+            (it.identityId == identityId || on(AssignmentDefect.LIST_ALL_IDENTITIES)) && listed(it)
+        }
+        if (mine.isEmpty() && on(AssignmentDefect.LIST_KNOWN_WITHOUT_ASSIGNMENT_NOT_FOUND)) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
         }
         val ordered = order(mine)
         val rest = if (cursor == null) ordered else ordered.dropWhile { it.id.toString() != cursor }.drop(1)
-        val size = if (on(AssignmentDefect.LIST_LIMIT_IGNORED)) rest.size else limit ?: rest.size
+        val size = if (on(AssignmentDefect.LIST_LIMIT_IGNORED)) rest.size else limits.pageSize(limit, rest.size)
         val page = rest.take(size)
         val atLimit = on(AssignmentDefect.LIST_CURSOR_AT_LIMIT) && limit != null && page.size == limit
         val next = if (rest.size > page.size || atLimit) page.last().id.toString() else null
