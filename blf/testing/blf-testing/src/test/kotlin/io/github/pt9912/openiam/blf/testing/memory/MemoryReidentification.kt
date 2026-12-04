@@ -148,7 +148,8 @@ class MemoryReidentification(
     private fun lapsed(grant: ReidentificationGrant, atLimitValid: Boolean): Boolean {
         val limit = grant.expiresAt ?: return false
         val inclusive = atLimitValid || defect == PseudonymDefect.REID_EXPIRY_INCLUSIVE
-        val past = if (inclusive) now.isAfter(limit) else !now.isBefore(limit)
+        val clock = if (defect == PseudonymDefect.REID_EXPIRES_EARLY) now.plusMillis(1) else now
+        val past = if (inclusive) clock.isAfter(limit) else !clock.isBefore(limit)
         return grant.status in setOf(GrantStatus.REQUESTED, GrantStatus.APPROVED) && past
     }
 

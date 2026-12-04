@@ -332,7 +332,7 @@ object ReidentificationScenarios {
         decide(sameIdElsewhere, grantId)
         oracle(status(grantId) == GrantStatus.APPROVED) { "die Freigabe durch anderen Aussteller ist nicht APPROVED" }
         val executorElsewhere = subject.fixture.principal(A, "requester", setOf(REQUEST), issuer = "other-issuer")
-        expectFailure("execute durch gleiche principalId bei anderem Aussteller") {
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute durch gleiche principalId bei anderem Aussteller") {
             subject.port.execute(executorElsewhere, grantId)
         }
         oracle(status(grantId) == GrantStatus.APPROVED) { "ein abgewiesenes execute ändert den Zustand" }

@@ -168,6 +168,7 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.RUN_COMMAND_CONFLICT_IGNORED, "PSEUDO-E2E-009.5"),
         v("pseudonymization-run", PseudonymDefect.RUN_DEFAULT_LIMIT_WRONG, "PSEUDO-E2E-009.2"),
         v("deletion-log-archive", PseudonymDefect.ARCHIVE_TIE_BY_SIGNED_UUID, "DLA-CT-01"),
+        v("reidentification", PseudonymDefect.REID_EXPIRES_EARLY, "PSEUDO-E2E-006.3"),
         v("reidentification", PseudonymDefect.REID_APPROVE_EXPIRY_INCLUSIVE, "PSEUDO-E2E-006.3"),
         v("reidentification", PseudonymDefect.REID_REJECT_EXPIRY_INCLUSIVE, "PSEUDO-E2E-006.3"),
         v("reidentification", PseudonymDefect.REID_STABLE_AT_EXECUTE, "PSEUDO-E2E-006.6"),
@@ -176,7 +177,7 @@ class PseudonymViolationTest {
         v("reidentification", PseudonymDefect.REID_STABLE_BY_OBJECT, "PSEUDO-E2E-006.6"),
         v(
             "reidentification", PseudonymDefect.REID_EXECUTE_OTHER_PRINCIPAL_DENIED_CODE,
-            "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.12", "PSEUDO-E2E-006.13",
+            "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.10", "PSEUDO-E2E-006.12", "PSEUDO-E2E-006.13",
         ),
         v(
             "reidentification", PseudonymDefect.REID_EXECUTE_UNAPPROVED_ACCESS_DENIED,

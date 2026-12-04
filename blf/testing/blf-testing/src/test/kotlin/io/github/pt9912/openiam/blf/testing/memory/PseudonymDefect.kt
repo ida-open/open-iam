@@ -303,6 +303,9 @@ enum class PseudonymDefect {
     /** `read` ist jedem Principal erlaubt. */
     REID_READ_WITHOUT_PERMISSION,
 
+    /** Die Frist verstreicht eine Millisekunde vor `expiresAt`. */
+    REID_EXPIRES_EARLY,
+
     /** `decide` mit `APPROVE` lässt die Freigabe zum Zeitpunkt `expiresAt` selbst noch gelten. */
     REID_APPROVE_EXPIRY_INCLUSIVE,
 
