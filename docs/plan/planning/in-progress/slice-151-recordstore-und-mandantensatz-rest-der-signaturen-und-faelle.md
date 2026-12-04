@@ -196,6 +196,10 @@ in `ContractViolationTest`):
   (`get`, `insert`, `insertIfAbsent`, `update`, `delete`, `find`, `count`, `eraseTenant`) „Geltungsraum nicht geprüft“:
   23 von 23 rot, der Lauf ohne Mutation grün.
 
+- Nach dem Review: „`equals` nur für die erste Spalte des Index“ (`find`, `count`) färbt `PERS-CT-10` rot; ohne den
+  Schritt „zwei ohne Wert“ in `PERS-CT-09` färbt die Verletzung „Werte fehlen im Schritt gemeinsam geschrieben“ diesen
+  Fall nicht mehr (Katalog würde rot, Wegwerf-Kopie).
+
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
 
 - Der Teil `uuid` von `PERS-CT-14`: `TypedValue` führt keinen Wert `uuid`. Träger: `slice-059`.
