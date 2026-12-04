@@ -82,18 +82,22 @@ class ObjektUndRelationsspeicherTest {
         val b = newTenant()
         val role = UUID.randomUUID()
         val identity = UUID.randomUUID()
-        val id = UUID.randomUUID()
+        val shared = UUID(0, 5)
+        val earlierInB = UUID(0, 1)
         listOf(a, b).forEach { insert(it, "role", role); insert(it, "identity", identity) }
-        val inA = assignment(a, id, role, identity)
-        val inB = assignment(b, id, role, identity, version = 5)
+        val inA = assignment(a, shared, role, identity)
+        val inB = assignment(b, shared, role, identity, version = 5)
+        val sameEndsInB = assignment(b, earlierInB, role, identity)
         tx(a) { relations.insert(it, a, inA) }
-        tx(b) { relations.insert(it, b, inB) }
+        tx(b) { tx -> listOf(inB, sameEndsInB).forEach { relations.insert(tx, b, it) } }
 
-        assertEquals(inA, tx(a) { relations.find(it, a, "role_assignment", id) })
+        assertEquals(inA, tx(a) { relations.find(it, a, "role_assignment", shared) })
+        assertNull(tx(a) { relations.find(it, a, "role_assignment", earlierInB) })
         assertEquals(inA, tx(a) { relations.between(it, a, "role_assignment", role, identity) })
         assertNull(tx(a) { relations.between(it, a, "role_assignment", identity, role) })
         assertNull(tx(a) { relations.find(it, a, "role_assignment", UUID.randomUUID()) })
-        assertEquals(inB, tx(b) { relations.find(it, b, "role_assignment", id) })
+        assertEquals(inB, tx(b) { relations.find(it, b, "role_assignment", shared) })
+        assertEquals(sameEndsInB, tx(b) { relations.between(it, b, "role_assignment", role, identity) })
     }
 
     @Test
