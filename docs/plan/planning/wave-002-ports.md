@@ -148,6 +148,7 @@ vergessen wird.
 | [slice-198](open/slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports aus `slice-171`: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-199](open/slice-199-szenarien-von-accessrequestport-und-recertificationport-mit-fixture-fuer-stufen-kampagne-und-zeit.md) | Szenarien von `AccessRequestPort` und `RecertificationPort` in `open-iam-testing`, mit Fixture für Stufen, Kampagne und Zeit | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-42](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-200](open/slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md) | Lücken der Governance-Ports (Vertretung, Ausnahme, Bericht): Architect-Entscheid, danach Fälle | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-202](open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md) | Reste der Ports von Zugriff und Rollen: Zustand lesen, Zeitsteuerung, Mandanten-Szenario, Grant-Berechtigung | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-41](../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -221,6 +222,11 @@ Architect-Entscheid, danach Fälle) hinzu; `slice-194` trägt beide nicht. Aus d
 `slice-198` die Lücken `G-196-1` und `G-196-2` (Prüfreihenfolge von `addressUse` `OTHER` und von `NOT_INITIALIZED` am
 Driving Port von `BusinessLogicRuntime`) auf.
 
+Aus §3 von `slice-197` („Träger der Reste von Lücke 1“) kommt `slice-202` (Neuberechnungsauftrag, Audit und Ereignisse
+der vier Ports von Zugriff und Rollen, Zeitsteuerung von Zuweisung und Zugriff, Mandanten-Szenario von `access-grant`
+und Bindung der Berechtigung von `GRT-SC-03`; was `ACCESS_NOT_GRANTED` braucht, trägt `wave-005-iam`) hinzu;
+`slice-183` entscheidet allein die Form des Aufbaus und baut die Reste nicht.
+
 Aus dem Review von `slice-175` (F-5) kommt `slice-179` (die Art `ISSUER_REJECTION_SUMMARY` in `BackgroundWork` und ihre
 Szenarien im Testkit); Zähler, Sammelereignis und Metrik in `blf-security` tragen `wave-004-kern` und `wave-005-iam`.
 
@@ -258,12 +264,13 @@ die Spezifikation die Lücken geschlossen hat); `slice-178` folgt `slice-148` un
 voraus; `slice-194` und `slice-195` folgen `slice-178` und gehen `slice-147` voraus; `slice-199` folgt `slice-194`, geht
 `slice-147` voraus und startet erst, wenn die Spezifikation die Form des Aufbaus für einen Driving Adapter festlegt
 (Lücke 5 von `slice-183`); `slice-200` folgt `slice-194`, geht `slice-147` voraus und startet erst, wenn die
-Spezifikation die Lücken geschlossen hat; `slice-199` und `slice-200` ändern dieselben Dateien in `open-iam-testing`
-wie `slice-195` und `slice-197` und laufen nacheinander; `slice-196` folgt `slice-171` und
-geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus und startet erst, wenn die Spezifikation
-die Lücken geschlossen hat; `slice-198` folgt `slice-171`, geht `slice-147` voraus und startet ebenso erst, wenn die
-Spezifikation die Lücken geschlossen hat; `slice-196` und `slice-198` ändern dieselben Dateien in `blf-testing` und
-laufen nacheinander; `slice-179` folgt `slice-175` und
+Spezifikation die Lücken geschlossen hat; `slice-202` folgt `slice-197`, geht `slice-147` voraus und startet erst, wenn
+die Spezifikation die Form des Aufbaus festlegt (Lücke 5 von `slice-183`); `slice-199`, `slice-200` und `slice-202`
+ändern dieselben Dateien in `open-iam-testing` wie `slice-195` und `slice-197` und laufen nacheinander;
+`slice-196` folgt `slice-171` und geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus
+und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-198` folgt `slice-171`,
+geht `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-196` und
+`slice-198` ändern dieselben Dateien in `blf-testing` und laufen nacheinander; `slice-179` folgt `slice-175` und
 geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
 `slice-136`) gehen `slice-147` voraus; `slice-186` geht `slice-185` voraus,
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10 (`slice-187`), `slice-187` erst, wenn die Spezifikation
