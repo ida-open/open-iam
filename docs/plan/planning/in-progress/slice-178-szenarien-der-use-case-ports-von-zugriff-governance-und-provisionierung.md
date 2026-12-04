@@ -32,7 +32,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-312` · `SPEC-313` · `SPEC-341` · `SPEC-363` · `SPEC-364` · `SPEC-366` · `SPEC-408` · `SPEC-412` · `SPEC-423` ·
 `SPEC-424` · `SPEC-436` · `SPEC-483`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-178`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
