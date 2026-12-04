@@ -59,6 +59,7 @@ enum class ReleaseDefect {
     CONFIRMED_BY_DROPPED,
     CONFIRMED_AT_EPOCH,
     CONFIRM_DISCARDS_ORDERS,
+    REPLAY_RERUNS,
 }
 
 internal enum class ReleaseStep { INVALID, CONDITION, PERSON }
@@ -137,7 +138,9 @@ internal class MemoryAccountRelease(
     }
 
     fun confirm(c: SecurityContext, identityId: UUID, targetIds: List<String>, commandId: String) {
-        commands.once(c, "confirmAccountRelease", commandId, listOf(identityId, targetIds), { permit(c, identityId) }) {
+        val gate = { permit(c, identityId) }
+        commands.once(c, "confirmAccountRelease", commandId, listOf(identityId, targetIds), gate,
+            on(ReleaseDefect.REPLAY_RERUNS)) {
             confirmed(c, identityId, targetIds)
             Unit
         }

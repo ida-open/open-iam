@@ -132,6 +132,7 @@ internal object ProvisioningOrderCatalog {
         BatchDefect.OWN_PERSON_ABORTS_ALL to listOf(9),
         BatchDefect.OWN_PERSON_AFTER_REASON to listOf(9),
         BatchDefect.PERSON_BEFORE_CONDITION to listOf(9),
+        BatchDefect.REPLAY_RERUNS to listOf(10),
     ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 
     /**
@@ -183,5 +184,6 @@ internal object ProvisioningOrderCatalog {
         ReleaseDefect.CONFIRMED_BY_DROPPED to listOf(13, 15),
         ReleaseDefect.CONFIRMED_AT_EPOCH to listOf(13),
         ReleaseDefect.CONFIRM_DISCARDS_ORDERS to listOf(13),
+        ReleaseDefect.REPLAY_RERUNS to listOf(16),
     ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 }

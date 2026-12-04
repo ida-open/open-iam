@@ -38,6 +38,7 @@ enum class BatchDefect {
     OWN_PERSON_ABORTS_ALL,
     OWN_PERSON_AFTER_REASON,
     PERSON_BEFORE_CONDITION,
+    REPLAY_RERUNS,
 }
 
 /** Die Verletzungen der Bedingung nach SPEC-348 Nr. 2 (Identität des Principals). */
@@ -78,9 +79,8 @@ internal class MemoryOrderBatch(
     )
 
     fun resume(c: SecurityContext, targetId: String, commandId: String): ResumeResult =
-        commands.once(c, "resumeTarget", commandId, listOf(targetId), { permit(c, targetId) }) {
-            resumed(c, targetId)
-        } as ResumeResult
+        commands.once(c, "resumeTarget", commandId, listOf(targetId), { permit(c, targetId) },
+            on(BatchDefect.REPLAY_RERUNS)) { resumed(c, targetId) } as ResumeResult
 
     /** Die Aufträge des Ziels im Mandanten des Aufrufs, die zur Menge nach Nr. 6 gehören. */
     private fun members(c: SecurityContext, targetId: String): List<OrderEntry> {
