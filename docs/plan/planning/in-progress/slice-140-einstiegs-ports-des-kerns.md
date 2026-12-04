@@ -146,9 +146,9 @@ die dieselbe Zusage prüfen.
   (Lücke G-2, Träger `slice-136`).
 - Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort` und `UndeterminedValuePort`:
   `SPEC-299` Nr. 2 b) verlangt sie je Driving Port, und `OWN-ADAPTER-02` nennt die von `BusinessLogicRuntime`; die
-  Abschnitte `SPEC-025`, `SPEC-336`, `SPEC-357`, `SPEC-403` führen keine. Kein Slice trägt sie. Vorschlag für den
-  Planner: ein Slice in `open/` für die Szenarien dieser vier Ports einschließlich `OWN-ADAPTER-02`; `REG-E2E-017`
-  (`analyzeDependencies`) braucht die Regelsprache (`wave-004-kern`).
+  Abschnitte `SPEC-025`, `SPEC-336`, `SPEC-357`, `SPEC-403` führen keine. Träger: `slice-171` (die Szenarien dieser vier
+  Ports einschließlich `OWN-ADAPTER-02`); `REG-E2E-017` (`analyzeDependencies`) braucht die Regelsprache
+  (`wave-004-kern`).
 - Fehler nach `SPEC-489` Nr. 4 `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` und `PERSISTENCE_UNAVAILABLE`: ohne Fall,
   Teil-Vermerk von `RJP-SC-nn`; sie brauchen die Fehlerinjektion der Policy und der Datenhaltung (`wave-004-kern`).
 - Engine-Anteile von `E2E-028`, `E2E-029`, `E2E-038`, `E2E-050`, `E2E-051`, `E2E-052`, `SEC-70`, `SEC-93` bis `SEC-101`:
@@ -156,18 +156,17 @@ die dieselbe Zusage prüfen.
   Die Szenarien tragen Teil-Vermerke.
 - `ISO-08` und `ISO-09`: `slice-142` (§1).
 - Die Umsetzung aller Ports: `wave-004-kern`.
-- Die Abweichungen von `ObjectCommandPort`, `ObjectQueryPort` und `ObjectInstance` (Abgleich oben): kein Träger.
-  Vorschlag für den Planner: ein Slice in `open/` vor `slice-147`, der die fehlenden Operationen und Typen nach
-  `SPEC-440` Nr. 1 und `SPEC-001` deklariert; `slice-147` legt sonst den Teilstand des Signaturstands ab.
+- Die Abweichungen von `ObjectCommandPort`, `ObjectQueryPort` und `ObjectInstance` (Abgleich oben): Träger:
+  `slice-170` (vor `slice-147`), der die fehlenden Operationen und Typen nach `SPEC-440` Nr. 1 und `SPEC-001`
+  deklariert; `slice-147` legt sonst den Teilstand des Signaturstands ab.
 
-**Spec-Lücken (nicht erfunden; Träger-Vorschlag je Lücke):**
+**Spec-Lücken (nicht erfunden; gewählte Form; Träger-Vorschlag nur bei G-1, G-2, G-7, G-8, die übrigen in §7):**
 
 - G-1 `InitializationParticipant` (Operationen und Typen). Vorschlag: Änderung von `SPEC-428` Nr. 1 durch den Architect,
-  danach ein Slice in `open/` (noch nicht angelegt), der den Typ deklariert; Module und Adapter, die an der
+  danach `slice-172`, der den Typ deklariert; Module und Adapter, die an der
   Initialisierung teilnehmen (`SPEC-428` Nr. 1), brauchen ihn.
 - G-2 `ChainVerification` im Bericht: `slice-136` deklariert `AuditVerifier` mit dem Typ, nennt aber
-  `InitializationReport.auditVerification` nicht. Vorschlag für den Planner: die Zeile in `slice-136` aufnehmen; der
-  Bericht trägt das Feld danach.
+  `InitializationReport.auditVerification` nicht. Die Zeile steht in `slice-136`; der Bericht trägt das Feld danach.
 - G-3 `RestoreNotice.lastKnownSequences`: Elementform nicht genannt (gewählt: `Map<String, Long>`, Schlüssel
   `tenantId`).
 - G-4 `InitializationReport`: Elementtypen von `unreachable[]` (gewählt `List<String>`, Namen der Ports), `value` und
@@ -183,8 +182,8 @@ die dieselbe Zusage prüfen.
   `FLC-SC-nn`. Vorschlag: Zeilen in `SPEC-299` Nr. 6.
 - G-8 `RecalculationJobPort`: Form des Cursors (gewählt `String`); `RecalculationStatus` führt `DISCARDED` nicht
   (`SPEC-004` a)); `Persistence.kt` gehört `slice-135`: Sicht und Filter können `DISCARDED` nicht nennen,
-  `RECALCULATION_JOB_STATE_INVALID` „auch ein verworfener“ ist ohne Fall (Teil-Vermerk). Vorschlag für den Planner:
-  `DISCARDED` in den Plan von `slice-150` (Neuberechnungsspeicher) aufnehmen; dessen Plan nennt es nicht.
+  `RECALCULATION_JOB_STATE_INVALID` „auch ein verworfener“ ist ohne Fall (Teil-Vermerk). `DISCARDED` steht
+  im Plan von `slice-150` (Neuberechnungsspeicher).
 - G-9 `UndeterminedPreview.previewDigest`: Kodierung nicht genannt (gewählt `String`); `blockVersion` (gewählt `Long`);
   `value` ist nullbar (Lesart von `SPEC-461` Nr. 2: fehlt `value`, ist das Attribut nicht gesetzt).
 - G-10 `ValidationResult.schemaViolations[].code`: Menge der Codes nicht genannt (gewählt `String`).
@@ -192,7 +191,9 @@ die dieselbe Zusage prüfen.
   `more` dort nicht (echte Lücke). Welche Arbeit ruht, legt `SPEC-301` Nr. 6 a) fest: Neuberechnung samt Nachholen und
   Aktivierung, Prozesse und Läufe der Pseudonymisierung ruhen; Zustellung bestätigter Ereignisse, Entfernen
   abgelaufener Zeilen und abgelaufener erwarteter Ereignisse laufen weiter. `EVENT_PROCESSING` und `AUDIT_CHECKPOINT`
-  nennt der Absatz nicht; `BGW-SC-04` prüft sie nicht.
+  nennt der Absatz nicht; `BGW-SC-04` prüft sie nicht. Ungeprüft bleibt auch `SPEC-301` Nr. 7 b) (für einen Mandanten
+  mit `erasureStartedAt` keine Zustellung): Das Szenario legt `DELETION_PENDING` ohne `erasureStartedAt` an und verlangt
+  dort die Zustellung. Der Teil-Vermerk von `BGW-SC-04` nennt beides.
 - G-13 Form von `RestoreNotice.restoreId` (`SPEC-428` Nr. 6): Die Spezifikation nennt keinen Code für eine ungültige
   Angabe; der Typ weist sie mit `IllegalArgumentException` ab, die Komposition sieht den Fehler vor `initialize`.
 - G-14 Art der Ausnahme bei `INITIALIZATION_STATE_INVALID` (`SPEC-428` Nr. 5): gewählt `BlfException` ohne Änderung von
@@ -209,7 +210,7 @@ Mutation des Ausdrucks (Bericht). Zweiter Aussteller und zweiter Mandant: `RJP-S
 den der Port nicht herstellt (fällige Arbeit, Mandanten, Aufträge, Principals, Ausfall, Initialisierungsfehler).
 
 **Gelesen wurden (nicht geändert):** `SPEC-001`, `SPEC-004`, `SPEC-025`, `SPEC-029`, `SPEC-033`, `SPEC-041`, `SPEC-102`,
-`SPEC-279` Nr. 1, `SPEC-288`, `SPEC-299`, `SPEC-300` Nr. 2 und 3, `SPEC-301` Nr. 6, `SPEC-336`, `SPEC-357`,
+`SPEC-279` Nr. 1, `SPEC-288`, `SPEC-299`, `SPEC-300` Nr. 2 und 3, `SPEC-301` Nr. 6 und 7, `SPEC-336`, `SPEC-357`,
 `SPEC-358` Nr. 1, `SPEC-403`, `SPEC-428`, `SPEC-440` Nr. 1 bis 4, `SPEC-443` Nr. 1 bis 5, `SPEC-456`, `SPEC-461` Nr. 5,
 `SPEC-482` Nr. 4, `SPEC-486`, `SPEC-489`. Der Diff ändert keine Stelle der Spezifikation.
 
