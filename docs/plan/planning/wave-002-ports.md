@@ -131,6 +131,7 @@ vergessen wird.
 | [slice-176](open/slice-176-luecken-von-rueckfuehrung-und-ablage-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-177](in-progress/slice-177-szenarien-der-policy-abfragen-ohne-fall-und-vollstaendigkeit-der-rechterelevanz.md) | Szenarien von `check`, `explain`, `objects`, `identities` und Vollständigkeit von `rightsRelevant` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [slice-178](open/slice-178-szenarien-der-use-case-ports-von-zugriff-governance-und-provisionierung.md) | Szenarien der dreizehn Use-Case-Ports von Zugriff, Governance und Provisionierung in `open-iam-testing` | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-42](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-179](open/slice-179-hintergrundarbeit-der-sammelereignisse-der-abweisungen-in-blf-api-und-testkit.md) | `BackgroundWork.ISSUER_REJECTION_SUMMARY` in `blf-api` samt Signaturstand und Szenarien im Testkit | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -159,6 +160,9 @@ Architect in `SPEC-387` Nr. 9 und Nr. 10 geschlossen.
 Aus dem Verifikationsbericht von `slice-143` (V-1) kommt `slice-178` (Szenarien der dreizehn Use-Case-Ports von Zugriff,
 Governance und Provisionierung in `open-iam-testing`; `slice-152` trägt sie nicht).
 
+Aus dem Review von `slice-175` (F-5) kommt `slice-179` (die Art `ISSUER_REJECTION_SUMMARY` in `BackgroundWork` und ihre
+Szenarien im Testkit); Zähler, Sammelereignis und Metrik in `blf-security` tragen `wave-004-kern` und `wave-005-iam`.
+
 Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typen von `ObjectCommandPort`,
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
 `slice-172` (`InitializationParticipant`) und `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach
@@ -185,7 +189,8 @@ Spezifikation die Lücken geschlossen hat) gehen `slice-147` voraus, damit der S
 ablegt; `slice-170` bis `slice-173` gehen `slice-147` ebenso voraus (`slice-172` und `slice-173` starten erst, wenn die
 Spezifikation die Lücken geschlossen hat; `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und
 laufen unabhängig; `slice-171` folgt `slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus;
-`slice-178` folgt `slice-148` und `slice-143` und geht `slice-147` voraus; `slice-147` folgt allen übrigen und schließt
+`slice-178` folgt `slice-148` und `slice-143` und geht `slice-147` voraus; `slice-179` folgt `slice-175` und geht
+`slice-147` voraus; `slice-147` folgt allen übrigen und schließt
 M2; `slice-162` startet mit der Festlegung des Architects und zieht den Signaturstand nach `SPEC-532` Nr. 6 nach, wenn
 `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body von `RoleAssignmentChanged.v1`, `slice-071` die
 Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
