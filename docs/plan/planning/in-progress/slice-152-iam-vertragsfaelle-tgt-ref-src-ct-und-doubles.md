@@ -93,10 +93,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ## 3. Plan (vor Code)
 
-Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
-§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
-nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
-Aussagen-Berührung steht hier gar nicht.
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area? — diese Liste liefert die
+**Pfad-Kandidaten** für §8, nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine Aussagen-Berührung steht
+hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
@@ -106,8 +105,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Gemessen vor dem Code (Plan gegen Bestand, Stand `2641c668`):**
 
-- `slice-142` und `slice-143` liegen in `done/`: §1 und §4 gelten ohne die Einschränkung („allein `REF-CT` und `TGT-CT`“) —
-  alle Familien, auch `SRC-CT-01` bis `-04`, `ISO-08`, `ISO-09`.
+- `slice-142` und `slice-143` liegen in `done/`: §1 und §4 gelten ohne die Einschränkung („allein `REF-CT` und
+  `TGT-CT`“) — alle Familien, auch `SRC-CT-01` bis `-04`, `ISO-08`, `ISO-09`.
 - Die Hilfen von `blf-testing` (`runCases`, `oracle`, `ContractCase`) sind `internal`; `ContractReport`, `CaseResult`,
   `Verdict`, `ContractViolation` und `ContractError` sind öffentlich. `open-iam-testing` führt darum einen eigenen
   kleinen Ablauf (`IamCases.kt`) über dem öffentlichen Bericht. **Frage an den Architect:** Soll `blf-testing` ihn
@@ -121,12 +120,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Gebaut (Fälle je `portId`, jeder grün gegen das konforme Double, rot gegen je eine eingespielte Verletzung):**
 
-- `target-references` (`SPEC-501` Nr. 11): `REF-CT-01`, `-02`, `-03`. Aufbau: ein Verzeichnis-Fixture (Einträge, Pflichtattribute,
-  Alias, Zähler schreibender Aufrufe); die Fälle lesen den Zustand nach dem Aufruf.
+- `target-references` (`SPEC-501` Nr. 11): `REF-CT-01`, `-02`, `-03`. Aufbau: ein Verzeichnis-Fixture (Einträge,
+  Pflichtattribute, Alias, Zähler schreibender Aufrufe); die Fälle lesen den Zustand nach dem Aufruf.
 - `identity-source` (`SPEC-500`, `SPEC-358`, `SPEC-509` Nr. 1): `SRC-CT-01` bis `-05`. `SRC-CT-05` läuft gegen einen
   Vergleich `sameAs`, den der Aufbau trägt (Voreinstellung `FieldKey.sameAs`), damit eine Verletzung einspielbar ist.
-- Driving Adapter (`SPEC-304` Nr. 1): `ISO-08`, `ISO-09` gegen einen Aufbau, den der Aufrufer für seinen Adapter stellt
-  (Aufruf, Konfiguration, die Mandanten, mit denen der Adapter einen Driven Port ruft). `portId` `driving-adapter`.
+- Driving Adapter (`SPEC-304` Nr. 1): `ISO-08`, `ISO-09` gegen einen Aufbau, den der Aufrufer für seinen Adapter
+  stellt (Aufruf, Konfiguration, die Mandanten, mit denen der Adapter einen Driven Port ruft). `portId`
+  `driving-adapter`.
 - `provisioning-target` (`SPEC-450` Nr. 10), soweit der Port sie heute trägt: `TGT-CT-01` bis `-06`, `-11` (Teil),
   `-12` (erster Fall), `-14` (erster und sechster Fall). Teil-Fälle tragen im Bericht den Teil-Vermerk `teil`.
 
@@ -149,15 +149,16 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Fälle über den Wortlaut der Zeile hinaus (aus der Zusage des Spec-Satzes abgeleitet, nicht aus der Zeile):**
 
-- `REF-CT-01`: dritter Lauf mit einem Eintrag an `formerDn` (`SPEC-501` Nr. 5: `holders` nennt ihn); sonst hätte `holders`
-  keinen Fall am `formerDn`-Zweig.
-- `SRC-CT-05` (6): das Paar `ID` gegen `id` unter türkischer Ländereinstellung (`SPEC-509` Nr. 1 b): das Ergebnis hängt von
-  ihr nicht ab); die Paare (1) und (2) trennen einen Vergleich mit Ländereinstellung nicht.
-- `ISO-09`: Konfiguration mit leerer Liste und mit „alle“ ohne Begründung (`SPEC-300` Nr. 2 e): „nicht leere Liste“, „alle
-  mit Begründung“); die Zeile nennt „ohne und mit beiden Angaben“.
+- `REF-CT-01`: dritter Lauf mit einem Eintrag an `formerDn` (`SPEC-501` Nr. 5: `holders` nennt ihn); sonst hätte
+  `holders` keinen Fall am `formerDn`-Zweig.
+- `SRC-CT-05` (6): das Paar `ID` gegen `id` unter türkischer Ländereinstellung (`SPEC-509` Nr. 1 b): das Ergebnis
+  hängt von ihr nicht ab); die Paare (1) und (2) trennen einen Vergleich mit Ländereinstellung nicht.
+- `ISO-09`: Konfiguration mit leerer Liste und mit „alle“ ohne Begründung (`SPEC-300` Nr. 2 e): „nicht leere Liste“,
+  „alle mit Begründung“); die Zeile nennt „ohne und mit beiden Angaben“.
 - `TGT-CT-02`: die Differenz vor dem ersten `apply` (`SPEC-450` Nr. 5), sonst läuft „danach keine Differenz“ leer.
 
-**Spec-Lücken und Lesarten (je Fundstelle; die Fälle setzen keine Lesart, sie lassen die Stelle aus; Frage an den Architect):**
+**Spec-Lücken und Lesarten (je Fundstelle; die Fälle setzen keine Lesart, sie lassen die Stelle aus; Frage an den
+Architect):**
 
 1. `SPEC-501` Nr. 11 `REF-CT-03`: Das Orakel nennt „wahr allein für gleich, untergeordnet und andere Schreibweise
    desselben“; „mit Attributtyp als OID“ steht im Aufbau, sein Wahrheitswert im Orakel nicht (ein OID-Typ ohne
@@ -166,49 +167,51 @@ Aussagen-Berührung steht hier gar nicht.
    OID-Paar fehlt (Teil-Vermerk im Bericht).
 2. `SPEC-501` Nr. 6, `REF-CT-02`: Nach `STOP` aus `lockShared` nennt keine Stelle den Ausgang je Reference
    (`ReferenceOutcome` hat kein `STOPPED`). Der Fall verlangt allein „kein schreibender Aufruf“.
-3. `SPEC-358` Nr. 1: Beginn, Schritt und Eindeutigkeit von `SourceRecord.position` stehen nirgends; der Fall ordnet nach
-   `position` und prüft sie nicht.
-4. `SPEC-500` `SRC-CT-03`: Vier Aufbauten (nicht erreichbar, unlesbar, über der Grenze, Abbruch beim Lesen), drei Codes im
-   Orakel; der Code für den Abbruch steht nicht. Der Fall verlangt für ihn einen der vier `SOURCE_*`-Codes und nie einen
-   Teilinhalt.
+3. `SPEC-358` Nr. 1: Beginn, Schritt und Eindeutigkeit von `SourceRecord.position` stehen nirgends; der Fall ordnet
+   nach `position` und prüft sie nicht.
+4. `SPEC-500` `SRC-CT-03`: Vier Aufbauten (nicht erreichbar, unlesbar, über der Grenze, Abbruch beim Lesen), drei
+   Codes im Orakel; der Code für den Abbruch steht nicht. Der Fall verlangt für ihn einen der vier `SOURCE_*`-Codes
+   und nie einen Teilinhalt.
 5. `SPEC-304` Nr. 1 `ISO-08`/`ISO-09`: Das Testkit sieht nicht, wie der Aufrufer Principal, Mandant und Aussteller an
    seinen Adapter übergibt; die Form (`AdapterCall`, `DrivingAdapterHarness`) ist Bau-Setzung dieses Slice, nicht
    Spezifikation. Frage: Gehört sie in `SPEC-299` Nr. 2 d)?
-6. `SPEC-450` Nr. 10 `TGT-CT-04`: Die Zahl der Aufrufe von `beforeWrite` je `apply` legt die Spezifikation nicht fest (ein
-   Connector, der alles in einem Aufruf schreibt, ruft ihn einmal). Der Fall „STOP beim zweiten Aufruf“ wird bei einem
-   Ziel mit einem Aufruf als Teil-Fall berichtet.
-7. `SPEC-450` Nr. 5 gegen Nr. 7, `TGT-CT-01`: Bei mehr als einem Treffer nennt Nr. 5 `MATCH_AMBIGUOUS`, das Orakel „zwei
-   Treffer“. Ob zusätzlich `failure` mit `AMBIGUOUS` steht, ist offen; der Fall prüft `failure` dort nicht.
-8. `SPEC-450` Nr. 10 `TGT-CT-06`: Das Ergebnis der Wiederholung (`ALREADY_PRESENT` oder `ACCEPTED`) steht nicht; der Fall
-   prüft es nicht. Eine verlorene Antwort erlaubt der Fall als Ausnahme oder als `FAILED` mit `OUTCOME_UNKNOWN`
+6. `SPEC-450` Nr. 10 `TGT-CT-04`: Die Zahl der Aufrufe von `beforeWrite` je `apply` legt die Spezifikation nicht fest
+   (ein Connector, der alles in einem Aufruf schreibt, ruft ihn einmal). Der Fall „STOP beim zweiten Aufruf“ wird bei
+   einem Ziel mit einem Aufruf als Teil-Fall berichtet.
+7. `SPEC-450` Nr. 5 gegen Nr. 7, `TGT-CT-01`: Bei mehr als einem Treffer nennt Nr. 5 `MATCH_AMBIGUOUS`, das Orakel
+   „zwei Treffer“. Ob zusätzlich `failure` mit `AMBIGUOUS` steht, ist offen; der Fall prüft `failure` dort nicht.
+8. `SPEC-450` Nr. 10 `TGT-CT-06`: Das Ergebnis der Wiederholung (`ALREADY_PRESENT` oder `ACCEPTED`) steht nicht; der
+   Fall prüft es nicht. Eine verlorene Antwort erlaubt der Fall als Ausnahme oder als `FAILED` mit `OUTCOME_UNKNOWN`
    (`SPEC-450` Nr. 7).
-9. `SPEC-501` Nr. 5: Der Wert (`ReferenceHolder.value`) des Eintrags an `formerDn` steht nicht; der Fall prüft dort allein
-   den Distinguished Name. Ebenso nennt `REF-CT-01` keinen Eintrag in anderer Schreibweise; der Vergleich „nach der
-   Matching-Rule des Attributs“ hat damit keinen Fall.
+9. `SPEC-501` Nr. 5: Der Wert (`ReferenceHolder.value`) des Eintrags an `formerDn` steht nicht; der Fall prüft dort
+   allein den Distinguished Name. Ebenso nennt `REF-CT-01` keinen Eintrag in anderer Schreibweise; der Vergleich „nach
+   der Matching-Rule des Attributs“ hat damit keinen Fall.
 
 **Lehren der Slices 142/143/148/149/150 und ihr Maß hier:**
 
-- Jede Operation, die nach Reihenfolge, Mandant oder Menge unterscheidet, bekommt einen Fall, der unter ihrem Bruch rot
-  wird; der Katalog der Verletzungen ist je Port eine Liste `Verletzung → genau die Fälle, die rot werden` mit Gleichheit
-  der Menge (nicht Teilmenge), `ViolationTests`; ein Eintrag, der in der Aufzählung fehlt, ist selbst ein roter Test.
+- Jede Operation, die nach Reihenfolge, Mandant oder Menge unterscheidet, bekommt einen Fall, der unter ihrem Bruch
+  rot wird; der Katalog der Verletzungen ist je Port eine Liste `Verletzung → genau die Fälle, die rot werden` mit
+  Gleichheit der Menge (nicht Teilmenge), `ViolationTests`; ein Eintrag, der in der Aufzählung fehlt, ist selbst ein
+  roter Test.
 - Ein KDoc-Satz, der eine Zusage nennt, hat einen Fall oder steht als Grenze (hier: die Spec-Lücken oben).
 - Zeilen ≤ 120 in `src/main` und `src/test`; keine Inline-Suppression; Kommentare im Indikativ (`AGENTS.md` §3.7).
-- DoD Zeile 1 sagt `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09` zu — `ISO-09` ohne `IssuerRejectionPort` und `REF-CT-03` ohne
-  OID-Paar sind oben als Teil-Fälle benannt; DoD Zeile 2 sagt `TGT-CT-01` bis `-15` „soweit der Port sie heute trägt“ zu —
-  die Tabelle oben ist die Liste dessen, was er nicht trägt (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13`, `-15` ganz; `-11`,
-  `-12`, `-14` zum Teil).
+- DoD Zeile 1 sagt `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09` zu — `ISO-09` ohne `IssuerRejectionPort` und `REF-CT-03`
+  ohne OID-Paar sind oben als Teil-Fälle benannt; DoD Zeile 2 sagt `TGT-CT-01` bis `-15` „soweit der Port sie heute
+  trägt“ zu — die Tabelle oben ist die Liste dessen, was er nicht trägt (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13`,
+  `-15` ganz; `-11`, `-12`, `-14` zum Teil).
 
-**Mutationsprobe (Stand `7d74e59d` plus die Änderung des Eintrags unten; Wegwerf-Kopie unter dem Scratchpad, nie in der
-Arbeitskopie):**
+**Mutationsprobe (Stand `7d74e59d` plus die Änderung des Eintrags unten; Wegwerf-Kopie unter dem Scratchpad, nie in
+der Arbeitskopie):**
 
 *Ebene A — Verletzungen an den Doubles.* Jede Zusage der Fälle hat eine eingespielte Verletzung im Katalog
-(`ReferenceDefect`, `SourceDefect`, `SameAsDefect`, `DrivingDefect`, `TargetDefect`); `ViolationTests` fährt je Verletzung
-den ganzen Port und vergleicht die roten Fälle als Menge mit der erwarteten. Jeder Fall (`REF-CT-01` bis `-03`, `SRC-CT-01`
-bis `-05`, `ISO-08`, `ISO-09`, `TGT-CT-01` bis `-06`, `-11`, `-12`, `-14`) steht in mindestens einer Menge. Das rote
-Gegenbeispiel je Zusage ist damit der Lauf selbst; er ist Teil von `make contract-test` und `make test`.
+(`ReferenceDefect`, `SourceDefect`, `SameAsDefect`, `DrivingDefect`, `TargetDefect`); `ViolationTests` fährt je
+Verletzung den ganzen Port und vergleicht die roten Fälle als Menge mit der erwarteten. Jeder Fall (`REF-CT-01` bis
+`-03`, `SRC-CT-01` bis `-05`, `ISO-08`, `ISO-09`, `TGT-CT-01` bis `-06`, `-11`, `-12`, `-14`) steht in mindestens
+einer Menge. Das rote Gegenbeispiel je Zusage ist damit der Lauf selbst; er ist Teil von `make contract-test` und
+`make test`.
 
-*Ebene B — Mutationen der Fälle (Orakel geschwächt).* Jede Zeile schwächt eine Klausel eines Falls; erwartet ist, dass der
-Katalog der Verletzungen, die allein diese Klausel färbte, nicht mehr aufgeht:
+*Ebene B — Mutationen der Fälle (Orakel geschwächt).* Jede Zeile schwächt eine Klausel eines Falls; erwartet ist, dass
+der Katalog der Verletzungen, die allein diese Klausel färbte, nicht mehr aufgeht:
 
 | Nr. | Mutation am Fall | Ergebnis |
 |---|---|---|
@@ -222,8 +225,8 @@ Katalog der Verletzungen, die allein diese Klausel färbte, nicht mehr aufgeht:
 | M8 | `REF-CT-01`: den gleichnamigen Eintrag außerhalb der Konto-Basis aus den ersten zwei Läufen entfernt | `HOLDERS_ANYWHERE` bleibt rot: der dritte Lauf (Eintrag an `formerDn`) färbt sie ebenfalls; die Klausel ist doppelt gedeckt |
 
 M7 (zweiter `STOP` erst beim 99. Aufruf) färbte den konformen Aufbau selbst rot und taugt nicht als Mutation; er zählt
-nicht. Nicht gefahren, weil der Plan sie nicht zusagt: Mutationen an `ObjectMapping`-Feldern des Aufbaus, an `DELETE` (kein
-Fall verlangt es) und an der Wahl der Mandanten des Aufbaus der Isolationsfälle.
+nicht. Nicht gefahren, weil der Plan sie nicht zusagt: Mutationen an `ObjectMapping`-Feldern des Aufbaus, an `DELETE`
+(kein Fall verlangt es) und an der Wahl der Mandanten des Aufbaus der Isolationsfälle.
 
 **Restrisiken:** [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`
 (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`); die Fälle liegen nur gegen Doubles, kein Fall lief gegen einen
