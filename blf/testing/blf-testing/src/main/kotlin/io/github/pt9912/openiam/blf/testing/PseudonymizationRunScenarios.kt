@@ -45,6 +45,10 @@ object PseudonymizationRunScenarios {
     private const val FIRST_BYTE_SHIFT = 56
     private val started = Instant.parse("2030-01-01T00:00:00Z")
     private const val SEEN = "ohne den Lauf REKEY_VAULT über 501 Objekte, die Gruppen und das Ereignis MIGRATION"
+    private const val ORDER_OPEN =
+        "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
+    private const val NOT_BUILT =
+        "Mandantenzustand bei Wiederholung und Aufbewahrung der Aufzeichnung (COMMAND_ID_RETENTION)"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> PseudonymizationRunSubject): ContractReport =
@@ -58,8 +62,8 @@ object PseudonymizationRunScenarios {
         ContractCase("PSEUDO-E2E-009.5", SEEN, ::repeatsResumeByCommandId),
         ContractCase("PSEUDO-E2E-009.6", SEEN, ::ordersByTheUnsignedBytes),
         ContractCase("PSEUDO-E2E-009.7", SEEN, ::refusesBeforeReady),
-        ContractCase("PSEUDO-E2E-009.8", SEEN, ::checksTheFormOfTheCommandId),
-        ContractCase("PSEUDO-E2E-009.9", SEEN, ::repeatsWithTheStateOfTheRepetition),
+        ContractCase("PSEUDO-E2E-009.8", "$SEEN; $ORDER_OPEN", ::checksTheFormOfTheCommandId),
+        ContractCase("PSEUDO-E2E-009.9", "$SEEN; $NOT_BUILT", ::repeatsWithTheStateOfTheRepetition),
     )
 
     private fun run(number: Long, status: PseudonymizationRunStatus, seal: String? = "vk-$number") =

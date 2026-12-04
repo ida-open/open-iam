@@ -23,12 +23,25 @@ internal object ReidentificationCodeScenarios {
     private val attributes = listOf("email")
     private val unknownGrant = UUID(0L, 99L)
 
-    fun cases(partial: String) = listOf(
-        ContractCase("PSEUDO-E2E-006.14", partial, ::refusesBeforeReady),
-        ContractCase("PSEUDO-E2E-006.15", partial, ::approvalNeedsAnIdentity),
-        ContractCase("PSEUDO-E2E-006.16", partial, ::reportsAnUnavailableResolution),
-        ContractCase("PSEUDO-E2E-006.17", partial, ::checksTheFormOfTheCommandId),
-        ContractCase("PSEUDO-E2E-006.18", partial, ::repeatsWithTheStateOfTheRepetition),
+    private const val ORDER_OPEN =
+        "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
+    private const val NOT_BUILT =
+        "Mandantenzustand bei Wiederholung und Aufbewahrung der Aufzeichnung (COMMAND_ID_RETENTION)"
+
+    fun cases(seen: String) = listOf(
+        ContractCase("PSEUDO-E2E-006.14", seen, ::refusesBeforeReady),
+        ContractCase(
+            "PSEUDO-E2E-006.15", "$seen; dieselbe Person (SPEC-348 Nr. 5) und IDENTITY_CONTEXT_MISMATCH",
+            ::approvalNeedsAnIdentity,
+        ),
+        ContractCase(
+            "PSEUDO-E2E-006.16",
+            "$seen; PSEUDONYMIZATION_UNAVAILABLE ohne Rückführung (kein aktiver Schlüssel, Siegelungsgrenze, " +
+                "fehlender Schlüssel im Bestand) an diesem Port nicht herstellbar",
+            ::reportsAnUnavailableResolution,
+        ),
+        ContractCase("PSEUDO-E2E-006.17", "$seen; $ORDER_OPEN", ::checksTheFormOfTheCommandId),
+        ContractCase("PSEUDO-E2E-006.18", "$seen; $NOT_BUILT", ::repeatsWithTheStateOfTheRepetition),
     )
 
     private fun Actors.requestAs(context: SecurityContext, commandId: String, attributeIds: List<String> = attributes) =
