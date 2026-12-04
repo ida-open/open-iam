@@ -151,6 +151,10 @@ vergessen wird.
 | [slice-215](open/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md) | Weitere `Throwable`-Hinnahmen der Verträge bei Ausfall: je Stelle entscheiden | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
 | [slice-202](open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md) | Reste der Ports von Zugriff und Rollen: Zustand lesen, Zeitsteuerung, Mandanten-Szenario, Grant-Berechtigung | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-41](../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-203](in-progress/slice-203-stempel-fuer-make-contract-test-die-laeufe-von-blf-testing-und-open-iam-testing-nicht-bei-jedem-make-gates-wiederholen.md) | Stempel für `make contract-test`: die Läufe von `blf-testing` und `open-iam-testing` nicht bei jedem `make gates` wiederholen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| [slice-216](open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Läufen: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-217](open/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md) | Person je Zuordnung in der Fixture der Rückführung: dieselbe Person und `IDENTITY_CONTEXT_MISMATCH` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-218](open/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-219](open/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md) | Wiederholung einer `commandId` bei gesperrtem Mandanten, gelöschtem Objekt und Aufbewahrung am Laufport | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -234,6 +238,14 @@ etwa 5,5 bis 6 Minuten, weil das Gate `contract-test` die Tests von `blf-testing
 bei jedem Lauf fährt, nur um den Bericht zu schreiben. Der Architect entscheidet im Slice, ob `SPEC-513` und
 `SPEC-081` genügen oder [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) eine Folge-ADR schärft.
 
+Aus dem Review und der Verifikation von `slice-167` (F-1: Träger der benannten Reste fehlten im Repo) kommen
+`slice-216` (die vier Lücken `G-167-1` bis `G-167-4`: Stelle der Form der `commandId`, Gleichheit am Ablauf der
+Aufbewahrung, Selbst-`REJECT`, Ausfall gegenüber dem Zustand bei `execute`; Architect-Entscheid, danach Fälle),
+`slice-217` (Person je Zuordnung in der Fixture, `SPEC-348` Nr. 5 und `IDENTITY_CONTEXT_MISMATCH`), `slice-218`
+(`PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung am `ObjectCommandPort`) und `slice-219` (Wiederholung bei gesperrtem
+Mandanten, gelöschtem Objekt und die Aufbewahrung am Laufport) hinzu; `slice-176`, `slice-168` und `slice-169` tragen
+sie nicht.
+
 Aus dem Review und der Verifikation von `slice-192` (F-3, V-4) kommt `slice-215` (die weiteren Hinnahmen von
 `Throwable` bei Ausfall: `expectFailure` in `ContractExpect.kt`, `SecretProviderContract.refuses`,
 `ProcessExecutionContract.refuses`; je Stelle entscheiden, nach der Antwort des Architect zu `slice-193` G-163-2).
@@ -280,6 +292,9 @@ die Spezifikation die Form des Aufbaus festlegt (Lücke 5 von `slice-183`); `sli
 ändern dieselben Dateien in `open-iam-testing` wie `slice-195` und `slice-197` und laufen nacheinander;
 `slice-203` (dringend, Operator-Anforderung) geht `slice-147` voraus und läuft parallel zu allem, das `tools/repo/`
 zu `contract-test`, Stempel und `gradle.sh` nicht berührt;
+`slice-216` bis `slice-219` folgen `slice-167` und gehen `slice-147` voraus; `slice-216` startet erst, wenn die
+Spezifikation die Lücken geschlossen hat; `slice-216` und `slice-176` sowie `slice-216` bis `slice-219` ändern
+dieselben Dateien in `blf-testing` und laufen nacheinander;
 `slice-196` folgt `slice-171` und geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus
 und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-198` folgt `slice-171`,
 geht `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-196` und

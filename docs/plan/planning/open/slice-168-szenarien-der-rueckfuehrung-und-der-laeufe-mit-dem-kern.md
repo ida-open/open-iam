@@ -49,6 +49,8 @@ Dazu die Mittel aus `slice-167`: `setReady` (beide Fixtures), `bindIdentityManag
 Principals zu einer Identität nach Art und Zustand), `failResolution` (Ausfall von Tresor oder Provider bei der
 Auflösung), `commandIdRetention` (Dauer der Aufzeichnung einer `commandId`) und `principal` mit Aussteller; im Kern
 braucht jedes eine Umsetzung, die den Zustand herstellt, den der Port nicht herstellt.
+Dazu kommen aus `slice-217` die Person je Zuordnung (`assign`) und aus `slice-219` Mandantenzustand, Uhr des Laufports
+und Löschen eines Objekts, soweit diese Slices vor diesem laufen; sonst zieht jener Slice sie im Kern nach.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
