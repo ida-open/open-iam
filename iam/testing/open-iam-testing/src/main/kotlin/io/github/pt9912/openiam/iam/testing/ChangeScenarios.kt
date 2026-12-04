@@ -453,6 +453,10 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         val foreign = cast.other.context(ops.readPermission, tenant = TENANT_B)
         oracle(ops.list(foreign, null, null).first.isEmpty()) { "list im Mandanten B nennt Einträge des Mandanten A" }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B") { ops.get(foreign, ids.first()) }
+        expectCode(ErrorCode.ACCESS_DENIED, "list mit limit 0 ohne Berechtigung") {
+            ops.list(cast.other.context(), null, 0)
+        }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list im Mandanten B mit limit 0") { ops.list(foreign, null, 0) }
         repeat(DEFAULT_LIMIT - ids.size + 1) { ops.seed("more-$it") }
         checksTheLimit("list", DEFAULT_LIMIT + 1) { limit ->
             ops.list(reading(), null, limit).let { it.first.size to (it.second != null) }

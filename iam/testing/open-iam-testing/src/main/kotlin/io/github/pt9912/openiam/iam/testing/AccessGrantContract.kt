@@ -126,6 +126,9 @@ object AccessGrantContract {
         val grant = run.grant()
         val version = run.record(grant).version
         expectRejected("revoke mit falscher Version") { run.revoke(grant, version = version + 1) }
+        expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "revoke mit kleinerer Version") {
+            run.revoke(grant, version = version - 1)
+        }
         oracle(run.record(grant).state == AssignmentState.ACTIVE && run.record(grant).version == version) {
             "revoke mit falscher Version ändert den Zugriff"
         }

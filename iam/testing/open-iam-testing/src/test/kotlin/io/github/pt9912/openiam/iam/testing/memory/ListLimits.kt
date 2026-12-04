@@ -14,13 +14,19 @@ internal class LimitRules(
     private val maxRejected: Boolean = false,
     private val oneRejected: Boolean = false,
 ) {
-    /** Die Zahl der Einträge der Seite bei [available] Einträgen; eine Zahl außerhalb von 1 bis 1000 ist abgewiesen. */
-    fun pageSize(limit: Int?, available: Int): Int {
-        if (limit == null) return if (defaultUnbounded) available else LIST_DEFAULT_LIMIT
+    /** Eine Zahl außerhalb von 1 bis 1000 ist abgewiesen (SPEC-314 Nr. 8 e): nach Berechtigung, vor Existenz). */
+    fun validate(limit: Int?) {
+        if (limit == null) return
         val refused = (limit == 0 && !zeroAccepted) || (limit < 0 && !negativeAccepted) ||
             (limit > LIST_MAX_LIMIT && !aboveMaxAccepted) || (limit == LIST_MAX_LIMIT && maxRejected) ||
             (limit == 1 && oneRejected)
         if (refused) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
+
+    /** Die Zahl der Einträge der Seite bei [available] Einträgen. */
+    fun pageSize(limit: Int?, available: Int): Int {
+        validate(limit)
+        if (limit == null) return if (defaultUnbounded) available else LIST_DEFAULT_LIMIT
         return if (limit < 1) available else limit
     }
 }

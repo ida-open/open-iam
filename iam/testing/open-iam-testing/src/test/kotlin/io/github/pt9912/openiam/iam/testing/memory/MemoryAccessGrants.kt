@@ -10,6 +10,7 @@ import java.util.UUID
 enum class GrantDefect {
     UNCHECKED_PERMISSION,
     VERSION_UNCHECKED,
+    VERSION_CONFLICT_ONLY_BELOW,
     VERSION_BEFORE_PERMISSION,
     ALLOWS_ENDED,
     ONLY_ACTIVE,
@@ -47,14 +48,18 @@ class MemoryAccessGrants(private val world: MemoryAccessWorld, private val defec
         log.once(context, "revoke", commandId, listOf(grantId, expectedVersion)) {
             if (entry == null && on(GrantDefect.UNKNOWN_ACCEPTED)) return@once
             val found = entry ?: throw rejectedByRule("ACCESS_NOT_GRANTED")
-            if (found.version != expectedVersion && !on(GrantDefect.VERSION_UNCHECKED)) {
-                throw rejected(ErrorCode.OBJECT_VERSION_CONFLICT)
-            }
+            checkVersion(found, expectedVersion)
             val open = found.state == AssignmentState.ACTIVE ||
                 (found.state == AssignmentState.SCHEDULED && !on(GrantDefect.ONLY_ACTIVE))
             if (!open && !on(GrantDefect.ALLOWS_ENDED)) throw rejectedByRule("ACCESS_NOT_GRANTED")
             end(found)
         }
+    }
+
+    private fun checkVersion(found: GrantEntry, expected: Long) {
+        val conflict = if (on(GrantDefect.VERSION_CONFLICT_ONLY_BELOW)) found.version < expected
+        else found.version != expected
+        if (conflict && !on(GrantDefect.VERSION_UNCHECKED)) throw rejected(ErrorCode.OBJECT_VERSION_CONFLICT)
     }
 
     private fun end(entry: GrantEntry) {

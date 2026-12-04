@@ -353,7 +353,9 @@ internal class ChangeEngine<D>(
     }
 
     fun list(c: SecurityContext, cursor: String?, limit: Int?): IamPage<Stored<D>> {
+        if (on(ChangeDefect.LIST_LIMIT_BEFORE_PERMISSION)) limits.validate(limit)
         permit(c, perms.read, ChangeDefect.LIST_UNCHECKED)
+        if (!on(ChangeDefect.LIST_LIMIT_AFTER_EXISTENCE)) limits.validate(limit)
         if (!world.inTenantA(c) && !on(ChangeDefect.LIST_FOREIGN_TENANT)) return IamPage(emptyList(), null)
         val ordered = when {
             on(ChangeDefect.LIST_UNSORTED) -> store.values.toList()
