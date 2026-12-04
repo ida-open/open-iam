@@ -36,9 +36,9 @@ class MemoryPersistence(val defect: Defect? = null, private val timing: Contract
 
     fun unitOfWork() = UnitOfWorkSubject(unitOfWork, objects, tenants, database.faults, timing)
 
-    fun objectStore() = ObjectStoreSubject(unitOfWork, objects)
+    fun objectStore() = ObjectStoreSubject(unitOfWork, objects, relations)
 
-    fun relationStore() = RelationStoreSubject(unitOfWork, relations)
+    fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
 
     fun outboxStore() = OutboxStoreSubject(unitOfWork, outbox, outbox.reader)
 

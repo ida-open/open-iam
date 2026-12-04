@@ -17,7 +17,7 @@ import java.util.UUID
  * Zuordnungen des Sollzustands aus `permissions` der Rolle (SPEC-308 Nr. 1 a)).
  */
 class KontoTest : ProvisioningFixture() {
-    private fun accounts() = uow.execute(TransactionScope.Tenant(tenant)) { tx -> relations.byTarget(tx, tenant, "account_of", identity, 10) }
+    private fun accounts() = uow.execute(TransactionScope.Tenant(tenant)) { tx -> relations.byTarget(tx, tenant, "account_of", identity, null, 10) }
 
     @Test
     fun `mit VERIFIED entsteht das Konto mit der Relation account_of, vorher nicht`() {

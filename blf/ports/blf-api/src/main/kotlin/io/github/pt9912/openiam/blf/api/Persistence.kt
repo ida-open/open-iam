@@ -79,15 +79,112 @@ interface TenantRegistry {
     fun list(tx: Transaction, state: TenantState?): List<Tenant>
 }
 
-/** Objekte mit Historie (SPEC-441 Nr. 4); jede Operation trägt den Mandanten. */
-interface ObjectStore {
+/** Kennung und `version` eines Objekts, Eintrag einer Seite von `page` und `pageByValue` (SPEC-441 Nr. 4). */
+data class ObjectEntry(val id: UUID, val version: Long)
+
+/** Gleichheitsform eines Klartexts unter dem `MAC`-Schlüssel [keyId] (SPEC-235 Nr. 7, SPEC-256 Nr. 9). */
+data class EqualityForm(val keyId: String, val form: String)
+
+/** Wo `pageByValue` sucht: in der Spalte des Attributs oder in der Formtabelle (SPEC-256 Nr. 4 und Nr. 9). */
+enum class ValueMatch { COLUMN, FORM_TABLE }
+
+/**
+ * Lesen der Objekte (SPEC-441 Nr. 4); jede Operation trägt den Mandanten. Eine Kennung ordnet als vorzeichenlose Folge
+ * ihrer 16 Bytes (Nr. 4 e)); `after` einer Seite nennt die Kennung des letzten gelesenen Eintrags, die Seite beginnt
+ * dahinter.
+ */
+interface ObjectStoreReads {
+    /** Der Typ des Objekts mit dieser Kennung im Mandanten, ohne Objekt `null`. */
+    fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String?
+
     fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance?
 
-    fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance)
+    /** Jede gespeicherte Version des Objekts; die Spezifikation legt keine Ordnung fest. */
+    fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance>
 
-    /** Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
-    fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean
+    /** Die Objekte des Typs, aufsteigend nach Kennung, höchstens [limit]. */
+    fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry>
+
+    /**
+     * Die Objekte des Typs, deren Attribut [attributeId] einen der [values] trägt, aufsteigend nach Kennung, höchstens
+     * [limit]: mit [ValueMatch.COLUMN] gleich dem Wert der Spalte, mit [ValueMatch.FORM_TABLE] gleich einer Form der
+     * Formtabelle, wobei ein `Text` und eine `PseudonymizedValue` ihren Text als Form nennen.
+     */
+    fun pageByValue(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        match: ValueMatch,
+        values: List<TypedValue>,
+        after: UUID?,
+        limit: Int,
+    ): List<ObjectEntry>
 }
+
+/** Schreiben der Objekte mit Historie und Gleichheitsformen (SPEC-441 Nr. 4); jede Operation trägt den Mandanten. */
+interface ObjectStoreWrites {
+    /**
+     * Schreibt Objekt und Historie und ersetzt die Gleichheitsformen der in [equalityForms] genannten Attribute (je
+     * `attributeId` die Formen, leer entfernt sie). Eine verletzte Eindeutigkeit ist
+     * [StoreViolationCode.UNIQUENESS_VIOLATED].
+     */
+    fun insert(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    )
+
+    /** Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`; [equalityForms] wie `insert`. */
+    fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        expectedVersion: Long,
+        equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    ): Boolean
+
+    /**
+     * Entfernt Objekt, Historie und Gleichheitsformen allein bei gespeicherter Version = [expectedVersion], sonst
+     * `false`; ein Objekt mit eingehender Relation ist [StoreViolationCode.OBJECT_REFERENCED].
+     */
+    fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long): Boolean
+
+    /** Entfernt höchstens [limit] Gleichheitsformen des Schlüssels [keyId] und nennt ihre Zahl. */
+    fun removeForms(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        keyId: String,
+        limit: Int,
+    ): Int
+
+    /**
+     * Entfernt höchstens [limit] Datensätze des Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr besteht.
+     * Löschprotokoll und ausstehende Einträge bleiben (SPEC-441 Nr. 4 d)).
+     */
+    fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+
+/** Löschprotokoll und ausstehende Einträge der Ablage (SPEC-441 Nr. 4 a), SPEC-411 Nr. 2). */
+interface ObjectStoreDeletions {
+    /** Führt Löschprotokoll und ausstehenden Eintrag der Ablage, auch den eines Mandanten ohne `objectId`. */
+    fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
+
+    /** Die ausstehenden Einträge der Ablage, älteste zuerst (nach `deletedAt`), höchstens [limit]. */
+    fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
+
+    /** Entfernt den ausstehenden Eintrag [entry]; das Löschprotokoll behält ihn. */
+    fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
+}
+
+/**
+ * Objekte mit Historie (SPEC-441 Nr. 4). Die Operationen stehen in drei Rollen, damit keine Schnittstelle mehr
+ * Funktionen trägt als `MAX_FUNCTIONS_PER_INTERFACE` (SPEC-181) zulässt; der Port ist ihre Vereinigung.
+ */
+interface ObjectStore : ObjectStoreReads, ObjectStoreWrites, ObjectStoreDeletions
 
 /** Zeile der Outbox; den Prüfwert bildet der Kern, der Speicher gibt alle Werte unverändert zurück. */
 class OutboxEntry(
@@ -165,8 +262,26 @@ data class RelationInstance(
     val version: Long,
 )
 
-/** Relationen in `rel_<relationTypeId>` (SPEC-441 Nr. 4), in der Teilmenge des Wegs. */
+/**
+ * Relationen in `rel_<relationTypeId>` (SPEC-441 Nr. 4). Eine Kennung ordnet als vorzeichenlose Folge ihrer 16 Bytes
+ * (Nr. 4 e)); `after` einer Seite nennt die `relationId` der letzten gelesenen Relation, die Seite beginnt dahinter.
+ */
 interface RelationStore {
+    fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID): RelationInstance?
+
+    /** Die Relation zwischen Quelle und Ziel, ohne sie `null`. */
+    fun between(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        sourceId: UUID,
+        targetId: UUID,
+    ): RelationInstance?
+
+    /**
+     * Schreibt die Relation; ein fehlendes Ziel im Mandanten und eine zweite Relation bei `max` 1 sind
+     * [StoreViolationCode.RELATION_INVALID].
+     */
     fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
 
     /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
@@ -178,24 +293,7 @@ interface RelationStore {
         expectedVersion: Long,
     ): Boolean
 
-    /**
-     * Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit].
-     * Grenze: Die Signatur der Spezifikation führt dazu den Cursor `after?`, den `byTarget` nicht trägt. Auflösung: ein
-     * Aufrufer von `byTarget` braucht mehr als eine Seite; Träger ist die Zeile `wave-003-persistenz` der Roadmap.
-     */
-    fun byTarget(
-        tx: Transaction,
-        tenantId: TenantId,
-        relationTypeId: String,
-        targetId: UUID,
-        limit: Int,
-    ): List<RelationInstance>
-
-    /**
-     * Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; mit [after] allein die
-     * mit einer `relationId` hinter ihm (die letzte `relationId` der vorigen Seite), ohne [after] vom Anfang. Die
-     * Ordnung der Kennung ist die vorzeichenlose Bytefolge ihrer 16 Bytes (SPEC-441 Nr. 4 e)), nicht `UUID.compareTo`.
-     */
+    /** Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; ab hinter [after]. */
     fun bySource(
         tx: Transaction,
         tenantId: TenantId,
@@ -204,6 +302,19 @@ interface RelationStore {
         after: UUID?,
         limit: Int,
     ): List<RelationInstance>
+
+    /** Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit]; ab hinter [after]. */
+    fun byTarget(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        targetId: UUID,
+        after: UUID?,
+        limit: Int,
+    ): List<RelationInstance>
+
+    /** Entfernt höchstens [limit] Relationen des Mandanten und nennt ihre Zahl; 0 heißt, dass keine mehr besteht. */
+    fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 
 /** Stand eines Regelpakets, nach dem ein Auftrag rechnet (SPEC-004 i)). */

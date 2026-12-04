@@ -34,8 +34,10 @@ class ContractGateTest {
             "system-role" to (1..3).map { "SRP-CT-%02d".format(it) },
             "cursor-key" to (1..3).map { "CKP-CT-%02d".format(it) },
             "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07"),
-            "object-store" to listOf("PERS-CT-01", "PERS-CT-04", "ISO-01", "ISO-03"),
-            "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "ISO-01", "ISO-03"),
+            "object-store" to listOf(
+                "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
+            ),
+            "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05"),
             "outbox-store" to listOf("PERS-CT-01", "ISO-01"),
             "recalculation-store" to
                 listOf("PERS-CT-01", "PERS-CT-06", "PERS-CT-12", "ISO-01", "ISO-02", "ISO-03", "ISO-06"),
@@ -72,6 +74,10 @@ class ContractGateTest {
         assertTrue(("recalculation-store" to "PERS-CT-12") in partial, "$partial")
         assertTrue(("tenant-registry" to "PERS-CT-11") in partial, "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
+        val persistence = listOf("object-store", "relation-store")
+        assertTrue(persistence.all { it to "PERS-CT-04" in partial }, "$partial")
+        assertTrue(("object-store" to "ISO-06") in partial && ("relation-store" to "ISO-05") in partial, "$partial")
+        assertTrue(persistence.none { it to "PERS-CT-18" in partial }, "$partial")
         assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
         assertTrue(report.toJson().contains("\"teil\":\"nur due;"), report.toJson())
     }
