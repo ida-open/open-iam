@@ -63,7 +63,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `CursorKeyContract.refuses` und der Aufruf in `SystemRoleContract` (`SRP-CT-03`) fassen allein `Exception`; ein
       Double, das bei Ausfall einen `java.lang.Error` wirft, macht `SRP-CT-03` bzw. `CKP-CT-03` zu `ERROR`, ein
       Double mit `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen, `PolicyViolationTest`).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -202,7 +202,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
   Der Review fand kein HIGH, ein MEDIUM (F-1), drei LOW und zwei INFO, die Verifikation kein HIGH, ein MEDIUM (V-1),
   drei LOW (V-2 bis V-4) und zwei INFO (V-5, V-6); die sechs Mutationen der Verifikation (M1 bis M6) färbten die
-  erwarteten Fälle rot, die konforme Seite (`Exception` bei Ausfall) blieb grün. Beleg: @BELEG@
+  erwarteten Fälle rot, die konforme Seite (`Exception` bei Ausfall) blieb grün. Beleg: `make gates` Exit 0 auf
+  `c6cd6d47` (Merge mit `origin/main` auf `4cae2e1d`, Stand von `main` zur Zeit des Laufs; `contract-test`: 387
+  Fälle `PASS`, 0 `FAIL`; Stempel von dem Lauf, Commit `b2740ae7`); `make docs-check-host` grün; `make durchstich`,
+  `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf demselben Stand, weil mit `origin/main`
+  Code hereinkam; die Closure ändert danach allein Markdown unter `docs/` und Stempel. Der Beleg gilt für den Zweig;
+  liegt `main` beim Merge weiter, läuft er neu.
 - **Was ging anders als geplant:** Die DoD nannte `expectFailure` in beiden Verträgen, wo es nicht vorkommt (F-2,
   behoben). Der Plan las die Klausel des `PolicyPort` auf `SRP-CT-03` und `CKP-CT-03` und schrieb „Die Spezifikation
   entscheidet damit“ (F-1); der Architect gab dann am 2026-12-04 vor, `catch (Exception)` als Lesart zu führen und den
