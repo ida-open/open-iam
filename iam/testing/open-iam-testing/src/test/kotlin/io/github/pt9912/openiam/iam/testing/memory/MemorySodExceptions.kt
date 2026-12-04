@@ -171,10 +171,23 @@ class MemorySodExceptions(
 
     private fun checkInput(identity: UUID, packageId: String, ruleId: String, text: String, until: Instant) {
         val invalid = rejectedByRule("SOD_EXCEPTION_INVALID")
+        checkText(text, invalid)
+        checkUntil(until, invalid)
+        val rule = ruleOf(packageId, ruleId)
+        if (rule == null && !on(SodDefect.RULE_UNKNOWN_ACCEPTED)) throw invalid
+        if (rule != null && !rule.active && !on(SodDefect.RULE_INACTIVE_ACCEPTED)) throw invalid
+        val seed = world.access.identities[identity]
+        if (seed != null && !seed.assignable && !on(SodDefect.IDENTITY_LEFT_ACCEPTED)) throw invalid
+    }
+
+    private fun checkText(text: String, invalid: Throwable) {
         val max = if (on(SodDefect.JUSTIFICATION_MAXIMUM_TOO_SHORT)) 1999 else 2000
         val lengthOk = (text.isNotEmpty() || on(SodDefect.JUSTIFICATION_EMPTY_ACCEPTED)) &&
             (text.length <= max || on(SodDefect.JUSTIFICATION_NO_MAXIMUM))
         if (!lengthOk) throw invalid
+    }
+
+    private fun checkUntil(until: Instant, invalid: Throwable) {
         val afterNow = when {
             on(SodDefect.UNTIL_BEFORE_NOW_ACCEPTED) -> true
             on(SodDefect.UNTIL_EQUALS_NOW_ACCEPTED) -> !until.isBefore(world.now)
@@ -184,11 +197,6 @@ class MemorySodExceptions(
         val limit = world.now.plus(MAX_DURATION)
         val exceeded = if (on(SodDefect.DURATION_LIMIT_EXCLUSIVE)) !until.isBefore(limit) else until.isAfter(limit)
         if (exceeded && !on(SodDefect.DURATION_UNCHECKED)) throw invalid
-        val rule = ruleOf(packageId, ruleId)
-        if (rule == null && !on(SodDefect.RULE_UNKNOWN_ACCEPTED)) throw invalid
-        if (rule != null && !rule.active && !on(SodDefect.RULE_INACTIVE_ACCEPTED)) throw invalid
-        val seed = world.access.identities[identity]
-        if (seed != null && !seed.assignable && !on(SodDefect.IDENTITY_LEFT_ACCEPTED)) throw invalid
     }
 
     private fun ExceptionEntry.view() = SodExceptionView(

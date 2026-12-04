@@ -118,23 +118,29 @@ object AccessReportContract {
         run.fixture.assignment(service, r1)
         val entries = run.byIdentity().items
         oracle(entries.size == 2 && entries.of(ReportEntryKind.ROLE).size == 1) { "byIdentity: $entries" }
-        val role = entries.of(ReportEntryKind.ROLE).single()
-        oracle(role.identityId == run.subject && role.identityKind == IdentityKind.PERSON && role.roleId == r1 &&
+        checkRoleEntry(run, entries.of(ReportEntryKind.ROLE).single(), r1, assignment)
+        checkAccessEntry(run, entries.of(ReportEntryKind.ACCESS).single(), grant)
+        val ofService = run.byIdentity(service).items.single()
+        oracle(ofService.identityKind == IdentityKind.SERVICE) { "identityKind einer Dienstidentität: $ofService" }
+    }
+
+    private fun checkRoleEntry(run: Run, role: AccessReportEntry, roleId: UUID, assignment: UUID) {
+        oracle(role.identityId == run.subject && role.identityKind == IdentityKind.PERSON && role.roleId == roleId &&
             role.roleName == "role-1" && role.offerId == null && role.targetId == null &&
             role.relationTypeId == null && role.assignmentId == assignment) { "Eintrag der Zuweisung: $role" }
         oracle(role.state == AssignmentState.ACTIVE && role.validFrom == FIXED_NOW && role.validTo == null &&
             role.origin.kind == ReportOriginKind.DIRECT && role.version == run.fixture.assignmentVersion(assignment)) {
             "Zustand und Herkunft der Zuweisung: $role"
         }
-        val access = entries.of(ReportEntryKind.ACCESS).single()
+    }
+
+    private fun checkAccessEntry(run: Run, access: AccessReportEntry, grant: UUID) {
         oracle(access.identityId == run.subject && access.offerId == run.offerA.offerId &&
             access.offerName == "offer-a" && access.targetId == run.target(1) && access.relationTypeId == "rel.a" &&
             access.assignmentId == grant && access.roleId == null && access.roleName == null) {
             "Eintrag des Zugriffs: $access"
         }
         oracle(access.state == AssignmentState.ACTIVE) { "Zustand des Zugriffs: $access" }
-        val ofService = run.byIdentity(service).items.single()
-        oracle(ofService.identityKind == IdentityKind.SERVICE) { "identityKind einer Dienstidentität: $ofService" }
     }
 
     /** SPEC-313 Nr. 1: `byRole` nennt allein die Zuweisungen der Rolle, `byOffer` allein die Zugriffe der Art. */

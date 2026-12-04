@@ -169,13 +169,17 @@ class MemoryDeputies(
     }
 
     private fun checkInput(rep: UUID, dep: UUID, from: Instant, to: Instant) {
+        val invalid = rejectedByRule("DEPUTYSHIP_INVALID")
         val deputy = world.access.identities.getValue(dep)
         val represented = world.access.identities.getValue(rep)
-        val invalid = rejectedByRule("DEPUTYSHIP_INVALID")
         if (rep == dep && !on(DeputyDefect.SAME_IDENTITY_ACCEPTED)) throw invalid
         if (deputy.kind != IdentityKind.PERSON && !on(DeputyDefect.DEPUTY_KIND_UNCHECKED)) throw invalid
         if (!deputy.assignable && !on(DeputyDefect.DEPUTY_LEFT_ACCEPTED)) throw invalid
         if (!represented.assignable && !on(DeputyDefect.REPRESENTED_LEFT_ACCEPTED)) throw invalid
+        checkWindow(from, to, invalid)
+    }
+
+    private fun checkWindow(from: Instant, to: Instant, invalid: Throwable) {
         val afterFrom = when {
             on(DeputyDefect.TO_BEFORE_FROM_ACCEPTED) -> true
             on(DeputyDefect.TO_EQUALS_FROM_ACCEPTED) -> !to.isBefore(from)

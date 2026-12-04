@@ -119,24 +119,13 @@ class MemoryAccessReports(
 
     override fun export(context: SecurityContext, filter: AccessReportFilter): AccessReport {
         val fields = listOfNotNull(filter.identityId, filter.roleId, filter.offerId).size
-        val exists = when {
-            filter.identityId != null -> filter.identityId in world.access.identities
-            filter.roleId != null -> filter.roleId in world.access.roles
-            filter.offerId != null -> filter.offerId in world.access.offers
-            else -> true
-        }
-        val present = gate(context, exists, ReportDefect.EXPORT_EXISTENCE_BEFORE_PERMISSION,
+        val present = gate(context, exists(filter), ReportDefect.EXPORT_EXISTENCE_BEFORE_PERMISSION,
             ReportDefect.EXPORT_UNCHECKED, ReportDefect.EXPORT_UNKNOWN_EMPTY)
         val formOk = fields == 1 || (fields == 0 && on(ReportDefect.EXPORT_NO_FIELD_ACCEPTED)) ||
             (fields >= 2 && on(ReportDefect.EXPORT_TWO_FIELDS_ACCEPTED))
         if (!formOk) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
         touch()
-        val (identity, role, offer) = Triple(filter.identityId, filter.roleId, filter.offerId)
-        val entries = if (!present || fields == 0) emptyList() else when {
-            identity != null -> identityEntries(identity)
-            role != null -> roleEntries(role)
-            else -> offerEntries(offer!!)
-        }
+        val entries = if (!present || fields == 0) emptyList() else entriesOf(filter)
         val ordered = order(entries).filter {
             !on(ReportDefect.EXPORT_WITHOUT_ACCESS) || it.kind == ReportEntryKind.ROLE
         }
@@ -146,6 +135,25 @@ class MemoryAccessReports(
             if (on(ReportDefect.EXPORT_FILTER_DROPPED)) AccessReportFilter(null, null, null) else filter,
             ordered,
         )
+    }
+
+    private fun exists(filter: AccessReportFilter): Boolean {
+        val (identity, role, offer) = Triple(filter.identityId, filter.roleId, filter.offerId)
+        return when {
+            identity != null -> identity in world.access.identities
+            role != null -> role in world.access.roles
+            offer != null -> offer in world.access.offers
+            else -> true
+        }
+    }
+
+    private fun entriesOf(filter: AccessReportFilter): List<AccessReportEntry> {
+        val (identity, role, offer) = Triple(filter.identityId, filter.roleId, filter.offerId)
+        return when {
+            identity != null -> identityEntries(identity)
+            role != null -> roleEntries(role)
+            else -> offerEntries(offer!!)
+        }
     }
 
     private fun page(entries: List<AccessReportEntry>, cursor: String?, limit: Int?): IamPage<AccessReportEntry> {
