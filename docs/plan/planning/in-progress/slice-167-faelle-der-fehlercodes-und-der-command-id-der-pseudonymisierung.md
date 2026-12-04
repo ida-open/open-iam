@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-484` · `SPEC-443` · `SPEC-348` · `SPEC-239`
+**Berührte Spec-Stellen:** `SPEC-484` · `SPEC-443` · `SPEC-348` · `SPEC-239` · `SPEC-428` · `SPEC-236`
 
 **Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-167
 
@@ -87,10 +87,54 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports: drei Codes, Form der `commandId`, Wiederholung (`SPEC-443` Nr. 1 und 4) |
-| `blf/testing/blf-testing/src/test` | update | `MemoryPseudonymizationRuns` prüft die Form an `resume`; Katalog `PseudonymDefect`: je Fall ein Einbau |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | nur, falls die Zeile von `make contract-test` eine neue Aussage braucht (ohne Zahl, `AGENTS.md` §4) |
+| `blf/testing/blf-testing/src/main` | update | `ReidentificationFixture` und `PseudonymizationRunFixture` um die Mittel des Aufrufers (`setReady`, Identitätsverwaltung, Ausfall von Tresor und Provider); fünf Szenarien `PSEUDO-E2E-006.14` bis `.18` und drei `PSEUDO-E2E-009.7` bis `.9` |
+| `blf/testing/blf-testing/src/main` | neu | `CommandIdForm` (gültige und ungültige Kennungen auf den Rändern der Form, von beiden Ports geteilt); die Fälle von `ReidentificationScenarios` für Fehlercodes und `commandId` in einer eigenen Datei (die Datei hat 454 Zeilen, die Klassengrenze ist 600) |
+| `blf/testing/blf-testing/src/test` | update | `MemoryReidentification` und `MemoryPseudonymizationRuns`: Initialisierung, Identität, Ausfall, Form und Wiederholung nach `SPEC-443` Nr. 1 bis 5; `PseudonymDefect`, `PseudonymViolationTest`: je Zusage ein Einbau; `PseudonymContracts` (Kennungen) |
+| `blf/testing/blf-testing/src/test` | neu | `CommandIdCheck`: die Form der `commandId` an einer Stelle für beide Doubles, mit den Einbauten an ihren Rändern |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | keine Änderung | die Zeile von `make contract-test` nennt die Driving Ports ohne Zahl und ohne Fehlercode; keine neue Aussage |
+| `docs/plan/planning/open/slice-168-*.md` | update | Absatz zur Fixture-Pflicht um die neuen Mittel (`setReady`, Identitäten, Ausfall) ergänzt; kein anderer Inhalt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+**Gemessen vor dem Code (Spezifikation auf `main`, Bestand):** Der Bestand führt `PSEUDO-E2E-006.1` bis `.13` und
+`009.1` bis `.6`. `006.11` prüft die Form an `request` (leer, 129, ein Leerzeichen) und einen Rand (128), nicht den
+Rand von 1 Zeichen und nicht die Ränder der Zeichenarten; `decide` und `resume` haben keinen Fall zur Form, das Double
+von `resume` prüft sie nicht. Die Wiederholung prüft das Double ohne Berechtigung; `NOT_INITIALIZED` und die zwei
+anderen Codes kommen in keinem Szenario vor. Für `NOT_INITIALIZED` gilt das Muster der Fixtures von
+`RecalculationJobScenarios` (`setReady`).
+
+| Zusage | Stelle | Gebaut (Fall; der Einbau, der ihn rot färbt, steht im Katalog) |
+|---|---|---|
+| Vor `READY` weist jede Operation beider Ports mit `NOT_INITIALIZED` ab, als erste Prüfung: vor Mandantenkontext, Berechtigung, Form der `commandId`, Form von `limit`, Suche der Kennung | `SPEC-428` Nr. 2 a) | `006.14` je Operation von `ReidentificationPort`, `009.7` je Operation von `PseudonymizationRunPort`; je Aufrufer: berechtigt, ohne Berechtigung, ohne Mandanten; unbekannte und fremde Kennung; `commandId` leer; keine Wirkung vor `READY`, Wirkung danach |
+| Freigabe (`APPROVE`) ohne zugeordnete Identität: `IDENTITY_CONTEXT_MISSING`, erst bei eingebundener Identitätsverwaltung; Zuordnung ohne die Bedingung: `ACCESS_DENIED`; nach Berechtigung, Zustand und Frist, vor der Vier-Augen-Regel; `REJECT`, `request` und `execute` tragen die Bedingung nicht | `SPEC-348` Nr. 2 und Nr. 3, `SPEC-239` Nr. 3 c), `SPEC-484` Nr. 1 | `006.15`: ohne Einbindung gelingt `APPROVE`; mit Einbindung ohne Zuordnung `IDENTITY_CONTEXT_MISSING`, Zustand unverändert; `REJECT`, `request`, `execute` gelingen; Zuordnung nicht `ACTIVE`, Austritt fällig, Dienstidentität, im Mandanten nicht geführt: je `ACCESS_DENIED`; ohne Berechtigung `ACCESS_DENIED`, im Zustand `REJECTED` und nach der Frist `REIDENTIFICATION_GRANT_INVALID`, bei Selbstfreigabe ohne Zuordnung `IDENTITY_CONTEXT_MISSING`, mit Zuordnung `REIDENTIFICATION_DENIED` |
+| `execute` mit nicht verfügbarem Tresor oder Provider: `PSEUDONYMIZATION_UNAVAILABLE`, ohne Klartext, Freigabe bleibt `APPROVED`, nach Wiederherstellung gelingt dieselbe Freigabe; nicht verfügbar ist nicht `REIDENTIFICATION_NOT_POSSIBLE`; Berechtigung und Zustand gehen vor | `SPEC-236` Nr. 5, `SPEC-239` Nr. 4 a) und b), `SPEC-242` `PSEUDO-E2E-011` | `006.16` je Ursache (Tresor, Provider) |
+| `commandId`: 1 bis 128 Zeichen aus `[A-Za-z0-9_.:-]`, sonst `SCHEMA_VALIDATION_FAILED` ohne Wirkung, an `request`, `decide`, `resume` | `SPEC-443` Nr. 1 | `006.17` (`request`, `decide`), `009.8` (`resume`): gültig 1 Zeichen, 128 Zeichen, jedes Zeichen an den Rändern seiner Art, alle Arten in 128; ungültig leer, 129, je ein Zeichen neben jedem Rand, Nicht-ASCII (auch Ziffern anderer Schrift), Zeilenende am Ende, an erster, mittlerer und letzter Stelle |
+| Wiederholung: Ergebnis der Aufzeichnung, Berechtigung (Aktion und Leserecht) mit dem Stand der Wiederholung, Vergleich des Inhalts vor der Berechtigung, kein erneutes Prüfen des Zustands, Aufruf eines anderen Principals, Ausstellers oder Mandanten unabhängig, ein Fehler zeichnet nichts auf | `SPEC-443` Nr. 2, 4, 5 | `006.18` (`request`, `decide`), `009.9` (`resume`) |
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- Die Stelle der Form der `commandId` gegenüber der Berechtigung an `request`, `decide` und `resume`: `SPEC-443` Nr. 1
+  und `SPEC-484` Nr. 4 legen sie nicht fest; kein Fall ordnet sie, die Fälle der Form rufen mit Berechtigung auf
+  (Spec-Lücke G-167-1, Träger-Vorschlag im Bericht).
+- Die Vergleichsregel „dieselbe Person“ der Freigabe bei eingebundener Identitätsverwaltung (`SPEC-348` Nr. 5,
+  `REIDENTIFICATION_DENIED` für zwei Principals einer Person) und `IDENTITY_CONTEXT_MISMATCH` (`SPEC-346` Nr. 3 b)):
+  die Fixture ordnet einem Principal eine Zuordnung zu, keine Person (Träger-Vorschlag im Bericht).
+- `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: kein aktiver Schlüssel, Siegelungsgrenze, ein bekannter Schlüssel
+  fehlt im Bestand (`SPEC-236` Nr. 5, `SPEC-246`) — kein Aufruf dieser Ports bildet Formen oder siegelt; der Aufbau ist
+  an keinem Port herstellbar und bleibt Teil-Vermerk (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`); die Mutationen
+  der Objekt-Ports tragen ihn (`PSEUDO-E2E-011`, Träger-Vorschlag im Bericht).
+- `resume` mit nicht verfügbarem Tresor: der Lauf selbst läuft im Worker des Kerns (`slice-168`).
+- Wiederholung bei gesperrtem Mandanten (`SPEC-443` Nr. 4, erster Schritt) und Aufbewahrung der Aufzeichnung
+  (`COMMAND_ID_RETENTION`, Nr. 7): ein zeitabhängiger Fall bzw. ein Mandantenzustand, den die Fixtures dieser Ports
+  nicht kennen (Träger-Vorschlag im Bericht).
+- Selbst-`REJECT` durch den Anfordernden: `SPEC-484` Nr. 1 verlangt für `REJECT` Berechtigung, Zustand und Frist; das
+  Double weist ihn mit `REIDENTIFICATION_DENIED` ab, kein Fall prüft es (Träger-Vorschlag im Bericht).
+- Ereignisse und Audit (`REIDENTIFICATION`, `IDENTITY_CONTEXT_REJECTED`, `REJECTED`): am Port nicht sichtbar,
+  `slice-168`.
+
+**Gelesen wurden (nicht geändert):** `SPEC-236` Nr. 5, `SPEC-239` Nr. 3 und 4, `SPEC-242` (`PSEUDO-E2E-006`, `-011`),
+`SPEC-246`, `SPEC-300` Nr. 3, `SPEC-346` Nr. 3, `SPEC-348` Nr. 2, 3 und 8, `SPEC-428` Nr. 2, `SPEC-443` Nr. 1 bis 7,
+`SPEC-484`. Die Kopfzeile „Berührte Spec-Stellen“ nennt `SPEC-348`, `SPEC-239`, `SPEC-443`, `SPEC-484`; der Diff ändert
+keine Stelle der Spezifikation. Ergänzt ist `SPEC-428` Nr. 2 (die Stelle der Prüfung vor `READY`) und `SPEC-236` Nr. 5.
 
 ## 4. Trigger
 
