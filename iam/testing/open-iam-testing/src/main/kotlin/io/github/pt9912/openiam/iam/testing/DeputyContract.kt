@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.iam.api.DeputyshipEndReason
 import io.github.pt9912.openiam.iam.api.DeputyshipState
 import io.github.pt9912.openiam.iam.api.DeputyshipView
 import io.github.pt9912.openiam.iam.api.IdentityKind
-import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
@@ -20,8 +19,6 @@ class DeputySubject(val port: DeputyPort, val fixture: GovernanceFixture)
 private const val APPOINT = "deputy.appoint"
 private const val END = "deputy.end"
 private const val READ = "deputy.read"
-
-private fun days(n: Long): Duration = Duration.ofDays(n)
 
 private const val NO_CODE = "ohne die Codes der Abweisung (DEPUTYSHIP_INVALID, DEPUTYSHIP_CONFLICT, " +
     "DEPUTYSHIP_STATE_INVALID, SELF_APPOINTMENT_REJECTED), die ErrorCode nicht führt"
@@ -41,12 +38,15 @@ object DeputyContract {
             ),
             IamCase("DEP-SC-02", ::needsTheStanding).partial(
                 "ohne SECURITY_HOLD, TEMPORARY_ABSENCE und PLANNED der Vorgesetzten; eine Vorgesetzte mit LEFT " +
-                    "trifft auch die Bedingung (SPEC-337 Nr. 5)",
+                    "trifft hier auch die Bedingung, bei end prüft sie DEP-SC-07 (SPEC-337 Nr. 5)",
             ),
             IamCase("DEP-SC-03", ::checksTheOrder).partial(
                 "ohne den Code der Abweisung bei unbekannter Identität und ohne fälligen Austritt (SPEC-348 Nr. 2)",
             ),
-            IamCase("DEP-SC-04", ::refusesSelfAppointment).partial(NO_CODE + "; ohne die Reihenfolge gegen Eingaben"),
+            IamCase("DEP-SC-04", ::refusesSelfAppointment).partial(
+                "$NO_CODE; ohne die Reihenfolge gegen Eingaben; zwei Identitäten gelten als eine Person nach " +
+                    "IdentitySeed.person, nicht nach SPEC-348 Nr. 5 (Architect-Frage 8)",
+            ),
             IamCase("DEP-SC-05", ::checksTheInput).partial(
                 "$NO_CODE; ohne DELETED, fälligen Austritt, Höchstdauer ungleich 90 Tage und die Art der " +
                     "vertretenen Identität",
@@ -55,7 +55,10 @@ object DeputyContract {
             IamCase("DEP-SC-07", ::ends).partial(
                 "$NO_CODE; ohne Audit und Ereignis; ohne den Code bei falscher Version",
             ),
-            IamCase("DEP-SC-08", ::readsAndLists).partial("ohne das Verhalten von list einer fremden Identität"),
+            IamCase("DEP-SC-08", ::readsAndLists).partial(
+                "ohne das Verhalten von list einer fremden Identität ohne deputy.read: das Szenario hält nur fest, " +
+                    "dass nichts Fremdes erscheint (Architect-Frage 2)",
+            ),
             IamCase("DEP-SC-09", ::repeatsByCommandId),
         ),
     )
@@ -112,7 +115,7 @@ object DeputyContract {
 
         fun count(who: Member = represented) = page(who.identityId, who).items.size
 
-        /** Die Abweisung ändert die Vertretungen der Identität [identity] nicht. */
+        /** Die Abweisung ändert die Vertretungen der Identität von [who] nicht. */
         fun refused(what: String, who: Member = represented, call: () -> Any?) {
             val before = page(who.identityId, who).items
             expectRejected(what) { call() }
@@ -199,6 +202,9 @@ object DeputyContract {
         oracle(unknown.code != ErrorCode.IDENTITY_CONTEXT_MISSING) { "die Existenz geht der Bedingung voraus" }
         expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "appoint ohne Identität des Principals") {
             run.appoint(ctx = nobody)
+        }
+        expectCode(denied, "appoint ohne deputy.appoint und ohne Identität des Principals") {
+            run.appoint(ctx = run.cast.stranger.context(END, READ, identified = false))
         }
         val left = run.person()
         run.fixture.identity(IdentitySeed(left.identityId, left.person, assignable = false))
@@ -337,6 +343,7 @@ object DeputyContract {
         fun window(n: Long) = FIXED_NOW.plus(days(10 * n)) to FIXED_NOW.plus(days(10 * n + 5))
         fun make(n: Long) = window(n).let { (from, to) -> run.appoint(from = from, to = to) }
         val first = make(0)
+        val fourth = make(3)
         val ended = run.end(first)
         oracle(ended.deputyshipId == first.deputyshipId && ended.state == DeputyshipState.ENDED &&
             ended.endReason == DeputyshipEndReason.TERMINATED && ended.endedAt == FIXED_NOW &&
@@ -367,7 +374,6 @@ object DeputyContract {
         oracle(byManager.state == DeputyshipState.ENDED && byManager.endReason == DeputyshipEndReason.TERMINATED) {
             "end der Vorgesetzten mit deputy.end: $byManager"
         }
-        val fourth = make(3)
         expectRejected("end einer beendeten Vertretung") { run.end(second, version = byDeputy.version) }
         expectRejected("end einer beendeten Vertretung durch die Vorgesetzte") {
             run.end(third, ctx = run.manager.context(END), version = byManager.version)
@@ -380,6 +386,22 @@ object DeputyContract {
         }
         oracle(run.get(fourth.deputyshipId).state == DeputyshipState.ACTIVE) { "end beendet eine andere Vertretung" }
         oracle(run.get(second.deputyshipId) == byDeputy) { "end einer beendeten Vertretung ändert sie" }
+        endsNotByAFormerManager(run)
+    }
+
+    /** SPEC-337 Nr. 5, SPEC-412 Nr. 4 a): eine Vorgesetzte mit `LEFT` ist nicht wirksam, `end` verlangt sie wirksam. */
+    private fun endsNotByAFormerManager(run: Run) {
+        val staff = run.person()
+        val boss = run.person()
+        val view = run.appoint(who = staff, on = staff.identityId, by = run.deputy.identityId)
+        run.fixture.manager(staff.identityId, boss.identityId)
+        run.fixture.identity(IdentitySeed(boss.identityId, boss.person, assignable = false))
+        expectCode(ErrorCode.ACCESS_DENIED, "end durch eine Vorgesetzte in DISABLED mit LEFT") {
+            run.end(view, ctx = boss.context(END))
+        }
+        oracle(run.get(view.deputyshipId, staff).state == DeputyshipState.ACTIVE) {
+            "die Abweisung beendet die Vertretung"
+        }
     }
 
     /** SPEC-412 Nr. 7, SPEC-314 Nr. 8 e): wer lesen darf, `list` je Identität, aufsteigend, seitenweise, Mandant. */
@@ -401,11 +423,16 @@ object DeputyContract {
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get einer unbekannten Kennung mit deputy.read") {
             run.get(uuid(0x779), run.bystander, READ)
         }
-        expectCode(denied, "list einer unbekannten Identität ohne deputy.read") {
-            run.port.list(run.bystander.context(), uuid(0x779), null, null)
+        val unknownList = runCatching { run.port.list(run.bystander.context(), uuid(0x779), null, null) }
+        oracle(unknownList.exceptionOrNull() is BlfException || unknownList.getOrNull()?.items?.isEmpty() == true) {
+            "list einer unbekannten Identität ohne deputy.read nennt Vertretungen: ${unknownList.getOrNull()}"
         }
         val foreign = run.represented.context(READ, tenant = TENANT_B)
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B") { run.port.get(foreign, view.deputyshipId) }
+        listsDeputyships(run, view, foreign)
+    }
+
+    private fun listsDeputyships(run: Run, view: DeputyshipView, foreign: SecurityContext) {
         val ids = mutableListOf(view.deputyshipId)
         for ((n, who) in listOf(run.manager, run.bystander).withIndex()) {
             val from = FIXED_NOW.plus(days(10L * (n + 1)))
@@ -442,6 +469,19 @@ object DeputyContract {
         val inB = runCatching { run.port.list(foreign, run.represented.identityId, null, null) }
         oracle(inB.exceptionOrNull() is BlfException ||
             inB.getOrNull()?.items?.isEmpty() == true) { "list im Mandanten B nennt Vertretungen des Mandanten A" }
+        limitsTheList(run, ids.size)
+    }
+
+    /** SPEC-288: `limit` ohne Angabe, 0, negativ und über der Obergrenze an einer Liste mit mehr als 100 Einträgen. */
+    private fun limitsTheList(run: Run, existing: Int) {
+        repeat(DEFAULT_LIMIT + 1 - existing) {
+            val from = FIXED_NOW.plus(days(100L + it))
+            run.appoint(from = from, to = from.plus(days(1)))
+        }
+        checksTheLimit("list von deputy", DEFAULT_LIMIT + 1) { limit ->
+            val page = run.port.list(run.represented.context(), run.represented.identityId, null, limit)
+            page.items.size to (page.nextCursor != null)
+        }
     }
 
     /** SPEC-443 Nr. 1 bis 4: Form, Wiederholung, anderer Inhalt, je Principal, je Operation. */
@@ -453,6 +493,13 @@ object DeputyContract {
         oracle(run.count() == 1) { "Wiederholung von appoint legt eine zweite Vertretung an" }
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "appoint mit anderem Inhalt") {
             run.appoint(to = to.plus(days(1)), commandId = "dup")
+        }
+        val without = run.represented.context(END, READ)
+        expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von appoint ohne deputy.appoint") {
+            run.appoint(to = to, commandId = "dup", ctx = without)
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "appoint mit anderem Inhalt ohne deputy.appoint") {
+            run.appoint(to = to.plus(days(1)), commandId = "dup", ctx = without)
         }
         run.fixture.manager(run.represented.identityId, run.manager.identityId)
         val from = FIXED_NOW.plus(days(20))

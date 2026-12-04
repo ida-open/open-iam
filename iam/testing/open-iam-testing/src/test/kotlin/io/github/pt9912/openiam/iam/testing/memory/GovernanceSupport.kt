@@ -4,7 +4,11 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.iam.api.IamPage
 import io.github.pt9912.openiam.iam.testing.UNSIGNED_ID_ORDER
+import java.time.Duration
 import java.util.UUID
+
+/** Die Höchstdauer einer Vertretung und einer Ausnahme der Funktionstrennung: 90 Tage (SPEC-433, SPEC-324). */
+internal val NINETY_DAYS: Duration = Duration.ofHours(24L * 90)
 
 /** Eingespielte Verletzung der `commandId` (SPEC-443 Nr. 1 bis 4) eines Ports der Governance. */
 enum class CommandDefect {
@@ -16,16 +20,15 @@ enum class CommandDefect {
     ANY_CHARACTERS,
     NO_MAXIMUM,
     MAXIMUM_TOO_SHORT,
+    REPLAY_SKIPS_PERMISSION,
+    PERMISSION_BEFORE_COMPARE,
 }
 
 private val COMMAND_FORM = Regex("[A-Za-z0-9_.:-]{1,128}")
 
-/** Form und Wiederholung der `commandId` einer schreibenden Operation, Ergebnis vom Typ [T]. */
+/** Form, Wiederholung und Berechtigung der `commandId` einer schreibenden Operation, Ergebnis vom Typ [T]. */
 internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
-    private val log = CommandLog<T>(
-        defect != CommandDefect.NOT_REPLAYED, defect != CommandDefect.CONFLICT_UNCHECKED,
-        defect == CommandDefect.SHARED_BETWEEN_PRINCIPALS, defect == CommandDefect.SHARED_BETWEEN_OPERATIONS,
-    )
+    private val seen = HashMap<List<Any?>, Pair<Int, T>>()
 
     private fun accepted(commandId: String): Boolean {
         val tooShort = defect == CommandDefect.MAXIMUM_TOO_SHORT && commandId.length >= 128
@@ -36,14 +39,46 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
         return form && !tooShort
     }
 
-    fun once(c: SecurityContext, op: String, commandId: String, content: Any?, run: () -> T): T {
+    /**
+     * Form, Vergleich des Inhalts, dann Berechtigung ([permit]); eine Wiederholung liefert das erste Ergebnis
+     * (SPEC-443 Nr. 4), ein Aufruf ohne Wiederholung läuft [run].
+     */
+    fun once(c: SecurityContext, op: String, commandId: String, content: Any?, permit: () -> Unit, run: () -> T): T {
         if (!accepted(commandId)) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        return log.once(c, op, commandId, content, run)
+        if (defect == CommandDefect.PERMISSION_BEFORE_COMPARE) permit()
+        val shared = defect == CommandDefect.SHARED_BETWEEN_PRINCIPALS
+        val key = listOf(
+            c.tenantId, if (shared) "" else c.issuer, if (shared) "" else c.principalId,
+            if (defect == CommandDefect.SHARED_BETWEEN_OPERATIONS) "" else op, commandId,
+        )
+        val hash = content.hashCode()
+        val known = seen[key]
+        if (known != null && defect != CommandDefect.NOT_REPLAYED) {
+            if (known.first == hash) {
+                if (defect != CommandDefect.REPLAY_SKIPS_PERMISSION) permit()
+                return known.second
+            }
+            if (defect != CommandDefect.CONFLICT_UNCHECKED) throw rejected(ErrorCode.COMMAND_ID_CONFLICT)
+        }
+        permit()
+        return run().also { seen[key] = hash to it }
     }
 }
 
 /** Eingespielte Verletzung einer Liste (SPEC-314 Nr. 8 e), SPEC-288). */
-enum class PageDefect { UNSORTED, SIGNED_ORDER, LIMIT_IGNORED, CURSOR_AT_LIMIT, NO_CURSOR }
+enum class PageDefect {
+    UNSORTED,
+    SIGNED_ORDER,
+    LIMIT_IGNORED,
+    CURSOR_AT_LIMIT,
+    NO_CURSOR,
+    DEFAULT_UNBOUNDED,
+    ZERO_ACCEPTED,
+    NEGATIVE_ACCEPTED,
+    ABOVE_MAX_ACCEPTED,
+    MAX_REJECTED,
+    ONE_REJECTED,
+}
 
 /** Die Einträge aufsteigend nach der Kennung ([id]); eine Verletzung ordnet nach Anlegen bzw. mit Vorzeichen. */
 internal fun <T> byId(entries: List<T>, id: (T) -> UUID, defect: PageDefect?): List<T> = when (defect) {
@@ -56,9 +91,14 @@ internal fun <T> byId(entries: List<T>, id: (T) -> UUID, defect: PageDefect?): L
 internal fun <T> pageOf(ordered: List<T>, key: (T) -> String, cursor: String?, limit: Int?, defect: PageDefect?):
     IamPage<T> {
     val rest = if (cursor == null) ordered else ordered.dropWhile { key(it) != cursor }.drop(1)
-    val size = if (defect == PageDefect.LIMIT_IGNORED) rest.size else limit ?: rest.size
+    val rules = LimitRules(
+        defect == PageDefect.DEFAULT_UNBOUNDED, defect == PageDefect.ZERO_ACCEPTED,
+        defect == PageDefect.NEGATIVE_ACCEPTED, defect == PageDefect.ABOVE_MAX_ACCEPTED,
+        defect == PageDefect.MAX_REJECTED, defect == PageDefect.ONE_REJECTED,
+    )
+    val size = if (defect == PageDefect.LIMIT_IGNORED) rest.size else rules.pageSize(limit, rest.size)
     val page = rest.take(size)
     val atLimit = defect == PageDefect.CURSOR_AT_LIMIT && limit != null && page.size == limit && page.isNotEmpty()
     val more = rest.size > page.size && defect != PageDefect.NO_CURSOR
-    return IamPage(page, if (more || atLimit) key(page.last()) else null)
+    return IamPage(page, if ((more || atLimit) && page.isNotEmpty()) key(page.last()) else null)
 }

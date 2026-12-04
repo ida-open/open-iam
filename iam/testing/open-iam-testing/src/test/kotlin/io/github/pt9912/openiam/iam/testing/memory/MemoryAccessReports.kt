@@ -57,6 +57,7 @@ enum class ReportDefect {
     RELATION_TYPE_MISSING,
     VALID_FROM_DROPPED,
     ASSIGNMENT_ID_IS_ROLE_ID,
+    ORDER_WITHOUT_ASSIGNMENT_ID,
     EXPORT_NO_FIELD_ACCEPTED,
     EXPORT_TWO_FIELDS_ACCEPTED,
     EXPORT_TENANT_WRONG,
@@ -166,7 +167,7 @@ class MemoryAccessReports(
         val comparator = compareBy<AccessReportEntry, UUID>(id) { it.identityId }
             .thenBy { it.kind.ordinal }
             .thenBy(nullsFirst(id)) { it.roleId ?: it.offerId }
-            .thenBy(id) { it.assignmentId }
+            .let { if (on(ReportDefect.ORDER_WITHOUT_ASSIGNMENT_ID)) it else it.thenBy(id) { e -> e.assignmentId } }
         return if (paging == PageDefect.UNSORTED) entries else entries.sortedWith(comparator)
     }
 

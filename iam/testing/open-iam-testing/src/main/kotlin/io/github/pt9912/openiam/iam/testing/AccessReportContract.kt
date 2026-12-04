@@ -11,15 +11,12 @@ import io.github.pt9912.openiam.iam.api.IamPage
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.ReportEntryKind
 import io.github.pt9912.openiam.iam.api.ReportOriginKind
-import java.time.Duration
 import java.util.UUID
 
 /** Aufbau der Szenarien von `AccessReportPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
 class AccessReportSubject(val port: AccessReportPort, val fixture: GovernanceFixture)
 
 private const val READ = "access.report.read"
-
-private fun days(n: Long): Duration = Duration.ofDays(n)
 
 private const val ENTRY_FIELDS = "ohne identityAttributes, responsible, lastRecertification, exceptions und origin " +
     "außer DIRECT einer Zuweisung (SPEC-313 Nr. 2, 3)"
@@ -40,7 +37,7 @@ object AccessReportContract {
             IamCase("RPT-SC-04", ::needsThePermission),
             IamCase("RPT-SC-05", ::isEmptyAndChangesNothing).partial("ohne Audit und Log (SPEC-313 Nr. 6)"),
             IamCase("RPT-SC-06", ::ordersAndPages).partial(
-                "ohne die Ordnung von kind über beide Arten und ohne die Voreinstellung von limit (SPEC-288)",
+                "ohne die Ordnung von kind über beide Arten (SPEC-313 Nr. 5)",
             ),
             IamCase("RPT-SC-07", ::exports).partial("ohne die Form des JSON und den konsistenten Lesestand"),
             IamCase("RPT-SC-08", ::carriesTheVersion).partial(
@@ -303,18 +300,50 @@ object AccessReportContract {
         with(run.fixture) {
             for (role in listOf(r2, r3)) assignment(identities[1], role)
             grant(identities[1], "rel.b", run.target(9))
+            for (n in 20L..23L) grant(identities[1], "rel.a", run.target(n))
         }
         val own = run.byIdentity(identities[1]).items
         val roleIds = own.of(ReportEntryKind.ROLE).map { it.roleId!! }
         oracle(roleIds == roleIds.sortedWith(UNSIGNED_ID_ORDER) && roleIds.size == 3) {
             "Ordnung der Rollen: $roleIds"
         }
-        val offerIds = own.of(ReportEntryKind.ACCESS).map { it.offerId!! }
-        oracle(offerIds == offerIds.sortedWith(UNSIGNED_ID_ORDER) && offerIds.size == 2) {
-            "Ordnung der Angebote: $offerIds"
+        val access = own.of(ReportEntryKind.ACCESS)
+        val byOfferThenId = compareBy<AccessReportEntry, UUID>(UNSIGNED_ID_ORDER) { it.offerId!! }
+            .thenBy(UNSIGNED_ID_ORDER) { it.assignmentId }
+        oracle(access == access.sortedWith(byOfferThenId) && access.size == 6) {
+            "Ordnung der Zugriffe nach Angebot und assignmentId: ${access.map { it.offerId to it.assignmentId }}"
         }
         val paged = run.all { cursor, limit -> run.byIdentity(identities[1], cursor = cursor, limit = limit) }
         oracle(paged == own) { "die Seiten von byIdentity ergeben den Bericht: $paged" }
+        limitsTheViews(run, r1)
+    }
+
+    /** SPEC-288: `limit` ohne Angabe, 0, negativ und über der Obergrenze an drei Sichten mit mehr als 100 Einträgen. */
+    private fun limitsTheViews(run: Run, role: UUID) {
+        repeat(DEFAULT_LIMIT) {
+            val id = run.identity(UUID(0, 0x7000L + it))
+            run.fixture.assignment(id, role)
+            run.fixture.grant(id, "rel.a", run.target(100L + it))
+        }
+        val roleTotal = run.byRole(role, limit = MAX_LIMIT).items.size
+        checksTheLimit("byRole", roleTotal) { limit ->
+            val page = run.byRole(role, limit = limit)
+            page.items.size to (page.nextCursor != null)
+        }
+        val offerTotal = run.byOffer(run.offerA.offerId, limit = MAX_LIMIT).items.size
+        checksTheLimit("byOffer", offerTotal) { limit ->
+            val page = run.byOffer(run.offerA.offerId, limit = limit)
+            page.items.size to (page.nextCursor != null)
+        }
+        val big = run.identity(UUID(0, 0x7F00))
+        repeat(DEFAULT_LIMIT + 1) {
+            val extra = run.fixture.role(roleDefinition("big-$it", listOf(run.cast.approver.actor)))
+            run.fixture.assignment(big, extra.roleId)
+        }
+        checksTheLimit("byIdentity", DEFAULT_LIMIT + 1) { limit ->
+            val page = run.byIdentity(big, limit = limit)
+            page.items.size to (page.nextCursor != null)
+        }
     }
 
     /** SPEC-313 Nr. 5, SPEC-314 Nr. 8 a): derselbe Inhalt wie die Sichten; genau ein Feld im Filter. */

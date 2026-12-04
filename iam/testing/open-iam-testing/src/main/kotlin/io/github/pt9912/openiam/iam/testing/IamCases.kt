@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.testing.ContractError
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.ContractViolation
 import io.github.pt9912.openiam.blf.testing.Verdict
+import java.time.Duration
 
 /** Prüft das Orakel eines Falls; die Meldung wird allein bei Verletzung gebildet. */
 internal fun oracle(condition: Boolean, message: () -> String) {
@@ -79,3 +80,6 @@ internal fun expectCode(code: ErrorCode, what: String, call: () -> Any?): BlfExc
     oracle(failure is BlfException && failure.code == code) { "$what endet mit $failure, erwartet $code" }
     return failure as BlfException
 }
+
+/** [n] Tage als Dauer. */
+internal fun days(n: Long): Duration = Duration.ofDays(n)

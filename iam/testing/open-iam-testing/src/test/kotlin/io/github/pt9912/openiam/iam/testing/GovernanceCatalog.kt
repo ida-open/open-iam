@@ -7,18 +7,16 @@ import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
 
 /**
- * Welche Szenarien der Ports der Governance je Verletzung des Doubles rot werden müssen. Eine Verletzung färbt mehr als
- * ein Szenario, wo andere Szenarien ihre Wirkung zum Aufbau brauchen: `FROM_IGNORED` (die Fenster des Aufbaus),
- * `END_*` (die Szenarien, die Vertretungen beenden, um ein Fenster freizugeben), `GET_PARTY_NEEDS_PERMISSION` und
- * `LIST_*` (die Szenarien, die Vertretungen als Beteiligte lesen), `IDENTITY_IDS_ONLY_NAMED`, `STATE_NOT_ACTIVE`,
- * `CONFLICT_ACROSS_PERSONS` und `EXCEPTIONS_*` (die Szenarien, die Ausnahmen über den Konflikt der Person lesen).
+ * Welche Szenarien der Ports der Governance je Verletzung des Doubles rot werden müssen; die Menge ist gleich, nicht
+ * Teilmenge. Eine Verletzung färbt mehr als ihr Szenario, wo andere Szenarien ihre Wirkung im Aufbau oder beim
+ * Lesen brauchen; welche, steht in der Zeile.
  */
 internal object GovernanceCatalog {
     private fun numbers(prefix: String, vararg n: Int): Set<String> = n.map { "%s-%02d".format(prefix, it) }.toSet()
 
     /** `deputy`. */
     val deputies: Map<DeputyDefect, Set<String>> = mapOf(
-        DeputyDefect.APPOINT_UNCHECKED to listOf(3),
+        DeputyDefect.APPOINT_UNCHECKED to listOf(3, 9),
         DeputyDefect.APPOINT_EXISTENCE_BEFORE_PERMISSION to listOf(3),
         DeputyDefect.CONDITION_BEFORE_EXISTENCE to listOf(3),
         DeputyDefect.NO_IDENTITY_ACCEPTED to listOf(3),
@@ -27,7 +25,7 @@ internal object GovernanceCatalog {
         DeputyDefect.CONDITION_IGNORES_KIND to listOf(3),
         DeputyDefect.ANY_CALLER_MAY_APPOINT to listOf(2),
         DeputyDefect.FORMER_MANAGER_MAY_APPOINT to listOf(2),
-        DeputyDefect.ANY_MANAGER_MAY_APPOINT to listOf(2),
+        DeputyDefect.ANY_MANAGER_MAY_APPOINT to listOf(2, 7),
         DeputyDefect.SELF_APPOINTMENT_ALLOWED to listOf(4),
         DeputyDefect.SELF_BY_IDENTITY_ONLY to listOf(4),
         DeputyDefect.SELF_NOT_CHECKED_FOR_MANAGER to listOf(4),
@@ -41,13 +39,13 @@ internal object GovernanceCatalog {
         DeputyDefect.TO_EQUALS_NOW_ACCEPTED to listOf(5),
         DeputyDefect.DURATION_UNCHECKED to listOf(5),
         DeputyDefect.DURATION_LIMIT_EXCLUSIVE to listOf(5),
-        DeputyDefect.DURATION_FROM_NOW to listOf(5),
+        DeputyDefect.DURATION_FROM_NOW to listOf(5, 8),
         DeputyDefect.RESULT_PARTIES_SWAPPED to listOf(1, 2, 4),
         DeputyDefect.RESULT_VALID_TO_SHIFTED to listOf(1, 5, 6),
         DeputyDefect.APPOINTED_AT_EPOCH to listOf(1),
-        DeputyDefect.FROM_IGNORED to listOf(1, 2, 5, 6, 8, 9),
+        DeputyDefect.FROM_IGNORED to listOf(1, 2, 5, 6, 7, 8, 9),
         DeputyDefect.OVERLAP_UNCHECKED to listOf(6),
-        DeputyDefect.OVERLAP_ENDS_INCLUSIVE to listOf(6),
+        DeputyDefect.OVERLAP_ENDS_INCLUSIVE to listOf(6, 8),
         DeputyDefect.OVERLAP_ONLY_SAME_DEPUTY to listOf(6),
         DeputyDefect.OVERLAP_BY_DEPUTY to listOf(6),
         DeputyDefect.OVERLAP_COUNTS_ENDED to listOf(6),
@@ -67,6 +65,9 @@ internal object GovernanceCatalog {
         DeputyDefect.END_KEEPS_VERSION to listOf(7),
         DeputyDefect.END_UNSTAMPED to listOf(7),
         DeputyDefect.END_ENDS_ALL_OF_REPRESENTED to listOf(7),
+        DeputyDefect.END_ENDS_ALL_ACTIVE_OF_REPRESENTED to listOf(7),
+        DeputyDefect.MANAGER_LEFT_EFFECTIVE to listOf(7),
+        DeputyDefect.CONDITION_BEFORE_PERMISSION to listOf(3),
         DeputyDefect.GET_UNCHECKED to listOf(8),
         DeputyDefect.GET_PARTY_NEEDS_PERMISSION to listOf(1, 7, 8, 9),
         DeputyDefect.GET_DEPUTY_NOT_PARTY to listOf(8),
@@ -76,13 +77,12 @@ internal object GovernanceCatalog {
         DeputyDefect.LIST_ONLY_AS_REPRESENTED to listOf(8),
         DeputyDefect.LIST_ONLY_AS_DEPUTY to listOf(1, 8, 9),
         DeputyDefect.LIST_ALL_IDENTITIES to listOf(5, 8),
-        DeputyDefect.LIST_EXISTENCE_BEFORE_PERMISSION to listOf(8),
         DeputyDefect.LIST_FOREIGN_TENANT to listOf(8),
     ).mapValues { (_, n) -> numbers("DEP-SC", *n.toIntArray()) }
 
     /** `sod-exception`. */
     val sodExceptions: Map<SodDefect, Set<String>> = mapOf(
-        SodDefect.APPROVE_UNCHECKED to listOf(2),
+        SodDefect.APPROVE_UNCHECKED to listOf(2, 4),
         SodDefect.EXISTENCE_BEFORE_PERMISSION to listOf(2),
         SodDefect.NO_IDENTITY_ACCEPTED to listOf(2),
         SodDefect.VALID_UNTIL_SHIFTED to listOf(1, 3, 5),
@@ -126,6 +126,7 @@ internal object GovernanceCatalog {
         SodDefect.CAUSE_REF_IS_PACKAGE to listOf(5),
         SodDefect.EXCEPTIONS_ALL to listOf(1, 3, 5),
         SodDefect.EXCEPTIONS_IGNORE_RULE to listOf(5),
+        SodDefect.EXCEPTIONS_IGNORE_PACKAGE to listOf(5),
         SodDefect.EXCEPTIONS_IGNORE_IDENTITIES to listOf(1, 3, 5),
         SodDefect.EXCEPTIONS_NONE to listOf(1, 4, 5),
         SodDefect.CONFLICTS_FOREIGN_TENANT to listOf(5),
@@ -163,6 +164,7 @@ internal object GovernanceCatalog {
         ReportDefect.VALID_FROM_DROPPED to listOf(1, 3),
         ReportDefect.ASSIGNMENT_ID_IS_ROLE_ID to listOf(1, 6, 8),
         ReportDefect.ROLE_NAME_MISSING to listOf(1),
+        ReportDefect.ORDER_WITHOUT_ASSIGNMENT_ID to listOf(6),
         ReportDefect.OFFER_NAME_MISSING to listOf(1, 2),
         ReportDefect.OFFER_ID_MISSING to listOf(1, 2, 6),
         ReportDefect.IDENTITY_KIND_PERSON to listOf(1),
@@ -195,7 +197,9 @@ internal object GovernanceCatalog {
 
     /** Die Seiten von `sod-exception`: `limit` und Cursor; die Ordnung färbt `SodDefect`. */
     val sodPages: Map<PageDefect, Set<String>> = listOf(
-        PageDefect.LIMIT_IGNORED, PageDefect.CURSOR_AT_LIMIT, PageDefect.NO_CURSOR,
+        PageDefect.LIMIT_IGNORED, PageDefect.CURSOR_AT_LIMIT, PageDefect.NO_CURSOR, PageDefect.DEFAULT_UNBOUNDED,
+        PageDefect.ZERO_ACCEPTED, PageDefect.NEGATIVE_ACCEPTED, PageDefect.ABOVE_MAX_ACCEPTED,
+        PageDefect.MAX_REJECTED, PageDefect.ONE_REJECTED,
     ).associateWith { numbers("SOD-SC", 5) }
 
     /** Die Seiten von `access-report` (`RPT-SC-06`); ohne Cursor fehlt er auch dem Export (`RPT-SC-07`). */

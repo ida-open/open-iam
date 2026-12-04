@@ -9,13 +9,13 @@ import io.github.pt9912.openiam.iam.api.DeputyshipState
 import io.github.pt9912.openiam.iam.api.DeputyshipView
 import io.github.pt9912.openiam.iam.api.IamPage
 import io.github.pt9912.openiam.iam.api.IdentityKind
-import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
 /** Eingespielte Verletzung von `DeputyPort` (SPEC-412, SPEC-314 Nr. 2); ohne sie gilt der Vertrag. */
 enum class DeputyDefect {
     APPOINT_UNCHECKED,
+    CONDITION_BEFORE_PERMISSION,
     APPOINT_EXISTENCE_BEFORE_PERMISSION,
     CONDITION_BEFORE_EXISTENCE,
     NO_IDENTITY_ACCEPTED,
@@ -64,6 +64,8 @@ enum class DeputyDefect {
     END_KEEPS_VERSION,
     END_UNSTAMPED,
     END_ENDS_ALL_OF_REPRESENTED,
+    END_ENDS_ALL_ACTIVE_OF_REPRESENTED,
+    MANAGER_LEFT_EFFECTIVE,
     GET_UNCHECKED,
     GET_PARTY_NEEDS_PERMISSION,
     GET_DEPUTY_NOT_PARTY,
@@ -73,11 +75,8 @@ enum class DeputyDefect {
     LIST_ONLY_AS_REPRESENTED,
     LIST_ONLY_AS_DEPUTY,
     LIST_ALL_IDENTITIES,
-    LIST_EXISTENCE_BEFORE_PERMISSION,
     LIST_FOREIGN_TENANT,
 }
-
-private val MAX_DURATION: Duration = Duration.ofHours(24L * 90)
 
 /** `DeputyPort` im Speicher nach SPEC-412 Nr. 2 bis 4 und 7. */
 class MemoryDeputies(
@@ -106,9 +105,13 @@ class MemoryDeputies(
     ): DeputyshipView {
         if (on(DeputyDefect.APPOINT_EXISTENCE_BEFORE_PERMISSION) &&
             !(known(representedIdentityId) && known(deputyIdentityId))) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        permit(context, "deputy.appoint", DeputyDefect.APPOINT_UNCHECKED)
+        val named = known(representedIdentityId) && known(deputyIdentityId)
+        if (on(DeputyDefect.CONDITION_BEFORE_PERMISSION) && named && world.identityOf(context) == null) {
+            throw rejected(ErrorCode.IDENTITY_CONTEXT_MISSING)
+        }
         val content = listOf(representedIdentityId, deputyIdentityId, validFrom, validTo)
-        return commands.once(context, "appoint", commandId, content) {
+        val permitted = { permit(context, "deputy.appoint", DeputyDefect.APPOINT_UNCHECKED) }
+        return commands.once(context, "appoint", commandId, content, permitted) {
             create(context, representedIdentityId, deputyIdentityId, validFrom, validTo)
         }
     }
@@ -157,7 +160,8 @@ class MemoryDeputies(
     private fun isManager(own: UUID, rep: UUID): Boolean {
         if (on(DeputyDefect.ANY_MANAGER_MAY_APPOINT) && own in world.managers.values) return true
         if (on(DeputyDefect.FORMER_MANAGER_MAY_APPOINT) && (rep to own) in world.formerManagers) return true
-        return world.managers[rep] == own && world.access.identities[own]?.assignable == true
+        val effective = world.access.identities[own]?.assignable == true || on(DeputyDefect.MANAGER_LEFT_EFFECTIVE)
+        return world.managers[rep] == own && effective
     }
 
     private fun checkSelfAppointment(own: UUID?, dep: UUID, asManager: Boolean) {
@@ -193,7 +197,7 @@ class MemoryDeputies(
         if (!afterFrom || !afterNow) throw invalid
         if (on(DeputyDefect.DURATION_UNCHECKED)) return
         val base = if (on(DeputyDefect.DURATION_FROM_NOW)) world.now else from
-        val limit = base.plus(MAX_DURATION)
+        val limit = base.plus(NINETY_DAYS)
         val exceeded = if (on(DeputyDefect.DURATION_LIMIT_EXCLUSIVE)) !to.isBefore(limit) else to.isAfter(limit)
         if (exceeded) throw invalid
     }
@@ -232,8 +236,10 @@ class MemoryDeputies(
             val permitted = "deputy.end" in context.permissions || on(DeputyDefect.END_EXISTENCE_BEFORE_PERMISSION)
             throw rejected(if (permitted) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED)
         }
-        if (!on(DeputyDefect.END_UNCHECKED) && !mayEnd(context, entry)) throw rejected(ErrorCode.ACCESS_DENIED)
-        return commands.once(context, "end", commandId, listOf(deputyshipId, expectedVersion)) {
+        val permitted = {
+            if (!on(DeputyDefect.END_UNCHECKED) && !mayEnd(context, entry)) throw rejected(ErrorCode.ACCESS_DENIED)
+        }
+        return commands.once(context, "end", commandId, listOf(deputyshipId, expectedVersion), permitted) {
             if (entry.version != expectedVersion && !on(DeputyDefect.END_VERSION_UNCHECKED)) {
                 throw rejected(ErrorCode.OBJECT_VERSION_CONFLICT)
             }
@@ -259,7 +265,9 @@ class MemoryDeputies(
 
     private fun finish(c: SecurityContext, entry: DeputyEntry) {
         val targets = world.deputies.values.filter {
-            it === entry || (on(DeputyDefect.END_ENDS_ALL_OF_REPRESENTED) && it.represented == entry.represented)
+            it === entry || (on(DeputyDefect.END_ENDS_ALL_OF_REPRESENTED) && it.represented == entry.represented) ||
+                (on(DeputyDefect.END_ENDS_ALL_ACTIVE_OF_REPRESENTED) && it.represented == entry.represented &&
+                    it.state == DeputyshipState.ACTIVE)
         }
         for (target in targets) {
             if (!on(DeputyDefect.END_KEEPS_STATE)) target.state = DeputyshipState.ENDED
@@ -291,9 +299,6 @@ class MemoryDeputies(
 
     override fun list(context: SecurityContext, identityId: UUID, cursor: String?, limit: Int?):
         IamPage<DeputyshipView> {
-        if (on(DeputyDefect.LIST_EXISTENCE_BEFORE_PERMISSION) && !known(identityId)) {
-            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        }
         val own = world.identityOf(context)
         val allowed = own == identityId || "deputy.read" in context.permissions || on(DeputyDefect.LIST_UNCHECKED)
         if (!allowed) throw rejected(ErrorCode.ACCESS_DENIED)

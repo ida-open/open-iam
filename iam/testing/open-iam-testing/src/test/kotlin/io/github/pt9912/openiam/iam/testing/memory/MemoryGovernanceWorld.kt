@@ -53,7 +53,7 @@ class ExceptionEntry(
     var version: Long,
 )
 
-/** Die Meldung eines Konflikts (SPEC-311 Nr. 6): Schlüssel `(identityId, packageId, sodRuleId, cause, causeRef)`. */
+/** Die Meldung eines Konflikts nach `RULE_ACTIVATION` (SPEC-311 Nr. 6): `causeRef` ist die Paketversion. */
 class ConflictNotice(
     val identityId: UUID,
     val packageId: String,

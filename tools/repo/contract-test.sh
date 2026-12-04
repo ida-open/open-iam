@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
 # contract-test.sh — das Gate `make contract-test` (SPEC-081, SPEC-299 Nr. 2, SPEC-121 Nr. 4; LH-FA-21).
 # Aufruf: contract-test.sh
-# Zusage: tools/repo/gradle.sh contract faehrt die Tests der beiden Module des Testkits (blf-testing und
-# open-iam-testing); der Test ContractGateTest jedes Moduls fuehrt die Faelle der Ports seiner Linie gegen deren
-# vertragskonformes Testdouble aus und schreibt seinen Bericht nach build/reports/contract-test/<modul>/ (JSON und
-# JUnit XML). Dieses Skript fuehrt beide Berichte zu build/reports/contract-test/contract-test.json (gate, status,
-# befunde[] mit ruleId, portId, modul, ergebnis, art, teil, exceptionId) und contract-test.xml zusammen. `status` folgt
-# aus der Summe der Befunde, nicht aus dem Kopf eines Moduls: ERROR bei einem Befund mit art ERROR oder ohne jeden
-# Befund, sonst FAIL bei einem Befund mit ergebnis FAIL, sonst PASS. Ein Modul ohne Fall ist darum kein Fehler, solange
-# das andere Faelle traegt. Ein Test des Testkits, der einen Fall unter eingespielter Verletzung nicht rot sieht, ist
-# ein Befund.
-# Exit 0: Bericht PASS und Gradle gruen. Exit 1: ein Fall FAIL, oder Gradle rot bei Bericht PASS. Exit 2: der Bericht
-# eines Moduls fehlt oder traegt keinen Status PASS, FAIL oder ERROR, oder der zusammengefuehrte Status ist ERROR (kein
-# Fall lief, ein Fall war nicht beobachtbar — Frist oder nicht erreichbare Infrastruktur —, Uebersetzung oder Gradle
-# scheitern vor dem Bericht). Der schlechtere Zweig bestimmt den Exit.
+# Zusage: Das Gate faehrt nichts. Es liest den Bericht, den der Test ContractGateTest jedes Moduls des Testkits
+# (blf-testing, open-iam-testing) im Test-Task von make test schreibt, entweder aus dem Lauf oder aus dem Stempel der
+# Einheit (tools/repo/stempel.sh abschluss legt ihn nach build/reports/contract-test/<modul>/ als JSON und JUnit XML
+# und schreibt die Datei herkunft daneben). Die Faelle jedes Ports laufen dort gegen deren vertragskonformes
+# Testdouble. Dieses Skript verlangt je Modul beide Berichtsdateien und genau eine Zeile in herkunft, bei einem
+# Ergebnis PASS der Einheit mit Entscheidung gelaufen, stichprobe oder uebernommen den Hash der Zeile als Hash von
+# stempel/<Kennung>, und fuehrt die Berichte zu build/reports/contract-test/contract-test.json (gate, status,
+# befunde[] mit ruleId, portId, modul, ergebnis, art, teil, exceptionId) und contract-test.xml zusammen. `status`
+# folgt aus der Summe der Befunde, nicht aus dem Kopf eines Moduls: ERROR bei einem Befund mit art ERROR oder ohne
+# jeden Befund, sonst FAIL bei einem Befund mit ergebnis FAIL, sonst PASS. Ein Modul ohne Fall ist darum kein Fehler,
+# solange das andere Faelle traegt. Ein Test des Testkits, der einen Fall unter eingespielter Verletzung nicht rot
+# sieht, ist ein Befund.
+# Exit 0: Bericht PASS und das Ergebnis jeder Einheit PASS. Exit 1: ein Fall FAIL, oder eine Einheit nicht PASS bei
+# Bericht PASS. Exit 2: der Bericht oder die Zeile in herkunft eines Moduls fehlt, ein Hash passt nicht zum Stempel,
+# ein Bericht traegt keinen Status PASS, FAIL oder ERROR, oder der zusammengefuehrte Status ist ERROR (kein Fall lief,
+# ein Fall war nicht beobachtbar — Frist oder nicht erreichbare Infrastruktur). Der schlechtere Zweig bestimmt den
+# Exit.
 # Probe der Zweige: tools/repo/contract-test-probe.sh (make contract-test-probe).
-# Kopplung: die Liste `module` unten, die Tasks in tools/repo/gradle.sh (Kommando contract) und je Modul ein
-# ContractGateTest unter src/test, der ueber die Umgebungsvariable OPENIAM_CONTRACT_BERICHT sein Unterverzeichnis
-# beschreibt.
+# Kopplung: die Liste `module` unten, Berichtspfad und Zeilenform von herkunft in tools/repo/stempel.sh (Funktion
+# abschluss), je Modul ein ContractGateTest unter src/test, und die Ordnungskante `contract-test: | test` in repo.mk.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -26,18 +29,39 @@ json="$bericht/contract-test.json"
 xml="$bericht/contract-test.xml"
 module=(blf-testing open-iam-testing)
 
-rm -rf "$bericht"
-mkdir -p "$bericht"
+rm -f "$json" "$xml"
+herkunft="$bericht/herkunft"
+[ -s "$herkunft" ] || { echo "contract-test: $herkunft fehlt — make test" >&2; exit 2; }
 
 rc=0
-OPENIAM_CONTRACT_BERICHT="$bericht" bash "$root/tools/repo/gradle.sh" contract || rc=$?
-
 zahlen=""
+entscheidungen=""
 for m in "${module[@]}"; do
 	if [ ! -s "$bericht/$m/contract-test.json" ] || [ ! -s "$bericht/$m/contract-test.xml" ]; then
-		echo "contract-test: kein Bericht des Moduls $m unter $bericht/$m — Gradle Exit $rc" >&2
+		echo "contract-test: kein Bericht des Moduls $m unter $bericht/$m" >&2
 		exit 2
 	fi
+	if [ "$(grep -c "^$m " "$herkunft" || true)" -ne 1 ]; then
+		echo "contract-test: $herkunft nennt das Modul $m nicht genau einmal" >&2
+		exit 2
+	fi
+	read -r _ kennung entscheidung hash ergebnis rest <<<"$(grep "^$m " "$herkunft")"
+	case "$entscheidung:$ergebnis" in
+	gelaufen:* | stichprobe:* | nicht-stempelbar:*) ;;
+	uebernommen:PASS) ;;
+	*) entscheidung="" ;;
+	esac
+	if [ -z "$entscheidung" ] || [ -n "$rest" ] || [[ ! "$ergebnis" =~ ^(PASS|FAIL|ERROR)$ ]]; then
+		echo "contract-test: Zeile des Moduls $m in $herkunft ist ungueltig: $(grep "^$m " "$herkunft")" >&2
+		exit 2
+	fi
+	if [ "$entscheidung" != nicht-stempelbar ] && [ "$ergebnis" = PASS ] &&
+		[ "$(sed -n 's/^hash //p' "$root/stempel/$kennung" 2>/dev/null)" != "$hash" ]; then
+		echo "contract-test: Hash $hash der Einheit $kennung ($m) ist nicht der von stempel/$kennung" >&2
+		exit 2
+	fi
+	[ "$ergebnis" = PASS ] || rc=1
+	entscheidungen="$entscheidungen $m $entscheidung;"
 	kopf="$(sed -n 's/^{"gate":"contract-test","status":"\([A-Z]*\)".*/\1/p' "$bericht/$m/contract-test.json")"
 	case "$kopf" in
 	PASS | FAIL | ERROR) ;;
@@ -75,10 +99,10 @@ faelle="$(for m in "${module[@]}"; do sed -n '/^  <testcase/p' "$bericht/$m/cont
 
 bestanden="$(grep -c '"ergebnis":"PASS"' "$json" || true)"
 gescheitert="$(grep -c '"ergebnis":"FAIL"' "$json" || true)"
-echo "contract-test: Status $status, $bestanden Faelle PASS, $gescheitert Faelle FAIL ($json);${zahlen%;}"
+echo "contract-test: Status $status, $bestanden Faelle PASS, $gescheitert Faelle FAIL ($json);${zahlen%;};${entscheidungen%;}"
 case "$status" in
 PASS)
-	[ "$rc" -eq 0 ] || { echo "contract-test: Bericht PASS, Gradle Exit $rc — ein Test des Testkits ist rot" >&2; exit 1; }
+	[ "$rc" -eq 0 ] || { echo "contract-test: Bericht PASS, Ergebnis einer Einheit nicht PASS — ein Test des Testkits ist rot" >&2; exit 1; }
 	;;
 FAIL)
 	grep '"ergebnis":"FAIL"' "$json" >&2 || true
