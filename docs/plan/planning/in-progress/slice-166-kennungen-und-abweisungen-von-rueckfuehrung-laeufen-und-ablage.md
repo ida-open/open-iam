@@ -102,11 +102,11 @@ Aussagen-Berührung steht hier gar nicht.
 | G-9a Codes von `execute` | Berechtigung und Leserecht, unbekannte `grantId` und anderer Principal als `requestedBy` `ACCESS_DENIED`, jeder Zustand außer `APPROVED` und die verstrichene Frist `REIDENTIFICATION_GRANT_INVALID`, zuletzt die Rückführbarkeit (`SPEC-239` Nr. 4 b), `SPEC-484` Nr. 1) | `.2`, `.5`, `.7`, `.10` nahmen jede Ausnahme hin (`expectFailure`) | `.12`: Zustand × Aufrufer als Tabelle; `.2`, `.5`, `.7`, `.10` mit festem Code |
 | Ordnung der Läufe | aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes (`SPEC-484` Nr. 3, `SPEC-441` Nr. 4 e)) | `009.1` mit `UUID(0, n)`: Textform, vorzeichenbehaftete und vorzeichenlose Ordnung fallen zusammen | `009.6`: Kennungen mit erstem Byte `0x00`, `0x7f`, `0x80`, `0xff` und gleichem ersten Long bei verschiedenem zweiten Long (höchstes Bit), in anderer Reihenfolge eingefügt, über Seiten von 1, 2 und 3 |
 
-**Risiko §6, erstes Risiko, gemessen:** `entry_key` ist die Kennung des Objekts als Text, leer beim Eintrag des Mandanten
-(`SPEC-411` Nr. 4), die Ordnung nach `(deleted_at, entry_key)` (Nr. 5); die Textform einer Kennung steht in Kleinbuchstaben
-(`SPEC-441` Nr. 4 e)), und für sie ordnet der Text (Ziffern vor Buchstaben, Bindestriche an festen Stellen) so wie die
-vorzeichenlose Folge der 16 Bytes. `KennungOrderTest` hält das über Randwerte
-und eine feste Zufallsfolge; der Fall `DLA-CT-01` führt eine Kennung mit gesetztem höchsten Bit und hat den Einbau
+**Risiko §6, erstes Risiko, gemessen:** `entry_key` ist die Kennung des Objekts als Text, leer beim Eintrag des
+Mandanten (`SPEC-411` Nr. 4), die Ordnung nach `(deleted_at, entry_key)` (Nr. 5); die Textform einer Kennung steht in
+Kleinbuchstaben (`SPEC-441` Nr. 4 e)), und für sie ordnet der Text (Ziffern vor Buchstaben, Bindestriche an festen
+Stellen) so wie die vorzeichenlose Folge der 16 Bytes. `KennungOrderTest` hält das über Randwerte und eine feste
+Zufallsfolge; der Fall `DLA-CT-01` führt eine Kennung mit gesetztem höchsten Bit und hat den Einbau
 `ARCHIVE_TIE_BY_SIGNED_UUID`.
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
