@@ -40,8 +40,10 @@ und Teil-Vermerke in `open-iam-testing` folgen ihr, soweit die Festlegung am Por
 entscheidet je Lücke, das Lastenheft zuerst
 ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)); wo es schweigt, schärft die
-Spezifikation und kennzeichnet die Lesart. Quelle ist §3 „Architect-Fragen“ von `slice-195` samt der Verifikation
-(V-2, V-3, V-4); die Nummern sind die dort geführten, der Wortlaut ist übernommen:
+Spezifikation und kennzeichnet die Lesart. Quelle der Fragen 1 bis 10 ist §3 „Architect-Fragen“ von `slice-195` samt
+der Verifikation (V-2, V-3, V-4); die Nummern sind die dort geführten, der Wortlaut ist übernommen. Quelle der
+Fragen 11 bis 20 ist §3 „Architect-Fragen“ von `slice-204` (dort die Nummern 10 bis 19, hier um eins verschoben, weil
+Nummer 10 schon belegt ist):
 
 1. Reihenfolge von Berechtigung, `limit` und Existenz bei `list` und `readDerivation` (`SPEC-288` führt diese Listen
    nicht, `SPEC-314` Nr. 8 e) gilt für die Ports der Governance); `POR-SC-02` und `-03` halten sie als Teil-Vermerk.
@@ -66,6 +68,41 @@ Spezifikation und kennzeichnet die Lesart. Quelle ist §3 „Architect-Fragen“
     (`failures`, `QUARANTINED`, `resumeDerivation` mit Wirkung), Audit, Ereignisse, Systemkontext, Wiederholung nach
     Abweisung, Berechtigung je Auftrag am Quellobjekt bei `decide`. Der Architect nennt je Punkt, ob die Spezifikation
     ihn schon festlegt (dann fehlt nur der Fall) oder eine Lücke bleibt.
+11. `resumeTarget` (`slice-204` Nr. 10): Form der Berechtigung `provisioning.order.decide` als `ANY_OF_TYPE` je
+    `sourceTypeId` der Abbildung (`SPEC-483` Nr. 6 a)); `SecurityContext.permissions` ist flach, die Fälle fahren
+    allein Ziel mit und ohne Abbildung.
+12. `resumeTarget` (Nr. 11): Die Ordnung von `items` legt Nr. 6 nicht fest.
+13. `resumeTarget` (Nr. 12): ein Principal mit `provisioning.order.decide` ohne `provisioning.order.read` und ein
+    Auftrag, den er entscheiden, aber nicht lesen darf: aufgenommen oder nicht, und ob in `items` (Nr. 6 b), e)).
+14. `resumeTarget` (Nr. 13): Bedingung nach `SPEC-348` Nr. 2 bei leerer Menge; Nr. 6 f) nennt sie nicht.
+15. `resumeTarget` (Nr. 14): `version` der aufgenommenen Aufträge, wie Frage 7 bei `decide`.
+16. `releasableTargets` und `confirmAccountRelease` (Nr. 15): Ziele mit bestehender Freigabe in der Liste; ein zweites
+    Bestätigen derselben Identität mit anderer `commandId` (`SPEC-483` Nr. 9 d) „je Ziel eine Freigabe“, Nr. 10
+    „genau die Ziele nach Nr. 9 b)“).
+17. `confirmAccountRelease` (Nr. 16): `targetIds` mit doppelten Kennungen, und ob die Reihenfolge der Liste zählt
+    (Nr. 9 b) „genau die Ziele“).
+18. `releasableTargets` (Nr. 17): „aufsteigend nach `targetId`“ (Nr. 10): Bytefolge, Kollation oder Groß- und
+    Kleinschreibung; die Fälle fahren kleingeschriebenes ASCII, dessen Textordnung von der Zahlenordnung abweicht.
+19. `confirmAccountRelease` (Nr. 18): Identität in `PLANNED` oder einem anderen Zustand außer `DELETED`; der Aufbau
+    führt `ACTIVE` und `DISABLED` mit `LEFT`.
+20. `releasableTargets` und `confirmAccountRelease` (Nr. 19): auf einzelne Objekte eingeschränkte Berechtigung;
+    `SPEC-126` verlangt dann `ACCESS_DENIED` statt `OBJECT_NOT_FOUND`, `SecurityContext.permissions` ist flach.
+
+**Vorprüfung der Fragen 11 bis 20 gegen die Spezifikation** (Lesung des Planners, keine Entscheidung): Lücken im Sinn
+von oben sind 12 (Nr. 6 führt keine Ordnung, `list` Nr. 4 ordnet nach `orderId`), 14 (Nr. 6 f) schweigt zur leeren
+Menge nach a)), 15 (Beginn und Schritt von `version`, vgl. `slice-197`), 16 (Nr. 9 b) „nicht neu freigegeben“ nennt
+die Wiederholung nicht), 17 („genau die Ziele“ nennt Duplikate nicht) und 18 (`SPEC-483` Nr. 10 nennt keine
+Ordnung des Textes). Die Spezifikation liest schon: 11 (a) nennt `ANY_OF_TYPE` je `sourceTypeId`; offen ist allein, wie
+der flache `SecurityContext` es zeigt, also eine Frage an den Aufbau, nicht an die Spezifikation), 13 (Nr. 6 e) „items
+nennt allein die lesbaren“ und b) „je Auftrag die Berechtigung“ tragen die Lesart: aufgenommen, in `items` nur
+lesbare), 19 (Nr. 9 b) „Die Identität ist `DELETED` … sonst `ACCOUNT_RELEASE_INVALID`“; es fehlt der Fall für `PLANNED`)
+und 20 (`SPEC-126` entscheidet; offen ist wieder der flache Kontext). Der Architect bestätigt oder verwirft je Frage.
+
+**Teil-Vermerk-Träger ohne Eintrag in `ErrorCode`.** `ACCOUNT_RELEASE_INVALID` und `PROVISIONING_RESUME_REJECTED`
+stehen in `SPEC-483` Nr. 7, fehlen aber in `ErrorCode` (Träger: `wave-005-iam`, Umsetzung in `open-iam-provisioning`);
+dieser Slice führt sie als Träger der Teil-Vermerke von `POR-SC-07` bis `POR-SC-16` (Fragen 14, 15, 17, 19): Ein Fall
+prüft die Abweisung ohne Code, der Vermerk nennt den Code, den die Spezifikation verlangt. Frage 6 entscheidet das
+Muster für alle vier fehlenden Codes zugleich.
 
 Die Nummer 2 der Fragen aus `slice-195` ist **von der Spezifikation entschieden** (`SPEC-126`, `SPEC-483` Nr. 5:
 Berechtigung vor Existenz): Kein Architect-Anlass, der Fall für `decide` und `resumeDerivation` — eine unbekannte
@@ -87,8 +124,9 @@ Frage 9 entscheidet erst die Lesart des Architects; der Planner schlägt keine v
 - `slice-197` (`done/`) hat Frage 7 (Beginn und Schritt von `version`) und Frage 10 (`SPEC-288`) für die Ports von
   Zugriff und Rollen behandelt: Der Architect liest dort zuerst, ob dieselbe Regel die Fragen 5 und 7
   (`version` einer beendeten Änderung, `version` nach `decide`) und Frage 1 trägt, bevor er eine zweite Regel setzt.
-- `slice-204` trägt `InventoryPort` und die übrigen Operationen von `ProvisioningOrderPort` und schließt diese Fragen
-  ausdrücklich aus; was der Lauf dort an Lücken findet, steht in dessen §7.
+- `slice-204` trägt die übrigen Operationen von `ProvisioningOrderPort` (`InventoryPort` geht an dessen Folge-Slice)
+  und schließt die Fragen 1 bis 20 ausdrücklich aus; die Fragen 11 bis 20 nennt er in §3 mit diesem Slice als Träger;
+  was der Lauf dort an weiteren Lücken findet, steht in dessen §7.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -96,7 +134,9 @@ Frage 9 entscheidet erst die Lesart des Architects; der Planner schlägt keine v
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
 - Die Szenarien, die `slice-195` gebaut hat — sie bleiben; dieser Slice trägt nur, was dort mangels Festlegung als
   Teil-Vermerk steht, und den Fall der Berechtigung vor Existenz bei `decide` und `resumeDerivation`.
-- Die Szenarien von `InventoryPort`, `resumeTarget`, `releasableTargets` und `confirmAccountRelease` — `slice-204`.
+- Die Szenarien von `resumeTarget`, `releasableTargets` und `confirmAccountRelease` — `slice-204`; die Szenarien von
+  `InventoryPort` — der Folge-Slice von `slice-204` (§4 der Welle), der den eigenen Aufbau für Konten und
+  Bestandsaufnahme-Läufe trägt; die Lücken, die dessen Lauf findet, stehen in seinem §7.
 - Fehlercodes, die `ErrorCode` nicht führt, und die Umsetzung der Ports in `open-iam-provisioning` — `wave-005-iam`;
   ein Fall nennt nur Codes, die `ErrorCode` führt (Frage 6 entscheidet, ob die Fälle bei der Abweisung ohne Code
   bleiben).
@@ -124,14 +164,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Fragen 1, 3 bis 10 aus §1 sind entschieden — als Festlegung in `SPEC-408`, `SPEC-483`, `SPEC-119`,
+- [ ] Die Fragen 1, 3 bis 20 aus §1 sind entschieden — als Festlegung in `SPEC-408`, `SPEC-483`, `SPEC-119`,
       `SPEC-348`, `SPEC-288` und `SPEC-314` oder als bestätigte Lesart (Architect, Lastenheft zuerst, mit
       Lesart-Kennzeichnung je Lücke); eine Lücke, die der Architect hinter den Port legt, steht mit dieser Angabe in
       §7. Frage 2 ist von der Spezifikation entschieden (`SPEC-126`, `SPEC-483` Nr. 5) und braucht keinen Entscheid.
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls (`MAP-SC`, `ADP-SC`, `POR-SC`)
       in `open-iam-testing` mit einer Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen; dazu
       der Fall „unbekannte Kennung ohne Berechtigung ist `ACCESS_DENIED`“ für `decide` und `resumeDerivation`; die
-      Teil-Vermerke und Lesarten von `slice-195` fallen weg, wo die Festlegung sie schließt.
+      Teil-Vermerke und Lesarten von `slice-195` und `slice-204` fallen weg, wo die Festlegung sie schließt; wo ein
+      Code fehlt (`ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`), bleibt der Vermerk (§1).
 - [ ] Doku und Register: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung.
 - [ ] `make gates` grün.
@@ -172,7 +213,7 @@ aufgeloest." -->
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spezifikation auf `main` entscheidet die Fragen 1, 3 bis 10,
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` entscheidet die Fragen 1, 3 bis 20,
 `slice-195` und `slice-204` liegen in `done/`, und kein Slice, der dieselben Dateien in `open-iam-testing` ändert
 (`slice-199`, `slice-200`, `slice-201`, `slice-202`), liegt in `in-progress/`. Der Slice geht `slice-147` voraus, damit
 der Signaturstand keine ungeklärte Form ablegt.
@@ -210,6 +251,9 @@ dasteht.
   setzt); sie steht als Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
 - Die Entscheide zu den Fragen 1, 5 und 7 fallen von denen zu `slice-197` und `slice-200` auseinander (verschiedene
   Muster für dieselbe Klasse von Datensätzen und Listen) — **Ausgang:** bei Closure.
+- Der Architect entscheidet eine der Fragen 11 bis 20 anders, als ein Szenario von `slice-204` sie liest
+  (`POR-SC-07` bis `POR-SC-16`, etwa Ordnung von `items` oder Ziele mit bestehender Freigabe); Fälle und Doubles von
+  `slice-204` sind dann nachzuziehen — **Ausgang:** bei Closure.
 - Der Fall „unbekannte Kennung ohne Berechtigung“ liegt schon in `slice-195` gebaut vor, und Punkt 2 der DoD nennt ihn
   zusätzlich — **Ausgang:** bei Closure (der Fall wird nicht doppelt gebaut).
 
