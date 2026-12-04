@@ -53,7 +53,7 @@ ein Aufrufer mit seinem Adapter und den Mitteln nach `SPEC-299` Nr. 2 d) füllt.
   `IdentitySource`
   umsetzen — `wave-006-adapter`.
 - Die Vertragsfälle `SRC-CT-01` bis `-05` und das Double von `IdentitySource` —
-  [`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); hier allein Deklaration.
+  [`slice-152`](../open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); hier allein Deklaration.
 - Ports von Zugriff, Governance und Provisionierung — `slice-143`.
 - Contract-Szenarien einer Komposition (REST und In-Process, `SPEC-102`) — `wave-007-kompositionen`.
 - Ein Driving Adapter, der `ISO-08` oder `ISO-09` besteht (REST-Adapter, OIDC-Adapter) — `wave-006-adapter` bzw.
@@ -122,7 +122,7 @@ den Typ von `OperatorBindingPort`.
 Bis
 dahin steht der Slice ohne diesen Punkt; die übrigen Ports und Verträge laufen davon unberührt.
 
-**Vorbedingung der Fälle:** [`slice-148`](slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
+**Vorbedingung der Fälle:** [`slice-148`](../open/slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
 Die Fälle der IAM-Ports und ihre Doubles liegen in `open-iam-testing`, nicht in `blf-testing`
 ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)).
 
