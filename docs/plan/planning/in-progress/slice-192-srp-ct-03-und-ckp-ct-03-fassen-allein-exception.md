@@ -64,11 +64,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Double, das bei Ausfall einen `java.lang.Error` wirft, macht `SRP-CT-03` bzw. `CKP-CT-03` zu `ERROR`, ein
       Double mit `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen, `PolicyViolationTest`).
 - [x] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-      *Nicht gesetzt:* Der Review (`95ee683d`) prüfte den Stand vor Option C; die Nacharbeit (`fabef55c`) hatte keinen
-      zweiten Review-Lauf, die Verifikation las und fuhr sie (§7).
+      Der Review (`95ee683d`) prüfte den Stand vor Option C; die Nacharbeit (`fabef55c`) hatte keinen zweiten
+      Review-Lauf, die Verifikation las und fuhr sie (§7); ein `-r2` entfällt (Entscheid des Leads, 2026-12-04).
 - [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
