@@ -40,7 +40,7 @@ class MemoryPersistence(val defect: Defect? = null, private val timing: Contract
 
     fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
 
-    fun outboxStore() = OutboxStoreSubject(unitOfWork, outbox, outbox.reader)
+    fun outboxStore() = OutboxStoreSubject(unitOfWork, outbox, outbox.rows)
 
     fun recalculationStore() = RecalculationStoreSubject(unitOfWork, jobs, timing)
 

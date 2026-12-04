@@ -17,11 +17,15 @@ object LifecycleTransitions {
 }
 
 /**
- * Befehl an den Lebenszyklus einer Identität (SPEC-224 Nr. 5, SPEC-228 Anm. 1). [transition] und [reason] sind
- * Zeichenketten: Ein Befehl außerhalb von [LifecycleTransitions] ist `LIFECYCLE_TRANSITION_INVALID`, ein fehlender oder
- * unbekannter Grund `LIFECYCLE_REASON_INVALID`; beides weist die Umsetzung ab (SPEC-224 Nr. 3 und Nr. 4). [reason] steht
- * bei `DEACTIVATE` und `CHANGE_REASON`, [returnDate] bei `DEACTIVATE` und `SET_RETURN_DATE`, [date] bei den
- * Datumsbefehlen; fehlt [date], wird das Datum entfernt (SPEC-339 Nr. 3).
+ * Befehl an den Lebenszyklus einer Identität; die Felder folgen der Anfrage der Schnittstelle (SPEC-228 Anm. 1) und den
+ * Übergängen (SPEC-224 Nr. 3). [transition] und [reason] sind Zeichenketten: Ein Befehl außerhalb von
+ * [LifecycleTransitions] ist `LIFECYCLE_TRANSITION_INVALID`, ein fehlender oder unbekannter Grund
+ * `LIFECYCLE_REASON_INVALID`; beides weist die Umsetzung ab (SPEC-224 Nr. 3 und Nr. 4). [reason] steht bei
+ * `DEACTIVATE` und `CHANGE_REASON`, [returnDate] bei `DEACTIVATE` und `SET_RETURN_DATE`, [date] bei den Datumsbefehlen;
+ * fehlt [date], wird das Datum entfernt (SPEC-339 Nr. 3).
+ *
+ * Grenze: Die Spezifikation führt keinen Typ `LifecycleCommand`; SPEC-224 und SPEC-228 nennen die Befehle des Ports und
+ * die Felder der REST-Anfrage, nicht die Signatur des Ports. Der Typ ist Bau-Setzung.
  */
 data class LifecycleCommand(
     val transition: String,
@@ -32,7 +36,12 @@ data class LifecycleCommand(
     val date: LocalDate? = null,
 )
 
-/** Lesesicht des Lebenszyklus (SPEC-228 Anm. 1); `exitDue` ist keine gespeicherte Angabe (SPEC-339 Nr. 3 a)). */
+/**
+ * Lesesicht des Lebenszyklus mit den Feldern der `GET`-Antwort (SPEC-228 Anm. 1); `exitDue` ist keine gespeicherte
+ * Angabe (SPEC-339 Nr. 3 a)).
+ *
+ * Grenze: Die Spezifikation führt keinen Typ `IdentityLifecycleView`; der Typ ist Bau-Setzung.
+ */
 data class IdentityLifecycleView(
     val kind: IdentityKind,
     val state: DirectoryState,
@@ -48,9 +57,12 @@ data class IdentityLifecycleView(
 )
 
 /**
- * Driving Port des Lebenszyklus einer Identität (SPEC-224; Umsetzung `open-iam-identity`). [execute] liefert die Sicht
- * nach dem Übergang; eine Wiederholung mit derselben `commandId` liefert die des ersten Aufrufs. Eine Abweisung wirft
- * `BlfException`.
+ * Driving Port des Lebenszyklus einer Identität (SPEC-224 Nr. 3 und Nr. 5; Umsetzung `open-iam-identity`). [execute]
+ * liefert die Sicht nach dem Übergang; eine Wiederholung mit derselben `commandId` liefert die des ersten Aufrufs. Eine
+ * Abweisung wirft `BlfException`.
+ *
+ * Grenze: Die Spezifikation nennt „Befehle des Ports `IdentityLifecyclePort`“ (SPEC-224 Nr. 3), nicht die Operationen
+ * [execute] und [get] und ihre Signaturen; beide sind Bau-Setzung nach der REST-Schnittstelle (SPEC-228).
  */
 interface IdentityLifecyclePort {
     fun execute(context: SecurityContext, identityId: UUID, command: LifecycleCommand): IdentityLifecycleView

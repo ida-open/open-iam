@@ -6,19 +6,17 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
-import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
-import java.time.Instant
 import java.util.UUID
 
 /**
- * Aufbau der Fälle von `RecalculationStore`: die `UnitOfWork` und der Speicher. Den Zustand stellt jeder Fall über
- * `insert` her und liest ihn über `find`, `findByCause` und `due`; der Aufrufer legt die Mandanten
- * [ContractTenants.A] und [ContractTenants.B] an.
+ * Aufbau der Fälle von `RecalculationStore`: die `UnitOfWork` und der Speicher. Den Zustand stellt jeder Fall über die
+ * Operationen des Ports her und liest ihn über `find`, `findByCause`, `due`, `list`, `openCauses`, `openActivations`
+ * und `findBlock`; der Aufrufer legt die Mandanten [ContractTenants.A] und [ContractTenants.B] an.
  */
 class RecalculationStoreSubject(
     val unitOfWork: UnitOfWork,
@@ -29,12 +27,6 @@ class RecalculationStoreSubject(
 /** Fälle des Ports `RecalculationStore` (`portId` [PORT_ID]) nach SPEC-441 Nr. 9 und SPEC-304 Nr. 1. */
 object RecalculationStoreContract {
     const val PORT_ID = "recalculation-store"
-    private val NOW = Instant.parse("2030-06-01T12:00:00Z")
-    private val RULES = RuleVersion("contract-package", "1")
-    private val causes = CauseSet.of(
-        setOf(CauseOrigin.COMMAND, CauseOrigin.SCHEDULE),
-        setOf(ActorRecord("https://idp", "contract-principal", contractId(77))),
-    )
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> RecalculationStoreSubject): ContractReport =
@@ -43,38 +35,12 @@ object RecalculationStoreContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-06", ::causesAreUnitedAndStaleLeaseIsRefused),
-        ContractCase("PERS-CT-12", ::dueSelectsTheDueJobs).partial(
-            "nur due; ohne unattachedCauses, list, countQuarantined und Aktivierungsaufträge (nicht im Port)",
-        ),
+        ContractCase("PERS-CT-12", ::pendingWork),
+        ContractCase("PERS-CT-18", RecalculationStoreScope::scopeIsChecked),
         ContractCase("ISO-01", ::readsStayInTheTenant),
-        ContractCase("ISO-02", ::selectionByCauseStaysInTheTenant),
+        ContractCase("ISO-02", ::selectionStaysInTheTenant),
         ContractCase("ISO-03", ::changesStayInTheTenant),
-        ContractCase("ISO-06", ::dueStaysInTheTenant),
-    )
-
-    private fun job(
-        tenantId: TenantId,
-        id: Long,
-        status: RecalculationStatus = RecalculationStatus.PENDING,
-        nextRunAt: Instant = NOW.minusSeconds(60),
-        leaseUntil: Instant? = null,
-        leaseVersion: Long = 1,
-        objectId: Long = 500 + id,
-        jobId: UUID = contractId(id),
-    ) = RecalculationJob(
-        tenantId = tenantId,
-        jobId = jobId,
-        objectId = contractId(objectId),
-        typeId = "contract-object",
-        ruleVersion = RULES,
-        causeId = contractId(600 + id),
-        causeVersion = 3,
-        causes = causes,
-        status = status,
-        attempts = 2,
-        nextRunAt = nextRunAt,
-        leaseVersion = leaseVersion,
-        leaseUntil = leaseUntil,
+        ContractCase("ISO-06", ::workersStayInTheTenant),
     )
 
     private fun RecalculationStoreSubject.find(tenantId: TenantId, id: UUID) =
@@ -86,11 +52,11 @@ object RecalculationStoreContract {
         }
 
     private fun RecalculationStoreSubject.due(tenantId: TenantId, limit: Int = 100) =
-        unitOfWork.read(tenantId) { tx -> store.due(tx, tenantId, NOW, limit) }
+        unitOfWork.read(tenantId) { tx -> store.due(tx, tenantId, RECALC_NOW, limit) }
 
     /** Abbruch nach `insert` und nach `update` lässt den Zustand vor der Transaktion. */
     private fun abortKeepsNothing(subject: RecalculationStoreSubject) = with(subject) {
-        val created = job(A, 1)
+        val created = recalcJob(A, 1)
         val changed = created.copy(status = RecalculationStatus.IN_PROGRESS, leaseVersion = 2, attempts = 3)
         abortAfterEachWrite(
             unitOfWork,
@@ -107,6 +73,7 @@ object RecalculationStoreContract {
             oracle(store.update(tx, A, changed, 1)) { "update mit gültiger leaseVersion ist false" }
         }
         oracle(find(A, created.jobId) == created) { "abgebrochenes update blieb sichtbar" }
+        RecalculationStoreScope.abortedWrites(subject)
     }
 
     private fun causesAreUnitedAndStaleLeaseIsRefused(subject: RecalculationStoreSubject) {
@@ -116,7 +83,7 @@ object RecalculationStoreContract {
 
     /** Zwei Transaktionen vereinigen die Urheber desselben Auftrags; die zweite liest ihn mit `forUpdate` danach. */
     private fun causesAreUnited(subject: RecalculationStoreSubject) = with(subject) {
-        val created = job(A, 3)
+        val created = recalcJob(A, 3)
         insert(created)
         val firstActor = ActorRecord("https://idp", "contract-first", contractId(78))
         val secondActor = ActorRecord("https://idp", "contract-second", contractId(79))
@@ -172,7 +139,7 @@ object RecalculationStoreContract {
 
     /** `update` mit veralteter `leaseVersion` ist `false` ohne Wirkung. */
     private fun staleLeaseIsRefused(subject: RecalculationStoreSubject) = with(subject) {
-        val created = job(A, 2, leaseVersion = 4)
+        val created = recalcJob(A, 2, leaseVersion = 4)
         insert(created)
         val taken = created.copy(status = RecalculationStatus.IN_PROGRESS, leaseVersion = 5)
         unitOfWork.inTenant(A) { tx ->
@@ -185,16 +152,32 @@ object RecalculationStoreContract {
         oracle(find(A, created.jobId) == taken) { "update mit passender leaseVersion schrieb den Auftrag nicht" }
     }
 
+    /**
+     * `PERS-CT-12`: die Abfragen und Zählungen, die offenen Urheber, die Aktivierungsaufträge und die Vermerke
+     * (`RecalculationStoreJobCases` und die Fälle darunter), danach die Auswahl von `due`.
+     */
+    private fun pendingWork(subject: RecalculationStoreSubject) {
+        RecalculationStoreJobCases.listsAndCounts(subject)
+        RecalculationStoreInputCases.openCauseLifecycle(subject)
+        RecalculationStoreInputCases.activations(subject)
+        RecalculationStoreBlockCases.blocksCompareAndSet(subject)
+        dueSelectsTheDueJobs(subject)
+    }
+
     /** Fällig sind `PENDING` bis `nextRunAt` jetzt und `IN_PROGRESS` mit abgelaufener Lease (Teil von `PERS-CT-12`). */
     private fun dueSelectsTheDueJobs(subject: RecalculationStoreSubject) = with(subject) {
-        val early = job(A, 10, nextRunAt = NOW.minusSeconds(300))
-        val onTheDot = job(A, 11, nextRunAt = NOW)
-        val expired = job(A, 12, RecalculationStatus.IN_PROGRESS, NOW.minusSeconds(120), NOW.minusSeconds(1))
-        val future = job(A, 13, nextRunAt = NOW.plusSeconds(1))
-        val leased = job(A, 14, RecalculationStatus.IN_PROGRESS, NOW.minusSeconds(200), NOW.plusSeconds(1))
-        val done = job(A, 15, RecalculationStatus.COMPLETED, NOW.minusSeconds(400))
-        val quarantined = job(A, 16, RecalculationStatus.QUARANTINED, NOW.minusSeconds(400))
-        val inB = job(B, 17, nextRunAt = NOW.minusSeconds(500))
+        val early = recalcJob(A, 10, nextRunAt = RECALC_NOW.minusSeconds(300))
+        val onTheDot = recalcJob(A, 11, nextRunAt = RECALC_NOW)
+        val expired = recalcJob(
+            A, 12, RecalculationStatus.IN_PROGRESS, RECALC_NOW.minusSeconds(120), RECALC_NOW.minusSeconds(1),
+        )
+        val future = recalcJob(A, 13, nextRunAt = RECALC_NOW.plusSeconds(1))
+        val leased = recalcJob(
+            A, 14, RecalculationStatus.IN_PROGRESS, RECALC_NOW.minusSeconds(200), RECALC_NOW.plusSeconds(1),
+        )
+        val done = recalcJob(A, 15, RecalculationStatus.COMPLETED, RECALC_NOW.minusSeconds(400))
+        val quarantined = recalcJob(A, 16, RecalculationStatus.QUARANTINED, RECALC_NOW.minusSeconds(400))
+        val inB = recalcJob(B, 17, nextRunAt = RECALC_NOW.minusSeconds(500))
         insert(early, onTheDot, expired, future, leased, done, quarantined, inB)
         oracle(due(A) == listOf(early, expired, onTheDot)) {
             "due nennt nicht genau die fälligen Aufträge in der Ordnung nach nextRunAt"
@@ -211,10 +194,10 @@ object RecalculationStoreContract {
      * das höchste Bit gesetzt und ist als vorzeichenbehaftete Zahl die kleinere.
      */
     private fun dueOrdersTiesByJobId(subject: RecalculationStoreSubject) = with(subject) {
-        val at = NOW.minusSeconds(1000)
-        val high = job(A, 40, nextRunAt = at, jobId = UUID(Long.MIN_VALUE, 2))
-        val low = job(A, 41, nextRunAt = at, jobId = UUID(0L, 3))
-        val later = job(A, 42, nextRunAt = at.plusSeconds(1), jobId = UUID(0L, 1))
+        val at = RECALC_NOW.minusSeconds(1000)
+        val high = recalcJob(A, 40, nextRunAt = at, jobId = UUID(Long.MIN_VALUE, 2))
+        val low = recalcJob(A, 41, nextRunAt = at, jobId = UUID(0L, 3))
+        val later = recalcJob(A, 42, nextRunAt = at.plusSeconds(1), jobId = UUID(0L, 1))
         insert(high, later, low)
         oracle(due(A, 3) == listOf(low, high, later)) {
             "due ordnet bei Gleichstand nicht nach der vorzeichenlosen Kennung"
@@ -229,7 +212,7 @@ object RecalculationStoreContract {
         var delivered = emptyList<RecalculationJob>()
         val holder = Background(timing) {
             unitOfWork.inTenant(A) { tx ->
-                delivered = store.due(tx, A, NOW, 2)
+                delivered = store.due(tx, A, RECALC_NOW, 2)
                 first.release()
                 finish.await()
             }
@@ -239,7 +222,7 @@ object RecalculationStoreContract {
             val other = Background(timing) { arrival ->
                 unitOfWork.read(A) { tx ->
                     arrival.reached()
-                    store.due(tx, A, NOW, 100)
+                    store.due(tx, A, RECALC_NOW, 100)
                 }
             }
             val seen = if (other.stillWaiting()) null else other.outcome().getOrNull()
@@ -256,9 +239,10 @@ object RecalculationStoreContract {
 
     /** Dieselbe Kennung in A und B: `find` unter A liefert den Auftrag von A, eine Kennung nur in B nicht. */
     private fun readsStayInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
-        val inA = job(A, 20)
-        val inB = job(B, 20, nextRunAt = NOW.minusSeconds(5)).copy(attempts = 9)
-        val onlyB = job(B, 21)
+        RecalculationStoreIsolation.readsStayInTheTenant(subject)
+        val inA = recalcJob(A, 20)
+        val inB = recalcJob(B, 20, nextRunAt = RECALC_NOW.minusSeconds(5)).copy(attempts = 9)
+        val onlyB = recalcJob(B, 21)
         insert(inA, inB, onlyB)
         oracle(find(A, inA.jobId) == inA) { "unter A erscheint nicht der Auftrag von A" }
         oracle(find(A, onlyB.jobId) == null) { "die Kennung nur in B ist unter A nicht wie nicht vorhanden" }
@@ -267,25 +251,27 @@ object RecalculationStoreContract {
     }
 
     /** Dieselbe Ursache am selben Objekt in A und B: `findByCause` unter A liefert allein den Auftrag von A. */
-    private fun selectionByCauseStaysInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
-        val inA = job(A, 22, objectId = 800)
-        val inB = job(B, 23, objectId = 800).copy(causeId = inA.causeId, causeVersion = inA.causeVersion)
+    private fun selectionStaysInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
+        RecalculationStoreIsolation.queriesStayInTheTenant(subject)
+        val inA = recalcJob(A, 22, objectId = 800)
+        val inB = recalcJob(B, 23, objectId = 800).copy(causeId = inA.causeId, causeVersion = inA.causeVersion)
         insert(inA, inB)
         val found = unitOfWork.read(A) { tx ->
-            store.findByCause(tx, A, inA.objectId, RULES, inA.causeId, inA.causeVersion, false)
+            store.findByCause(tx, A, inA.objectId, RECALC_RULES, inA.causeId, inA.causeVersion, false)
         }
         oracle(found == inA) { "findByCause unter A liefert nicht allein den Auftrag von A" }
-        val alone = job(B, 24, objectId = 801)
+        val alone = recalcJob(B, 24, objectId = 801)
         insert(alone)
         val missing = unitOfWork.read(A) { tx ->
-            store.findByCause(tx, A, alone.objectId, RULES, alone.causeId, alone.causeVersion, false)
+            store.findByCause(tx, A, alone.objectId, RECALC_RULES, alone.causeId, alone.causeVersion, false)
         }
         oracle(missing == null) { "findByCause unter A liefert einen Auftrag, den nur B trägt" }
     }
 
     /** `update` unter A mit einer Kennung, die nur B trägt, ist `false`, und B bleibt unverändert. */
     private fun changesStayInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
-        val onlyB = job(B, 25)
+        RecalculationStoreIsolation.changesStayInTheTenant(subject)
+        val onlyB = recalcJob(B, 25)
         insert(onlyB)
         unitOfWork.inTenant(A) { tx ->
             val changed = onlyB.copy(tenantId = A, status = RecalculationStatus.IN_PROGRESS, leaseVersion = 2)
@@ -295,10 +281,11 @@ object RecalculationStoreContract {
         oracle(find(A, onlyB.jobId) == null) { "unter A entstand ein Auftrag mit der Kennung aus B" }
     }
 
-    /** Ein Worker im Kontext von A übernimmt allein Aufträge von A. */
-    private fun dueStaysInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
-        val inA = job(A, 30)
-        val inB = job(B, 31, nextRunAt = NOW.minusSeconds(900))
+    /** Ein Worker im Kontext von A übernimmt und liest allein Aufträge und Datensätze von A. */
+    private fun workersStayInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
+        RecalculationStoreIsolation.scansStayInTheTenant(subject)
+        val inA = recalcJob(A, 30)
+        val inB = recalcJob(B, 31, nextRunAt = RECALC_NOW.minusSeconds(900))
         insert(inA, inB)
         oracle(due(A) == listOf(inA)) { "due unter A nennt nicht allein die Aufträge von A" }
         oracle(due(B) == listOf(inB)) { "due unter B nennt nicht allein die Aufträge von B" }

@@ -116,7 +116,7 @@ class MemoryDoublesTest {
             outbox.store.append(
                 tx, B,
                 OutboxEntry(
-                    contractId(1), contractId(2), Instant.EPOCH, "t", "k", emptyMap(), ByteArray(1), "d", causes,
+                    contractId(1), contractId(2), Instant.EPOCH, "t", "k", emptyMap(), null, ByteArray(1), "d", causes,
                 ),
             )
         },

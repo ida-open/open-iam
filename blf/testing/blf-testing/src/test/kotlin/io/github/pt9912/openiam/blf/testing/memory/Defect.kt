@@ -376,4 +376,184 @@ enum class Defect {
 
     /** Die Uhr liefert den zuerst gelesenen Zeitpunkt weiter. */
     CLOCK_CACHED,
+
+    /** `markHandled` wirkt auf die älteste Zeile des Mandanten, gleich welche `eventId` es nennt. */
+    OUTBOX_MARK_HANDLED_FIRST_ROW,
+
+    /** `markSent` wirkt auf die älteste Zeile des Mandanten, gleich welche `eventId` es nennt. */
+    OUTBOX_MARK_SENT_FIRST_ROW,
+
+    /** `unhandled` beachtet `limit` nicht. */
+    OUTBOX_UNHANDLED_IGNORES_LIMIT,
+
+    /** `markHandled` meldet beim zweiten Aufruf `true`. */
+    OUTBOX_HANDLED_AGAIN_TRUE,
+
+    /** `markHandled` setzt `handledAt` beim zweiten Aufruf neu und meldet `false`. */
+    OUTBOX_HANDLED_AGAIN_OVERWRITES,
+
+    /** `markSent` meldet beim zweiten Aufruf `true`. */
+    OUTBOX_SENT_AGAIN_TRUE,
+
+    /** `markSent` setzt `sentAt` beim zweiten Aufruf neu und meldet `false`. */
+    OUTBOX_SENT_AGAIN_OVERWRITES,
+
+    /** `markSent` lässt den Nutzinhalt der Zeile stehen. */
+    OUTBOX_SENT_KEEPS_CONTENT,
+
+    /** `markSent` entfernt auch den Prüfwert der Zeile. */
+    OUTBOX_SENT_DROPS_DIGEST,
+
+    /** `markSent` entfernt auch die `causes` der Zeile. */
+    OUTBOX_SENT_DROPS_CAUSES,
+
+    /** `trace` liefert für eine Zeile ohne gültiges `CauseSet` keinen Eintrag. */
+    OUTBOX_TRACE_NULL_WITHOUT_CAUSES,
+
+    /** `unhandled` führt auch Zeilen mit `sentAt`. */
+    OUTBOX_UNHANDLED_IGNORES_SENT,
+
+    /** `unhandled` führt auch Zeilen mit `handledAt`. */
+    OUTBOX_UNHANDLED_IGNORES_HANDLED,
+
+    /** `unsent` führt allein Zeilen ohne `handledAt`. */
+    OUTBOX_UNSENT_SKIPS_HANDLED,
+
+    /** `unsent` lässt `handledAt` der Zeilen weg. */
+    OUTBOX_UNSENT_DROPS_HANDLED_AT,
+
+    /** `unsent` und `unhandled` nennen die jüngsten Zeilen zuerst. */
+    OUTBOX_UNSENT_NEWEST_FIRST,
+
+    /** `unsent` beginnt mit `after` hinter dem Zeitpunkt der Stelle und übergeht Zeilen mit gleichem `occurredAt`. */
+    OUTBOX_UNSENT_AFTER_BY_TIME,
+
+    /** `purgeSent` entfernt auch Zeilen ohne `sentAt`. */
+    OUTBOX_PURGE_REMOVES_UNSENT,
+
+    /** `purgeSent` nennt `limit` statt der Zahl der entfernten Zeilen. */
+    PURGE_COUNT_IS_LIMIT,
+
+    /** `list` beachtet `status` nicht. */
+    LIST_IGNORES_STATUS,
+
+    /** `list` beachtet `objectId` nicht. */
+    LIST_IGNORES_OBJECT,
+
+    /** `countPending` zählt Aufträge jedes Zustands. */
+    COUNT_PENDING_COUNTS_ALL,
+
+    /** `countQuarantined` zählt Aufträge jedes Zustands. */
+    COUNT_QUARANTINED_COUNTS_ALL,
+
+    /** `countPending` zählt alle Stände der Regeln unter einem. */
+    COUNT_PENDING_MERGES_RULE_VERSIONS,
+
+    /** `countQuarantined` zählt alle Stände der Regeln unter einem. */
+    COUNT_QUARANTINED_MERGES_RULE_VERSIONS,
+
+    /** `unfinished` nennt Aufträge aller Objekte des Mandanten. */
+    UNFINISHED_IGNORES_OBJECTS,
+
+    /** `unfinished` nennt auch abgeschlossene Aufträge. */
+    UNFINISHED_INCLUDES_COMPLETED,
+
+    /** `unfinished` übergeht Aufträge in `QUARANTINED`. */
+    UNFINISHED_EXCLUDES_QUARANTINED,
+
+    /** `unfinished` beachtet allein die erste der genannten Kennungen. */
+    UNFINISHED_FIRST_OBJECT_ONLY,
+
+    /** `openCauses` beachtet allein die erste der genannten Kennungen. */
+    OPEN_CAUSES_FIRST_OBJECT_ONLY,
+
+    /** `openCauses` nennt die Einträge aller Objekte des Mandanten. */
+    OPEN_CAUSES_IGNORES_OBJECTS,
+
+    /** `removeOpenCauses` entfernt die Einträge aller Objekte des Mandanten. */
+    REMOVE_OPEN_CAUSES_ALL_OBJECTS,
+
+    /** `unattachedCauses` nennt auch Einträge mit `jobs`. */
+    UNATTACHED_INCLUDES_ATTACHED,
+
+    /** `unattachedCauses` beachtet `after` nicht. */
+    UNATTACHED_IGNORES_AFTER,
+
+    /** `unattachedCauses` beginnt bei `after` statt dahinter. */
+    UNATTACHED_AFTER_INCLUSIVE,
+
+    /** `unattachedCauses` beachtet `limit` nicht. */
+    UNATTACHED_IGNORES_LIMIT,
+
+    /** `blocks` beachtet `after` nicht. */
+    BLOCKS_IGNORES_AFTER,
+
+    /** `blocks` beginnt bei `after` statt dahinter. */
+    BLOCKS_AFTER_INCLUSIVE,
+
+    /** `blocks` beachtet `limit` nicht. */
+    BLOCKS_IGNORES_LIMIT,
+
+    /** `updateActivation` prüft die `version` nicht. */
+    ACTIVATION_STALE_ACCEPTED,
+
+    /** `putBlock` prüft `expectedVersion` nicht. */
+    BLOCK_PUT_STALE_ACCEPTED,
+
+    /** `removeBlock` prüft `expectedVersion` nicht. */
+    BLOCK_REMOVE_STALE_ACCEPTED,
+
+    /** `completeJob` entfernt den Auftrag allein aus dem ersten Eintrag, der ihn führt. */
+    COMPLETE_JOB_FIRST_ENTRY_ONLY,
+
+    /** `completeJob` lässt einen Eintrag mit leerer Liste stehen. */
+    COMPLETE_JOB_KEEPS_EMPTY_ENTRY,
+
+    /** `completeJob` entfernt auch die übrigen Aufträge aus dem Eintrag. */
+    COMPLETE_JOB_REMOVES_OTHER_JOBS,
+
+    /** `attachJobs` setzt `jobs` an den Einträgen jeder Änderung des Mandanten. */
+    ATTACH_IGNORES_CHANGE,
+
+    /** `attachJobs` ersetzt `jobs`, auch wo es schon gesetzt ist. */
+    ATTACH_OVERWRITES,
+
+    /** `attachJobs` mit leerer Liste lässt den Eintrag stehen. */
+    ATTACH_EMPTY_KEEPS_ENTRY,
+
+    /** `insertActivation` ersetzt den Auftrag, den `(packageId, sequence, typeId)` schon führt. */
+    ACTIVATION_DUPLICATE_OVERWRITES,
+
+    /** `updateActivation` ändert die Aufträge aller Typen derselben `(packageId, sequence)`. */
+    ACTIVATION_UPDATE_IGNORES_TYPE,
+
+    /** `openActivations` nennt auch abgeschlossene Aufträge. */
+    ACTIVATIONS_INCLUDE_COMPLETED,
+
+    /** `findBlock` nennt den ersten Vermerk des Objekts, gleich welches Attribut. */
+    BLOCK_FIND_IGNORES_ATTRIBUTE,
+
+    /** `blocksOf` nennt die Vermerke aller Objekte des Mandanten. */
+    BLOCKS_OF_IGNORES_OBJECT,
+
+    /** `removeBlock` entfernt den ersten Vermerk des Objekts, gleich welches Attribut. */
+    BLOCK_REMOVE_IGNORES_ATTRIBUTE,
+
+    /** `unfinished` übergeht Aufträge in `IN_PROGRESS`. */
+    UNFINISHED_EXCLUDES_IN_PROGRESS,
+
+    /** `findBlock` nennt den ersten Vermerk mit dem Attribut, gleich welches Objekt. */
+    BLOCK_FIND_IGNORES_OBJECT,
+
+    /** `removeBlock` entfernt den ersten Vermerk mit dem Attribut, gleich welches Objekt. */
+    BLOCK_REMOVE_IGNORES_OBJECT,
+
+    /** `trace` nennt die älteste Zeile des Mandanten, gleich welche `eventId` es nennt. */
+    OUTBOX_TRACE_IGNORES_EVENT,
+
+    /** `updateActivation` ändert den ersten Auftrag desselben Typs, gleich welche `sequence` er trägt. */
+    ACTIVATION_UPDATE_IGNORES_SEQUENCE,
+
+    /** `eraseTenant` des Neuberechnungsspeichers entfernt allein Aufträge und lässt die übrigen Arten stehen. */
+    ERASE_KEEPS_SIDE_RECORDS,
 }

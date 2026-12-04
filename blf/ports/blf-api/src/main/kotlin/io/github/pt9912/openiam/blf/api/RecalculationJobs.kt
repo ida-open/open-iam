@@ -28,8 +28,8 @@ data class RecalculationJobPage(
  * des Sicherheitskontexts und verlangt je Auftrag `recalculation.resume` und `object.read` am Objekt des Auftrags.
  * Eine Abweisung wirft [BlfException]; `resume` und `discard` prüfen in der Reihenfolge Berechtigung, Zustand.
  *
- * Grenze: [RecalculationStatus] führt `DISCARDED` (SPEC-004 a)) nicht; Filter und Sicht nennen einen verworfenen
- * Auftrag deshalb nicht.
+ * Grenze: Filter und Sicht tragen `DISCARDED` (SPEC-004 a)) im Typ; ob `list` einen verworfenen Auftrag zeigt, legt
+ * SPEC-489 Nr. 2 nicht fest.
  */
 interface RecalculationJobPort {
     fun list(
