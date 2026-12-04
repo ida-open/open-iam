@@ -215,12 +215,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   drei LOW und drei INFO; ihre drei Gegenproben (G1 bis G3: Form vor Berechtigung, Ausfall vor Zustand, Gleichheit am
   Ablauf der Aufbewahrung) und die sechs Mutationen färbten den erwarteten Fall rot, die spezifikationskonformen
   Umsetzungen blieben grün. Die Verifikation rechnete die Erwartungsmengen der Verletzungen am Quelltext der Doubles
-  aus der Wirkung nach, nicht aus dem Lauf. Beleg: `make gates` Exit 0 auf `e575ab84` (Merge mit `origin/main` auf
-  `c41f31f5`, Stand von `main` zur Zeit des Laufs; `contract-test`: 432 Fälle `PASS`, 0 `FAIL`; Stempel von dem Lauf,
-  Commit `fd9ea79a`); `make docs-check-host` grün; `make durchstich`, `make durchstich-keycloak` und `make
-  durchstich-ganzer-weg` Exit 0 auf demselben Stand, weil mit `origin/main` Code hereinkam (Verträge der Policy-Ports
-  aus `slice-192`); die Closure ändert danach allein Markdown unter `docs/`. Der Beleg gilt für den Zweig; liegt
-  `main` beim Merge weiter, läuft er neu.
+  aus der Wirkung nach, nicht aus dem Lauf. Beleg: `make gates` Exit 0 auf `89384802` (Merge mit `origin/main` auf
+  `b2988b66`, Stand von `main` zur Zeit des Laufs; `contract-test`: 432 Fälle `PASS`, 0 `FAIL`; Stempel von dem Lauf,
+  Commit danach); `make docs-check-host` grün; `make durchstich`, `make durchstich-keycloak` und `make
+  durchstich-ganzer-weg` Exit 0 auf demselben Stand, weil mit `origin/main` Code und `tools/repo/` hereinkamen
+  (`slice-192`, `slice-194`, `slice-203`); die Closure ändert danach allein Markdown unter `docs/`. Der Beleg gilt für
+  den Zweig; liegt `main` beim Merge weiter, läuft er neu.
 - **Was ging anders als geplant:** Das Orakel von `006.16` war enger als die Spezifikation (F-1): es verlangte bei
   Ausfall für ein benutztes oder nicht freigegebenes Grant nie `PSEUDONYMIZATION_UNAVAILABLE`, obwohl `SPEC-239` Nr. 4
   b) die Stelle nicht festlegt; behoben, die Lesart steht als `G-167-4`. Die vier Achsen von `SPEC-443` Nr. 2
