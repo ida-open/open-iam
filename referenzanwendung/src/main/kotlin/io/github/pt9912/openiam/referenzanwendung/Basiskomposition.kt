@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
+import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -20,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
@@ -112,7 +114,7 @@ class Basiskomposition(
     private val objectStore = PostgresObjectStore()
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
-    private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), clock)
+    private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
     private val audit = ChainedAuditWriter(PostgresAuditLog(), clock)
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
@@ -123,25 +125,31 @@ class Basiskomposition(
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, audit)
 
+    /**
+     * Schreiber der Ereignisse für alle Module: hängt an die Outbox an und ruft im selben Commit den Prozesskern. Der
+     * Kern hält die Handler der Zuweisungsschranke, die Schranke diesen Schreiber; [ProcessStarter] zeigt deshalb erst
+     * beim Aufruf auf [processes].
+     */
+    private val events = OutboxEventWriter(outbox, ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
+
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
-    val access = AssignmentGate(objectStore, relations, records, outbox, audit, assignmentParticipant ?: desiredState, clock)
+    val access = AssignmentGate(objectStore, relations, records, events, audit, assignmentParticipant ?: desiredState, clock)
 
     /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
-    val processes = ProcessKernel(
+    val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end), audit, clock,
     )
 
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
-        outbox = outbox,
+        events = events,
         authorization = authorization,
         audit = audit,
         catalog = catalog,
         participants = listOf(IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
         clock = clock,
         recalculation = RecalculationScheduler(stands, jobs, clock),
-        processes = processes,
     )
 
     val commands: ObjectCommandPort = objects

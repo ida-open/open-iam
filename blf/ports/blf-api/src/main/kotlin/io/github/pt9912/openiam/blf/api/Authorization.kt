@@ -3,20 +3,88 @@ package io.github.pt9912.openiam.blf.api
 import java.time.Instant
 import java.util.UUID
 
-enum class ResourceKind { OBJECT, NEW, ALL_OF_TYPE, TENANT }
+/** Art des Gegenstands einer Frage (SPEC-382 Nr. 1 h), SPEC-383). */
+enum class ResourceKind { OBJECT, NEW, ALL_OF_TYPE, ANY_OF_TYPE, RECORD, TENANT }
 
-/** Gegenstand einer Frage (SPEC-382 Nr. 1 h)); `TENANT` (mandantenweit, SPEC-383) führt keinen Typ. */
-data class Resource(val kind: ResourceKind, val typeId: String?, val objectId: UUID? = null) {
+/** Geschlossene Menge der Datensatzarten (SPEC-383 Nr. 2). */
+enum class RecordKind { ASSIGNMENT, ACCESS_REQUEST, CAMPAIGN }
+
+/** Vorgeschlagene Beziehung einer Anlage (SPEC-382 Nr. 1: `proposedRelations`). */
+data class ProposedRelation(val relationTypeId: String, val targetId: UUID)
+
+/** Ein Prüfender einer Kampagne (SPEC-383 Nr. 2: `reviewers`). */
+data class Reviewer(val identityId: String, val dormant: Boolean)
+
+/**
+ * Verknüpfte Personen und Gegenstände eines Datensatzes (SPEC-383 Nr. 2: `links`); was die Art nicht nennt, bleibt
+ * `null` bzw. leer.
+ */
+data class RecordLinks(
+    val beneficiary: String? = null,
+    val requestedRole: String? = null,
+    val requestedTarget: String? = null,
+    val reviewers: List<Reviewer> = emptyList(),
+)
+
+/**
+ * Gegenstand einer Frage (SPEC-382 Nr. 1 h)). Welche Felder eine Art führt, bestimmt SPEC-382 Nr. 1 und SPEC-383:
+ * `OBJECT`, `NEW`, `ALL_OF_TYPE` und `ANY_OF_TYPE` führen einen Typ, `TENANT` (mandantenweit, SPEC-383) und `RECORD`
+ * keinen.
+ */
+data class Resource(
+    val kind: ResourceKind,
+    val typeId: String?,
+    val objectId: UUID? = null,
+    val proposed: Map<String, TypedValue>? = null,
+    val proposedProtected: Set<String>? = null,
+    val proposedRelations: List<ProposedRelation>? = null,
+    val attributeId: String? = null,
+    val explicit: Boolean = false,
+    val relationTypeId: String? = null,
+    val targetId: UUID? = null,
+    val recordKind: RecordKind? = null,
+    val recordId: String? = null,
+    val fields: Map<String, String>? = null,
+    val links: RecordLinks? = null,
+) {
     init {
-        require((kind == ResourceKind.TENANT) == (typeId == null)) { "allein TENANT führt keinen Typ" }
+        require((kind in TYPED_KINDS) == (typeId != null)) { "allein TENANT und RECORD führen keinen Typ" }
+    }
+
+    private companion object {
+        val TYPED_KINDS = setOf(
+            ResourceKind.OBJECT, ResourceKind.NEW, ResourceKind.ALL_OF_TYPE, ResourceKind.ANY_OF_TYPE,
+        )
     }
 }
 
 data class Principal(val issuer: String, val principalId: String, val principalType: String?)
 
-data class Subject(val principal: Principal?, val systemRoles: Set<String>)
+enum class IdentityKind { PERSON, SERVICE }
+
+/** Identität eines Principals im Mandanten (SPEC-382 Nr. 1 c)); [active] ist nach c) bestimmt, nicht vom Port. */
+data class CallerIdentity(val identityId: String, val kind: IdentityKind, val active: Boolean)
+
+/** Nicht beendete Zuweisung einer Rolle mit den freigegebenen Berechtigungen der Rolle (SPEC-382 Nr. 1 c)). */
+data class RoleGrant(val roleId: String, val assignmentId: String, val permissions: Set<String>)
+
+/** Prozess, der statt eines Principals fragt (SPEC-382 Nr. 1 i)). */
+data class PolicyProcess(val packageId: String, val definitionId: String)
+
+data class Subject(
+    val principal: Principal?,
+    val systemRoles: Set<SystemRole>,
+    val identity: CallerIdentity? = null,
+    val roles: List<RoleGrant> = emptyList(),
+    val process: PolicyProcess? = null,
+)
 
 data class Call(val time: Instant, val permissions: Set<String>, val correlationId: String)
+
+/** Vorgesehene Beziehung, die mitzählt: allein ein Prüfender beim Anlegen einer Kampagne (SPEC-382 Nr. 1 f)). */
+data class AssumedRelation(val kind: Kind, val campaignId: String, val identityId: String) {
+    enum class Kind { REVIEWER }
+}
 
 data class PolicyRequest(
     val tenantId: TenantId,
@@ -24,24 +92,51 @@ data class PolicyRequest(
     val subject: Subject,
     val call: Call?,
     val resource: Resource,
+    val assumed: List<AssumedRelation>? = null,
 )
 
-data class PolicyDecision(val outcome: Outcome, val code: ErrorCode? = null) {
+/** Frage der Installation (SPEC-382 Nr. 1): ohne Mandant, ohne Rollen und Identität. */
+data class InstallationPolicyRequest(val action: String, val principal: Principal, val call: Call)
+
+/** Stand des Modells, nach dem entschieden wurde (SPEC-382 Nr. 1). */
+data class ModelStand(val packageId: String, val version: String, val sequence: Long)
+
+/** Stand, dessen Prüfung beim Laden scheiterte (SPEC-382 Nr. 1 b)). */
+data class RejectedStand(val packageId: String, val version: String, val digest: String)
+
+data class PolicyDecision(
+    val outcome: Outcome,
+    val code: ErrorCode? = null,
+    val model: ModelStand? = null,
+    val rejectedStand: RejectedStand? = null,
+) {
     enum class Outcome { ALLOW, DENY, HIDE, FAILED }
 }
 
-/** Lesesicht der Operation, aus der eine Umsetzung ohne eigenen Bestand liest (SPEC-382 Nr. 1 a)). */
-interface PolicyReadView {
-    val tenantId: TenantId
-}
-
-/** Driven Port der Entscheidung (SPEC-382 Nr. 1); ausgelieferte Umsetzung `blf-policy`. */
-fun interface PolicyPort {
+/**
+ * Driven Port der Entscheidung (SPEC-382 Nr. 1); ausgelieferte Umsetzung `blf-policy`. Eine Umsetzung ohne eigenen
+ * Bestand liest allein [PolicyReadView]; die Zusagen jeder Umsetzung hält `POL-CT` (SPEC-382 Nr. 8).
+ */
+interface PolicyPort {
     fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision
+
+    /** Gleich viele Entscheidungen in der Reihenfolge der Anfragen; jede gleicht [decide] bei gleicher Sicht. */
+    fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision>
+
+    /** Entscheidung der Installation: allein `tenant.manage`, `rulepackage.submit` und `policy.model.simulate`. */
+    fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision
+
+    /** Entfernt alle Festlegungen des Mandanten; idempotent (SPEC-382 Nr. 1 g)). */
+    fun deleteTenant(tenantId: TenantId)
 }
 
-/** Aufrufer nach Mandant und Principal (SPEC-440 Nr. 6). */
-data class Caller(val tenantId: TenantId, val principal: Principal, val call: Call)
+/** Aufrufer nach Mandant, Principal und zugeordneter Identität (SPEC-440 Nr. 6). */
+data class Caller(
+    val tenantId: TenantId,
+    val principal: Principal,
+    val call: Call,
+    val identity: CallerIdentity? = null,
+)
 
 data class Question(val action: String, val resource: Resource)
 

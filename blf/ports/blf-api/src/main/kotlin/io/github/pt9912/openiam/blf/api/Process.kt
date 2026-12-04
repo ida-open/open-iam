@@ -1,26 +1,14 @@
 package io.github.pt9912.openiam.blf.api
 
-import java.time.Instant
 import java.util.UUID
 
 /**
- * Ereignis der Outbox, für das im Commit seiner Mutation Prozessinstanzen entstehen (SPEC-454 Nr. 7, SPEC-492 Nr. 3):
- * Typ, bei `ObjectChanged.v2` `typeId` und `change` aus dem Inhalt, das auslösende Objekt und der Umschlag.
+ * Legt in der Transaktion des Aufrufers die Instanzen an, die das Ereignis auslöst; Umsetzung `blf-process`.
+ * [entry] ist die Zeile, wie sie in der Outbox steht: Das auslösende Objekt, `typeId` und `change` bestimmt die
+ * Umsetzung aus Umschlag und Inhalt nach SPEC-465 Nr. 4 (SPEC-440 Nr. 6 h)).
  */
-data class TriggerEvent(
-    val eventId: UUID,
-    val type: String,
-    val typeId: String?,
-    val change: String?,
-    val subjectId: UUID?,
-    val occurredAt: Instant,
-    val correlationId: String,
-    val causes: CauseSet,
-)
-
-/** Legt in der Transaktion des Aufrufers die Instanzen an, die [TriggerEvent] auslöst; Umsetzung `blf-process`. */
 fun interface ProcessStarter {
-    fun start(tx: Transaction, tenantId: TenantId, event: TriggerEvent)
+    fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
 }
 
 /** Gebundener Stand, Definition und Schritt einer Instanz (SPEC-457). */
@@ -115,7 +103,8 @@ interface ProcessCommandHandler {
 }
 
 /**
- * Abweisung eines Befehls mit dem Code des Moduls (`reasonCode`) und dem Ereignis `REJECTED`, das das Framework nach
- * dem Zurückrollen in eigener Transaktion erfasst (SPEC-401 Nr. 2).
+ * Abweisung eines Befehls mit dem Code der Abweisung (`reasonCode`) und, wo sie eines verlangt, dem Ereignis
+ * `REJECTED`, das das Framework nach dem Zurückrollen in eigener Transaktion erfasst (SPEC-401 Nr. 3 e)). [event]
+ * fehlt, wenn `MutationParticipant.rejected` bereits eines erfasst hat oder SPEC-123 e) für den Code keines verlangt.
  */
-class CommandRejected(val reasonCode: String, val event: AuditEventDraft) : RuntimeException(reasonCode)
+class CommandRejected(val reasonCode: String, val event: AuditEventDraft? = null) : RuntimeException(reasonCode)

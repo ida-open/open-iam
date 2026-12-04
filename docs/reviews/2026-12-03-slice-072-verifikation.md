@@ -1,19 +1,50 @@
-# Verifikation: slice-072 — 2026-12-03
+# Review-Report: slice-072 (Verifikation) — 2026-12-03
 
-**Rolle:** Verifier (gleiche Maschine, anderer Kontext, Modul 8 und Modul 11). Frage: Bauen wir es richtig, gemessen an
-DoD, Plan und den Entscheidungen — nicht: Ist der Diff gut (Review), nicht: Ist es das Richtige (Validierung). Nichts
-ist repariert; der Bericht geht an den Planner.
+**Review-Art:** Verifikation (Modul 11) — gegen DoD, Plan und die Entscheidungen, nicht gegen den Diff (Review) und
+nicht gegen den realen Bedarf (Validierung). **Rolle:** Verifier (gleiche Maschine, anderer Kontext, Modul 8 und
+Modul 11). Frage: Bauen wir es richtig, gemessen an DoD, Plan und den Entscheidungen — nicht: Ist der Diff gut
+(Review), nicht: Ist es das Richtige (Validierung). Nichts ist repariert; der Bericht geht an den Planner.
 
 **Gegenstand:** `slice-072` auf `origin/main`, Stand `644324ee` (Bau `6e96c78e`, `e55f837b`, `b00edca1`;
 Review-Einarbeitung `ca96ae29`, `644324ee`). Seither liegt auf `origin/main` ein weiterer Commit (`36bb5028`), der
 allein Markdown ändert. Gearbeitet wurde im Wegwerf-Arbeitsbaum `open-iam-ver072`, nie im Arbeitsbaum des Repos.
 
-**Eingang:** [Plan](../plan/planning/in-progress/slice-072-hintergrundarbeit-der-iam-module.md) (§1 bis §8),
-[Review-Report](2026-12-03-slice-072.md) (0 HIGH, 5 MEDIUM, 2 LOW, 2 INFO), `SPEC-486`, `SPEC-531`, `SPEC-301` Nr. 6 a),
-[ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7,
-[ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), `git show` der fünf Commits.
+**Skill:** keiner (Verifier-Rolle, `v7.0.0` · `regelwerk/modul-11-verification.md`; kein Reviewer-Skill) ·
+**Modell:** claude-sonnet-5-5 · **Datum:** 2026-12-03
 
-**Selbst gefahren (Belege nicht übernommen):**
+**Vorbehalt:** gleiche Maschine, anderer Kontext (Modul 8). Alle Sensoren dieser Verifikation liefen auf der Maschine
+des Implementers (anderer Kontext); `make test` und die Stempel sind unabhängig neu gerechnet, der Nachweis von
+`make gates` und die Durchstiche nicht (siehe F-5).
+
+> **Zitier-Form** *(dieser Block bleibt stehen — er ist Norm, kein
+> Ausfüll-Hinweis; die `<Platzhalter>` darin sind Formbeispiele)*. Dieser
+> Report friert ein; was er zitiert, bewegt sich
+> weiter. Deshalb: **Kennung, nicht Adresse** — `slice-<Kennung>` statt seines
+> Lifecycle-Pfads, `make <target>` statt eines Links auf die Sensor-Datei, eine
+> Baseline-Stelle als **Tag + Pfad in Inline-Code** statt als Link
+> (`v<X.Y.Z>` · `regelwerk/<datei>.md` §<Abschnitt>). Der vendored Baum trägt
+> genau einen Tag; der Sprung löscht den alten, und ein Link darauf färbt beim
+> nächsten Bump ein Artefakt rot, das niemand mehr anfassen darf. Ein `pfad`-Feld
+> auf den **geprüften Gegenstand** ist davon nicht betroffen — es zitiert den
+> Stand des Laufs und darf ihn festhalten (`v<X.Y.Z>` ·
+> `regelwerk/grundlagen-harness-dateien.md` §harness/README.md als
+> Einstiegspunkt — diese Zeile ist selbst ein Beispiel der Form).
+
+**Eingangs-Kontext** (die Verträge, gegen die geprüft wurde — ohne
+diese Liste ist der Lauf nicht reproduzierbar):
+
+- Plan slice-072 (§1 bis §8)
+- Review-Report `2026-12-03-slice-072.md` (0 HIGH, 5 MEDIUM, 2 LOW, 2 INFO)
+- `SPEC-486`, `SPEC-531`, `SPEC-301` Nr. 6 a)
+- [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7,
+  [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
+- `git show` der fünf Commits
+- [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
+- `AGENTS.md` (Hard Rules)
+
+---
+
+## Selbst gefahren (Belege nicht übernommen)
 
 | Sensor | Ergebnis |
 |---|---|
@@ -31,6 +62,36 @@ allein Markdown ändert. Gearbeitet wurde im Wegwerf-Arbeitsbaum `open-iam-ver07
 Durchstich-Targets (Docker bei anderen Läufen). Der Nachweis des Arbeitsbaums der Hauptkopie nennt `0109885b`
 (Vorfahr von `644324ee`, vor `ca96ae29`); der Hash des sauberen Baums auf `644324ee` (`69fae2d3…`) ist nicht der
 des Nachweises (`c360517d…`) — der Nachweis deckt den geprüften Stand nicht.
+
+## Findings
+
+Jedes Finding folgt dem **§Output-Schema des Reviewer-Skills** — der
+verbindlichen Single Source of Truth. Die Spalten unten sind nur
+**gespiegelt** (Bequemlichkeit beim Ausfüllen), nicht neu definiert; bei
+Abweichung gilt der Skill bzw. dessen Quelle
+`v7.0.0` · `regelwerk/modul-10-review-harness.md` §Ziel-Form: Reviewer-Skill.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-1 | MEDIUM | Beleg der Durchstiche und der Gates fehlt für den geprüften Stand. Der Slice ändert Dateien außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/`, die keine Markdown-Dateien sind (`OrderProcessor.kt`, `ProvisioningWorker.kt`, `Provisioning.kt`, `Basiskomposition.kt`, `GanzerWegTest.kt`, `KeycloakDurchstichTest.kt`, `.a-check.yml`, Tests). Weder im Plan noch in einem Commit steht ein Beleg der drei Durchstich-Targets (Rest unter F-1 in den Ergänzungen). | [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), DoD Zeilen 2b und 3 | — | ja — `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg` (nicht von dieser Verifikation gefahren), `make gates` auf dem Stand der Closure | Beleg zur Closure fehlt (offen, keine Verletzung vor der Closure) |
+| F-2 | LOW | `runOnce` liefert 0, obwohl andere Mandanten bearbeitet sind. Scheitert ein Mandant mit `PERSISTENCE_UNAVAILABLE`, bearbeitet der Port die übrigen und wirft danach; der Worker fängt, setzt `lastFailure`, liefert 0 und beendet die Schleife über die Gruppen. `processed` der gesunden Mandanten dieses Aufrufs geht aus dem Rückgabewert verloren, und weitere Gruppen (`more`) der gesunden Mandanten folgen erst im nächsten Lauf (Rest unter F-2 in den Ergänzungen). | `SPEC-486` Nr. 1 b), Plan §6 | `ProvisioningWorker.runOnce` · `OrderProcessor.allTenants` | ja — Fall mit Ausfall eines Mandanten durch den Worker | Folge der Entscheidung nicht vollständig benannt |
+| F-3 | LOW | §6 sagt „Ausgang bei Closure“ ohne Wert. Das erste Risiko („Sicherung ohne Fall“) trägt „Ausgang: bei Closure“, kein Wert (eingetreten, entfallen, weiter offen); die beiden anderen tragen „weiter offen, Träger bei Closure“ ohne benannten Träger. | DoD Zeile 8, Modul 5 §Offene Risiken | — | nein | Ausgang offen |
+| F-4 | INFO | Testdateien mit Zeilen über 120 Zeichen. Die Regel des Reviewer-Skills gilt für `src/main`; die neue Datei `IamBackgroundWorkPortTest.kt` trägt fünf Zeilen über 120 Zeichen (Namen der Fälle, ein Aufruf, ein KDoc-Satz mit Zeilenumbruch mitten im Satz), geänderte Zeilen in `AuditTest`, `ProvisioningTest` und weiteren Tests ebenso (Rest unter F-4 in den Ergänzungen). | — | `IamBackgroundWorkPortTest.kt` | — | — |
+| F-5 | INFO | Gleiche Maschine. Alle Sensoren dieser Verifikation liefen auf der Maschine des Implementers (anderer Kontext); `make test` und die Stempel sind unabhängig neu gerechnet, der Nachweis von `make gates` und die Durchstiche nicht. | — | — | — | — |
+
+### Ergänzungen zu den Befunden
+
+Der Rest der Befund-Texte, die in der Tabelle auf ein bis zwei Sätze gekürzt stehen, im Wortlaut des Laufs.
+
+- **F-1:** `ca96ae29` ändert beide Durchstich-Tests und `Basiskomposition` nach dem Bau; ein Beleg vor `ca96ae29` deckte
+  den Stand nicht, und jeder Beleg muss auf einem Vorfahr von `origin/main` liegen. Seit `644324ee` ist allein
+  Markdown hinzugekommen (`36bb5028`), der Beleg darf also auf `644324ee` oder später liegen. Zusätzlich: Die
+  Durchstiche fahren jetzt `ALL_TENANTS` gegen PostgreSQL und lesen die Mandanten über `TenantRegistry.list` im Bereich
+  `Installation`; die Fälle belegen das nur gegen `MemoryTenantRegistry`.
+- **F-2:** §6 nennt nur die Ausnahme außer `PERSISTENCE_UNAVAILABLE`, nicht diesen Weg, der die Spezifikation befolgt.
+- **F-3:** Vor der Closure zulässig; der erste ist nach den Fällen dieses Laufs zu entscheiden, die beiden anderen
+  brauchen einen Träger (`slice` oder Welle) mit Kennung.
+- **F-4:** Das Bestandsmuster der Testdateien; kein Verstoß.
 
 ## Nachweis der Mutationen
 
@@ -66,15 +127,13 @@ ihn nicht, beide zusammen schon. Das ist die Form der Sicherung, kein Mangel des
      Rumpf (V2 rot); die Abweichung von `SPEC-486` Nr. 1 steht in §6 mit Grenze und Trigger.
    - Review F-4 (`DELETION_PENDING`, Umhüllung von `tenants.list`): behoben durch Fälle (V3, V5 rot).
    - Review F-5 (zwei gleichzeitige Aufrufe): behoben durch den Fall `zwei gleichzeitige Aufrufe derselben Arbeit
-     wirken je Auftrag
-     einmal` (V9 rot; inneres Ergebnis `0`, ein Benutzer im Ziel, zwei schreibende Aufrufe).
+     wirken je Auftrag einmal` (V9 rot; inneres Ergebnis `0`, ein Benutzer im Ziel, zwei schreibende Aufrufe).
    - Review F-6 (anderer Fehler): behoben durch Fall (V4 rot). Review F-7 (Zeilen): behoben, keine Zeile über 120 in
-     `src/main`
-     von `iam/`. Review F-8, F-9: INFO, unverändert gültig.
+     `src/main` von `iam/`. Review F-8, F-9: INFO, unverändert gültig.
 2. **Worker ruft `ALL_TENANTS` (`SPEC-486` Nr. 1 a)):** bestätigt im Code (`ProvisioningWorker.kt`), im Fall und unter
    V1. Die Folgen sind in §6 ehrlich benannt: `lastFailure` und Log nennen den Mandanten nicht mehr; die Ausnahme eines
    Mandanten außer `PERSISTENCE_UNAVAILABLE` endet den Aufruf; der Fall zum Fang je Mandant aus `slice-048` ist durch
-   den Fall zur Ausnahme eines Aufrufs ersetzt; Grenze und Trigger stehen dort. Eine Folge fehlt — F-2 unten.
+   den Fall zur Ausnahme eines Aufrufs ersetzt; Grenze und Trigger stehen dort. Eine Folge fehlt — F-2 oben.
 3. **Spec-Lücken `SPEC-531` Nr. 3 und Nr. 4:** nicht verdeckt. §3 („Benannt statt gebaut“) und §6 nennen die Lücke
    (eigene, ungebaute Arbeit hat keinen Zustand und keinen Code in der Spezifikation), der Fall hält sie nicht als
    Vertrag, `OrderProcessor.runDue` sagt es im KDoc. Der KDoc des Ports (`Provisioning.kt`) nennt allein die Arbeit
@@ -123,56 +182,22 @@ sagt zu, was diese Listen ausschließen.
 Gezählt: 9 Zeilen. Bestätigt: 1 und 4, dazu 2a als Hälfte von Zeile 2. Nicht bestätigt: 2b und 3 (F-1). Offen bis
 Closure: 5 bis 9 (fünf Zeilen; bei Zeile 5 liegt kein Fund vor).
 
-## Findings
+## Negativbefunde
 
-### F-1. MEDIUM — Beleg der Durchstiche und der Gates fehlt für den geprüften Stand
+Aus den Sensoren, der Suche und dem Abgleich oben; keine neue Prüfung.
 
-- `quelle`: [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a), DoD Zeilen 2b
-  und 3
-- `befund`: Der Slice ändert Dateien außerhalb von `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/`, die keine
-  Markdown-Dateien sind (`OrderProcessor.kt`, `ProvisioningWorker.kt`, `Provisioning.kt`, `Basiskomposition.kt`,
-  `GanzerWegTest.kt`, `KeycloakDurchstichTest.kt`, `.a-check.yml`, Tests). Weder im Plan noch in einem Commit steht ein
-  Beleg der drei Durchstich-Targets. `ca96ae29` ändert beide Durchstich-Tests und `Basiskomposition` nach dem Bau; ein
-  Beleg vor `ca96ae29` deckte den Stand nicht, und jeder Beleg muss auf einem Vorfahr von `origin/main` liegen. Seit
-  `644324ee` ist allein Markdown hinzugekommen (`36bb5028`), der Beleg darf also auf `644324ee` oder später liegen.
-  Zusätzlich: Die Durchstiche fahren jetzt `ALL_TENANTS` gegen PostgreSQL und lesen die Mandanten über
-  `TenantRegistry.list` im Bereich `Installation`; die Fälle belegen das nur gegen `MemoryTenantRegistry`.
-- `verifizierbar`: ja — `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg` (nicht von dieser
-  Verifikation gefahren), `make gates` auf dem Stand der Closure
-- `klasse`: Beleg zur Closure fehlt (offen, keine Verletzung vor der Closure)
-
-### F-2. LOW — `runOnce` liefert 0, obwohl andere Mandanten bearbeitet sind
-
-- `quelle`: `SPEC-486` Nr. 1 b), Plan §6
-- `pfad`: `ProvisioningWorker.runOnce` · `OrderProcessor.allTenants`
-- `befund`: Scheitert ein Mandant mit `PERSISTENCE_UNAVAILABLE`, bearbeitet der Port die übrigen und wirft danach; der
-  Worker fängt, setzt `lastFailure`, liefert 0 und beendet die Schleife über die Gruppen. `processed` der gesunden
-  Mandanten dieses Aufrufs geht aus dem Rückgabewert verloren, und weitere Gruppen (`more`) der gesunden Mandanten
-  folgen erst im nächsten Lauf. §6 nennt nur die Ausnahme außer `PERSISTENCE_UNAVAILABLE`, nicht diesen Weg, der die
-  Spezifikation befolgt.
-- `verifizierbar`: ja — Fall mit Ausfall eines Mandanten durch den Worker
-- `klasse`: Folge der Entscheidung nicht vollständig benannt
-
-### F-3. LOW — §6 sagt „Ausgang bei Closure“ ohne Wert
-
-- `quelle`: DoD Zeile 8, Modul 5 §Offene Risiken
-- `befund`: Das erste Risiko („Sicherung ohne Fall“) trägt „Ausgang: bei Closure“, kein Wert (eingetreten, entfallen,
-  weiter offen); die beiden anderen tragen „weiter offen, Träger bei Closure“ ohne benannten Träger. Vor der Closure
-  zulässig; der erste ist nach den Fällen dieses Laufs zu entscheiden, die beiden anderen brauchen einen Träger
-  (`slice` oder Welle) mit Kennung.
-- `verifizierbar`: nein
-- `klasse`: Ausgang offen
-
-### F-4. INFO — Testdateien mit Zeilen über 120 Zeichen
-
-Die Regel des Reviewer-Skills gilt für `src/main`; die neue Datei `IamBackgroundWorkPortTest.kt` trägt fünf Zeilen über
-120 Zeichen (Namen der Fälle, ein Aufruf, ein KDoc-Satz mit Zeilenumbruch mitten im Satz), geänderte Zeilen in
-`AuditTest`, `ProvisioningTest` und weiteren Tests ebenso. Das Bestandsmuster der Testdateien; kein Verstoß.
-
-### F-5. INFO — gleiche Maschine
-
-Alle Sensoren dieser Verifikation liefen auf der Maschine des Implementers (anderer Kontext); `make test` und die
-Stempel sind unabhängig neu gerechnet, der Nachweis von `make gates` und die Durchstiche nicht.
+| Bereich | Ergebnis |
+|---|---|
+| `make architecture-check`, `make solid-check` | geprüft, ohne Befund (0 Befunde je Lauf) |
+| `make docs-check-host`, `make stempel-check`, `make compose-pin-check` | geprüft, ohne Befund |
+| `make test` auf `644324ee` | geprüft, ohne Befund (Exit 0, 28 von 30 übernommen, zwei Stichproben grün) |
+| Zeilen über 120 Zeichen in `src/main` unter `iam/` und `blf/` | geprüft, ohne Befund (keine neue oder geänderte Zeile) |
+| Suppression im Diff der fünf Commits | geprüft, ohne Befund (0 Treffer) |
+| Reste von `ProvisioningWorkPort` und `provisioningWorker {` | geprüft, ohne Befund (keine außerhalb von Reports, Register, `done/`) |
+| Diff gegen Plan §3 und „Ausdrücklich NICHT“ (§1) | geprüft, ohne Befund (nichts im Diff außerhalb des Plans) |
+| Mutationen V1 bis V9 | geprüft, ohne Befund (alle neun rot, auch die Überlebenden des Reviews M5, M8, M11) |
+| Kommentarregel `AGENTS.md` §3.7 an den vier KDoc | geprüft, ohne Befund |
+| `.a-check.yml` und Folgepflicht Code von [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) Nr. 7 | geprüft, ohne Befund |
 
 ## Summary
 
@@ -183,11 +208,17 @@ Stempel sind unabhängig neu gerechnet, der Nachweis von `make gates` und die Du
 | LOW | 2 |
 | INFO | 2 |
 
-**Verdikt:** Code, Fälle und Plan stimmen; die fünf MEDIUM des Reviews sind behoben (Review F-1, F-3 bis F-5) oder
-benannt (Review F-2, Spec-Lücke). Closure-reif ist der Slice noch nicht: die Belege der drei Durchstich-Targets und
-von `make gates`
-auf einem Stand ab `644324ee` fehlen, und §7 samt Ausgängen aus §6 ist offen. Kein HIGH, kein Befund an der DoD selbst
-(keine Zeile sagt zu, was §1 oder „Benannt statt gebaut“ ausschließen).
+**Finding-Klassen dieses Laufs:** Beleg zur Closure fehlt · Folge der Entscheidung nicht vollständig benannt ·
+Ausgang offen
+
+## Verdikt
+
+**Merge-blockierend:** vom Lauf nicht angegeben; kein HIGH. Closure-reif ist der Slice noch nicht (unten).
+
+Code, Fälle und Plan stimmen; die fünf MEDIUM des Reviews sind behoben (Review F-1, F-3 bis F-5) oder benannt
+(Review F-2, Spec-Lücke). Closure-reif ist der Slice noch nicht: die Belege der drei Durchstich-Targets und von
+`make gates` auf einem Stand ab `644324ee` fehlen, und §7 samt Ausgängen aus §6 ist offen. Kein HIGH, kein Befund an
+der DoD selbst (keine Zeile sagt zu, was §1 oder „Benannt statt gebaut“ ausschließen).
 
 **Übergabe an den Planner:** F-1 an den Implementer (Belege vor der Closure, auf `origin/main`-Vorfahr); F-2 und F-3
 in die Closure-Notiz.

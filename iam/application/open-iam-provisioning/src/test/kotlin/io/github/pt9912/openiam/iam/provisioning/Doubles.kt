@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.iam.provisioning
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -20,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.ApplySession
@@ -105,6 +108,12 @@ class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         stored[tenant.tenantId] = tenant
+    }
+
+    override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean {
+        if (stored[tenant.tenantId]?.version != expectedVersion) return false
+        stored[tenant.tenantId] = tenant
+        return true
     }
 
     override fun list(tx: Transaction, state: TenantState?) =
@@ -234,16 +243,25 @@ class MemoryRelationStore : RelationStore, Snapshottable {
         return { relations = copy.toMutableList() }
     }
 
+    override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
+        throw UnsupportedOperationException()
+
+    override fun between(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID) =
+        throw UnsupportedOperationException()
+
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
         relations += relation
     }
 
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = throw UnsupportedOperationException()
+
     override fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long): Boolean =
         relations.removeIf { it.tenantId == tenantId && it.relationId == relationId && it.version == expectedVersion }
 
-    override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance> =
-        relations.filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.targetId == targetId }
-            .sortedWith(compareBy(UUID_BYTES) { it.relationId }).take(limit)
+    override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int): List<RelationInstance> =
+        relations.filter {
+            it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.targetId == targetId && (after == null || UUID_BYTES.compare(it.relationId, after) > 0)
+        }.sortedWith(compareBy(UUID_BYTES) { it.relationId }).take(limit)
 
     override fun bySource(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int): List<RelationInstance> =
         relations.filter {
@@ -272,7 +290,12 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
     /** Jeder `insert` scheitert mit dieser Ausnahme, bis sie `null` ist. */
     var failInserts: RuntimeException? = null
 
-    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+    override fun insert(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        equalityForms: Map<String, List<EqualityForm>>,
+    ) {
         failInserts?.let { throw it }
         failNextInsert?.let {
             failNextInsert = null
@@ -281,11 +304,60 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         put(instance)
     }
 
-    override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
+    override fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        expectedVersion: Long,
+        equalityForms: Map<String, List<EqualityForm>>,
+    ): Boolean {
         if (objects[instance.objectId]?.version != expectedVersion) return false
         put(instance)
         return true
     }
+
+    override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
+        throw UnsupportedOperationException()
+
+    override fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long) =
+        throw UnsupportedOperationException()
+
+    override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
+        throw UnsupportedOperationException()
+
+    override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int) =
+        throw UnsupportedOperationException()
+
+    override fun pageByValue(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        match: ValueMatch,
+        values: List<TypedValue>,
+        after: UUID?,
+        limit: Int,
+    ) = throw UnsupportedOperationException()
+
+    override fun removeForms(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        keyId: String,
+        limit: Int,
+    ) = throw UnsupportedOperationException()
+
+    override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+        throw UnsupportedOperationException()
+
+    override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
+        throw UnsupportedOperationException()
+
+    override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+        throw UnsupportedOperationException()
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = throw UnsupportedOperationException()
 }
 
 /** Lesender Vertrag auf die Identitätsverwaltung (SPEC-341 Nr. 1 a)): Jede Identität ist `ACTIVE`, solange der Test es nicht ändert. */

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -95,14 +96,14 @@ internal class JdbcTransaction(override val scope: TransactionScope, private val
     var closed = false
 
     /**
-     * Verbindung der Transaktion. Im Geltungsraum eines Mandanten ist ein anderer Mandant ein Fehler; im Geltungsraum
-     * der Installation nimmt sie jeden an (SPEC-441 Nr. 2 g)).
+     * Verbindung der Transaktion. Im Geltungsraum eines Mandanten ist ein anderer Mandant eine [ScopeViolation];
+     * im Geltungsraum der Installation nimmt sie jeden an (SPEC-441 Nr. 2 g)).
      */
     fun connectionFor(tenantId: TenantId?): Connection {
         check(!closed) { "die Transaktion ist beendet" }
         val scope = scope
-        if (tenantId != null && scope is TransactionScope.Tenant) {
-            require(scope.tenantId == tenantId) { "Mandant passt nicht zum Geltungsraum der Transaktion" }
+        if (tenantId != null && scope is TransactionScope.Tenant && scope.tenantId != tenantId) {
+            throw ScopeViolation()
         }
         return connection
     }

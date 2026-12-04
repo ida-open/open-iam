@@ -1,0 +1,62 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+import io.github.pt9912.openiam.blf.testing.AuditChainStoreSubject
+import io.github.pt9912.openiam.blf.testing.AuditLogSubject
+import io.github.pt9912.openiam.blf.testing.ClockSubject
+import io.github.pt9912.openiam.blf.testing.CommandStoreSubject
+import io.github.pt9912.openiam.blf.testing.ContractTiming
+import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
+import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
+import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
+import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
+import io.github.pt9912.openiam.blf.testing.RecordContractTable
+import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
+import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
+import io.github.pt9912.openiam.blf.testing.SecretProviderSubject
+import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
+import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
+
+/** Eine Datenhaltung im Speicher mit allen Ports; [defect] spielt eine Verletzung in jeden Port ein, den sie betrifft. */
+class MemoryPersistence(val defect: Defect? = null, private val timing: ContractTiming = ContractTiming()) {
+    private val database = MemoryDatabase(defect, lockTimeoutMillis = timing.deadline.toMillis())
+    private val unitOfWork = MemoryUnitOfWork(database)
+    private val objects = MemoryObjectStore(defect)
+    private val relations = MemoryRelationStore(defect)
+    private val outbox = MemoryOutboxStore(database)
+    private val jobs = MemoryRecalculationStore(defect)
+    private val table = RecordContractTable("contract_record", "contract_record_by_grp_rank")
+    private val records = MemoryRecordStore(defect, table)
+    private val tenants = MemoryTenantRegistry(defect)
+    private val audit = MemoryAuditLog(database)
+    private val chain = MemoryAuditChainStore(database)
+    private val counters = MemoryCounterStore(defect)
+    private val commands = MemoryCommandStore(defect)
+    private val secrets = MemorySecrets(defect)
+    private val clock = MemoryClock(defect)
+
+    fun unitOfWork() = UnitOfWorkSubject(unitOfWork, objects, tenants, database.faults, timing)
+
+    fun objectStore() = ObjectStoreSubject(unitOfWork, objects, relations)
+
+    fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
+
+    fun outboxStore() = OutboxStoreSubject(unitOfWork, outbox, outbox.reader)
+
+    fun recalculationStore() = RecalculationStoreSubject(unitOfWork, jobs, timing)
+
+    fun recordStore() = RecordStoreSubject(unitOfWork, records, table, timing)
+
+    fun tenantRegistry() = TenantRegistrySubject(unitOfWork, tenants, timing)
+
+    fun auditLog() = AuditLogSubject(unitOfWork, audit, audit.reader, timing)
+
+    fun auditChainStore() = AuditChainStoreSubject(unitOfWork, audit, chain, timing)
+
+    fun counterStore() = CounterStoreSubject(unitOfWork, counters, timing)
+
+    fun commandStore() = CommandStoreSubject(unitOfWork, commands, timing)
+
+    fun secretProvider() = SecretProviderSubject(secrets.provider, secrets)
+
+    fun clock() = ClockSubject(clock.clock, clock::setSource)
+}

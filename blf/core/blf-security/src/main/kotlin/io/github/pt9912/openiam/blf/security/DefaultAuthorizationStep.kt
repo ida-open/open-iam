@@ -7,9 +7,9 @@ import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyPort
-import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.Question
@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 
 /**
  * Autorisierungsschritt (SPEC-382 Nr. 2): Mandant und Mandantenzustand in der Transaktion des Aufrufs, dann je Frage
@@ -26,12 +27,15 @@ import io.github.pt9912.openiam.blf.api.Transaction
  * `attribute.read`, bei jeder anderen Aktion wie `FAILED` mit `POLICY_UNAVAILABLE`; `FAILED` mit einem anderen Code als
  * `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED` ebenso (SPEC-382 Nr. 1 b)).
  *
+ * Die Lesesicht bildet `policyData` in der Transaktion des Aufrufs für den Mandanten des Aufrufers.
+ *
  * Grenze: ohne Zuordnung der Identität (SPEC-346), Systemrollen (`SystemRoleProvider`) und Rollen; `subject` trägt
  * allein den Principal.
  */
 class DefaultAuthorizationStep(
     private val tenants: TenantRegistry,
     private val policy: PolicyPort,
+    private val policyData: PolicyDataSource,
     private val clock: Clock,
 ) : AuthorizationStep {
     override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
@@ -51,10 +55,13 @@ class DefaultAuthorizationStep(
     }
 
     override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
-        val view = object : PolicyReadView {
-            override val tenantId = caller.tenantId
+        // Der Adapter der Lesesicht kann beim Bilden der Sicht scheitern; das gilt wie eine nicht auswertbare Policy.
+        val view = try {
+            policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
+        } catch (failure: RuntimeException) {
+            throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         }
-        val subject = Subject(caller.principal, systemRoles = emptySet())
+        val subject = Subject(caller.principal, systemRoles = emptySet(), identity = caller.identity)
         val decisions = questions.map { question ->
             val request = PolicyRequest(caller.tenantId, question.action, subject, caller.call, question.resource)
             // Eine Umsetzung in Java kann null liefern; das gilt wie eine Ausnahme als unbekannte Antwort.

@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -43,7 +44,7 @@ class ObjectComponentTest {
         }
     }
     private val component = ObjectComponent(
-        unitOfWork, InMemoryObjects(state), outbox, authorization, audit, catalog,
+        unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, catalog,
         listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
     )
 
@@ -68,6 +69,21 @@ class ObjectComponentTest {
         assertEquals(Sha256.hex(entry.body), entry.messageDigest)
         assertEquals("OBJECT_CREATE", state.audit.single().action)
         assertEquals(ResourceKind.NEW, authorization.questions.single().resource.kind)
+    }
+
+    @Test
+    fun `die Nachricht von ObjectChanged v2 ist der DomainEvent in Huellform, Anlage und Aenderung`() {
+        val created = create()
+        component.update(writer, ObjectUpdate("c-2", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("a@b.c"))))
+
+        val bodies = state.outbox.map { (_, entry) -> String(entry.body, Charsets.UTF_8) }
+        fun expected(entry: OutboxEntry, version: Int, change: String) =
+            """{"aggregateId":"${created.objectId}","aggregateVersion":$version,"correlationId":"${writer.correlationId}",""" +
+                """"eventId":"${entry.eventId}","occurredAt":"2026-12-01T10:00:00.000Z",""" +
+                """"payload":{"change":"$change","typeId":"identity"},"tenantId":"a","type":"ObjectChanged.v2"}"""
+        val entries = state.outbox.map { it.second }
+        assertEquals(listOf(expected(entries[0], 1, "CREATED"), expected(entries[1], 2, "UPDATED")), bodies)
+        assertEquals(listOf(created.objectId.toString()), entries.map { it.key }.distinct())
     }
 
     @Test
@@ -130,7 +146,7 @@ class ObjectComponentTest {
             ) = error("ein unbekannter Typ wird nicht gelesen")
         }
         val strict = ObjectComponent(
-            unitOfWork, objects, outbox, authorization, InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH },
+            unitOfWork, objects, OutboxEventWriter(outbox), authorization, InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH },
         )
         val change = assertThrows<BlfException> {
             strict.update(writer, ObjectUpdate("c-1", "role", UUID.randomUUID(), 1, emptyMap()))

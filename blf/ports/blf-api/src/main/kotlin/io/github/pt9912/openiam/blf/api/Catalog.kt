@@ -18,9 +18,6 @@ data class AttributeDeclaration(
     }
 }
 
-/** Snapshot eines Typs, soweit der Weg ihn prüft (SPEC-255). */
-data class SchemaSnapshot(val typeId: String, val attributes: Map<String, AttributeDeclaration>)
-
 /** Stand eines Regelpakets im Katalog (SPEC-027, SPEC-041 g) (1)). */
 data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
 

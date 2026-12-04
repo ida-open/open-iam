@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Transaction
 import java.sql.PreparedStatement
 import java.sql.ResultSet
@@ -52,8 +53,9 @@ class PostgresRecalculationStore : RecalculationStore {
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
-        require(job.tenantId == tenantId) { "Auftrag eines anderen Mandanten" }
-        tx.jdbc(tenantId).prepareStatement(
+        val connection = tx.jdbc(tenantId)
+        if (job.tenantId != tenantId) throw ScopeViolation()
+        connection.prepareStatement(
             "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
                 "rule_package_version, cause_id, cause_version, causes, status, attempts, next_run_at, " +
                 "lease_version, lease_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +

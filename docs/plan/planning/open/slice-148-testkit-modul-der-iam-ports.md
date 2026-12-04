@@ -1,0 +1,198 @@
+# Slice slice-148: Testkit-Modul `open-iam-testing` für die Ports von `open-iam-api`
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
+[LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom);
+[LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung);
+[LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene);
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md),
+[ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md),
+[ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md).
+
+**Berührte Spec-Stellen:** `SPEC-107` · `SPEC-110` · `SPEC-279` · `SPEC-299` · `SPEC-076` · `SPEC-082` · `SPEC-081` ·
+`SPEC-307`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Architect, w1). **Datum:** 2026-12-03.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Das Modul `open-iam-testing` besteht nach `SPEC-110` und
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md): als Artefakt der IAM-Linie mit den Kanten der
+Allowlist, in `settings.gradle.kts` und `.a-check.yml`, und `make contract-test` führt seine Tests neben denen von
+`blf-testing` in einem Lauf mit einem Bericht — damit die Fälle der IAM-Ports (`slice-152`, `slice-142`, `slice-143`)
+einen Ort
+haben, den `blf-testing` nicht erreichen darf; die Fälle `TGT-CT`, `REF-CT`, `SRC-CT` trägt
+[`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Fälle und Doubles der IAM-Ports — `TGT-CT`, `REF-CT`, `SRC-CT`:
+  [`slice-152`](slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md); `ISO-08`/`ISO-09` für
+  IAM-Driving-Adapter: `slice-142`, `slice-143`; dieser Slice legt allein den Ort an.
+- Die Vollständigkeit der Portliste gegen `SPEC-279` Nr. 1 für die Ports von `open-iam-api` — `slice-147`; bis dahin
+  ist ein Lauf von `open-iam-testing` ohne Fall kein Fehler, solange der Bericht in Summe Fälle trägt.
+- Der Beispiel-Adapter `OWN-ADAPTER-06` (`SPEC-299` Nr. 5) — er braucht `SRC-CT` aus `slice-152`; `slice-147` führt die
+  Beispiel-Adapter.
+- Veröffentlichung, BOM-Einträge und Release-Manifest — `wave-007-release`; die BOM-Datei trägt heute keine Einträge.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Modul angelegt: `iam/testing/open-iam-testing` mit Build-Datei (Plugin `openiam.library`, Kanten allein zu
+      `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model`, `blf-testing`), Zeile in `settings.gradle.kts` und in
+      `tools/repo/architecture-settings.gradle.kts`, in `.a-check.yml` Schicht `iam-werkzeug` (Rolle `app`, Kanten nach
+      innen), Zone der Sperrliste, Wurzeln unter `resolution` und Zeile unter `shapes`; `make architecture-check` grün
+      (`SPEC-076` h)).
+- [ ] Beispiele nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1: je ein
+      Fall in `SPEC-082` (nächste freie Nummern) mit Aufbau und Gegenprobe — Build-Datei von `blf-testing` mit Kante auf
+      `open-iam-api`, Build-Datei von `open-iam-testing` mit Kante auf `open-iam-identity` — und Zeile in der
+      Prüfmatrix von `SPEC-279` Nr. 4; `make architecture-fixtures` grün.
+- [ ] `make contract-test` führt die Tests beider Testkit-Module (`tools/repo/gradle.sh`, `contract-test.sh`) in einem
+      Lauf, ein Bericht JSON und JUnit XML mit `modul` je Befund, der schlechtere Zweig bestimmt den Exit
+      (`SPEC-299` Nr. 2, `SPEC-081`); `make contract-test-probe` deckt den Zweig „ein Modul rot“ ab; `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update: `docs/developer/bauen-und-testen.md` (Modultabelle, `make contract-test`), die Zeile von
+      `make contract-test` in `harness/README.md` §Sensors im selben Commit, das Modulpaket in der Tabelle von
+      `SPEC-279` Nr. 2 f) (`kein Code` bleibt, bis das Modul Code trägt).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `iam/testing/open-iam-testing/build.gradle.kts` | neu | Kanten nach `SPEC-110`; Allowlist der Zeile unter `shapes` |
+| `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` | update | Modul unter `iam/testing`; Sollform und Datei bleiben gleich (`exact`) |
+| `.a-check.yml` | update | Schicht, Kanten, Sperrlisten-Zone, Wurzeln, Zeile unter `shapes` |
+| `tools/repo/architecture/beispiele/` | neu | zwei Beispiele; Erwartung in `erwartet.txt` |
+| `tools/repo/gradle.sh`, `tools/repo/contract-test.sh`, `tools/repo/contract-test-probe.sh` | update | Lauf beider Module, ein Bericht |
+| `open-iam-testing` (`src/test`) | neu | Gerüst des Berichts, das `blf-testing` (`ContractReport`) verwendet |
+| `spec/specification.md` | update | Fälle in `SPEC-082`, Prüfmatrix `SPEC-279` Nr. 4 |
+
+- Lesung vor dem Code: der Wortlaut von `SPEC-076` h), `SPEC-110` (Zeile `open-iam-testing`) und `SPEC-299` Nr. 2 steht;
+  der Slice schreibt ihn nicht um. Was der Bau verlangt und die Spezifikation nicht führt, steht im Bericht als
+  benannte Spec-Lücke.
+- Wie die Berichte beider Module zusammenkommen (ein Bericht je Modul im selben Verzeichnis und ein Schritt in
+  `contract-test.sh`, oder eine Quelle), entscheidet der Bau nach der kleinsten Form, die das Format von `SPEC-081`
+  unverändert lässt.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`), und kein Slice, der
+`.a-check.yml`, `settings.gradle.kts` oder `tools/repo/contract-test.sh` ändert, liegt in `in-progress/`.
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; ihr Bau trägt das Risiko
+`BEO-ALL/abweichung-gedeckt-von-proposed-adr`. Der Slice geht `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT`),
+`slice-142` und `slice-143` voraus, soweit sie Fälle liefern; `slice-152` nennt ihn als Voraussetzung, er nennt
+`slice-152`
+nur als Folge.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Zusammenführen der Berichte verlangt mehr als einen
+  Schritt in `contract-test.sh`; es geht in einen eigenen Slice davor, und das Modul bleibt hier.
+- `in-progress` → `open` (blockiert — Carveout?): [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)
+  wird anders angenommen, etwa mit einer Kante, die die Allowlist nicht nennt.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; wird sie anders
+  angenommen, ist das Nacharbeit an Modul und Beispielen — **Ausgang:** bei Closure.
+- Ein Lauf von `open-iam-testing` ohne Fall lässt `make contract-test` rot werden (Exit `2`, „kein Fall lief“), obwohl
+  `blf-testing` Fälle trägt; die Zusammenführung muss „kein Fall“ über die Summe beider Berichte prüfen —
+  **Ausgang:** bei Closure.
+- Ein neues Modul ohne Eintrag in Sollform, Schicht oder Wurzeln prüft das Gate nicht (`SPEC-279` Nr. 2); die
+  Kopplungs-Zeile am Kopf von `.a-check.yml` ist die Liste, und der Beispiel-Lauf (Beispiel 2) belegt die Zeile unter
+  `shapes` — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** Das Register führt `BEO-ALL` mit vielen Einträgen; für diesen Slice
+gesichtet: `BEO-ALL/abweichung-gedeckt-von-proposed-adr` (Risiko in §6),
+`BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (höchstens drei Liefer-Punkte, gezählt in §2). Ob ein weiterer
+Eintrag mit diesem Slice die Zahl 3 erreicht, zählt die
+Sichtung bei Start.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

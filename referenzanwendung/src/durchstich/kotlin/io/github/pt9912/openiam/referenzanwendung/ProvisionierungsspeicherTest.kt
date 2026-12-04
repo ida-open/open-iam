@@ -89,7 +89,7 @@ class ProvisionierungsspeicherTest {
         tx(a) { relations.insert(it, a, own) }
         tx(b) { relations.insert(it, b, relation(b)) }
 
-        assertEquals(listOf(own), tx(a) { relations.byTarget(it, a, "role_assignment", identity, 10) })
+        assertEquals(listOf(own), tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) })
     }
 
     @Test
@@ -143,9 +143,9 @@ class ProvisionierungsspeicherTest {
         tx(a) { relations.insert(it, a, own) }
 
         assertFalse(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version + 1) })
-        assertEquals(1, tx(a) { relations.byTarget(it, a, "role_assignment", identity, 10) }.size)
+        assertEquals(1, tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) }.size)
         assertTrue(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version) })
-        assertTrue(tx(a) { relations.byTarget(it, a, "role_assignment", identity, 10) }.isEmpty())
+        assertTrue(tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) }.isEmpty())
     }
 
     @Test

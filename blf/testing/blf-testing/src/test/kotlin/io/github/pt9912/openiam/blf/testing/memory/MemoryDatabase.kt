@@ -1,0 +1,169 @@
+package io.github.pt9912.openiam.blf.testing.memory
+
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.testing.ContractFaults
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+/** Schlüssel eines Datensatzes im Speicher: Art, Mandant (oder `null`) und Kennung. */
+data class Key(val kind: String, val tenant: String?, val id: Any)
+
+private object Removed
+
+/** Festgeschriebener Bestand im Speicher; Schreibvorgänge einer Transaktion werden gemeinsam oder gar nicht sichtbar. */
+class MemoryDatabase(val defect: Defect? = null, lockTimeoutMillis: Long = 5_000) {
+    private val monitor = Any()
+    private val committed = LinkedHashMap<Key, Any>()
+    val locks = MemoryLocks(defect, lockTimeoutMillis)
+
+    @Volatile
+    private var nextCommitFault: TransactionFailed.Kind? = null
+
+    val faults = ContractFaults { kind -> nextCommitFault = kind }
+
+    fun committedValue(key: Key): Any? = synchronized(monitor) { committed[key] }
+
+    fun committedEntries(kind: String): Map<Key, Any> =
+        synchronized(monitor) { committed.filterKeys { it.kind == kind } }
+
+    internal fun apply(writes: Map<Key, Any>) = synchronized(monitor) {
+        writes.forEach { (key, value) -> if (value === Removed) committed.remove(key) else committed[key] = value }
+    }
+
+    internal fun takeFault(): TransactionFailed.Kind? = nextCommitFault.also { nextCommitFault = null }
+}
+
+/** Transaktion im Speicher: Schreibvorgänge liegen in einer Überlagerung bis zum Commit. */
+class MemoryTransaction(override val scope: TransactionScope, val database: MemoryDatabase) : Transaction {
+    internal val writes = LinkedHashMap<Key, Any>()
+
+    fun get(key: Key): Any? =
+        if (key in writes) writes[key].takeUnless { it === Removed } else database.committedValue(key)
+
+    /** Alle Datensätze einer Art, wie diese Transaktion sie sieht. */
+    fun entries(kind: String): Map<Key, Any> {
+        val merged = LinkedHashMap(database.committedEntries(kind))
+        writes.filterKeys { it.kind == kind }.forEach { (key, value) ->
+            if (value === Removed) merged.remove(key) else merged[key] = value
+        }
+        return merged
+    }
+
+    fun put(key: Key, value: Any) {
+        writes[key] = value
+        if (database.defect == Defect.NO_ROLLBACK) database.apply(mapOf(key to value))
+    }
+
+    fun remove(key: Key) {
+        writes[key] = Removed
+        if (database.defect == Defect.NO_ROLLBACK) database.apply(mapOf(key to Removed))
+    }
+
+    fun lock(key: Key, mode: LockMode) = database.locks.acquire(this, key, mode)
+}
+
+/** Sperren mit geteilten und ausschließlichen Haltern, Vorrang der wartenden ausschließlichen und Wiedereintritt. */
+class MemoryLocks(private val defect: Defect?, private val timeoutMillis: Long) {
+    private class Waiter(val owner: Any, val mode: LockMode)
+
+    private class Entry {
+        val holders = LinkedHashMap<Any, LockMode>()
+        val queue = ArrayList<Waiter>()
+    }
+
+    private val monitor = ReentrantLock()
+    private val changed = monitor.newCondition()
+    private val entries = HashMap<Key, Entry>()
+
+    private fun keyOf(key: Key) = if (defect == Defect.LOCK_IGNORES_TENANT) key.copy(tenant = null, id = key.kind) else key
+
+    fun acquire(owner: Any, key: Key, mode: LockMode) {
+        if (mode == LockMode.NONE || defect == Defect.LOCK_NOT_HELD) return
+        monitor.withLock {
+            val entry = entries.getOrPut(keyOf(key)) { Entry() }
+            val waiter = Waiter(owner, mode)
+            entry.queue += waiter
+            var remaining = timeoutMillis * 1_000_000
+            while (!grantable(entry, waiter)) {
+                if (remaining <= 0) {
+                    entry.queue.remove(waiter)
+                    changed.signalAll()
+                    throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                }
+                remaining = changed.awaitNanos(remaining)
+            }
+            entry.queue.remove(waiter)
+            val held = entry.holders[owner]
+            entry.holders[owner] = if (held == LockMode.EXCLUSIVE || mode == LockMode.EXCLUSIVE) LockMode.EXCLUSIVE else mode
+        }
+    }
+
+    /** Erteilt die ausschließliche Sperre, wenn niemand sonst hält oder wartet; sonst `false` (`due` übergeht Gehaltenes). */
+    fun tryAcquireExclusive(owner: Any, key: Key): Boolean = monitor.withLock {
+        val entry = entries.getOrPut(keyOf(key)) { Entry() }
+        val free = entry.holders.keys.all { it === owner } && entry.queue.isEmpty()
+        if (free) entry.holders[owner] = LockMode.EXCLUSIVE
+        free
+    }
+
+    fun releaseAll(owner: Any) = monitor.withLock {
+        entries.values.forEach { it.holders.remove(owner) }
+        changed.signalAll()
+    }
+
+    private fun grantable(entry: Entry, waiter: Waiter): Boolean {
+        val others = entry.holders.filterKeys { it !== waiter.owner }
+        val ahead = entry.queue.takeWhile { it !== waiter }
+        return when (waiter.mode) {
+            LockMode.EXCLUSIVE -> others.isEmpty() && ahead.none { it.mode == LockMode.EXCLUSIVE }
+            LockMode.SHARED -> others.values.none { it == LockMode.EXCLUSIVE } && sharedMayPass(entry, waiter, ahead)
+            LockMode.NONE -> true
+        }
+    }
+
+    private fun sharedMayPass(entry: Entry, waiter: Waiter, ahead: List<Waiter>): Boolean {
+        val reentry = waiter.owner in entry.holders && defect != Defect.LOCK_NO_REENTRY
+        val priority = defect == Defect.LOCK_NO_PRIORITY
+        return reentry || priority || ahead.none { it.mode == LockMode.EXCLUSIVE }
+    }
+}
+
+/** `UnitOfWork` im Speicher; die Verletzungen des Commits und des Abbruchs spielt [Defect] ein. */
+class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
+    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+        val tx = MemoryTransaction(scope, database)
+        try {
+            val result = work(tx)
+            commit(tx)
+            return result
+        } catch (failure: TransactionFailed) {
+            throw failure
+        } catch (failure: Throwable) {
+            if (database.defect == Defect.ABORT_ERROR_WRAPPED) throw IllegalStateException("abgebrochen", failure)
+            throw failure
+        } finally {
+            database.locks.releaseAll(tx)
+        }
+    }
+
+    private fun commit(tx: MemoryTransaction) {
+        val fault = database.takeFault()
+        when {
+            fault == null -> database.apply(tx.writes)
+            database.defect == Defect.COMMIT_FAILURE_SWALLOWED -> Unit
+            fault == TransactionFailed.Kind.OUTCOME_UNKNOWN -> {
+                database.apply(tx.writes)
+                throw TransactionFailed(fault)
+            }
+            else -> {
+                if (database.defect == Defect.COMMIT_APPLIED_ON_UNAVAILABLE) database.apply(tx.writes)
+                val reported = if (database.defect == Defect.COMMIT_WRONG_KIND) TransactionFailed.Kind.CONFLICT else fault
+                throw TransactionFailed(reported)
+            }
+        }
+    }
+}

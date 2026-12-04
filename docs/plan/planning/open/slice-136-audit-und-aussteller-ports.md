@@ -19,7 +19,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-481` · `SPEC-482` · `SPEC-458` · `SPEC-300` · `SPEC-480` · `SPEC-222` · `SPEC-279`
+**Berührte Spec-Stellen:** `SPEC-481` · `SPEC-482` · `SPEC-458` · `SPEC-300` · `SPEC-480` · `SPEC-222` · `SPEC-279` ·
+`SPEC-428`
 
 **Verantwortlich:** —
 
@@ -41,6 +42,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `IssuerRejectionPort` (`SPEC-300` Nr. 2) und `IssuerKeyRecordPort` (`SPEC-480` Nr. 6 f)). Die Fälle `AKP-CT` (`SPEC-458`
 Nr. 5) laufen gegen Testdoubles; für die Driving Ports stehen die Contract-Szenarien, die ihr Abschnitt nennt.
 
+Dazu trägt `InitializationReport` das Feld `auditVerification` vom Typ `ChainVerification` (`SPEC-482` Nr. 4,
+`SPEC-428` Nr. 2): `slice-140` hat den Bericht von `FrameworkLifecycle` ohne dieses Feld gebaut, weil der Typ zu diesem
+Slice gehört (dort Lücke G-2); hier entsteht der Typ, und der Bericht nimmt das Feld auf.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `AuditChainStore` und die Persistenz-Ports — `slice-135`; diese Ports lesen und prüfen auf ihm.
@@ -55,7 +60,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die sechs Ports stehen mit den Typen ihrer Signaturen (`SPEC-279` Nr. 2 e)); Name, Operation und Fehlercodes
-      entsprechen den genannten `SPEC-*`.
+      entsprechen den genannten `SPEC-*`; `InitializationReport.auditVerification` führt `ChainVerification`.
 - [ ] `AKP-CT` (`SPEC-458` Nr. 5) und die Isolationsfälle laufen im Gerüst von `slice-134` grün gegen ein
       vertragskonformes Testdouble, rot gegen eines mit Verletzung.
 - [ ] Zu jedem Driving Port dieses Slice stehen die Contract-Szenarien, die sein Abschnitt nennt; wo er keine nennt,
@@ -83,6 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api` | update | Ports und Typen aus `SPEC-481`, `SPEC-482`, `SPEC-458`, `SPEC-300`, `SPEC-480` |
+| `blf-api` (`Lifecycle.kt`) | update | Feld `auditVerification` von `InitializationReport` (`SPEC-428` Nr. 2), Aufrufer des Berichts |
 | `blf-model` | update | Datensätze, soweit Domain-Modell |
 | `blf-testing` | update | `AKP-CT`, Szenarien der Driving Ports, Doubles |
 

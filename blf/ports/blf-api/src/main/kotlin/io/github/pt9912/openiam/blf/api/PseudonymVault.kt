@@ -1,0 +1,69 @@
+package io.github.pt9912.openiam.blf.api
+
+/** Attributkontext: die Domäne, in der ein Pseudonym gilt (SPEC-235 Nr. 2). */
+data class AttributeContext(val tenantId: TenantId, val typeId: String, val attributeId: String)
+
+/** Suchschlüssel eines Tresoreintrags: der `MAC` des Klartexts unter dem Schlüssel [keyId] (SPEC-236 Nr. 2). */
+class VaultLookup(val keyId: String, val mac: ByteArray)
+
+/**
+ * Tresoreintrag (SPEC-236 Nr. 2). Eindeutig sind `(context, token)` und je Suchschlüssel `(context, keyId, mac)`;
+ * [sealed] ist die Siegelung des Klartexts, [refCount] zählt die gespeicherten Objektversionen, die das Token tragen.
+ */
+class VaultEntry(
+    val context: AttributeContext,
+    val token: String,
+    val lookups: List<VaultLookup>,
+    val sealKeyId: String,
+    val sealed: ByteArray,
+    val refCount: Long,
+)
+
+/**
+ * Driven Port des Tresors (SPEC-236 Nr. 1): jede Operation nimmt `tenantId` und läuft in der Transaktion des
+ * Aufrufers, sodass ein Eintrag bei Abbruch verschwindet. Der Tresor hält den Klartext nur gesiegelt.
+ *
+ * „Ausnahme“ heißt eine Ausnahme ohne festen Typ: Das Framework liest weder Typ noch Meldung und behandelt sie als
+ * `PSEUDONYMIZATION_UNAVAILABLE`; die Meldung trägt weder Klartext noch Schlüsselmaterial (SPEC-236 Nr. 8).
+ */
+interface PseudonymVault {
+    /** Der Eintrag zu einem Suchschlüssel `(context, keyId, mac)`; `null` für einen unbekannten, keine Ausnahme. */
+    fun find(tx: Transaction, tenantId: TenantId, context: AttributeContext, keyId: String, mac: ByteArray): VaultEntry?
+
+    /** Der Eintrag zu `(context, token)`; `null` für einen unbekannten, keine Ausnahme. */
+    fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry?
+
+    /**
+     * Legt den Eintrag mit seinem `refCount` an. Trifft er `(context, token)` oder einen Suchschlüssel
+     * `(context, keyId, mac)` eines vorhandenen Eintrags, wirft er [StoreViolation] mit
+     * [StoreViolationCode.UNIQUENESS_VIOLATED], `typeId` und `attributeId` des Kontexts; nichts wird angelegt.
+     */
+    fun insert(tx: Transaction, tenantId: TenantId, entry: VaultEntry)
+
+    /** Erhöht `refCount` um 1; für einen unbekannten Eintrag eine Ausnahme ohne Änderung. */
+    fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String)
+
+    /**
+     * Senkt `refCount` um 1; bei 0 wird der Eintrag entfernt (SPEC-236 Nr. 2). Für einen unbekannten Eintrag ein
+     * Erfolg ohne Wirkung.
+     */
+    fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String)
+
+    /**
+     * Ersetzt Siegelung und alle Suchschlüssel des Eintrags (Lauf `REKEY_VAULT`, SPEC-241 Nr. 2); `context`, `token`
+     * und `refCount` bleiben. Für einen unbekannten Eintrag eine Ausnahme ohne Änderung; verletzt ein neuer
+     * Suchschlüssel die Eindeutigkeit, [StoreViolation] wie bei [insert] und der Eintrag bleibt unverändert.
+     */
+    fun reseal(
+        tx: Transaction,
+        tenantId: TenantId,
+        context: AttributeContext,
+        token: String,
+        sealKeyId: String,
+        sealed: ByteArray,
+        lookups: List<VaultLookup>,
+    )
+
+    /** Entfernt höchstens [limit] Einträge des Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr besteht. */
+    fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}

@@ -142,6 +142,68 @@ edges:
   - {from: open-iam-access-driving, to: iam-types}
   - {from: open-iam-governance-driving, to: iam-types}
   - {from: open-iam-provisioning-driving, to: iam-types}
+# Worker-Bindung: In den Paketen adapter.driving der sieben Module mit Workern steht kein Driven Port aus der Liste
+# der Begriffe, im Quelltext ausserhalb von Kommentaren; jeder Driving Port ist zulaessig. Der Eintrag ist ein
+# Teilstring der Form api.<Name> (das Port-Paket endet auf api): java.time.Clock trifft nicht, ein Typ des Port-Pakets,
+# dessen Name mit einem Eintrag beginnt, und eine Zeichenkette mit der Form treffen ohne Ausnahmeweg; ein Sternimport
+# bleibt unentdeckt. Alle sieben Listen sind dieselbe Menge. Kopplung: Ein neuer Driven Port kommt in alle sieben.
+forbidden_constructs:
+  blf-engine-driving:
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
+  blf-process-driving:
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
+  blf-security-driving:
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
+  open-iam-identity-driving:
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
+  open-iam-access-driving:
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
+  open-iam-governance-driving:
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
+  open-iam-provisioning-driving:
+    ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",
+     "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
+     "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
+     "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
+     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
+     "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
 tech:
   - {pattern: "org.springframework", adapter: blf/adapters/driving/blf-spring-boot-starter}
   - {pattern: "io.micronaut", adapter: blf/adapters/driving/blf-micronaut}
@@ -251,8 +313,9 @@ tech:
 # Textmuster je Zeile ausserhalb von Kommentaren, auch in Zeichenketten; die Zone ist ein Teilstring des Dateipfads,
 # die Komposition (composition_root) ist ausgenommen.
 constructs:
-  # Driving und Driven Ports nach SPEC-279 Nr. 1 nur in den Port-Modulen.
-  - {pattern: '\binterface\s+(AllowlistPort|AuditChainStore|AuditKeyProvider|AuditLog|AuditQueryPort|AuditRetention|AuditVerifier|BackgroundWorkPort|BusinessLogicRuntime|Clock|CursorKeyProvider|DeletionLogArchive|DurableMarkArchive|FrameworkLifecycle|IamBackgroundWorkPort|IdentitySource|IssuerRejectionPort|LookupKeyProvider|MessageIntakePort|MessagePublisher|ObjectCommandPort|ObjectQueryPort|ObservabilityPort|OperatorBindingPort|PolicyDataSource|PolicyPort|PolicyQueryPort|ProcessExecution|ProcessInstanceQueryPort|ProcessStepPort|ProvisioningOrderPort|ProvisioningTarget|PseudonymizationRunPort|PseudonymKeyProvider|PseudonymVault|RecalculationJobPort|RecordStore|ReidentificationPort|RuleCatalogPort|SchemaQueryPort|SecretProvider|SystemRoleProvider|TargetReferences|TenantRegistry|UndeterminedValuePort|UnitOfWork)\b', match: regex, adapter: [blf/ports/blf-api/, iam/ports/open-iam-api/]}
+  # Driving und Driven Ports nach SPEC-279 Nr. 1 nur in den Port-Modulen; ohne Wortgrenze am Ende, damit ein Teil eines
+  # Ports (Name beginnt mit dem Portnamen, SPEC-441 Nr. 10 a)) ebenso getroffen wird.
+  - {pattern: '\binterface\s+(AllowlistPort|AuditChainStore|AuditKeyProvider|AuditLog|AuditQueryPort|AuditRetention|AuditVerifier|BackgroundWorkPort|BusinessLogicRuntime|Clock|CommandStore|CounterStore|CursorKeyProvider|DeletionLogArchive|DurableMarkArchive|FrameworkLifecycle|IamBackgroundWorkPort|IdentitySource|IssuerKeyRecordPort|IssuerRejectionPort|LookupKeyProvider|MessageIntakePort|MessagePublisher|ObjectCommandPort|ObjectQueryPort|ObjectStore|ObservabilityPort|OperatorBindingPort|OutboxStore|PolicyDataSource|PolicyPort|PolicyQueryPort|ProcessExecution|ProcessInstanceQueryPort|ProcessStepPort|ProvisioningOrderPort|ProvisioningTarget|PseudonymKeyProvider|PseudonymVault|PseudonymizationRunPort|RecalculationJobPort|RecalculationStore|RecordStore|ReidentificationPort|RelationStore|RuleCatalogPort|SchemaQueryPort|SecretProvider|SystemRoleProvider|TargetReferences|TenantRegistry|UndeterminedValuePort|UnitOfWork)', match: regex, adapter: [blf/ports/blf-api/, iam/ports/open-iam-api/]}
   # Paket der zweiten Rolle nur in den Modulen aus SPEC-279 Nr. 2 b).
   - {pattern: '^\s*package\s+[\w.]*\.adapter\.driv(ing|en)\b', match: regex, adapter: [blf/core/blf-engine/, blf/core/blf-process/, blf/core/blf-security/, blf/adapters/driven/blf-process-temporal/, blf/adapters/driven/blf-messaging-kafka/, blf/adapters/driven/blf-messaging-nats/, iam/application/open-iam-identity/, iam/application/open-iam-access/, iam/application/open-iam-governance/, iam/application/open-iam-provisioning/]}
   # Import oder ausgeschriebener Name in ein Paket der zweiten Rolle nur aus solchen Paketen.

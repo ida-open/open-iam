@@ -1,14 +1,19 @@
 package io.github.pt9912.openiam.blf.process
 
-import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CatalogView
-import io.github.pt9912.openiam.blf.api.CauseOrigin
-import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
@@ -25,7 +30,6 @@ import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -46,11 +50,13 @@ class ProcessKernelTest {
     private val listed = mutableListOf<TenantState?>()
 
     private val read = RulePackageReader.read(
-        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [{"ruleId": "r",
+        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity", "group"], "rules": [{"ruleId": "r",
         "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
         "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
-        "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]}]}""".toByteArray(),
-        ProcessDeclarations(emptyList()),
+        "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]},
+        {"id": "act", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "group"},
+        "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "TEST_CMD", "fields": {}}]}]}""".toByteArray(),
+        ProcessDeclarations(listOf(CommandDeclaration("TEST_CMD", emptyList()))),
     )
     private val stand = RuleStand("p", "1", read.digest, 1)
 
@@ -79,6 +85,20 @@ class ProcessKernelTest {
         )
     }
 
+    private val appended = mutableListOf<AuditEventDraft>()
+    private var thrown: RuntimeException = IllegalStateException("kein Befehl erwartet")
+
+    private val handler = object : ProcessCommandHandler {
+        override val commandType = "TEST_CMD"
+        override val fields = emptyList<FieldDeclaration>()
+
+        override fun execute(
+            tx: Transaction,
+            context: ProcessCommandContext,
+            fields: Map<String, TypedValue>,
+        ): CommandResult = throw thrown
+    }
+
     private val unitOfWork = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
             val saved = rows.toMap()
@@ -101,6 +121,9 @@ class ProcessKernelTest {
 
             override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
 
+            override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean =
+                error("nicht gebraucht")
+
             override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
                 listed += state
                 return listOf(Tenant(tenant, TenantState.ACTIVE, 1)).filter { state == null || it.state == state }
@@ -119,16 +142,18 @@ class ProcessKernelTest {
             correlations += correlationId
             StepInputs(true, UUID.randomUUID(), emptyMap())
         },
-        handlers = emptyList(),
+        handlers = listOf(handler),
         audit = object : AuditWriter {
-            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) = Unit
+            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+                appended += events
+            }
         },
         clock = Clock { now },
     )
 
     @Test
     fun `eine abgelaufene Uebernahme fuehrt keinen Schritt aus, die neue schon`() {
-        val event = TriggerEvent(UUID.randomUUID(), "ObjectChanged.v2", "identity", "CREATED", UUID.randomUUID(), now, "c", CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "x"))))
+        val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
         val stale = kernel.claim(tenant).single()
         now = now.plus(Duration.ofSeconds(301))
@@ -143,9 +168,103 @@ class ProcessKernelTest {
     }
 
     @Test
+    fun `die Instanz haelt das Objekt, das Ereignis und den Zeitpunkt aus der Zeile`() {
+        val objectId = UUID.randomUUID()
+        val entry = Events.objectChanged(objectId, "identity", "CREATED", "corr-1", now)
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        val fields = rows.values.single().fields
+        assertEquals(
+            listOf(objectId.toString(), entry.eventId.toString(), now.toString(), "corr-1"),
+            listOf("subject_id", "trigger_event_id", "trigger_occurred_at", "correlation_id").map { (fields.getValue(it) as TypedValue.Text).value },
+        )
+    }
+
+    @Test
+    fun `ein Ereignis eines anderen Typs und eines anderen Objekttyps legen keine Instanz an`() {
+        val otherEvent = Events.entry("RecertificationEscalated.v1", UUID.randomUUID(), mapOf("campaignId" to "x"), "c", now)
+        val otherType = Events.objectChanged(UUID.randomUUID(), "role", "CREATED", "c", now)
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, otherEvent)
+            kernel.start(tx, tenant, otherType)
+        }
+
+        assertEquals(emptyMap<String, Record>(), rows)
+    }
+
+    @Test
+    fun `ein RoleAssignmentChanged erreicht den Typfilter und legt keine Instanz einer ObjectChanged-Definition an`() {
+        val identityId = UUID.randomUUID()
+        val entry = Events.entry(
+            "RoleAssignmentChanged.v1", UUID.randomUUID(), mapOf("identityId" to identityId.toString()), "c", now,
+        )
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        assertEquals(emptyMap<String, Record>(), rows, "Objekt identity und kein change: allein der Typ hält es ab")
+    }
+
+    @Test
+    fun `trigger_occurred_at kommt unverkuerzt aus dem Feld der Zeile, nicht aus dem Umschlag`() {
+        val exact = Instant.parse("2026-12-01T10:00:00.123456Z")
+        val entry = Events.entry(
+            "ObjectChanged.v2", UUID.randomUUID(), mapOf("typeId" to "identity", "change" to "CREATED"), "c", exact,
+            envelopeOccurredAt = Instant.parse("2026-12-01T10:00:00.123Z"),
+        )
+
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+
+        assertEquals(TypedValue.Text(exact.toString()), rows.values.single().fields["trigger_occurred_at"])
+    }
+
+    @Test
     fun `der Lauf ueber alle Mandanten fragt allein die aktiven`() {
         kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
 
         assertEquals(listOf<TenantState?>(TenantState.ACTIVE), listed)
+    }
+
+    private val rejection = AuditEventDraft(
+        tenantId = tenant, auditId = UUID(0, 1), actor = Actor("system", "process"), action = "object.update",
+        objectRef = ObjectRef("OBJECT", "group", "g", null), occurredAt = now, correlationId = "c",
+        outcome = "REJECTED", reasonCode = "OBJECT_NOT_FOUND",
+    )
+
+    /** Der Schritt `apply` der Definition `act`: der Handler wirft [thrown]; Ergebnis des ersten Versuchs. */
+    private fun rejectedAttempt(): StepOutcome {
+        val event = Events.objectChanged(UUID.randomUUID(), "group", "CREATED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
+        return kernel.step(kernel.claim(tenant).single())
+    }
+
+    @Test
+    fun `eine Abweisung mit Ereignis erfasst es in eigener Transaktion, der Schritt wird wiederholt`() {
+        thrown = CommandRejected("OBJECT_NOT_FOUND", rejection)
+
+        assertEquals(StepOutcome.RETRY, rejectedAttempt())
+
+        assertEquals(listOf(rejection), appended)
+        assertEquals(TypedValue.Text("RUNNING"), rows.values.single().fields["status"])
+    }
+
+    @Test
+    fun `eine Abweisung ohne Ereignis erfasst keines, der Schritt wird dennoch wiederholt`() {
+        thrown = CommandRejected("OBJECT_NOT_FOUND")
+
+        assertEquals(StepOutcome.RETRY, rejectedAttempt())
+
+        assertEquals(emptyList<AuditEventDraft>(), appended)
+        assertEquals(TypedValue.Text("RUNNING"), rows.values.single().fields["status"])
+    }
+
+    @Test
+    fun `eine andere Ausnahme des Handlers erfasst kein Ereignis`() {
+        thrown = IllegalStateException("Ausfall")
+
+        assertEquals(StepOutcome.RETRY, rejectedAttempt())
+
+        assertEquals(emptyList<AuditEventDraft>(), appended)
     }
 }

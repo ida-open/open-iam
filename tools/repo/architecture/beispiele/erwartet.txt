@@ -1,5 +1,6 @@
-# Erwartete Befunde der Beispiele (tools/repo/architecture-fixtures.sh, SPEC-082, ADR-0069 Nr. 4).
-# Form: B<nr> pfad:zeile: regel — je Beispiel aus ADR-0069 Nr. 4 die Zeilen seiner Dateien; verglichen als Multimenge.
+# Erwartete Befunde der Beispiele (tools/repo/architecture-fixtures.sh, SPEC-082; Menge: ADR-0069 Nr. 4 fuer B01 bis
+# B19, ADR-0073 Nr. 1 fuer B20 bis B28, SPEC-441 Nr. 10 a) fuer B29).
+# Form: B<nr> pfad:zeile: regel — je Beispiel die Zeilen seiner Dateien; verglichen als Multimenge.
 B01 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B01Spring.kt:3: app-impurity
 B02 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B02Micronaut.kt:3: app-impurity
 B03 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B03Kafka.kt:3: app-impurity
@@ -21,3 +22,13 @@ B18 iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/iam
 B18 iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/iam/identity/types/beispiel/B18Datei.kt:3: construct-leak
 B18 iam/types/open-iam-provisioning-types/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/types/beispiel/B18Prozess.kt:4: construct-leak
 B19 blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/beispiel/B19ZweiteRolle.kt:3: construct-leak
+B20 blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/beispiel/B20WorkerEngine.kt:3: forbidden-construct
+B21 blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/adapter/driving/beispiel/B21WorkerProcess.kt:3: forbidden-construct
+B22 blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/adapter/driving/beispiel/B22WorkerSecurity.kt:3: forbidden-construct
+B23 iam/application/open-iam-identity/src/main/kotlin/io/github/pt9912/openiam/iam/identity/adapter/driving/beispiel/B23WorkerIdentity.kt:3: forbidden-construct
+B24 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/adapter/driving/beispiel/B24WorkerAccess.kt:3: forbidden-construct
+B25 iam/application/open-iam-governance/src/main/kotlin/io/github/pt9912/openiam/iam/governance/adapter/driving/beispiel/B25WorkerGovernance.kt:3: forbidden-construct
+B26 iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/adapter/driving/beispiel/B26WorkerProvisioning.kt:3: forbidden-construct
+B27 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B27Kubernetes.kt:3: app-impurity
+B28 blf/core/blf-catalog/build.gradle.kts:5: shape-unlisted
+B29 blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/beispiel/B29PortTeilname.kt:3: construct-leak

@@ -5,34 +5,50 @@ import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.AuditJson
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
+import java.sql.SQLException
 import java.sql.Timestamp
 import java.sql.Types
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3); `SHARED` und `EXCLUSIVE` sperren bis zum Ende der Transaktion. */
+/**
+ * Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3); `SHARED` und `EXCLUSIVE` sperren bis zum Ende der Transaktion.
+ * `locks` steht in der Spalte `locks` als Text: je Eintrag `from|until` (ISO-8601, `until` leer, solange die Sperre
+ * gilt), Einträge durch `;` getrennt.
+ */
 class PostgresTenantRegistry : TenantRegistry {
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         val suffix = when (lock) {
@@ -41,39 +57,63 @@ class PostgresTenantRegistry : TenantRegistry {
             LockMode.EXCLUSIVE -> " FOR UPDATE"
         }
         return tx.jdbc(tenantId).prepareStatement(
-            "SELECT state, version FROM blf_tenant WHERE tenant_id = ?$suffix",
+            "SELECT tenant_id, state, version, locks FROM blf_tenant WHERE tenant_id = ?$suffix",
         ).use {
             it.setString(1, tenantId.value)
-            it.executeQuery().use { rows ->
-                if (rows.next()) Tenant(tenantId, TenantState.valueOf(rows.getString(1)), rows.getLong(2)) else null
-            }
+            it.executeQuery().use { rows -> if (rows.next()) tenant(rows) else null }
         }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         tx.jdbc(tenant.tenantId).prepareStatement(
-            "INSERT INTO blf_tenant (tenant_id, state, version) VALUES (?, ?, ?)",
+            "INSERT INTO blf_tenant (tenant_id, state, version, locks) VALUES (?, ?, ?, ?)",
         ).use {
             it.setString(1, tenant.tenantId.value)
             it.setString(2, tenant.state.name)
             it.setLong(3, tenant.version)
+            it.setString(4, encodeLocks(tenant.locks))
             it.executeUpdate()
         }
     }
 
-    override fun list(tx: Transaction, state: TenantState?): List<Tenant> =
-        tx.jdbc(null).prepareStatement(
-            "SELECT tenant_id, state, version FROM blf_tenant" + (if (state == null) "" else " WHERE state = ?") +
-                " ORDER BY convert_to(tenant_id, 'UTF8')",
+    override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean =
+        tx.jdbc(tenant.tenantId).prepareStatement(
+            "UPDATE blf_tenant SET state = ?, version = ?, locks = ? WHERE tenant_id = ? AND version = ?",
+        ).use {
+            it.setString(1, tenant.state.name)
+            it.setLong(2, tenant.version)
+            it.setString(3, encodeLocks(tenant.locks))
+            it.setString(4, tenant.tenantId.value)
+            it.setLong(5, expectedVersion)
+            it.executeUpdate() == 1
+        }
+
+    /** `list` läuft allein im Geltungsraum der Installation (SPEC-441 Nr. 3 f)), sonst [ScopeViolation]. */
+    override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
+        if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
+        return tx.jdbc(null).prepareStatement(
+            "SELECT tenant_id, state, version, locks FROM blf_tenant" +
+                (if (state == null) "" else " WHERE state = ?") + " ORDER BY convert_to(tenant_id, 'UTF8')",
         ).use {
             state?.let { wanted -> it.setString(1, wanted.name) }
-            it.executeQuery().use { rows ->
-                buildList {
-                    while (rows.next()) add(
-                        Tenant(TenantId(rows.getString(1)), TenantState.valueOf(rows.getString(2)), rows.getLong(3)),
-                    )
-                }
-            }
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(tenant(rows)) } }
+        }
+    }
+
+    private fun tenant(rows: ResultSet) = Tenant(
+        TenantId(rows.getString(1)),
+        TenantState.valueOf(rows.getString(2)),
+        rows.getLong(3),
+        decodeLocks(rows.getString(4)),
+    )
+
+    private fun encodeLocks(locks: List<TenantLock>): String =
+        locks.joinToString(";") { "${it.from}|${it.until ?: ""}" }
+
+    private fun decodeLocks(text: String?): List<TenantLock> =
+        if (text.isNullOrEmpty()) emptyList() else text.split(";").map { entry ->
+            val (from, until) = entry.split("|")
+            TenantLock(Instant.parse(from), until.takeIf { it.isNotEmpty() }?.let(Instant::parse))
         }
 }
 
@@ -81,9 +121,27 @@ class PostgresTenantRegistry : TenantRegistry {
  * Objekte in `obj_<typeId>` mit Historie in `obj_<typeId>_history` (Tabellenform nach SPEC-256 Nr. 2): Spalten
  * `tenant_id`, `id`, `version` und je Attribut eine Spalte gleichen Namens. Jede Abfrage nennt `tenant_id`
  * (SPEC-300 Nr. 5). Die Spaltenarten liest der Speicher aus der Datenbank: Text, Boolean und Ganzzahl.
+ *
+ * Grenze: `typeOf`, `pageByValue`, `removeForms`, `eraseTenant`, das Löschprotokoll (`recordDeletion`,
+ * `pendingDeletions`, `confirmArchived`) und nicht leere Gleichheitsformen sind nicht umgesetzt und enden mit
+ * [UnsupportedOperationException] nach der Prüfung des Geltungsraums: Das Schema des Durchstichs führt keinen Katalog
+ * der Typen, keine Formtabellen und kein Löschprotokoll. `insert` und `update` melden eine verletzte Eindeutigkeit
+ * (`@Unique` auf der Spalte, SQLSTATE 23505) nicht als [StoreViolationCode.UNIQUENESS_VIOLATED], sondern als
+ * `SQLException`: Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, und der Aufbau der
+ * Meldung mit Typ und Attribut folgt der Schemadatei (SPEC-256 Nr. 4). `OBJECT_REFERENCED` meldet `delete` bei jedem
+ * Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
+ * `wave-003-persistenz` der Roadmap.
  */
 class PostgresObjectStore : ObjectStore {
     private val columns = ConcurrentHashMap<String, List<String>>()
+
+    private fun unsupported(operation: String): Nothing =
+        throw UnsupportedOperationException("$operation: nicht umgesetzt im Adapter des Durchstichs")
+
+    /** Listen ohne Form sind zulässig: ohne Formtabelle gibt es nichts zu ersetzen oder zu entfernen. */
+    private fun requireNoForms(equalityForms: Map<String, List<EqualityForm>>) {
+        if (equalityForms.values.any { it.isNotEmpty() }) unsupported("Gleichheitsformen")
+    }
 
     override fun find(
         tx: Transaction,
@@ -101,16 +159,29 @@ class PostgresObjectStore : ObjectStore {
         }
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+    override fun insert(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        equalityForms: Map<String, List<EqualityForm>>,
+    ) {
         val connection = tx.jdbc(tenantId)
+        requireNoForms(equalityForms)
         val table = table(instance.typeId)
         val attributes = attributeColumns(connection, table)
         write(connection, "INSERT INTO $table", tenantId, instance, attributes)
         write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
     }
 
-    override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
+    override fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        expectedVersion: Long,
+        equalityForms: Map<String, List<EqualityForm>>,
+    ): Boolean {
         val connection = tx.jdbc(tenantId)
+        requireNoForms(equalityForms)
         val table = table(instance.typeId)
         val attributes = attributeColumns(connection, table)
         unknown(instance, attributes)
@@ -129,6 +200,121 @@ class PostgresObjectStore : ObjectStore {
         if (updated == 0) return false
         write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
         return true
+    }
+
+    /**
+     * Entfernt Objekt und Historie allein bei gespeicherter Version = [expectedVersion]; der Fremdschlüssel einer
+     * Relation (SQLSTATE 23001 und 23503, SPEC-256 Nr. 3) ist `OBJECT_REFERENCED`.
+     */
+    override fun delete(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        objectId: UUID,
+        expectedVersion: Long,
+    ): Boolean {
+        val connection = tx.jdbc(tenantId)
+        val table = table(typeId)
+        val removed = try {
+            connection.prepareStatement("DELETE FROM $table WHERE tenant_id = ? AND id = ? AND version = ?").use {
+                it.setString(1, tenantId.value)
+                it.setObject(2, objectId)
+                it.setLong(3, expectedVersion)
+                it.executeUpdate()
+            }
+        } catch (failure: SQLException) {
+            if (failure.sqlState in REFERENCED_STATES) {
+                throw StoreViolation(StoreViolationCode.OBJECT_REFERENCED, typeId)
+            }
+            throw failure
+        }
+        if (removed == 0) return false
+        connection.prepareStatement("DELETE FROM ${table}_history WHERE tenant_id = ? AND id = ?").use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, objectId)
+            it.executeUpdate()
+        }
+        return true
+    }
+
+    override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance> =
+        tx.jdbc(tenantId).prepareStatement(
+            "SELECT * FROM ${table(typeId)}_history WHERE tenant_id = ? AND id = ? ORDER BY version",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, objectId)
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(instance(typeId, rows)) } }
+        }
+
+    /** Aufsteigend nach Kennung; `uuid` ordnet in PostgreSQL nach der vorzeichenlosen Bytefolge (SPEC-441 Nr. 4 e)). */
+    override fun page(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        after: UUID?,
+        limit: Int,
+    ): List<ObjectEntry> =
+        tx.jdbc(tenantId).prepareStatement(
+            "SELECT id, version FROM ${table(typeId)} WHERE tenant_id = ?" +
+                (if (after == null) "" else " AND id > ?") + " ORDER BY id LIMIT ?",
+        ).use {
+            it.setString(1, tenantId.value)
+            if (after != null) it.setObject(2, after)
+            it.setInt(if (after == null) 2 else 3, limit)
+            it.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(ObjectEntry(rows.getObject(1, UUID::class.java), rows.getLong(2))) }
+            }
+        }
+
+    override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
+        tx.jdbc(tenantId)
+        unsupported("typeOf")
+    }
+
+    override fun pageByValue(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        match: ValueMatch,
+        values: List<TypedValue>,
+        after: UUID?,
+        limit: Int,
+    ): List<ObjectEntry> {
+        tx.jdbc(tenantId)
+        unsupported("pageByValue")
+    }
+
+    override fun removeForms(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        keyId: String,
+        limit: Int,
+    ): Int {
+        tx.jdbc(tenantId)
+        unsupported("removeForms")
+    }
+
+    override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
+        tx.jdbc(tenantId)
+        unsupported("recordDeletion")
+    }
+
+    override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry> {
+        tx.jdbc(tenantId)
+        unsupported("pendingDeletions")
+    }
+
+    override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
+        tx.jdbc(tenantId)
+        unsupported("confirmArchived")
+    }
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
+        tx.jdbc(tenantId)
+        unsupported("eraseTenant")
     }
 
     private fun write(
@@ -182,6 +368,7 @@ class PostgresObjectStore : ObjectStore {
 
     private companion object {
         val FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "version")
+        val REFERENCED_STATES = setOf("23001", "23503")
     }
 }
 
@@ -211,7 +398,9 @@ class PostgresOutboxStore : OutboxStore {
  * Kette des Audits in `blf_audit` mit Kopf in `blf_audit_head` (SPEC-441 Nr. 7): `append` sperrt den Kopf des Mandanten
  * bis zum Ende der Transaktion; die Reihenfolge der Kette ist die der Commits. Den Hash bildet allein `seal`.
  * `governance` und `drift` stehen als kanonisches JSON ([AuditJson]) in ihren Spalten, ohne Felder ohne Wert; jedes
- * Feld, auch ein geschachteltes, kommt unverändert zurück (SPEC-441 Nr. 7).
+ * Feld mit Wert, auch ein geschachteltes, kommt unverändert zurück, ein leeres optionales Objekt und eine leere
+ * optionale Liste fehlen (SPEC-123 a) (2), SPEC-441 Nr. 7). `occurred_at` trägt den Zeitpunkt in der Form, die in den
+ * Hash eingeht (SPEC-268, Millisekunden).
  */
 class PostgresAuditLog : AuditLog {
     override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
@@ -266,7 +455,7 @@ class PostgresAuditLog : AuditLog {
             it.setString(8, draft.objectRef.typeId)
             it.setString(9, draft.objectRef.id)
             draft.objectRef.version?.let { version -> it.setLong(10, version) } ?: it.setNull(10, Types.BIGINT)
-            it.setString(11, draft.occurredAt.toString())
+            it.setString(11, AuditJson.timestamp(draft.occurredAt))
             it.setString(12, draft.correlationId)
             it.setString(13, draft.outcome)
             it.setString(14, draft.reasonCode)
@@ -444,23 +633,83 @@ class PostgresRecordStore : RecordStore {
 
 /**
  * Relationen in `rel_<relationTypeId>` (SPEC-441 Nr. 4, Tabellenform nach SPEC-256 Nr. 3); jede Abfrage nennt
- * `tenant_id`.
+ * `tenant_id`. Ein Fremdschlüssel auf ein fehlendes Ende (SQLSTATE 23503) und der eindeutige Index auf
+ * `[tenant_id, source_id]` (`max` 1, SQLSTATE 23505) sind `RELATION_INVALID`. Den Index erkennt der Speicher nicht an
+ * seinem Namen, den SPEC-256 Nr. 4 aus einem Hash ableitet, sondern an seinen Spalten im Katalog der Datenbank; der
+ * Schlüssel der Relation (`relation_id`) ist es nicht.
  */
 class PostgresRelationStore : RelationStore {
+    override fun find(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        relationId: UUID,
+    ): RelationInstance? =
+        select(tx, tenantId, relationTypeId, "relation_id", relationId, null, 1).firstOrNull()
+
+    override fun between(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        sourceId: UUID,
+        targetId: UUID,
+    ): RelationInstance? = tx.jdbc(tenantId).prepareStatement(
+        "SELECT $COLUMNS FROM ${table(relationTypeId)} WHERE tenant_id = ? AND source_id = ? AND target_id = ? " +
+            "ORDER BY relation_id LIMIT 1",
+    ).use {
+        it.setString(1, tenantId.value)
+        it.setObject(2, sourceId)
+        it.setObject(3, targetId)
+        it.executeQuery().use { rows -> relations(rows, tenantId, relationTypeId).firstOrNull() }
+    }
+
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
-        require(relation.tenantId == tenantId) { "Relation eines anderen Mandanten" }
-        tx.jdbc(tenantId).prepareStatement(
-            "INSERT INTO ${table(relation.relationTypeId)} (tenant_id, relation_id, source_id, target_id, version) " +
-                "VALUES (?, ?, ?, ?, ?)",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, relation.relationId)
-            it.setObject(3, relation.sourceId)
-            it.setObject(4, relation.targetId)
-            it.setLong(5, relation.version)
-            it.executeUpdate()
+        val connection = tx.jdbc(tenantId)
+        if (relation.tenantId != tenantId) throw ScopeViolation()
+        val maxOne = uniqueSourceIndexes(connection, table(relation.relationTypeId))
+        try {
+            connection.prepareStatement(
+                "INSERT INTO ${table(relation.relationTypeId)} (tenant_id, relation_id, source_id, target_id, " +
+                    "version) VALUES (?, ?, ?, ?, ?)",
+            ).use {
+                it.setString(1, tenantId.value)
+                it.setObject(2, relation.relationId)
+                it.setObject(3, relation.sourceId)
+                it.setObject(4, relation.targetId)
+                it.setLong(5, relation.version)
+                it.executeUpdate()
+            }
+        } catch (failure: SQLException) {
+            if (isInvalidRelation(failure, maxOne)) {
+                throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
+            }
+            throw failure
         }
     }
+
+    /**
+     * Die Namen der eindeutigen Indizes auf genau `[tenant_id, source_id]`, gelesen vor dem Schreiben: Nach einem
+     * Fehler lässt die Transaktion keine Abfrage mehr zu.
+     */
+    private fun uniqueSourceIndexes(connection: Connection, table: String): Set<String> =
+        connection.prepareStatement(
+            "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = " +
+                "to_regclass(?) AND i.indisunique AND NOT i.indisprimary AND i.indnatts = 2 AND " +
+                "(SELECT array_agg(a.attname::text ORDER BY k.position) FROM unnest(i.indkey::int2[]) WITH " +
+                "ORDINALITY AS k(attnum, position) JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = " +
+                "k.attnum) = ARRAY['tenant_id', 'source_id']",
+        ).use {
+            it.setString(1, table)
+            it.executeQuery().use { rows -> buildSet { while (rows.next()) add(rows.getString(1)) } }
+        }
+
+    /**
+     * Der Name des verletzten Index steht in Anführungszeichen in der Meldung des Servers, in jeder Sprache; der
+     * Treiber liegt allein zur Laufzeit im Klassenpfad.
+     */
+    private fun isInvalidRelation(failure: SQLException, maxOne: Set<String>): Boolean =
+        failure.sqlState == FOREIGN_KEY_VIOLATION ||
+            (failure.sqlState == UNIQUE_VIOLATION && maxOne.any { "\"$it\"" in failure.message.orEmpty() })
 
     override fun delete(
         tx: Transaction,
@@ -483,32 +732,9 @@ class PostgresRelationStore : RelationStore {
         tenantId: TenantId,
         relationTypeId: String,
         targetId: UUID,
+        after: UUID?,
         limit: Int,
-    ): List<RelationInstance> =
-        tx.jdbc(tenantId).prepareStatement(
-            "SELECT relation_id, source_id, target_id, version FROM ${table(relationTypeId)} " +
-                "WHERE tenant_id = ? AND target_id = ? ORDER BY relation_id LIMIT ?",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, targetId)
-            it.setInt(3, limit)
-            it.executeQuery().use { rows ->
-                buildList {
-                    while (rows.next()) {
-                        add(
-                            RelationInstance(
-                                tenantId,
-                                rows.getObject(1, UUID::class.java),
-                                relationTypeId,
-                                rows.getObject(2, UUID::class.java),
-                                rows.getObject(3, UUID::class.java),
-                                rows.getLong(4),
-                            ),
-                        )
-                    }
-                }
-            }
-        }
+    ): List<RelationInstance> = select(tx, tenantId, relationTypeId, "target_id", targetId, after, limit)
 
     override fun bySource(
         tx: Transaction,
@@ -517,43 +743,85 @@ class PostgresRelationStore : RelationStore {
         sourceId: UUID,
         after: UUID?,
         limit: Int,
-    ): List<RelationInstance> =
-        tx.jdbc(tenantId).prepareStatement(
-            "SELECT relation_id, source_id, target_id, version FROM ${table(relationTypeId)} " +
-                "WHERE tenant_id = ? AND source_id = ?" + (if (after == null) "" else " AND relation_id > ?") +
-                " ORDER BY relation_id LIMIT ?",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.setObject(2, sourceId)
-            if (after != null) it.setObject(3, after)
-            it.setInt(if (after == null) 3 else 4, limit)
-            it.executeQuery().use { rows ->
-                buildList {
-                    while (rows.next()) {
-                        add(
-                            RelationInstance(
-                                tenantId,
-                                rows.getObject(1, UUID::class.java),
-                                relationTypeId,
-                                rows.getObject(2, UUID::class.java),
-                                rows.getObject(3, UUID::class.java),
-                                rows.getLong(4),
-                            ),
-                        )
-                    }
-                }
+    ): List<RelationInstance> = select(tx, tenantId, relationTypeId, "source_id", sourceId, after, limit)
+
+    /**
+     * Entfernt höchstens [limit] Relationen des Mandanten aus allen Tabellen `rel_*` und nennt ihre Zahl. Die Tabellen
+     * nennt der Katalog der Datenbank.
+     */
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
+        val connection = tx.jdbc(tenantId)
+        val tables = connection.prepareStatement(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND " +
+                "table_name LIKE 'rel\\_%' ORDER BY table_name",
+        ).use { it.executeQuery().use { rows -> buildList { while (rows.next()) add(identifier(rows.getString(1))) } } }
+        var removed = 0
+        for (table in tables) {
+            if (removed >= limit) break
+            removed += connection.prepareStatement(
+                "DELETE FROM $table WHERE ctid IN (SELECT ctid FROM $table WHERE tenant_id = ? LIMIT ?)",
+            ).use {
+                it.setString(1, tenantId.value)
+                it.setInt(2, limit - removed)
+                it.executeUpdate()
             }
         }
+        return removed
+    }
+
+    /** Relationen mit `column` gleich [value], aufsteigend nach `relation_id`; für `relation_id` höchstens eine. */
+    private fun select(
+        tx: Transaction,
+        tenantId: TenantId,
+        relationTypeId: String,
+        column: String,
+        value: UUID,
+        after: UUID?,
+        limit: Int,
+    ): List<RelationInstance> = tx.jdbc(tenantId).prepareStatement(
+        "SELECT $COLUMNS FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?" +
+            (if (after == null) "" else " AND relation_id > ?") + " ORDER BY relation_id LIMIT ?",
+    ).use {
+        it.setString(1, tenantId.value)
+        it.setObject(2, value)
+        if (after != null) it.setObject(3, after)
+        it.setInt(if (after == null) 3 else 4, limit)
+        it.executeQuery().use { rows -> relations(rows, tenantId, relationTypeId) }
+    }
+
+    private fun relations(rows: ResultSet, tenantId: TenantId, relationTypeId: String) = buildList {
+        while (rows.next()) {
+            add(
+                RelationInstance(
+                    tenantId,
+                    rows.getObject(1, UUID::class.java),
+                    relationTypeId,
+                    rows.getObject(2, UUID::class.java),
+                    rows.getObject(3, UUID::class.java),
+                    rows.getLong(4),
+                ),
+            )
+        }
+    }
 
     private fun table(relationTypeId: String): String = identifier("rel_$relationTypeId")
+
+    private companion object {
+        const val COLUMNS = "relation_id, source_id, target_id, version"
+        const val FOREIGN_KEY_VIOLATION = "23503"
+        const val UNIQUE_VIOLATION = "23505"
+    }
 }
 
-private fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {
+internal fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {
     when (value) {
         null -> statement.setNull(index, Types.NULL)
         is TypedValue.Text -> statement.setString(index, value.value)
         is TypedValue.Bool -> statement.setBoolean(index, value.value)
         is TypedValue.Integer -> statement.setLong(index, value.value)
+        is UndeterminedValue, is PseudonymizedValue -> throw IllegalArgumentException(
+            "${value::class.simpleName} hat in den Spalten dieses Wegs keine Speicherform",
+        )
     }
 }
 

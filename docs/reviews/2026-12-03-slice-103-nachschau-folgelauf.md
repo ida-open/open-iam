@@ -257,7 +257,7 @@ hinter
 Diff und DoD
 
 - pfad:
-  `docs/plan/planning/in-progress/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` ·
+  `docs/plan/planning/done/slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md` ·
   „Beides ist eine Änderung des Lastenhefts“; ebenda · „über die zwei Punkte hinaus“; ebenda · „einen der zwei Punkte
   zurück“.
 - befund: Ziel, „Ausdrücklich NICHT“ und Rückführung nennen zwei Punkte, DoD, §3 und §4 führen drei (O-1, O-2, O-3);

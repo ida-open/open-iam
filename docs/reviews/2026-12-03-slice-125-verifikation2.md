@@ -93,7 +93,7 @@ die Nachsicht nicht (eine Mutation „strikt“ bliebe grün, ist aber kein Vers
 
 - **Klasse:** Überschneidung mit einem offenen Slice nicht benannt; Grenze der Zusage ohne Träger.
 - **Stelle:** `blf/ports/blf-api/…/Audit.kt` · `val drift: Map<String, String> = emptyMap(),`;
-  `docs/plan/planning/in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md` (Ziel: `AuditEventDraft` und
+  `docs/plan/planning/done/slice-055-audit-ereignis-nach-der-spezifikation.md` (Ziel: `AuditEventDraft` und
   kanonischer Inhalt); Plan §1, §3, §6 nennen `slice-055` nicht.
 - **Befund:** slice-125 ändert `AuditEventDraft`, den kanonischen Inhalt (`ChainedAuditWriter.content`) und die
   Speicherform in `blf_audit` — den Gegenstand von `slice-055`. Beide Pläne schweigen über den anderen (`grep drift` in

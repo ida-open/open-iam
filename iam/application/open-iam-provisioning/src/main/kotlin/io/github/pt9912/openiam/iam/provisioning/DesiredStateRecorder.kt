@@ -126,7 +126,7 @@ class DesiredStateRecorder(
      * [MAX_ASSIGNMENTS] bestehen; die Änderung scheitert, der Sollzustand liest nie eine abgeschnittene Menge.
      */
     private fun entitlements(tx: Transaction, tenantId: TenantId, identityId: UUID): Set<String> {
-        val roles = relations.byTarget(tx, tenantId, ROLE_ASSIGNMENT, identityId, MAX_ASSIGNMENTS)
+        val roles = relations.byTarget(tx, tenantId, ROLE_ASSIGNMENT, identityId, null, MAX_ASSIGNMENTS)
         check(roles.size < MAX_ASSIGNMENTS) { "mehr Zuweisungen, als der Sollzustand liest" }
         return roles.flatMap { permissions(tx, tenantId, it.sourceId) }.toSet()
     }

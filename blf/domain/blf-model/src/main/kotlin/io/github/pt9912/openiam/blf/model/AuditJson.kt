@@ -10,7 +10,8 @@ import java.time.temporal.ChronoUnit
 
 /**
  * JSON-Form der Felder `governance` und `drift` eines Audit-Ereignisses (SPEC-123 Manipulationserkennung a) (2), (3)):
- * ein Feld ohne Wert fehlt samt Schlüssel, ein leeres `before` oder `after` ebenso, `null` kommt nicht vor; Zeitpunkte
+ * ein Feld ohne Wert fehlt samt Schlüssel, ein leeres Objekt und eine leere Liste in `before` und `after` ebenso (auf
+ * jeder Tiefe; ein Element einer Liste bleibt, auch als leeres Objekt), `null` kommt nicht vor; Zeitpunkte
  * stehen in der Form nach SPEC-268, Zahlen als JSON-Zahl, Kennzeichen als JSON-Wahrheitswert. Diese Form geht in den
  * kanonischen Inhalt ein und steht als Text in den Spalten `governance` und `drift` von `blf_audit`.
  */
@@ -37,8 +38,8 @@ object AuditJson {
                 "approver" to value.approver?.let {
                     mapOf("issuer" to it.issuer, "principalId" to it.principalId, "identityId" to it.identityId)
                 },
-                "before" to value.before?.takeIf { it.isNotEmpty() },
-                "after" to value.after?.takeIf { it.isNotEmpty() },
+                "before" to value.before?.let(::withoutEmpty)?.takeIf { it.isNotEmpty() },
+                "after" to value.after?.let(::withoutEmpty)?.takeIf { it.isNotEmpty() },
             ),
         )
     }
@@ -100,6 +101,21 @@ object AuditJson {
             foundAccountRef = string(fields, "foundAccountRef"),
         )
     }
+
+    /** Entfernt ein leeres Objekt und eine leere Liste als Wert eines Schlüssels, auf jeder Tiefe (SPEC-123 a) (2)). */
+    private fun withoutEmpty(fields: Map<String, Any>): Map<String, Any> =
+        fields.mapNotNull { (key, item) -> withoutEmpty(item)?.let { key to it } }.toMap()
+
+    private fun withoutEmpty(value: Any): Any? = when (value) {
+        is Map<*, *> -> {
+            val fields = value.entries.associate { (key, item) -> key as String to checkNotNull(item) }
+            withoutEmpty(fields).takeIf { it.isNotEmpty() }
+        }
+        is List<*> -> value.map(::element).takeIf { it.isNotEmpty() }
+        else -> value
+    }
+
+    private fun element(item: Any?): Any = withoutEmpty(checkNotNull(item)) ?: emptyMap<String, Any>()
 
     private fun present(vararg fields: Pair<String, Any?>): Map<String, Any> =
         fields.mapNotNull { (key, value) -> value?.let { key to it } }.toMap()

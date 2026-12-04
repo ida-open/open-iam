@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 9
+* Version: 10
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -121,6 +121,14 @@ Tippfehler, unbenutzte Imports.
   als 120 Zeichen (Zeichen, nicht Bytes; Importe zählen). Kein Gate hält die Grenze, bis die Regel `MaxLineLength` nach
   der Annahme von ADR-0076 eingeschaltet ist; bis dahin hält sie das Review. Durchsetzung: Review; Auflösungs-Trigger:
   ADR-0076 `Accepted`. · seit slice-111
+
+- **Worker-Regel ohne Wächter an ihren Rändern** — `forbidden_constructs` (`HEX-03`, `SPEC-279` Nr. 4) prüft einen
+  Teilstring und sieht nicht: einen Sternimport des Port-Pakets, einen Port ohne Namen (inferierter Typ), einen
+  Port-Namen in einem Unterpaket und einen weiteren Driving Port im Worker; und er trifft fälschlich einen Typ des
+  Port-Pakets, dessen Name mit einem Driven-Port-Namen beginnt. Der Reviewer sucht diese Formen im Diff der Pakete
+  `adapter.driving` und liest die Listen unter `forbidden_constructs` gegen `SPEC-279` Nr. 1; der Bestand ist
+  gelesen und ohne Fund. Durchsetzung: Review; Auflösungs-Trigger: ADR-0073 `Accepted` und ein Träger für `SPEC-279`
+  Nr. 4 e) und f) benannt. · seit slice-146
 
 **INFO** — Hinweis ohne erwartete Aktion (z. B. „diese Stelle hat ein passendes
 ArchUnit-Pendant, das du nicht kennst").

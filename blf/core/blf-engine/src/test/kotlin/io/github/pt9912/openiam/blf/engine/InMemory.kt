@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
@@ -29,12 +31,15 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
 import java.util.UUID
@@ -104,17 +109,32 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
     }
 }
 
+/** Objekte im Speicher; Löschen, Seiten, Formen und Löschprotokoll braucht kein Test dieses Moduls. */
 class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
+    override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
+        throw UnsupportedOperationException()
+
     override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
         state.objects[Triple(tenantId, typeId, objectId)]
 
-    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+    override fun insert(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        equalityForms: Map<String, List<EqualityForm>>,
+    ) {
         state.objects[Triple(tenantId, instance.typeId, instance.objectId)] = instance
         state.history += tenantId to instance
         state.writes += "object"
     }
 
-    override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
+    override fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        instance: ObjectInstance,
+        expectedVersion: Long,
+        equalityForms: Map<String, List<EqualityForm>>,
+    ): Boolean {
         val key = Triple(tenantId, instance.typeId, instance.objectId)
         if (state.objects[key]?.version != expectedVersion) return false
         state.objects[key] = instance
@@ -122,6 +142,46 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         state.writes += "object"
         return true
     }
+
+    override fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long) =
+        throw UnsupportedOperationException()
+
+    override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
+        throw UnsupportedOperationException()
+
+    override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int) =
+        throw UnsupportedOperationException()
+
+    override fun pageByValue(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        match: ValueMatch,
+        values: List<TypedValue>,
+        after: UUID?,
+        limit: Int,
+    ) = throw UnsupportedOperationException()
+
+    override fun removeForms(
+        tx: Transaction,
+        tenantId: TenantId,
+        typeId: String,
+        attributeId: String,
+        keyId: String,
+        limit: Int,
+    ) = throw UnsupportedOperationException()
+
+    override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+        throw UnsupportedOperationException()
+
+    override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
+        throw UnsupportedOperationException()
+
+    override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+        throw UnsupportedOperationException()
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = throw UnsupportedOperationException()
 }
 
 class InMemoryOutbox(private val state: InMemoryState) : OutboxStore {
@@ -221,20 +281,35 @@ class InMemoryTenants(
 ) : TenantRegistry {
     /** Die `state` jedes Aufrufs von `list`, in der Reihenfolge. */
     val listed = mutableListOf<TenantState?>()
+    private val versions = mutableMapOf<TenantId, Long>()
+    private val locks = mutableMapOf<TenantId, List<TenantLock>>()
+
+    private fun versionOf(tenantId: TenantId) = versions[tenantId] ?: 1L
 
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         beforeFind(tenantId)
-        return states[tenantId]?.let { Tenant(tenantId, it, 1) }
+        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), locks[tenantId].orEmpty()) }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         states[tenant.tenantId] = tenant.state
+        versions[tenant.tenantId] = tenant.version
+        locks[tenant.tenantId] = tenant.locks
+    }
+
+    /** Schreibt allein bei gespeicherter `version` gleich [expectedVersion] (SPEC-441 Nr. 3 d)). */
+    override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean {
+        if (tenant.tenantId !in states || versionOf(tenant.tenantId) != expectedVersion) return false
+        states[tenant.tenantId] = tenant.state
+        versions[tenant.tenantId] = tenant.version
+        locks[tenant.tenantId] = tenant.locks
+        return true
     }
 
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         listed += state
         return states.entries.filter { state == null || it.value == state }.sortedBy { it.key.value }
-            .map { Tenant(it.key, it.value, 1) }
+            .map { Tenant(it.key, it.value, versionOf(it.key), locks[it.key].orEmpty()) }
     }
 }
 

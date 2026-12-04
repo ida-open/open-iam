@@ -1,0 +1,194 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
+import io.github.pt9912.openiam.blf.testing.memory.PseudonymDefect
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+
+/**
+ * Jeder Fall der Ports von Pseudonymisierung und Ablage wird rot, wenn das Testdouble die Zusage bricht, die er prüft
+ * (SPEC-299 Nr. 2 c)): je Verletzung der Port, in den sie eingespielt ist, und genau die Fälle, die rot werden müssen.
+ * Die Menge ist gleich, nicht Teilmenge: ein weiterer roter Fall nennt eine Kopplung, ein fehlender einen Fall, der die
+ * Zusage nicht prüft.
+ */
+class PseudonymViolationTest {
+    private class Violation(val portId: String, val defect: PseudonymDefect, val failing: Set<String>)
+
+    private fun v(portId: String, defect: PseudonymDefect, vararg failing: String) =
+        Violation(portId, defect, failing.toSet())
+
+    private val violations = listOf(
+        v("pseudonym-key", PseudonymDefect.KEYS_DROP_DESTROYED, "PKP-CT-01", "PKP-CT-04", "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.KEYS_DROP_STATE_TIMES, "PKP-CT-01", "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.KEYS_IGNORE_TENANT, "PKP-CT-02", "PKP-CT-04", "ISO-01"),
+        v("pseudonym-key", PseudonymDefect.KEY_STATE_IGNORES_TENANT, "PKP-CT-02", "PKP-CT-05", "ISO-01"),
+        v("pseudonym-key", PseudonymDefect.KEY_OPS_IGNORE_TENANT, "PKP-CT-02"),
+        v("pseudonym-key", PseudonymDefect.KEY_SHARED_ACROSS_TENANTS, "ISO-01"),
+        v("pseudonym-key", PseudonymDefect.KEYS_EMPTY_ON_UNREACHABLE, "PKP-CT-03"),
+        v("pseudonym-key", PseudonymDefect.DESTROY_IGNORES_CONFIRMATION, "PKP-CT-04"),
+        v("pseudonym-key", PseudonymDefect.DESTROY_PENDING_DESTROYS, "PKP-CT-04"),
+        v("pseudonym-key", PseudonymDefect.DESTROY_KEEPS_KEYS_USABLE, "PKP-CT-04"),
+        v("pseudonym-key", PseudonymDefect.DESTROY_REACHES_OTHER_TENANT, "PKP-CT-04", "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_REVOCATION, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_EMPTY_WHEN_NONE, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_RETIREMENT, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_DESTRUCTION, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.KEY_STATE_UNKNOWN_EMPTY, "PKP-CT-02", "PKP-CT-05", "ISO-01"),
+        v("pseudonym-key", PseudonymDefect.KEY_STATE_DESTROYED_THROWS, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.DESTROY_NOT_IDEMPOTENT, "PKP-CT-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_DUPLICATE_TOKEN_REPLACES, "VLT-CT-02", "ISO-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_DUPLICATE_LOOKUP_ACCEPTED, "VLT-CT-02", "ISO-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_DUPLICATE_SILENT, "VLT-CT-02", "ISO-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_UNIQUE_ACROSS_TENANTS, "VLT-CT-05", "ISO-01", "ISO-02", "ISO-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_CONTEXT_TENANT_WINS, "ISO-01", "ISO-02", "ISO-03", "ISO-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_GET_IGNORES_ATTRIBUTE, "VLT-CT-01", "VLT-CT-06", "ISO-01"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_FIND_IGNORES_KEY_ID, "VLT-CT-01"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_KEEPS_FIRST_LOOKUP_ONLY, "VLT-CT-01"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_ADDREF_NO_INCREMENT, "VLT-CT-03"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_KEEPS_AT_ZERO, "VLT-CT-03", "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_REMOVES_AT_ONE, "VLT-CT-03"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_KEEPS_OLD_LOOKUPS, "VLT-CT-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_RESETS_REF_COUNT, "VLT-CT-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_WRITES_ESCAPE_TRANSACTION, "VLT-CT-05"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_ALL_TENANTS, "VLT-CT-05", "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_DUPLICATE_WRONG_CODE, "VLT-CT-02", "VLT-CT-06", "ISO-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_DUPLICATE_WITHOUT_CONTEXT, "VLT-CT-02", "VLT-CT-06", "ISO-04"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_ADDREF_UNKNOWN_SILENT, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_UNKNOWN_SILENT, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_FAILURE_MESSAGE_LEAKS_SEALED, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_UNKNOWN_THROWS, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_IGNORES_ATTRIBUTE, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_ACCEPTS_FOREIGN_LOOKUP, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_IGNORES_LIMIT, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_COUNT_IS_LIMIT, "VLT-CT-05", "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_ONE_OVER_LIMIT, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_ERASE_ONE_UNDER_LIMIT, "VLT-CT-06"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_REJECTS_OWN_LOOKUP, "VLT-CT-04"),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_GET_THROWS_FOR_UNKNOWN,
+            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-05", "VLT-CT-06", "ISO-01", "ISO-03", "ISO-06",
+        ),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_GET_PLACEHOLDER_FOR_UNKNOWN,
+            "VLT-CT-01", "VLT-CT-02", "VLT-CT-03", "VLT-CT-05", "VLT-CT-06", "ISO-01", "ISO-03", "ISO-06",
+        ),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_FIND_THROWS_FOR_UNKNOWN,
+            "VLT-CT-01", "VLT-CT-03", "VLT-CT-04", "VLT-CT-05", "VLT-CT-06", "ISO-06",
+        ),
+        v(
+            "pseudonym-vault", PseudonymDefect.VAULT_READ_THROWS_FOR_FOREIGN,
+            "VLT-CT-01", "VLT-CT-05", "ISO-01", "ISO-03", "ISO-06",
+        ),
+        v("lookup-key", PseudonymDefect.LOOKUP_MAC_NOT_STABLE, "LKP-CT-01", "LKP-CT-02"),
+        v("lookup-key", PseudonymDefect.LOOKUP_MAC_SHORT, "LKP-CT-01"),
+        v("lookup-key", PseudonymDefect.LOOKUP_MAC_IGNORES_INPUT, "LKP-CT-01"),
+        v("lookup-key", PseudonymDefect.LOOKUP_ACTIVE_NOT_READABLE, "LKP-CT-01", "LKP-CT-02"),
+        v("lookup-key", PseudonymDefect.LOOKUP_ROTATION_DROPS_FORMER, "LKP-CT-02", "ISO-01"),
+        v("lookup-key", PseudonymDefect.LOOKUP_ROTATION_CHANGES_MAC, "LKP-CT-02"),
+        v("lookup-key", PseudonymDefect.LOOKUP_IGNORES_TENANT, "LKP-CT-03", "ISO-01"),
+        v("lookup-key", PseudonymDefect.LOOKUP_SHARED_ACROSS_TENANTS, "ISO-01"),
+        v("lookup-key", PseudonymDefect.LOOKUP_EMPTY_ON_UNREACHABLE, "LKP-CT-03"),
+        v("lookup-key", PseudonymDefect.LOOKUP_MAC_WORKS_UNREACHABLE, "LKP-CT-03"),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_LAST_WINS, "DLA-CT-01", "ISO-04"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_LAST_WINS, "DMA-CT-01", "ISO-04"),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_DUPLICATE_LISTED, "DLA-CT-01", "ISO-04"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_DUPLICATE_LISTED, "DMA-CT-01", "ISO-04"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_PAYLOAD_IGNORED, "DMA-CT-01"),
+        v(
+            "deletion-log-archive", PseudonymDefect.ARCHIVE_SINCE_EXCLUSIVE,
+            "DLA-CT-01", "DLA-CT-02", "ISO-01", "ISO-04", "ISO-06",
+        ),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_TIE_BY_INSERTION, "DLA-CT-01"),
+        v(
+            "deletion-log-archive", PseudonymDefect.ARCHIVE_CURSOR_ALWAYS,
+            "DLA-CT-01", "DLA-CT-02", "ISO-01", "ISO-04", "ISO-06",
+        ),
+        v(
+            "durable-mark-archive", PseudonymDefect.ARCHIVE_CURSOR_ALWAYS,
+            "DMA-CT-01", "DMA-CT-02", "DMA-CT-03", "ISO-01", "ISO-03", "ISO-04",
+        ),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_IGNORES_LIMIT, "DLA-CT-01"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_IGNORES_LIMIT, "DMA-CT-01"),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_IGNORES_TENANT, "DLA-CT-01", "ISO-01", "ISO-04", "ISO-06"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_IGNORES_TENANT, "DMA-CT-01", "DMA-CT-02", "ISO-01", "ISO-04"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_IGNORES_CATEGORY, "DMA-CT-01"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_SET_BEFORE_CLEAR, "DMA-CT-01"),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_WRITES_ON_FAILURE, "DLA-CT-02"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_WRITES_ON_FAILURE, "DMA-CT-03"),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_EMPTY_ON_UNREADABLE, "DLA-CT-02"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_EMPTY_ON_UNREADABLE, "DMA-CT-03"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_PURGE_ALL_TENANTS, "DMA-CT-02", "ISO-03"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_PURGE_ONE_CATEGORY, "DMA-CT-02"),
+        v("durable-mark-archive", PseudonymDefect.ARCHIVE_PURGE_NOT_IDEMPOTENT, "DMA-CT-02"),
+        v("reidentification", PseudonymDefect.REID_SELF_APPROVAL, "PSEUDO-E2E-006.2"),
+        v("reidentification", PseudonymDefect.REID_EXPIRY_FROM_REQUEST, "PSEUDO-E2E-006.3"),
+        v("reidentification", PseudonymDefect.REID_EXPIRED_NOT_MARKED, "PSEUDO-E2E-006.3"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_IGNORES_EXPIRY, "PSEUDO-E2E-006.3"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_REPEATABLE, "PSEUDO-E2E-006.1", "PSEUDO-E2E-006.4"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_BY_ANY_PRINCIPAL, "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.10"),
+        v("reidentification", PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION, "PSEUDO-E2E-006.5"),
+        v("reidentification", PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION, "PSEUDO-E2E-006.5"),
+        v("reidentification", PseudonymDefect.REID_APPROVE_AFTER_REJECT, "PSEUDO-E2E-006.7"),
+        v("reidentification", PseudonymDefect.REID_REJECT_AFTER_APPROVE, "PSEUDO-E2E-006.7"),
+        v("reidentification", PseudonymDefect.REID_STABLE_REIDENTIFIED, "PSEUDO-E2E-006.6"),
+        v("reidentification", PseudonymDefect.REID_IGNORES_TENANT, "PSEUDO-E2E-006.8"),
+        v("reidentification", PseudonymDefect.REID_READ_WITHOUT_PERMISSION, "PSEUDO-E2E-006.8"),
+        v("pseudonymization-run", PseudonymDefect.RUN_LIST_UNSORTED, "PSEUDO-E2E-009.1"),
+        v("pseudonymization-run", PseudonymDefect.RUN_CURSOR_ALWAYS, "PSEUDO-E2E-009.1", "PSEUDO-E2E-009.2"),
+        v("pseudonymization-run", PseudonymDefect.RUN_LIMIT_UNCHECKED, "PSEUDO-E2E-009.2"),
+        v("pseudonymization-run", PseudonymDefect.RUN_IGNORES_TENANT, "PSEUDO-E2E-009.1", "PSEUDO-E2E-009.4"),
+        v("pseudonymization-run", PseudonymDefect.RUN_LOOKUP_BEFORE_PERMISSION, "PSEUDO-E2E-009.3"),
+        v("pseudonymization-run", PseudonymDefect.RUN_RESUME_WITH_READ_PERMISSION, "PSEUDO-E2E-009.3"),
+        v("pseudonymization-run", PseudonymDefect.RUN_RESUME_ANY_STATE, "PSEUDO-E2E-009.4"),
+        v("pseudonymization-run", PseudonymDefect.RUN_RESUME_RESETS_PROCESSED, "PSEUDO-E2E-009.4"),
+        v("reidentification", PseudonymDefect.REID_EXPIRY_INCLUSIVE, "PSEUDO-E2E-006.3"),
+        v("reidentification", PseudonymDefect.REID_READ_NOT_REQUIRED, "PSEUDO-E2E-006.9"),
+        v("reidentification", PseudonymDefect.REID_OBJECT_TENANT_IGNORED, "PSEUDO-E2E-006.9"),
+        v("reidentification", PseudonymDefect.REID_COMPARES_ID_ONLY, "PSEUDO-E2E-006.10"),
+        v("reidentification", PseudonymDefect.REID_COMMAND_ID_IGNORED, "PSEUDO-E2E-006.11"),
+        v("reidentification", PseudonymDefect.REID_COMMAND_CONFLICT_IGNORED, "PSEUDO-E2E-006.11"),
+        v("reidentification", PseudonymDefect.COMMAND_ID_FORM_UNCHECKED, "PSEUDO-E2E-006.11"),
+        v("pseudonymization-run", PseudonymDefect.RUN_COMMAND_ID_IGNORED, "PSEUDO-E2E-009.5"),
+        v("pseudonymization-run", PseudonymDefect.RUN_COMMAND_CONFLICT_IGNORED, "PSEUDO-E2E-009.5"),
+        v("pseudonymization-run", PseudonymDefect.RUN_DEFAULT_LIMIT_WRONG, "PSEUDO-E2E-009.2"),
+        v("deletion-log-archive", PseudonymDefect.ARCHIVE_TIE_BY_SIGNED_UUID, "DLA-CT-01"),
+    )
+
+    @TestFactory
+    fun `eine eingespielte Verletzung faerbt genau die Faelle rot, die ihre Zusage pruefen`() = violations.map {
+        DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
+            val report = PseudonymContracts.ports.getValue(it.portId)(it.defect, MemoryContracts.fastTiming)
+            val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
+            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
+            assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
+        }
+    }
+
+    @TestFactory
+    fun `jeder Fall jedes Ports ist durch eine Verletzung gedeckt`() = PseudonymContracts.ports.keys.map { port ->
+        DynamicTest.dynamicTest(port) {
+            val covered = violations.filter { it.portId == port }.flatMap { it.failing }.toSet()
+            val run = PseudonymContracts.ports.getValue(port)(null, MemoryContracts.fastTiming)
+            val all = run.cases.map { it.fixtureId }
+            assertEquals(all.toSet(), covered, "Fälle ohne Verletzung, die sie rot färbt: ${all.toSet() - covered}")
+        }
+    }
+
+    @TestFactory
+    fun `jede eingespielte Verletzung ist in einem Port verbaut`() = PseudonymDefect.entries.map { defect ->
+        DynamicTest.dynamicTest(defect.name) {
+            assertTrue(violations.any { it.defect == defect }, "$defect ist nirgends eingespielt")
+        }
+    }
+
+    @Test
+    fun `eine Verwahrung ohne Bestaetigung der Vernichtung besteht die Faelle von PseudonymKeyProvider`() {
+        PseudonymKeyContract.run("memory-immediate") {
+            MemoryPseudonymKeys(null, confirmationRequired = false).let { PseudonymKeySubject(it, it) }
+        }.assertPassed()
+    }
+}

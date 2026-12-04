@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
-**Berührte Spec-Stellen:** `SPEC-299` · `SPEC-078` · `SPEC-079` · `SPEC-063` · `SPEC-279` · `SPEC-081`
+**Berührte Spec-Stellen:** `SPEC-299` · `SPEC-078` · `SPEC-079` · `SPEC-063` · `SPEC-279` · `SPEC-081` · `SPEC-532`
 
 **Verantwortlich:** —
 
@@ -44,7 +44,8 @@ Vertrag (`SPEC-299` Nr. 4).
 ABI-Vergleich gegen das letzte freigegebene Release (`SPEC-079`), und eine noch nicht freigegebene Erstversion hat keine
 Referenzversion. Form des abgelegten Standes, Ort, Ableitung aus dem Quelltext und Prüfung, dass er dem Stand der Ports
 entspricht, sind nicht festgelegt. Der Architect legt sie vor dem Bau fest (ADR oder `SPEC-*`); der Slice erfindet sie
-nicht.
+nicht. Mit der Form nennt er, ob der Stand die Annotationen der Typdeklaration in `blf-api` (`Types.kt`,
+`SPEC-253` Nr. 12) trägt, deren Setzungen mit der ersten Veröffentlichung öffentliche API sind (`slice-144` §6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -101,15 +102,20 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Alle Slices `slice-134` bis `slice-146`, `slice-052`, `slice-055`, `slice-071` und
-`slice-072` liegen in `done/`, und der Architect hat die Spec-Lücke zum Signaturstand beantwortet.
+**Start** (`next` → `in-progress`): Alle Slices `slice-134` bis `slice-146`, `slice-149` bis `slice-151` (Rest von
+`slice-135`), `slice-052`, `slice-055`, `slice-071` und
+`slice-072` liegen in `done/`, und die Spec-Lücke zum Signaturstand ist beantwortet: `SPEC-532` (Anm. 7 in §7
+der Spezifikation) legt Ort (`tools/repo/ports/signaturstand.txt`), Form, Ableitung aus dem Quelltext, Prüfung mit
+Exit-Codes, Nachziehen (`make port-signaturen-schreiben`) und die Pflichtfälle `SIG-01` bis `SIG-08` fest;
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) trägt die Entscheidung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Form des Signaturstands verlangt Werkzeug jenseits eines
   Skripts (etwa ein ABI-Werkzeug); sie geht in einen eigenen Slice davor, und die Vollständigkeitsprüfung bleibt hier.
-- `in-progress` → `open` (blockiert — Carveout?): Der Architect beantwortet die Spec-Lücke nicht, oder ein Port ändert
-  sich nach der Festlegung des Standes.
+- `in-progress` → `open` (blockiert — Carveout?):
+  [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) wird anders angenommen. Ein
+  Port, der sich nach dem Erststand ändert, ist kein Grund: Der Stand zieht nach `SPEC-532` Nr. 6 nach.
 
 ## 5. Closure-Trigger
 
@@ -128,6 +134,11 @@ dasteht.
 
 - Der Signaturstand ändert sich mit einem späten Slice der Welle; er entsteht darum erst nach allen Port-Slices (§4) —
   **Ausgang:** bei Closure.
+- [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) steht auf `Proposed`; ohne
+  Annahme trägt der Bau das Risiko `BEO-ALL/abweichung-gedeckt-von-proposed-adr` — **Ausgang:** bei Closure.
+- Der Textstand meldet einen Fehlalarm (Umbruch, neuer Import, geänderter Ausdruck nach `=`, umgeordnete Operationen)
+  und sieht Binärform, Kotlin-Metadaten und den Inhalt eines Typs hinter einem Namen nicht (`SPEC-532` Nr. 9); ein
+  Parser ist nicht Teil des Slice — **Ausgang:** bei Closure.
 - Der Stand wird abgelegt, aber nie gegen den Quelltext gehalten (`BEO-ALL/tragende-stelle-ohne-fall`); die Prüfung
   steht in §2 — **Ausgang:** bei Closure.
 - Ein Port der Liste ohne Fall bleibt unentdeckt, weil die Liste im Testkit von Hand gepflegt wird

@@ -82,7 +82,7 @@ class RelationStoreBlaetternTest {
             ordered.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", UUID(0, 500), target, 1)) }
         }
 
-        val page = uow.execute(TransactionScope.Tenant(tenant)) { tx -> relations.byTarget(tx, tenant, "role_assignment", target, 2) }
+        val page = uow.execute(TransactionScope.Tenant(tenant)) { tx -> relations.byTarget(tx, tenant, "role_assignment", target, null, 2) }
 
         assertEquals(ordered.take(2), page.map { it.relationId })
     }

@@ -77,7 +77,7 @@ export A_CHECK_REF
 architecture-check: ## Importe, Textmuster und Allowlists der Build-Dateien mit a-check; Bericht in build/reports — in gates
 	@bash tools/repo/architecture-check.sh
 
-architecture-fixtures: ## Die neunzehn Beispiele von architecture-check in einem Lauf, Schluesselprobe (SPEC-082); passender Stempel wird uebernommen — in gates
+architecture-fixtures: ## Die Beispiele von architecture-check in einem Lauf, Schluesselprobe (SPEC-082); passender Stempel wird uebernommen — in gates
 	@bash tools/repo/stempel.sh satz fixtures-architecture-check
 
 architecture-check architecture-fixtures: | a-check-verify
@@ -93,6 +93,21 @@ solid-fixtures: ## Die Beispiele von solid-check in einem Lauf, Faelle mit Exit 
 	@bash tools/repo/stempel.sh satz fixtures-solid-check
 
 GATE_CHECKS += solid-check solid-fixtures
+
+# Vertragsfaelle der Ports (SPEC-081, SPEC-299 Nr. 2; LH-FA-21). Die Faelle stehen im Testkit blf-testing und laufen dort
+# gegen Testdoubles im Speicher; der Aufruf von Gradle sitzt in tools/repo/gradle.sh (Kommando contract).
+.PHONY: contract-test
+
+contract-test: ## Faelle der Driven Ports aus dem Testkit gegen Testdoubles, Bericht JSON und JUnit XML in build/reports — in gates
+	@bash tools/repo/contract-test.sh
+
+contract-test: | test
+GATE_CHECKS += contract-test
+
+.PHONY: contract-test-probe
+
+contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen einen Stub statt Gradle, ohne Netz und Docker — KEIN Gate
+	@bash tools/repo/contract-test-probe.sh
 
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.

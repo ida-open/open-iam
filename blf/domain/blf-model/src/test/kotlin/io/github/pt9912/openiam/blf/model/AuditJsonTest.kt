@@ -25,6 +25,27 @@ class AuditJsonTest {
     }
 
     @Test
+    fun `ein leeres optionales Objekt und eine leere optionale Liste fehlen auch verschachtelt`() {
+        val after = mapOf(
+            "approvalStages" to listOf(mapOf("stage" to 1L, "approvers" to emptyList<String>(), "limits" to emptyMap<String, Any>())),
+            "owners" to emptyList<String>(),
+            "nested" to mapOf("inner" to mapOf("empty" to emptyList<String>())),
+            "keep" to mapOf("flag" to false),
+        )
+
+        val governance = AuditJson.governance(Governance("EXTEND", after = after))
+
+        assertEquals(
+            mapOf("approvalStages" to listOf(mapOf("stage" to 1L)), "keep" to mapOf("flag" to false)),
+            governance["after"],
+        )
+        assertEquals(
+            """{"after":{"approvalStages":[{"stage":1}],"keep":{"flag":false}},"transition":"EXTEND"}""",
+            AuditJson.governanceText(Governance("EXTEND", after = after)),
+        )
+    }
+
+    @Test
     fun `Lesen gibt zurueck, was die Spalte schrieb`() {
         val governance = Governance("EXTEND", stage = 3, requestId = "r", validTo = Instant.parse("2026-12-03T10:00:00.001Z"))
         val drift = Drift("kc", "OUTSIDE_MAPPING", count = 7, found = true, foundAccountRef = "f")

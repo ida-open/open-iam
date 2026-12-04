@@ -145,7 +145,7 @@ Stand des Plans: gebauter Stand des Implementers; die Zeilen folgen dem Diff.
 | `OrderProcessor.kt`, `OrderWriter.kt` | update | Der Auftrag liest die Kennung aus dem Paar; mit dem Ersetzen erfasst dieselbe Transaktion `DRIFT_REPORTED` mit `finding` `ACCOUNT_REPLACED` (`OrderWriter.accountReplaced`; `accountRef` fehlt, kein Suchwert); `Verification.stableId` aus `ObservedObject.stableId` |
 | `ProvisioningOrder.kt` (`TargetPair`, `Verification`), `schema/durchstich.sql` | update | Paar und Verifikation führen `stableId`; Tabelle `iam_target_pair`: Spalte `stable_id` neu |
 | `open-iam-api` (`ObservedObject`) | update | `stableId?` nach `SPEC-450` Nr. 2, additiv mit Voreinstellung `null`; ohne sie hat das Paar keine Quelle der `stableId` |
-| `blf-api` (`AuditEventDraft`), `blf-security` (`ChainedAuditWriter`), `blf-persistence-postgresql` (`PostgresAuditLog`), `schema/durchstich.sql` | update | Feld `drift` des Ereignisses (`SPEC-123` g)) trägt `ACCOUNT_REPLACED` (Typ `Map<String, String>`; Überschneidung mit [`slice-055`](../in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md), das `AuditEventDraft` und den kanonischen Inhalt ebenfalls ändert, §6): im kanonischen Inhalt nur, wo es nicht leer ist (`SPEC-123` Manipulationserkennung a) (2)), als Zeilen `Schlüssel=Wert` in der Spalte `drift` von `blf_audit`; roter Fall: `SecurityTest` unter der Mutation „`drift` nicht im Inhalt“ |
+| `blf-api` (`AuditEventDraft`), `blf-security` (`ChainedAuditWriter`), `blf-persistence-postgresql` (`PostgresAuditLog`), `schema/durchstich.sql` | update | Feld `drift` des Ereignisses (`SPEC-123` g)) trägt `ACCOUNT_REPLACED` (Typ `Map<String, String>`; Überschneidung mit [`slice-055`](../done/slice-055-audit-ereignis-nach-der-spezifikation.md), das `AuditEventDraft` und den kanonischen Inhalt ebenfalls ändert, §6): im kanonischen Inhalt nur, wo es nicht leer ist (`SPEC-123` Manipulationserkennung a) (2)), als Zeilen `Schlüssel=Wert` in der Spalte `drift` von `blf_audit`; roter Fall: `SecurityTest` unter der Mutation „`drift` nicht im Inhalt“ |
 | `PostgresAuditLogTest` (`blf-persistence-postgresql`), `KetteMitDriftTest` und die Leser der Kette in `DurchstichTest`, `NeuberechnungTest`, `GanzerWegTest`, `Pruefung.kt` | neu / update | Der Adapter schreibt die Spalte `drift` (Gate-Fall mit JDBC-Double); die vier Stellen, die die Kette aus den Spalten von `blf_audit` nachrechnen, lesen `drift`; ein Durchstich-Fall rechnet eine Kette mit `ACCOUNT_REPLACED` nach und bricht bei geänderter Spalte; `SecurityTest` hält den Hash ohne `drift` gegen einen festen Wert |
 | `schema/durchstich.sql` (`stable_id`) | update | Die Spalte kommt wie `blf_audit.drift` mit `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, damit eine bestehende Tabelle sie bekommt |
 | `docs/user/ziele-und-quellen.md` | keine Änderung | Tabelle der Werte von `finding`: Die Zeile `ACCOUNT_REPLACED` steht seit dem Nachtrag zu `slice-105`; die Dokumentation folgt der Spezifikation, nicht dem Bau |
@@ -192,7 +192,7 @@ und die Closure-Notiz nennt den Lerneintrag.
   gebaut ist allein `ACCOUNT_REPLACED` mit Zeichenketten; Verifikation V-2, Review F-6) — **Ausgang:** weiter offen,
   Träger die Zeile `wave-005-iam` der Roadmap; Trigger: der erste Slice, der ein `finding` mit `count` oder `found`
   schreibt (`OUTSIDE_MAPPING`, `ACCOUNT_MISSING`). Überschneidung mit
-  [`slice-055`](../in-progress/slice-055-audit-ereignis-nach-der-spezifikation.md)
+  [`slice-055`](../done/slice-055-audit-ereignis-nach-der-spezifikation.md)
   (`AuditEventDraft`, kanonischer Inhalt,
   Speicherform): dessen Plan nennt die Vorarbeit dieses Slice.
 - **`accountRef` fehlt in `ACCOUNT_REPLACED`** (das Modul bildet nie einen Suchwert; Verifikation V-4) — **Ausgang:**
@@ -283,6 +283,11 @@ Maschine habe ich nicht prüfen können. Ein Mensch hat keinen dieser Texte gele
 - **Grenzen des Codes, nicht Risiken:** Bei gleicher `externalId` und fehlender `stableId` am Paar übernimmt das Paar
   eine später gemeldete `stableId` nicht (V-6, folgt `SPEC-451` Nr. 4); Zeilen über 120 Zeichen stehen allein in
   `src/test`, `src/durchstich`, `src/messung` (V-7, kein Gate).
+- **Nachtrag 2026-12-03 (Closure von `slice-055`):** Der Typ von `drift` (`count` Zahl, `found` Wahrheitswert nach
+  `SPEC-123` g)) ist gebaut: `slice-055` führt `Drift` in `blf-api`, `AuditJson` schreibt ihn, und `SecurityTest` hält
+  ihn in einem festen Vektor (Verifikation von `slice-055` V-6). Der Ausgang „Typ von `drift` — weiter offen,
+  `wave-005-iam` und `slice-055`“ gilt für den Typ als erledigt; offen bleibt allein ein Slice, der ein `finding` mit
+  `count` oder `found` schreibt (`OUTSIDE_MAPPING`, `ACCOUNT_MISSING`), Träger die Zeile `wave-005-iam` der Roadmap.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
