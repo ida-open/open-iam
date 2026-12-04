@@ -54,13 +54,26 @@ class MemoryPseudonymizationRuns(
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
         val all = visible(context)
-        val ascending = all.sortedWith { left, right -> unsignedUuidOrder.compare(left.runId, right.runId) }
-        val ordered = if (defect == PseudonymDefect.RUN_LIST_UNSORTED) all else ascending
-        val rest = cursor?.let { after -> ordered.dropWhile { it.runId.toString() <= after } } ?: ordered
+        val order = when (defect) {
+            PseudonymDefect.RUN_LIST_SIGNED_ORDER -> Comparator<UUID> { left, right -> left.compareTo(right) }
+            PseudonymDefect.RUN_LIST_LOW_BITS_SIGNED -> Comparator<UUID> { left, right ->
+                val high = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)
+                if (high != 0) high else left.leastSignificantBits.compareTo(right.leastSignificantBits)
+            }
+            else -> unsignedUuidOrder
+        }
+        val ordered = if (defect == PseudonymDefect.RUN_LIST_UNSORTED) all else all.sortedWith { left, right ->
+            order.compare(left.runId, right.runId)
+        }
+        val rest = cursor?.let { after -> ordered.dropWhile { atOrBefore(it.runId, after) } } ?: ordered
         val items = rest.take(size)
         val more = rest.size > items.size || (defect == PseudonymDefect.RUN_CURSOR_ALWAYS && items.isNotEmpty())
         return PseudonymizationRunPage(items, if (more) items.last().runId.toString() else null)
     }
+
+    /** Wahr, wenn [runId] vor dem Lauf liegt oder er ist, den [after] nennt. */
+    private fun atOrBefore(runId: UUID, after: String) =
+        if (defect == PseudonymDefect.RUN_CURSOR_SIGNED) runId <= UUID.fromString(after) else runId.toString() <= after
 
     @Synchronized
     override fun read(context: SecurityContext, runId: UUID): PseudonymizationRunView {

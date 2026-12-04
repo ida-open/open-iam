@@ -303,6 +303,66 @@ enum class PseudonymDefect {
     /** `read` ist jedem Principal erlaubt. */
     REID_READ_WITHOUT_PERMISSION,
 
+    /** `decide` mit `APPROVE` lässt die Freigabe zum Zeitpunkt `expiresAt` selbst noch gelten. */
+    REID_APPROVE_EXPIRY_INCLUSIVE,
+
+    /** `decide` mit `REJECT` lässt die Freigabe zum Zeitpunkt `expiresAt` selbst noch gelten. */
+    REID_REJECT_EXPIRY_INCLUSIVE,
+
+    /** `request` lässt ein stabiles Attribut zu; erst `execute` weist es mit `REIDENTIFICATION_NOT_POSSIBLE` ab. */
+    REID_STABLE_AT_EXECUTE,
+
+    /** `request` weist ein stabiles Attribut mit `REIDENTIFICATION_DENIED` ab. */
+    REID_STABLE_WRONG_CODE,
+
+    /** `request` weist allein ab, wenn jedes angeforderte Attribut stabil ist. */
+    REID_STABLE_ALL_ONLY,
+
+    /** `request` weist jedes Objekt mit einem stabilen Attribut ab, auch wenn nur andere angefordert sind. */
+    REID_STABLE_BY_OBJECT,
+
+    /** `execute` weist einen anderen Principal als den Anfordernden mit `REIDENTIFICATION_DENIED` ab. */
+    REID_EXECUTE_OTHER_PRINCIPAL_DENIED_CODE,
+
+    /** `execute` weist eine Freigabe in `REQUESTED` und `REJECTED` mit `ACCESS_DENIED` ab. */
+    REID_EXECUTE_UNAPPROVED_ACCESS_DENIED,
+
+    /** `execute` prüft den Zustand vor Berechtigung und Leserecht. */
+    REID_EXECUTE_STATE_BEFORE_PERMISSION,
+
+    /** `execute` prüft den Zustand vor dem Anfordernden. */
+    REID_EXECUTE_STATE_BEFORE_OWNER,
+
+    /** `execute` prüft die Rückführbarkeit vor dem Anfordernden und vor dem Zustand. */
+    REID_EXECUTE_LOST_BEFORE_OWNER,
+
+    /** `execute` prüft die Rückführbarkeit vor dem Zustand. */
+    REID_EXECUTE_LOST_BEFORE_STATE,
+
+    /** `request` weist ein nicht rückführbares Attribut ab. */
+    REID_REQUEST_REJECTS_LOST,
+
+    /** `decide` weist die Freigabe eines nicht rückführbaren Attributs ab. */
+    REID_DECIDE_REJECTS_LOST,
+
+    /** `execute` liefert für ein nicht rückführbares Attribut kein Ergebnis und weist nicht ab. */
+    REID_EXECUTE_LOST_PARTIAL,
+
+    /** `execute` setzt die Freigabe auf `USED`, obwohl es ein nicht rückführbares Attribut abweist. */
+    REID_EXECUTE_LOST_MARKS_USED,
+
+    /** `execute` weist ein nicht rückführbares Attribut mit `REIDENTIFICATION_GRANT_INVALID` ab. */
+    REID_EXECUTE_LOST_WRONG_CODE,
+
+    /** `list` nennt die Läufe nach `UUID.compareTo` statt als vorzeichenlose Folge der 16 Bytes. */
+    RUN_LIST_SIGNED_ORDER,
+
+    /** `list` ordnet den zweiten Long der Kennung vorzeichenbehaftet. */
+    RUN_LIST_LOW_BITS_SIGNED,
+
+    /** `list` setzt nach dem `nextCursor` mit dem vorzeichenbehafteten Vergleich der Kennung fort. */
+    RUN_CURSOR_SIGNED,
+
     /** `list` nennt die Läufe in der Reihenfolge ihrer Anlage. */
     RUN_LIST_UNSORTED,
 

@@ -37,6 +37,7 @@ class MemoryReidentification(
         val ref: GrantObject,
         val clear: Map<String, String>,
         val stable: Set<String>,
+        val lost: MutableSet<String> = HashSet(),
     )
 
     private var now = Instant.parse("2030-06-01T00:00:00Z")
@@ -53,6 +54,20 @@ class MemoryReidentification(
         GrantObject("contract-type", UUID(5L, ++counter)).also {
             objects += Stored(tenantId, it, mapOf(attributeId to plain), setOf(attributeId))
         }
+
+    @Synchronized
+    override fun mixedObject(
+        tenantId: TenantId,
+        tokenized: Map<String, String>,
+        stable: Map<String, String>,
+    ): GrantObject = GrantObject("contract-type", UUID(5L, ++counter)).also {
+        objects += Stored(tenantId, it, tokenized + stable, stable.keys.toSet())
+    }
+
+    @Synchronized
+    override fun makeNotReidentifiable(objectRef: GrantObject, attributeId: String) {
+        objects.first { it.ref == objectRef }.lost += attributeId
+    }
 
     override fun principal(
         tenantId: TenantId,
@@ -126,17 +141,34 @@ class MemoryReidentification(
         return found
     }
 
-    private fun lapsed(grant: ReidentificationGrant): Boolean {
+    /**
+     * Verstrichen ist die Frist, sobald die Uhr `expiresAt` erreicht (SPEC-239 Nr. 3 g)); [atLimitValid] lässt die
+     * Freigabe bei Gleichheit noch gelten.
+     */
+    private fun lapsed(grant: ReidentificationGrant, atLimitValid: Boolean): Boolean {
         val limit = grant.expiresAt ?: return false
-        val past = if (defect == PseudonymDefect.REID_EXPIRY_INCLUSIVE) now.isAfter(limit) else !now.isBefore(limit)
+        val inclusive = atLimitValid || defect == PseudonymDefect.REID_EXPIRY_INCLUSIVE
+        val past = if (inclusive) now.isAfter(limit) else !now.isBefore(limit)
         return grant.status in setOf(GrantStatus.REQUESTED, GrantStatus.APPROVED) && past
     }
 
     /** Führt den Übergang nach `EXPIRED` aus, wenn die Frist verstrichen ist (SPEC-239 Nr. 3 a)). */
-    private fun current(grant: ReidentificationGrant): ReidentificationGrant {
-        if (!lapsed(grant)) return grant
+    private fun current(grant: ReidentificationGrant, atLimitValid: Boolean = false): ReidentificationGrant {
+        if (!lapsed(grant, atLimitValid)) return grant
         if (defect == PseudonymDefect.REID_EXPIRED_NOT_MARKED) return grant
         return grant.copy(status = GrantStatus.EXPIRED).also { grants[it.grantId] = it }
+    }
+
+    private fun requireReidentifiable(target: Stored, attributeIds: List<String>) {
+        if (attributeIds.any { it in target.lost }) denied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
+    }
+
+    /** Wahr, wenn `request` die angeforderten Attribute als stabil abweist, nach der Lesart der Verletzung. */
+    private fun rejectsAsStable(target: Stored, attributeIds: List<String>) = when (defect) {
+        PseudonymDefect.REID_STABLE_REIDENTIFIED, PseudonymDefect.REID_STABLE_AT_EXECUTE -> false
+        PseudonymDefect.REID_STABLE_ALL_ONLY -> attributeIds.all { it in target.stable }
+        PseudonymDefect.REID_STABLE_BY_OBJECT -> target.stable.isNotEmpty()
+        else -> attributeIds.any { it in target.stable }
     }
 
     @Synchronized
@@ -156,9 +188,16 @@ class MemoryReidentification(
             (ignoreTenant || it.tenantId == tenantId) && it.ref == GrantObject(typeId, objectId)
         } ?: denied(ErrorCode.ACCESS_DENIED)
         if (!attributeIds.all { it in target.clear }) denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        if (attributeIds.any { it in target.stable } && defect != PseudonymDefect.REID_STABLE_REIDENTIFIED) {
-            denied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
+        if (rejectsAsStable(target, attributeIds)) {
+            denied(
+                if (defect == PseudonymDefect.REID_STABLE_WRONG_CODE) {
+                    ErrorCode.REIDENTIFICATION_DENIED
+                } else {
+                    ErrorCode.REIDENTIFICATION_NOT_POSSIBLE
+                },
+            )
         }
+        if (defect == PseudonymDefect.REID_REQUEST_REJECTS_LOST) requireReidentifiable(target, attributeIds)
         val grantId = UUID(7L, ++counter)
         grants[grantId] = ReidentificationGrant(
             tenantId, grantId, target.ref, attributeIds, purpose, actor(context), null, GrantStatus.REQUESTED, now,
@@ -184,16 +223,25 @@ class MemoryReidentification(
     private fun applyDecision(context: SecurityContext, grantId: UUID, decision: GrantDecision) {
         val grant = grantOf(context, grantId)
         if (defect != PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION) require(context, APPROVE)
-        val state = current(grant)
+        val approving = decision == GrantDecision.APPROVE
+        val atLimitValid = if (approving) {
+            defect == PseudonymDefect.REID_APPROVE_EXPIRY_INCLUSIVE
+        } else {
+            defect == PseudonymDefect.REID_REJECT_EXPIRY_INCLUSIVE
+        }
+        val state = current(grant, atLimitValid)
         val open = state.status == GrantStatus.REQUESTED ||
             (defect == PseudonymDefect.REID_APPROVE_AFTER_REJECT && state.status == GrantStatus.REJECTED) ||
-            (defect == PseudonymDefect.REID_REJECT_AFTER_APPROVE && decision == GrantDecision.REJECT &&
+            (defect == PseudonymDefect.REID_REJECT_AFTER_APPROVE && !approving &&
                 state.status == GrantStatus.APPROVED)
         if (!open) denied(ErrorCode.REIDENTIFICATION_GRANT_INVALID)
         if (isRequester(state, context) && defect != PseudonymDefect.REID_SELF_APPROVAL) {
             denied(ErrorCode.REIDENTIFICATION_DENIED)
         }
-        grants[grantId] = if (decision == GrantDecision.REJECT) {
+        if (defect == PseudonymDefect.REID_DECIDE_REJECTS_LOST) {
+            requireReidentifiable(objects.first { it.ref == state.objectRef }, state.attributeIds)
+        }
+        grants[grantId] = if (!approving) {
             state.copy(status = GrantStatus.REJECTED)
         } else {
             val expiry = if (defect == PseudonymDefect.REID_EXPIRY_FROM_REQUEST) state.expiresAt else now.plus(grantTtl)
@@ -203,19 +251,68 @@ class MemoryReidentification(
 
     @Synchronized
     override fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues {
-        val grant = grantOf(context, grantId)
-        require(context, REQUEST)
-        requireRead(context)
-        val anyone = defect == PseudonymDefect.REID_EXECUTE_BY_ANY_PRINCIPAL
-        if (!isRequester(grant, context) && !anyone) {
-            denied(ErrorCode.ACCESS_DENIED)
+        val found = grantOf(context, grantId)
+        var state = found
+        val permission = {
+            require(context, REQUEST)
+            requireRead(context)
         }
-        val state = if (defect == PseudonymDefect.REID_EXECUTE_IGNORES_EXPIRY) grant else current(grant)
-        if (state.status != GrantStatus.APPROVED) denied(ErrorCode.REIDENTIFICATION_GRANT_INVALID)
-        val target = objects.first { it.ref == state.objectRef }
+        val owner = {
+            val anyone = defect == PseudonymDefect.REID_EXECUTE_BY_ANY_PRINCIPAL
+            if (!isRequester(found, context) && !anyone) {
+                denied(
+                    if (defect == PseudonymDefect.REID_EXECUTE_OTHER_PRINCIPAL_DENIED_CODE) {
+                        ErrorCode.REIDENTIFICATION_DENIED
+                    } else {
+                        ErrorCode.ACCESS_DENIED
+                    },
+                )
+            }
+        }
+        val approved = {
+            state = if (defect == PseudonymDefect.REID_EXECUTE_IGNORES_EXPIRY) found else current(found)
+            if (state.status != GrantStatus.APPROVED) {
+                val unapproved = state.status == GrantStatus.REQUESTED || state.status == GrantStatus.REJECTED
+                denied(
+                    if (unapproved && defect == PseudonymDefect.REID_EXECUTE_UNAPPROVED_ACCESS_DENIED) {
+                        ErrorCode.ACCESS_DENIED
+                    } else {
+                        ErrorCode.REIDENTIFICATION_GRANT_INVALID
+                    },
+                )
+            }
+        }
+        val target = objects.first { it.ref == found.objectRef }
+        val reidentifiable = {
+            if (defect == PseudonymDefect.REID_STABLE_AT_EXECUTE && found.attributeIds.any { it in target.stable }) {
+                denied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
+            }
+            val lost = found.attributeIds.any { it in target.lost }
+            if (lost && defect == PseudonymDefect.REID_EXECUTE_LOST_MARKS_USED) {
+                grants[grantId] = state.copy(status = GrantStatus.USED, usedAt = now)
+            }
+            if (lost && defect != PseudonymDefect.REID_EXECUTE_LOST_PARTIAL) {
+                denied(
+                    if (defect == PseudonymDefect.REID_EXECUTE_LOST_WRONG_CODE) {
+                        ErrorCode.REIDENTIFICATION_GRANT_INVALID
+                    } else {
+                        ErrorCode.REIDENTIFICATION_NOT_POSSIBLE
+                    },
+                )
+            }
+        }
+        val steps = when (defect) {
+            PseudonymDefect.REID_EXECUTE_STATE_BEFORE_PERMISSION -> listOf(approved, permission, owner, reidentifiable)
+            PseudonymDefect.REID_EXECUTE_STATE_BEFORE_OWNER -> listOf(permission, approved, owner, reidentifiable)
+            PseudonymDefect.REID_EXECUTE_LOST_BEFORE_OWNER -> listOf(permission, reidentifiable, owner, approved)
+            PseudonymDefect.REID_EXECUTE_LOST_BEFORE_STATE -> listOf(permission, owner, reidentifiable, approved)
+            else -> listOf(permission, owner, approved, reidentifiable)
+        }
+        steps.forEach { it() }
         if (defect != PseudonymDefect.REID_EXECUTE_REPEATABLE) {
             grants[grantId] = state.copy(status = GrantStatus.USED, usedAt = now)
         }
-        return ReidentifiedValues(state.attributeIds.associateWith { ClearValue(target.clear.getValue(it)) })
+        val values = state.attributeIds.filter { it !in target.lost }
+        return ReidentifiedValues(values.associateWith { ClearValue(target.clear.getValue(it)) })
     }
 }

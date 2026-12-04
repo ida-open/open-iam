@@ -29,6 +29,15 @@ interface ReidentificationFixture {
     /** Ein Objekt des Mandanten mit einem `DETERMINISTIC`-Attribut [attributeId]. */
     fun stableObject(tenantId: TenantId, attributeId: String, plain: String): GrantObject
 
+    /** Ein Objekt des Mandanten mit `TOKENIZED`-Attributen [tokenized] und `DETERMINISTIC`-Attributen [stable]. */
+    fun mixedObject(tenantId: TenantId, tokenized: Map<String, String>, stable: Map<String, String>): GrantObject
+
+    /**
+     * Macht das `TOKENIZED`-Attribut [attributeId] des Objekts [objectRef] nicht rückführbar: Der Tresoreintrag fehlt
+     * oder der Schlüssel ist vernichtet (SPEC-239 Nr. 4 a)).
+     */
+    fun makeNotReidentifiable(objectRef: GrantObject, attributeId: String)
+
     /**
      * Ein Principal `(issuer, principalId)` des Mandanten mit den Berechtigungen [permissions] (SPEC-239 Nr. 1); mit
      * [canRead] darf er die Attribute der Objekte der Fixture lesen (SPEC-484 Nr. 1).
@@ -78,6 +87,8 @@ object ReidentificationScenarios {
         ContractCase("PSEUDO-E2E-006.9", "$SEEN; Leserecht nur als Gesamtrecht", ::needsTheReadRight),
         ContractCase("PSEUDO-E2E-006.10", SEEN, ::comparesIssuerAndPrincipal),
         ContractCase("PSEUDO-E2E-006.11", SEEN, ::repeatsByCommandId),
+        ContractCase("PSEUDO-E2E-006.12", SEEN, ::executeChecksInTheSpecifiedOrder),
+        ContractCase("PSEUDO-E2E-006.13", SEEN, ::notReidentifiableIsFoundByExecute),
     )
 
     private class Actors(val subject: ReidentificationSubject, val tenantId: TenantId = A) {
@@ -93,6 +104,8 @@ object ReidentificationScenarios {
             subject.port.decide(context, grantId, decision, "cmd-${commands++}")
 
         fun status(grantId: UUID) = subject.port.read(requester, grantId).status
+
+        fun execute(context: SecurityContext, grantId: UUID) = subject.port.execute(context, grantId)
     }
 
     private fun expectDenied(code: ErrorCode, what: String, call: () -> Any?) = expectCode(code, what, call)
@@ -130,18 +143,22 @@ object ReidentificationScenarios {
         val grantId = request()
         expectDenied(ErrorCode.REIDENTIFICATION_DENIED, "decide durch den Anfordernden") { decide(both, grantId) }
         oracle(status(grantId) == GrantStatus.REQUESTED) { "die abgewiesene Selbstfreigabe ändert den Zustand" }
-        expectFailure("execute einer nicht freigegebenen Anforderung") { subject.port.execute(requester, grantId) }
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute einer nicht freigegebenen Anforderung") {
+            subject.port.execute(requester, grantId)
+        }
     }
 
-    /** Ausführung nach `expiresAt`: `REIDENTIFICATION_GRANT_INVALID`; die Frist läuft ab der Freigabe neu. */
+    /**
+     * Frist (SPEC-239 Nr. 3 a), g)): Ausführung, `APPROVE` und `REJECT` gelingen bis eine Millisekunde vor `expiresAt`;
+     * zum Zeitpunkt `expiresAt` selbst und danach ist jede dieser Handlungen `REIDENTIFICATION_GRANT_INVALID`, und die
+     * Freigabe ist danach `EXPIRED`. Die Frist läuft ab der Freigabe neu.
+     */
     private fun grantsExpire(subject: ReidentificationSubject) = with(Actors(subject)) {
         val ttl = subject.fixture.grantTtl
         val unapproved = request()
         subject.fixture.advance(ttl.plus(millisecond))
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "decide nach expiresAt") { decide(approver, unapproved) }
-        oracle(status(unapproved) == GrantStatus.EXPIRED) {
-            "die abgelaufene Anforderung ist ${status(unapproved)}, erwartet EXPIRED"
-        }
+        expiredAfterRejection(unapproved, "die abgelaufene Anforderung")
         val late = request()
         subject.fixture.advance(ttl.minus(millisecond))
         decide(approver, late)
@@ -155,20 +172,36 @@ object ReidentificationScenarios {
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute nach expiresAt") {
             subject.port.execute(requester, approvedOnly)
         }
+        expiredAfterRejection(approvedOnly, "die abgelaufene Freigabe")
         val atLimit = request()
         decide(approver, atLimit)
         subject.fixture.advance(ttl)
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute bei now gleich expiresAt") {
             subject.port.execute(requester, atLimit)
         }
+        expiredAfterRejection(atLimit, "die Freigabe zum Zeitpunkt expiresAt")
         val rejectAtLimit = request()
         subject.fixture.advance(ttl)
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "REJECT bei now gleich expiresAt") {
             decide(approver, rejectAtLimit, GrantDecision.REJECT)
         }
-        oracle(status(approvedOnly) == GrantStatus.EXPIRED) {
-            "die abgelaufene Freigabe ist ${status(approvedOnly)}, erwartet EXPIRED"
+        expiredAfterRejection(rejectAtLimit, "die Anforderung zum Zeitpunkt expiresAt nach REJECT")
+        val approveAtLimit = request()
+        subject.fixture.advance(ttl)
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "APPROVE bei now gleich expiresAt") {
+            decide(approver, approveAtLimit)
         }
+        expiredAfterRejection(approveAtLimit, "die Anforderung zum Zeitpunkt expiresAt nach APPROVE")
+        val rejectBefore = request()
+        subject.fixture.advance(ttl.minus(millisecond))
+        decide(approver, rejectBefore, GrantDecision.REJECT)
+        oracle(status(rejectBefore) == GrantStatus.REJECTED) {
+            "REJECT eine Millisekunde vor expiresAt ist nicht gelungen, die Freigabe ist ${status(rejectBefore)}"
+        }
+    }
+
+    private fun Actors.expiredAfterRejection(grantId: UUID, what: String) {
+        oracle(status(grantId) == GrantStatus.EXPIRED) { "$what ist ${status(grantId)}, erwartet EXPIRED" }
     }
 
     /** Zweite Ausführung: `REIDENTIFICATION_GRANT_INVALID`; die Freigabe bleibt `USED`. */
@@ -199,25 +232,30 @@ object ReidentificationScenarios {
         oracle(status(grantId) == GrantStatus.REQUESTED) { "eine abgewiesene Entscheidung ändert den Zustand" }
         decide(approver, grantId)
         val otherRequester = subject.fixture.principal(A, "other", setOf(REQUEST))
-        expectFailure("execute durch einen anderen Principal als den Anfordernden") {
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute durch einen anderen Principal als den Anfordernden") {
             subject.port.execute(otherRequester, grantId)
         }
-        expectFailure("execute ohne Berechtigung") { subject.port.execute(outsider, grantId) }
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute ohne Berechtigung") { subject.port.execute(outsider, grantId) }
         oracle(status(grantId) == GrantStatus.APPROVED) { "ein abgewiesenes execute ändert den Zustand" }
     }
 
-    /** Stabiles Attribut: `REIDENTIFICATION_NOT_POSSIBLE` am ersten Aufruf, der abweist; nie ein Klartext. */
+    /**
+     * Stabiles Attribut: `request` weist es mit `REIDENTIFICATION_NOT_POSSIBLE` ab (SPEC-239 Nr. 4 a)), auch neben
+     * einem rückführbaren; ein Objekt mit stabilem Attribut bleibt für die übrigen Attribute anforderbar.
+     */
     private fun stableAttributeIsNotPossible(subject: ReidentificationSubject) = with(Actors(subject)) {
         val stable = subject.fixture.stableObject(A, "national-id", "klartext-stabil")
-        val outcome = runCatching {
-            val attributes = listOf("national-id")
-            val grantId = subject.port.request(requester, stable.typeId, stable.id, attributes, purpose, "cmd-s")
-            decide(approver, grantId)
-            subject.port.execute(requester, grantId)
+        expectDenied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, "request für ein stabiles Attribut") {
+            subject.port.request(requester, stable.typeId, stable.id, listOf("national-id"), purpose, "cmd-s1")
         }
-        val failure = outcome.exceptionOrNull()
-        oracle(failure is BlfException && failure.code == ErrorCode.REIDENTIFICATION_NOT_POSSIBLE) {
-            "die Rückführung eines stabilen Attributs endet mit ${failure ?: outcome.getOrNull()}"
+        val mixed = subject.fixture.mixedObject(A, plain, mapOf("national-id" to "klartext-stabil"))
+        expectDenied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, "request mit rückführbarem und stabilem Attribut") {
+            subject.port.request(requester, mixed.typeId, mixed.id, listOf("email", "national-id"), purpose, "cmd-s2")
+        }
+        val grantId = subject.port.request(requester, mixed.typeId, mixed.id, listOf("email"), purpose, "cmd-s3")
+        decide(approver, grantId)
+        oracle(execute(requester, grantId).values == mapOf("email" to ClearValue(plain.getValue("email")))) {
+            "execute für das rückführbare Attribut eines Objekts mit stabilem Attribut liefert nicht dessen Klartext"
         }
     }
 
@@ -230,7 +268,9 @@ object ReidentificationScenarios {
         decide(approver, grantId, GrantDecision.REJECT)
         oracle(status(grantId) == GrantStatus.REJECTED) { "die Freigabe nach REJECT ist ${status(grantId)}" }
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "APPROVE nach REJECT") { decide(approver, grantId) }
-        expectFailure("execute nach REJECT") { subject.port.execute(requester, grantId) }
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute nach REJECT") {
+            subject.port.execute(requester, grantId)
+        }
         oracle(status(grantId) == GrantStatus.REJECTED) { "eine abgewiesene Entscheidung ändert den Zustand REJECTED" }
         val approved = request()
         decide(approver, approved)
@@ -325,6 +365,80 @@ object ReidentificationScenarios {
             expectDenied(ErrorCode.SCHEMA_VALIDATION_FAILED, "request mit commandId '${invalid.take(8)}'") {
                 subject.port.request(requester, objectRef.typeId, objectRef.id, attributes, purpose, invalid)
             }
+        }
+    }
+
+    /**
+     * Prüfreihenfolge von `execute` (SPEC-239 Nr. 4 b)): Berechtigung und Leserecht, der Anfordernde, dann der Zustand;
+     * je Zustand der Freigabe weist jeder andere Aufrufer mit `ACCESS_DENIED` ab, der Anfordernde in jedem Zustand
+     * außer `APPROVED` mit `REIDENTIFICATION_GRANT_INVALID`, und die Abweisung lässt den Zustand.
+     */
+    private fun executeChecksInTheSpecifiedOrder(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val requested = request()
+        val rejected = request().also { decide(approver, it, GrantDecision.REJECT) }
+        val used = request().also {
+            decide(approver, it)
+            execute(requester, it)
+        }
+        val approved = request().also { decide(approver, it) }
+        rejectCallers(requested, GrantStatus.REQUESTED, ErrorCode.REIDENTIFICATION_GRANT_INVALID)
+        rejectCallers(rejected, GrantStatus.REJECTED, ErrorCode.REIDENTIFICATION_GRANT_INVALID)
+        rejectCallers(used, GrantStatus.USED, ErrorCode.REIDENTIFICATION_GRANT_INVALID)
+        rejectCallers(approved, GrantStatus.APPROVED, null)
+        oracle(execute(requester, approved).values.isNotEmpty()) { "execute durch den Anfordernden liefert nichts" }
+        val lapsed = request()
+        subject.fixture.advance(subject.fixture.grantTtl.plus(millisecond))
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "decide nach expiresAt") { decide(approver, lapsed) }
+        rejectCallers(lapsed, GrantStatus.EXPIRED, ErrorCode.REIDENTIFICATION_GRANT_INVALID)
+    }
+
+    /** Jeder Aufrufer außer dem Anfordernden mit Berechtigung und Leserecht endet mit `ACCESS_DENIED`. */
+    private fun Actors.rejectCallers(grantId: UUID, expected: GrantStatus, requesterCode: ErrorCode?) {
+        val other = subject.fixture.principal(tenantId, "other", setOf(REQUEST))
+        val outsider = subject.fixture.principal(tenantId, "outsider", emptySet())
+        val blind = subject.fixture.principal(tenantId, "requester", setOf(REQUEST), canRead = false)
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute durch einen anderen Principal bei $expected") {
+            execute(other, grantId)
+        }
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute ohne Berechtigung bei $expected") { execute(outsider, grantId) }
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute ohne Leserecht bei $expected") { execute(blind, grantId) }
+        if (requesterCode != null) {
+            expectDenied(requesterCode, "execute durch den Anfordernden bei $expected") { execute(requester, grantId) }
+        }
+        oracle(status(grantId) == expected) { "eine abgewiesene Ausführung ändert den Zustand $expected" }
+    }
+
+    /**
+     * Ein nicht rückführbares Attribut (Tresoreintrag fehlt oder Schlüssel vernichtet) erkennt erst `execute`
+     * (SPEC-239 Nr. 4 a)): `request` und `decide` gelingen, `execute` weist mit `REIDENTIFICATION_NOT_POSSIBLE` ab,
+     * liefert auch die übrigen Attribute nicht und lässt die Freigabe `APPROVED`; die Rückführbarkeit wird zuletzt
+     * geprüft, nach dem Anfordernden und dem Zustand.
+     */
+    private fun notReidentifiableIsFoundByExecute(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val both = request()
+        val phoneOnly = request(listOf("phone"))
+        decide(approver, both)
+        decide(approver, phoneOnly)
+        subject.fixture.makeNotReidentifiable(objectRef, "email")
+        val afterLoss = request(listOf("email"))
+        decide(approver, afterLoss)
+        oracle(status(afterLoss) == GrantStatus.APPROVED) { "decide für ein nicht rückführbares Attribut weist ab" }
+        for (grantId in listOf(both, afterLoss, both)) {
+            expectDenied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, "execute mit nicht rückführbarem Attribut") {
+                execute(requester, grantId)
+            }
+            oracle(status(grantId) == GrantStatus.APPROVED) { "die Abweisung von execute ändert den Zustand" }
+        }
+        oracle(execute(requester, phoneOnly).values == mapOf("phone" to ClearValue(plain.getValue("phone")))) {
+            "execute ohne das nicht rückführbare Attribut liefert nicht dessen Klartext"
+        }
+        val other = subject.fixture.principal(tenantId, "other", setOf(REQUEST))
+        expectDenied(ErrorCode.ACCESS_DENIED, "execute durch anderen Principal bei nicht rückführbarem Attribut") {
+            execute(other, afterLoss)
+        }
+        val unapproved = request(listOf("email"))
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute in REQUESTED, Attribut nicht rückführbar") {
+            execute(requester, unapproved)
         }
     }
 }

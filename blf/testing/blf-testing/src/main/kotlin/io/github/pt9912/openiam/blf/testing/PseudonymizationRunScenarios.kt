@@ -34,6 +34,7 @@ object PseudonymizationRunScenarios {
     private const val RESUME = "pseudonymization.run.resume"
     private const val MAX_LIMIT = 1000
     private const val DEFAULT_LIMIT = 100
+    private const val FIRST_BYTE_SHIFT = 56
     private val started = Instant.parse("2030-01-01T00:00:00Z")
     private const val SEEN = "ohne den Lauf REKEY_VAULT über 501 Objekte, die Gruppen und das Ereignis MIGRATION"
 
@@ -47,6 +48,7 @@ object PseudonymizationRunScenarios {
         ContractCase("PSEUDO-E2E-009.3", SEEN, ::checksThePermissionFirst),
         ContractCase("PSEUDO-E2E-009.4", SEEN, ::resumesAQuarantinedRun),
         ContractCase("PSEUDO-E2E-009.5", SEEN, ::repeatsResumeByCommandId),
+        ContractCase("PSEUDO-E2E-009.6", SEEN, ::ordersByTheUnsignedBytes),
     )
 
     private fun run(number: Long, status: PseudonymizationRunStatus, seal: String? = "vk-$number") =
@@ -54,6 +56,19 @@ object PseudonymizationRunScenarios {
             UUID(0L, number), PseudonymizationRunKind.REKEY_VAULT, "contract-type", "attr-$number", seal, status,
             10 * number, 501, started,
         )
+
+    /** Das erste Byte einer Kennung als höchstes Byte des ersten Long. */
+    private fun firstByte(value: Long) = value shl FIRST_BYTE_SHIFT
+
+    /** Kennungen aufsteigend als vorzeichenlose Folge ihrer 16 Bytes; vorzeichenbehaftet ordnen sie anders. */
+    private val ascendingIds = listOf(
+        UUID(0L, 1L),
+        UUID(0x1111L, firstByte(0x7f)),
+        UUID(0x1111L, firstByte(0x80)),
+        UUID(firstByte(0x7f), 0L),
+        UUID(firstByte(0x80), 0L),
+        UUID(firstByte(0xff), -1L),
+    )
 
     private fun PseudonymizationRunSubject.reader(tenantId: TenantId = A) =
         fixture.principal(tenantId, "reader", setOf(READ))
@@ -95,6 +110,27 @@ object PseudonymizationRunScenarios {
         runs.forEach { oracle(port.read(context, it.runId) == it) { "read von ${it.runId} weicht von list ab" } }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "read einer unbekannten runId") { port.read(context, UUID(0L, 77L)) }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "read der runId von B unter A") { port.read(context, UUID(0L, 4L)) }
+    }
+
+    /**
+     * `list` ordnet aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes (SPEC-484 Nr. 3): Kennungen mit erstem
+     * Byte `0x00`, `0x7f`, `0x80`, `0xff` und mit gleichem ersten Long, aber gesetztem höchsten Bit des zweiten, in
+     * anderer Reihenfolge eingefügt; jede Seitengröße führt jeden Lauf genau einmal in dieser Ordnung.
+     */
+    private fun ordersByTheUnsignedBytes(subject: PseudonymizationRunSubject) = with(subject) {
+        fun runOf(id: UUID) = run(1, PseudonymizationRunStatus.PENDING).copy(runId = id, attributeId = "attr-$id")
+        val ordered = ascendingIds.map(::runOf)
+        listOf(4, 0, 5, 2, 1, 3).forEach { fixture.seed(A, ordered[it]) }
+        fixture.seed(B, runOf(UUID(firstByte(0xff), 0L)))
+        val context = reader()
+        for (limit in listOf(1, 2, 3, ordered.size, null)) {
+            val listed = pages(context, limit).flatten()
+            oracle(listed.map { it.runId } == ordered.map { it.runId }) {
+                "list mit limit $limit nennt ${listed.map { it.runId }}, erwartet ${ordered.map { it.runId }}"
+            }
+        }
+        oracle(pages(context, 2).map { it.size } == listOf(2, 2, 2)) { "list mit limit 2 bildet nicht drei Seiten zu 2" }
+        ordered.forEach { oracle(port.read(context, it.runId) == it) { "read von ${it.runId} weicht von list ab" } }
     }
 
     /** `limit` nach SPEC-288: 1 und 1000 gelten, 0 und 1001 sind `SCHEMA_VALIDATION_FAILED`. */
