@@ -177,7 +177,7 @@ Mandanten und der Installation; `ISO-01` dieselbe `keyId` in drei Geltungsräume
 **Gelesen wurden (nicht geändert):** `SPEC-078`, `SPEC-102`, `SPEC-123`, `SPEC-288`, `SPEC-301`,
 `SPEC-352`, `SPEC-441`, `SPEC-455`, `SPEC-482`, `SPEC-085` (E2E-028), `SPEC-105` (`LIB-E2E-005`).
 
-**Belege des Laufs** (Stand `8b9cfb28` auf Zweig `slice-136`, Merge-Stand mit `origin/main` bis `slice-162`; Maschine
+**Belege des Laufs** (Stand `f1659bc7` auf Zweig `slice-136`, Merge-Stand mit `origin/main` bis `slice-142`; Maschine
 open-iam-w2):
 
 - `make gates` Exit 0 auf diesem Stand (`contract-test` PASS ohne FAIL, `solid-check` und `docs-check` ohne Befund).
