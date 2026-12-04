@@ -46,13 +46,14 @@ Umsetzung: ein Objekt mit stabilem und rückführbarem Attribut, und ein Tresore
 Schlüssel.
 
 Dazu die Mittel aus `slice-167`: `setReady` (beide Fixtures), `bindIdentityManagement` und `assign` (Zuordnung eines
-Principals zu einer Identität nach Art und Zustand) und `failResolution` (Ausfall von Tresor oder Provider bei der
-Auflösung); im Kern braucht jedes eine Umsetzung, die den Zustand herstellt, den der Port nicht herstellt.
+Principals zu einer Identität nach Art und Zustand), `failResolution` (Ausfall von Tresor oder Provider bei der
+Auflösung), `commandIdRetention` (Dauer der Aufzeichnung einer `commandId`) und `principal` mit Aussteller; im Kern
+braucht jedes eine Umsetzung, die den Zustand herstellt, den der Port nicht herstellt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Szenarien, die am Port sichtbar sind — `slice-138` (gebaut) und `slice-166` (festgelegte Abweisungen); sie
-  bleiben Fälle gegen Testdoubles.
+  bleiben Fälle gegen Testdoubles und laufen zusätzlich mit der Fixture des Kerns (§2).
 - `PrincipalIdentity` (G-1) — Träger ist die Roadmap, Zeile `wave-004-kern` (Rest aus `slice-052`); dieser Slice liest
   ihn, ohne ihn zu tragen.
 - Fälle gegen PostgreSQL und gegen `blf-archive-postgresql` — `wave-003-persistenz`; hier der Kern gegen Doubles der
@@ -70,8 +71,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `PSEUDO-E2E-009` über 501 Objekte (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen den Kern grün;
       die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten.
 - [ ] Die Szenarien von `ReidentificationPort` und `PseudonymizationRunPort` laufen auch mit der Fixture des Kerns: Er
-      setzt `setReady`, `bindIdentityManagement`, `assign` und `failResolution` (`ReidentificationFixture`) und
-      `setReady` (`PseudonymizationRunFixture`) um, und jede Szenario, die sie nutzt, bleibt dabei grün.
+      setzt `setReady`, `bindIdentityManagement`, `assign`, `failResolution` und `commandIdRetention`
+      (`ReidentificationFixture`) sowie `setReady` und `principal` mit Aussteller (`PseudonymizationRunFixture`) um, und
+      jedes Szenario, das sie nutzt, bleibt dabei grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

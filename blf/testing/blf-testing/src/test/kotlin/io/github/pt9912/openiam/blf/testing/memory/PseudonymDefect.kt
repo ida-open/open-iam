@@ -591,4 +591,7 @@ enum class PseudonymDefect {
 
     /** Die Form der `commandId` weist `z` ab. */
     COMMAND_ID_NO_LOWER_Z,
+
+    /** Die Form der `commandId` weist `A` ab. */
+    COMMAND_ID_NO_UPPER_A,
 }

@@ -18,7 +18,7 @@ internal object CommandIdForm {
 
     /** Zeichen neben den Rändern der Zeichenarten, Nicht-ASCII und Steuerzeichen, je ein Zeichen allein. */
     private val foreignCharacters = listOf(
-        " ", "/", ";", "@", "[", "`", "{", ",", "ä", "é", "٣", "ß", "−", "\t", "\n", "\u0000",
+        " ", "/", ";", "@", "[", "`", "{", ",", "^", "\\", "]", "ä", "é", "٣", "ß", "−", "\t", "\n", "\u0000",
     )
 
     /** Ungültig: leer, 129 Zeichen, ein fremdes Zeichen allein, am Anfang, in der Mitte und am Ende von 128 Zeichen. */

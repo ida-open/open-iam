@@ -92,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test` | update | `MemoryReidentification` und `MemoryPseudonymizationRuns`: Initialisierung, Identität, Ausfall, Form und Wiederholung nach `SPEC-443` Nr. 1 bis 5; `PseudonymDefect`, `PseudonymViolationTest`: je Zusage ein Einbau; `PseudonymContracts` (Kennungen) |
 | `blf/testing/blf-testing/src/test` | neu | `CommandIdCheck`: die Form der `commandId` an einer Stelle für beide Doubles, mit den Einbauten an ihren Rändern |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | keine Änderung | die Zeile von `make contract-test` nennt die Driving Ports ohne Zahl und ohne Fehlercode; keine neue Aussage |
-| `docs/plan/planning/open/slice-168-*.md` | update | Absatz zur Fixture-Pflicht um die neuen Mittel (`setReady`, Identitäten, Ausfall) ergänzt; kein anderer Inhalt |
+| `docs/plan/planning/open/slice-168-*.md` | update | Absatz zur Fixture-Pflicht um die neuen Mittel (`setReady`, Identitäten, Ausfall, `commandIdRetention`, `principal` mit Aussteller) und eine DoD-Zeile ergänzt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 **Gemessen vor dem Code (Spezifikation auf `main`, Bestand):** Der Bestand führt `PSEUDO-E2E-006.1` bis `.13` und
@@ -141,13 +141,17 @@ Vorschlagstext steht hier, weil der Bericht kein Repo-Artefakt ist):
   Schlüssel, Siegelungsgrenze, ein bekannter Schlüssel fehlt im Bestand; `SPEC-236` Nr. 5, `SPEC-246`): kein Aufruf
   dieser Ports bildet Formen oder siegelt; Teil-Vermerk (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`). Vorschlag:
   die Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` in dem Slice, der dessen Szenarien baut.
+- **Spezifikation entscheidet, Fixture fehlt (Planner):** Wiederholung bei einem nicht mehr vorhandenen Objekt
+  (`SPEC-443` Nr. 4, Frage auf Typebene): die Fixture löscht kein Objekt; Teil-Vermerk von `006.18`, gleicher Slice wie
+  der Mandantenzustand.
 - `resume` mit nicht verfügbarem Tresor: der Lauf selbst läuft im Worker des Kerns (`slice-168`).
 - Ereignisse und Audit (`REIDENTIFICATION`, `IDENTITY_CONTEXT_REJECTED`, `REJECTED`): am Port nicht sichtbar,
   `slice-168`.
-- Einbauten einzelner Randzeichen der Form: gebaut sind Länge, `_`, `Z`, `z`, `:`, der Bereich, Unicode, das Zeilenende
-  und das erste Zeichen; für Ziffern, Punkt und Bindestrich fehlt der Einbau, weil jeder Bestandsfall mit `cmd-1`,
-  `rep.id` oder `same.id` ihn mitfärbte (Kopplung); der Fall `006.17` bzw. `009.8` führt die Zeichen.
-- `PseudonymDefect` hat 594 Zeilen, die Klassengrenze ist 600: Der Schnitt der Datei steht vor den
+- Einbauten einzelner Randzeichen der Form: gebaut sind Länge, `_`, `A`, `Z`, `z`, `:`, der Bereich, Unicode, das
+  Zeilenende und das erste Zeichen; für `a`, Ziffern, Punkt und Bindestrich fehlt der Einbau, weil jeder
+  Bestandsfall mit `cmd-1`, `rep.id` oder `same.id` ihn mitfärbte
+  (Kopplung); der Fall `006.17` bzw. `009.8` führt die Zeichen.
+- `PseudonymDefect` hat 597 Zeilen, die Klassengrenze ist 600: Der Schnitt der Datei steht vor den
   Verletzungen von `slice-168` an.
 
 **Gelesen wurden (nicht geändert):** `SPEC-236` Nr. 5, `SPEC-239` Nr. 3 und 4, `SPEC-242` (`PSEUDO-E2E-006`, `-011`),

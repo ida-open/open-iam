@@ -302,6 +302,8 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_UPPER_Z, "PSEUDO-E2E-009.8"),
         v("reidentification", PseudonymDefect.COMMAND_ID_NO_LOWER_Z, "PSEUDO-E2E-006.17"),
         v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_LOWER_Z, "PSEUDO-E2E-009.8"),
+        v("reidentification", PseudonymDefect.COMMAND_ID_NO_UPPER_A, "PSEUDO-E2E-006.17"),
+        v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_UPPER_A, "PSEUDO-E2E-009.8"),
     )
 
     @TestFactory

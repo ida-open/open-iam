@@ -28,7 +28,8 @@ internal object ReidentificationCodeScenarios {
     private const val ORDER_OPEN =
         "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
     private const val NOT_BUILT =
-        "Mandantenzustand bei Wiederholung und Gleichheit am Ablauf von COMMAND_ID_RETENTION"
+        "Mandantenzustand und nicht mehr vorhandenes Objekt bei Wiederholung, Gleichheit am Ablauf von " +
+            "COMMAND_ID_RETENTION"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.14", seen, ::refusesBeforeReady),

@@ -17,6 +17,7 @@ internal object CommandIdCheck {
         PseudonymDefect.COMMAND_ID_WIDE_RANGE to form("[A-z0-9_.:-]"),
         PseudonymDefect.COMMAND_ID_NO_COLON to form("[A-Za-z0-9_.-]"),
         PseudonymDefect.COMMAND_ID_NO_UNDERSCORE to form("[A-Za-z0-9.:-]"),
+        PseudonymDefect.COMMAND_ID_NO_UPPER_A to form("[B-Za-z0-9_.:-]"),
         PseudonymDefect.COMMAND_ID_NO_UPPER_Z to form("[A-Ya-z0-9_.:-]"),
         PseudonymDefect.COMMAND_ID_NO_LOWER_Z to form("[A-Za-y0-9_.:-]"),
         PseudonymDefect.COMMAND_ID_LINE_END_ACCEPTED to Regex("$ALLOWED{1,128}\n?"),
