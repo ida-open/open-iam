@@ -153,7 +153,18 @@ herstellbar; jeder hat einen Träger:
   [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md)**:** Ohne eingebundene
   Identitätsverwaltung gibt es weder Zuordnung noch Person (`SPEC-346` Nr. 3 f)); dass die Person dort nicht zählt,
   lässt sich am Port nicht herstellen (kein Principal einer Person ohne Zuordnung);
-  `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`.
+  `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`. Der Prüfauftrag steht in der DoD von `slice-168` (Zeile zu
+  `assign`), nicht nur in dessen §1.
+- **G-217-3, Fall fehlt, Träger** (`slice-216`, Punkt 7)
+  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)**:** Dass
+  `requestedBy` und `approvedBy` ohne eingebundene Identitätsverwaltung nur Aussteller und `principalId` tragen
+  (`SPEC-239` Nr. 3 c) letzter Satz, `SPEC-348` Nr. 4), hält das Double, aber weder Fall noch Verletzung prüfen es:
+  Die Mutation, die den Stand auch ohne Einbindung mit Identität und Person füllt, blieb in der Verifikation grün
+  (V-F-1). Die Spezifikation ist eindeutig, der Aufbau am Port herstellbar; es ist keine Lücke der Spezifikation.
+  `BEO-ALL/randwert-ohne-fall`.
+- **G-217-4, Double lockerer als die Spezifikation, Träger** (`slice-216`, Punkt 8): Im Verwaltungskontext (ohne
+  `tenantId`) nimmt das Double eine genannte Identität an, `SPEC-346` Nr. 3 e) nennt dort `IDENTITY_CONTEXT_MISMATCH`
+  (V-F-4). Lockerer, nicht enger: kein Orakel verlangt etwas, das die Spezifikation nicht sagt; es fehlt der Fall.
 - **Selbst-`REJECT`, auch durch dieselbe Person:** liegt bei
   [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
   (`G-167-3`, Punkt 6); das Double wendet den Vergleich

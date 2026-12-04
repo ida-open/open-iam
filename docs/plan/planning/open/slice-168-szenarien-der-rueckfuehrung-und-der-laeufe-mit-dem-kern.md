@@ -81,7 +81,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Szenarien von `ReidentificationPort` und `PseudonymizationRunPort` laufen auch mit der Fixture des Kerns: Er
       setzt `setReady`, `bindIdentityManagement`, `assign`, `failResolution` und `commandIdRetention`
       (`ReidentificationFixture`) sowie `setReady` und `principal` mit Aussteller (`PseudonymizationRunFixture`) um, und
-      jedes Szenario, das sie nutzt, bleibt dabei grün.
+      jedes Szenario, das sie nutzt, bleibt dabei grün. Dazu der Prüfauftrag `G-217-2` (§1): Der Kern stellt
+      entweder die Zuordnung vor der Einbindung her, und `006.19` bekommt den Fall samt `PERSON_CHECKED_UNBOUND`,
+      oder der Teil-Vermerk von `006.19` bleibt mit der Begründung aus der Prüfung.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
