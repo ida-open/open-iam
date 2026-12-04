@@ -70,6 +70,18 @@ private class OfferOps(private val port: AccessOfferPort, private val cast: Cast
     override fun delete(c: SecurityContext, id: UUID, expectedVersion: Long?, commandId: String) =
         port.propose(c, id, ChangeKind.DELETE, null, expectedVersion, commandId).record()
 
+    override fun proposeRaw(c: SecurityContext, id: UUID?, kind: ChangeKind, proposal: Proposal,
+        expectedVersion: Long?, commandId: String): ChangeRecord {
+        val name = "form-$commandId"
+        val relation = relations[id] ?: "rel.$name".also { declare(it) }
+        val input = when (proposal) {
+            Proposal.NONE -> null
+            Proposal.VALID -> full(name, relation)
+            Proposal.INVALID -> offerInput("", relation)
+        }
+        return port.propose(c, id, kind, input, expectedVersion, commandId).record()
+    }
+
     override fun decide(c: SecurityContext, changeId: UUID, decision: ApprovalDecision, expectedVersion: Long,
         commandId: String) = port.decide(c, changeId, decision, expectedVersion, commandId).record()
 
@@ -103,7 +115,11 @@ object AccessOfferContract {
         factory,
         listOf(
             shared("OFR-SC-01") { it.proposesPending() },
-            shared("OFR-SC-02") { it.appliesOrRejects() },
+            shared("OFR-SC-02") { it.appliesOrRejects() }.partial(
+                "ohne den Ruheeintrag OFFER_APPROVER, das Audit-Ereignis und AccessOfferChanged.v1 der Wirkung " +
+                    "(SPEC-423 Nr. 4), ohne den Weg über Objekt- und Relationsports (Nr. 5) und ohne " +
+                    "ACCESS_OFFER_IN_USE bei DELETE",
+            ),
             shared("OFR-SC-03") { it.needsASecondPerson() }.partial(
                 "ohne die Identität des Vorschlagenden (SPEC-308 Nr. 3 a)) und ohne OWN_ADVANTAGE_REJECTED",
             ),
@@ -115,12 +131,14 @@ object AccessOfferContract {
             shared("OFR-SC-09") { it.repeatsByCommandId() },
             IamCase("OFR-SC-10", ::acceptsOnlyValidDefinitions).partial(
                 "ohne die Erweiterungsattribute `x_`, ohne displayAttributeId, ohne die Stufen NAMED mit zwei " +
-                    "Zustimmungen und ohne die Prüfung der Zielart (Nr. 1 a), d)) $CODE_NOT_LISTED",
+                    "Zustimmungen, ohne die Prüfung der Zielart (Nr. 1 a), d)) und ohne den Code " +
+                    "ACCESS_OFFER_INVALID mit Pfad relationTypeId vor UNIQUENESS_VIOLATED (Nr. 1 b)) $CODE_NOT_LISTED",
             ),
             IamCase("OFR-SC-11", ::refusesTheApprovalOfAnOwnGrant).partial(
                 "ohne offene Anfrage des Freigebenden auf das Angebot, ohne ruhende Zugriffe, ohne " +
                     "SELF_APPOINTMENT_REJECTED und ohne OWN_ADVANTAGE_REJECTED",
             ),
+            shared("OFR-SC-12") { it.checksTheFormOfAProposal() },
         ),
     )
 
@@ -235,12 +253,15 @@ object AccessOfferContract {
         expectRejected("CREATE mit der Beziehungsart eines offenen Vorschlags") {
             run.propose(offerInput("pending-b", pendingRelation))
         }
+        val otherRelation = run.relation("other")
+        run.subject.fixture.offer(offerDefinition("other", otherRelation))
         val full = offerInput("taken-c", relation, approvalRequired = true, kinds = listOf(IdentityKind.PERSON))
         val gaps = mapOf(
             "approvalRequired" to full.copy(approvalRequired = null),
             "approvalStages" to full.copy(approvalStages = null, responsibleRelationTypeId = RESPONSIBLE),
             "identityKinds" to full.copy(identityKinds = null),
             "relationTypeId (andere Beziehungsart)" to full.copy(relationTypeId = run.relation("moved")),
+            "relationTypeId (Beziehungsart eines anderen Angebots)" to full.copy(relationTypeId = otherRelation),
         )
         for ((label, definition) in gaps) {
             expectRejected("UPDATE mit $label") {

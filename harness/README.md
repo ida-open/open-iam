@@ -107,7 +107,10 @@ Engine und Identitätsverwaltung; die von `BusinessLogicRuntime` nennen auch das
 `OWN-ADAPTER-02`, die Gleichheitsauswahl nach einem pseudonymisierten Attribut und den Mandantenclaim mit mehreren
 Werten); von den Use-Case-Ports von `open-iam-api`
 fährt er die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort`, mit
-Teil-Vermerken, wo ein Szenario etwas nicht prüft, für die übrigen keine; Fälle gegen einen Adapter mit Datenbank und
+Teil-Vermerken, wo ein Szenario etwas nicht prüft, für die übrigen keine; bei diesen vier Ports prüfen die Szenarien
+weder Audit, Ereignisse, Neuberechnungsaufträge und Zeitsteuerung, solange die Form des Aufbaus für einen Driving
+Adapter nicht festliegt, noch Fälle, die einen Code verlangen, den `ErrorCode` nicht führt; Fälle gegen einen Adapter
+mit Datenbank und
 die Prüfung gegen die
 geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der

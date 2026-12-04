@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.testing.ContractTenants
@@ -9,6 +12,7 @@ import io.github.pt9912.openiam.iam.api.AccessOfferDefinition
 import io.github.pt9912.openiam.iam.api.AccessOfferView
 import io.github.pt9912.openiam.iam.api.AssignmentEndReason
 import io.github.pt9912.openiam.iam.api.AssignmentOrigin
+import io.github.pt9912.openiam.iam.api.AssignmentOriginKind
 import io.github.pt9912.openiam.iam.api.AssignmentState
 import io.github.pt9912.openiam.iam.api.RoleDefinition
 import io.github.pt9912.openiam.iam.api.RoleView
@@ -109,6 +113,26 @@ class MemoryAccessWorld : AccessFixture {
         val entry = GrantEntry(nextId(), identityId, relationTypeId, targetId, state, null, 1L)
         grants[entry.id] = entry
         return entry.id
+    }
+
+    override fun assignment(identityId: UUID, roleId: UUID, validFrom: Instant?): UUID {
+        val start = validFrom ?: now
+        val state = if (start.isAfter(now)) AssignmentState.SCHEDULED else AssignmentState.ACTIVE
+        val origin = AssignmentOrigin(
+            AssignmentOriginKind.DIRECT, Actor("fixture", "fixture"), null, null, null, null, null,
+            CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("fixture", "fixture"))), emptyList(),
+        )
+        val entry = AssignmentEntry(nextId(), identityId, roleId, start, null, state, null, origin, 1L)
+        assignments[entry.id] = entry
+        return entry.id
+    }
+
+    override fun endAssignment(assignmentId: UUID) {
+        assignments[assignmentId]?.let {
+            it.state = AssignmentState.ENDED
+            it.endReason = AssignmentEndReason.REVOKED
+            it.version++
+        }
     }
 
     override fun grantRecord(grantId: UUID): GrantRecord? =

@@ -26,6 +26,9 @@ internal data class ChangeRecord(
 /** Eine Rolle oder ein Angebot, auf Kennung, `version` und `name` gekürzt. */
 internal data class ObjectRecord(val id: UUID, val version: Long, val name: String)
 
+/** Was ein Vorschlag als `proposed` trägt: nichts, eine gültige oder eine ungültige Definition. */
+internal enum class Proposal { NONE, VALID, INVALID }
+
 /** Die Operationen des Änderungsvorschlags, wie `RoleCatalogPort` und `AccessOfferPort` sie gleich führen. */
 internal interface ChangeOps {
     val proposePermission: String
@@ -37,6 +40,16 @@ internal interface ChangeOps {
     fun update(c: SecurityContext, id: UUID, name: String, expectedVersion: Long?, commandId: String): ChangeRecord
 
     fun delete(c: SecurityContext, id: UUID, expectedVersion: Long?, commandId: String): ChangeRecord
+
+    /** Der Vorschlag in jeder Form, auch einer, die kein Aufruf von [create], [update] oder [delete] ist. */
+    fun proposeRaw(
+        c: SecurityContext,
+        id: UUID?,
+        kind: ChangeKind,
+        proposal: Proposal,
+        expectedVersion: Long?,
+        commandId: String,
+    ): ChangeRecord
 
     fun decide(
         c: SecurityContext,
@@ -98,14 +111,15 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         val existing = ops.seed("existing")
         val update = ops.update(proposing(), existing.id, "renamed", existing.version, cmd())
         update.expect("UPDATE", CatalogChangeState.PENDING)
-        oracle(update.kind == ChangeKind.UPDATE && update.objectId == existing.id && update.baseVersion != null) {
+        oracle(update.kind == ChangeKind.UPDATE && update.objectId == existing.id &&
+            update.baseVersion == existing.version) {
             "UPDATE: ${update.kind} an ${update.objectId}, baseVersion ${update.baseVersion}"
         }
         oracle(ops.get(reading(), existing.id).name == "existing") { "UPDATE ändert den Stand vor der Freigabe" }
         val doomed = ops.seed("doomed")
         val delete = ops.delete(proposing(), doomed.id, doomed.version, cmd())
         oracle(delete.state == CatalogChangeState.PENDING && delete.kind == ChangeKind.DELETE &&
-            delete.proposedName == null && delete.baseVersion != null) { "DELETE: $delete" }
+            delete.proposedName == null && delete.baseVersion == doomed.version) { "DELETE: $delete" }
         oracle(ops.get(reading(), doomed.id).name == "doomed") { "DELETE nimmt das Objekt vor der Freigabe" }
     }
 
@@ -209,17 +223,24 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
     }
 
     /**
-     * SPEC-308 Nr. 2 a): Rücknahme allein durch den Vorschlagenden, jeder andere Übergang abgewiesen; der Zustand geht
-     * der Vier-Augen-Regel voraus (Nr. 3).
+     * SPEC-308 Nr. 2 a) und c): Rücknahme allein durch den Principal des Vorschlags, jeder andere ist `ACCESS_DENIED`
+     * und die Urheberschaft geht dem Zustand voraus; jeder andere Übergang ist abgewiesen, der Zustand geht der
+     * Vier-Augen-Regel voraus (Nr. 3).
      */
     fun keepsTheStates() {
         val created = pending("n-1")
         val stranger = cast.other.context(ops.proposePermission)
-        expectRejected("withdraw durch einen anderen Principal") {
+        expectCode(ErrorCode.ACCESS_DENIED, "withdraw durch einen anderen Principal") {
             ops.withdraw(stranger, created.changeId, created.version, cmd())
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "withdraw durch einen anderen Principal derselben Person") {
+            ops.withdraw(cast.sameAsProposer.context(ops.proposePermission), created.changeId, created.version, cmd())
         }
         val withdrawn = ops.withdraw(proposing(), created.changeId, created.version, cmd())
         withdrawn.expect("withdraw", CatalogChangeState.WITHDRAWN)
+        expectCode(ErrorCode.ACCESS_DENIED, "withdraw nach WITHDRAWN durch einen anderen Principal") {
+            ops.withdraw(stranger, created.changeId, withdrawn.version, cmd())
+        }
         expectRejected("APPROVE nach WITHDRAWN") {
             ops.decide(approving(), created.changeId, ApprovalDecision.APPROVE, withdrawn.version, cmd())
         }
@@ -282,35 +303,115 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         afterApply.expect("UPDATE nach APPROVE", CatalogChangeState.PENDING)
     }
 
-    /** SPEC-308 Nr. 3: Berechtigung, Existenz, Version, dann Zustand und Vier-Augen-Regel. */
+    /**
+     * SPEC-308 Nr. 2 c) und e), Nr. 3: Berechtigung, Existenz, Urheberschaft, Version, dann Zustand und
+     * Vier-Augen-Regel; beim Vorschlag Berechtigung, Existenz, Version, dann der offene Vorschlag und die Definition.
+     * `baseVersion` ist die erwartete Version.
+     */
     fun checksVersionAndExistenceInOrder() {
         val created = pending("n-1")
+        val reachable = cast.proposer.context(ops.proposePermission, ops.readPermission)
+        val conflict = ErrorCode.OBJECT_VERSION_CONFLICT
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "decide eines unbekannten Vorschlags") {
             ops.decide(approving(), uuid(0x999), ApprovalDecision.APPROVE, 1, cmd())
         }
-        expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "decide mit falscher Version") {
+        expectCode(conflict, "decide mit falscher Version") {
             ops.decide(approving(), created.changeId, ApprovalDecision.APPROVE, created.version + 1, cmd())
         }
-        expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "decide durch den Vorschlagenden mit falscher Version") {
+        expectCode(conflict, "decide durch den Vorschlagenden mit falscher Version") {
             ops.decide(cast.proposer.context(ops.approvePermission), created.changeId, ApprovalDecision.APPROVE,
                 created.version + 1, cmd())
         }
-        expectRejected("withdraw mit falscher Version") {
+        expectCode(conflict, "withdraw mit falscher Version") {
             ops.withdraw(proposing(), created.changeId, created.version + 1, cmd())
         }
+        expectCode(ErrorCode.ACCESS_DENIED, "withdraw durch einen anderen Principal mit falscher Version") {
+            ops.withdraw(cast.other.context(ops.proposePermission), created.changeId, created.version + 1, cmd())
+        }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "withdraw eines unbekannten Vorschlags") {
+            ops.withdraw(reachable, uuid(0x999), 1, cmd())
+        }
         val withdrawn = ops.withdraw(proposing(), created.changeId, created.version, cmd())
-        expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "decide nach WITHDRAWN mit falscher Version") {
+        expectCode(conflict, "decide nach WITHDRAWN mit falscher Version") {
             ops.decide(approving(), created.changeId, ApprovalDecision.APPROVE, withdrawn.version + 1, cmd())
         }
+        expectCode(conflict, "withdraw nach WITHDRAWN mit falscher Version") {
+            ops.withdraw(proposing(), created.changeId, withdrawn.version + 1, cmd())
+        }
+        checksTheVersionOfAProposal(reachable)
+    }
+
+    private fun checksTheVersionOfAProposal(reachable: SecurityContext) {
+        val conflict = ErrorCode.OBJECT_VERSION_CONFLICT
         val existing = ops.seed("existing")
-        expectRejected("UPDATE mit falscher Version") {
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "UPDATE einer unbekannten Kennung") {
+            ops.update(reachable, uuid(0x999), "renamed", 1, cmd())
+        }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "DELETE einer unbekannten Kennung") {
+            ops.delete(reachable, uuid(0x999), 1, cmd())
+        }
+        expectCode(conflict, "UPDATE mit falscher Version") {
             ops.update(proposing(), existing.id, "renamed", existing.version + 1, cmd())
         }
-        expectRejected("DELETE mit falscher Version") {
+        expectCode(conflict, "DELETE mit falscher Version") {
             ops.delete(proposing(), existing.id, existing.version + 1, cmd())
+        }
+        val onlyApprove = cast.proposer.context(ops.approvePermission)
+        expectCode(ErrorCode.ACCESS_DENIED, "UPDATE mit falscher Version ohne Berechtigung") {
+            ops.update(onlyApprove, existing.id, "renamed", existing.version + 1, cmd())
         }
         val update = ops.update(proposing(), existing.id, "renamed", existing.version, cmd())
         update.expect("UPDATE nach den Abweisungen", CatalogChangeState.PENDING)
+        expectCode(conflict, "UPDATE mit falscher Version bei offenem Vorschlag") {
+            ops.update(proposing(), existing.id, "renamed-b", existing.version + 1, cmd())
+        }
+        expectCode(conflict, "UPDATE mit ungültiger Definition und falscher Version") {
+            ops.proposeRaw(proposing(), existing.id, ChangeKind.UPDATE, Proposal.INVALID, existing.version + 1, cmd())
+        }
+        ops.decide(approving(), update.changeId, ApprovalDecision.APPROVE, update.version, cmd())
+        val current = ops.get(reading(), existing.id).version
+        val next = ops.update(proposing(), existing.id, "renamed-c", current, cmd())
+        oracle(next.baseVersion == current) {
+            "baseVersion nach einer Änderung: ${next.baseVersion}, erwartet $current"
+        }
+    }
+
+    /**
+     * SPEC-308 Nr. 2 d) und SPEC-440 Nr. 5: Form des Vorschlags je Art, vor der Berechtigung; ein Wert, der nicht
+     * stehen soll, wird nicht ignoriert.
+     */
+    fun checksTheFormOfAProposal() {
+        val existing = ops.seed("existing")
+        val version = existing.version
+        val create = ChangeKind.CREATE
+        val update = ChangeKind.UPDATE
+        val delete = ChangeKind.DELETE
+        val bad: Map<String, (SecurityContext) -> ChangeRecord> = mapOf(
+            "CREATE mit Kennung" to { c -> ops.proposeRaw(c, existing.id, create, Proposal.VALID, null, cmd()) },
+            "CREATE mit erwarteter Version" to { c -> ops.proposeRaw(c, null, create, Proposal.VALID, version, cmd()) },
+            "CREATE ohne Definition" to { c -> ops.proposeRaw(c, null, create, Proposal.NONE, null, cmd()) },
+            "UPDATE ohne Kennung" to { c -> ops.proposeRaw(c, null, update, Proposal.VALID, version, cmd()) },
+            "UPDATE ohne erwartete Version" to { c ->
+                ops.proposeRaw(c, existing.id, update, Proposal.VALID, null, cmd())
+            },
+            "UPDATE ohne Definition" to { c -> ops.proposeRaw(c, existing.id, update, Proposal.NONE, version, cmd()) },
+            "DELETE ohne Kennung" to { c -> ops.proposeRaw(c, null, delete, Proposal.NONE, version, cmd()) },
+            "DELETE ohne erwartete Version" to { c ->
+                ops.proposeRaw(c, existing.id, delete, Proposal.NONE, null, cmd())
+            },
+            "DELETE mit Definition" to { c ->
+                ops.proposeRaw(c, existing.id, delete, Proposal.VALID, version, cmd())
+            },
+        )
+        val none = cast.other.context()
+        for ((label, call) in bad) {
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, label) { call(proposing()) }
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "$label ohne Berechtigung") { call(none) }
+        }
+        oracle(ops.get(reading(), existing.id).name == "existing") { "eine Abweisung ändert das Objekt" }
+        val valid = ops.update(proposing(), existing.id, "renamed", version, cmd())
+        valid.expect("UPDATE nach den Abweisungen", CatalogChangeState.PENDING)
+        pending("n-1").expect("CREATE nach den Abweisungen", CatalogChangeState.PENDING)
     }
 
     /** SPEC-314 Nr. 8 e) und SPEC-300 Nr. 6: aufsteigend nach Kennung, seitenweise, nur der eigene Mandant. */
@@ -328,6 +429,10 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         val foreign = cast.other.context(ops.readPermission, tenant = TENANT_B)
         oracle(ops.list(foreign, null, null).first.isEmpty()) { "list im Mandanten B nennt Einträge des Mandanten A" }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B") { ops.get(foreign, ids.first()) }
+        repeat(DEFAULT_LIMIT - ids.size + 1) { ops.seed("more-$it") }
+        checksTheLimit("list", DEFAULT_LIMIT + 1) { limit ->
+            ops.list(reading(), null, limit).let { it.first.size to (it.second != null) }
+        }
     }
 
     /** SPEC-443 Nr. 1 bis 4: Form, Wiederholung, anderer Inhalt, Geltung je Principal. */
@@ -363,4 +468,25 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
             ops.decide(approving(), first.changeId, ApprovalDecision.REJECT, first.version, "decide-1")
         }
     }
+}
+
+/** SPEC-288: `limit` ohne Angabe ist [DEFAULT_LIMIT], eine Zahl außerhalb von 1 bis [MAX_LIMIT] ist abgewiesen. */
+internal const val DEFAULT_LIMIT = 100
+internal const val MAX_LIMIT = 1000
+
+/**
+ * Prüft `limit` am Rand einer Liste mit [entries] Einträgen (mehr als [DEFAULT_LIMIT], höchstens [MAX_LIMIT]): [page]
+ * liefert die Zahl der Einträge einer Seite und ob `nextCursor` steht.
+ */
+internal fun checksTheLimit(what: String, entries: Int, page: (Int?) -> Pair<Int, Boolean>) {
+    check(entries in DEFAULT_LIMIT + 1..MAX_LIMIT) { "Aufbau von $what" }
+    for (bad in listOf(0, -1, MAX_LIMIT + 1, Int.MAX_VALUE)) {
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "$what mit limit $bad") { page(bad) }
+    }
+    val one = page(1)
+    oracle(one == 1 to true) { "$what mit limit 1: $one" }
+    val most = page(MAX_LIMIT)
+    oracle(most == entries to false) { "$what mit limit $MAX_LIMIT: $most, erwartet $entries Einträge ohne nextCursor" }
+    val default = page(null)
+    oracle(default == DEFAULT_LIMIT to true) { "$what ohne limit: $default, erwartet $DEFAULT_LIMIT Einträge" }
 }

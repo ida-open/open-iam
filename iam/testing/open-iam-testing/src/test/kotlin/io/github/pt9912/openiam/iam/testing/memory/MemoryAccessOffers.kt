@@ -54,6 +54,7 @@ enum class OfferRuleDefect {
     OWN_GRANT_ON_REJECT,
     OWN_GRANT_IGNORES_SCHEDULED,
     OWN_GRANT_NOT_ON_DELETE,
+    UPDATE_MOVE_TO_TAKEN_ACCEPTED,
 }
 
 private val OWNERS_STAGE = listOf(ApprovalStage(ApprovalStageKind.OWNERS, 1, null))
@@ -180,7 +181,9 @@ class MemoryAccessOffers(
                 !on(OfferRuleDefect.RELATION_UNIQUENESS_UNCHECKED))
         val moved = kind == ChangeKind.UPDATE && world.offers[id]?.def?.relationTypeId != d.relationTypeId &&
             !on(OfferRuleDefect.UPDATE_MAY_CHANGE_RELATION)
-        if (duplicate || moved) throw rejectedByRule("UNIQUENESS_VIOLATED")
+        if (moved && taken && on(OfferRuleDefect.UPDATE_MOVE_TO_TAKEN_ACCEPTED)) return
+        if (moved) throw rejectedByRule("ACCESS_OFFER_INVALID")
+        if (duplicate) throw rejectedByRule("UNIQUENESS_VIOLATED")
     }
 
     private fun ownGrants(c: SecurityContext, relationTypeId: String): Boolean {
