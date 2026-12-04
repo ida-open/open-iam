@@ -3,7 +3,10 @@
 // Am Wurzelprojekt: Task stempelPlan ruft tools/repo/stempel.sh plan. An jedem Projekt mit Plugin java: Task
 // stempelHuelle schreibt <lauf>/huelle/<projekt>; jeder Test-Task `test` und `testJdk<n>` haengt an stempelPlan, faehrt
 // nur, wenn der Plan ihn nicht uebernimmt, und laeuft in einem leeren Verzeichnis unter <lauf>/arbeit/.
-// Kopplung: Zeilenform von Huelle und Plan in tools/repo/stempel.sh (Funktion plan).
+// Jeder Test-Task erhaelt OPENIAM_CONTRACT_BERICHT = <arbeit>/bericht; ContractGateTest von blf-testing und
+// open-iam-testing schreibt dort den Bericht von make contract-test, stempel.sh abschluss legt ihn neben den Stempel.
+// Kopplung: Zeilenform von Huelle und Plan in tools/repo/stempel.sh (Funktion plan), Pfad des Berichts in
+// stempel.sh (Funktion abschluss).
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 
 val lauf: File? = providers.gradleProperty("openiam.stempel.lauf").orNull?.let(::File)
@@ -66,6 +69,7 @@ if (lauf != null && project != rootProject) {
                 arbeit.deleteRecursively()
                 arbeit.mkdirs()
                 workingDir = arbeit
+                environment("OPENIAM_CONTRACT_BERICHT", arbeit.resolve("bericht").path)
             }
         }
     }

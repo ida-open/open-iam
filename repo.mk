@@ -94,12 +94,13 @@ solid-fixtures: ## Die Beispiele von solid-check in einem Lauf, Faelle mit Exit 
 
 GATE_CHECKS += solid-check solid-fixtures
 
-# Vertragsfaelle der Ports (SPEC-081, SPEC-299 Nr. 2; LH-FA-21). Die Faelle stehen im Testkit (blf-testing,
-# open-iam-testing) und laufen dort gegen Testdoubles im Speicher; der Aufruf von Gradle sitzt in tools/repo/gradle.sh
-# (Kommando contract), die Zusammenfuehrung der Berichte in tools/repo/contract-test.sh.
+# Vertragsfaelle der Ports (SPEC-081, SPEC-299 Nr. 2; LH-FA-21; ADR-0094). Die Faelle stehen im Testkit (blf-testing,
+# open-iam-testing) und laufen dort gegen Testdoubles im Speicher, im Test-Task von make test. Das Target faehrt nichts:
+# es liest den Bericht, den tools/repo/stempel.sh aus dem Lauf oder dem Stempel der Einheit nach build/reports/
+# contract-test/ legt, und fuehrt ihn in tools/repo/contract-test.sh zusammen.
 .PHONY: contract-test
 
-contract-test: ## Faelle der Driven Ports aus dem Testkit gegen Testdoubles, Bericht JSON und JUnit XML in build/reports — in gates
+contract-test: ## Bericht der Faelle der Ports aus dem Test-Task des Testkits (Lauf oder Stempel), JSON und JUnit XML in build/reports — in gates
 	@bash tools/repo/contract-test.sh
 
 contract-test: | test
@@ -107,7 +108,7 @@ GATE_CHECKS += contract-test
 
 .PHONY: contract-test-probe
 
-contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen einen Stub statt Gradle, ohne Netz und Docker — KEIN Gate
+contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen gestellte Berichte und Stempel, ohne Netz und Docker — KEIN Gate
 	@bash tools/repo/contract-test-probe.sh
 
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.

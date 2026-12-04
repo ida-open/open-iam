@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test
  * Quelle des Berichts von `make contract-test` (SPEC-081): Die Fälle jedes Ports laufen gegen das vertragskonforme
  * Testdouble im Speicher. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis, schreibt der Test
  * `blf-testing/contract-test.json` und `blf-testing/contract-test.xml` darunter; `contract-test.sh` führt sie mit dem
- * Bericht von `open-iam-testing` zusammen.
+ * Bericht von `open-iam-testing` zusammen. Der Lauf von `make test` setzt die Variable auf einen Ordner des
+ * Arbeitsverzeichnisses des Test-Tasks, und `tools/repo/stempel.sh` legt den Bericht neben dem Stempel ab (ADR-0094).
  */
 class ContractGateTest {
     private companion object {
