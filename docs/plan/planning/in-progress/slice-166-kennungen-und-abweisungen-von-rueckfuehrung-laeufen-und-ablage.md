@@ -60,10 +60,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Typen von `grantId`, `runId`, `cursor`, `markId` und `payload` in `blf-api` entsprechen der Festlegung; wo
       die Form aus `slice-138` übereinstimmt, ist die Stelle belegt, wo nicht, ist sie nachgezogen (Ports, Doubles,
       Fälle).
-- [ ] Die Szenarien `PSEUDO-E2E-006` und `-009` und `DLA-CT`/`DMA-CT` prüfen die festgelegten Abweisungen (G-5, G-6,
-      G-9a) statt „jede Abweisung“, und die Ordnung der Läufe nach `runId` ist mit einer Kennung mit gesetztem
-      höchsten Bit geprüft, grün gegen ein vertragskonformes Double, rot gegen eines mit Verletzung (Katalog
-      `PseudonymDefect`).
+- [ ] Die Szenarien `PSEUDO-E2E-006` prüfen die festgelegten Abweisungen (G-5, G-6, G-9a) statt „jede Abweisung“, und
+      die Ordnung der Läufe nach `runId` (`PSEUDO-E2E-009`) ist mit einer Kennung mit gesetztem höchsten Bit geprüft,
+      grün gegen ein vertragskonformes Double, rot gegen eines mit Verletzung (Katalog `PseudonymDefect`). `DLA-CT` und
+      `DMA-CT` ändern sich nicht: Eine festgelegte Abweisung gibt es dort nicht (§3).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -86,10 +86,45 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` | update | Typen von `grantId`, `runId`, `cursor`, `markId`, `payload` und Ausnahmen der Driving Ports nach der Festlegung |
-| `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports und Fälle der Ablage prüfen die festgelegten Codes und die Ordnung der Läufe |
-| `blf/testing/blf-testing/src/test` | update | Doubles und Katalog `PseudonymDefect`: je Festlegung ein Einbau; Kennung mit gesetztem höchsten Bit |
+| `blf/ports/blf-api/src/main` | update | allein KDoc von `ReidentificationPort`, `PseudonymizationRunPort`, `DeletionLogArchive`: Codes der Abweisung und Ordnung nach der Festlegung; keine Signatur ändert sich (G-4: die Typen stimmen überein) |
+| `blf/testing/blf-testing/src/main` | update | `ReidentificationScenarios`: `.3` (Grenze, Übergang nach `EXPIRED`), `.5`, `.6`, `.7` mit festgelegtem Code, neu `.12` (Prüfreihenfolge von `execute`) und `.13` (Rückführbarkeit erst bei `execute`); `ReidentificationFixture` um `mixedObject` und `makeNotReidentifiable`; `PseudonymizationRunScenarios`: neu `.6` (Ordnung nach `runId`) |
+| `blf/testing/blf-testing/src/test` | update | Doubles `MemoryReidentification`, `MemoryPseudonymizationRuns`; Katalog `PseudonymDefect` und `PseudonymViolationTest`: je Festlegung ein Einbau; `PseudonymContracts` (Kennungen); neu `PseudonymTypesTest` (Typen der Kennungen am Port) und `KennungOrderTest` (Textform und Bytefolge ordnen gleich) |
+| `docs/plan/planning/in-progress/slice-166-*.md` | update | §3 und der Wortlaut von DoD Punkt 2 (nennt `DLA-CT`/`DMA-CT` mit Abweisungen, die keine Stelle festlegt) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+**Gemessen vor dem Code (Spezifikation auf `main`, Bestand):**
+
+| Lücke | Festlegung | Bestand vor dem Slice | Gebaut |
+|---|---|---|---|
+| G-4 Typen | `grantId`, `runId`, `objectId` UUID, `cursor` Text, `commandId` Text, `limit` ganze Zahl (`SPEC-484`); `markId` Text, `payload` kanonisches JSON als Text, `cursor` Text, `limit` ganze Zahl von mindestens 1 (`SPEC-411` Nr. 1) | stimmt in jedem Punkt überein (`UUID`, `UUID`, `String`, `String`, `String?`); nichts nachzuziehen | `PseudonymTypesTest` hält die Typen der Signaturen und Felder; keine Signatur ändert sich |
+| G-5 Übergang nach `EXPIRED` | verstrichen, sobald die Uhr `expiresAt` erreicht; `execute` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt` (`SPEC-239` Nr. 3 a), g)); die Abweisung am Fristende lässt den Zustand `EXPIRED` (Nr. 4) | `.3` hielt `execute` und `REJECT` bei Gleichheit, `APPROVE` nur nach der Frist | `.3`: `APPROVE` bei Gleichheit, `REJECT` und `execute` eine Millisekunde davor gelingen, nach jeder Abweisung am Fristende ist der Zustand `EXPIRED` |
+| G-6 Aufruf | `request` weist ein stabiles Attribut mit `REIDENTIFICATION_NOT_POSSIBLE` ab, es entsteht keine Freigabe; vernichteter Schlüssel und fehlender Tresoreintrag erst `execute`, `decide` weist deswegen nicht ab (`SPEC-239` Nr. 4 a)) | `.6` nahm den ersten Aufruf hin, der abweist | `.6`: `request` selbst, auch bei Gemisch aus rückführbarem und stabilem Attribut und ohne das stabile im Antrag; `.13`: `request` und `decide` gelingen, `execute` weist ab, ohne Teilergebnis und ohne Zustandsänderung |
+| G-9a Codes von `execute` | Berechtigung und Leserecht, unbekannte `grantId` und anderer Principal als `requestedBy` `ACCESS_DENIED`, jeder Zustand außer `APPROVED` und die verstrichene Frist `REIDENTIFICATION_GRANT_INVALID`, zuletzt die Rückführbarkeit (`SPEC-239` Nr. 4 b), `SPEC-484` Nr. 1) | `.2`, `.5`, `.7` nahmen jede Ausnahme hin (`expectFailure`) | `.12`: Zustand × Aufrufer als Tabelle; `.2`, `.5`, `.7` mit festem Code |
+| Ordnung der Läufe | aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes (`SPEC-484` Nr. 3, `SPEC-441` Nr. 4 e)) | `009.1` mit `UUID(0, n)`: Textform, vorzeichenbehaftete und vorzeichenlose Ordnung fallen zusammen | `009.6`: Kennungen mit erstem Byte `0x00`, `0x7f`, `0x80`, `0xff` und gleichem ersten Long bei verschiedenem zweiten Long (höchstes Bit), in anderer Reihenfolge eingefügt, über Seiten von 1, 2 und 3 |
+
+**Risiko §6, erstes Risiko, gemessen:** `entry_key` ist die Kennung des Objekts als Text, leer beim Eintrag des Mandanten
+(`SPEC-411` Nr. 4), die Ordnung nach `(deleted_at, entry_key)` (Nr. 5); die Textform einer Kennung steht in Kleinbuchstaben
+(`SPEC-441` Nr. 4 e)), und für sie ordnet der Text (Ziffern vor Buchstaben, Bindestriche an festen Stellen) so wie die
+vorzeichenlose Folge der 16 Bytes. `KennungOrderTest` hält das über Randwerte
+und eine feste Zufallsfolge; der Fall `DLA-CT-01` führt eine Kennung mit gesetztem höchsten Bit und hat den Einbau
+`ARCHIVE_TIE_BY_SIGNED_UUID`.
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- `DLA-CT` und `DMA-CT`: Abweisungen mit festem Code gibt es dort nicht — `SPEC-500` verlangt „Ausnahme“, `SPEC-411`
+  nennt keinen Code für `append` und `list`; die Fälle bleiben unverändert, die Typen belegt `PseudonymTypesTest`, die
+  Ordnung `DLA-CT-01`. Die Ordnung von `markId` und die Sortierfolge (Collation) des Textes legt keine Stelle fest; ein
+  Fall dazu wird nicht erfunden, Meldung an den Architect im Bericht.
+- Dass bei der Abweisung des stabilen Attributs keine Freigabe entsteht: Der Port hat keine Aufzählung der Freigaben,
+  und das Ereignis `REIDENTIFICATION` ist am Port nicht sichtbar; Träger `slice-168` (Szenarien mit dem Kern).
+- Die Prüfung, dass die Antwort der Abweisung durch einen anderen Principal nichts über das Bestehen der Freigabe
+  verrät, über den Code hinaus (Meldung, Dauer): am Port nicht ausdrückbar.
+- Freigabe für ein anderes Objekt oder Attribut, Leserecht je Attribut und Ereignisse: `slice-168`;
+  Fälle der drei Fehlercodes und der `commandId`: `slice-167` (beide aus `slice-138`).
+- `PrincipalIdentity` (G-1): Träger die Roadmap, Zeile `wave-004-kern`.
+
+**Gelesen wurden (nicht geändert):** `SPEC-239` Nr. 1 bis 4, `SPEC-241` Nr. 2 und Nr. 3, `SPEC-288`, `SPEC-346` Nr. 2,
+`SPEC-411` Nr. 1, 4, 5, `SPEC-441` Nr. 4 e), `SPEC-484`, `SPEC-500`. Der Diff ändert keine Stelle der Spezifikation.
 
 ## 4. Trigger
 
