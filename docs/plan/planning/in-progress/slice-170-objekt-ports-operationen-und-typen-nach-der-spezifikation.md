@@ -100,15 +100,87 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`Objects.kt`, `Runtime.kt`) | update | Operationen und Typen der Liste in §1; `ObjectInstance` ändert Feldnamen |
-| Aufrufer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung | update | mechanisch, eine Ursache: `ObjectInstance.id` und die neuen Felder und Operationen |
-| `blf/testing/blf-testing` | update | Fälle der Operationen, Double, Katalog der Verletzungen |
+| `blf/ports/blf-api/src/main` (`Objects.kt`, `Errors.kt`) | update | Operationen und Typen der Liste in §1; `ObjectInstance` trägt `id`, `tenantId`, `schemaVersion`; `ErrorCode` um `OBJECT_REFERENCED` und `RELATION_INVALID` |
+| `blf/core/blf-engine/src/main` (`ObjectComponent.kt`, `Evaluator.kt`, `RecalculationScheduler.kt`) | update | `ObjectInstance.id`; die Object-Komponente trägt `schemaVersion` und weist eine fremde mit `UNSUPPORTED_CONTRACT_VERSION` ab; die sechs neuen Operationen und Relationen in Commands enden mit `UnsupportedOperationException` (Träger `wave-004-kern`), kein Ersatz des Vertrags |
+| `blf/core/blf-engine/src/test` (`ObjectComponentSpecTest.kt` neu; `InMemory.kt`, `RecalculationTest.kt`) | neu, update | Fälle der Felder, die die Komponente trägt; Aufrufer von `ObjectInstance` |
+| `blf/adapters/driven/blf-persistence-postgresql` (`PostgresStores.kt`) | update | eine Ursache: `ObjectInstance.schemaVersion` braucht einen Träger in der Zeile (Spalte `schema_version`, SPEC-256 Nr. 2) |
+| `referenzanwendung` (`durchstich.sql`, Durchstich-Tests, `Steuerung.kt`) | update | Spalte `schema_version` in den sechs Objekttabellen und in den Zeilen, die Tests und Messung von Hand schreiben |
+| `iam/application` (`open-iam-provisioning`, `open-iam-identity`, `open-iam-access`) | update | mechanisch, eine Ursache: `ObjectInstance.id`, `tenantId`, `schemaVersion`; `Accounts` trägt `NO_CATALOG_VERSION` (siehe unten) |
+| `blf/testing/blf-testing/src/main` (`ObjectPortFixture.kt`, `ObjectPortSupport.kt`, `ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `ObjectCommandScenarios.kt`, `ObjectQueryScenarios.kt`, `RelationQueryScenarios.kt`) | neu | Fixture und Szenarien der beiden Driving Ports; `ContractData.kt`, `StoreContractData.kt`, `PolicyEntryCases.kt`, `PolicyDataSourceContract.kt` ziehen `ObjectInstance` nach |
+| `blf/testing/blf-testing/src/test` (`memory/ObjectWorld.kt`, `memory/MemoryObjectCommands.kt`, `memory/MemoryObjectQueries.kt`, `memory/MemoryObjectPorts.kt`, `memory/ObjectPortDefect.kt`, `ObjectPortMemoryContracts.kt`, `ObjectPortViolationTest.kt`) | neu | Testdouble, eigener Katalog der Verletzungen, Einstieg und Prüfung je Verletzung; `ContractGateTest.kt` nimmt die Ports in Bericht und Liste der Kennungen auf (zwei Stellen); `memory/MemoryObjectAndRelationStores.kt`, `memory/MemoryPolicyData.kt` ziehen `ObjectInstance` nach |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md`, `docs/user/eigenen-adapter-schreiben.md` | update | Zeile von `make contract-test` (Bindung [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), Ports ohne Zahl), Operationen der Objekt-Ports für Adapter-Schreiber |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Zeilen nach seiner Lesung. Vor dem Code gelesen wird: `SPEC-440` Nr. 1 bis 4, `SPEC-001`,
-`SPEC-025` (`ObjectPage`), `SPEC-125`; was die Spezifikation nicht festlegt (Form von `ObjectPage` für `list`, ob die
-Elemente `ObjectInstance` oder Kennung und `version` sind), steht im Bericht als benannte Spec-Lücke und wird nicht
-erfunden.
+**Gemessen vor dem Code (Bestand und Spezifikation):** `ObjectCommandPort` führt `create` und `update`,
+`ObjectQueryPort` allein `get`; `ObjectPage` und `ObjectPageItem` (Kennung, `version`) liegen in `Runtime.kt` und
+entsprechen `SPEC-025`; `RelationInstance` liegt in `Persistence.kt` (`SPEC-125`); `RelationAddition` und
+`DecisionRef` liegen in `Runtime.kt` und werden wiederverwendet, `RelationRemoval` (`SPEC-456`) nennt keine erwartete
+Version und bleibt: `ObjectUpdate` trägt dafür `RelationToRemove`. Die Form der Seite von `list` entscheidet die
+Spezifikation (`SPEC-440` Nr. 4 b)): Kennung und `version`, also `ObjectPage`; sie ist keine Lücke, der Rest von
+`ObjectPage` entfällt. Aufrufer von `ObjectInstance` in Kern, IAM-Modulen und Referenzanwendung zog der Compiler
+nach; ein übersehener Aufrufer bricht den Bau.
+
+**Gebaut — Szenarien (Fixture-Kennung, `portId`):** laufen gegen ein Testdouble in `blf-testing/src/test` (Vorbild
+`slice-140`), eigener Katalog `ObjectPortDefect`, je Fall mindestens eine Verletzung, die ihn und nur die Fälle rot
+färbt, die dieselbe Zusage voraussetzen (`ObjectPortViolationTest` hält die Menge gleich, nicht Teilmenge).
+
+| `portId` | Szenarien | Quelle |
+|---|---|---|
+| `object-command` | `OCP-SC-01` Anlegen (`version` 1, `schemaVersion`), `-02` Anlegen mit Relationen, `-03` Ändern (Werte, `null`, ohne Wirkung), `-04` erwartete Version (Rand 1 darunter und darüber), `-05` Relationen im `update`, `-06` Löschen (Version plus 1), `-07` Löschen mit Relationen (ausgehend, Selbstbezug, eingehend, lesbare Referenzierer), `-08` `createRelation`, `-09` `deleteRelation`, `-10` Kardinalität (`min`, `max`), `-11` Berechtigung vor Version und Existenz, `-12` Schema, `-13` Form der `commandId`, `-14` Wiederholung und Konflikt, `-15` vor `READY` und im nicht aktiven Mandanten, `-16` Mandantentrennung | `SPEC-440` Nr. 1 bis 3, `SPEC-125`, `SPEC-443`, `SPEC-383` Nr. 3, `SPEC-126` |
+| `object-query` | `OQP-SC-01` `get` mit Existenzaussagen, `-02` `list` (Ordnung, Seiten, Cursor), `-03` `limit` (1, 1000, 0, 1001, -1, ohne Angabe) und Form des `cursor`, `-04` `list` für lesbare Objekte, `-05` `getRelation`, `-06` `listRelations`, `-07` vor `READY` und im nicht aktiven Mandanten | `SPEC-440` Nr. 4, `SPEC-126`, `SPEC-288`, `SPEC-238` Nr. 3 c) |
+
+**Rollen der Fabrikmittel (`SPEC-299` Nr. 2 d)):** die Fixture (`ObjectPortFixture`) stellt her, was die Ports nicht
+herstellen: Typen mit Attributen und berechneten Attributen, Relationsarten mit Kardinalität und Lesbarkeit, die
+Kennungen der nächsten Anlagen (Ordnung nach der vorzeichenlosen Bytefolge), Initialisierung, Mandantenzustand und
+Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- Audit-Ereignisse, Ereignisse der Outbox, Regeln und `decisions` (stets leer), verwaltete Typen
+  (`MANAGED_TYPE_WRITE_REJECTED`), Eindeutigkeit, Pseudonymisierung, `MutationGuard`, Prüfung auf eigene Vorteile,
+  `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`, `IDENTITY_CONTEXT_MISMATCH`,
+  `PRINCIPAL_KEY_UNAVAILABLE` und die Berechtigung bei der Wiederholung einer `commandId` (`SPEC-443` Nr. 4):
+  Teil-Vermerk der Szenarien; Träger `wave-004-kern` (Umsetzung, Ereignisse, Regeln) und die Fehlerinjektion der
+  Policy und der Datenhaltung.
+- Attributschutz (`attribute.read`, `HIDE`) und pseudonymisierte Attribute beim Lesen: Teil-Vermerk; `wave-004-kern`.
+- Die Umsetzung der sechs neuen Operationen in der Object-Komponente: `wave-004-kern`; bis dahin enden sie mit
+  `UnsupportedOperationException` (siehe `ObjectComponent`, Grenze).
+- `ObjectStore` und `RelationStore` bei ausgehender Relation (`OBJECT_REFERENCED`) und fehlender Quelle
+  (`RELATION_INVALID`): `SPEC-441` Nr. 4 c) legt es nicht fest (§1); Frage an den Architect, kein Gegenstand hier.
+- Die Version des Snapshots für ein `account`, das `open-iam-provisioning` ohne Katalog schreibt (`NO_CATALOG_VERSION`,
+  leer): Das Modul schreibt `account` über den `ObjectStore` und liest keinen Snapshot; der Weg über `ObjectWriter`
+  (`SPEC-440` Nr. 6 b)) trägt die Version. Träger: neu anzulegen, Gegenstand „Anwendungsfälle des führenden Moduls
+  schreiben über `ObjectWriter`“, Start: `ObjectWriter` liegt in `blf-api`.
+
+**Spec-Lücken (nicht erfunden; gewählte Form im Double; Träger-Vorschlag im Bericht):**
+
+- G-1 Code und Form, wenn die Quelle einer Relation nicht den Typ der Deklaration hat oder das Ziel nicht den
+  Zieltyp (`SPEC-440` Nr. 2 b), `SPEC-125` a) nennen es nicht): Double `RELATION_INVALID`, kein Fall.
+- G-2 Reihenfolge von `ACCESS_DENIED` und `SCHEMA_VALIDATION_FAILED` bei `limit`, `cursor` und Form der Anfrage von
+  `list` und `listRelations` (`SPEC-440` Nr. 5 legt sie für ändernde Aufrufe fest): kein Fall.
+- G-3 Zählen nicht lesbare Einträge von `listRelations` gegen `limit` (für `list` sagt es `SPEC-238` Nr. 3 c) (5),
+  `SPEC-440` Nr. 4 c) schweigt): Double zählt sie nicht; die Fälle setzen keinen nicht lesbaren Eintrag zwischen zwei
+  lesbare einer Seite.
+- G-4 `removeRelations` mit einer `relationId`, die nicht zur Quelle gehört oder fehlt (`SPEC-440` Nr. 3 nennt für
+  `update` `OBJECT_NOT_FOUND` ohne Gegenstand): Double `OBJECT_NOT_FOUND`, kein Fall.
+- G-5 Gilt „Existenz und Lesbarkeit des Ziels (sonst `RELATION_INVALID`)“ (`SPEC-383` Nr. 3) auch beim Entfernen: kein
+  Fall; die Fälle des Entfernens lassen den Principal alles lesen.
+- G-6 Inhalt von `ObjectWriteResult.relations` und `decisions` bei `delete` (die entfernten Relationen?): Double
+  leer, kein Fall.
+- G-7 Kennungen der Szenarien (`portId`, `OCP-SC-nn`, `OQP-SC-nn`): `SPEC-102` und `SPEC-299` nennen keine (wie G-7
+  von `slice-140`); Vorschlag: Zeilen in `SPEC-299` Nr. 6.
+
+**Grenzen mit Fall:** `expectedVersion` (eine darunter, eine darüber, 0, größte Zahl; je für `update`, `delete`,
+`deleteRelation`), `limit` (1, 1000, 0, 1001, -1, ohne Angabe; Seiten zu 100 und 1 bei 101 Objekten), `cursor` (nicht
+vorhandene Kennung, Kennung vor dem ersten, hinter dem letzten, ohne Form), Kardinalität (`min` 1: ohne Relation,
+einzige entfernen, ersetzen; `max` 2 und 1: an der Grenze, eine darüber, bestehende an der Grenze), `commandId` (1,
+128, 0 und 129 Zeichen, Zeichenmenge), Ordnung (Kennung mit gesetztem höchsten Bit), `schemaVersion` (Version der
+Installation, fremde, ohne Angabe).
+
+**Gelesen wurden (nicht geändert):** `SPEC-001`, `SPEC-025`, `SPEC-125`, `SPEC-126`, `SPEC-238` Nr. 3, `SPEC-253` Nr. 2,
+`SPEC-256` Nr. 2 und 3, `SPEC-279` Nr. 1, `SPEC-288`, `SPEC-299`, `SPEC-300`, `SPEC-301` Nr. 6, `SPEC-383`, `SPEC-428`
+Nr. 2, `SPEC-440` Nr. 1 bis 6, `SPEC-441` Nr. 4, `SPEC-443`, `SPEC-456`, `SPEC-467`. Der Diff ändert keine Stelle der
+Spezifikation.
 
 ## 4. Trigger
 
