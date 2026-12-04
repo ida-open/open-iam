@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-03.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-04.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -251,7 +251,7 @@ flowchart TB
 | <a id="arc-096"></a>`ARC-096` | Zielkonfiguration mit Freigabe | `open-iam-provisioning`: Abbildung und automatische Erstübernahme (`TargetMappingPort`, `TargetAdoptionPort`), Freigabe durch eine zweite Person, abgewiesen bei Mehrnutzerrechten über nicht genehmigte Zuweisungen ([SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8), Neuableitung des Sollzustands ([SPEC-408](specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)); das Entfernen eines Ziels durch den Betreiber lässt die Abbildung entfallen ([SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4) |
 | <a id="arc-097"></a>`ARC-097` | Dauerhafte Vermerke und Löschprotokoll | Driven Ports `DurableMarkArchive` und `DeletionLogArchive` zu einem Ablageort außerhalb der wiederherzustellenden Datenhaltung mit ausstehenden Einträgen in der Datenhaltung; mitgeliefert ist [`ARC-102`](#arc-102), abschaltbar nur ausdrücklich mit Begründung ([SPEC-125](specification.md#spec-125--relationen-und-löschen), [SPEC-362](specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter)) |
 | <a id="arc-098"></a>`ARC-098` | Worker der Zuordnung, Quellen und Bestandsaufnahme | Driving Adapter im Paket `adapter.driving` von `open-iam-identity` und `open-iam-provisioning`: Verfall von Anforderungen, Quellenläufe, Bestandsaufnahmen, Ende von Ausnehmungen, Neuableitung nach einer Zielfreigabe ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2) |
-| <a id="arc-101"></a>`ARC-101` | Worker des Kerns | Driving Adapter im Paket `adapter.driving` von `blf-engine` (Neuberechnung und ihr Nachholen, Aktivierungsauftrag, Zustellung ohne Messaging-Adapter an wartende Instanzen und an Verbraucher, Entfernen abgelaufener Zeilen versandter Ereignisse) und `blf-process` (Abbruch von Prozessinstanzen, Ausführen bzw. Wecken der Instanzen, Entfernen erwarteter Ereignisse), allein über `BackgroundWorkPort`, im Prozess der Anwendung, auch ohne Messaging- und Prozess-Adapter ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2); ebenso von `blf-security` (Prüfpunkte der Audit-Ketten, Läufe der Pseudonymisierung) |
+| <a id="arc-101"></a>`ARC-101` | Worker des Kerns | Driving Adapter im Paket `adapter.driving` von `blf-engine` (Neuberechnung und ihr Nachholen, Aktivierungsauftrag, Zustellung ohne Messaging-Adapter an wartende Instanzen und an Verbraucher, Entfernen abgelaufener Zeilen versandter Ereignisse) und `blf-process` (Abbruch von Prozessinstanzen, Ausführen bzw. Wecken der Instanzen, Entfernen erwarteter Ereignisse), allein über `BackgroundWorkPort`, im Prozess der Anwendung, auch ohne Messaging- und Prozess-Adapter ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2); ebenso von `blf-security` (Prüfpunkte der Audit-Ketten, Läufe der Pseudonymisierung, Sammelereignis der Abweisungen je Aussteller) |
 | <a id="arc-102"></a>`ARC-102` | PostgreSQL-Adapter der Ablage | Driven Adapter `blf-archive-postgresql` zu `DeletionLogArchive` und `DurableMarkArchive`: eigene Datenbank, nicht die Datenhaltung der Installation, nur anhängend, mit eigener löschender Rolle für `purge`; gibt seine Schemadatei aus und führt kein DDL aus; Einbindung optional ([SPEC-411](specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter); [`LH-FA-02`](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
 | <a id="arc-103"></a>`ARC-103` | Initialisierung und Abschalten | Driving Port `FrameworkLifecycle` (`blf-api`, Umsetzung `blf-engine`) mit dem Vertrag `InitializationParticipant` für Module und Adapter; vor `READY` weist jede andere Operation eines Driving Ports ab, und keine Hintergrundarbeit läuft ([SPEC-428](specification.md#spec-428--initialisierung-und-abschalten); [`LH-FA-09`](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)) |
 | <a id="arc-104"></a>`ARC-104` | Messaging-Port | Produktneutrale Ports in `blf-api`: Driven Port `MessagePublisher` und Driving Port `MessageIntakePort` (Umsetzung `blf-engine`) mit dem Vertrag zu Bestätigung, Quittieren, Abonnements und Aufbewahrung im Broker; der Empfang vergleicht jede Nachricht mit dem Prüfwert der Outbox-Zeile ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3); mit der Dauerhaftigkeit im Broker (mindestens drei Kopien, Bestätigung ab zwei, keine Führung ohne bestätigten Stand), geprüft über die Prüfoperation des Ports, abweichbar allein ausdrücklich und mit Begründung ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 12 und Nr. 13); je Prozess höchstens ein Messaging-Adapter ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter); [`LH-FA-16`](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)) |
@@ -1228,7 +1228,7 @@ flowchart LR
     WE -->|"RECALCULATION, RECALCULATION_CATCHUP,<br/>RULE_ACTIVATION, CLEANUP"| KP
     WE -->|"EVENT_PROCESSING, EVENT_DELIVERY:<br/>ohne Messaging-Adapter und Broker"| KP
     WP -->|"PROCESS_STEP: ohne Prozess-Adapter<br/>PROCESS_WAKE: mit Prozess-Adapter<br/>PROCESS_ABORT, PROCESS_CLEANUP"| KP
-    WS -->|"AUDIT_CHECKPOINT,<br/>PSEUDONYMIZATION_RUN"| KP
+    WS -->|"AUDIT_CHECKPOINT, PSEUDONYMIZATION_RUN,<br/>ISSUER_REJECTION_SUMMARY"| KP
     KP -->|"Umsetzung im Modul des Workers"| KU["Arbeit im Systemkontext, je Mandant"]
     subgraph IW["Worker der IAM-Module, Paket adapter.driving"]
       WI["open-iam-identity (ARC-060, ARC-098)"]
@@ -1251,7 +1251,8 @@ flowchart LR
 ```
 
 Ein Aufruf `runDue` führt allein aus, was fällig ist, höchstens eine Gruppe; der Bereich ist ein Mandant (`TENANT`)
-oder alle Mandanten (`ALL_TENANTS`), beim Prüfpunkt der Audit-Kette auch die Installation (`INSTALLATION`). Die Ports
+oder alle Mandanten (`ALL_TENANTS`), beim Prüfpunkt der Audit-Kette und beim Sammelereignis der Abweisungen je
+Aussteller auch die Installation (`INSTALLATION`). Die Ports
 nehmen keinen Sicherheitskontext und fragen keine Policy; die Arbeit läuft im Systemkontext. Ein gesperrter Mandant
 ist kein Fehler ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 1 bis Nr. 3,
 [SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 1 bis Nr. 3). Jedes
