@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.AccessOfferChangeView
 import io.github.pt9912.openiam.iam.api.AccessOfferDefinition
 import io.github.pt9912.openiam.iam.api.AccessOfferDefinitionInput
@@ -109,7 +112,7 @@ object AccessOfferContract {
     const val PORT_ID = "access-offer"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> AccessOfferSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> AccessOfferSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
@@ -129,12 +132,12 @@ object AccessOfferContract {
             shared("OFR-SC-07") { it.checksVersionAndExistenceInOrder() }.partial(CODE_NOT_LISTED),
             shared("OFR-SC-08") { it.listsInPages() },
             shared("OFR-SC-09") { it.repeatsByCommandId() },
-            IamCase("OFR-SC-10", ::acceptsOnlyValidDefinitions).partial(
+            ContractCase("OFR-SC-10", ::acceptsOnlyValidDefinitions).partial(
                 "ohne die Erweiterungsattribute `x_`, ohne displayAttributeId, ohne die Stufen NAMED mit zwei " +
                     "Zustimmungen, ohne die Prüfung der Zielart (Nr. 1 a), d)) und ohne den Code " +
                     "ACCESS_OFFER_INVALID mit Pfad relationTypeId vor UNIQUENESS_VIOLATED (Nr. 1 b)) $CODE_NOT_LISTED",
             ),
-            IamCase("OFR-SC-11", ::refusesTheApprovalOfAnOwnGrant).partial(
+            ContractCase("OFR-SC-11", ::refusesTheApprovalOfAnOwnGrant).partial(
                 "ohne offene Anfrage des Freigebenden auf das Angebot, ohne ruhende Zugriffe, ohne " +
                     "SELF_APPOINTMENT_REJECTED und ohne OWN_ADVANTAGE_REJECTED",
             ),
@@ -142,7 +145,7 @@ object AccessOfferContract {
         ),
     )
 
-    private fun shared(id: String, body: (ChangeScenarios) -> Unit) = IamCase<AccessOfferSubject>(id) {
+    private fun shared(id: String, body: (ChangeScenarios) -> Unit) = ContractCase<AccessOfferSubject>(id) {
         it.fixture.reset()
         val cast = Cast(it.fixture)
         body(ChangeScenarios(OfferOps(it.port, cast), cast))

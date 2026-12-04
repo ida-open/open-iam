@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.OrderDecision
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderState

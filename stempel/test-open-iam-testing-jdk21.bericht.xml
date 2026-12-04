@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuite name="contract-test" tests="115" failures="0" errors="0">
-  <testcase classname="memory.target-references" name="REF-CT-01"/>
+  <testcase classname="memory.target-references" name="REF-CT-01 (Teil)"/>
   <testcase classname="memory.target-references" name="REF-CT-02"/>
-  <testcase classname="memory.target-references" name="REF-CT-03 (Teil)"/>
+  <testcase classname="memory.target-references" name="REF-CT-03"/>
   <testcase classname="memory.identity-source" name="SRC-CT-01"/>
   <testcase classname="memory.identity-source" name="SRC-CT-02"/>
   <testcase classname="memory.identity-source" name="SRC-CT-03"/>

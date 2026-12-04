@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.OrderDecision
 import io.github.pt9912.openiam.iam.api.OrderFilter
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderState
