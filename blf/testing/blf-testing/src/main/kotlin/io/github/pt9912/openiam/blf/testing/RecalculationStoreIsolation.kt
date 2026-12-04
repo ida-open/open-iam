@@ -13,8 +13,7 @@ import java.time.Instant
 /**
  * Die Isolationsfälle `ISO-01` bis `ISO-03` und `ISO-06` von `RecalculationStore` für die Abfragen, Zählungen, offenen
  * Urheber, Aktivierungsaufträge und Vermerke (SPEC-304 Nr. 1). Beide Mandanten führen dieselben Kennungen und
- * Schlüssel,
- * sodass allein der Mandant sie trennt.
+ * Schlüssel, sodass allein der Mandant sie trennt.
  */
 internal object RecalculationStoreIsolation {
     private val O1 = recalcObject(1)
@@ -99,8 +98,8 @@ internal object RecalculationStoreIsolation {
 
     /**
      * `ISO-03` (Rest): Ändern unter A mit Schlüsseln, die nur B trägt: wie nicht vorhanden, B unverändert;
-     * `eraseTenant`
-     * unter A entfernt allein die Datensätze von A, höchstens `limit`, und nennt 0, wenn keiner mehr besteht.
+     * `eraseTenant` unter A entfernt allein die Datensätze von A, höchstens `limit`, und nennt 0, wenn keiner mehr
+     * besteht.
      */
     internal fun changesStayInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
         val seed = seed()
@@ -145,8 +144,7 @@ internal object RecalculationStoreIsolation {
 
     /**
      * `ISO-06` (Rest): Die Hintergrundabfragen im Kontext von A (`unattachedCauses`, `openActivations`, `blocks`)
-     * nennen allein
-     * Datensätze von A, auch mit einem Eintrag von B als `after`.
+     * nennen allein Datensätze von A, auch mit einem Eintrag von B als `after`.
      */
     internal fun scansStayInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
         val seed = seed()

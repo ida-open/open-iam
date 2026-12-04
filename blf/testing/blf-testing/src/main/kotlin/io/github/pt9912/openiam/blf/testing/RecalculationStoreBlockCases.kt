@@ -12,9 +12,8 @@ internal object RecalculationStoreBlockCases {
 
     /**
      * `findBlock` und `blocksOf` nennen allein den Vermerk des Objekts und Attributs; `blocks` nennt jeden genau
-     * einmal,
-     * auch in Seiten; `putBlock` ersetzt allein bei passender `version`, `removeBlock` entfernt allein bei passender
-     * `version` und allein das genannte Attribut.
+     * einmal, auch in Seiten; `putBlock` ersetzt allein bei passender `version`, `removeBlock` entfernt allein bei
+     * passender `version` und allein das genannte Attribut.
      */
     internal fun blocksCompareAndSet(subject: RecalculationStoreSubject) = with(subject) {
         val name = recalcBlock(A, O1, "name")

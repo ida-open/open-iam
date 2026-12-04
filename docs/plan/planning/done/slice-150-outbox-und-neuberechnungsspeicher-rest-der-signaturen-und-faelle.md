@@ -67,24 +67,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `OutboxStore` und `RecalculationStore` tragen die Operationen und Typen der genannten Liste; die Aufrufer in
+- [x] `OutboxStore` und `RecalculationStore` tragen die Operationen und Typen der genannten Liste; die Aufrufer in
   `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und der Referenzanwendung sind nachgezogen, `make
   durchstich` grün; `RecalculationStatus` führt `DISCARDED`.
-- [ ] Die Fälle `PERS-CT-05`, `-12` (Rest), `-13`, `ISO-02` (`RecalculationStore` mit den neuen Abfragen) `ISO-06`
+- [x] Die Fälle `PERS-CT-05`, `-12` (Rest), `-13`, `ISO-02` (`RecalculationStore` mit den neuen Abfragen) `ISO-06`
   (Aufträge, `unsent` der Outbox) und `PERS-CT-18` (Geltungsraum, `ScopeViolation`) laufen grün gegen ein
   vertragskonformes Testdouble und rot gegen eines mit eingespielter Verletzung (je Fall eine), dazu die Teile, die
   `slice-134` §3 für beide Ports als „nicht baubar“ führt (`PERS-CT-06`, Vereinigung der Urheber).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -135,10 +135,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `outbox-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-05`, `PERS-CT-13`, `PERS-CT-18`, `PERS-CT-23`, `ISO-01`, `ISO-03`, `ISO-06` (`unsent`, `unhandled`) |
 | `recalculation-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-06` (seit `slice-135`), `PERS-CT-12` ganz, `PERS-CT-18`, `PERS-CT-24` bis `PERS-CT-26`, `ISO-01`, `ISO-02` (mit den neuen Abfragen), `ISO-03`, `ISO-06` (`due`, `unattachedCauses`, `openActivations`, `blocks`) |
 
-**Mutationsproben** (Wegwerf-Kopie, nicht im Katalog): Je neue Operation, die den Mandanten halten muss (7 der
-Outbox, 17 der Neuberechnung), färbt „diese Operation ignoriert den Mandanten“ mindestens einen Fall rot. Am Adapter
-sind rot: `list` absteigend, `after` einschließlich, `countPending` ohne Zustand, `unfinished` ohne `QUARANTINED` und
-ohne `IN_PROGRESS`, `eraseTenant` ohne `limit` (Aufträge und Outbox), `trace` ohne Prüfwert, `update` ohne Prüfung des
+**Mutationsproben** (Wegwerf-Kopie, nicht im Katalog): Je neue Operation, die den Mandanten halten muss (7 der Outbox
+und 17 der 19 neuen der Neuberechnung; `insertActivation` und `addOpenCause` nehmen den Mandanten aus dem Argument und
+führen keine Auswahl), färbt „diese Operation ignoriert den Mandanten“ mindestens einen Fall rot. Am Adapter sind rot:
+`list` absteigend, `after` einschließlich, `countPending` ohne Zustand, `unfinished` ohne `QUARANTINED` und ohne
+`IN_PROGRESS`, `eraseTenant` ohne `limit` (Aufträge und Outbox), `trace` ohne Prüfwert, `update` ohne Prüfung des
 Mandanten des Auftrags, `blocks` und `putBlock` ohne Prüfung des Geltungsraums.
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
@@ -170,13 +171,20 @@ meisten danach geschlossen (`SPEC-441` Nr. 5 a) bis c), Nr. 6 a) bis g), `SPEC-4
   Ordnung der offenen Einträge und Vermerke samt `after`, `addOpenCause` mit geführtem Schlüssel, Einheit von
   `eraseTenant`.
 - Offen, keine Fixture-Zeile: `attachJobs`, `openCauses`, `removeOpenCauses`, `findBlock`, `blocksOf` und `removeBlock`
-  laufen unter `PERS-CT-12` und den ISO-Fällen, ein Pflichtfall nennt sie nicht.
+  laufen unter `PERS-CT-12` und den ISO-Fällen, ein Pflichtfall nennt sie nicht. Ausgang: Frage an den Architect, ob
+  `SPEC-441` Nr. 9 eine Zeile ergänzt; Träger offen, der Planner legt ihn bei der Closure fest.
 - Offen, Typen, die die Spezifikation nur nennt: `ActivationJob.cursor` (gewählt `UUID?`), `sequence` (`Long`),
   `baseline` des Vermerks (`TypedValue?`), `changeId` und `jobs` (`UUID`, `List<UUID>?`; `null` heißt „fehlt“, leer
-  heißt „entfällt“), `OutboxEntry.traceContext` (`TraceContext?`).
+  heißt „entfällt“), `OutboxEntry.traceContext` (`TraceContext?`). Ausgang: Frage an den Architect (Typen in
+  `SPEC-441` und `SPEC-004` festlegen); Träger offen, die Typen bleiben bis dahin die gewählten.
 - Offen: `unsent` und `unhandled` bei einer Zeile ohne gültiges `CauseSet`: `OutboxEntry.causes` ist Pflicht, die Zeile
-  hat keinen Eintrag; das Double lässt sie weg, der Fall liest sie allein über `trace`.
-- Offen: Reihenfolge von `openActivations`, `blocksOf` und `openCauses`; die Fälle vergleichen als Menge.
+  hat keinen Eintrag; das Double lässt sie weg, der Fall liest sie allein über `trace`. Ausgang: Frage an den
+  Architect (nennt `unsent` sie, mit welchem Typ); Träger offen.
+- Offen: Reihenfolge von `openActivations`, `blocksOf` und `openCauses`; die Fälle vergleichen als Menge. Ausgang:
+  Frage an den Architect, ob eine Ordnung festgelegt wird; Träger offen.
+- `eraseTenant` liegt im Teil `RecalculationStoreInputs` (so führt es `SPEC-441` Nr. 6 wörtlich) und entfernt auch
+  Aufträge und Vermerke der anderen Teile. Ausgang: Frage an den Architect, ob `SPEC-441` Nr. 10 („Rolle je Teil, kein
+  Rest“) das so liest; Träger offen.
 - Isolation je Operation: Die Verletzungen der Doubles für den Mandanten sind je Art gebündelt (Lesen nach Kennung,
   Auswahl, Schreiben); dass jede neue Operation den Mandanten für sich hält, belegt eine Mutationsprobe je Operation in
   einer Wegwerf-Kopie (Bericht), kein Eintrag des Katalogs.
@@ -224,10 +232,29 @@ dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze: zwei Ports mit rund zwanzig Operationen; erreicht
   `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie eine Lücke und braucht einen eigenen Slice —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; kein dritter Fall, der Schnitt in drei Teile hielt die Größe je Interface.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** bei Closure.
+  erfunden — **Ausgang:** eingetreten und geschlossen; der Architect hat die Lücken in `SPEC-441` Nr. 5 und Nr. 6 und
+  `SPEC-489` Nr. 2 festgelegt (Fälle `PERS-CT-23` bis `-26`); die Reste stehen in den nächsten Zeilen.
+- Die Änderung der Signaturen bricht Aufrufer des Durchstichs; `make durchstich` fängt sie — **Ausgang:** entfallen;
+  die drei Durchstich-Targets enden auf `main` mit Exit 0.
+- Kein Pflichtfall nennt `attachJobs`, `openCauses`, `removeOpenCauses`, `findBlock`, `blocksOf` und `removeBlock`; sie
+  laufen unter `PERS-CT-12` und den ISO-Fällen — **Ausgang:** weiter offen; Träger: Architect (Zeile in `SPEC-441`
+  Nr. 9); Trigger: seine Antwort.
+- Typen, die die Spezifikation nur nennt (`ActivationJob.cursor`, `sequence`, `baseline`, `changeId`, `jobs`,
+  `OutboxEntry.traceContext`) und `unsent` bei einer Zeile ohne gültiges `CauseSet` — **Ausgang:** weiter offen;
+  Träger: Architect; Trigger: seine Antwort.
+- `eraseTenant` liegt im Teil `RecalculationStoreInputs` und entfernt auch Aufträge und Vermerke — **Ausgang:** weiter
+  offen; Träger: Architect (Schnitt der Teile in `SPEC-441` Nr. 10); Trigger: seine Antwort.
+- `RecalculationJobPort`: Fixture, Szenarien und Double nennen `DISCARDED` nur als Namen und lassen den Zustand in
+  `list` weg — **Ausgang:** weiter offen; Träger: `slice-173`; Trigger: Start von `slice-173`.
+- Der PostgreSQL-Adapter trägt Teile der Outbox und des Neuberechnungsspeichers nicht (§3) — **Ausgang:** weiter
+  offen; Träger: `wave-003-persistenz`; Trigger: Start des Slice des Adapters.
+- Zustellen, Nachholen, Aktivierungs-Worker, Logik der Vermerke, Übernahme des Trace-Kontexts und die Wirkung von
+  `DISCARDED` im `RecalculationRunner` — **Ausgang:** weiter offen; Träger: `wave-004-kern` (Halbsatz der Roadmap beim
+  Planner); Trigger: Start des Slice des jeweiligen Kerns.
+- Der Zustandsleser der Fälle (`stand`) liest offene Urheber nur für `recalcObject(0..60)` (Verifikation I-2) —
+  **Ausgang:** weiter offen; Trigger: der nächste Slice, der den Leser ändert.
 
 ## 7. Closure-Notiz
 
@@ -243,12 +270,34 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Der Rest im PostgreSQL-Adapter geht an `wave-003-persistenz`, die Aufrufer und der Runner an
+`wave-004-kern`, `RecalculationJobPort` an `slice-173`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und zwei Verifikationen je in frischem Kontext, die
+  Verifikationen auf anderen Läufen als der Bauer. Der Schnitt von `RecalculationStore` in drei Teile (10, 9, 5) hielt
+  `SPEC-181` ein, der Architect schloss die Lesarten nach dem Bau (`PERS-CT-23` bis `-26`). `make contract-test` führt
+  223 Fälle PASS; die Verifikationen fuhren 56 Mutationen (46 und 10), 52 waren rot, die überlebenden
+  (Schlüsselfolge der offenen Urheber) haben jetzt Fälle. Beleg: Die drei Durchstich-Targets enden auf `main`
+  (ac035252) mit Exit 0, auch bei w2 (zweite Verifikation); seither änderten sich allein Testkit, KDoc, Plan und
+  Stempel, kein Code des Adapters oder des Durchstichs. Nach der Nacharbeit zu den Verifikationen lief `make gates` mit
+  Exit 0; die Verifikation hat die Nacharbeit gelesen, ein eigenes Nach-Review gab es nicht.
+- **Was ging anders als geplant:** Sechzehn Lesarten der Spezifikation waren offen und kamen vom Architect nach dem Bau;
+  das Double musste an `purgeSent` (inklusiv), `putBlock` und `eraseTenant` angepasst werden. Der Review fand zwei
+  Kommentare zu `DISCARDED`, die nicht mehr stimmten, und einen Aktivierungsauftrag ohne `packageId` im Schlüssel,
+  den kein Fall unterschied; die Verifikation fand drei Felder des Schlüssels der offenen Urheber ohne Fall. Alles
+  Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-150-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-150-verifikation.md),
+  [zweite Verifikation](../../../reviews/2026-12-04-slice-150-verifikation-r2.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Hat ein Port einen
+  Schlüssel aus mehreren Feldern, trägt der Fall je Feld ein Paar, das sich allein in diesem Feld unterscheidet, bevor
+  der Slice schließt; und die Lesarten, die die Spezifikation offenlässt, stehen als Frage an den Architect vor dem
+  Bau, nicht als gewählte Lesart im Code. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-2, Verifikation F-1)
+  trat wieder auf; der Fund steht als Datei unter `evidence/`.
+- **Folge-Slices:** `slice-173` (`RecalculationJobPort`), `slice-151` (übriger Rest der Speicher); die übrigen Punkte
+  stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
