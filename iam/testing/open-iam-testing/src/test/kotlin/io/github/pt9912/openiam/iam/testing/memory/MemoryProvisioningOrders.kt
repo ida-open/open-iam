@@ -85,6 +85,7 @@ enum class OrderDefect {
     RESTRICTED_ALWAYS_SET,
     LIMIT_COUNTS_UNREADABLE,
     DECIDE_UNCHECKED,
+    DECIDE_EXISTENCE_BEFORE_PERMISSION,
     DECIDE_FOREIGN_TENANT,
     DECIDE_CONDITION_BEFORE_PERMISSION,
     RENEW_PAIR_BY_TARGET_ONLY,
@@ -204,6 +205,9 @@ class MemoryProvisioningOrders(
         expectedVersion: Long,
         commandId: String,
     ) {
+        if (on(OrderDefect.DECIDE_EXISTENCE_BEFORE_PERMISSION) && orderId !in world.orders) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        }
         if (on(OrderDefect.DECIDE_CONDITION_BEFORE_PERMISSION) && context.identityId == null) {
             throw rejected(ErrorCode.IDENTITY_CONTEXT_MISSING)
         }

@@ -29,7 +29,7 @@ internal fun targetChangeCases(prefix: String, kind: TargetChangeKind): List<Iam
             .partial("$NO_PLAIN; ohne REJECT durch den Vorlegenden (Architect-Frage 4), ohne die vorlegende Person " +
                 "nach SPEC-348 Nr. 12 und ohne die Bedingung bei Wiederholung (SPEC-443 Nr. 4)"),
         IamCase<TargetConfigSubject>("$prefix-04") { scenarios(it).needsThePermission() }
-            .partial("ohne die Reihenfolge von Berechtigung und Existenz bei resumeDerivation (Architect-Frage 2)"),
+            .partial("ohne den Code einer unbekannten Neuableitung mit Berechtigung bei resumeDerivation"),
         IamCase<TargetConfigSubject>("$prefix-05") { scenarios(it).keepsTheStates() }
             .partial("$NO_CODES; die Version der beendeten Änderung ist nicht lesbar: der Fall nutzt die Version " +
                 "der Änderung und die nächsthöhere"),

@@ -154,6 +154,7 @@ darunter Nr. 8 der 0070 und Nr. 5 der 0071:
 | Stempel-Prüfung nach [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) | Eine Berichtsdatei unter `stempel/` ohne Stempel ihrer Einheit, ohne ihre zweite Datei, für eine andere Einheit als die zwei Testkit-Einheiten oder mit Status außer `PASS` macht sie rot (Exit 1) — hält Nr. 2 | `make stempel-check` |
 | `contract-test.sh` | Ohne Bericht oder `herkunft` eines Moduls, mit einem Hash, der dem Stempel nicht gleicht, Exit 2; Ergebnis der Einheit außer `PASS` oder ein Befund `FAIL`, Exit 1 — hält Nr. 3 | `make contract-test` |
 | Probe der Zweige | Je Zweig von `contract-test.sh` ein Fall gegen `herkunft` und Berichte statt Gradle | `make contract-test-probe` (kein Gate) |
+| Probe von `stempel.sh` | Je Berichts-Zweig von `plan`, `abschluss`, `loeschen` und `check` ein Fall; hält Nr. 2 und Nr. 5 | `make stempel-probe` (in `make gates`) |
 | Stichprobe (Nr. 5) | Ein Bericht, der vom abgelegten abweicht, löscht den Stempel und gibt Exit 1, sobald die Auswahl die Einheit trifft | `make gates` |
 
 ## Re-Evaluierungs-Trigger

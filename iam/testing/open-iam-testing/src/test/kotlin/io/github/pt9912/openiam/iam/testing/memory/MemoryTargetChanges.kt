@@ -171,6 +171,7 @@ enum class TargetConfigDefect {
     DERIVATION_EXISTENCE_BEFORE_PERMISSION,
     DERIVATION_READ_PROPOSE_DENIED,
     RESUME_UNCHECKED,
+    RESUME_EXISTENCE_BEFORE_PERMISSION,
     RESUME_NEEDS_IDENTITY,
     RESUME_SUPERSEDED_ACCEPTED,
     RESUME_WITHOUT_FAILURES_ACCEPTED,
@@ -554,6 +555,9 @@ internal class TargetChangeEngine(
     }
 
     fun resume(c: SecurityContext, kind: TargetChangeKind, derivationId: UUID, commandId: String) {
+        if (on(TargetConfigDefect.RESUME_EXISTENCE_BEFORE_PERMISSION) && derivationId !in world.derivations) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        }
         val permit = { need(c, kind, approve(kind), TargetConfigDefect.RESUME_UNCHECKED) }
         commands.once(c, "resume-$kind", commandId, derivationId, permit) {
             val entry = world.derivations[derivationId]
