@@ -52,7 +52,49 @@ interface ReidentificationFixture {
 
     /** Stellt die Uhr um [by] vor. */
     fun advance(by: Duration)
+
+    /** Stellt die Initialisierung auf `READY` (wahr) oder davor (falsch); ein frischer Aufbau ist `READY`. */
+    fun setReady(ready: Boolean)
+
+    /**
+     * Bindet die Identitätsverwaltung ein (SPEC-348 Nr. 3): Von da an verlangt die Freigabe die Bedingung
+     * entscheidender Handlungen. Ein frischer Aufbau hat sie nicht eingebunden, und kein Principal trägt eine
+     * Zuordnung.
+     */
+    fun bindIdentityManagement()
+
+    /** Ordnet dem Principal `(issuer, principalId)` von [principal] im Mandanten die Zuordnung [assignment] zu. */
+    fun assign(principal: SecurityContext, assignment: IdentityAssignment)
+
+    /**
+     * Lässt die Auflösung beim Rückführen am Ausfall [outage] scheitern (SPEC-236 Nr. 5); `null` stellt sie wieder her.
+     */
+    fun failResolution(outage: ResolutionOutage?)
 }
+
+/** Zuordnung eines Principals zu einer Identität nach SPEC-348 Nr. 2 und SPEC-346 Nr. 3. */
+enum class IdentityAssignment {
+    /** Keine Zuordnung. */
+    NONE,
+
+    /** Eine Identität der Art `PERSON`, `ACTIVE`, ohne fälligen Austritt, im Mandanten geführt: erfüllt sie. */
+    ACTIVE_PERSON,
+
+    /** Eine Identität der Art `PERSON`, nicht `ACTIVE`. */
+    INACTIVE_PERSON,
+
+    /** Eine Identität der Art `PERSON`, `ACTIVE`, mit fälligem Austritt. */
+    LEAVING_PERSON,
+
+    /** Eine Identität einer anderen Art als `PERSON`, `ACTIVE`. */
+    ACTIVE_SERVICE,
+
+    /** Eine Zuordnung zu einer Identität, die der Mandant nicht führt. */
+    ABSENT_IN_TENANT,
+}
+
+/** Der Teil, der bei der Auflösung des Klartexts ausfällt: ein Aufruf des Tresors oder des Providers. */
+enum class ResolutionOutage { VAULT, KEY_PROVIDER }
 
 /** Aufbau der Szenarien von `ReidentificationPort`: der Driving Port und die Fixture dahinter. */
 class ReidentificationSubject(val port: ReidentificationPort, val fixture: ReidentificationFixture)
@@ -63,11 +105,11 @@ class ReidentificationSubject(val port: ReidentificationPort, val fixture: Reide
  */
 object ReidentificationScenarios {
     const val PORT_ID = "reidentification"
-    private const val REQUEST = "pseudonym.reidentify.request"
-    private const val APPROVE = "pseudonym.reidentify.approve"
-    private val millisecond = Duration.ofMillis(1)
-    private val plain = mapOf("email" to "klartext-1@example.invalid", "phone" to "klartext-2")
-    private val purpose = ReidentificationPurpose.DATA_SUBJECT_REQUEST
+    internal const val REQUEST = "pseudonym.reidentify.request"
+    internal const val APPROVE = "pseudonym.reidentify.approve"
+    internal val millisecond = Duration.ofMillis(1)
+    internal val plain = mapOf("email" to "klartext-1@example.invalid", "phone" to "klartext-2")
+    internal val purpose = ReidentificationPurpose.DATA_SUBJECT_REQUEST
     private const val MAX_COMMAND_ID = 128
     private const val SEEN = "ohne die Ereignisse REIDENTIFICATION, den Scanner und SEC-24 (am Port nicht sichtbar)"
 
@@ -89,9 +131,9 @@ object ReidentificationScenarios {
         ContractCase("PSEUDO-E2E-006.11", SEEN, ::repeatsByCommandId),
         ContractCase("PSEUDO-E2E-006.12", SEEN, ::executeChecksInTheSpecifiedOrder),
         ContractCase("PSEUDO-E2E-006.13", SEEN, ::notReidentifiableIsFoundByExecute),
-    )
+    ) + ReidentificationCodeScenarios.cases(SEEN)
 
-    private class Actors(val subject: ReidentificationSubject, val tenantId: TenantId = A) {
+    internal class Actors(val subject: ReidentificationSubject, val tenantId: TenantId = A) {
         val requester = subject.fixture.principal(tenantId, "requester", setOf(REQUEST))
         val approver = subject.fixture.principal(tenantId, "approver", setOf(APPROVE))
         val objectRef = subject.fixture.tokenizedObject(tenantId, plain)

@@ -13,7 +13,9 @@ import io.github.pt9912.openiam.blf.api.ReidentificationPurpose
 import io.github.pt9912.openiam.blf.api.ReidentifiedValues
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.testing.IdentityAssignment
 import io.github.pt9912.openiam.blf.testing.ReidentificationFixture
+import io.github.pt9912.openiam.blf.testing.ResolutionOutage
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -41,6 +43,10 @@ class MemoryReidentification(
     )
 
     private var now = Instant.parse("2030-06-01T00:00:00Z")
+    private var ready = true
+    private var bound = false
+    private var outage: ResolutionOutage? = null
+    private val assignments = HashMap<List<String>, IdentityAssignment>()
     private var counter = 0L
     private val objects = ArrayList<Stored>()
     private val grants = LinkedHashMap<UUID, ReidentificationGrant>()
@@ -85,6 +91,77 @@ class MemoryReidentification(
         now = now.plus(by)
     }
 
+    @Synchronized
+    override fun setReady(ready: Boolean) {
+        this.ready = ready
+    }
+
+    @Synchronized
+    override fun bindIdentityManagement() {
+        bound = true
+    }
+
+    @Synchronized
+    override fun assign(principal: SecurityContext, assignment: IdentityAssignment) {
+        assignments[identityKey(principal)] = assignment
+    }
+
+    @Synchronized
+    override fun failResolution(outage: ResolutionOutage?) {
+        this.outage = outage
+    }
+
+    private fun identityKey(context: SecurityContext) =
+        listOf(context.tenantId.orEmpty(), context.issuer, context.principalId)
+
+    /**
+     * Die Prüfung vor jeder anderen (SPEC-428 Nr. 2 a)); die Verletzungen lassen eine andere Prüfung vorangehen oder
+     * die Operation [operation] ohne die Prüfung laufen.
+     */
+    private fun admit(context: SecurityContext, operation: String, commandId: String? = null, grantId: UUID? = null) {
+        if (ready) return
+        when (defect) {
+            PseudonymDefect.REID_READY_AFTER_PERMISSION ->
+                if (REQUEST !in context.permissions && APPROVE !in context.permissions) denied(ErrorCode.ACCESS_DENIED)
+            PseudonymDefect.REID_READY_AFTER_TENANT -> tenantOf(context)
+            PseudonymDefect.REID_READY_AFTER_FORM ->
+                if (commandId != null && !CommandIdCheck.valid(commandId, null)) {
+                    denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
+                }
+            PseudonymDefect.REID_READY_AFTER_LOOKUP -> if (grantId != null) grantOf(context, grantId)
+            else -> Unit
+        }
+        val unchecked = when (operation) {
+            "request" -> PseudonymDefect.REID_REQUEST_READY_UNCHECKED
+            "read" -> PseudonymDefect.REID_READ_READY_UNCHECKED
+            "decide" -> PseudonymDefect.REID_DECIDE_READY_UNCHECKED
+            else -> PseudonymDefect.REID_EXECUTE_READY_UNCHECKED
+        }
+        if (defect != unchecked) denied(ErrorCode.NOT_INITIALIZED)
+    }
+
+    /**
+     * Die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2), allein bei eingebundener Identitätsverwaltung: ohne
+     * Zuordnung `IDENTITY_CONTEXT_MISSING`, mit einer, die sie nicht erfüllt, `ACCESS_DENIED`.
+     */
+    private fun requireIdentity(context: SecurityContext) {
+        if (defect == PseudonymDefect.REID_IDENTITY_UNCHECKED) return
+        if (!bound && defect != PseudonymDefect.REID_IDENTITY_CHECKED_UNBOUND) return
+        val assignment = assignments[identityKey(context)] ?: IdentityAssignment.NONE
+        val accepted = when (assignment) {
+            IdentityAssignment.ACTIVE_PERSON -> true
+            IdentityAssignment.NONE -> false
+            IdentityAssignment.INACTIVE_PERSON -> defect == PseudonymDefect.REID_IDENTITY_INACTIVE_ACCEPTED
+            IdentityAssignment.LEAVING_PERSON -> defect == PseudonymDefect.REID_IDENTITY_LEAVING_ACCEPTED
+            IdentityAssignment.ACTIVE_SERVICE -> defect == PseudonymDefect.REID_IDENTITY_ANY_KIND
+            IdentityAssignment.ABSENT_IN_TENANT -> defect == PseudonymDefect.REID_IDENTITY_ABSENT_ACCEPTED
+        }
+        if (accepted) return
+        val missing = assignment == IdentityAssignment.NONE ||
+            defect == PseudonymDefect.REID_IDENTITY_INACTIVE_MISSING_CODE
+        denied(if (missing) ErrorCode.IDENTITY_CONTEXT_MISSING else ErrorCode.ACCESS_DENIED)
+    }
+
     private fun tenantOf(context: SecurityContext) =
         TenantId(context.tenantId ?: denied(ErrorCode.TENANT_CONTEXT_MISSING))
 
@@ -109,29 +186,47 @@ class MemoryReidentification(
     private val commands = HashMap<List<String>, Recorded>()
 
     /**
-     * Idempotenz über `commandId` je Mandant, Principal und Operation (SPEC-443 Nr. 1 bis 3, Nr. 5): Form, dann
-     * Wiederholung oder `COMMAND_ID_CONFLICT`; ein Fehler zeichnet nichts auf.
+     * Idempotenz über `commandId` je Mandant, Aussteller, Principal und Operation (SPEC-443 Nr. 1 bis 5): Form, dann
+     * Wiederholung (Inhalt, dann Berechtigung der Wiederholung durch [recheck]) oder `COMMAND_ID_CONFLICT`; ein Fehler
+     * zeichnet nichts auf.
      */
     private fun <T> idempotent(
         context: SecurityContext,
         operation: String,
         commandId: String,
         content: String,
+        recheck: () -> Unit,
         run: () -> T,
     ): T {
-        val form = Regex("[A-Za-z0-9_.:-]{1,128}")
-        if (!form.matches(commandId) && defect != PseudonymDefect.COMMAND_ID_FORM_UNCHECKED) {
-            denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        }
-        val key = listOf(context.tenantId.orEmpty(), context.issuer, context.principalId, operation, commandId)
+        val unchecked = (defect == PseudonymDefect.REID_REQUEST_FORM_UNCHECKED && operation == "request") ||
+            (defect == PseudonymDefect.REID_DECIDE_FORM_UNCHECKED && operation == "decide")
+        if (!unchecked && !CommandIdCheck.valid(commandId, defect)) denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        val key = listOf(
+            if (defect == PseudonymDefect.REID_COMMAND_KEY_WITHOUT_TENANT) "" else context.tenantId.orEmpty(),
+            if (defect == PseudonymDefect.REID_COMMAND_KEY_WITHOUT_ISSUER) "" else context.issuer,
+            if (defect == PseudonymDefect.REID_COMMAND_KEY_WITHOUT_PRINCIPAL) "" else context.principalId,
+            operation,
+            commandId,
+        )
         val recorded = commands[key]
         if (recorded != null && defect != PseudonymDefect.REID_COMMAND_ID_IGNORED) {
+            val permissionFirst = defect == PseudonymDefect.REID_REPEAT_PERMISSION_BEFORE_CONTENT
+            if (permissionFirst) recheckRepetition(recheck)
             if (recorded.content != content && defect != PseudonymDefect.REID_COMMAND_CONFLICT_IGNORED) {
                 denied(ErrorCode.COMMAND_ID_CONFLICT)
             }
+            if (!permissionFirst) recheckRepetition(recheck)
             return recorded.result as T
         }
-        return run().also { commands[key] = Recorded(content, it) }
+        val outcome = runCatching(run)
+        if (outcome.isSuccess || defect == PseudonymDefect.REID_ERROR_RECORDED) {
+            commands[key] = Recorded(content, outcome.getOrNull())
+        }
+        return outcome.getOrThrow()
+    }
+
+    private fun recheckRepetition(recheck: () -> Unit) {
+        if (defect != PseudonymDefect.REID_REPEAT_SKIPS_PERMISSION) recheck()
     }
 
     private fun grantOf(
@@ -183,9 +278,27 @@ class MemoryReidentification(
         attributeIds: List<String>,
         purpose: ReidentificationPurpose,
         commandId: String,
-    ): UUID = idempotent(context, "request", commandId, "$typeId|$objectId|$attributeIds|$purpose") {
+    ): UUID {
+        admit(context, "request", commandId)
+        val recheck = {
+            require(context, REQUEST)
+            if (defect != PseudonymDefect.REID_REPEAT_SKIPS_READ_RIGHT) requireRead(context)
+        }
+        return idempotent(context, "request", commandId, "$typeId|$objectId|$attributeIds|$purpose", recheck) {
+            create(context, typeId, objectId, attributeIds, purpose)
+        }
+    }
+
+    private fun create(
+        context: SecurityContext,
+        typeId: String,
+        objectId: UUID,
+        attributeIds: List<String>,
+        purpose: ReidentificationPurpose,
+    ): UUID {
         if (defect != PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION) require(context, REQUEST)
         requireRead(context)
+        if (defect == PseudonymDefect.REID_IDENTITY_ON_REQUEST) requireIdentity(context)
         val tenantId = tenantOf(context)
         val ignoreTenant = defect == PseudonymDefect.REID_OBJECT_TENANT_IGNORED
         val target = objects.firstOrNull {
@@ -207,11 +320,12 @@ class MemoryReidentification(
             tenantId, grantId, target.ref, attributeIds, purpose, actor(context), null, GrantStatus.REQUESTED, now,
             null, now.plus(grantTtl), null,
         )
-        grantId
+        return grantId
     }
 
     @Synchronized
     override fun read(context: SecurityContext, grantId: UUID): ReidentificationGrant {
+        admit(context, "read", grantId = grantId)
         val grant = current(grantOf(context, grantId))
         val ownRequest = REQUEST in context.permissions && isRequester(grant, context)
         if (!ownRequest && APPROVE !in context.permissions && defect != PseudonymDefect.REID_READ_WITHOUT_PERMISSION) {
@@ -221,27 +335,52 @@ class MemoryReidentification(
     }
 
     @Synchronized
-    override fun decide(context: SecurityContext, grantId: UUID, decision: GrantDecision, commandId: String) =
-        idempotent(context, "decide", commandId, "$grantId|$decision") { applyDecision(context, grantId, decision) }
+    override fun decide(context: SecurityContext, grantId: UUID, decision: GrantDecision, commandId: String) {
+        admit(context, "decide", commandId, grantId)
+        val recheck = {
+            require(context, APPROVE)
+            if (decision == GrantDecision.APPROVE && defect != PseudonymDefect.REID_REPEAT_SKIPS_IDENTITY) {
+                requireIdentity(context)
+            }
+            if (defect == PseudonymDefect.REID_REPEAT_REVALIDATES_STATE &&
+                current(grantOf(context, grantId)).status != GrantStatus.REQUESTED
+            ) {
+                denied(ErrorCode.REIDENTIFICATION_GRANT_INVALID)
+            }
+        }
+        idempotent(context, "decide", commandId, "$grantId|$decision", recheck) {
+            applyDecision(context, grantId, decision)
+        }
+    }
 
     private fun applyDecision(context: SecurityContext, grantId: UUID, decision: GrantDecision) {
         val grant = grantOf(context, grantId)
-        if (defect != PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION) require(context, APPROVE)
         val approving = decision == GrantDecision.APPROVE
+        val identity = { if (approving || defect == PseudonymDefect.REID_IDENTITY_ON_REJECT) requireIdentity(context) }
+        if (defect == PseudonymDefect.REID_IDENTITY_BEFORE_PERMISSION) identity()
+        if (defect != PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION) require(context, APPROVE)
         val atLimitValid = if (approving) {
             defect == PseudonymDefect.REID_APPROVE_EXPIRY_INCLUSIVE
         } else {
             defect == PseudonymDefect.REID_REJECT_EXPIRY_INCLUSIVE
         }
         val state = current(grant, atLimitValid)
+        if (defect == PseudonymDefect.REID_IDENTITY_BEFORE_STATE) identity()
         val open = state.status == GrantStatus.REQUESTED ||
             (defect == PseudonymDefect.REID_APPROVE_AFTER_REJECT && state.status == GrantStatus.REJECTED) ||
             (defect == PseudonymDefect.REID_REJECT_AFTER_APPROVE && !approving &&
                 state.status == GrantStatus.APPROVED)
         if (!open) denied(ErrorCode.REIDENTIFICATION_GRANT_INVALID)
+        if (defect != PseudonymDefect.REID_IDENTITY_BEFORE_PERMISSION &&
+            defect != PseudonymDefect.REID_IDENTITY_BEFORE_STATE &&
+            defect != PseudonymDefect.REID_IDENTITY_AFTER_FOUR_EYES
+        ) {
+            identity()
+        }
         if (isRequester(state, context) && defect != PseudonymDefect.REID_SELF_APPROVAL) {
             denied(ErrorCode.REIDENTIFICATION_DENIED)
         }
+        if (defect == PseudonymDefect.REID_IDENTITY_AFTER_FOUR_EYES) identity()
         if (defect == PseudonymDefect.REID_DECIDE_REJECTS_LOST) {
             requireReidentifiable(objects.first { it.ref == state.objectRef }, state.attributeIds)
         }
@@ -261,6 +400,7 @@ class MemoryReidentification(
         fun permission() {
             require(context, REQUEST)
             requireRead(context)
+            if (defect == PseudonymDefect.REID_IDENTITY_ON_EXECUTE) requireIdentity(context)
         }
 
         fun owner() {
@@ -288,6 +428,24 @@ class MemoryReidentification(
             )
         }
 
+        /** Die Auflösung des Klartexts: ein Aufruf von Tresor und Provider, der ausfällt (SPEC-236 Nr. 5). */
+        fun resolve() {
+            val down = outage ?: return
+            val ignored = when (down) {
+                ResolutionOutage.VAULT -> defect == PseudonymDefect.REID_UNAVAILABLE_IGNORED
+                ResolutionOutage.KEY_PROVIDER -> defect == PseudonymDefect.REID_PROVIDER_DOWN_IGNORED
+            }
+            if (ignored) return
+            if (defect == PseudonymDefect.REID_UNAVAILABLE_MARKS_USED) markUsed()
+            denied(
+                if (defect == PseudonymDefect.REID_UNAVAILABLE_WRONG_CODE) {
+                    ErrorCode.REIDENTIFICATION_NOT_POSSIBLE
+                } else {
+                    ErrorCode.PSEUDONYMIZATION_UNAVAILABLE
+                },
+            )
+        }
+
         fun reidentifiable() {
             if (defect == PseudonymDefect.REID_STABLE_AT_EXECUTE && found.attributeIds.any { it in target.stable }) {
                 denied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
@@ -310,19 +468,24 @@ class MemoryReidentification(
 
         fun steps(): List<() -> Unit> = when (defect) {
             PseudonymDefect.REID_EXECUTE_STATE_BEFORE_PERMISSION ->
-                listOf(::approved, ::permission, ::owner, ::reidentifiable)
+                listOf(::approved, ::permission, ::owner, ::resolve, ::reidentifiable)
             PseudonymDefect.REID_EXECUTE_STATE_BEFORE_OWNER ->
-                listOf(::permission, ::approved, ::owner, ::reidentifiable)
+                listOf(::permission, ::approved, ::owner, ::resolve, ::reidentifiable)
             PseudonymDefect.REID_EXECUTE_LOST_BEFORE_OWNER ->
-                listOf(::permission, ::reidentifiable, ::owner, ::approved)
+                listOf(::permission, ::resolve, ::reidentifiable, ::owner, ::approved)
             PseudonymDefect.REID_EXECUTE_LOST_BEFORE_STATE ->
-                listOf(::permission, ::owner, ::reidentifiable, ::approved)
-            else -> listOf(::permission, ::owner, ::approved, ::reidentifiable)
+                listOf(::permission, ::owner, ::resolve, ::reidentifiable, ::approved)
+            PseudonymDefect.REID_UNAVAILABLE_BEFORE_PERMISSION ->
+                listOf(::resolve, ::permission, ::owner, ::approved, ::reidentifiable)
+            PseudonymDefect.REID_UNAVAILABLE_BEFORE_STATE ->
+                listOf(::permission, ::owner, ::resolve, ::approved, ::reidentifiable)
+            else -> listOf(::permission, ::owner, ::approved, ::resolve, ::reidentifiable)
         }
     }
 
     @Synchronized
     override fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues {
+        admit(context, "execute", grantId = grantId)
         val anyTenant = defect == PseudonymDefect.REID_IGNORES_TENANT ||
             defect == PseudonymDefect.REID_EXECUTE_IGNORES_TENANT
         val execution = Execution(context, grantOf(context, grantId, anyTenant))

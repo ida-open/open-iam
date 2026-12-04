@@ -395,4 +395,184 @@ enum class PseudonymDefect {
 
     /** `resume` setzt `processed` auf 0 zurück. */
     RUN_RESUME_RESETS_PROCESSED,
+
+    /** Die Form der `commandId` lässt 129 Zeichen zu. */
+    COMMAND_ID_MAX_129,
+
+    /** Die Form der `commandId` weist 128 Zeichen ab. */
+    COMMAND_ID_MAX_127,
+
+    /** Die Form der `commandId` lässt die leere Kennung zu. */
+    COMMAND_ID_EMPTY_ACCEPTED,
+
+    /** Die Form der `commandId` weist ein Zeichen ab. */
+    COMMAND_ID_MIN_TWO,
+
+    /** Die Form der `commandId` lässt jeden Buchstaben und jede Ziffer zu, auch außerhalb von ASCII. */
+    COMMAND_ID_UNICODE_WORD,
+
+    /** Die Form der `commandId` lässt den Bereich `A` bis `z` zu, auch `[`, `\` und die Zeichen dazwischen. */
+    COMMAND_ID_WIDE_RANGE,
+
+    /** Die Form der `commandId` weist den Doppelpunkt ab. */
+    COMMAND_ID_NO_COLON,
+
+    /** Die Form der `commandId` lässt ein Zeilenende am Ende zu. */
+    COMMAND_ID_LINE_END_ACCEPTED,
+
+    /** Die Form der `commandId` prüft allein das erste Zeichen. */
+    COMMAND_ID_FIRST_CHAR_ONLY,
+
+    /** `request` prüft die Form der `commandId` nicht. */
+    REID_REQUEST_FORM_UNCHECKED,
+
+    /** `decide` prüft die Form der `commandId` nicht. */
+    REID_DECIDE_FORM_UNCHECKED,
+
+    /** `request` prüft die Initialisierung nicht. */
+    REID_REQUEST_READY_UNCHECKED,
+
+    /** `read` prüft die Initialisierung nicht. */
+    REID_READ_READY_UNCHECKED,
+
+    /** `decide` prüft die Initialisierung nicht. */
+    REID_DECIDE_READY_UNCHECKED,
+
+    /** `execute` prüft die Initialisierung nicht. */
+    REID_EXECUTE_READY_UNCHECKED,
+
+    /** Vor `READY` weist ein Aufrufer ohne Berechtigung mit `ACCESS_DENIED` ab, nicht mit `NOT_INITIALIZED`. */
+    REID_READY_AFTER_PERMISSION,
+
+    /** Vor `READY` weist ein Aufruf ohne Mandanten mit `TENANT_CONTEXT_MISSING` ab. */
+    REID_READY_AFTER_TENANT,
+
+    /** Vor `READY` weist eine `commandId` falscher Form mit `SCHEMA_VALIDATION_FAILED` ab. */
+    REID_READY_AFTER_FORM,
+
+    /** Vor `READY` weist eine unbekannte oder fremde `grantId` mit `ACCESS_DENIED` ab. */
+    REID_READY_AFTER_LOOKUP,
+
+    /** `decide` prüft die zugeordnete Identität bei eingebundener Identitätsverwaltung nicht. */
+    REID_IDENTITY_UNCHECKED,
+
+    /** `decide` verlangt die zugeordnete Identität auch ohne eingebundene Identitätsverwaltung. */
+    REID_IDENTITY_CHECKED_UNBOUND,
+
+    /** `REJECT` verlangt die zugeordnete Identität. */
+    REID_IDENTITY_ON_REJECT,
+
+    /** `request` verlangt bei eingebundener Identitätsverwaltung die zugeordnete Identität. */
+    REID_IDENTITY_ON_REQUEST,
+
+    /** `execute` verlangt bei eingebundener Identitätsverwaltung die zugeordnete Identität. */
+    REID_IDENTITY_ON_EXECUTE,
+
+    /** Die Bedingung der Identität geht der Berechtigung von `decide` vor. */
+    REID_IDENTITY_BEFORE_PERMISSION,
+
+    /** Die Bedingung der Identität geht dem Zustand und der Frist von `decide` vor. */
+    REID_IDENTITY_BEFORE_STATE,
+
+    /** Die Vier-Augen-Regel geht der Bedingung der Identität vor. */
+    REID_IDENTITY_AFTER_FOUR_EYES,
+
+    /** Eine Zuordnung, die die Bedingung nicht erfüllt, ist `IDENTITY_CONTEXT_MISSING` statt `ACCESS_DENIED`. */
+    REID_IDENTITY_INACTIVE_MISSING_CODE,
+
+    /** Eine Identität, die nicht `ACTIVE` ist, erfüllt die Bedingung. */
+    REID_IDENTITY_INACTIVE_ACCEPTED,
+
+    /** Eine Identität mit fälligem Austritt erfüllt die Bedingung. */
+    REID_IDENTITY_LEAVING_ACCEPTED,
+
+    /** Eine Identität einer anderen Art als `PERSON` erfüllt die Bedingung. */
+    REID_IDENTITY_ANY_KIND,
+
+    /** Eine Identität, die der Mandant nicht führt, erfüllt die Bedingung. */
+    REID_IDENTITY_ABSENT_ACCEPTED,
+
+    /** Die Wiederholung von `APPROVE` prüft die Bedingung der Identität nicht erneut. */
+    REID_REPEAT_SKIPS_IDENTITY,
+
+    /** `execute` liefert bei nicht verfügbarem Tresor den Klartext. */
+    REID_UNAVAILABLE_IGNORED,
+
+    /** `execute` liefert bei nicht verfügbarem Provider den Klartext. */
+    REID_PROVIDER_DOWN_IGNORED,
+
+    /** `execute` weist bei Ausfall mit `REIDENTIFICATION_NOT_POSSIBLE` ab. */
+    REID_UNAVAILABLE_WRONG_CODE,
+
+    /** `execute` setzt die Freigabe bei Ausfall auf `USED`. */
+    REID_UNAVAILABLE_MARKS_USED,
+
+    /** Der Ausfall geht der Berechtigung von `execute` vor. */
+    REID_UNAVAILABLE_BEFORE_PERMISSION,
+
+    /** Der Ausfall geht dem Zustand der Freigabe von `execute` vor. */
+    REID_UNAVAILABLE_BEFORE_STATE,
+
+    /** Die Wiederholung liefert das Ergebnis ohne die Berechtigung der Wiederholung. */
+    REID_REPEAT_SKIPS_PERMISSION,
+
+    /** Die Wiederholung von `request` prüft das Leserecht nicht. */
+    REID_REPEAT_SKIPS_READ_RIGHT,
+
+    /** Die Berechtigung der Wiederholung geht dem Vergleich des Inhalts vor. */
+    REID_REPEAT_PERMISSION_BEFORE_CONTENT,
+
+    /** Die Wiederholung von `decide` prüft den Zustand der Freigabe erneut. */
+    REID_REPEAT_REVALIDATES_STATE,
+
+    /** Die Aufzeichnung gilt ohne die `principalId` des Aufrufers. */
+    REID_COMMAND_KEY_WITHOUT_PRINCIPAL,
+
+    /** Die Aufzeichnung gilt ohne den Aussteller des Aufrufers. */
+    REID_COMMAND_KEY_WITHOUT_ISSUER,
+
+    /** Die Aufzeichnung gilt ohne den Mandanten des Aufrufers. */
+    REID_COMMAND_KEY_WITHOUT_TENANT,
+
+    /** Ein Aufruf, der mit einem Fehler endet, zeichnet seine `commandId` auf. */
+    REID_ERROR_RECORDED,
+
+    /** `list` prüft die Initialisierung nicht. */
+    RUN_LIST_READY_UNCHECKED,
+
+    /** `read` prüft die Initialisierung nicht. */
+    RUN_READ_READY_UNCHECKED,
+
+    /** `resume` prüft die Initialisierung nicht. */
+    RUN_RESUME_READY_UNCHECKED,
+
+    /** Vor `READY` weist ein Aufrufer ohne Berechtigung mit `ACCESS_DENIED` ab, nicht mit `NOT_INITIALIZED`. */
+    RUN_READY_AFTER_PERMISSION,
+
+    /** Vor `READY` weist ein Aufruf ohne Mandanten mit `TENANT_CONTEXT_MISSING` ab. */
+    RUN_READY_AFTER_TENANT,
+
+    /** Vor `READY` weist eine `commandId` falscher Form oder ein falsches `limit` mit `SCHEMA_VALIDATION_FAILED` ab. */
+    RUN_READY_AFTER_FORM,
+
+    /** Vor `READY` weist ein unbekannter oder fremder Lauf mit `OBJECT_NOT_FOUND` ab. */
+    RUN_READY_AFTER_LOOKUP,
+
+    /** Die Wiederholung von `resume` liefert das Ergebnis ohne die Berechtigung der Wiederholung. */
+    RUN_REPEAT_SKIPS_PERMISSION,
+
+    /** Die Berechtigung der Wiederholung von `resume` geht dem Vergleich des Inhalts vor. */
+    RUN_REPEAT_PERMISSION_BEFORE_CONTENT,
+
+    /** Die Aufzeichnung von `resume` gilt ohne die `principalId` des Aufrufers. */
+    RUN_COMMAND_KEY_WITHOUT_PRINCIPAL,
+
+    /** Die Aufzeichnung von `resume` gilt ohne den Aussteller des Aufrufers. */
+    RUN_COMMAND_KEY_WITHOUT_ISSUER,
+
+    /** Die Aufzeichnung von `resume` gilt ohne den Mandanten des Aufrufers. */
+    RUN_COMMAND_KEY_WITHOUT_TENANT,
+
+    /** Ein `resume`, das mit einem Fehler endet, zeichnet seine `commandId` auf. */
+    RUN_ERROR_RECORDED,
 }

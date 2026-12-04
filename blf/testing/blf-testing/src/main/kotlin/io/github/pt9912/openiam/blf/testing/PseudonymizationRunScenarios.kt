@@ -17,8 +17,16 @@ interface PseudonymizationRunFixture {
     /** Legt den Lauf [run] im Mandanten [tenantId] an, wie ihn der Worker in `blf-security` führt. */
     fun seed(tenantId: TenantId, run: PseudonymizationRunView)
 
-    /** Ein Principal des Mandanten mit den Berechtigungen [permissions] (SPEC-484 Nr. 3). */
-    fun principal(tenantId: TenantId, principalId: String, permissions: Set<String>): SecurityContext
+    /** Ein Principal `(issuer, principalId)` des Mandanten mit den Berechtigungen [permissions] (SPEC-484 Nr. 3). */
+    fun principal(
+        tenantId: TenantId,
+        principalId: String,
+        permissions: Set<String>,
+        issuer: String = "contract-issuer",
+    ): SecurityContext
+
+    /** Stellt die Initialisierung auf `READY` (wahr) oder davor (falsch); ein frischer Aufbau ist `READY`. */
+    fun setReady(ready: Boolean)
 }
 
 /** Aufbau der Szenarien von `PseudonymizationRunPort`: der Driving Port und die Fixture dahinter. */
@@ -49,6 +57,9 @@ object PseudonymizationRunScenarios {
         ContractCase("PSEUDO-E2E-009.4", SEEN, ::resumesAQuarantinedRun),
         ContractCase("PSEUDO-E2E-009.5", SEEN, ::repeatsResumeByCommandId),
         ContractCase("PSEUDO-E2E-009.6", SEEN, ::ordersByTheUnsignedBytes),
+        ContractCase("PSEUDO-E2E-009.7", SEEN, ::refusesBeforeReady),
+        ContractCase("PSEUDO-E2E-009.8", SEEN, ::checksTheFormOfTheCommandId),
+        ContractCase("PSEUDO-E2E-009.9", SEEN, ::repeatsWithTheStateOfTheRepetition),
     )
 
     private fun run(number: Long, status: PseudonymizationRunStatus, seal: String? = "vk-$number") =
@@ -218,6 +229,115 @@ object PseudonymizationRunScenarios {
         }
         oracle(port.read(resumer, UUID(0L, 2L)).status == PseudonymizationRunStatus.QUARANTINED) {
             "resume mit COMMAND_ID_CONFLICT ändert den Lauf"
+        }
+    }
+
+    /**
+     * Vor `READY` ist jede Operation `NOT_INITIALIZED`, als erste Prüfung: für jeden Aufrufer (berechtigt, ohne
+     * Berechtigung, ohne Mandanten, aus einem anderen Mandanten), für einen unbekannten Lauf, mit `limit` 0 und mit
+     * leerer `commandId` (SPEC-428 Nr. 2 a)); die Aufrufe ändern nichts, nach `READY` wirkt `resume`.
+     */
+    private fun refusesBeforeReady(subject: PseudonymizationRunSubject) = with(subject) {
+        seed(A, run(1, PseudonymizationRunStatus.QUARANTINED))
+        val resumer = fixture.principal(A, "resumer", setOf(RESUME, READ))
+        val callers = mapOf(
+            "berechtigt" to resumer,
+            "ohne Berechtigung" to fixture.principal(A, "outsider", emptySet()),
+            "ohne Mandanten" to resumer.copy(tenantId = null),
+            "aus Mandant B" to fixture.principal(B, "resumer", setOf(RESUME, READ)),
+        )
+        fixture.setReady(false)
+        for ((who, context) in callers) {
+            expectCode(ErrorCode.NOT_INITIALIZED, "list, $who") { port.list(context, null, null) }
+            expectCode(ErrorCode.NOT_INITIALIZED, "list mit limit 0, $who") { port.list(context, null, 0) }
+            expectCode(ErrorCode.NOT_INITIALIZED, "read, $who") { port.read(context, UUID(0L, 1L)) }
+            expectCode(ErrorCode.NOT_INITIALIZED, "read eines unbekannten Laufs, $who") {
+                port.read(context, UUID(0L, 77L))
+            }
+            expectCode(ErrorCode.NOT_INITIALIZED, "resume, $who") { port.resume(context, UUID(0L, 1L), "ni-1") }
+            expectCode(ErrorCode.NOT_INITIALIZED, "resume eines unbekannten Laufs, $who") {
+                port.resume(context, UUID(0L, 77L), "ni-2")
+            }
+            expectCode(ErrorCode.NOT_INITIALIZED, "resume mit leerer commandId, $who") {
+                port.resume(context, UUID(0L, 1L), "")
+            }
+        }
+        fixture.setReady(true)
+        oracle(port.read(resumer, UUID(0L, 1L)).status == PseudonymizationRunStatus.QUARANTINED) {
+            "ein Aufruf vor READY ändert den Lauf"
+        }
+        port.resume(resumer, UUID(0L, 1L), "ni-1")
+        oracle(port.read(resumer, UUID(0L, 1L)).status == PseudonymizationRunStatus.PENDING) {
+            "resume nach READY wirkt nicht"
+        }
+    }
+
+    /**
+     * `commandId` hat 1 bis 128 Zeichen aus `[A-Za-z0-9_.:-]`, sonst `SCHEMA_VALIDATION_FAILED` ohne Wirkung (SPEC-443
+     * Nr. 1): an `resume` gelingt jede Kennung auf den Rändern der Länge und jeder Zeichenart, jede Kennung daneben
+     * wird abgewiesen. Die Fälle rufen mit Berechtigung auf; die Stelle gegenüber ihr legt keine Stelle fest.
+     */
+    private fun checksTheFormOfTheCommandId(subject: PseudonymizationRunSubject) = with(subject) {
+        val untouched = run(1, PseudonymizationRunStatus.QUARANTINED)
+        seed(A, untouched)
+        val resumable = CommandIdForm.valid.indices.map { run(it + 2L, PseudonymizationRunStatus.QUARANTINED) }
+        seed(A, *resumable.toTypedArray())
+        val resumer = fixture.principal(A, "resumer", setOf(RESUME, READ))
+        var next = 0
+        CommandIdForm.check(
+            "resume",
+            accept = { port.resume(resumer, resumable[next++].runId, it) },
+            refuse = { port.resume(resumer, untouched.runId, it) },
+        )
+        oracle(port.read(resumer, untouched.runId).status == PseudonymizationRunStatus.QUARANTINED) {
+            "resume mit einer commandId falscher Form ändert den Lauf"
+        }
+        oracle(resumable.all { port.read(resumer, it.runId).status == PseudonymizationRunStatus.PENDING }) {
+            "resume mit gültiger commandId gelingt nicht"
+        }
+    }
+
+    /**
+     * Die Wiederholung einer `commandId` von `resume` (SPEC-443 Nr. 2, 4, 5): die Berechtigung der Wiederholung gilt
+     * mit ihrem Stand, nach dem Vergleich des Inhalts; ein anderer Principal, Aussteller oder Mandant ist unabhängig
+     * und bekommt nicht das Ergebnis des ersten; ein Fehler zeichnet nichts auf.
+     */
+    private fun repeatsWithTheStateOfTheRepetition(subject: PseudonymizationRunSubject) = with(subject) {
+        seed(A, *(1L..6L).map { run(it, PseudonymizationRunStatus.QUARANTINED) }.toTypedArray())
+        seed(B, run(7, PseudonymizationRunStatus.QUARANTINED))
+        val resumer = fixture.principal(A, "resumer", setOf(RESUME, READ))
+        port.resume(resumer, UUID(0L, 1L), "rep.id")
+        val lost = fixture.principal(A, "resumer", setOf(READ))
+        expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von resume ohne Berechtigung") {
+            port.resume(lost, UUID(0L, 1L), "rep.id")
+        }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "Wiederholung von resume mit anderem Inhalt ohne Berechtigung") {
+            port.resume(lost, UUID(0L, 2L), "rep.id")
+        }
+        port.resume(resumer, UUID(0L, 1L), "rep.id")
+        val independent = listOf(
+            "ein anderer Principal" to fixture.principal(A, "other", setOf(RESUME, READ)),
+            "ein anderer Aussteller" to fixture.principal(A, "resumer", setOf(RESUME, READ), "other-issuer"),
+        )
+        for ((who, context) in independent) {
+            expectCode(ErrorCode.PSEUDONYMIZATION_RUN_STATE_INVALID, "resume mit derselben commandId durch $who") {
+                port.resume(context, UUID(0L, 1L), "rep.id")
+            }
+        }
+        port.resume(fixture.principal(B, "resumer", setOf(RESUME, READ)), UUID(0L, 7L), "rep.id")
+        val readerInB = fixture.principal(B, "resumer", setOf(READ))
+        oracle(port.read(readerInB, UUID(0L, 7L)).status == PseudonymizationRunStatus.PENDING) {
+            "dieselbe commandId in einem anderen Mandanten ist nicht unabhängig"
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "resume ohne Berechtigung") {
+            port.resume(fixture.principal(A, "late", setOf(READ)), UUID(0L, 3L), "late.id")
+        }
+        port.resume(fixture.principal(A, "late", setOf(RESUME, READ)), UUID(0L, 4L), "late.id")
+        oracle(port.read(resumer, UUID(0L, 4L)).status == PseudonymizationRunStatus.PENDING) {
+            "die commandId eines abgewiesenen resume ist für den Principal mit Berechtigung nicht verwendbar"
+        }
+        oracle(port.read(resumer, UUID(0L, 2L)).status == PseudonymizationRunStatus.QUARANTINED) {
+            "eine abgewiesene Wiederholung ändert einen Lauf"
         }
     }
 }
