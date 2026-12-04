@@ -141,8 +141,8 @@ object CursorKeyContract {
     }
 
     /**
-     * Der Aufruf endet mit einer `Exception`; ein `java.lang.Error` ist keine Ausnahme des Adapters (SPEC-382 Nr. 1 b))
-     * und verlässt den Fall.
+     * Der Aufruf endet mit einer `Exception`. Ein `java.lang.Error` lässt den Fall rot werden: Lesart von
+     * SPEC-382 Nr. 1 b), die der Architect noch bestätigt (`slice-193`, G-163-2).
      */
     private fun refuses(what: String, call: () -> CursorKey?) {
         val delivered = try {

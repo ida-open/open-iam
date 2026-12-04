@@ -97,14 +97,20 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Lesart (nicht Festlegung der Spezifikation).** `SPEC-382` Nr. 1 b) nennt „eine Ausnahme des Adapters“
 `java.lang.Exception` und sagt, ein `java.lang.Error` sei keine Ausnahme des Adapters; die Klausel steht beim
-`PolicyPort`.
-`SPEC-500` fordert für `CKP-CT-03` eine „Ausnahme“, für `SRP-CT-03` allein „nie eine Menge mit der Rolle“; `SPEC-382`
-Nr. 3 sagt „wirft er“ ohne Typ. Der Slice überträgt die Klausel auf `SystemRoleProvider` und `CursorKeyProvider`: Ein
-Adapter, der den Ausfall als `Error` meldet, erfüllt die Zusage nicht, und der Fall wird rot (`FAIL`). Für `SRP-CT-03`
-ist das enger als der Wortlaut von `SPEC-500`; ein Adapter, dessen Ausfall als `Error`-Untertyp endet (etwa
-`NoClassDefFoundError` aus einer Client-Bibliothek), erfüllt ihn und wird rot. Ob die Aussage zum `Error` für jeden
-Driven Port gilt, ist als Frage an den Architect gestellt; bestätigt er sie nicht, nimmt der Slice den Fall für den
-Provider zurück (Risiko in §6). Der Code bleibt bis zur Antwort, wie er ist.
+`PolicyPort`. `SPEC-500` fordert für `CKP-CT-03` eine „Ausnahme“, für `SRP-CT-03` allein „nie eine Menge mit der Rolle“;
+`SPEC-382` Nr. 3 sagt „wirft er“ ohne Typ. Der Slice überträgt die Klausel auf `SystemRoleProvider` und
+`CursorKeyProvider`: Ein Adapter, der den Ausfall als `Error` meldet, erfüllt die Zusage nicht, und der Fall wird rot
+(`FAIL`). Für `SRP-CT-03` ist das enger als der Wortlaut von `SPEC-500`; ein Adapter, dessen Ausfall als
+`Error`-Untertyp endet (etwa `NoClassDefFoundError` aus einer Client-Bibliothek), erfüllt ihn und wird rot. Ob die
+Aussage zum `Error` für jeden Driven Port gilt, ist als Frage an den Architect gestellt; bestätigt er sie nicht, nimmt
+der Slice den Fall für den Provider zurück (Risiko in §6). Der Code bleibt bis zur Antwort, wie er ist; sein Träger ist
+`slice-193` G-163-2, eine Entscheidung für alle drei Ports.
+
+**Verdikt bei einem `Error`.** `runCases` wandelt jedes `Throwable` je Fall in ein Verdikt: `FAIL`, bei `IOException`,
+`ContractError` oder `TransactionFailed` in der Ursachenkette `ERROR`. Ein `Error` aus dem Aufruf ist heute `FAIL`; ihn
+unverändert durchzureichen (Abbruch des Laufs) änderte die Bericht-Semantik für alle Ports und ist nicht gebaut.
+Optionen für den Architect: A) `FAIL` wie jetzt, mit der Lesart oben; B) durchreichen (`runCases` fängt keinen `Error`);
+C) der Fall meldet den `Error` als `ERROR` („nicht beobachtbar“, Exit 2) statt `FAIL`, bis die Lesart entschieden ist.
 
 **Mutation je Zusage.** Neue Verletzung `ROLE_ERROR_ON_OUTAGE` bzw. `KEY_ERROR_ON_OUTAGE`: Wer in `catch (Exception)`
 wieder `Throwable` fasst (`runCatching`), färbt den Fall nicht mehr rot, und `PolicyViolationTest` meldet die Verletzung
