@@ -145,5 +145,10 @@ object AccessGrantContract {
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "revoke mit anderer Version") {
             run.revoke(grant, version + 7, commandId = "dup")
         }
+        val other = run.grant(relation = "rel.z")
+        run.revoke(other, ctx = run.cast.other.context(DELETE), commandId = "dup")
+        oracle(run.record(other).state == AssignmentState.ENDED) {
+            "dieselbe commandId eines anderen Principals ist unabhängig"
+        }
     }
 }

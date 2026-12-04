@@ -68,22 +68,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Port ein Satz Szenarien mit Fixture-Kennung und `portId`, im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine, die es und nur die
-      Szenarien färbt, die dieselbe Zusage prüfen); ein Teil, den die Szenarien nicht prüfen, steht als Teil-Vermerk.
-- [ ] Orakel von `OWN-ADAPTER-02`: Das Testdouble von `BusinessLogicRuntime` besteht vertragskonform alle Szenarien,
+- [x] Je Port ein Satz Szenarien mit Fixture-Kennung und `portId`, im Gerüst von `slice-134` grün gegen ein
+      vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine, die es färbt;
+      Kopplungen über den Aufbau sind erlaubt und im KDoc von `DrivingViolationTest` geführt; sechs Szenarien haben
+      keine eigene Verletzung: `ALW-SC-02`, `-09`,
+      `OBP-SC-07`, `-09`, `UVP-SC-04`, `-05`); ein Teil, den die Szenarien nicht prüfen, steht als Teil-Vermerk.
+- [x] Orakel von `OWN-ADAPTER-02`: Das Testdouble von `BusinessLogicRuntime` besteht vertragskonform alle Szenarien,
       und jede eingespielte Abweichung des Ergebnisses färbt das betroffene Szenario rot; das Testprojekt mit nur
       veröffentlichten Artefakten ist benannt statt gebaut (§3, Träger `slice-147`).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -271,9 +273,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Slice wächst an der Grenze von drei Liefer-Punkten, weil vier Ports und der Beispiel-Adapter zusammenkommen —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten; das Testprojekt von `OWN-ADAPTER-02` ist abgetrennt und liegt bei `slice-147`.
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:**
-  bei Closure (benannte Spec-Lücke statt Szenario).
+  eingetreten; die Lücken G-171-1 bis G-171-8 stehen in §3, kein Szenario setzt sie als Wahrheit.
+- G-171-1 bis G-171-6 und G-171-8 (erste `version`, Code bei scheiternder Transaktion, Fehlerliste von
+  `UndeterminedValuePort`, Ordnung von `matchedRuleIds` und `effects`, `portId` und Kennungen, „Abweichung des
+  Ergebnisses“, offene Lesarten) — **Ausgang:** weiter offen; Träger: `slice-198` (Architect-Entscheid, danach Fälle);
+  Trigger: Start von `slice-198`.
+- G-171-7: Die Einträge `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED`
+  fehlen in `ErrorCode` — **Ausgang:** weiter offen; Träger: `slice-196` (ErrorCode-Einträge); Trigger: Start von
+  `slice-196`.
+- Das Testprojekt von `OWN-ADAPTER-02` braucht veröffentlichte Artefakte und das Inventar von `OWN-ADAPTER-03` —
+  **Ausgang:** weiter offen; Träger: `slice-147`; Trigger: Start von `slice-147`.
+- Teile, die die Szenarien nicht prüfen (Allowlist-Wirkung auf die Aktivierung, Folgen der Zielentfernung,
+  `OWN_ADVANTAGE_REJECTED`, Bedingung nach `SPEC-348` Nr. 2, Keine-Aussage-Regel, Pseudonyme, `REG-E2E-017`,
+  Regelauswahl je Typ) — **Ausgang:** weiter offen; Träger: `wave-004-kern`; Trigger: Start des Slice der Umsetzung.
 
 ## 7. Closure-Notiz
 
@@ -289,12 +303,33 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Das Testprojekt von `OWN-ADAPTER-02` geht an `slice-147`, die `ErrorCode`-Einträge an `slice-196`, die
+Lücken G-171-1 bis -6 und -8 an `slice-198`, die Umsetzung der vier Ports an `wave-004-kern`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 384 Fälle PASS
+  (`blf-testing` 330, `open-iam-testing` 54); `DrivingViolationTest` prüft je Verletzung die Menge der roten Szenarien
+  als Gleichheit, jede Verletzung ist eingespielt, jedes Szenario ist gedeckt (703 Tests). Die Verifikation fuhr fünf
+  Mutationen wie erwartet. Beleg: Die drei Durchstich-Targets enden auf `main` (627a663f, Vorfahre des Closure-Stands;
+  seither änderten sich allein Testkits, Doku und Stempel) mit Exit 0; `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Das Testprojekt von `OWN-ADAPTER-02` ließ sich nicht im Lauf bauen, es hängt an
+  veröffentlichten Artefakten; der Plan hatte die Abtrennung vorab benannt. Der Review fand sieben Lesarten, die als
+  Orakel im Code standen (Reihenfolge einer Liste, leere `rejections` ohne `simulate`, ein gewählter Fehlercode),
+  und Fälle ohne Gegenbeispiel (`confirm` mit Mandant und `issuer` im Schlüssel, Regelpaket in Mandant B); die
+  Verifikation fand einen Teil-Vermerk in `harness/README.md`, den der Bericht nicht trug. Alles Code-Mögliche ist
+  behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-171-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-171-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Orakel prüft
+  nur, was der Wortlaut der Spezifikation sagt; jede Reihenfolge, jeder Code und jede leere Antwort, die der Bau
+  wählt, steht als Frage an den Architect, nicht als Prüfung. Und eine Aussage im Dokument über den Bericht
+  (`Teil-Vermerk mit …`) hat einen Test, der sie gegen den Bericht hält. Es wurde nichts verkörpert, deshalb steht kein
+  Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1, F-3, F-4) und
+  `BEO-ALL/dod-sagt-ungebautes-zu` (Verifikation V-2) traten wieder auf; die Funde stehen als Datei unter
+  `evidence/`.
+- **Folge-Slices:** `slice-147`, `slice-196`, `slice-198`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

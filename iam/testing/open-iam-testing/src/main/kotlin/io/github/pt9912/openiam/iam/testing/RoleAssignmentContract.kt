@@ -149,6 +149,9 @@ object RoleAssignmentContract {
         refused("assign an eine unbekannte Identität") { run.assign(plain, who = uuid(0x778)) }
         val first = run.assign(plain)
         refused("assign einer bestehenden Zuweisung") { run.assign(plain) }
+        val later = run.role("later")
+        run.assign(later, from = FIXED_NOW.plus(days(1)))
+        refused("assign einer vorgemerkten Zuweisung") { run.assign(later) }
         run.revoke(first)
         run.assign(plain)
         refusesSelfAssignment(run)
@@ -287,6 +290,11 @@ object RoleAssignmentContract {
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "assign mit anderem Inhalt") {
             run.assign(role, to = FIXED_NOW.plus(days(1)), commandId = "dup")
         }
+        val another = run.assign(run.role("another"), ctx = run.cast.other.context(ASSIGN), commandId = "dup")
+        oracle(another.roleId != role) { "dieselbe commandId eines anderen Principals ist unabhängig" }
+        val peer = run.assign(run.role("peer"))
+        val peerEnded = run.revoke(peer, commandId = "dup")
+        oracle(peerEnded.state == AssignmentState.ENDED) { "dieselbe commandId einer anderen Operation: $peerEnded" }
         val ended = run.revoke(first, commandId = "end")
         val replay = run.revoke(first, commandId = "end")
         oracle(replay == ended) { "Wiederholung von revoke: $replay, erwartet $ended" }

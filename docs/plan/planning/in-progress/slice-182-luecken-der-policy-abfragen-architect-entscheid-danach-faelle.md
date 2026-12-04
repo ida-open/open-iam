@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-387` · `SPEC-382` · `SPEC-288` · `SPEC-441`
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Zweig slice-182)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -120,6 +120,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
 aus, steht sie als Teil-Vermerk.
+
+**Entscheide des Architect** (Lücken 1 bis 11 stehen in `SPEC-387` Nr. 11, `SPEC-304` Nr. 1 und `SPEC-288`; Lesarten
+sind dort gekennzeichnet): Ein Szenario bekommen `complete` ohne Regel mit `call.*` (Nr. 11 a)), `matched` (c)), die
+Richtung von `fromId` und `toId`, `limits.depth` bei Verzweigung (d), mit Beispiel), die Form von `check` und `explain`
+(e)), die Reihenfolge von `policy.query`, Form und `limit` (f)), `identities` ohne Modell (g)), `FAILED` und
+`NOT_ACTIVE` in der Erklärung (h)), die nicht aktive Identität des Aufrufers (i)) und der Fall `ISO-10` (j)). Lücke 2
+trägt kein Szenario (eine Liste hat Kandidaten eines Typs), Lücke 10 ist als Übernahme bestätigt (kein neues Szenario),
+und `limits.effort` genau bleibt Teil-Vermerk von `PQP-SC-21`.
 
 ## 4. Trigger
 
