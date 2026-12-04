@@ -580,9 +580,8 @@ interface RecalculationStoreBlocks {
     /**
      * Schreibt jedes Feld des Vermerks unverändert; `version` setzt der Aufrufer. Ohne [expectedVersion] legt es ihn
      * an; besteht für `(objectId, attributeId)` schon einer, ist es `false` ohne Wirkung. Mit [expectedVersion]
-     * ersetzt es
-     * ihn allein bei gespeicherter `version` gleich diesem Wert, sonst `false`, auch wenn keiner besteht (SPEC-441
-     * Nr. 6 d)).
+     * ersetzt es ihn allein bei gespeicherter `version` gleich diesem Wert, sonst `false`, auch wenn keiner besteht
+     * (SPEC-441 Nr. 6 d)).
      */
     fun putBlock(tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?): Boolean
 
@@ -597,8 +596,8 @@ interface RecalculationStoreBlocks {
 
     /**
      * Die Vermerke, höchstens [limit], aufsteigend nach `(objectId, attributeId)` wie bei `unattachedCauses`; [after]
-     * ist der zuletzt gelesene Vermerk, die Seite beginnt hinter seiner Position, auch wenn kein Vermerk sie mehr
-     * trägt.
+     * ist der zuletzt gelesene Vermerk, die Seite beginnt hinter seiner Position, auch wenn kein Vermerk
+     * sie mehr trägt.
      */
     fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int): List<RecalculationBlock>
 }

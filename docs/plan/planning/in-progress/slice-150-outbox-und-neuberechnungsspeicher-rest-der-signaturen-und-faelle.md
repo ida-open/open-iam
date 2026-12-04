@@ -135,10 +135,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `outbox-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-05`, `PERS-CT-13`, `PERS-CT-18`, `PERS-CT-23`, `ISO-01`, `ISO-03`, `ISO-06` (`unsent`, `unhandled`) |
 | `recalculation-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-06` (seit `slice-135`), `PERS-CT-12` ganz, `PERS-CT-18`, `PERS-CT-24` bis `PERS-CT-26`, `ISO-01`, `ISO-02` (mit den neuen Abfragen), `ISO-03`, `ISO-06` (`due`, `unattachedCauses`, `openActivations`, `blocks`) |
 
-**Mutationsproben** (Wegwerf-Kopie, nicht im Katalog): Je neue Operation, die den Mandanten halten muss (7 der
-Outbox, 17 der Neuberechnung), färbt „diese Operation ignoriert den Mandanten“ mindestens einen Fall rot. Am Adapter
-sind rot: `list` absteigend, `after` einschließlich, `countPending` ohne Zustand, `unfinished` ohne `QUARANTINED` und
-ohne `IN_PROGRESS`, `eraseTenant` ohne `limit` (Aufträge und Outbox), `trace` ohne Prüfwert, `update` ohne Prüfung des
+**Mutationsproben** (Wegwerf-Kopie, nicht im Katalog): Je neue Operation, die den Mandanten halten muss (7 der Outbox
+und 17 der 19 neuen der Neuberechnung; `insertActivation` und `addOpenCause` nehmen den Mandanten aus dem Argument und
+führen keine Auswahl), färbt „diese Operation ignoriert den Mandanten“ mindestens einen Fall rot. Am Adapter sind rot:
+`list` absteigend, `after` einschließlich, `countPending` ohne Zustand, `unfinished` ohne `QUARANTINED` und ohne
+`IN_PROGRESS`, `eraseTenant` ohne `limit` (Aufträge und Outbox), `trace` ohne Prüfwert, `update` ohne Prüfung des
 Mandanten des Auftrags, `blocks` und `putBlock` ohne Prüfung des Geltungsraums.
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
@@ -170,13 +171,20 @@ meisten danach geschlossen (`SPEC-441` Nr. 5 a) bis c), Nr. 6 a) bis g), `SPEC-4
   Ordnung der offenen Einträge und Vermerke samt `after`, `addOpenCause` mit geführtem Schlüssel, Einheit von
   `eraseTenant`.
 - Offen, keine Fixture-Zeile: `attachJobs`, `openCauses`, `removeOpenCauses`, `findBlock`, `blocksOf` und `removeBlock`
-  laufen unter `PERS-CT-12` und den ISO-Fällen, ein Pflichtfall nennt sie nicht.
+  laufen unter `PERS-CT-12` und den ISO-Fällen, ein Pflichtfall nennt sie nicht. Ausgang: Frage an den Architect, ob
+  `SPEC-441` Nr. 9 eine Zeile ergänzt; Träger offen, der Planner legt ihn bei der Closure fest.
 - Offen, Typen, die die Spezifikation nur nennt: `ActivationJob.cursor` (gewählt `UUID?`), `sequence` (`Long`),
   `baseline` des Vermerks (`TypedValue?`), `changeId` und `jobs` (`UUID`, `List<UUID>?`; `null` heißt „fehlt“, leer
-  heißt „entfällt“), `OutboxEntry.traceContext` (`TraceContext?`).
+  heißt „entfällt“), `OutboxEntry.traceContext` (`TraceContext?`). Ausgang: Frage an den Architect (Typen in
+  `SPEC-441` und `SPEC-004` festlegen); Träger offen, die Typen bleiben bis dahin die gewählten.
 - Offen: `unsent` und `unhandled` bei einer Zeile ohne gültiges `CauseSet`: `OutboxEntry.causes` ist Pflicht, die Zeile
-  hat keinen Eintrag; das Double lässt sie weg, der Fall liest sie allein über `trace`.
-- Offen: Reihenfolge von `openActivations`, `blocksOf` und `openCauses`; die Fälle vergleichen als Menge.
+  hat keinen Eintrag; das Double lässt sie weg, der Fall liest sie allein über `trace`. Ausgang: Frage an den
+  Architect (nennt `unsent` sie, mit welchem Typ); Träger offen.
+- Offen: Reihenfolge von `openActivations`, `blocksOf` und `openCauses`; die Fälle vergleichen als Menge. Ausgang:
+  Frage an den Architect, ob eine Ordnung festgelegt wird; Träger offen.
+- `eraseTenant` liegt im Teil `RecalculationStoreInputs` (so führt es `SPEC-441` Nr. 6 wörtlich) und entfernt auch
+  Aufträge und Vermerke der anderen Teile. Ausgang: Frage an den Architect, ob `SPEC-441` Nr. 10 („Rolle je Teil, kein
+  Rest“) das so liest; Träger offen.
 - Isolation je Operation: Die Verletzungen der Doubles für den Mandanten sind je Art gebündelt (Lesen nach Kennung,
   Auswahl, Schreiben); dass jede neue Operation den Mandanten für sich hält, belegt eine Mutationsprobe je Operation in
   einer Wegwerf-Kopie (Bericht), kein Eintrag des Katalogs.
