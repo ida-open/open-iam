@@ -32,7 +32,7 @@ object AccessGrantContract {
                 "mit relation.delete als Berechtigung des Kontexts, ohne deren Bindung an Quellobjekt, Art und Ziel",
             ),
             IamCase("GRT-SC-04", ::checksTheVersion).partial(CODE_NOT_LISTED),
-            IamCase("GRT-SC-05", ::repeatsByCommandId),
+            IamCase("GRT-SC-05", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
         ),
     )
 

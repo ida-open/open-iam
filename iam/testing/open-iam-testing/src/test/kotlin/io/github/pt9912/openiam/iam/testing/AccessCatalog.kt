@@ -21,6 +21,10 @@ internal object AccessCatalog {
         ChangeDefect.GET_UNCHECKED to listOf(4),
         ChangeDefect.LIST_UNCHECKED to listOf(4),
         ChangeDefect.EXISTENCE_BEFORE_PERMISSION to listOf(4),
+        ChangeDefect.PROPOSE_EXISTENCE_BEFORE_PERMISSION to listOf(4),
+        ChangeDefect.WITHDRAW_EXISTENCE_BEFORE_PERMISSION to listOf(4),
+        ChangeDefect.DECIDE_FOUR_EYES_BEFORE_STATE to listOf(5),
+        ChangeDefect.LIST_SIGNED_ORDER to listOf(8),
         ChangeDefect.DECIDE_EXISTENCE_BEFORE_PERMISSION to listOf(4),
         ChangeDefect.CREATE_APPLIED_AT_PROPOSAL to listOf(1, 2, 5),
         ChangeDefect.UPDATE_APPLIED_AT_PROPOSAL to listOf(1, 2, 6),
@@ -84,7 +88,9 @@ internal object AccessCatalog {
         RoleRuleDefect.OWNER_NEEDS_NO_IDENTITY, RoleRuleDefect.APPROVE_OWNER_PERSON_UNCHECKED,
         RoleRuleDefect.APPROVE_OWNER_COMPARED_BY_PRINCIPAL,
     )
-    private val changeRules = setOf(RoleRuleDefect.CHANGE_STALE, RoleRuleDefect.CHANGE_UNKNOWN_AS_DENIED)
+    private val changeRules = setOf(
+        RoleRuleDefect.CHANGE_STALE, RoleRuleDefect.CHANGE_UNKNOWN_AS_DENIED, RoleRuleDefect.CHANGE_DENIED_WHEN_CLOSED,
+    )
 
     /** Die Definition einer Rolle (10), die dritte Person unter `owners` (11) und `change` (12). */
     val roleRules: Map<RoleRuleDefect, Set<String>> = RoleRuleDefect.entries.associateWith {
@@ -140,6 +146,9 @@ internal object AccessCatalog {
         AssignmentDefect.REVOKE_FOREIGN_ASSIGNMENT to listOf(5),
         AssignmentDefect.REVOKE_ONLY_ACTIVE to listOf(3),
         AssignmentDefect.LIST_UNSORTED to listOf(7),
+        AssignmentDefect.LIST_SIGNED_ORDER to listOf(7),
+        AssignmentDefect.REVOKE_EXISTENCE_BEFORE_PERMISSION to listOf(4),
+        AssignmentDefect.LIST_EXISTENCE_BEFORE_PERMISSION to listOf(4),
         AssignmentDefect.LIST_LIMIT_IGNORED to listOf(7),
         AssignmentDefect.LIST_CURSOR_AT_LIMIT to listOf(7),
         AssignmentDefect.LIST_ALL_IDENTITIES to listOf(2, 3, 5, 7),

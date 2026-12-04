@@ -35,13 +35,11 @@ data class GrantRecord(val state: AssignmentState, val endReason: String?, val v
 /**
  * Die Mittel des Aufrufers für die Ports von Zugriff und Rollen (SPEC-299 Nr. 2 d)): Er stellt Identitäten, Rollen,
  * Angebote und Zugriffe her und liest den Zustand eines Zugriffs. [reset] stellt die Mandanten A und B
- * ([io.github.pt9912.openiam.blf.testing.ContractTenants]) und nichts sonst bereit, setzt die Uhr auf [FIXED_NOW]
+ * ([io.github.pt9912.openiam.blf.testing.ContractTenants]) und nichts sonst bereit, stellt die Uhr auf [FIXED_NOW]
  * und nimmt jede Zuordnung zurück. Die Berechtigungen eines Aufrufs teilt `SecurityContext.permissions` zu.
  */
 interface AccessFixture {
     fun reset()
-
-    fun setNow(now: Instant)
 
     /** Legt die Identität im Mandanten A an. */
     fun identity(seed: IdentitySeed)

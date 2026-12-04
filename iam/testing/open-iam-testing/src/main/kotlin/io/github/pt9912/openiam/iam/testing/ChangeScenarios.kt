@@ -141,7 +141,10 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         oracle(ops.get(reading(), keep.id).name == "keep") { "REJECT eines UPDATE ändert den Stand" }
     }
 
-    /** SPEC-308 Nr. 3 a) und b), SPEC-314 Nr. 3: `APPROVE` verlangt eine zweite Person und die Identität. */
+    /**
+     * SPEC-308 Nr. 3 a) und b), SPEC-314 Nr. 3: `APPROVE` verlangt eine zweite Person und die Identität. Lesart:
+     * `REJECT` verlangt die zweite Person nicht (Nr. 3 nennt die Vier-Augen-Regel bei `APPROVE`).
+     */
     fun needsASecondPerson() {
         val created = pending("n-1")
         fun attempt(who: SecurityContext, expected: ErrorCode, what: String) =
@@ -162,7 +165,7 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         rejected.expect("REJECT durch den Vorschlagenden", CatalogChangeState.REJECTED)
     }
 
-    /** SPEC-314 Nr. 2: jede Operation verlangt ihre Berechtigung, vor der Aussage über Existenz. */
+    /** SPEC-314 Nr. 2: `propose`, `decide`, `withdraw`, `get`, `list` verlangen die Berechtigung vor der Existenz. */
     fun needsThePermission() {
         val existing = ops.seed("existing")
         val created = pending("n-1")
@@ -184,6 +187,15 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         expectCode(denied, "withdraw ohne Berechtigung durch den Vorschlagenden") {
             ops.withdraw(cast.proposer.context(ops.readPermission), created.changeId, created.version, cmd())
         }
+        expectCode(denied, "update einer unbekannten Kennung ohne Berechtigung") {
+            ops.update(onlyApprove, uuid(0x999), "renamed", 1, cmd())
+        }
+        expectCode(denied, "delete einer unbekannten Kennung ohne Berechtigung") {
+            ops.delete(onlyApprove, uuid(0x999), 1, cmd())
+        }
+        expectCode(denied, "withdraw eines unbekannten Vorschlags ohne Berechtigung") {
+            ops.withdraw(cast.proposer.context(ops.readPermission), uuid(0x999), 1, cmd())
+        }
         expectCode(denied, "get ohne Berechtigung") { ops.get(none, existing.id) }
         expectCode(denied, "get einer unbekannten Kennung ohne Berechtigung") { ops.get(none, uuid(0x999)) }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get einer unbekannten Kennung mit Berechtigung") {
@@ -196,7 +208,10 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         approved.expect("decide nach den Abweisungen", CatalogChangeState.APPLIED)
     }
 
-    /** SPEC-308 Nr. 2 a): Rücknahme allein durch den Vorschlagenden, jeder andere Übergang abgewiesen. */
+    /**
+     * SPEC-308 Nr. 2 a): Rücknahme allein durch den Vorschlagenden, jeder andere Übergang abgewiesen; der Zustand geht
+     * der Vier-Augen-Regel voraus (Nr. 3).
+     */
     fun keepsTheStates() {
         val created = pending("n-1")
         val stranger = cast.other.context(ops.proposePermission)
@@ -207,6 +222,13 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         withdrawn.expect("withdraw", CatalogChangeState.WITHDRAWN)
         expectRejected("APPROVE nach WITHDRAWN") {
             ops.decide(approving(), created.changeId, ApprovalDecision.APPROVE, withdrawn.version, cmd())
+        }
+        val late = expectRejected("APPROVE durch den Vorschlagenden nach WITHDRAWN") {
+            ops.decide(cast.proposer.context(ops.approvePermission), created.changeId, ApprovalDecision.APPROVE,
+                withdrawn.version, cmd())
+        }
+        oracle(late.code != ErrorCode.FOUR_EYES_VIOLATION) {
+            "der Zustand geht der Vier-Augen-Regel voraus: ${late.code}"
         }
         expectRejected("withdraw nach WITHDRAWN") {
             ops.withdraw(proposing(), created.changeId, withdrawn.version, cmd())
@@ -282,7 +304,7 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
 
     /** SPEC-314 Nr. 8 e) und SPEC-300 Nr. 6: aufsteigend nach Kennung, seitenweise, nur der eigene Mandant. */
     fun listsInPages() {
-        val ids = listOf("s-1", "s-2", "s-3").map { ops.seed(it).id }.sorted()
+        val ids = listOf("s-1", "s-2", "s-3").map { ops.seed(it).id }.sortedWith(UNSIGNED_ID_ORDER)
         val all = ops.list(reading(), null, null)
         oracle(all.first.map { it.id } == ids && all.second == null) {
             "list: ${all.first.map { it.id }}, ${all.second}"

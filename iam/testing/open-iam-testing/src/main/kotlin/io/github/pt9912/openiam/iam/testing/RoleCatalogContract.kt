@@ -89,7 +89,7 @@ object RoleCatalogContract {
             shared("ROL-SC-02") { it.appliesOrRejects() },
             shared("ROL-SC-03") { it.needsASecondPerson() }.partial(
                 "ohne die Identität des Vorschlagenden (SPEC-308 Nr. 3 a)), ohne die eigene Rolle des Freigebenden " +
-                    "(Nr. 3 d)) und ohne OWN_ADVANTAGE_REJECTED",
+                    "(Nr. 3 d)) und ohne OWN_ADVANTAGE_REJECTED; Lesart: REJECT durch den Vorschlagenden ist zulässig",
             ),
             shared("ROL-SC-04") { it.needsThePermission() },
             shared("ROL-SC-05") { it.keepsTheStates() }.partial(CODE_NOT_LISTED),
@@ -164,6 +164,7 @@ object RoleCatalogContract {
             "leerer Berechtigungsname" to input(permissions = listOf("")),
             "Berechtigungsname mit 129 Zeichen" to input(permissions = listOf("p".repeat(129))),
             "doppelte Berechtigungsnamen" to input(permissions = listOf("a", "a")),
+            "Berechtigungsname mit Zeichen zwischen Z und a" to input(permissions = listOf("p[q")),
             "keine Stufe" to input(stages = emptyList()),
             "vier Stufen" to input(stages = stages(stage, stage, stage, stage)),
             "Stufe MANAGER mit zwei Zustimmungen" to input(stages = stages(manager(2))),
@@ -255,7 +256,7 @@ object RoleCatalogContract {
         }
     }
 
-    /** SPEC-314 Nr. 8: `change` liefert den Vorschlag in jedem Zustand. */
+    /** SPEC-314 Nr. 8: `change` liefert den Vorschlag in `PENDING`, `APPLIED`, `REJECTED` und `WITHDRAWN`. */
     private fun readsAChange(subject: RoleCatalogSubject) {
         val run = Run(subject)
         val all = run.cast.proposer.context("role.read", "role.change.propose", "role.change.approve")
@@ -264,6 +265,14 @@ object RoleCatalogContract {
         val applied = subject.port.decide(run.cast.approver.context("role.change.approve"), created.changeId,
             ApprovalDecision.APPROVE, created.version, "approve-1")
         oracle(subject.port.change(all, created.changeId) == applied) { "change nach APPROVE" }
+        val approving = run.cast.approver.context("role.change.approve")
+        val second = run.propose(roleInput("role-2", listOf(run.cast.third.actor)))
+        val rejected = subject.port.decide(approving, second.changeId, ApprovalDecision.REJECT, second.version, "rej-2")
+        oracle(subject.port.change(all, second.changeId) == rejected) { "change nach REJECT" }
+        val third = run.propose(roleInput("role-3", listOf(run.cast.third.actor)))
+        val withdrawn = subject.port.withdraw(run.cast.proposer.context("role.change.propose"), third.changeId,
+            third.version, "wd-3")
+        oracle(subject.port.change(all, third.changeId) == withdrawn) { "change nach withdraw" }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "change einer unbekannten Kennung") {
             subject.port.change(all, uuid(0x999))
         }
