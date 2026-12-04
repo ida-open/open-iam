@@ -196,10 +196,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
   Das Review fand kein HIGH, ein MEDIUM (F-1), drei LOW und vier INFO, die Verifikation kein HIGH, MEDIUM oder LOW
   (vier INFO); fünf Mutationen der Verifikation im konformen Double färbten je `ContractGateTest` rot, der Katalog
-  `PseudonymDefect` ist gleich der Menge der gefärbten Fälle. Beleg auf dem Stand mit `origin/main` (`92421f9a`, Merge
-  `6d4deb8d`): `make docs-check-host` 0 Befunde; `make gates` Exit 0 (`contract-test`: 206 Fälle `PASS`, 0 `FAIL`; die
+  `PseudonymDefect` ist gleich der Menge der gefärbten Fälle. Beleg auf dem Stand mit `origin/main` (`c4b5bace`, Merge
+  `8f20a466`): `make docs-check-host` 0 Befunde; `make gates` Exit 0 (`contract-test`: 206 Fälle `PASS`, 0 `FAIL`; die
   Stempel der Einheiten, deren Eingang sich mit dem Merge änderte, schreibt der Lauf und stehen im Commit danach);
-  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `0a64133b`, dem Stand mit
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `8f20a466`, dem Stand mit
   allem Code; die Commits danach ändern allein Markdown unter `docs/` und `stempel/`. Der Beleg gilt für den Zweig;
   liegt `main` beim Merge weiter, läuft er neu.
 - **Was ging anders als geplant:** Die Mandantengrenze von `execute` hatte keinen Fall (F-1), die Ablage prüfte den
