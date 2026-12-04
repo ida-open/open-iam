@@ -187,6 +187,6 @@ Die Finding-Klassen gehen in die Closure §7. Dieser Bericht ersetzt keinen Sens
 „bestätigt" steht, alles andere ist als offen gekennzeichnet.
 
 Betroffene Pfade:
-`/Development/open-iam/docs/plan/planning/in-progress/slice-151-recordstore-und-mandantensatz-rest-der-signaturen-und-faelle.md`,
+`/Development/open-iam/docs/plan/planning/done/slice-151-recordstore-und-mandantensatz-rest-der-signaturen-und-faelle.md`,
 `/Development/open-iam/docs/reviews/2026-12-04-slice-151-review.md`, `/Development/open-iam/harness/README.md`,
 `/Development/open-iam/docs/user/eigenen-adapter-schreiben.md`.
