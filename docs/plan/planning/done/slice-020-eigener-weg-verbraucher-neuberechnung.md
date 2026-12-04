@@ -63,9 +63,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Erklärung für den eigenen Verbraucher neben einem Messaging-Adapter ist festgelegt: ihre Form, was der
+- [x] Die Erklärung für den eigenen Verbraucher neben einem Messaging-Adapter ist festgelegt: ihre Form, was der
       Verbraucher erhält und was er nicht zugesagt bekommt; Pflichtfall für Erklärung und Abweisung ohne sie.
-- [ ] Das Verwerfen eines quarantänierten Auftrags ist festgelegt: Berechtigung, Audit-Ereignis, Abweisung in jedem
+- [x] Das Verwerfen eines quarantänierten Auftrags ist festgelegt: Berechtigung, Audit-Ereignis, Abweisung in jedem
       anderen Zustand und der Stand des berechneten Werts danach, samt der Rechte, die an ihm hängen; Pflichtfall.
 - [ ] Spezifikation, Sicht und `docs/user/` sagen beides, und die Bedrohungen `THR-077` und `THR-078` tragen ihren
       Ausgang (gemindert: `SEC-99`, `SEC-100`, `E2E-049`, `E2E-050`). **Nicht abgehakt:** Die zwei Hinnahmen stehen in
@@ -73,15 +73,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md), und beide
       sind `Proposed`; „hingenommen“ gilt erst mit ihrer Annahme durch den Operator (§7). Das Lastenheft ändert dieser
       Slice nicht (§6).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -154,13 +154,13 @@ dasteht.
   in einer Installation ohne Broker. — **Ausgang:** entfallen; Träger: `SPEC-492` Nr. 8 a), geprüft von `E2E-049`
   (Entscheid von w1 am 2026-12-03 auf den Befund F-1 des Reviews).
 - Der Satz in [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) „ein
-  dennoch angemeldeter Verbraucher lässt die Initialisierung scheitern“ nennt keine Ausnahme; `SPEC-492` Nr. 8 lässt
+  dennoch angemeldeter Verbraucher lässt die Initialisierung scheitern“ nannte keine Ausnahme; `SPEC-492` Nr. 8 lässt
   einen ausdrücklich erklärten Verbraucher zu. Plan-Annahme (dritte Möglichkeit des Konflikt-Pfads, vom Review
-  bestätigt): Die Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:** weiter
-  offen; Träger:
-  [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D;
-  die Closure wartet auf die Freigabe des Operators (D1) oder die Rücknahme der Ausnahme (D2). Bis dahin ist `SPEC-492`
-  Nr. 8 eine Festlegung der Spezifikation über den Wortlaut hinaus, und `E2E-049` prüft sie.
+  bestätigt): Die Lockerung ist legitim, steht aber nicht im Lastenheft und wird dort nachgezogen. — **Ausgang:**
+  entfallen; Träger:
+  [slice-128](../done/slice-128-lastenheft-aenderungen-rueckweg-und-eigener-weg-der-zustellung.md) Punkt D1, Freigabe
+  des Operators: Der Satz nennt den erklärten Verbraucher im Lastenheft (Stand 0.94.0), `SPEC-492` Nr. 8 liegt im
+  Wortlaut des Lastenhefts; `E2E-049` prüft ihn.
 - Die abschließende Liste der Ereignisse der Installation in
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und im Glossar „Audit der
   Installation“: Weg 1 erzeugt kein Ereignis, Weg 2 erzeugt `RECALCULATION_DECISION` in der Kette des Mandanten, wie die
@@ -209,12 +209,51 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Gegenstand:** geliefert, soweit §2 Punkt 1, 2, 4 und 5 es zusagen (bestätigt von der Verifikation). Offen
+  bleibt Punkt 3 im Teil „Hinnahmen“: `THR-077` und `THR-078` sind gemindert, ihre Hinnahmen stehen in
+  [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md) und
+  [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md), beide
+  `Proposed`; sie gelten mit der Annahme durch den Operator, die kein Lauf dieses Repos vorwegnimmt. Dazu die
+  Paarungen, die die nächste Welle-Closure trägt.
+- **Was hat funktioniert:** Der Schnitt in zwei Wege (Erklärung des Verbrauchers, Verwerfen) trug, und die
+  Rollen-Sequenz fand in drei Kontexten, was einer allein nicht sah: Der Review (w3) fand zwei HIGH (F-1 Pflichtfall
+  gegen `SPEC-492` Nr. 7 b), F-2 Ausnahme über den Wortlaut von
+  [LH-FA-10](../../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)), die Verifikation
+  zusätzlich M-1 (Vergleich nach `ruleVersion` ohne Ordnung). Alle Befunde sind eingearbeitet: F-1 im Entscheid von w1
+  (`SPEC-492` Nr. 8 a)), F-2 durch die Freigabe von D1 und das Lastenheft 0.94.0, M-1 durch den Vergleich allein nach
+  `causeId` und `causeVersion` (`SPEC-004` l), `SPEC-440` Nr. 2 a)), L-1 durch `SPEC-492` Nr. 8 i), L-2 in der Sicht
+  und L-3 in [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md).
+- **Was ging anders als geplant:**
+  - Die Festlegung zum überholten Wert wurde dreimal gewechselt (`jobId`, dann `causeId`, `causeVersion` und
+    `ruleVersion`, zuletzt allein Ursache und deren Version): Jede Korrektur eines Befunds brachte die nächste Lücke.
+  - Die Einarbeitung nach der Verifikation (`22d47d22`, `1717425a`, `70c215cf`, `92a27078`, `2fe0bc52`, Plan
+    `14706593`) las kein zweiter Kontext nach; die Verifikation nennt den Stand `c9df2f2a`. Gelesen ist sie von der
+    Closure (Planner), nicht von einem Verifier.
+  - Offen bleibt aus der Verifikation I-3: Ob ein `COMPLETED`-Auftrag ohne Wertänderung („schreibt kein Objekt“,
+    `SPEC-004` j)) den Wert überholt, sagt `SPEC-004` l) nicht.
+  - Die Urteile des Architects zu F-1, F-2 und F-4 liegen nur als Plan-Änderung vor (I-1); kein eigenes Artefakt.
+  - `make gates` lief hier auf dem Stand der Closure (Exit 0), nicht auf dem der Verifikation; der Slice ändert allein
+    Markdown, die Durchstiche verlangt [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
+    Nr. 3 a) nicht.
+- **Steering-Loop-Eintrag:** Die Einarbeitung eines Befunds in die Spezifikation wird von einem zweiten Kontext
+  nachgelesen, bevor der Slice schließt; die Verifikation gilt für den Stand, den sie nennt (gezählt, nicht verkörpert:
+  `BEO-ALL/korrektur-erzeugt-neue-luecke`, `BEO-ALL/sicht-satz-widerspricht-spec-nach-festlegung`). Benannte
+  Spec-Lücke: der überholte Wert ohne Wertänderung (I-3), getragen von `slice-174`.
+- **Beobachtungs-Register (`../observations/`):** Vorhandene Klassen zitiert, je mit `evidence/slice-020.md`:
+  `BEO-ALL/korrektur-erzeugt-neue-luecke` (F-4 → M-1), `BEO-ALL/sicht-satz-widerspricht-spec-nach-festlegung` (L-2),
+  `BEO-ALL/zusage-ohne-prueffall` (L-1, F-5) und `BEO-ALL/pflichtfall-widerspricht-der-zusage` (F-1). Kein Zähler
+  gesetzt; `BEO-ALL/pflichtfall-widerspricht-der-zusage` erreicht damit 3×, und die Zuweisung eines Ausgangs liest die
+  nächste Welle-Closure.
+- **Folge-Slices:** `slice-174` (Überholter Wert ohne Wertänderung und Nachlesen der Einarbeitung) — eine Datei in
+  `open/`. Die Hinnahmen brauchen keinen Slice; sie tragen den Operator (Annahme von
+  [ADR-0082](../../adr/0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md)
+  und
+  [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md)).
+- **Risiken aus §6:** Alle zehn tragen einen Ausgang: neun entfallen, einer akzeptiert (Wert bleibt unbestimmt ohne
+  Bestätigung, Träger der Trigger von
+  [ADR-0083](../../adr/0083-verwerfen-quarantaenierter-neuberechnungsauftraege-mit-unbestimmtem-wert.md)); die Hinnahmen
+  der Bedrohungen stehen beim Operator (siehe
+  Gegenstand).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

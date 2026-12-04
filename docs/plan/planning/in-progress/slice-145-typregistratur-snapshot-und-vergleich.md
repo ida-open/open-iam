@@ -135,8 +135,22 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Belege des Implementers** ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)):
 `make gates` (Exit 0) und danach nacheinander mit `docker ps` davor `make durchstich`, `make durchstich-keycloak` und
-`make durchstich-ganzer-weg`, je Exit 0, gefahren auf `2f044750` (liegt auf `main`). Der Beleg gilt, solange sich
-`blf/`, `iam/` und `referenzanwendung/` auf `main` bis zur Übernahme nicht ändern.
+`make durchstich-ganzer-weg`, je Exit 0, gefahren auf `14672e13` (liegt auf `main`; der Stand nach der Einarbeitung des
+Code-Reviews und dem Rebase auf `ea55b3cd`). Der Beleg gilt, solange sich `blf/`, `iam/` und `referenzanwendung/` auf
+`main` bis zur Übernahme nicht ändern.
+
+**Mutationen der Einarbeitung des Code-Reviews** (je in einer Wegwerfkopie des Stands vor dem Rebase gefahren, danach
+zurückgesetzt, jede mit dem Fall rot, der sie trägt; `57f07b09` und `ed4a6ea3` auf `main` tragen dieselben Dateien in
+`blf-catalog`, `iam/types`, `Schema.kt` und `referenzanwendung`, zwischen Vorgänger und Rebase ändert sich keine
+davon): `enumValues` ohne Kopie, `attributes` als veränderliche Abbildung (`SnapshotFormTest`, `TypeRegistryTest`);
+Wegfall der Mehrdeutigkeitsprüfung der Java-Klasse und des Typvergleichs von Feld und Parameter, `firstOrNull` am
+Konstruktor, `LinkageError` nicht gefangen, Wildcard der Liste (`TypeRegistryBoundariesTest`); `decimal` und `max` der
+Relation aus der Form (`SnapshotFormTest`, `SnapshotComparatorTest`); `@Extensible` an `role`, `access_offer` und
+`account` entfernt (`TypartefakteTest`, je Typ ein Eintrag der Abweichung); `>` zu `>=` bei `@Size`, `@Range` und
+`@Decimal`, `<` zu `<=` bei `max` unter `min` einer Relation, `{0,39}` zu `{0,38}` bei `typeId` und `attributeId`, `*`
+statt `+` am Nachkommateil; Eindeutigkeit der `attributeId` mit Unterschied der Schreibweise, erster statt zweiter
+Name im Pfad, Folgefehler einer Erweiterung und einer Relation; `LockMode.SHARED` zu `NONE` (`SchemaQueryTest`); ein
+neues Feld in `PropertyDefinition` ohne Fall in der Merkmalsliste (`SnapshotComparatorTest`).
 
 ## 4. Trigger
 
