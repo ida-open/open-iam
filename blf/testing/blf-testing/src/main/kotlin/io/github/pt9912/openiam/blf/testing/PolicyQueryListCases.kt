@@ -13,16 +13,16 @@ import java.util.UUID
  * unberücksichtigte Regel oder der Aufrufer selbst es bestimmt.
  */
 internal object PolicyQueryListCases {
-    private const val OK = "a-ok"
+    const val OK = "a-ok"
     private const val UPDATE_CALL = "attribute.write"
-    private val allowance = RuleEffect.ALLOWANCE
+    val allowance = RuleEffect.ALLOWANCE
     private val prohibition = RuleEffect.PROHIBITION
 
-    private fun PolicyQueryKind.ids(numbers: Iterable<Long>) = numbers.map(::idOf)
+    fun PolicyQueryKind.ids(numbers: Iterable<Long>) = numbers.map(::idOf)
 
-    private fun PolicyQueryKind.ids(vararg numbers: Long) = ids(numbers.toList())
+    fun PolicyQueryKind.ids(vararg numbers: Long) = ids(numbers.toList())
 
-    private fun expectPage(
+    fun expectPage(
         what: String,
         page: Page,
         items: List<String>,
@@ -271,6 +271,6 @@ internal object PolicyQueryListCases {
 
     private const val READ = "object.read"
     private const val GONE = 3L
-    private const val OWN_IDENTITY = 9L
+    const val OWN_IDENTITY = 9L
     private const val DEFAULT_LIMIT = 100
 }

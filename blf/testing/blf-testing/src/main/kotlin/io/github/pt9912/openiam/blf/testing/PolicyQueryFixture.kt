@@ -11,8 +11,11 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import java.util.UUID
 
-/** Schritt eines Beziehungswegs (SPEC-384 Nr. 1): die Beziehungsart [relationId] in [direction]. */
-data class StepSeed(val relationId: String, val direction: PathDirection)
+/**
+ * Schritt eines Beziehungswegs (SPEC-384 Nr. 1): die Beziehungsart [relationId] in [direction]; mit [repeated] ein
+ * Schritt `ONE_OR_MORE`, der der Beziehungsart mindestens einmal folgt.
+ */
+data class StepSeed(val relationId: String, val direction: PathDirection, val repeated: Boolean = false)
 
 /** Grenze, an der die Auswertung einer Regel scheitert (SPEC-385 Nr. 5, Nr. 6). */
 enum class RuleLimit { DEPTH, EFFORT }
@@ -23,7 +26,10 @@ enum class RuleLimit { DEPTH, EFFORT }
  * [relationTypeIds] die Relationsarten von Weg und Ziel, [permission] der Berechtigungsname, [process] der Prozess, für
  * den die Regel gilt. [fails] nennt den Code, mit dem die Auswertung der Regel scheitert (SPEC-385 Nr. 2); mit
  * `POLICY_LIMIT_EXCEEDED` nennt [exceeds] die Grenze, an der sie scheitert: ein Weg länger als `POLICY_MAX_DEPTH` bzw.
- * ein Ausdruck über `POLICY_MAX_EFFORT` hinaus (SPEC-387 Nr. 10 g)).
+ * ein Ausdruck über `POLICY_MAX_EFFORT` hinaus (SPEC-387 Nr. 10 g)). Eine Regel mit [permission] trifft nur
+ * zu, wenn die Identität die Berechtigung hält; die Fälle gehen davon aus, dass jede Identität des Aufbaus jede
+ * genannte Berechtigung hält (der Aufrufer bildet das über Rollen und Zuweisungen ab), und `matched` nennt sie mit
+ * `permission` (SPEC-387 Nr. 11 c)).
  *
  * Die Bedingung der Regel [readsCaller] liest `call.*` oder `principal.*` (SPEC-387 Nr. 2); sie trifft nur auf die
  * Objekte [objects] bzw. die Identitäten [identities] zu, soweit gesetzt (der Aufrufer bildet sie über Attributwerte

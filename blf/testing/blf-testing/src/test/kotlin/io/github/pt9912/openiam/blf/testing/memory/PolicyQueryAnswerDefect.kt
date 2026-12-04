@@ -276,4 +276,109 @@ enum class PolicyQueryAnswerDefect {
 
     /** Ohne aktives Modell nennt die Antwort ein `model`. */
     NO_MODEL_NAMES_MODEL,
+
+    /** Eine abwesende Identität gilt ohne Regel mit `call.*` oder `principal.*` als vollständig: `ALLOW` bleibt. */
+    ABSENT_WITHOUT_RULE_COMPLETE,
+
+    /** Ein Eintrag ohne `policy.query` trägt `complete` wahr. */
+    REFUSED_COMPLETE,
+
+    /** Bei `FAILED` ist `complete` wahr, auch über eine abwesende Identität. */
+    FAILED_COMPLETE,
+
+    /** Bei `FAILED` nennt die Erklärung `matched`. */
+    FAILED_MATCHED,
+
+    /** Bei `FAILED` nennt die Erklärung `reason` `NO_PERMIT`. */
+    FAILED_REASON,
+
+    /** Bei `FAILED` nennt die Entscheidung `unconsidered`. */
+    FAILED_UNCONSIDERED,
+
+    /** Für eine nicht aktive Identität ist `complete` wahr. */
+    INACTIVE_COMPLETE,
+
+    /** Die Erklärung einer nicht aktiven Identität nennt `matched` der zutreffenden Regeln. */
+    INACTIVE_MATCHED,
+
+    /** Die Entscheidung einer nicht aktiven Identität nennt `unconsidered`. */
+    INACTIVE_UNCONSIDERED,
+
+    /** Die Erklärung einer nicht aktiven Identität zählt `limits`. */
+    INACTIVE_LIMITS,
+
+    /** `matched` steht in der Reihenfolge der Regeln. */
+    MATCHED_UNSORTED,
+
+    /** `matched` steht nach `ruleId` ohne Unterschied von Groß- und Kleinschreibung. */
+    MATCHED_CASE_INSENSITIVE,
+
+    /** `matched` steht nach `ruleId` in der Reihenfolge der UTF-16-Einheiten statt der Bytefolge von UTF-8. */
+    MATCHED_UTF16_ORDER,
+
+    /** `matched` nennt `permission` nie. */
+    MATCHED_PERMISSION_LOST,
+
+    /** `matched` nennt `permission` auch bei einer Regel ohne Berechtigung. */
+    MATCHED_PERMISSION_INVENTED,
+
+    /** `matched` nennt `roleId` auch bei einer Regel ohne Berechtigung. */
+    MATCHED_ROLE_ON_PLAIN,
+
+    /** `matched` nennt je Berechtigung einen Eintrag statt je Regel. */
+    MATCHED_PER_PERMISSION,
+
+    /** `matched` nennt auch die Regeln, die für eine abwesende Identität unberücksichtigt bleiben. */
+    MATCHED_UNCONSIDERED_LISTED,
+
+    /** Bei `REVERSE` tauschen `fromId` und `toId`. */
+    PATH_REVERSE_SWAPPED,
+
+    /** `limits.depth` ist die Länge von `path`, nicht die Summe der Tiefen beider Seiten. */
+    DEPTH_IS_PATH_LENGTH,
+
+    /** Die Suche erweitert die Seite mit mehr Beziehungen am nächsten Schritt zuerst. */
+    SIDE_WITH_MORE_RELATIONS,
+
+    /** `check` prüft die Angaben `attributeId`, `relationTypeId` und `targetId` nicht. */
+    CHECK_FORM_UNCHECKED,
+
+    /** `explain` prüft die Angaben `attributeId`, `relationTypeId` und `targetId` nicht. */
+    EXPLAIN_FORM_UNCHECKED,
+
+    /** `check` entscheidet einen Eintrag mit fehlender Angabe als `DENY` mit `SCHEMA_VALIDATION_FAILED`. */
+    CHECK_FORM_AS_ENTRY,
+
+    /** `check` fragt `policy.query` je Eintrag vor der Form der folgenden Einträge und bricht ab. */
+    CHECK_QUERY_BEFORE_FORM,
+
+    /** `explain` prüft die Form vor `policy.query`. */
+    EXPLAIN_FORM_BEFORE_QUERY,
+
+    /** `objects` und `identities` prüfen Form und `limit` vor `policy.query`. */
+    LIST_FORM_BEFORE_QUERY,
+
+    /** `identities` ohne aktives Modell ist eine leere Liste. */
+    NO_MODEL_IDENTITIES_EMPTY,
+
+    /** `objects` über eine andere Identität ohne aktives Modell ist eine leere Liste. */
+    NO_MODEL_OTHER_EMPTY,
+
+    /** Eine nicht aktive Identität des Aufrufers wird zugelassen. */
+    CALLER_INACTIVE_ALLOWED,
+
+    /** Eine nicht aktive Identität des Aufrufers wird für `SELF` und die eigene Identität zugelassen. */
+    CALLER_INACTIVE_OWN_ALLOWED,
+
+    /** `check` und `explain` entscheiden für eine nicht aktive Identität des Aufrufers `DENY`. */
+    CALLER_INACTIVE_AS_DENY,
+
+    /** Eine nicht aktive Identität des Aufrufers wird erst nach der Form abgewiesen. */
+    CALLER_INACTIVE_AFTER_FORM,
+
+    /** Ohne aktives Modell im Geltungsraum gilt der aktive Stand eines anderen Geltungsraums. */
+    ACTIVE_FALLS_BACK,
+
+    /** `objects` und `identities` nennen Kandidaten aller Mandanten. */
+    LIST_IGNORES_TENANT,
 }

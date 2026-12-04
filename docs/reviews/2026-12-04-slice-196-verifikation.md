@@ -6,7 +6,7 @@
 separat vor ([`2026-12-04-slice-196-review.md`](2026-12-04-slice-196-review.md)).
 
 **Gegenstand:** `slice-196`, Plan
-`docs/plan/planning/in-progress/slice-196-errorcodes-der-mandantenmehrdeutigkeit-und-der-gleichheitsauswahl-in-blf-api.md`.
+`docs/plan/planning/done/slice-196-errorcodes-der-mandantenmehrdeutigkeit-und-der-gleichheitsauswahl-in-blf-api.md`.
 Code-Commit `2c2b6a1b`, Nacharbeit `24f22f2c`, Stempel `6dd743ea`.
 
 **Stand:** Wegwerf-Worktree `../open-iam-ver196` auf `origin/main`, nach `git pull` HEAD `59b22b18`. Das ist neuer als

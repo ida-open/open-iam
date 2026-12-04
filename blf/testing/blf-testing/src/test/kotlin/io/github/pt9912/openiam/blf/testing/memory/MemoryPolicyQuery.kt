@@ -80,8 +80,9 @@ class MemoryPolicyQuery(
     @Synchronized
     private fun activeOf(context: SecurityContext): ActiveModel? {
         val scope = scopeOf(context)
-        val ref = active[scope] ?: return null
-        val model = stands.first { it.scope == scope && it.ref == ref }.model ?: return null
+        val fallback = answerDefect == PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK
+        val ref = active[scope] ?: active.values.firstOrNull().takeIf { fallback } ?: return null
+        val model = stands.first { it.ref == ref && (it.scope == scope || fallback) }.model ?: return null
         return ActiveModel(ref, model)
     }
 
@@ -114,6 +115,7 @@ class MemoryPolicyQuery(
 
     @Synchronized
     override fun checkModel(context: SecurityContext, packageRef: PackageRef): ModelCheckReport {
+        support.refuseCaller(context, emptyList())
         val scope = scopeOf(context)
         val current = activeSeed(scope)
         if (defect == PolicyQueryDefect.CHECK_FORM_BEFORE_PERMISSION) resolve(scope, packageRef)
@@ -130,6 +132,7 @@ class MemoryPolicyQuery(
         packageRef: PackageRef,
         requests: List<SimulationRequest>,
     ): List<SimulationResult> {
+        support.refuseCaller(context, emptyList())
         val scope = scopeOf(context)
         val current = activeSeed(scope)
         if (defect == PolicyQueryDefect.SIMULATE_FORM_BEFORE_PERMISSION) resolve(scope, packageRef)

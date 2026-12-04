@@ -65,25 +65,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED`
+- [x] `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS`, `QUERY_ATTRIBUTE_NOT_INDEXED` und `PSEUDONYM_QUERY_UNSUPPORTED`
       mit KDoc, das die Stelle der Spezifikation nennt (`SPEC-302`, `SPEC-292`, `SPEC-238` Nr. 3); der Signaturstand
       nach `slice-147` führt sie, und liegt er schon, ist er nachgezogen.
-- [ ] Je Code ein Szenario oder eine Schärfung eines Szenarios in `blf-testing` (`BLR-SC-02` für den Mandanten,
+- [x] Je Code ein Szenario oder eine Schärfung eines Szenarios in `blf-testing` (`BLR-SC-02` für den Mandanten,
       `BLR-SC-12` für die Gleichheitsauswahl), grün gegen das vertragskonforme Double und rot gegen eine Verletzung, die
-      es und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft; ein Code, den die
-      Eingabe des Ports nicht auslösen kann, steht im Teil-Vermerk mit Träger statt als Fall.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      es und nur die Szenarien färbt, die dieselbe Zusage prüfen oder deren Aufbau die Operation ruft;
+      `PSEUDONYM_QUERY_UNSUPPORTED`
+      hat keinen Fall (die Welt der Fixture führt kein pseudonymisiertes Attribut, der Port könnte ihn über
+      `addressUse` auslösen) und steht namentlich im Teil-Vermerk mit Träger; `TENANT_CONTEXT_AMBIGUOUS` bei einem
+      Mandantenclaim mit mehreren Werten löst der Port nicht aus und steht ebenso im Teil-Vermerk.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
+- [x] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -223,11 +226,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Code lässt sich an der Eingabe des Ports nicht auslösen (etwa `PSEUDONYM_QUERY_UNSUPPORTED`, wenn die
-  Gleichheitsauswahl keine Bereichs-, Teiltext- oder Sortierabfrage kennt); er steht als Teil-Vermerk statt als Fall —
-  **Ausgang:** bei Closure.
+- `PSEUDONYM_QUERY_UNSUPPORTED` hat keinen Fall, `TENANT_CONTEXT_AMBIGUOUS` bei einem Mandantenclaim mit mehreren
+  Werten lässt sich am Port nicht auslösen; beide stehen als Teil-Vermerk statt als Fall — **Ausgang:** weiter offen;
+  Träger: Halbsatz der Roadmap-Zeilen `wave-004-kern` (erster Slice mit Gleichheitsauswahl über ein pseudonymisiertes
+  Attribut) und `wave-006-adapter` (Start von `blf-security-oidc`); Trigger: Start des jeweiligen Slice.
 - Eine Stelle, die jeden `ErrorCode` abbildet oder zählt (Zuordnung zu einem Status, Vollständigkeitsprüfung), kennt die
-  drei Einträge nicht — **Ausgang:** bei Closure.
+  drei Einträge nicht — **Ausgang:** entfallen; `make gates` und die Tests von `blf-api` sind grün, keine solche
+  Stelle fand sich.
+- `G-196-1` (Prüfreihenfolge von `addressUse` `OTHER` gegen `QUERY_ATTRIBUTE_NOT_INDEXED`) und `G-196-2`
+  (`NOT_INITIALIZED` am Driving Port) — **Ausgang:** weiter offen; Träger: `slice-198` (Lücken 8 und 9); Trigger: Start
+  von `slice-198`.
 
 ## 7. Closure-Notiz
 
@@ -243,12 +251,31 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Die Fälle zu `PSEUDONYM_QUERY_UNSUPPORTED` und zum Mandantenclaim mit mehreren Werten gehen an die Slices,
+die die Roadmap-Zeilen `wave-004-kern` und `wave-006-adapter` nennen, die Lücken `G-196-1` und `G-196-2` an
+`slice-198`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 384 Fälle PASS; die 13 neuen
+  Verletzungen färben je genau ihr Szenario (Mengengleichheit in `DrivingViolationTest`), die Mutationsprobe lief auf
+  alle 13, die Verifikation bestätigte vier. Beleg: Die drei Durchstich-Targets enden auf `main` (2c2b6a1b, Vorfahr
+  des Closure-Stands; seither änderten sich allein Testkits, Doku und Stempel) mit Exit 0; `make gates` auf dem
+  Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Die DoD nahm nur Codes aus, die der Port nicht auslösen kann;
+  `PSEUDONYM_QUERY_UNSUPPORTED` ist auslösbar, aber die Fixture führt kein pseudonymisiertes Attribut, deshalb steht er
+  als Teil-Vermerk; die DoD ist angeglichen. Die Träger der Reste waren erst Text und stehen jetzt in Roadmap und
+  `slice-198`. Der Review fand die Mutationsprobe auf vier von dreizehn Verletzungen beschränkt und die Indexmenge im
+  Double doppelt geführt; beides ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-196-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-196-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Code, den
+  ein Slice im Enum nachträgt, bekommt im selben Slice einen Fall oder einen Teil-Vermerk mit namentlich genanntem Code
+  und einem Träger, der in der Roadmap oder in einem Slice steht, nicht „der Slice, der X baut“. Es wurde nichts
+  verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Review F-1, Verifikation V-1)
+  trat wieder auf; der Fund steht als Datei unter `evidence/`.
+- **Folge-Slices:** `slice-198`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
