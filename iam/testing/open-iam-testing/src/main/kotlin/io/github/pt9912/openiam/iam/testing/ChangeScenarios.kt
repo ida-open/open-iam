@@ -223,9 +223,9 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
     }
 
     /**
-     * SPEC-308 Nr. 2 a) und c): Rücknahme allein durch den Principal des Vorschlags, jeder andere ist `ACCESS_DENIED`
-     * und die Urheberschaft geht dem Zustand voraus; jeder andere Übergang ist abgewiesen, der Zustand geht der
-     * Vier-Augen-Regel voraus (Nr. 3).
+     * SPEC-308 Nr. 2 a) und c): Rücknahme allein durch den Principal des Vorschlags (`issuer` und `principalId`),
+     * jeder andere ist `ACCESS_DENIED` und die Urheberschaft geht dem Zustand voraus; jeder andere Übergang ist
+     * abgewiesen, der Zustand geht der Vier-Augen-Regel voraus (Nr. 3).
      */
     fun keepsTheStates() {
         val created = pending("n-1")
@@ -235,6 +235,9 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         }
         expectCode(ErrorCode.ACCESS_DENIED, "withdraw durch einen anderen Principal derselben Person") {
             ops.withdraw(cast.sameAsProposer.context(ops.proposePermission), created.changeId, created.version, cmd())
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "withdraw durch dieselbe principalId eines anderen issuer") {
+            ops.withdraw(cast.elsewhere.context(ops.proposePermission), created.changeId, created.version, cmd())
         }
         val withdrawn = ops.withdraw(proposing(), created.changeId, created.version, cmd())
         withdrawn.expect("withdraw", CatalogChangeState.WITHDRAWN)
@@ -304,7 +307,7 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
     }
 
     /**
-     * SPEC-308 Nr. 2 c) und e), Nr. 3: Berechtigung, Existenz, Urheberschaft, Version, dann Zustand und
+     * SPEC-308 Nr. 2 c), e) und f), Nr. 3: Berechtigung, Existenz, Urheberschaft, Version, dann Zustand und
      * Vier-Augen-Regel; beim Vorschlag Berechtigung, Existenz, Version, dann der offene Vorschlag und die Definition.
      * `baseVersion` ist die erwartete Version.
      */
@@ -312,9 +315,7 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
         val created = pending("n-1")
         val reachable = cast.proposer.context(ops.proposePermission, ops.readPermission)
         val conflict = ErrorCode.OBJECT_VERSION_CONFLICT
-        expectCode(ErrorCode.OBJECT_NOT_FOUND, "decide eines unbekannten Vorschlags") {
-            ops.decide(approving(), uuid(0x999), ApprovalDecision.APPROVE, 1, cmd())
-        }
+        checksTheExistenceOfAProposal(created)
         expectCode(conflict, "decide mit falscher Version") {
             ops.decide(approving(), created.changeId, ApprovalDecision.APPROVE, created.version + 1, cmd())
         }
@@ -339,6 +340,29 @@ internal class ChangeScenarios(private val ops: ChangeOps, private val cast: Cas
             ops.withdraw(proposing(), created.changeId, withdrawn.version + 1, cmd())
         }
         checksTheVersionOfAProposal(reachable)
+    }
+
+    /**
+     * SPEC-308 Nr. 2 f), SPEC-126: unbekannt ist `OBJECT_NOT_FOUND` mit Lesen, ohne `ACCESS_DENIED`; dasselbe gilt
+     * für `decide` allein mit dem Recht zum Freigeben, und ein fremder Vorschlag ohne Lesen ist nicht unterscheidbar.
+     */
+    private fun checksTheExistenceOfAProposal(created: ChangeRecord) {
+        val denied = ErrorCode.ACCESS_DENIED
+        val unknown = uuid(0x999)
+        val readingApprover = cast.approver.context(ops.approvePermission, ops.readPermission)
+        expectCode(denied, "decide eines unbekannten Vorschlags ohne Lesen") {
+            ops.decide(approving(), unknown, ApprovalDecision.APPROVE, 1, cmd())
+        }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "decide eines unbekannten Vorschlags mit Lesen") {
+            ops.decide(readingApprover, unknown, ApprovalDecision.APPROVE, 1, cmd())
+        }
+        val onlyPropose = cast.other.context(ops.proposePermission)
+        expectCode(denied, "withdraw eines unbekannten Vorschlags ohne Lesen") {
+            ops.withdraw(onlyPropose, unknown, 1, cmd())
+        }
+        expectCode(denied, "withdraw eines fremden Vorschlags ohne Lesen") {
+            ops.withdraw(onlyPropose, created.changeId, created.version, cmd())
+        }
     }
 
     private fun checksTheVersionOfAProposal(reachable: SecurityContext) {
