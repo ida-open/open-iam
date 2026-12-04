@@ -63,25 +63,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PolicyQueryPort` trägt `checkModel` und `simulate` mit den Typen aus der Festlegung des Architect, `Explanation`
+- [x] `PolicyQueryPort` trägt `checkModel` und `simulate` mit den Typen aus der Festlegung des Architect, `Explanation`
       trägt `limits`, `MatchedRule` `path[]`, `unconsidered` den festgelegten Elementtyp; die KDoc nennt keine Lücke
       mehr.
-- [ ] Die Fälle `PQP-SC-01` bis `PQP-SC-13` zu `checkModel` und `simulate` (`SPEC-387` Nr. 8 bis Nr. 10) laufen im
+- [x] Die Fälle `PQP-SC-01` bis `PQP-SC-13` zu `checkModel` und `simulate` (`SPEC-387` Nr. 8 bis Nr. 10) laufen im
       Gerüst von `slice-134` grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung. Ohne
       Fall bleiben die Lesbarkeit der Werte und Objekte (Nr. 8, Satz 3), die Aussage, dass `checkModel` keine
       gespeicherten Objekte liest, und `owners`, `reviewer` und die transitive Hülle von `rightsRelevant` (Nr. 10 i));
       die übrigen Operationen mit ihren Feldern führt `slice-177` (§1).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -217,11 +217,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Festlegung des Architects zieht sich, während `slice-147` den Signaturstand ablegt; dann zieht der Stand nach —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; der Architect legte vor dem Bau fest (`77054a12`), und der Signaturstand
+  (`tools/repo/ports/signaturstand.txt`) liegt noch nicht auf `main`; `slice-147` leitet ihn aus dem Quelltext ab und
+  nimmt `PolicyQueryPort` mit seinen Typen dabei auf.
 - Eine Sicherung des Doubles (etwa die Prüfung, dass `simulate` den Entwurf nicht wirksam macht) hält im Code ohne Fall
-  (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** bei Closure.
+  (`BEO-ALL/tragende-stelle-ohne-fall`) — **Ausgang:** eingetreten; Review F-1 bis F-3 (Reihenfolge, Verbot-Zweig,
+  Ränder der Entscheidungsfolge) behoben, die Verifikation fuhr 17 Mutationen, alle rot. Weiter offen mit Träger: der
+  aktive Stand je Geltungsraum am Double (M-5, F-19), Träger `slice-163`; hingenommen: die leere Kennung (M-10), am Port
+  von einem unbekannten Stand nicht zu unterscheiden (§3). Die Fälle der übrigen Operationen, `limits`, `path`,
+  `unconsidered`, `policy.query` und `owners`, `reviewer` und die Hülle von `rightsRelevant` führt `slice-177`
+  (F-4, F-6).
 - Die Welle `wave-002-ports` schließt erst mit diesem Slice; bleibt die Festlegung aus, hält sie die Welle auf —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen; die Festlegung kam (`77054a12`). Die Welle schließt nicht mit diesem Slice, sondern mit
+  `slice-147` (M2), dem `slice-177` vorausgeht.
 
 ## 7. Closure-Notiz
 
@@ -237,12 +245,92 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Vorbehalt:** Der Planner schreibt diese Notiz und ist kein Reviewer von ihr; ein anderer Kontext hat sie nicht
+gelesen. Bau, Review, Verifikation, Einarbeitung und Planner sind „gleiche Maschine, anderer Kontext“
+(`modul-08-agentenrollen.md`): Subagenten desselben Kontexts der Maschine `open-iam-w1`, kein zweiter Mensch und keine
+zweite Maschine.
+
+- **Ergebnis:** `PolicyQueryPort` trägt `checkModel` und `simulate` mit `PackageRef`, `ModelCheckReport`,
+  `SimulationResult`, `PolicyLimits` und `PathStep`; `Explanation` trägt `limits`, `MatchedRule` `path`, `unconsidered`
+  den Elementtyp `String`; `model` der Abfragen ist `PackageRef?`. Das Testkit `blf-testing` führt die Szenarien
+  `PQP-SC-01` bis `PQP-SC-13` mit Fixture, einem Double (`MemoryPolicyQuery`) und einem Katalog von Verletzungen, die
+  `PolicyQueryViolationTest` je Szenario rot sieht. Bau `39c46c24`, `82177bca`, `3428b0e1`; Spec-Entscheide des
+  Architects `77054a12` (`SPEC-387` Nr. 1, Nr. 9 f), Nr. 10 a) bis i)); Einarbeitung des Reviews `c8b611c4`, `f41ded67`,
+  `1fe164b5`, `445d35a4`, `e64f784a`. Review `docs/reviews/2026-12-04-slice-162.md` (`8480764f`): 0 HIGH, 10 MEDIUM,
+  3 LOW, 6 INFO. Verifikation `docs/reviews/2026-12-04-slice-162-verifikation.md` (`204b2876`): Verdikt BESTÄTIGT,
+  0 HIGH, 0 MEDIUM, 0 LOW, 4 INFO; 17 Mutationen rot, zwei benannte Grenzen grün (M-5, M-10); Zeilen 1 und 2 der DoD
+  bestätigt.
+- **DoD, Stand der Closure:** Zeile 1 und 2 (Liefer-Punkte): bestätigt durch die Verifikation. Zeile 3 (`make gates`):
+  Beleg unten. Zeile 4 (Review), 5 (Doku-Update: die Zeile von `make contract-test` in
+  `docs/developer/bauen-und-testen.md` nennt `PolicyQueryPort`), 6 bis 9: gesetzt, belegt durch Review, Verifikation,
+  den Beleg unten und diese Notiz. Keine Zeile hängt an einer `Proposed`-ADR.
+- **Beleg der Pflichtläufe nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3:**
+  - Gefahren in dieser Closure in einem Arbeitsbaum außerhalb des Repos (`git worktree`) auf `204b2876` (Vorfahr von
+    `origin/main`, sauber vor und nach den Läufen), nacheinander: `make gates` (`contract-test`: 223 Fälle PASS,
+    0 FAIL; `stempel-check` gültig), `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`, je
+    Exit 0; `docker ps` vor jedem Lauf und danach ohne Container; 09:10 bis 09:21.
+  - Der Satz in §3 („Exit 0 auf `1fe164b5`“) ist damit durch einen Lauf auf einem Stand belegt, der `iam/ports` mit
+    den Änderungen von `slice-143` trägt; der Slice berührt sie nicht (`git diff --stat 1fe164b5..HEAD` zeigt in
+    `blf/`, `iam/` und `referenzanwendung/` allein Dateien unter `iam/ports/open-iam-api`).
+  - Der Beleg gilt, solange sich `blf/`, `iam/` und `referenzanwendung/` auf dem Hauptzweig bis zur Übernahme nicht
+    weiter ändern.
+- **Was hat funktioniert:** Die Mutationsprobe am Double je Zusage fand, was Fälle und KDoc zusammen als stimmig
+  erscheinen ließen: Von 16 Mutationen des Reviews färbten zwölf kein Szenario rot (Berechtigung vor Form, Verbot-Zweig,
+  Ränder der Entscheidungsfolge); die Verifikation fuhr sie nach der Einarbeitung neu und fand 17 rot. Der Architect
+  schloss die Lücken des Plans in der Spezifikation (`77054a12`), statt dass das Double sie festlegte.
+- **Was ging anders als geplant:**
+  - **Review F-1 bis F-3, F-5, F-7 bis F-13:** behoben vor der Closure (`c8b611c4`, `f41ded67`, `1fe164b5`, `445d35a4`,
+    `e64f784a`), je mit Fall und Mutation, soweit sie Code betreffen.
+  - **Review F-4 (MEDIUM):** `owners`, `reviewer` und die Hülle von `rightsRelevant` bleiben am Double aus; Teil-Vermerk
+    an `PQP-SC-01`, Träger `slice-177` (Liefer-Punkt 3). **F-6:** Träger `slice-177` liegt in `open/`.
+  - **Review F-10:** `model` der Abfragen ist `PackageRef?` (Nr. 9 f)). **F-16 (INFO):** ob eine Regel einen leeren Weg
+    haben kann (`MatchedRule.path`), steht in der Spezifikation nicht; kein Fall liest es. Weiter offen, Träger
+    `slice-177` (§1, „Ausdrücklich NICHT“), die Entscheidung gehört dem Architect vor dessen Bau.
+  - **Review F-19 (INFO), M-5:** der aktive Stand je Geltungsraum am Double: Träger `slice-163`. **M-10:**
+    hingenommen, am Port nicht beobachtbar. **F-14, F-15, F-17 (INFO):** Hinweise ohne Folge.
+  - **Verifikation V-1 (INFO):** Die KDoc von `PolicyQueryScenarios` nennt `slice-177` und `slice-163` als Träger.
+    Hingenommen: Die Kennung bleibt auflösbar (`git grep slice-177`), solange der Slice besteht; `RecalculationJobs.kt`
+    führt dieselbe Form. Eine Änderung brächte nur Text in `src/main` und einen Lauf von `make gates` für nichts, was
+    ein Gate liest. Register: `BEO-ALL/slice-kennung-als-traeger-im-code-kommentar` (1×, `offen`).
+  - **V-2 (INFO, F-18):** Die Abbildung von `RuleSeed.fails` und `HIDE` in einer echten Umsetzung hatte keinen Träger;
+    jetzt ein Halbsatz zu `slice-073` in `wave-004-kern` der Roadmap. **V-3 (INFO):** Der Test der beiden Codes ist
+    schwach, seine KDoc nennt es; Register `BEO-ALL/test-belegt-nicht-was-sein-name-sagt`. **V-4:** Zustand vor der
+    Closure, mit dieser Notiz entfallen.
+  - **Spec-Commit:** `77054a12` kam nach dem Review; die Verifikation las ihn (`SPEC-387` Nr. 9 und Nr. 10 gegen Port,
+    Double und Fälle). Ein zweiter Leser einer anderen Maschine liegt nicht vor; die Frage geht an den Operator, bis
+    dahin zählt die Closure ihn nicht als zweitgelesen (`BEO-ALL/spec-commit-nach-dem-review`).
+- **Steering-Loop-Eintrag:** **Benannte Spec-Lücke:** `SPEC-387` Nr. 9 e) sagt nicht, ob eine Regel einen leeren Weg
+  haben kann; das KDoc von `MatchedRule.path` legt „leere Liste“ als „Weg ohne Schritt“ fest (F-16), Träger `slice-177`
+  (§1), Entscheidung beim Architect. **Gelernt:** Eine Lücke, die der Plan als Lesart führt und die der Architect nach
+  dem Review schließt, ändert das Orakel eines Falls (F-5, F-13); der Fall wird gegen die geschlossene Lesart gelesen,
+  nicht gegen die des Doubles, und die Reihenfolge von Berechtigung und Eingabeprüfung braucht einen Aufruf mit beidem
+  verletzt (F-1; `BEO-ALL/eingabepruefung-vor-berechtigung`, mit dieser Closure 2×, `offen`). **Neuer Sensor:** keiner;
+  **geschärfte Regel:** keine neu, die Klassen mit Zähler ab 3× sind verkörpert.
+- **Beobachtungs-Register (`../observations/`):** Je Klasse eine Datei `evidence/slice-162.md`, kein Zähler gesetzt:
+  - `BEO-ALL/eingabepruefung-vor-berechtigung` (F-1; **2×, `offen`**)
+  - `BEO-ALL/tragende-stelle-ohne-fall` (F-2, F-3, F-19)
+  - `BEO-ALL/auslassung-ohne-benennung` (F-4, F-11)
+  - `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (F-5, F-13)
+  - `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (F-6; **2×, `offen`**)
+  - `BEO-ALL/dod-sagt-ungebautes-zu` (F-7)
+  - `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-8, F-12)
+  - `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (F-9, V-3; **2×, `offen`**)
+  - `BEO-ALL/spec-luecke-ohne-traeger` (F-10, F-16, F-17; **2×, `offen`**)
+  - `BEO-ALL/spec-commit-nach-dem-review` (`77054a12`)
+  - `BEO-ALL/uebergebener-befund-ohne-traeger` (F-18, V-2)
+  - neu `BEO-ALL/slice-kennung-als-traeger-im-code-kommentar` (V-1; **1×, `offen`**)
+  - Schwelle 3: Keine Klasse erreicht mit dieser Closure 3× neu; die Klassen ab 3× tragen `verkörpert`.
+    `wave-002-ports` läuft, der Lese-Schritt gehört in ihre Closure (`/close-welle`).
+- **Folge-Slices:** keiner neu. Träger der offenen Punkte: `slice-177` (Szenarien der vier Operationen, `limits`,
+  `path`, `unconsidered`, `policy.query`, `rightsRelevant`, leerer Weg), `slice-163` (Isolation, M-5), `slice-073`
+  (`wave-004-kern`, Abbildung von `fails` und `HIDE`), `slice-147` (Signaturstand mit `PolicyQueryPort`) und das
+  Register.
+- **Risiken aus §6:** alle mit Ausgang: entfallen die Festlegung gegen `slice-147` und die Welle; eingetreten die
+  Sicherungen ohne Fall (behoben bis auf M-5 mit Träger `slice-163` und das hingenommene M-10).
+- **Drei Paarungen:** Anker: keine neue Regel mit Herkunfts-Anker, keine Zeile in `AGENTS.md` oder Reviewer-Skill.
+  Folge-Slice: keiner angelegt; Träger sind `slice-177`, `slice-163`, `slice-073`, `slice-147` und das Register
+  (oben). Register: die 12 Verzeichnisse oben; jedes trägt ein nicht leeres `evidence/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
