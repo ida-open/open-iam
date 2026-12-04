@@ -100,20 +100,88 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-testing` (`src/test`: Fälle `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`) | neu | Fälle nach `SPEC-501`, `SPEC-358`, `SPEC-509` Nr. 1, `SPEC-304` Nr. 1 gegen Doubles |
-| `open-iam-testing` (`src/test`: Fälle `TGT-CT`) | neu | Fälle nach `SPEC-450` gegen ein Double des heutigen Ports |
-| `open-iam-testing` (`src/main` oder `src/test`: Doubles) | neu | je Port ein vertragskonformes Double und eines mit Verletzung; wo sie liegen, folgt dem Aufbau von `slice-148` |
-| `docs/developer/bauen-und-testen.md` | update | Fälle der IAM-Ports in `make contract-test` |
+| `open-iam-testing` (`src/main`: Fälle und Aufbauten `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`, `TGT-CT`) | neu | Fälle nach `SPEC-501`, `SPEC-358`, `SPEC-509` Nr. 1, `SPEC-304` Nr. 1, `SPEC-450`; `src/main`, weil `SPEC-299` Nr. 2 d) den Einstieg in der öffentlichen API des Testkits verlangt (der erste Entwurf dieser Tabelle nannte `src/test`) |
+| `open-iam-testing` (`src/test`: Doubles, Verletzungs-Kataloge, `ContractGateTest`) | neu | je Port ein vertragskonformes Double und je Zusage eine eingespielte Verletzung (Muster `ContractViolationTest` in `blf-testing`: Mengengleichheit) |
+| `docs/developer/bauen-und-testen.md` | update | Fälle der IAM-Ports in `make contract-test`, je Port das Modul |
 
-- Lesung vor dem Code: je Fall Zeile und Erwartung der Fall-Tabelle der genannten `SPEC-*`; der Bau schreibt sie nicht
-  um. Ein Fall, den der Port von `slice-141` oder `slice-142` nicht tragen kann, steht im Bericht als Spec-Lücke
-  oder als Fall mit Träger, nicht als erfundener Stub.
-- `SRC-CT-05` (`sameAs`) hängt allein an `FieldKey` aus `slice-141`; `SRC-CT-01` bis `-04` hängen an `IdentitySource`
-  aus `slice-142`. Der Plan führt alle fünf, weil `SPEC-358` sie als eine Reihe führt.
-- `ISO-08` und `ISO-09` laufen im Gerüst von `slice-134` gegen `TenantAdministrationPort` und die Driving Ports aus
-  `slice-142`; `ISO-09` ruft die Mandantenverwaltung und die Liste der Mandanten (`SPEC-304` Nr. 1).
-- Die drei Punkte der DoD (`REF-CT`/`SRC-CT`, `TGT-CT`, Gate-Lauf) sind unabhängig lieferbar; wächst `TGT-CT` über die
-  Aufwandsgrenze, geht es in einen eigenen Slice (Rückführung unten).
+**Gemessen vor dem Code (Plan gegen Bestand, Stand `2641c668`):**
+
+- `slice-142` und `slice-143` liegen in `done/`: §1 und §4 gelten ohne die Einschränkung („allein `REF-CT` und `TGT-CT`“) —
+  alle Familien, auch `SRC-CT-01` bis `-04`, `ISO-08`, `ISO-09`.
+- Die Hilfen von `blf-testing` (`runCases`, `oracle`, `ContractCase`) sind `internal`; `ContractReport`, `CaseResult`,
+  `Verdict`, `ContractViolation` und `ContractError` sind öffentlich. `open-iam-testing` führt darum einen eigenen
+  kleinen Ablauf (`IamCases.kt`) über dem öffentlichen Bericht. **Frage an den Architect:** Soll `blf-testing` ihn
+  öffentlich machen (dann entfällt die Kopie), oder bleibt es bei der Kopie? Kein Fall hängt davon ab.
+- `ProvisioningTarget` trägt heute `readState`, `apply`, `sameGrant` (`Provisioning.kt`); `SPEC-450` nennt
+  `checkMapping`, `listAccounts`, `TargetRef.runDate`, `ApplySession.lockShared`, `ProvisioningCommand.allowedChanges`
+  und `lastVerified`, `TargetObject.attributes`, `ObservedObject.administrativeRights` und `foundBy`
+  `STABLE_ID`/`PRESELECTED_ID`. Die Angleichung trägt `wave-005-iam` (Plan `slice-141` §1).
+- `IssuerRejectionPort` ist in `blf-api` nicht deklariert (`git grep` ohne Treffer in `*.kt`); `slice-136`
+  (`in-progress/`) trägt ihn.
+
+**Gebaut (Fälle je `portId`, jeder grün gegen das konforme Double, rot gegen je eine eingespielte Verletzung):**
+
+- `target-references` (`SPEC-501` Nr. 11): `REF-CT-01`, `-02`, `-03`. Aufbau: ein Verzeichnis-Fixture (Einträge, Pflichtattribute,
+  Alias, Zähler schreibender Aufrufe); die Fälle lesen den Zustand nach dem Aufruf.
+- `identity-source` (`SPEC-500`, `SPEC-358`, `SPEC-509` Nr. 1): `SRC-CT-01` bis `-05`. `SRC-CT-05` läuft gegen einen
+  Vergleich `sameAs`, den der Aufbau trägt (Voreinstellung `FieldKey.sameAs`), damit eine Verletzung einspielbar ist.
+- Driving Adapter (`SPEC-304` Nr. 1): `ISO-08`, `ISO-09` gegen einen Aufbau, den der Aufrufer für seinen Adapter stellt
+  (Aufruf, Konfiguration, die Mandanten, mit denen der Adapter einen Driven Port ruft). `portId` `driving-adapter`.
+- `provisioning-target` (`SPEC-450` Nr. 10), soweit der Port sie heute trägt: `TGT-CT-01` bis `-06`, `-11` (Teil),
+  `-12` (erster Fall), `-14` (erster und sechster Fall). Teil-Fälle tragen im Bericht den Teil-Vermerk `teil`.
+
+**Benannt statt gebaut (Träger und Trigger; kein Stub, der ohne Verhalten antwortet):**
+
+| Gegenstand | Grund | Träger | Trigger |
+|---|---|---|---|
+| `TGT-CT-08` | verlangt `checkMapping` | `wave-005-iam` (Angleichung, Plan `slice-141` §3) | `ProvisioningTarget.checkMapping` in `open-iam-api` |
+| `TGT-CT-09`, `-10` | verlangen `listAccounts`, `-10` auch `administrativeRights` an `ObservedObject` | `wave-005-iam` | `listAccounts` und das Feld in `open-iam-api` |
+| `TGT-CT-13` | verlangt `ApplySession.lockShared` | `wave-005-iam` | Operation in `open-iam-api` |
+| `TGT-CT-15` | verlangt `TargetRef.runDate` | `wave-005-iam` | Feld in `open-iam-api` |
+| `TGT-CT-07` | Teil 1 verlangt `allowedChanges`; Teil 2 („Gegenstelle außerhalb von `endpoints`“) nennt keinen Aufbau, mit dem ein Aufrufer den Connector zu einer Gegenstelle außerhalb lenkt | Teil 1 `wave-005-iam`; Teil 2 Frage an den Architect (siehe Spec-Lücken) | Teil 1 wie oben; Teil 2 Antwort des Architect |
+| `TGT-CT-12` zweiter bis achter Fall | verlangen `attributes`, `lastVerified`, ein freischaltbares Feld (`SPEC-452` Nr. 2 l)) | `wave-005-iam` | Typen in `open-iam-api` |
+| `TGT-CT-14` zweiter bis fünfter Fall; gleichnamige Zuordnungen; freigeschaltetes Feld | verlangen Zielwirkung bei verlorener Antwort, Wiederholung mit zählender Wertung und `attributes` | `wave-005-iam` | Typen in `open-iam-api`; die Wertung gehört `open-iam-provisioning` |
+| `TGT-CT-11` `foundBy` `STABLE_ID`, `PRESELECTED_ID` | die Werte fehlen in `FoundBy` | `wave-005-iam` | Aufzählung in `open-iam-api` |
+| `ISO-09`: Aufruf von `IssuerRejectionPort.record`, `ISSUER_TENANT_REJECTED`, `ISSUER_REJECTION_LIMIT` | der Port ist nicht deklariert | `slice-136` (Port), `slice-175` (Sammelereignis) | `IssuerRejectionPort` in `blf-api` |
+| `REF-CT-03` Paar mit Attributtyp als OID und das mit maskiertem Komma als wahrer Fall | Orakel „wahr allein für gleich, untergeordnet und andere Schreibweise desselben“ legt nicht fest, ob die OID-Schreibweise „dieselbe“ ist | Frage an den Architect (Spec-Lücke 1) | Antwort des Architect |
+| `REF-CT-02` Ergebnis nach `STOP` aus `lockShared` | `ReferenceResult` hat keinen Wert `STOPPED`, `SPEC-501` Nr. 6 nennt keinen | Frage an den Architect (Spec-Lücke 2) | Antwort des Architect |
+| Lesart zur Länge und Stelle von `position` | `SPEC-358` Nr. 1 nennt den Anfang der Zählung nicht | Frage an den Architect (Spec-Lücke 3) | Antwort des Architect |
+
+**Spec-Lücken (je Fundstelle; die Fälle setzen keine Lesart, sie lassen die Stelle aus):**
+
+1. `SPEC-501` Nr. 11 `REF-CT-03`: Das Orakel nennt „wahr allein für gleich, untergeordnet und andere Schreibweise
+   desselben“; „mit Attributtyp als OID“ und „mit maskiertem Komma“ stehen im Aufbau, ihr Wahrheitswert im Orakel nicht
+   (ein OID-Typ ohne Schema-Kenntnis ist nicht als derselbe erkennbar, `SPEC-501` Nr. 4 c)). Der Fall prüft den Vergleich
+   mit maskiertem Komma und gleichem Textende als **falsch** (nicht untergeordnet) und die Schreibweise mit
+   Typnamen in anderer Groß-/Kleinschreibung und Hex-Maskierung als **wahr**; die OID-Schreibweise fehlt.
+2. `SPEC-501` Nr. 6, `REF-CT-02`: Nach `STOP` aus `lockShared` nennt keine Stelle den Ausgang je Reference. Der Fall
+   verlangt allein „kein schreibender Aufruf“.
+3. `SPEC-358` Nr. 1: Beginn und Schritt von `SourceRecord.position` stehen nirgends; der Fall ordnet nach `position`
+   und verlangt Eindeutigkeit, keinen Wert.
+4. `SPEC-500` `SRC-CT-03`: Vier Aufbauten (nicht erreichbar, unlesbar, über der Grenze, Abbruch beim Lesen), drei
+   Codes im Orakel; der Code für den Abbruch steht nicht. Der Fall verlangt für ihn einen der vier `SOURCE_*`-Codes
+   und nie einen Teilinhalt.
+5. `SPEC-304` Nr. 1 `ISO-08`/`ISO-09`: Das Testkit sieht nicht, wie der Aufrufer Principal, Mandant und Aussteller an
+   seinen Adapter übergibt; der Aufbau (`AdapterCall`) ist Bau-Setzung dieses Slice, nicht Spezifikation.
+   Frage an den Architect: Gehört die Form in `SPEC-299` Nr. 2 d)?
+6. `SPEC-450` Nr. 10 `TGT-CT-04`: Die Zahl der Aufrufe von `beforeWrite` je `apply` legt die Spezifikation nicht fest
+   (ein Connector, der alles in einem Aufruf schreibt, ruft ihn einmal). Der Fall `STOP` beim zweiten Aufruf wird bei
+   einem Ziel mit einem Aufruf als Teil-Fall berichtet.
+
+**Lehren der Slices 142/143/148/149/150 und ihr Maß hier:**
+
+- Jede Operation, die nach Reihenfolge, Mandant oder Menge unterscheidet, bekommt einen Fall, der unter ihrem Bruch rot
+  wird; der Katalog der Verletzungen ist je Port eine Liste `Verletzung → genau die Fälle, die rot werden` mit Gleichheit
+  der Menge (nicht Teilmenge).
+- Ein KDoc-Satz, der eine Zusage nennt, hat einen Fall oder steht als Grenze.
+- Zeilen ≤ 120 in `src/main` und `src/test`; kein `@Suppress`; Kommentare im Indikativ (`AGENTS.md` §3.7).
+- Der Plan hält jede DoD-Zeile gegen diese Listen: DoD Zeile 1 sagt `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09` zu —
+  `ISO-09` ohne `IssuerRejectionPort` und `REF-CT-03` ohne OID-Paar stehen oben als benannt; DoD Zeile 2 sagt `TGT-CT-01`
+  bis `-15` „soweit der Port sie heute trägt“ zu — die Tabelle oben ist die Liste dessen, was er nicht trägt.
+- Mutationsprobe je Fall und Zusage in einer Wegwerfkopie des committeten Stands; Bericht im Abschnitt „Mutationsprobe“
+  unten.
+
+**Mutationsprobe:** wird mit dem Bau nachgetragen (Abschnitt unten).
 
 ## 4. Trigger
 
