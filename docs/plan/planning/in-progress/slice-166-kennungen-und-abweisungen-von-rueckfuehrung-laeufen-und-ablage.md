@@ -57,25 +57,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Typen von `grantId`, `runId`, `cursor`, `markId` und `payload` in `blf-api` entsprechen der Festlegung; wo
+- [x] Die Typen von `grantId`, `runId`, `cursor`, `markId` und `payload` in `blf-api` entsprechen der Festlegung; wo
       die Form aus `slice-138` übereinstimmt, ist die Stelle belegt, wo nicht, ist sie nachgezogen (Ports, Doubles,
       Fälle).
-- [ ] Die Szenarien `PSEUDO-E2E-006` prüfen die festgelegten Abweisungen (G-5, G-6 am Aufruf `request`, G-9a) statt
+- [x] Die Szenarien `PSEUDO-E2E-006` prüfen die festgelegten Abweisungen (G-5, G-6 am Aufruf `request`, G-9a) statt
       „jede Abweisung“ — dass dabei keine Freigabe entsteht, führt §3 als nicht gebaut —, und
       die Ordnung der Läufe nach `runId` (`PSEUDO-E2E-009`) ist mit einer Kennung mit gesetztem höchsten Bit geprüft,
       grün gegen ein vertragskonformes Double, rot gegen eines mit Verletzung (Katalog `PseudonymDefect`). `DLA-CT` und
       `DMA-CT` ändern sich nicht: Eine festgelegte Abweisung gibt es dort nicht (§3).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist — nicht berührt: `blf-api` ändert allein KDoc, kein
+      Vertrag für Nutzer oder Adapter-Autoren ändert sich (§7).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -98,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Lücke | Festlegung | Bestand vor dem Slice | Gebaut |
 |---|---|---|---|
 | G-4 Typen | `grantId`, `runId`, `objectId` UUID, `cursor` Text, `commandId` Text, `limit` ganze Zahl (`SPEC-484`); `markId` Text, `payload` kanonisches JSON als Text, `cursor` Text, `limit` ganze Zahl von mindestens 1 (`SPEC-411` Nr. 1) | stimmt in jedem Punkt überein (`UUID`, `UUID`, `String`, `String`, `String?`); nichts nachzuziehen | `PseudonymTypesTest` hält die Typen der Signaturen und Felder; keine Signatur ändert sich |
-| G-5 Übergang nach `EXPIRED` | verstrichen, sobald die Uhr `expiresAt` erreicht; `execute` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt` (`SPEC-239` Nr. 3 a), g)); die Abweisung am Fristende lässt den Zustand `EXPIRED` (Nr. 4) | `.3` hielt `execute` und `REJECT` bei Gleichheit, `APPROVE` nur nach der Frist | `.3`: `APPROVE` bei Gleichheit, `REJECT` eine Millisekunde davor (`APPROVE` und `execute` taten es schon), nach jeder Abweisung am Fristende ist der Zustand `EXPIRED` |
+| G-5 Übergang nach `EXPIRED` | verstrichen, sobald die Uhr `expiresAt` erreicht; `execute` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt` (`SPEC-239` Nr. 3 a), g)); die Abweisung am Fristende lässt den Zustand `EXPIRED` (Nr. 4) | `.3` hielt `execute` und `REJECT` bei Gleichheit, `APPROVE` nur nach der Frist | `.3`: `execute`, `APPROVE` und `REJECT` werden an `expiresAt` selbst abgewiesen und eine Millisekunde davor angenommen (neu gegenüber dem Bestand: `APPROVE` bei Gleichheit und `REJECT` eine Millisekunde davor), nach jeder Abweisung am Fristende ist der Zustand `EXPIRED` |
 | G-6 Aufruf | `request` weist ein stabiles Attribut mit `REIDENTIFICATION_NOT_POSSIBLE` ab, es entsteht keine Freigabe; vernichteter Schlüssel und fehlender Tresoreintrag erst `execute`, `decide` weist deswegen nicht ab (`SPEC-239` Nr. 4 a)) | `.6` nahm den ersten Aufruf hin, der abweist | `.6`: `request` selbst, auch bei Gemisch aus rückführbarem und stabilem Attribut und ohne das stabile im Antrag; `.13`: `request` und `decide` gelingen, `execute` weist ab, ohne Teilergebnis und ohne Zustandsänderung |
 | G-9a Codes von `execute` | Berechtigung und Leserecht, unbekannte `grantId` und anderer Principal als `requestedBy` `ACCESS_DENIED`, jeder Zustand außer `APPROVED` und die verstrichene Frist `REIDENTIFICATION_GRANT_INVALID`, zuletzt die Rückführbarkeit (`SPEC-239` Nr. 4 b), `SPEC-484` Nr. 1) | `.2`, `.5`, `.7`, `.10` nahmen jede Ausnahme hin (`expectFailure`) | `.12`: Zustand × Aufrufer als Tabelle (anderer Principal, anderer Aussteller, anderer Mandant, ohne Berechtigung, ohne Leserecht); `.2`, `.5`, `.7`, `.10` mit festem Code |
 | Ordnung der Läufe | aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes (`SPEC-484` Nr. 3, `SPEC-441` Nr. 4 e)) | `009.1` mit `UUID(0, n)`: Textform, vorzeichenbehaftete und vorzeichenlose Ordnung fallen zusammen | `009.6`: Kennungen mit erstem Byte `0x00`, `0x7f`, `0x80`, `0xff` und gleichem ersten Long bei verschiedenem zweiten Long (höchstes Bit), in anderer Reihenfolge eingefügt, über Seiten von 1, 2 und 3 |
@@ -116,13 +117,14 @@ Fall `DLA-CT-01` führt Kennungen mit gesetztem höchsten Bit im ersten und im z
 - `DLA-CT` und `DMA-CT`: Abweisungen mit festem Code gibt es dort nicht — `SPEC-500` verlangt „Ausnahme“, `SPEC-411`
   nennt keinen Code für `append` und `list`; die Fälle bleiben unverändert, die Typen belegt `PseudonymTypesTest`, die
   Ordnung `DLA-CT-01`. Die Ordnung von `markId` und die Sortierfolge (Collation) des Textes legt keine Stelle fest; ein
-  Fall dazu wird nicht erfunden, Meldung an den Architect im Bericht.
+  Fall dazu wird nicht erfunden; Träger der Frage `slice-176`.
 - Dass bei der Abweisung des stabilen Attributs keine Freigabe entsteht: Der Port hat keine Aufzählung der Freigaben,
   und das Ereignis `REIDENTIFICATION` ist am Port nicht sichtbar; Träger `slice-168` (Szenarien mit dem Kern).
 - Die Prüfung, dass die Antwort der Abweisung durch einen anderen Principal nichts über das Bestehen der Freigabe
   verrät, über den Code hinaus (Meldung, Dauer): am Port nicht ausdrückbar.
-- **Fragen an den Architect (keine Fälle erfunden):** (a) Die Sortierfolge (Collation) des Textes legt keine Stelle
-  fest; `entry_key` ordnet in gebräuchlichen Sortierfolgen wie die Bytefolge, bei `markId` hängt allein die
+- **Fragen an den Architect (keine Fälle erfunden; Träger `slice-176`):** (a) Die Sortierfolge (Collation) des
+  Textes legt keine Stelle fest;
+  `entry_key` ordnet in gebräuchlichen Sortierfolgen wie die Bytefolge, bei `markId` hängt allein die
   Reihenfolge verschiedener `markId` daran (`SPEC-362` Nr. 5 macht die Auswertung davon unabhängig): ob der Adapter
   die Bytefolge festlegt. (b) `EXPIRED` ist am Port nicht von einer Ableitung beim Lesen zu trennen, und ob eine
   Abweisung mit `ACCESS_DENIED` am Fristende den Übergang auslöst, sagt `SPEC-239` Nr. 4 nicht; die Szenarien lesen
@@ -169,9 +171,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Festlegung der Ordnungsform widerspricht der Ordnung der Ablage (`entry_key` als Text, `SPEC-411` Nr. 5) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen: Die Textform in Kleinbuchstaben ordnet wie die vorzeichenlose Folge der 16 Bytes
+  (`KennungOrderTest`, `DLA-CT-01`); die Grenze ist die Ordnung der Java-Textform nach UTF-16-Einheiten, nicht die
+  Sortierfolge einer Datenbank — diese Frage trägt `slice-176` (G-166-1).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten: Die Mandantenprüfung in `execute` hielt ohne Fall (Review F-1), behoben vor der Closure mit
+  `.12` je Zustand und dem Einbau `REID_EXECUTE_IGNORES_TENANT`; die fünf Mutationen der Verifikation färbten je einen
+  Fall rot. Beleg `evidence/slice-166.md`.
 
 ## 7. Closure-Notiz
 
@@ -187,12 +193,45 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Das Review fand kein HIGH, ein MEDIUM (F-1), drei LOW und vier INFO, die Verifikation kein HIGH, MEDIUM oder LOW
+  (vier INFO); fünf Mutationen der Verifikation im konformen Double färbten je `ContractGateTest` rot, der Katalog
+  `PseudonymDefect` ist gleich der Menge der gefärbten Fälle. Beleg auf dem Stand mit `origin/main` (`92421f9a`, Merge
+  `6d4deb8d`): `make docs-check-host` 0 Befunde; `make gates` Exit 0 (`contract-test`: 206 Fälle `PASS`, 0 `FAIL`; die
+  Stempel der Einheiten, deren Eingang sich mit dem Merge änderte, schreibt der Lauf und stehen im Commit danach);
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `0a64133b`, dem Stand mit
+  allem Code; die Commits danach ändern allein Markdown unter `docs/` und `stempel/`. Der Beleg gilt für den Zweig;
+  liegt `main` beim Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** Die Mandantengrenze von `execute` hatte keinen Fall (F-1), die Ablage prüfte den
+  Rand der Ordnung nur im ersten Long (F-3), zwei Zeilen lagen über 120 Zeichen (F-2), und DoD Punkt 2 sagte die
+  Festlegung G-6 ganz zu, wo §3 „keine Freigabe entsteht“ als nicht gebaut führt (F-4); die Fixture-Pflicht hatte
+  keinen Träger (F-7, behoben mit einem Absatz in `slice-168`). Die zwei Fragen an den Architect standen im Plan als
+  „Meldung im Bericht“, ohne Träger als Datei (V-4). Behoben in der Closure: V-2 (Klammer der Zelle G-5 in §3
+  umgeschrieben), V-4 (Träger `slice-176`, in `wave-002-ports` und im Drift-Log der Roadmap); V-3 gelesen, vertretbar
+  (`slice-168` hat keinen Anspruch). Berichte: [Review](../../../reviews/2026-12-04-slice-166-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-166-verifikation.md).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Ein Fall, dessen KDoc
+  „jeder andere Aufrufer“ sagt, führt je Dimension des Aufrufers einen Aufruf (Principal, Aussteller, Mandant,
+  Berechtigung, Leserecht), und die Mandantengrenze eines neuen Pfads hat einen eigenen Fall — der Einbau, der sie
+  bricht, färbt nicht allein den Fall des gemeinsamen Hilfswegs; eine Frage an den Architect, die der Plan benennt,
+  trägt ein Slice in `open/` (Kennung im Plan), nicht „Meldung im Bericht“; und eine Nacharbeit zu einem MEDIUM geht
+  durch einen zweiten Review-Lauf oder die Closure sagt, dass sie nur die Verifikation gelesen hat. Spec-Lücken dieses
+  Slice: G-166-1 (Sortierfolge des Textes von `entry_key` und `markId`) und G-166-2 (`EXPIRED` geschrieben oder
+  abgeleitet, Übergang bei Abweisung mit `ACCESS_DENIED`), Träger `slice-176`. Es wurde nichts verkörpert, deshalb
+  steht kein Feld `liegt in`. Zwei Klassen dieses Laufs haben keinen Eintrag im Register („Prüfung trivial erfüllt“:
+  F-8; „Klammer der Zelle mehrdeutig“: V-2), die Aufnahme liegt beim Menschen; die Klasse „Nacharbeit zu einem MEDIUM
+  ohne zweiten Lauf“ (V-1) ist als `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` neu angelegt, Stand offen.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-166.md` in
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-1), `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (F-2),
+  `BEO-ALL/randwert-ohne-fall` (F-3), `BEO-ALL/dod-sagt-ungebautes-zu` (F-4),
+  `BEO-ALL/uebergebener-befund-ohne-traeger` (F-7) und `BEO-ALL/spec-luecke-ohne-traeger-diagramm-schweigt` (F-5, F-6,
+  V-4); neu angelegt `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (V-1, Stand offen). Die übrigen stehen schon auf
+  `verkörpert`.
+- **Folge-Slices:** `slice-176` (Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle) in
+  `wave-002-ports` vor `slice-147`, in `open/`; er trägt G-166-1 und G-166-2. `slice-167` (Fälle der drei
+  Fehlercodes und der `commandId`) und `slice-168` (Szenarien mit dem Kern, dazu die Fixture `mixedObject` und
+  `makeNotReidentifiable`) tragen, was §3 ihnen zuweist; beide in `open/`.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · eingetreten).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

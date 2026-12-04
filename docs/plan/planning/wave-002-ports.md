@@ -173,10 +173,11 @@ nicht), `slice-144` geht
 nacheinander, nicht
 nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-165`
 bis `slice-167`, `slice-169` und `slice-176` (Lücken und Fälle aus `slice-138`, `slice-165` und `slice-166`;
-`slice-165`, `slice-166`, `slice-169` und `slice-176` starten erst, wenn die Spezifikation die Lücken geschlossen hat) gehen `slice-147`
-voraus, damit der Signaturstand keine ungeklärte Form ablegt; `slice-170` bis `slice-173` gehen `slice-147` ebenso
-voraus (`slice-172` und `slice-173` starten erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-170` und
-`slice-149` ändern verschiedene Dateien in `blf-api` und laufen unabhängig; `slice-171` folgt `slice-140`);
+`slice-165`, `slice-166`, `slice-169` und `slice-176` starten erst, wenn die Spezifikation die Lücken geschlossen
+hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt; `slice-170` bis `slice-173`
+gehen `slice-147` ebenso voraus (`slice-172` und `slice-173` starten erst, wenn die Spezifikation die Lücken
+geschlossen hat; `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und laufen
+unabhängig; `slice-171` folgt `slice-140`);
 `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
 Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
 von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.
