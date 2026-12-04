@@ -181,6 +181,15 @@ einer Neuableitung durch eine spätere Freigabe (nur die jüngste ist lesbar), `
 | M2 | Double der Aufträge: Ursachencode `SCOPE_VIOLATION` verfehlt | rot: `ContractGateTest` „jeder Fall besteht“ |
 | M3 | Szenario geschwächt: `POR-SC-05` prüft die eigene Person nicht mehr | rot: `ViolationTests` bei `OWN_PERSON_ALLOWED`, `OWN_PERSON_ONLY_RESUME`, `OWN_PERSON_AFTER_REASON` |
 
+Nacharbeit nach dem Review (je Verletzung des Katalogs färbt zusätzlich die neuen Fälle rot, siehe `ViolationTests`):
+
+| Nr. | Änderung | Ergebnis |
+|---|---|---|
+| N1 | Double der Aufträge: „jüngster seines Paars“ zählt den Auftrag selbst | rot: `ContractGateTest` „jeder Fall besteht“ |
+| N2 | Szenario geschwächt: `POR-SC-05` ruft `conditionBeforePerson` nicht mehr | rot: `ViolationTests` bei `FOUR_EYES_BEFORE_CONDITION` |
+| N3 | Szenario geschwächt: `needsNoIdentityToProposeAndWithdraw` entfällt | rot: `ViolationTests` bei `PROPOSE_NEEDS_IDENTITY`, `WITHDRAW_NEEDS_IDENTITY` |
+| N4 | Double von `TargetChange`: Version einer beendeten Änderung ungeprüft | rot: `ContractGateTest` „jeder Fall besteht“ |
+
 ### Benannt statt gebaut
 
 | Was | Träger | Trigger |
