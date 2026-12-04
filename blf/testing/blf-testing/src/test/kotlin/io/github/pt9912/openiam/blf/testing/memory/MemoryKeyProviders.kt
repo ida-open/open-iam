@@ -102,19 +102,30 @@ class MemoryPseudonymKeys(
     @Synchronized
     override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
         requireReachable()
-        return slots.filterKeys { it.first == tenantId.value }.values.map { it.state }
-            .filter { it.purpose == purpose && it.revokedAt == null && it.compromisedFrom == null }
-            .filter { it.retiredAt == null }
-            .filter { it.destroyedAt == null }.maxByOrNull { it.validFrom }?.keyId
-            ?: throw IllegalStateException("kein aktiver Schlüssel")
+        val ignoresRevocation = defect == PseudonymDefect.ACTIVE_KEY_IGNORES_REVOCATION
+        val active = slots.filterKeys { it.first == tenantId.value }.values.map { it.state }
+            .filter { it.purpose == purpose }
+            .filter { ignoresRevocation || (it.revokedAt == null && it.compromisedFrom == null) }
+            .filter { it.retiredAt == null || defect == PseudonymDefect.ACTIVE_KEY_IGNORES_RETIREMENT }
+            .filter { it.destroyedAt == null || defect == PseudonymDefect.ACTIVE_KEY_IGNORES_DESTRUCTION }
+            .maxByOrNull { it.validFrom }?.keyId
+        if (active == null && defect == PseudonymDefect.ACTIVE_KEY_EMPTY_WHEN_NONE) return ""
+        return active ?: throw IllegalStateException("kein aktiver Schlüssel")
     }
 
     @Synchronized
-    override fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState? {
+    override fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState {
         requireReachable()
         val ignoreTenant = defect == PseudonymDefect.KEY_STATE_IGNORES_TENANT
         val slot = slotOf(tenantId, keyId, ignoreTenant)
-        return slot?.let { shown(it.state) }
+        if (slot == null && defect == PseudonymDefect.KEY_STATE_UNKNOWN_EMPTY) {
+            return PseudonymKeyState("", KeyPurpose.MAC, 0, Instant.EPOCH)
+        }
+        val found = slot ?: throw NoSuchElementException("unbekannter Schlüssel")
+        if (found.state.destroyedAt != null && defect == PseudonymDefect.KEY_STATE_DESTROYED_THROWS) {
+            throw IllegalStateException("Schlüssel vernichtet")
+        }
+        return shown(found.state)
     }
 
     private fun usable(tenantId: TenantId, keyId: String): ByteArray {

@@ -1,4 +1,4 @@
-# Slice slice-165: Signaturen von Tresor und Schlüsselsatz der Pseudonymisierung nach der Spezifikation
+# Slice slice-169: Lücken von Tresor und Schlüsselsatz: Architect-Entscheid, danach Fälle
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -17,11 +17,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-236` · `SPEC-241` · `SPEC-500` · `SPEC-299`
+**Berührte Spec-Stellen:** `SPEC-236` · `SPEC-441` · `SPEC-500`
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-165
+**Verantwortlich:** —
 
-**Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
 ---
 
@@ -34,19 +34,44 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `PseudonymVault` und `PseudonymKeyProvider` in `blf-api`, ihre Testdoubles und ihre Fälle (`VLT-CT`,
-`PKP-CT`) folgen der Festlegung der Spezifikation für die Lücken G-2 und G-3 aus `slice-138`: Parameter und Rückgabe
-von `find`, `get`, `insert`, `addRef`, `release`, `reseal` und `eraseTenant`, die Form der Abweisung eines doppelten
-`insert`, das Verhalten für einen unbekannten Eintrag, `activeKeyId` ohne aktiven Schlüssel und `keyState` für einen
-unbekannten Schlüssel. Die Signaturen stehen heute in der versionierten `blf-api`, gewählt und nicht festgelegt; sie
-sind vor dem Ablegen des Signaturstands (`slice-147`) an die Festlegung zu binden.
+**Ziel:** Die vier Lücken, die `slice-165` benannt statt gebaut hat, stehen in der Spezifikation fest, und
+`PseudonymVault` und `PseudonymKeyProvider` in `blf-api`, ihre Doubles und ihre Fälle (`VLT-CT`, `PKP-CT`) folgen
+ihr, soweit die Festlegung am Port sichtbar ist:
+
+- **G-165-1:** `eraseTenant` mit `limit` 0 oder negativ. `SPEC-236` Nr. 8 g) und `SPEC-441` Nr. 4 d) nennen den Rand
+  nicht; bei `limit` 0 liefert ein Adapter 0, obwohl Einträge bestehen, und ein Aufruf in einer Schleife bis 0 endet
+  nie.
+- **G-165-3:** `insert` mit `refCount` 0 oder negativ. Nr. 2 entfernt Einträge bei 0, Nr. 8 c) legt den Eintrag „mit
+  seinem `refCount`“ an.
+- **G-165-4:** `activeKeyId` bei mehreren möglichen aktiven Schlüsseln desselben Zwecks. `SPEC-236` Nr. 3 sagt „genau
+  ein Schlüssel“; die Wahl bestimmt die Aktivierung hinter dem Port.
+- **G-165-5:** `get`, `find` und die Änderungen mit einem `AttributeContext`, dessen `tenantId` vom Mandanten des
+  Aufrufs abweicht. Gelesen ist `SPEC-441` Nr. 2 g) (3) („Trägt ein Argument einer Operation selbst einen Mandanten
+  …, ist er gleich dem `tenantId` des Aufrufs“): Der Wortlaut trifft `AttributeContext` (Argument mit `tenantId`), aber
+  die Beispiele der Stelle sind `CommandKey`, `CommandRecord` und Datensätze, Nr. 2 g) (1) setzt die Geltung auf „jeden
+  Speicher dieses Abschnitts und den `RecordStore`“, Nr. 1 führt `PseudonymVault` getrennt von „allen Ports dieses
+  Abschnitts“, und `SPEC-236` Nr. 8 schweigt. Die Stelle entscheidet es nicht: Es bleibt eine Lücke und eine Frage an
+  den Architect (gilt Nr. 2 g) für den Tresor — dann `ScopeViolation` —, oder legt `SPEC-236` für diesen Fall `null`
+  fest).
+
+**Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-166` (Typen und Abweisungen der Driving Ports und der
+Ablage), `slice-167` (Fälle zu drei Fehlercodes und zur `commandId`) und `slice-147` (Signaturstand) tragen keine der
+vier Lücken; `slice-168` trägt Szenarien mit dem Kern. Mitgetragen wird die Hinnahme der Fälle `ISO-01`, `ISO-02` und
+`ISO-06` für den Kontext mit fremdem `tenantId` (`expectNotFound`, Teil von G-165-5) und die von `ISO-03`, das für
+ein Token nur in B unter A `addRef`, `release` und `reseal` mit `runCatching` aufruft und das Ergebnis nicht auswertet
+(Verifikation V-4; die Form ist mit `SPEC-236` Nr. 8 d) und e) schon festgelegt, die Lücken-Liste von `slice-165`
+nannte sie nicht).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
-- Die Kennungen und Typen der Rückführung, der Läufe und der Ablage (`grantId`, `runId`, `cursor`, `markId`,
-  `payload`) — `slice-166`; eine eigene Familie von Ports mit eigener Festlegung.
+- Kennungen, Typen und Abweisungen von Rückführung, Läufen und Ablage — `slice-166`; eine eigene Familie von Ports mit
+  eigener Festlegung.
+- Fälle zu `NOT_INITIALIZED`, `IDENTITY_CONTEXT_MISSING`, `PSEUDONYMIZATION_UNAVAILABLE` und zur `commandId` —
+  `slice-167`; ihre Festlegung steht schon auf `main`.
+- Eine Wahl unter mehreren Schlüsseln, die die Festlegung hinter den Port legt (Aktivierung): ein Fall am Port wäre
+  nicht herstellbar. Der Slice nennt sie dann in §7, statt einen Fall zuzusagen.
 - Tresor und Schlüsselsatz im Persistenzadapter — `wave-003-persistenz`; hier Deklaration, Double und Fälle.
 
 ## 2. Definition of Done
@@ -56,18 +81,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Signaturen von `PseudonymVault` und `PseudonymKeyProvider` entsprechen der Festlegung der Spezifikation zu G-2
-      und G-3; jede Form aus `slice-138`, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt
-      (Kennung der Stelle im Bericht).
-- [ ] `VLT-CT` und `PKP-CT` führen je festgelegtes Verhalten (doppeltes `insert`, unbekannter Eintrag, `activeKeyId`
-      ohne aktiven Schlüssel, `keyState` für einen unbekannten Schlüssel) einen Fall, der gegen ein vertragskonformes
-      Testdouble grün und gegen eines mit Verletzung rot ist (Katalog `PseudonymDefect`); die Fälle, die bisher jede
-      Ausnahme bzw. jedes Ergebnis hinnehmen, prüfen die festgelegte Form.
+- [ ] Signaturen und KDoc von `PseudonymVault` und `PseudonymKeyProvider` entsprechen der Festlegung zu G-165-1,
+      G-165-3, G-165-4 und G-165-5; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist
+      belegt (Kennung der Stelle im Bericht).
+- [ ] `VLT-CT` und `PKP-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
+      vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog `PseudonymDefect`); `ISO-01`, `ISO-02`
+      und `ISO-06` prüfen für den Kontext mit fremdem `tenantId` die festgelegte Form statt „kein Ergebnis oder
+      Ausnahme“, und `ISO-03` prüft für `addRef`, `release` und `reseal` unter dem eigenen Mandanten die Form nach
+      `SPEC-236` Nr. 8 d) und e) statt „jede Ausnahme“. Eine Festlegung, die der Architect hinter den Port legt,
+      steht mit dieser Angabe in §7.
+- [ ] Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für Adapter-Autoren
+      ändert.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
@@ -85,25 +113,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` | update | Parameter, Rückgaben und Ausnahmen von `PseudonymVault` und `PseudonymKeyProvider` nach der Festlegung |
-| `blf/testing/blf-testing/src/main` | update | `VLT-CT` und `PKP-CT`: Fälle prüfen die festgelegte Form statt „jede Ausnahme“; neue Fälle je Festlegung |
-| `blf/testing/blf-testing/src/test` | update | Doubles und Katalog `PseudonymDefect`: je Festlegung ein Einbau, der den Fall rot färbt |
+| `blf/ports/blf-api/src/main` (`PseudonymVault.kt`, `PseudonymKeys.kt`) | update | Form von `eraseTenant`, `insert`, `activeKeyId` und der Aufrufe mit fremdem Kontext nach der Festlegung; KDoc |
+| `blf/testing/blf-testing/src/main` (`PseudonymVaultContract.kt`, `PseudonymKeyContract.kt`) | update | Fälle zu `limit`, `refCount`, Wahl des aktiven Schlüssels (soweit am Port sichtbar); `ISO-01`, `-02`, `-03`, `-06` prüfen die festgelegte Form |
+| `blf/testing/blf-testing/src/test` (`MemoryPseudonymVault.kt`, `MemoryKeyProviders.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`) | update | Doubles folgen der Festlegung; Katalog `PseudonymDefect`: je Festlegung ein Einbau |
+| `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der vier Lücken eine Signatur ändert und welche
+allein ein Verhalten festlegt, sagt erst sie.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spezifikation auf `main` legt die Lücken G-2 und G-3 von `slice-138` fest
-(Architect hat sie geschlossen), `slice-138` liegt in `done/`, und kein Slice, der dieselbe Datei in `blf-api` ändert,
-liegt in `in-progress/`. Der Slice geht `slice-147` voraus: der Signaturstand legt keine Form ab, die die
-Spezifikation noch nicht trägt.
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-165-1, G-165-3, G-165-4 und
+G-165-5 (Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt), `slice-165` liegt in `done/`, und
+kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: der
+Signaturstand legt keine Form ab, die die Spezifikation noch nicht trägt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehr als die zwei Ports ändern ihre Signatur; der Rest geht
-  in einen eigenen Slice nach Familie.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegungen für Tresor und Schlüsselsatz wachsen
+  auseinander; sie teilen sich dann in zwei Slices nach Port.
 - `in-progress` → `open` (blockiert — Carveout?): Die Festlegung der Spezifikation wird vor dem Start wieder geändert
   oder ist nicht eindeutig.
 
@@ -122,8 +154,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegung weicht in einer Operation von der Form aus `slice-138` ab, und ein Adapter oder Double außerhalb von
-  `blf-testing` hat sie schon übernommen — **Ausgang:** bei Closure.
+- Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Signaturstand abgelegt hat —
+  **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
@@ -160,8 +192,8 @@ nicht mehr.
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
 **Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert):
-die DoD sagt nur zu, was die Festlegung trägt; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Festlegung ein
-Fall mit Einbau im Katalog; `BEO-ALL/abschliessende-liste-unvollstaendig`: die Portliste ist die geschlossene Liste
-aus `SPEC-279` Nr. 1.
+die DoD sagt nur zu, was die Festlegung trägt und am Port sichtbar ist; `BEO-ALL/tragende-stelle-ohne-fall`
+(verkörpert): je Festlegung ein Fall mit Einbau im Katalog; `BEO-ALL/randwert-ohne-fall` (verkörpert): `limit` und
+`refCount` sind Ränder und bekommen einen Fall, sobald sie festgelegt sind.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
