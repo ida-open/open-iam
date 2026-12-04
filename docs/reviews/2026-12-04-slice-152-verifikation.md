@@ -214,7 +214,7 @@ und F-8 sind behoben und belegt. Drei von vier Mutationen färben rot, die viert
 DoD-Häkchen. Die Häkchen bleiben bis Closure offen.
 
 **Dateien:**
-- `/Development/open-iam/docs/plan/planning/in-progress/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md`
+- `/Development/open-iam/docs/plan/planning/done/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md`
   (Plan, V-1, V-3, V-4)
 - `/Development/open-iam/docs/reviews/2026-12-04-slice-152-review.md` (Review, bleibt als Eingang)
 - `/Development/open-iam/blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/IssuerPorts.kt` (Antwort
