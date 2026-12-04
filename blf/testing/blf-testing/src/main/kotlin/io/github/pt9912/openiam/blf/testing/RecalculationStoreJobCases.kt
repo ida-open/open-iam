@@ -33,9 +33,8 @@ internal object RecalculationStoreJobCases {
     /**
      * `list` ordnet aufsteigend nach `jobId` (vorzeichenlos), filtert nach `status` und `objectId` zugleich und nennt
      * jeden Auftrag in Seiten genau einmal; `countPending` und `countQuarantined` zählen je Stand der Regeln und
-     * gleichen
-     * der Liste, `IN_PROGRESS` zählt in keiner (Stand R3); `unfinished` nennt `PENDING`,
-     * `IN_PROGRESS` und `QUARANTINED` der genannten Objekte, nicht `COMPLETED`.
+     * gleichen der Liste, `IN_PROGRESS` zählt in keiner (Stand R3); `unfinished` nennt `PENDING`, `IN_PROGRESS` und
+     * `QUARANTINED` der genannten Objekte, nicht `COMPLETED`.
      */
     internal fun listsAndCounts(subject: RecalculationStoreSubject) {
         val pending = job(A, 101, RecalculationStatus.PENDING, 1, R1)

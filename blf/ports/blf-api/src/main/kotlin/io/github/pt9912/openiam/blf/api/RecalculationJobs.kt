@@ -29,7 +29,8 @@ data class RecalculationJobPage(
  * Eine Abweisung wirft [BlfException]; `resume` und `discard` prüfen in der Reihenfolge Berechtigung, Zustand.
  *
  * Ohne `status` führt `list` die Aufträge jedes Zustands, auch `COMPLETED` und `DISCARDED` (SPEC-489 Nr. 2); Fixture,
- * Szenarien und Double dieses Ports nennen `DISCARDED` noch als Namen und lassen den Zustand in `list` weg.
+ * Szenarien und Double dieses Ports nennen `DISCARDED` als Namen und lassen den Zustand in `list` weg (Träger
+ * `slice-173`).
  */
 interface RecalculationJobPort {
     fun list(

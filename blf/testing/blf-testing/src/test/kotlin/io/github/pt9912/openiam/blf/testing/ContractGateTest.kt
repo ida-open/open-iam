@@ -81,8 +81,8 @@ class ContractGateTest {
     fun `ein Teil-Fall traegt im Bericht seinen Vermerk, ein ganzer Fall keinen`() {
         val partial = report.cases.filter { it.partial != null }.map { it.portId to it.fixtureId }
         assertTrue(("tenant-registry" to "PERS-CT-11") in partial, "$partial")
-        val recalculation = listOf("outbox-store", "recalculation-store")
-        assertTrue(report.cases.none { it.portId in recalculation && it.partial != null }, "$partial")
+        val outboxAndJobs = listOf("outbox-store", "recalculation-store")
+        assertTrue(report.cases.none { it.portId in outboxAndJobs && it.partial != null }, "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
         val persistence = listOf("object-store", "relation-store")
         assertTrue(persistence.all { it to "PERS-CT-04" in partial }, "$partial")

@@ -269,8 +269,8 @@ interface OutboxStore {
     fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace?
 
     /**
-     * Entfernt höchstens [limit] Zeilen mit `sentAt` nicht nach [sentUntil] als Ganzes, auch die mit `sentAt` gleich
-     * [sentUntil], nie eine ohne `sentAt`, und nennt ihre Zahl (SPEC-441 Nr. 5 a)).
+     * Entfernt höchstens [limit] Zeilen mit `sentAt` nicht nach [sentUntil], auch die mit `sentAt` gleich [sentUntil],
+     * nie eine ohne `sentAt`, und nennt ihre Zahl (SPEC-441 Nr. 5 a)).
      */
     fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: Int): Int
 
