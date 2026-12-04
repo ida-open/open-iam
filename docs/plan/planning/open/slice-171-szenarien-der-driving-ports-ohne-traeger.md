@@ -51,7 +51,7 @@ Spezifikation nicht festlegt, wählt der Plan und nennt sie als Lücke (Träger:
 
 - `REG-E2E-017` (`analyzeDependencies`) — braucht die Regelsprache, `wave-004-kern`; der Port liefert sie erst mit
   der Umsetzung.
-- `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1) — `slice-142`, weil `ISO-09` die Mandantenverwaltung aufruft.
+- `ISO-08` und `ISO-09` (`SPEC-304` Nr. 1) — `slice-152`, weil `ISO-09` die Mandantenverwaltung aufruft.
 - Umsetzung der vier Ports in `blf-engine`, `blf-catalog`, `blf-security` — `wave-004-kern`.
 - Szenarien von `BackgroundWorkPort`, `RecalculationJobPort` und `FrameworkLifecycle` — `slice-140`.
 - Die Formen, die `slice-173` an den Architect gibt (`OperatorBinding`, `UndeterminedPreview`, `ValidationResult`):

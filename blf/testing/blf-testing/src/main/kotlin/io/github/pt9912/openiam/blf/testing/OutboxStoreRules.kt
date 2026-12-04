@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxTrace
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -128,6 +129,59 @@ internal object OutboxStoreRules {
             "unsent oder unhandled unter B nennt nicht allein die Zeile von B"
         }
     }
+
+    /**
+     * `PERS-CT-23`: `purgeSent` entfernt höchstens `limit` Zeilen mit `sentAt` nicht nach `sentUntil` (auch die mit
+     * `sentAt` gleich `sentUntil`), nie eine ohne `sentAt`, und nennt ihre Zahl; B ändert sich nicht. `markHandled` und
+     * `markSent` mit einer unbekannten `eventId` und mit der einer Zeile von B sind `false` ohne Wirkung und
+     * ohne Ausnahme.
+     */
+    internal fun purgeBoundaryAndUnknownMarks(subject: OutboxStoreSubject) = with(subject) {
+        val until = Instant.parse("2029-06-01T12:00:00Z")
+        val before = outboxEntry(contractId(90), "vor")
+        val onTheLimit = outboxEntry(contractId(91), "gleich", OUTBOX_AT.plusSeconds(1))
+        val after = outboxEntry(contractId(92), "nach", OUTBOX_AT.plusSeconds(2))
+        val unsent = outboxEntry(contractId(93), "ohne", OUTBOX_AT.plusSeconds(3))
+        val sentB = outboxEntry(contractId(94), "B vor")
+        val openB = outboxEntry(contractId(95), "B offen", OUTBOX_AT.plusSeconds(1))
+        append(A, after, onTheLimit, unsent, before)
+        append(B, sentB, openB)
+        oracle(markSent(A, before.eventId, until.minusSeconds(3600)) && markSent(A, onTheLimit.eventId, until)) {
+            "markSent einer Zeile ohne sentAt ist false"
+        }
+        val sentAfter = markSent(A, after.eventId, until.plusSeconds(3600))
+        oracle(sentAfter && markSent(B, sentB.eventId, until.minusSeconds(60))) {
+            "markSent einer Zeile ohne sentAt ist false"
+        }
+        val beforeB = stand(B, listOf(sentB.eventId, openB.eventId))
+        val counts = listOf(purgeSent(A, until, 1), purgeSent(A, until, 10), purgeSent(A, until, 10))
+        oracle(counts == listOf(1, 1, 0)) { "purgeSent mit limit 1, 10, 10 nannte $counts statt [1, 1, 0]" }
+        oracle(traceOf(A, before.eventId) == null && traceOf(A, onTheLimit.eventId) == null) {
+            "purgeSent ließ eine Zeile mit sentAt nicht nach sentUntil stehen (auch gleich sentUntil)"
+        }
+        oracle(traceOf(A, after.eventId)?.sentAt == until.plusSeconds(3600)) { "purgeSent entfernte eine Zeile danach" }
+        oracle(traceOf(A, unsent.eventId)?.sentAt == null && rows.carriesContent(A, unsent.eventId)) {
+            "purgeSent entfernte oder änderte eine Zeile ohne sentAt"
+        }
+        oracle(stand(B, listOf(sentB.eventId, openB.eventId)) == beforeB) { "purgeSent unter A änderte B" }
+        unknownMarks(openB, unsent)
+    }
+
+    private fun OutboxStoreSubject.unknownMarks(openB: OutboxEntry, own: OutboxEntry) {
+        val beforeB = stand(B, listOf(openB.eventId))
+        val beforeA = stand(A, listOf(own.eventId))
+        for (id in listOf(contractId(99), openB.eventId)) {
+            val handled = runCatching { markHandled(A, id, OUTBOX_AT) }
+            val sent = runCatching { markSent(A, id, OUTBOX_AT) }
+            oracle(handled.getOrNull() == false) { "markHandled einer unbekannten eventId: ${describe(handled)}" }
+            oracle(sent.getOrNull() == false) { "markSent einer unbekannten eventId: ${describe(sent)}" }
+        }
+        oracle(stand(B, listOf(openB.eventId)) == beforeB && stand(A, listOf(own.eventId)) == beforeA) {
+            "markHandled oder markSent einer unbekannten eventId wirkte"
+        }
+    }
+
+    private fun describe(result: Result<Boolean>) = result.fold({ "$it" }, { "Ausnahme ${it::class.java.simpleName}" })
 
     /** Alle Operationen mit dem Mandanten [t], in einer Folge, die in jedem Geltungsraum von [t] gelingt. */
     private fun OutboxStoreSubject.operations(

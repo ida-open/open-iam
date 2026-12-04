@@ -16,7 +16,7 @@ import java.util.UUID
 
 /**
  * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Aufträge und Principals mit Rechten je
- * Objekt. [statusOf] nennt den Zustand nach SPEC-004 a) als Namen, weil `RecalculationStatus` `DISCARDED` nicht führt.
+ * Objekt. [statusOf] nennt den Zustand nach SPEC-004 a) als Namen.
  */
 interface RecalculationJobFixture {
     /** Legt den Auftrag im Mandanten an, wie die Neuberechnung ihn führt (SPEC-004). */

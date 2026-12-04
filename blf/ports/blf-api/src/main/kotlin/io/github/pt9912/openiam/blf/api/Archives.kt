@@ -29,7 +29,8 @@ data class MarkEntry(
  * Driven Port des Löschprotokolls außerhalb der Datenhaltung (SPEC-411 Nr. 1). `append` ist erst mit dem Commit in der
  * Ablage erfolgreich und fügt allein ein: Trifft die Einfügung den Schlüssel `(tenantId, objectId)`, ist sie ohne
  * Wirkung erfolgreich, und der zuerst geschriebene Eintrag bleibt. `list` liefert allein Einträge des Mandanten mit
- * `deletedAt` ab [since], nach `(deletedAt, objectId)` geordnet.
+ * `deletedAt` ab [since], nach `(deletedAt, Textform der Kennung)` geordnet; der Eintrag des Mandanten ohne Kennung
+ * steht vor den Einträgen gleichen Zeitpunkts mit Kennung (SPEC-411 Nr. 5).
  */
 interface DeletionLogArchive {
     fun append(entry: DeletionEntry)

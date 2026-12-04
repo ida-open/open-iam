@@ -1,4 +1,4 @@
-# Slice slice-166: Kennungen und Abweisungen von Rückführung, Läufen und Ablage nach der Spezifikation
+# Slice slice-176: Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -17,11 +17,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-239` · `SPEC-241` · `SPEC-288` · `SPEC-346` · `SPEC-411` · `SPEC-484`
+**Berührte Spec-Stellen:** `SPEC-239` · `SPEC-362` · `SPEC-411` · `SPEC-441`
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-166
+**Verantwortlich:** —
 
-**Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
 ---
 
@@ -34,21 +34,33 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Typen der Kennungen und die Abweisungen der Driving Ports und der Ablage folgen der Festlegung der
-Spezifikation für die Lücken von `slice-138`: Typ von `grantId`, `runId`, `cursor`, `markId` und `payload` (G-4, heute
-`UUID`, `UUID`, `String`, `String` und kanonisches JSON als `String`), der Übergang nach `EXPIRED` (G-5), der Aufruf,
-an dem ein stabiles Attribut `REIDENTIFICATION_NOT_POSSIBLE` ist (G-6), der Code der Abweisung von `execute` durch
-einen anderen Principal als den Anfordernden und von `execute` in `REQUESTED` und `REJECTED` (G-9a), dazu die Ordnung
-von `list` der Läufe nach `runId` auf Kennungen mit gesetztem höchsten Bit (Ordnungsform der Kennung).
+**Ziel:** Die zwei Lücken, die `slice-166` benannt statt gebaut hat, stehen in der Spezifikation fest, und
+`ReidentificationPort`, `DeletionLogArchive` und `DurableMarkArchive` in `blf-api`, ihre Doubles und ihre Szenarien und
+Fälle (`PSEUDO-E2E-006`, `DLA-CT`, `DMA-CT`) folgen ihr, soweit die Festlegung am Port sichtbar ist:
+
+- **G-166-1:** Sortierfolge (Collation) des Textes. `SPEC-411` Nr. 5 ordnet die Ablage nach `(deleted_at, entry_key)`,
+  `entry_key` ist die Textform der Kennung (`SPEC-441` Nr. 4 e)); `markId` ist freier Text. Welche Sortierfolge
+  gilt, legt keine Stelle fest: Für `entry_key` ordnen gebräuchliche Sortierfolgen wie die Bytefolge, bei `markId` hängt
+  allein die Reihenfolge verschiedener `markId` daran (`SPEC-362` Nr. 5 macht die Auswertung davon unabhängig). Frage an
+  den Architect: ob der Adapter die Bytefolge festlegt.
+- **G-166-2:** Der Zustand `EXPIRED` der Freigabe. `SPEC-239` Nr. 4 nennt ihn als Zustand nach der Abweisung am
+  Fristende; am Port ist nicht von einer Ableitung beim Lesen zu trennen, ob er geschrieben wird, und ob eine Abweisung
+  mit `ACCESS_DENIED` am Fristende (anderer Principal, vor der Prüfung der Frist) den Übergang auslöst, sagt die Stelle
+  nicht. Frage an den Architect: abgeleitet oder geschrieben, und ob ein Übergang eine Wirkung hat (Audit, Persistenz).
+
+**Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-167` (Fälle zu drei Fehlercodes und zur `commandId`),
+`slice-168` (Szenarien mit dem Kern), `slice-169` (Tresor und Schlüsselsatz) und `slice-173` (Einstiegs-Ports) tragen
+keine der zwei Lücken; kein Slice in `open/` nennt „Sortierfolge“ oder „Collation“.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
-- Tresor und Schlüsselsatz (G-2, G-3) — `slice-165`; eigene Familie von Ports, eigene Festlegung.
-- `PrincipalIdentity` (G-1) — hat ihren Träger in der Roadmap (`wave-004-kern`, Rest aus `slice-052`, Trigger: Start
-  des Slice, der einen Erzeuger außer `COMMAND` baut); ein zweiter Träger hier wäre eine zweite Quelle.
-- Die Läufe und die Rückführung selbst (`blf-security`) — `wave-004-kern`; hier Typen, Doubles und Szenarien am Port.
+- Kennungen, Typen und die Abweisungen, die `slice-166` nach der Festlegung gebaut hat — sie liegen in `done/`.
+- Tresor und Schlüsselsatz — `slice-169`; eigene Familie von Ports.
+- Ein Fall, den die Festlegung hinter den Port legt (etwa die Sortierfolge einer Datenbank, ob `EXPIRED` geschrieben
+  wird): am Port nicht herstellbar. Der Slice nennt ihn dann in §7 mit Träger, statt einen Fall zuzusagen; die Prüfung
+  gegen den Adapter gehört `wave-003-persistenz`.
 
 ## 2. Definition of Done
 
@@ -57,18 +69,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Typen von `grantId`, `runId`, `cursor`, `markId` und `payload` in `blf-api` entsprechen der Festlegung; wo
-      die Form aus `slice-138` übereinstimmt, ist die Stelle belegt, wo nicht, ist sie nachgezogen (Ports, Doubles,
-      Fälle).
-- [ ] Die Szenarien `PSEUDO-E2E-006` und `-009` und `DLA-CT`/`DMA-CT` prüfen die festgelegten Abweisungen (G-5, G-6,
-      G-9a) statt „jede Abweisung“, und die Ordnung der Läufe nach `runId` ist mit einer Kennung mit gesetztem
-      höchsten Bit geprüft, grün gegen ein vertragskonformes Double, rot gegen eines mit Verletzung (Katalog
-      `PseudonymDefect`).
+- [ ] KDoc und Signaturen von `ReidentificationPort`, `DeletionLogArchive` und `DurableMarkArchive` entsprechen der
+      Festlegung zu G-166-1 und G-166-2; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist
+      belegt (Kennung der Stelle im Bericht).
+- [ ] Die Szenarien `PSEUDO-E2E-006` und die Fälle `DLA-CT` und `DMA-CT` führen je Festlegung, die am Port sichtbar ist,
+      einen Fall, grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog
+      `PseudonymDefect`); `KennungOrderTest` nennt die Grenze der Aussage nach der Festlegung. Eine Festlegung, die der
+      Architect hinter den Port legt, steht mit dieser Angabe in §7.
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
@@ -86,24 +98,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` | update | Typen von `grantId`, `runId`, `cursor`, `markId`, `payload` und Ausnahmen der Driving Ports nach der Festlegung |
-| `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports und Fälle der Ablage prüfen die festgelegten Codes und die Ordnung der Läufe |
-| `blf/testing/blf-testing/src/test` | update | Doubles und Katalog `PseudonymDefect`: je Festlegung ein Einbau; Kennung mit gesetztem höchsten Bit |
+| `blf/ports/blf-api/src/main` (`Reidentification.kt`, `Archives.kt`) | update | KDoc und, soweit die Festlegung es verlangt, Form von `execute` und `list` nach G-166-1 und G-166-2 |
+| `blf/testing/blf-testing/src/main` (`ReidentificationScenarios.kt`, `ArchiveContracts.kt`) | update | Fälle zur Sortierfolge und zum Übergang nach `EXPIRED`, soweit am Port sichtbar |
+| `blf/testing/blf-testing/src/test` (`MemoryReidentification.kt`, `MemoryArchives.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`, `KennungOrderTest.kt`) | update | Doubles folgen der Festlegung; Katalog `PseudonymDefect`: je Festlegung ein Einbau |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der zwei Lücken eine Signatur ändert und welche
+allein ein Verhalten festlegt, sagt erst sie.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spezifikation auf `main` legt die Lücken G-4, G-5, G-6 und G-9a von
-`slice-138` und die Ordnungsform der Kennung fest (Architect hat sie geschlossen), `slice-138` liegt in `done/`, und
-kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus.
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-166-1 und G-166-2 (Architect
+hat sie festgelegt oder als am Port nicht beobachtbar erklärt), `slice-166` liegt in `done/`, und
+kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus: der
+Signaturstand legt keine Form ab, die die Spezifikation noch nicht trägt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Typen und die Abweisungen wachsen auseinander; sie
-  teilen sich dann in zwei Slices nach Familie.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegungen für Rückführung und Ablage wachsen
+  auseinander; sie teilen sich dann in zwei Slices nach Port.
 - `in-progress` → `open` (blockiert — Carveout?): Die Festlegung der Spezifikation wird vor dem Start wieder geändert
   oder ist nicht eindeutig.
 
@@ -122,7 +138,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegung der Ordnungsform widerspricht der Ordnung der Ablage (`entry_key` als Text, `SPEC-411` Nr. 5) —
+- Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Signaturstand abgelegt hat —
   **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
@@ -160,7 +176,8 @@ nicht mehr.
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
 **Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert):
-die DoD sagt nur zu, was die Festlegung trägt; `BEO-ALL/randwert-ohne-fall` (verkörpert): der Rand der Ordnung und der
-Frist hat einen Fall; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert).
+die DoD sagt nur zu, was die Festlegung trägt und am Port sichtbar ist; `BEO-ALL/tragende-stelle-ohne-fall`
+(verkörpert): je Festlegung ein Fall mit Einbau im Katalog; `BEO-ALL/randwert-ohne-fall` (verkörpert): ein Rand
+der Ordnung bekommt einen Fall, sobald er festgelegt ist.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

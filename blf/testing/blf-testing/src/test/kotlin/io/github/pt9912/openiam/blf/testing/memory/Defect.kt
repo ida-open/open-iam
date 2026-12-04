@@ -401,6 +401,12 @@ enum class Defect {
     /** `markSent` lässt den Nutzinhalt der Zeile stehen. */
     OUTBOX_SENT_KEEPS_CONTENT,
 
+    /** `markSent` lässt `headers` der Zeile stehen. */
+    OUTBOX_SENT_KEEPS_HEADERS,
+
+    /** `markSent` lässt `traceContext` der Zeile stehen. */
+    OUTBOX_SENT_KEEPS_TRACE_CONTEXT,
+
     /** `markSent` entfernt auch den Prüfwert der Zeile. */
     OUTBOX_SENT_DROPS_DIGEST,
 
@@ -494,6 +500,9 @@ enum class Defect {
     /** `blocks` beachtet `limit` nicht. */
     BLOCKS_IGNORES_LIMIT,
 
+    /** Der Schlüssel eines Aktivierungsauftrags führt die `packageId` nicht. */
+    ACTIVATION_KEY_WITHOUT_PACKAGE,
+
     /** `updateActivation` prüft die `version` nicht. */
     ACTIVATION_STALE_ACCEPTED,
 
@@ -556,4 +565,55 @@ enum class Defect {
 
     /** `eraseTenant` des Neuberechnungsspeichers entfernt allein Aufträge und lässt die übrigen Arten stehen. */
     ERASE_KEEPS_SIDE_RECORDS,
+
+    /** `purgeSent` entfernt eine Zeile mit `sentAt` gleich `sentUntil` nicht. */
+    OUTBOX_PURGE_EXCLUSIVE,
+
+    /** `markHandled` und `markSent` einer unbekannten `eventId` enden mit einer Ausnahme. */
+    OUTBOX_MARK_UNKNOWN_THROWS,
+
+    /** `countPending` zählt auch Aufträge in `IN_PROGRESS`. */
+    COUNT_PENDING_COUNTS_IN_PROGRESS,
+
+    /** `unfinished` nennt auch verworfene Aufträge. */
+    UNFINISHED_INCLUDES_DISCARDED,
+
+    /** `list` ohne `status` übergeht Aufträge in `COMPLETED` und `DISCARDED`. */
+    LIST_HIDES_FINISHED,
+
+    /** `completeJob` setzt den Auftrag auf `COMPLETED`. */
+    COMPLETE_JOB_SETS_COMPLETED,
+
+    /** `completeJob` entfernt den Auftrag selbst. */
+    COMPLETE_JOB_REMOVES_JOB,
+
+    /** `eraseTenant` zählt die Kennungen in `jobs` und `inputs` mit. */
+    ERASE_COUNTS_NESTED,
+
+    /** `eraseTenant` leert `jobs` und `inputs`, statt den Datensatz zu entfernen. */
+    ERASE_LEAVES_HALF,
+
+    /** Ein Text im Schlüssel ordnet nach UTF-16 statt nach der Bytefolge in UTF-8. */
+    KEY_TEXT_ORDER_UTF16,
+
+    /** Ein fehlendes Feld im Schlüssel steht hinter jedem Wert. */
+    KEY_MISSING_LAST,
+
+    /** `addOpenCause` ersetzt einen Eintrag, den der Speicher führt. */
+    ADD_OPEN_CAUSE_OVERWRITES,
+
+    /** `unattachedCauses` mit einem `after`, das nichts mehr trägt, liefert die leere Seite. */
+    UNATTACHED_AFTER_NEEDS_ENTRY,
+
+    /** `blocks` mit einem `after`, das nichts mehr trägt, liefert die leere Seite. */
+    BLOCKS_AFTER_NEEDS_ENTRY,
+
+    /** `putBlock` ohne `expectedVersion` ersetzt einen bestehenden Vermerk. */
+    BLOCK_PUT_NULL_OVERWRITES,
+
+    /** `putBlock` mit `expectedVersion` legt einen fehlenden Vermerk an. */
+    BLOCK_PUT_EXPECTED_CREATES,
+
+    /** `putBlock` ersetzt die `inputs` eines bestehenden Vermerks nicht. */
+    BLOCK_PUT_KEEPS_INPUTS,
 }

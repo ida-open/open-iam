@@ -29,6 +29,7 @@ class DeletionLogSubject(val archive: DeletionLogArchive, val faults: ArchiveFau
 class MarkArchiveSubject(val archive: DurableMarkArchive, val faults: ArchiveFaults)
 
 private const val MAX_PAGES = 1000
+private const val FIRST_BYTE_SHIFT = 56
 
 /** Liest mit [read] Seite um Seite, bis `nextCursor` fehlt, und liefert die Einträge und die Zahl der Seiten. */
 internal fun <E> readAllPages(limit: Int, read: (String?) -> ArchivePage<E>): Pair<List<E>, Int> {
@@ -84,13 +85,17 @@ object DeletionLogContract {
         val e7 = entry(A, 7, 4)
         val e6 = entry(A, 6, 4)
         val high = DeletionEntry(A, UUID(Long.MIN_VALUE, 1), at(4))
+        val lowBitsClear = DeletionEntry(A, UUID(1L, 0x7fL shl FIRST_BYTE_SHIFT), at(4))
+        val lowBitsSet = DeletionEntry(A, UUID(1L, Long.MIN_VALUE), at(4))
         val duplicates = listOf(e2, e2, e3.copy(deletedAt = at(30)), entry(B, 2, 1))
-        (listOf(e7, high, e5, e3, e1, tenantEntry, e6) + duplicates).forEach(archive::append)
-        val expected = listOf(e1, e2, e3, tenantEntry, e5, e6, e7, high)
+        (listOf(e7, high, lowBitsSet, e5, e3, e1, tenantEntry, lowBitsClear, e6) + duplicates).forEach(archive::append)
+        val expected = listOf(e1, e2, e3, tenantEntry, e5, e6, e7, lowBitsClear, lowBitsSet, high)
         val (all, pages) = list(A, epoch, 2)
         oracle(all == expected) { "list nennt $all, erwartet $expected" }
-        oracle(pages == 4) { "list bildet bei limit 2 über 8 Einträge $pages Seiten, erwartet 4" }
-        oracle(list(A, epoch, 8) == expected to 1) {
+        oracle(pages == expected.size / 2) {
+            "list bildet bei limit 2 über ${expected.size} Einträge $pages Seiten, erwartet ${expected.size / 2}"
+        }
+        oracle(list(A, epoch, expected.size) == expected to 1) {
             "list mit limit gleich der Zahl der Einträge bildet nicht genau eine Seite"
         }
         oracle(list(A, e3.deletedAt, 10).first == expected.drop(2)) {

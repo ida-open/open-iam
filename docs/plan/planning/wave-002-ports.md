@@ -113,21 +113,22 @@ vergessen wird.
 | [slice-145](done/slice-145-typregistratur-snapshot-und-vergleich.md) | Typregistratur, Snapshot-Ableitung und Vergleich in `blf-catalog`, `SchemaQueryPort` | [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-07](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) |
 | [slice-146](done/slice-146-architektur-fixtures-fuer-ports-und-typen.md) | Architektur-Fixtures und -Prüfungen für Ports und Typen: Worker-Bindung, Portliste, `slice-016` M-3 | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-147](open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) | Signaturstand der Ports ablegen, `make contract-test` gegen die geschlossene Liste vervollständigen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-20](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) |
-| [slice-148](open/slice-148-testkit-modul-der-iam-ports.md) | Testkit-Modul `open-iam-testing` für die Ports von `open-iam-api`, `make contract-test` über beide Testkit-Module | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) |
+| [slice-148](in-progress/slice-148-testkit-modul-der-iam-ports.md) | Testkit-Modul `open-iam-testing` für die Ports von `open-iam-api`, `make contract-test` über beide Testkit-Module | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) |
 | [slice-149](done/slice-149-objekt-und-relationsspeicher-rest-der-signaturen-und-faelle.md) | Objekt- und Relationsspeicher: Rest der Signaturen, Löschprotokoll, Fälle `ISO-04`, `-05`, `-06` | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-150](in-progress/slice-150-outbox-und-neuberechnungsspeicher-rest-der-signaturen-und-faelle.md) | Outbox- und Neuberechnungsspeicher: Rest der Signaturen, Fälle `PERS-CT-05`, `-12`, `-13` | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-151](open/slice-151-recordstore-und-mandantensatz-rest-der-signaturen-und-faelle.md) | `RecordStore` und Mandantensatz: Rest der Signaturen, Fälle `PERS-CT-09`, `-10`, `-14` | [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-152](open/slice-152-iam-vertragsfaelle-tgt-ref-src-ct-und-doubles.md) | IAM-Vertragsfälle `TGT-CT`, `REF-CT`, `SRC-CT` und ihre Doubles in `open-iam-testing` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) |
-| [slice-162](open/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) | `PolicyQueryPort`: `checkModel`, `simulate`, `limits`, `path[]` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) |
+| [slice-162](in-progress/slice-162-policy-abfragen-modell-pruefen-simulieren-grenzen-und-pfade.md) | `PolicyQueryPort`: `checkModel`, `simulate`, `limits`, `path[]` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) |
 | [slice-163](in-progress/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) | Isolationsfälle `ISO-*` der Policy-Ports, `endsUnavailable` enger | [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
 | [slice-165](done/slice-165-signaturen-von-tresor-und-schluesselsatz-der-pseudonymisierung.md) | Signaturen von Tresor und Schlüsselsatz der Pseudonymisierung nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
-| [slice-166](in-progress/slice-166-kennungen-und-abweisungen-von-rueckfuehrung-laeufen-und-ablage.md) | Kennungen und Abweisungen von Rückführung, Läufen und Ablage nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-166](done/slice-166-kennungen-und-abweisungen-von-rueckfuehrung-laeufen-und-ablage.md) | Kennungen und Abweisungen von Rückführung, Läufen und Ablage nach der Spezifikation | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-167](open/slice-167-faelle-der-fehlercodes-und-der-command-id-der-pseudonymisierung.md) | Fälle zu drei Fehlercodes und zur commandId an den Driving Ports der Pseudonymisierung | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-169](open/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md) | Lücken von Tresor und Schlüsselsatz: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-170](in-progress/slice-170-objekt-ports-operationen-und-typen-nach-der-spezifikation.md) | Objekt-Ports: fehlende Operationen und Typen nach der Spezifikation | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-171](open/slice-171-szenarien-der-driving-ports-ohne-traeger.md) | Szenarien der Driving Ports ohne Träger und `OWN-ADAPTER-02` | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-172](open/slice-172-initialization-participant-typ-und-faelle.md) | `InitializationParticipant`: Typ und Fälle nach der Festlegung durch den Architect | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) |
 | [slice-173](open/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
+| [slice-176](open/slice-176-luecken-von-rueckfuehrung-und-ablage-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -145,6 +146,10 @@ Welle: `slice-160` (Autorisierungsschritt) in `wave-003-persistenz`, `slice-161`
 Aus der Closure von `slice-165` kommt `slice-169` (die vier Lücken, die `slice-165` benennt, und die Fälle danach)
 hinzu; `slice-166` und `slice-167` tragen sie nicht.
 
+Aus der Closure von `slice-166` kommt `slice-176` (die zwei Lücken, die `slice-166` benennt: Sortierfolge des Textes und
+Übergang nach `EXPIRED`, und die Fälle danach) hinzu; `slice-167`, `slice-168`, `slice-169` und `slice-173` tragen sie
+nicht.
+
 Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typen von `ObjectCommandPort`,
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
 `slice-172` (`InitializationParticipant`) und `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach
@@ -161,17 +166,18 @@ geht `slice-143` voraus (Verweis-Typen und `FieldKey`; die Typen von `Provisioni
 nicht), `slice-144` geht
 `slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-148`
 (Testkit-Modul der IAM-Ports,
-[ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-152`,
-`slice-142` und `slice-143` voraus; `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT` und Doubles) folgt `slice-148`,
-`slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis `slice-151` (Rest von `slice-135`,
-`Persistence.kt` in `blf-api`) laufen
+[ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-152` voraus
+(`TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`); `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`,
+`ISO-09` und Doubles) folgt `slice-148`, `slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis
+`slice-151` (Rest von `slice-135`, `Persistence.kt` in `blf-api`) laufen
 nacheinander, nicht
 nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-165`
-bis `slice-167` und `slice-169` (Lücken und Fälle aus `slice-138` und `slice-165`; `slice-165`, `slice-166` und
-`slice-169` starten erst, wenn die Spezifikation die Lücken geschlossen hat) gehen `slice-147`
-voraus, damit der Signaturstand keine ungeklärte Form ablegt; `slice-170` bis `slice-173` gehen `slice-147` ebenso
-voraus (`slice-172` und `slice-173` starten erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-170` und
-`slice-149` ändern verschiedene Dateien in `blf-api` und laufen unabhängig; `slice-171` folgt `slice-140`);
+bis `slice-167`, `slice-169` und `slice-176` (Lücken und Fälle aus `slice-138`, `slice-165` und `slice-166`;
+`slice-165`, `slice-166`, `slice-169` und `slice-176` starten erst, wenn die Spezifikation die Lücken geschlossen
+hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt; `slice-170` bis `slice-173`
+gehen `slice-147` ebenso voraus (`slice-172` und `slice-173` starten erst, wenn die Spezifikation die Lücken
+geschlossen hat; `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und laufen
+unabhängig; `slice-171` folgt `slice-140`);
 `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
 Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
 von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.

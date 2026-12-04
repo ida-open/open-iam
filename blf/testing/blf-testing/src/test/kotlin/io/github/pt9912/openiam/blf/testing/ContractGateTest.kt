@@ -42,9 +42,12 @@ class ContractGateTest {
             ),
             "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05"),
             "outbox-store" to
-                listOf("PERS-CT-01", "PERS-CT-05", "PERS-CT-13", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-06"),
+                listOf(
+                    "PERS-CT-01", "PERS-CT-05", "PERS-CT-13", "PERS-CT-18", "PERS-CT-23", "ISO-01", "ISO-03", "ISO-06",
+                ),
             "recalculation-store" to listOf(
-                "PERS-CT-01", "PERS-CT-06", "PERS-CT-12", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03", "ISO-06",
+                "PERS-CT-01", "PERS-CT-06", "PERS-CT-12", "PERS-CT-18", "PERS-CT-24", "PERS-CT-25", "PERS-CT-26",
+                "ISO-01", "ISO-02", "ISO-03", "ISO-06",
             ),
             "record-store" to listOf(
                 "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "ISO-01", "ISO-02", "ISO-03", "ISO-04",

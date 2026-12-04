@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
 **Berührte Spec-Stellen:** `SPEC-314` · `SPEC-308` · `SPEC-309` · `SPEC-310` · `SPEC-311` · `SPEC-312` · `SPEC-313` ·
-`SPEC-412` · `SPEC-483` · `SPEC-366` · `SPEC-279`
+`SPEC-412` · `SPEC-483` · `SPEC-366` · `SPEC-279` · `SPEC-341`
 
 **Verantwortlich:** —
 
@@ -41,7 +41,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Driving Ports von `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` stehen in
 `open-iam-api`: `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort`, `AccessGrantPort`, `AccessRequestPort`,
 `SodExceptionPort`, `RecertificationPort`, `DeputyPort`, `AccessReportPort` (`SPEC-314` Nr. 1), `ProvisioningOrderPort`
-(`SPEC-483`), `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (`SPEC-366`).
+(`SPEC-483`), `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (`SPEC-366`);
+dazu die Verträge `DormancyRecorder` und `AssignmentRevision` (`SPEC-341` Nr. 1 d) und e)), die `open-iam-identity`
+implementiert und `open-iam-access` und `open-iam-governance` in der Transaktion des Aufrufers rufen.
 `AssignmentGate` und `AccessGate` bleiben in `open-iam-access` (`SPEC-314` Nr. 1, `HEX-05`).
 
 **Spec-Lücke, vor dem Bau benannt:** `RoleCatalogPort`, `RoleAssignmentPort` und `SodExceptionPort` nennt die
@@ -67,7 +69,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die dreizehn Ports und `MatchAttributeDirectory` stehen mit den Typen ihrer Signaturen in `open-iam-api`;
+- [ ] Die dreizehn Ports, `MatchAttributeDirectory`, `DormancyRecorder` und `AssignmentRevision` stehen mit den Typen
+      ihrer Signaturen in `open-iam-api`;
       `ProvisioningOrderPort` nutzt die Typen von `slice-141` (`FieldKey`, Verweis-Typen), soweit `SPEC-483` sie
       nennt, und
       die vorhandenen Typen von `Provisioning.kt`; Typen von `SPEC-450`, die noch nicht angeglichen sind, nennt der
@@ -96,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-api` (`Provisioning.kt`, neue Dateien) | update | Ports und Typen der drei Module |
+| `open-iam-api` (`Provisioning.kt`, neue Dateien) | update | Ports und Typen der drei Module; `DormancyRecorder`, `AssignmentRevision` nach `SPEC-341` Nr. 1 d) und e) |
 | Aufrufer in `open-iam-provisioning`, `open-iam-access`, `referenzanwendung` | update | Signaturänderung, eine Ursache |
 
 - Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
@@ -112,7 +115,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 nicht) und `slice-072` (`open-iam-api`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api`
 ändert, liegt in `in-progress/`.
 
-**Vorbedingung der Fälle:** [`slice-148`](slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
+**Vorbedingung der Fälle:** [`slice-148`](../in-progress/slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
 Die Fälle der IAM-Ports und ihre Doubles liegen in `open-iam-testing`, nicht in `blf-testing`
 ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)).
 

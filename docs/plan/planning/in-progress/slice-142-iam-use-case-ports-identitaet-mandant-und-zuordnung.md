@@ -183,7 +183,7 @@ den Typ von `OperatorBindingPort`.
 Bis
 dahin steht der Slice ohne diesen Punkt; die übrigen Ports und Verträge laufen davon unberührt.
 
-**Vorbedingung der Fälle:** [`slice-148`](../open/slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
+**Vorbedingung der Fälle:** [`slice-148`](../in-progress/slice-148-testkit-modul-der-iam-ports.md) liegt in `done/`:
 Die Fälle der IAM-Ports und ihre Doubles liegen in `open-iam-testing`, nicht in `blf-testing`
 ([ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)).
 

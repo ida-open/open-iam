@@ -44,8 +44,8 @@ bisher jede `RuntimeException` des Adapters als „nicht auswertbar“ gelten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Isolationsfälle der Persistenz-Ports und der Driving Adapter (`ISO-01` bis `ISO-07` dort, `ISO-08`, `ISO-09`) —
-  `slice-134` bis `slice-143`; hier stehen allein die Ports der Policy.
+- Die Isolationsfälle der Persistenz-Ports (`ISO-01` bis `ISO-07` dort) — `slice-134` bis `slice-143`; die der Driving
+  Adapter (`ISO-08`, `ISO-09`) — `slice-152`; hier stehen allein die Ports der Policy.
 - Der Persistenzadapter von `PolicyDataSource` und die ausgelieferte Policy — `wave-003-persistenz` bzw. `slice-073`;
   die Fälle laufen gegen Doubles.
 - Ein Fall, dessen Orakel `SPEC-304` für einen dieser Ports nicht ableiten lässt — er steht als Lücke beim Architect,
