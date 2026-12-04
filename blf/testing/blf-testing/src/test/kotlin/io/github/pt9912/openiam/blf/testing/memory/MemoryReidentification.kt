@@ -33,6 +33,7 @@ private fun denied(code: ErrorCode): Nothing = throw BlfException(code)
 class MemoryReidentification(
     private val defect: PseudonymDefect?,
     override val grantTtl: Duration = Duration.ofHours(1),
+    override val commandIdRetention: Duration = Duration.ofDays(7),
 ) : ReidentificationPort, ReidentificationFixture {
     private class Stored(
         val tenantId: TenantId,
@@ -191,7 +192,7 @@ class MemoryReidentification(
         return sameId && (grant.requestedBy.issuer == context.issuer || defect == PseudonymDefect.REID_COMPARES_ID_ONLY)
     }
 
-    private class Recorded(val content: String, val result: Any?)
+    private class Recorded(val content: String, val result: Any?, val createdAt: Instant)
 
     private val commands = HashMap<List<String>, Recorded>()
 
@@ -212,15 +213,25 @@ class MemoryReidentification(
             denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
         val key = recordKey(context, operation, commandId)
-        val recorded = commands[key]
+        val recorded = commands[key]?.takeIf { !expired(it) }
         if (recorded != null && defect != PseudonymDefect.REID_COMMAND_ID_IGNORED) {
             return repeated(recorded, content, recheck)
         }
         val outcome = runCatching(run)
         if (outcome.isSuccess || defect == PseudonymDefect.REID_ERROR_RECORDED) {
-            commands[key] = Recorded(content, outcome.getOrNull())
+            commands[key] = Recorded(content, outcome.getOrNull(), now)
         }
         return outcome.getOrThrow()
+    }
+
+    /** Wahr, wenn die Aufzeichnung abgelaufen ist; danach gilt die Kennung als neu (SPEC-443 Nr. 7). */
+    private fun expired(recorded: Recorded): Boolean {
+        val retention = when (defect) {
+            PseudonymDefect.REID_RETENTION_IGNORED -> return false
+            PseudonymDefect.REID_RETENTION_TOO_SHORT -> Duration.ofDays(1)
+            else -> commandIdRetention
+        }
+        return !recorded.createdAt.plus(retention).isAfter(now)
     }
 
     private fun formUnchecked(operation: String) =
@@ -233,7 +244,7 @@ class MemoryReidentification(
             part(context.tenantId.orEmpty(), PseudonymDefect.REID_COMMAND_KEY_WITHOUT_TENANT),
             part(context.issuer, PseudonymDefect.REID_COMMAND_KEY_WITHOUT_ISSUER),
             part(context.principalId, PseudonymDefect.REID_COMMAND_KEY_WITHOUT_PRINCIPAL),
-            operation,
+            part(operation, PseudonymDefect.REID_COMMAND_KEY_WITHOUT_OPERATION),
             commandId,
         )
     }
@@ -513,8 +524,6 @@ class MemoryReidentification(
                 listOf(::permission, ::owner, ::resolve, ::reidentifiable, ::approved)
             PseudonymDefect.REID_UNAVAILABLE_BEFORE_PERMISSION ->
                 listOf(::resolve, ::permission, ::owner, ::approved, ::reidentifiable)
-            PseudonymDefect.REID_UNAVAILABLE_BEFORE_STATE ->
-                listOf(::permission, ::owner, ::resolve, ::approved, ::reidentifiable)
             else -> listOf(::permission, ::owner, ::approved, ::resolve, ::reidentifiable)
         }
     }

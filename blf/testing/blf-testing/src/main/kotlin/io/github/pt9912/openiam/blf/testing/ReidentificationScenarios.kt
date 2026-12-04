@@ -23,6 +23,9 @@ interface ReidentificationFixture {
     /** `REIDENTIFICATION_GRANT_TTL` der Konfiguration (SPEC-247). */
     val grantTtl: Duration
 
+    /** `COMMAND_ID_RETENTION` der Konfiguration (SPEC-444): Dauer der Aufzeichnung einer `commandId`. */
+    val commandIdRetention: Duration
+
     /** Ein Objekt des Mandanten, dessen Attribute `TOKENIZED` sind, mit den Klartexten [plain] je Attribut. */
     fun tokenizedObject(tenantId: TenantId, plain: Map<String, String>): GrantObject
 

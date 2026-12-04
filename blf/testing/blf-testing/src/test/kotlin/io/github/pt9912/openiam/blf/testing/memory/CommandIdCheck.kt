@@ -18,6 +18,9 @@ internal object CommandIdCheck {
         PseudonymDefect.COMMAND_ID_UNICODE_WORD ->
             commandId.length in 1..128 && commandId.all { it.isLetterOrDigit() || it in allowedPunctuation }
         PseudonymDefect.COMMAND_ID_WIDE_RANGE -> form("[A-z0-9_.:-]").matches(commandId)
+        PseudonymDefect.COMMAND_ID_NO_UNDERSCORE -> form("[A-Za-z0-9.:-]").matches(commandId)
+        PseudonymDefect.COMMAND_ID_NO_UPPER_Z -> form("[A-Ya-z0-9_.:-]").matches(commandId)
+        PseudonymDefect.COMMAND_ID_NO_LOWER_Z -> form("[A-Za-y0-9_.:-]").matches(commandId)
         PseudonymDefect.COMMAND_ID_NO_COLON -> form("[A-Za-z0-9_.-]").matches(commandId)
         PseudonymDefect.COMMAND_ID_LINE_END_ACCEPTED -> Regex("$ALLOWED{1,128}\n?").matches(commandId)
         PseudonymDefect.COMMAND_ID_FIRST_CHAR_ONLY ->

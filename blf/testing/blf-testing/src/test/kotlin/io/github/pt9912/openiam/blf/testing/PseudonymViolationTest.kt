@@ -202,7 +202,7 @@ class PseudonymViolationTest {
         v("reidentification", PseudonymDefect.REID_EXECUTE_STATE_BEFORE_PERMISSION, "PSEUDO-E2E-006.12"),
         v("reidentification", PseudonymDefect.REID_EXECUTE_STATE_BEFORE_OWNER, "PSEUDO-E2E-006.12"),
         v("reidentification", PseudonymDefect.REID_EXECUTE_LOST_BEFORE_OWNER, "PSEUDO-E2E-006.13", "PSEUDO-E2E-006.16"),
-        v("reidentification", PseudonymDefect.REID_EXECUTE_LOST_BEFORE_STATE, "PSEUDO-E2E-006.13", "PSEUDO-E2E-006.16"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_LOST_BEFORE_STATE, "PSEUDO-E2E-006.13"),
         v("reidentification", PseudonymDefect.REID_REQUEST_REJECTS_LOST, "PSEUDO-E2E-006.13"),
         v("reidentification", PseudonymDefect.REID_DECIDE_REJECTS_LOST, "PSEUDO-E2E-006.13"),
         v("reidentification", PseudonymDefect.REID_EXECUTE_LOST_PARTIAL, "PSEUDO-E2E-006.13"),
@@ -269,7 +269,6 @@ class PseudonymViolationTest {
         v("reidentification", PseudonymDefect.REID_UNAVAILABLE_WRONG_CODE, "PSEUDO-E2E-006.16"),
         v("reidentification", PseudonymDefect.REID_UNAVAILABLE_MARKS_USED, "PSEUDO-E2E-006.16"),
         v("reidentification", PseudonymDefect.REID_UNAVAILABLE_BEFORE_PERMISSION, "PSEUDO-E2E-006.16"),
-        v("reidentification", PseudonymDefect.REID_UNAVAILABLE_BEFORE_STATE, "PSEUDO-E2E-006.16"),
         v("reidentification", PseudonymDefect.REID_REPEAT_SKIPS_PERMISSION, "PSEUDO-E2E-006.18"),
         v("reidentification", PseudonymDefect.REID_REPEAT_SKIPS_READ_RIGHT, "PSEUDO-E2E-006.18"),
         v("reidentification", PseudonymDefect.REID_REPEAT_PERMISSION_BEFORE_CONTENT, "PSEUDO-E2E-006.18"),
@@ -294,6 +293,15 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_ISSUER, "PSEUDO-E2E-009.9"),
         v("pseudonymization-run", PseudonymDefect.RUN_COMMAND_KEY_WITHOUT_TENANT, "PSEUDO-E2E-009.9"),
         v("pseudonymization-run", PseudonymDefect.RUN_ERROR_RECORDED, "PSEUDO-E2E-009.9", "PSEUDO-E2E-009.4"),
+        v("reidentification", PseudonymDefect.REID_COMMAND_KEY_WITHOUT_OPERATION, "PSEUDO-E2E-006.18"),
+        v("reidentification", PseudonymDefect.REID_RETENTION_IGNORED, "PSEUDO-E2E-006.18"),
+        v("reidentification", PseudonymDefect.REID_RETENTION_TOO_SHORT, "PSEUDO-E2E-006.18"),
+        v("reidentification", PseudonymDefect.COMMAND_ID_NO_UNDERSCORE, "PSEUDO-E2E-006.17"),
+        v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_UNDERSCORE, "PSEUDO-E2E-009.8"),
+        v("reidentification", PseudonymDefect.COMMAND_ID_NO_UPPER_Z, "PSEUDO-E2E-006.17"),
+        v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_UPPER_Z, "PSEUDO-E2E-009.8"),
+        v("reidentification", PseudonymDefect.COMMAND_ID_NO_LOWER_Z, "PSEUDO-E2E-006.17"),
+        v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_LOWER_Z, "PSEUDO-E2E-009.8"),
     )
 
     @TestFactory

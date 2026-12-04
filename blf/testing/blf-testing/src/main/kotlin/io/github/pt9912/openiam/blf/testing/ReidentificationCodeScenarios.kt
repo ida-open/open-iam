@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ClearValue
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.GrantDecision
@@ -13,6 +14,7 @@ import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.REQUEST
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.millisecond
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.plain
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.purpose
+import java.time.Duration
 import java.util.UUID
 
 /**
@@ -26,7 +28,7 @@ internal object ReidentificationCodeScenarios {
     private const val ORDER_OPEN =
         "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
     private const val NOT_BUILT =
-        "Mandantenzustand bei Wiederholung und Aufbewahrung der Aufzeichnung (COMMAND_ID_RETENTION)"
+        "Mandantenzustand bei Wiederholung und Gleichheit am Ablauf von COMMAND_ID_RETENTION"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.14", seen, ::refusesBeforeReady),
@@ -154,13 +156,16 @@ internal object ReidentificationCodeScenarios {
     }
 
     /**
-     * Ist der Tresor oder der Provider nicht verfügbar, endet `execute` mit `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236
-     * Nr. 5), ohne Klartext und ohne Wirkung: die Freigabe bleibt `APPROVED`, nach der Wiederherstellung führt dieselbe
-     * Freigabe aus. Berechtigung und Zustand gehen vor (SPEC-239 Nr. 4 b)); „nicht verfügbar“ ist nicht „nicht
-     * rückführbar“.
+     * Ist der Tresor oder der Provider nicht verfügbar, endet `execute` des Anfordernden bei `APPROVED` mit
+     * `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5), ohne Klartext und ohne Wirkung: die Freigabe bleibt `APPROVED`,
+     * nach der Wiederherstellung führt dieselbe Freigabe aus. Ein anderer Principal bleibt `ACCESS_DENIED`
+     * (SPEC-239 Nr. 4 b)). Lesart: Für ein benutztes oder nicht freigegebenes Grant legt die Spezifikation die Stelle
+     * des Ausfalls nach dem Zustand nicht fest; der Fall nimmt dort `REIDENTIFICATION_GRANT_INVALID` und
+     * `PSEUDONYMIZATION_UNAVAILABLE` hin, nie einen Klartext und nie eine Zustandsänderung (Frage an den Architect).
      */
     private fun reportsAnUnavailableResolution(subject: ReidentificationSubject) = with(Actors(subject)) {
         val expected = plain.mapValues { ClearValue(it.value) }
+        val stateOrOutage = setOf(ErrorCode.REIDENTIFICATION_GRANT_INVALID, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         for (outage in ResolutionOutage.entries) {
             val grantId = request().also { decide(approver, it) }
             val used = request().also {
@@ -176,14 +181,17 @@ internal object ReidentificationCodeScenarios {
             expectCode(ErrorCode.ACCESS_DENIED, "execute durch anderen Principal bei Ausfall $outage") {
                 execute(principal("other", setOf(REQUEST)), grantId)
             }
-            expectCode(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "zweites execute bei Ausfall $outage") {
-                execute(requester, used)
+            for ((what, grant) in listOf("zweites execute" to used, "execute in REQUESTED" to unapproved)) {
+                val code = runCatching { execute(requester, grant) }.exceptionOrNull()
+                oracle(code is BlfException && code.code in stateOrOutage) {
+                    "$what bei Ausfall $outage endet mit $code, erwartet GRANT_INVALID oder UNAVAILABLE"
+                }
             }
-            expectCode(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute in REQUESTED bei Ausfall $outage") {
-                execute(requester, unapproved)
+            oracle(status(used) == GrantStatus.USED && status(unapproved) == GrantStatus.REQUESTED) {
+                "ein abgewiesenes execute bei Ausfall $outage ändert den Zustand"
             }
             subject.fixture.failResolution(null)
-            oracle(execute(requester, grantId).values == expected) { "execute nach dem Ausfall $outage liefert nichts" }
+            oracle(execute(requester, grantId).values == expected) { "execute nach dem Ausfall $outage ohne Klartext" }
             oracle(status(grantId) == GrantStatus.USED) { "execute nach dem Ausfall $outage setzt nicht USED" }
         }
     }
@@ -221,6 +229,8 @@ internal object ReidentificationCodeScenarios {
     private fun repeatsWithTheStateOfTheRepetition(subject: ReidentificationSubject) = with(Actors(subject)) {
         repeatsRequest()
         repeatsDecide()
+        repeatsAcrossOperations()
+        repeatsWithinTheRetention()
         repeatsAfterErrors()
         repeatsWithTheIdentityOfTheRepetition()
     }
@@ -263,6 +273,9 @@ internal object ReidentificationCodeScenarios {
         expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von decide ohne Berechtigung") {
             decideAs(principal("approver", emptySet()), granted, "rep.d")
         }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "Wiederholung von decide mit anderem Inhalt ohne Berechtigung") {
+            decideAs(principal("approver", emptySet()), granted, "rep.d", GrantDecision.REJECT)
+        }
         execute(requester, granted)
         decideAs(approver, granted, "rep.d")
         oracle(status(granted) == GrantStatus.USED) { "die Wiederholung von decide ändert den Zustand USED" }
@@ -284,6 +297,32 @@ internal object ReidentificationCodeScenarios {
         oracle(subject.port.read(inB, grantInB).status == GrantStatus.APPROVED) {
             "dieselbe commandId in einem anderen Mandanten ist für decide nicht unabhängig"
         }
+    }
+
+    /** Dieselbe `commandId` desselben Principals an `request` und `decide` ist unabhängig (SPEC-443 Nr. 2). */
+    private fun Actors.repeatsAcrossOperations() {
+        val dual = principal("dual", setOf(REQUEST, APPROVE))
+        val own = requestAs(dual, "op.id")
+        val foreign = request()
+        decideAs(dual, foreign, "op.id")
+        oracle(status(foreign) == GrantStatus.APPROVED && requestAs(dual, "op.id") == own) {
+            "dieselbe commandId an request und decide ist nicht unabhängig"
+        }
+    }
+
+    /**
+     * Die Aufzeichnung gilt `COMMAND_ID_RETENTION` (SPEC-443 Nr. 7): davor liefert die Wiederholung das Ergebnis, lange
+     * danach gilt die Kennung als neu, auch mit anderem Inhalt. Die Gleichheit am Ablauf ist kein Fall: die
+     * Spezifikation nennt „Vielfaches von 24 Stunden“ und „danach“.
+     */
+    private fun Actors.repeatsWithinTheRetention() {
+        val first = requestAs(requester, "ret.id")
+        val retention = subject.fixture.commandIdRetention
+        subject.fixture.advance(retention.minus(Duration.ofDays(1)))
+        oracle(requestAs(requester, "ret.id") == first) { "die Aufzeichnung gilt vor COMMAND_ID_RETENTION nicht mehr" }
+        subject.fixture.advance(retention.plus(Duration.ofDays(1)))
+        val later = requestAs(requester, "ret.id", listOf("phone"))
+        oracle(later != first) { "die Kennung nach COMMAND_ID_RETENTION gilt nicht als neu" }
     }
 
     private fun Actors.repeatsAfterErrors() {

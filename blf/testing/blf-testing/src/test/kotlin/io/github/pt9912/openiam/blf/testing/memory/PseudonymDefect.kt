@@ -510,8 +510,6 @@ enum class PseudonymDefect {
     /** Der Ausfall geht der Berechtigung von `execute` vor. */
     REID_UNAVAILABLE_BEFORE_PERMISSION,
 
-    /** Der Ausfall geht dem Zustand der Freigabe von `execute` vor. */
-    REID_UNAVAILABLE_BEFORE_STATE,
 
     /** Die Wiederholung liefert das Ergebnis ohne die Berechtigung der Wiederholung. */
     REID_REPEAT_SKIPS_PERMISSION,
@@ -575,4 +573,22 @@ enum class PseudonymDefect {
 
     /** Ein `resume`, das mit einem Fehler endet, zeichnet seine `commandId` auf. */
     RUN_ERROR_RECORDED,
+
+    /** Die Aufzeichnung gilt ohne die Operation: dieselbe `commandId` an `request` und `decide` ist eine. */
+    REID_COMMAND_KEY_WITHOUT_OPERATION,
+
+    /** Die Aufzeichnung einer `commandId` gilt ohne Ende. */
+    REID_RETENTION_IGNORED,
+
+    /** Die Aufzeichnung einer `commandId` gilt einen Tag statt `COMMAND_ID_RETENTION`. */
+    REID_RETENTION_TOO_SHORT,
+
+    /** Die Form der `commandId` weist den Unterstrich ab. */
+    COMMAND_ID_NO_UNDERSCORE,
+
+    /** Die Form der `commandId` weist `Z` ab. */
+    COMMAND_ID_NO_UPPER_Z,
+
+    /** Die Form der `commandId` weist `z` ab. */
+    COMMAND_ID_NO_LOWER_Z,
 }
