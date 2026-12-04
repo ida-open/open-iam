@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-387` · `SPEC-382` · `SPEC-288` · `SPEC-441`
+**Berührte Spec-Stellen:** `SPEC-387` · `SPEC-382` · `SPEC-288` · `SPEC-304` · `SPEC-441`
 
 **Verantwortlich:** open-iam-w1 (Zweig slice-182)
 
@@ -112,11 +112,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update (Architect) | die Festlegungen in `SPEC-387` und `SPEC-304`; nicht dieser Lauf |
-| `blf/testing/blf-testing/src/main`, `src/test` | update | Szenarien `PQP-SC`, Doubles und Katalog der Verletzungen |
-| `blf/ports/blf-api/src/main` | update | nur, wenn eine Festlegung einen Typ von `PolicyQueryPort` ändert |
-| `harness/README.md` | update | Zeile von `make contract-test`, soweit die Bindung sich ändert |
+| `spec/specification.md` | update (Architect) | die Festlegungen in `SPEC-387`, `SPEC-288` und `SPEC-304`; nicht dieser Lauf |
+| `blf/testing/blf-testing/src/main`, `src/test` | update | Szenarien `PQP-SC-38` bis `-51` und `ISO-10`, Fälle, Doubles und Katalog der Verletzungen |
+| `docs/developer/bauen-und-testen.md` | update | die Zeile von `make contract-test` nennt `ISO-10` |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Gelesen wurden `SPEC-385` Nr. 5 und Nr. 6 (Seitenwahl und Tiefe des Beispiels in `SPEC-387` Nr. 11 d)), `SPEC-384` und
+`SPEC-299` Nr. 2.
 
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
 aus, steht sie als Teil-Vermerk.
