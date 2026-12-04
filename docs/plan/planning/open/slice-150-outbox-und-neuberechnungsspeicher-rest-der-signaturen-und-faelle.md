@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
-**Berührte Spec-Stellen:** `SPEC-441` · `SPEC-094` · `SPEC-279` · `SPEC-078`
+**Berührte Spec-Stellen:** `SPEC-441` · `SPEC-094` · `SPEC-279` · `SPEC-078` · `SPEC-004`
 
 **Verantwortlich:** —
 
@@ -46,6 +46,10 @@ Geltungsraum-Fall `PERS-CT-18` (`SPEC-441` Nr. 9) für beide Ports. Der Slice is
 [`slice-135`](../done/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück
 schließt.
 
+Dazu führt `RecalculationStatus` den Zustand `DISCARDED` (`SPEC-004` a)): `slice-140` baut `RecalculationJobPort` mit
+Sicht und Filter, die den Zustand als Namen nennen, weil `Persistence.kt` zu diesem Slice gehört (dort Lücke G-8); mit
+dem Wert im Typ nennen Sicht, Filter und die Szenarien von `RecalculationJobPort` ihn als Wert.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `ObjectStore` und `RelationStore` — `slice-149`; andere Familie, eigene Fälle.
@@ -63,7 +67,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `OutboxStore` und `RecalculationStore` tragen die Operationen und Typen der genannten Liste; die Aufrufer in
   `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und der Referenzanwendung sind nachgezogen, `make
-  durchstich` grün.
+  durchstich` grün; `RecalculationStatus` führt `DISCARDED`.
 - [ ] Die Fälle `PERS-CT-05`, `-12` (Rest), `-13`, `ISO-02` (`RecalculationStore` mit den neuen Abfragen) `ISO-06`
   (Aufträge, `unsent` der Outbox) und `PERS-CT-18` (Geltungsraum, `ScopeViolation`) laufen grün gegen ein
   vertragskonformes Testdouble und rot gegen eines mit eingespielter Verletzung (je Fall eine), dazu die Teile, die
@@ -90,7 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (`Persistence.kt`) | update | Rest von `OutboxStore` und `RecalculationStore` samt Typen (`OutboxPosition`, `OutboxTrace`, Vermerke, Aufträge) |
+| `blf-api` (`Persistence.kt`) | update | Rest von `OutboxStore` und `RecalculationStore` samt Typen (`OutboxPosition`, `OutboxTrace`, Vermerke, Aufträge); `DISCARDED` in `RecalculationStatus` |
 | Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen der beiden Ports |
 | `blf/testing/blf-testing/src/main` | update | Fälle (auch `PERS-CT-18`) für `outbox-store` und `recalculation-store`, Katalog der Verletzungen |
 | `blf/testing/blf-testing/src/test` | update | Doubles `MemoryPersistence` (Outbox, Neuberechnung), Beobachter des Geltungsraums für die neuen Operationen |
