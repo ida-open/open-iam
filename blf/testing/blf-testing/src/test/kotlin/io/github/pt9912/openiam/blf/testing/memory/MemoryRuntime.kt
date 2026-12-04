@@ -100,12 +100,20 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         writes[tenantId] = writes(tenantId) + 1
     }
 
-    private fun admit(context: SecurityContext, requested: TenantId): TenantId {
+    /** Der Mandant des Aufrufs; [tolerated] ist die Verletzung, die für diese Operation andere Mandanten annimmt. */
+    private fun admit(context: SecurityContext, requested: TenantId, tolerated: DrivingDefect): TenantId {
         if (!ready && defect != RT_READY_UNCHECKED) throw BlfException(ErrorCode.NOT_INITIALIZED)
         val tenant = context.tenantId
             ?: if (defect == RT_TENANT_FROM_REQUEST) requested.value
             else throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
+        if (tenant != requested.value && defect != tolerated) throw BlfException(mismatch(context))
         return TenantId(tenant)
+    }
+
+    private fun mismatch(context: SecurityContext) = when {
+        defect == RT_TENANT_MISMATCH_AS_MISSING -> ErrorCode.TENANT_CONTEXT_MISSING
+        defect == RT_TENANT_MISMATCH_AFTER_ACCESS && context.permissions.isEmpty() -> ErrorCode.ACCESS_DENIED
+        else -> ErrorCode.TENANT_CONTEXT_AMBIGUOUS
     }
 
     private fun missing() =
@@ -161,7 +169,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
 
     @Synchronized
     override fun evaluate(context: SecurityContext, request: EvaluationRequest): EvaluationResult {
-        val tenantId = admit(context, request.tenantId)
+        val tenantId = admit(context, request.tenantId, RT_EVALUATE_TENANT_MISMATCH_ACCEPTED)
         val denied = !mayRead(context, request.objectId) && defect != RT_EVALUATE_ACCESS_UNCHECKED &&
             !(defect == RT_EVALUATE_SCHEMA_READ_SUFFICES && SCHEMA_READ in context.permissions)
         if (denied) throw BlfException(ErrorCode.ACCESS_DENIED)
@@ -255,7 +263,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
 
     @Synchronized
     override fun validate(context: SecurityContext, request: ValidationRequest): ValidationResult {
-        val tenantId = admit(context, request.tenantId)
+        val tenantId = admit(context, request.tenantId, RT_VALIDATE_TENANT_MISMATCH_ACCEPTED)
         val existing = request.objectId.takeUnless { defect == RT_VALIDATE_IGNORES_OBJECT }
         requireValidationRight(context, existing)
         checkSchemaVersion(request.schemaVersion, RT_VALIDATE_SCHEMA_VERSION_UNCHECKED)
@@ -299,6 +307,9 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
                 .filter { it.first }.map { SchemaViolation("properties.$attribute", it.second) }
         }
 
+    /** Die Attribute mit `@Indexed` oder `@Unique` (SPEC-253 Nr. 3); `FLAG` und `NOTE` tragen keinen Index. */
+    private val indexed = setOf(RuntimeWorld.KEY, RuntimeWorld.REF)
+
     private val attributes = mapOf(
         RuntimeWorld.FLAG to true, RuntimeWorld.KEY to false, RuntimeWorld.REF to false, RuntimeWorld.NOTE to false,
     )
@@ -310,7 +321,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
 
     @Synchronized
     override fun analyzeDependencies(context: SecurityContext, request: DependencyRequest): DependencyGraph {
-        val tenantId = admit(context, request.tenantId)
+        val tenantId = admit(context, request.tenantId, RT_ANALYZE_TENANT_MISMATCH_ACCEPTED)
         if (SCHEMA_READ !in context.permissions && defect != RT_ANALYZE_ACCESS_UNCHECKED) {
             throw BlfException(ErrorCode.ACCESS_DENIED)
         }
@@ -368,7 +379,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
 
     @Synchronized
     override fun findByAttribute(context: SecurityContext, query: AttributeQuery): ObjectPage {
-        val tenantId = admit(context, query.tenantId)
+        val tenantId = admit(context, query.tenantId, RT_FIND_TENANT_MISMATCH_ACCEPTED)
         requireQueryAllowed(context, query)
         if (defect == RT_FIND_WRITES) write(tenantId)
         val order = if (defect == RT_FIND_SIGNED_ORDER) Comparator.naturalOrder() else unsignedUuidOrder
@@ -385,28 +396,62 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         return page(context, rest, size)
     }
 
-    /** Die Prüfreihenfolge: Berechtigung für Typ und Attribut, dann die Eingabe (SPEC-238 Nr. 3 c)). */
+    /** Die Prüfreihenfolge: Berechtigung für Typ und Attribut, dann Index und Eingabe (SPEC-238 Nr. 3 c)). */
     private fun requireQueryAllowed(context: SecurityContext, query: AttributeQuery) {
         if (defect == RT_FIND_ACCESS_AFTER_INPUT) checkInput(query)
+        if (defect == RT_FIND_INDEX_BEFORE_TYPE_READ && query.attributeId in attributes) checkIndex(query)
         val typeRead = TYPE_READ in context.permissions || defect == RT_FIND_TYPE_READ_UNCHECKED
+        if (!typeRead) throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (defect == RT_FIND_INDEX_BEFORE_DECLARATION) checkIndex(query)
         val declared = query.attributeId in attributes || defect == RT_FIND_UNDECLARED_ATTRIBUTE_ALLOWED
-        if (!typeRead || !declared) throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (!declared) throw BlfException(ErrorCode.ACCESS_DENIED)
         if (defect != RT_FIND_ACCESS_AFTER_INPUT) checkInput(query)
     }
 
-    private fun checkInput(query: AttributeQuery) {
-        val invalid = ErrorCode.SCHEMA_VALIDATION_FAILED
-        val limit = query.limit
-        if (limit != null && limit !in limitRange() && defect != RT_FIND_LIMIT_UNCHECKED) throw BlfException(invalid)
-        val badCursor = query.cursor != null && runCatching { UUID.fromString(query.cursor) }.isFailure
-        if (badCursor && defect != RT_FIND_CURSOR_UNCHECKED) throw BlfException(invalid)
-        if (!fits(query.attributeId, query.value) && defect != RT_FIND_VALUE_TYPE_UNCHECKED) {
-            throw BlfException(invalid)
+    private fun checkIndex(query: AttributeQuery) {
+        if (query.attributeId in indexed || defect == RT_FIND_NOT_INDEXED_ACCEPTED) return
+        val code = if (defect == RT_FIND_NOT_INDEXED_AS_INVALID) {
+            ErrorCode.SCHEMA_VALIDATION_FAILED
+        } else {
+            ErrorCode.QUERY_ATTRIBUTE_NOT_INDEXED
         }
-        if (query.addressUse == AddressUse.OTHER &&
-            defect != RT_FIND_OTHER_ADDRESS_ACCEPTED
-        ) {
-            throw BlfException(invalid)
+        throw BlfException(code)
+    }
+
+    private fun checkInput(query: AttributeQuery) {
+        val steps = listOf(::checkLimit, ::checkCursor, ::checkValueType, ::checkAddress)
+        val first = when (defect) {
+            RT_FIND_INDEX_AFTER_LIMIT -> ::checkLimit
+            RT_FIND_INDEX_AFTER_CURSOR -> ::checkCursor
+            RT_FIND_INDEX_AFTER_VALUE_TYPE -> ::checkValueType
+            else -> null
+        }
+        first?.invoke(query)
+        checkIndex(query)
+        steps.forEach { it(query) }
+    }
+
+    private fun checkLimit(query: AttributeQuery) {
+        val limit = query.limit
+        if (limit != null && limit !in limitRange() && defect != RT_FIND_LIMIT_UNCHECKED) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+    }
+
+    private fun checkCursor(query: AttributeQuery) {
+        val badCursor = query.cursor != null && runCatching { UUID.fromString(query.cursor) }.isFailure
+        if (badCursor && defect != RT_FIND_CURSOR_UNCHECKED) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
+
+    private fun checkValueType(query: AttributeQuery) {
+        if (!fits(query.attributeId, query.value) && defect != RT_FIND_VALUE_TYPE_UNCHECKED) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+    }
+
+    private fun checkAddress(query: AttributeQuery) {
+        if (query.addressUse == AddressUse.OTHER && defect != RT_FIND_OTHER_ADDRESS_ACCEPTED) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
     }
 

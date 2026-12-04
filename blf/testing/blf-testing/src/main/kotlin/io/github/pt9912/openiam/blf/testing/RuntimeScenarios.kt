@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.Effect
 import io.github.pt9912.openiam.blf.api.EffectKind
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
@@ -28,8 +30,10 @@ import io.github.pt9912.openiam.blf.testing.RuntimeSupport.world
  */
 object RuntimeScenarios {
     const val PORT_ID = "business-logic-runtime"
-    private const val SEEN = "ohne die Regelsprache (Ausdrücke, Pfade, REG-E2E-017), TENANT_CONTEXT_AMBIGUOUS und " +
-        "QUERY_ATTRIBUTE_NOT_INDEXED (ErrorCode führt sie nicht), die Keine-Aussage-Regel nach SPEC-456 Nr. 6, " +
+    private const val SEEN = "ohne die Regelsprache (Ausdrücke, Pfade, REG-E2E-017), " +
+        "PSEUDONYM_QUERY_UNSUPPORTED (die Welt der Fixture führt kein pseudonymisiertes Attribut), " +
+        "TENANT_CONTEXT_AMBIGUOUS bei mehreren Werten des Mandantenclaims (Sache des Adapters), " +
+        "die Keine-Aussage-Regel nach SPEC-456 Nr. 6, " +
         "Relationen und Kardinalität in validate (addRelations, removeRelations), das Attributrecht der " +
         "Gleichheitsauswahl außer dem nicht deklarierten Attribut, die Vereinigung der Abweisungen mehrerer Pakete, " +
         "die Regelauswahl je Typ (die Fixture führt einen Typ), das Testprojekt von OWN-ADAPTER-02, " +
@@ -76,7 +80,10 @@ object RuntimeScenarios {
         oracle(port.validate(context, validation()).valid) { "validate nach READY ist nicht gültig" }
     }
 
-    /** Ohne `tenantId` im Sicherheitskontext endet jede Operation mit `TENANT_CONTEXT_MISSING`. */
+    /**
+     * Ohne `tenantId` im Sicherheitskontext endet jede Operation mit `TENANT_CONTEXT_MISSING`; nennen Kontext und
+     * Eingabe verschiedene Mandanten, mit `TENANT_CONTEXT_AMBIGUOUS`, in beiden Richtungen und vor der Berechtigung.
+     */
     private fun requiresTheTenant(subject: RuntimeSubject) = with(subject) {
         world()
         val context = full().copy(tenantId = null)
@@ -89,6 +96,27 @@ object RuntimeScenarios {
         expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "findByAttribute ohne tenantId") {
             port.findByAttribute(context, query(text("r1"), schema))
         }
+        for ((held, named) in listOf(A to B, B to A)) {
+            for ((operation, call) in calls(full(held), named)) {
+                val what = "$operation mit Kontext ${held.value} und Eingabe ${named.value}"
+                expectCode(ErrorCode.TENANT_CONTEXT_AMBIGUOUS, what, call)
+            }
+        }
+        val nobody = fixture.principal(A, "nobody", emptySet(), mayReadType = false)
+        for ((operation, call) in calls(nobody, B)) {
+            expectCode(ErrorCode.TENANT_CONTEXT_AMBIGUOUS, "$operation ohne Recht, anderer Mandant", call)
+        }
+    }
+
+    /** Die vier Operationen mit dem Mandanten [named] in der Eingabe, je mit ihrem Namen. */
+    private fun RuntimeSubject.calls(context: SecurityContext, named: TenantId): List<Pair<String, () -> Any?>> {
+        val schema = fixture.schemaVersion()
+        return listOf(
+            "validate" to { port.validate(context, validation(tenantId = named)) },
+            "evaluate" to { port.evaluate(context, evaluation(tenantId = named)) },
+            "analyzeDependencies" to { port.analyzeDependencies(context, dependencies(tenantId = named)) },
+            "findByAttribute" to { port.findByAttribute(context, query(text("r1"), schema, tenantId = named)) },
+        )
     }
 
     /** Ohne `rulePackageVersion` gilt der aktive Stand; ohne `ruleId` gelten `DECIDE` und `REQUEST_ACTION`. */

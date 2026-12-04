@@ -23,7 +23,7 @@ object RuntimeWorld {
     /** Text, `@Indexed`, nicht eindeutig. */
     const val REF = "ref"
 
-    /** Text ohne Index. */
+    /** Text, weder `@Indexed` noch `@Unique` und nicht pseudonymisiert (SPEC-292). */
     const val NOTE = "note"
 }
 
