@@ -184,9 +184,9 @@ IAM-Abhängigkeit trägt — gehalten durch das Gate, nicht durch einen Fall.
   (Nr. 6): Teil-Vermerk von `UVP-SC-nn`; sie brauchen die Engine und die Identitätsverwaltung (`wave-004-kern`).
 - Die Keine-Aussage-Regel von `validate` und `evaluate` (`SPEC-456` Nr. 6), Pseudonyme (`SPEC-238` Nr. 3 a), e)),
   `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`, `affectedObjects` mit berechneten
-  Attributen anderer Objekte, die Ableitung der Lesezugriffe aus Ausdrücken (`REG-E2E-017`) und die Eindeutigkeit der
-  `decisionId`: Teil-Vermerk von `BLR-SC-nn`; sie brauchen die Regelsprache, die Policy und die Datenhaltung
-  (`wave-004-kern`).
+  Attributen anderer Objekte, die Regelauswahl je Typ (`SPEC-456` Nr. 3; die Fixture führt einen Typ), die Ableitung
+  der Lesezugriffe aus Ausdrücken (`REG-E2E-017`) und die Eindeutigkeit der `decisionId`: Teil-Vermerk von `BLR-SC-nn`;
+  sie brauchen die Regelsprache, die Policy und die Datenhaltung (`wave-004-kern`).
 - `ISO-08` und `ISO-09`: `slice-152` (§1). Die Umsetzung der vier Ports: `wave-004-kern`.
 
 **Spec-Lücken (nicht erfunden; gewählte Form). Träger je Lücke: Architect-Frage, Träger offen, Trigger: seine
@@ -223,7 +223,9 @@ Antwort; `slice-173` führt G-171-1 bis G-171-8 nicht (sein §3 führt G-3 bis G
   prüfen jede Verletzung des Katalogs `RT_*`. Das Testprojekt hat keinen Ort (§3, benannt).
 - G-171-7 `ErrorCode` führt `TENANT_CONTEXT_AMBIGUOUS` (`SPEC-300` Nr. 2 a)), `QUERY_ATTRIBUTE_NOT_INDEXED` und
   `PSEUDONYM_QUERY_UNSUPPORTED` (`SPEC-238` Nr. 3) nicht; ein Adapter kann sie nicht werfen, die Szenarien prüfen sie
-  nicht. Träger: Architect-Frage, Träger offen (kein Slice nennt die Codes), Trigger: seine Antwort.
+  nicht. Keine Architect-Frage: die Codes
+  stehen in `SPEC-302`, `SPEC-292` und `SPEC-238` Nr. 3, der Eintrag fehlt in `Errors.kt`. Träger: `slice-196`
+  (ErrorCode-Einträge).
 - G-171-8 Lesarten, die die Orakel nicht setzen (Orakel auf den Wortlaut beschränkt): `SPEC-357` Nr. 3 nennt die
   Reihenfolge der Liste nicht (`SPEC-336` Nr. 2 tut es): `OBP-SC-02` ordnet nicht um. `SPEC-456` Nr. 3 b) legt
   `rejections` allein für `simulate` fest: `BLR-SC-06` prüft sie ohne `simulate` nicht. Ob ein leerer oder nie
