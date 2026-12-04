@@ -129,6 +129,7 @@ vergessen wird.
 | [slice-172](open/slice-172-initialization-participant-typ-und-faelle.md) | `InitializationParticipant`: Typ und Fälle nach der Festlegung durch den Architect | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) |
 | [slice-173](open/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-176](open/slice-176-luecken-von-rueckfuehrung-und-ablage-architect-entscheid-danach-faelle.md) | Lücken von Rückführung und Ablage: Architect-Entscheid, danach Fälle | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-177](open/slice-177-szenarien-der-policy-abfragen-ohne-fall-und-vollstaendigkeit-der-rechterelevanz.md) | Szenarien von `check`, `explain`, `objects`, `identities` und Vollständigkeit von `rightsRelevant` | [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -150,6 +151,10 @@ Aus der Closure von `slice-166` kommt `slice-176` (die zwei Lücken, die `slice-
 Übergang nach `EXPIRED`, und die Fälle danach) hinzu; `slice-167`, `slice-168`, `slice-169` und `slice-173` tragen sie
 nicht.
 
+Aus dem Review von `slice-162` kommt `slice-177` (Szenarien der vier Operationen von `PolicyQueryPort`, die `slice-162`
+nicht führt, und die Vollständigkeit von `rightsRelevant`); die Lücken der Spezifikation, die das Review nennt, hat der
+Architect in `SPEC-387` Nr. 9 und Nr. 10 geschlossen.
+
 Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typen von `ObjectCommandPort`,
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
 `slice-172` (`InitializationParticipant`) und `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach
@@ -164,21 +169,18 @@ Reihenfolge: `slice-052` und `slice-055` ändern Signaturen in `blf-api` und geh
 Signaturstands voraus; `slice-134` geht `slice-135` bis `slice-143` voraus (Gerüst für ihre Fälle); `slice-135` geht
 `slice-136` voraus (`AuditChainStore`; die Rest-Slices `slice-149` bis `slice-151` gehen ihr nicht voraus), `slice-141`
 geht `slice-143` voraus (Verweis-Typen und `FieldKey`; die Typen von `ProvisioningTarget` nach `SPEC-450` liefert er
-nicht), `slice-144` geht
-`slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus (`open-iam-api`); `slice-148`
-(Testkit-Modul der IAM-Ports,
+nicht), `slice-144` geht `slice-145` voraus, `slice-072` geht `slice-146` und `slice-141` bis `slice-143` voraus
+(`open-iam-api`); `slice-148` (Testkit-Modul der IAM-Ports,
 [ADR-0092](../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md)) geht den Fällen der IAM-Ports in `slice-152` voraus
-(`TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`); `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`,
-`ISO-09` und Doubles) folgt `slice-148`, `slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis
-`slice-151` (Rest von `slice-135`, `Persistence.kt` in `blf-api`) laufen
-nacheinander, nicht
-nebeneinander, und gehen `slice-147` voraus (Signaturstand, Vollständigkeit); `slice-165`
-bis `slice-167`, `slice-169` und `slice-176` (Lücken und Fälle aus `slice-138`, `slice-165` und `slice-166`;
-`slice-165`, `slice-166`, `slice-169` und `slice-176` starten erst, wenn die Spezifikation die Lücken geschlossen
-hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt; `slice-170` bis `slice-173`
-gehen `slice-147` ebenso voraus (`slice-172` und `slice-173` starten erst, wenn die Spezifikation die Lücken
-geschlossen hat; `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und laufen
-unabhängig; `slice-171` folgt `slice-140`);
+(`TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`); `slice-152` (Fälle `TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09`
+und Doubles) folgt `slice-148`, `slice-141` und `slice-142` und geht `slice-147` voraus; `slice-149` bis `slice-151`
+(Rest von `slice-135`, `Persistence.kt` in `blf-api`) laufen nacheinander, nicht nebeneinander, und gehen `slice-147`
+voraus (Signaturstand, Vollständigkeit); `slice-165` bis `slice-167`, `slice-169` und `slice-176` (Lücken und Fälle aus
+`slice-138`, `slice-165` und `slice-166`; `slice-165`, `slice-166`, `slice-169` und `slice-176` starten erst, wenn die
+Spezifikation die Lücken geschlossen hat) gehen `slice-147` voraus, damit der Signaturstand keine ungeklärte Form
+ablegt; `slice-170` bis `slice-173` gehen `slice-147` ebenso voraus (`slice-172` und `slice-173` starten erst, wenn die
+Spezifikation die Lücken geschlossen hat; `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und
+laufen unabhängig; `slice-171` folgt `slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus;
 `slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der Festlegung des Architects und zieht den
 Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055` baut `validFrom` im flachen Body
 von `RoleAssignmentChanged.v1`, `slice-071` die Hüllform nach `SPEC-465` Nr. 1 und 2 um ihn.

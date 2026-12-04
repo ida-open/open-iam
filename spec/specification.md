@@ -4205,8 +4205,8 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
      QueryDecision, identityStatus?: NOT_ACTIVE, reason?: NO_PERMIT,
      matched[] { ruleId?, effect, roleId?, assignmentId?, permission?, path[]?, undisclosed? }, limits
    }
-   ObjectResult { items[] objectId, nextCursor?, restrictedToReadable, complete, unconsidered[], model }
-   IdentityResult { items[] identityId, nextCursor?, restrictedToReadable, complete, unconsidered[], model }
+   ObjectResult { items[] objectId, nextCursor?, restrictedToReadable, complete, unconsidered[], model? }
+   IdentityResult { items[] identityId, nextCursor?, restrictedToReadable, complete, unconsidered[], model? }
    ```
 
    `attribute.*` und `calculated.value.*` verlangen `attributeId`, `relation.*` `relationTypeId` und `targetId` (sonst
@@ -4297,8 +4297,67 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
      Objekt zur Identität; `fromId` und `toId` sind Kennungen (UUID) von Knoten, die der Aufrufer lesen darf, sonst
      steht die Regel als `undisclosed` (Nr. 5).
    - f) `unconsidered` ist eine Liste von `ruleId` (Text), aufsteigend und ohne Doppel (Nr. 2). `model` ist der
-     `PackageRef` des aktiven Stands, nach dem entschieden wurde, und fehlt allein, wenn kein Modell aktiv ist (SPEC-384
-     Nr. 7).
+     `PackageRef` des Stands, nach dem entschieden wurde: bei `check`, `explain`, `objects`, `identities` und bei
+     `active` der aktive Stand, bei `draft` der `packageRef` des Aufrufs. Es fehlt allein, wenn kein Modell aktiv ist
+     (SPEC-384 Nr. 7); `draft.model` fehlt nie.
+     - (1) **`model` ohne Modell (Lesart der Spezifikation):** Die Formen in Nr. 1 führen `model?` bei allen vier
+       Typen, auch bei `ObjectResult` und `IdentityResult`. Ohne aktives Modell ist jede Entscheidung `DENY`
+       (SPEC-384 Nr. 7), kein Kandidat ist lesbar, und eine Liste über den Aufrufer selbst ist leer, ohne `model`.
+     - (2) **`model` von `draft` (Lesart der Spezifikation):** `draft` ist die Entscheidung nach dem Entwurf und nennt
+       dessen `PackageRef`, `active` den aktiven Stand.
+
+10. **Reihenfolge und Randfälle von `checkModel` und `simulate`** (Lesarten der Spezifikation, wo benannt):
+    - a) **Berechtigung vor Form und Stand (Lesart der Spezifikation):** Das Lastenheft verlangt die Verweigerung ohne
+      Erlaubnis ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a)) und dass keine Abfrage offenlegt, was der
+      Aufrufer nicht lesen darf ([LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) g)); SPEC-126 prüft die
+      Berechtigung vor jeder Aussage über Existenz oder Zustand. Ob ein Stand mit `packageId`, `version` und `digest` im
+      Geltungsraum besteht, ist eine solche Aussage. Verlangt der Aufruf `policy.model.simulate` (SPEC-384 Nr. 6 b)),
+      entscheidet der Port darüber zuerst: vor der Form von `packageRef`, vor der Auflösung des Stands, vor der Grenze
+      `POLICY_BATCH_MAX` und vor jedem Eintrag. Fehlt die Erlaubnis oder gilt ein Verbot (SPEC-385 Nr. 2), ist der
+      Aufruf `ACCESS_DENIED`, auch wenn `packageRef` oder der Stapel ungültig sind; erst mit der Erlaubnis folgt
+      `SCHEMA_VALIDATION_FAILED`. Ohne aktives Modell verlangt `checkModel` keine Erlaubnis (SPEC-384 Nr. 6 b)), und
+      Form und Stand von `packageRef` werden zuerst geprüft; `simulate` ist ohne aktives Modell `ACCESS_DENIED` vor
+      allem anderen. Beispiel: Ist ein Modell aktiv und fehlt dem Principal `policy.model.simulate`, ist `checkModel`
+      mit einem unbekannten und mit einem 65 Zeichen langen `packageId` `ACCESS_DENIED`, `simulate` mit
+      `POLICY_BATCH_MAX` + 1 Einträgen ebenso; mit der Erlaubnis ist jeder dieser drei Aufrufe
+      `SCHEMA_VALIDATION_FAILED`.
+    - b) **Leere Liste (Lesart der Spezifikation):** „Höchstens `POLICY_BATCH_MAX` Einträge“ (Nr. 6) schließt keinen
+      Eintrag ein. `check` und `simulate` mit leerer Liste liefern eine leere Liste (gleiche Länge, Nr. 9 c));
+      `simulate` prüft vorher die Berechtigung nach a). Ein Fehler ist die leere Liste nicht (wie bei
+      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) c)).
+    - c) **Reihenfolge von `contentErrors` (Lesart der Spezifikation):** Nr. 9 b) ordnet `testResults` und
+      `rightsRelevant`, nicht diese Liste. Sie steht aufsteigend nach `ruleId`, bei gleicher `ruleId` nach `fieldPath`,
+      dann nach `code`; Text vergleicht die Bytefolge in UTF-8, ein fehlendes `ruleId` bzw. `fieldPath` steht vor jedem
+      vorhandenen, ein gleicher Eintrag steht einmal.
+    - d) **Prüffälle bei Inhaltsfehlern (Lesart der Spezifikation):** Die Prüffälle laufen mit derselben Auswertung
+      (SPEC-384 Nr. 4), und ein Modell mit Inhaltsfehler ist nicht auswertbar (SPEC-385 Nr. 6). Hat `contentErrors`
+      einen Eintrag, ist `testResults` leer.
+    - e) **`unconsidered` (Lesart der Spezifikation zu [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f)):**
+      Die Liste nennt die Regeln, die nach SPEC-385 Nr. 1 für diese Frage ausgewertet würden (Aktion, Ressource,
+      `attributes`, `relationTypes` und `process` passen) und `call.*` oder `principal.*` lesen, gleich ob ihre übrigen
+      Teile zutreffen. Eine Regel einer anderen Aktion oder Ressource steht nicht darin.
+    - f) **Abwesende Identität und `outcome`:** Das `outcome` folgt allein aus den berücksichtigten Regeln nach SPEC-385
+      Nr. 2; ergibt sich `ALLOW`, steht `POSSIBLE` (Nr. 2). Trifft allein eine unberücksichtigte Erlaubnis zu, ist es
+      `DENY` mit `complete` falsch und der Regel in `unconsidered`:
+      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f) lässt e) „ohne diese Regeln“ gelten, und eine Liste
+      führt den Kandidaten dann nicht (Nr. 7).
+    - g) **`limits` bei `FAILED` (Lesart der Spezifikation zu Nr. 9 d)):** Endet die Entscheidung mit
+      `POLICY_LIMIT_EXCEEDED` wegen `POLICY_MAX_DEPTH`, ist `limits.depth` gleich `POLICY_MAX_DEPTH`; wegen
+      `POLICY_MAX_EFFORT` ist `limits.effort` gleich `POLICY_MAX_EFFORT`: Die Beziehung bzw. Einheit, die die Grenze
+      überschritte, zählt nicht. Das jeweils andere Feld und `limits` bei jedem anderen Ende mit `FAILED` legt die
+      Spezifikation nicht fest (ganze Zahlen von mindestens 0), weil die Zahl von der Reihenfolge der Regeln abhängt.
+    - h) **`active` (Lesart der Spezifikation zu Nr. 9 c)):** `active` fehlt genau dann, wenn die Auswertung des
+      Eintrags gegen den aktiven Stand `FAILED` ist (SPEC-385 Nr. 2, Nr. 6); `differs` ist dann wahr. Ein Typ, ein
+      Attribut oder eine Relationsart des Katalogs, den keine Regel des aktiven Stands nennt, macht die Auswertung nicht
+      unmöglich: `active` ist `DENY` (SPEC-385 Nr. 2, „sonst `DENY`“), und `differs` folgt aus den Ergebnissen.
+      Scheitert die Auswertung gegen den Entwurf, ist `draft` `DENY` mit `POLICY_UNAVAILABLE` bzw.
+      `POLICY_LIMIT_EXCEEDED` (Nr. 6).
+    - i) **`rightsRelevant` ist vollständig:** Die Menge ist die nach SPEC-386 Nr. 1, nicht allein die in Regeln
+      genannten Kennungen: Bei einem Schritt `roleOwner` steht `roleOwner` in `relationTypeIds` und `owners` in
+      `attributeIds`, bei `reviewer` steht `reviewer` in `relationTypeIds` (die Prüfenden sind kein Attribut), und bei
+      einem berechneten Attribut stehen alle Attribute und Beziehungen, die seine Berechnung laut `dependencyGraph`
+      transitiv liest, in `attributeIds` bzw. `relationTypeIds` (Lesart der Spezifikation für die Form von `owners` und
+      `reviewer`).
 
 ### SPEC-388 — Autorisierung: Verträge, Datensätze, Audit, Mandant und Datenschutz
 Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell),
@@ -20805,3 +20864,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Ports von Identität, Mandant, Zuordnung und Quellen, Signaturen: `TenantId` als finale Klasse und Java-Nutzbarkeit der Ports mit Fall `JAV-01` (SPEC-300 Nr. 2 b), SPEC-104); Mandantenverwaltung mit Befehl als Text, Reihenfolge der Eingabeprüfung, `get`, Ergebnis und Ordnung von `list`, `suspendOwn` ohne Antwort und Fall `TEN-E2E-010` (SPEC-301 Nr. 8); Ports von Identität, Organisation (`units`) und Ruheeinträgen mit Ergebnissen, Seiten und Kennungen als UUID, Verträge `IdentityLifecycleParticipant` und `IdentityRemovalParticipant` mit Operationen und Parametern, Fall `IDN-E2E-053` (SPEC-341 Nr. 10); `PrincipalLinkPort` und `PrincipalBootstrapPort` (SPEC-349 Nr. 7); `SourcePort` mit Teilen, `sources`, Seite von `runs`, `reject` mit `contentDigest`, Mengen, `counts` und Einträgen des Berichts, Antwort von `heldValues`, Typ von `payload` und Fall `QUE-E2E-053` (SPEC-356 Nr. 4, SPEC-359 Nr. 10, SPEC-360 Nr. 6, SPEC-362 Nr. 5, SPEC-366 Nr. 10) |
 | 2026-12-04 | Persistenz-Ports, Outbox und Neuberechnung: Grenze von `purgeSent`, `markHandled` und `markSent` mit unbekannter `eventId`, Wirkung von `completeJob`, Zustände von `countPending`, `countQuarantined` und `unfinished`, `list` ohne `status` mit verworfenen Aufträgen (SPEC-441 Nr. 5 und Nr. 6, SPEC-489 Nr. 2), `putBlock` ohne `expectedVersion` bei bestehendem Vermerk, Schlüssel und Ordnung von `unattachedCauses` und `blocks`, Einheit der Zählung von `eraseTenant`, Fälle `PERS-CT-23` bis `PERS-CT-26` |
 | 2026-12-04 | Typdeklaration, Java-Klasse ohne Record: Zuordnung von Konstruktorparametern und Feldern nur bei eindeutigen Feldtypen, sonst `TYPE_REGISTRATION_INVALID` (SPEC-253 Nr. 4 g)) | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) |
+| 2026-12-04 | Berechtigungsabfragen, `checkModel` und `simulate`: Berechtigung vor Form und Stand von `packageRef` und vor der Grenze des Stapels (SPEC-126), leere Liste zulässig, Reihenfolge von `contentErrors`, keine Prüffälle bei Inhaltsfehlern, Umfang von `unconsidered`, `outcome` bei allein unberücksichtigter Erlaubnis `DENY`, `limits` bei Überschreiten einer Grenze, `active` fehlt nur bei `FAILED` (Typ ohne Regel ist `DENY`), `model?` auch bei `ObjectResult` und `IdentityResult` und `model` von `draft`, Umfang von `rightsRelevant` (SPEC-387 Nr. 1, Nr. 9 f), Nr. 10) |
