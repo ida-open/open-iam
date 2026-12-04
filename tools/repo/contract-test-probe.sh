@@ -144,6 +144,8 @@ OHNE_DATEI=blf-testing/contract-test.json fall "JSON von blf-testing fehlt" 2 \
 	"kein Bericht des Moduls blf-testing" "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
 HASH_BLF="$hash_fremd" fall "Hash der Zeile ungleich dem Stempel" 2 "ist nicht der von stempel/test-blf-testing-jdk21" \
 	"$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
+E_BLF="gelaufen FAIL" OHNE_STEMPEL=open-iam-testing fall "Modul rot, Stempel des anderen vom roten Lauf geloescht" 1 \
+	'"ruleId":"X-02"' "$(kopf FAIL "$pass" "$fail")" "$(kopf PASS "$pass2")" 3/1/0
 E_BLF="uebernommen PASS" OHNE_STEMPEL=blf-testing fall "uebernommen ohne Stempel" 2 \
 	"ist nicht der von stempel/test-blf-testing-jdk21" "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
 OHNE_ZEILE=open-iam-testing fall "Zeile von open-iam-testing fehlt in herkunft" 2 \

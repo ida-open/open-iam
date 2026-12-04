@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="79" failures="0" errors="0">
+<testsuite name="contract-test" tests="105" failures="0" errors="0">
   <testcase classname="memory.target-references" name="REF-CT-01"/>
   <testcase classname="memory.target-references" name="REF-CT-02"/>
   <testcase classname="memory.target-references" name="REF-CT-03 (Teil)"/>
@@ -79,4 +79,30 @@
   <testcase classname="memory.access-report" name="RPT-SC-06 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-07 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-08 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-01 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-02 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-03 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-04 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-05 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-06 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-07 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-08 (Teil)"/>
+  <testcase classname="memory.target-mapping" name="MAP-SC-09 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-01 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-02 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-03 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-04 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-05 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-06 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-07 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-08 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-09 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-10 (Teil)"/>
+  <testcase classname="memory.target-adoption" name="ADP-SC-11 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-01 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-02 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-03 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-04 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-05 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-06 (Teil)"/>
 </testsuite>

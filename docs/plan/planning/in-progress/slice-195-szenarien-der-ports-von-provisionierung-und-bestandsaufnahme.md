@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-483` · `SPEC-363` · `SPEC-364` · `SPEC-366` · `SPEC-408` · `SPEC-452` · `SPEC-299` ·
 `SPEC-304`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-195`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -39,9 +39,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die vier Use-Case-Ports von Provisionierung und Bestandsaufnahme von `open-iam-api` aus `slice-143` —
-`ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort` und `TargetMappingPort` — führen Contract-Szenarien in
-`open-iam-testing`, die gegen ein vertragskonformes Testdouble laufen und unter eingespielter Verletzung rot werden.
+**Ziel:** `ProvisioningOrderPort` (`read`, `list`, `decide`), `TargetMappingPort` und `TargetAdoptionPort` von
+`open-iam-api` aus `slice-143` führen Contract-Szenarien in `open-iam-testing`, die gegen ein vertragskonformes
+Testdouble laufen und unter eingespielter Verletzung rot werden. `InventoryPort` und die übrigen Operationen von
+`ProvisioningOrderPort` (`resumeTarget`, `releasableTargets`, `confirmAccountRelease`) trägt `slice-204`.
 
 `SPEC-299` Nr. 2 b) verlangt die Szenarien je Driving Port. `slice-178` hat allein Liefer-Punkt 1 (Zugriff und Rollen)
 gebaut und Liefer-Punkt 3 unter „Benannt statt gebaut“ einem Folge-Slice zugewiesen; dieser Slice ist sein Träger,
@@ -71,6 +72,8 @@ fehlende Operation verlangen, laufen erst mit ihr, ohne Stub, der ohne Verhalten
 - Die Angleichung von `TargetMapping` an `SPEC-452` und von `ProvisioningTarget` an `SPEC-450` — `wave-005-iam` und
   `wave-006-adapter`; ein Szenario, das eine fehlende Operation verlangt, läuft erst mit ihr.
 - `TGT-CT`, `REF-CT`, `SRC-CT`, `ISO-08`, `ISO-09` und ihre Doubles — `slice-152`; `slice-183` trägt deren Lücken.
+- Die Szenarien von `InventoryPort`, `resumeTarget`, `releasableTargets` und `confirmAccountRelease` — `slice-204`; der
+  Lauf trägt sie nicht, sie brauchen einen eigenen Aufbau für Konten, Läufe, Löschzustand und Freigaben.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
 einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
@@ -90,12 +93,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Auftrag: je Port von `ProvisioningOrderPort` ein Satz Szenarien mit Fixture-Kennung und `portId` (Tabelle in §3),
-      grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine, die
-      es und die Szenarien färbt, die dieselbe Zusage oder denselben Aufbau prüfen); was ein Szenario nicht prüft,
+- [ ] Auftrag: `read`, `list` und `decide` von `ProvisioningOrderPort` mit Fixture-Kennung `POR-SC-nn` und `portId`
+      (Tabelle in §3), grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario
+      mindestens eine, die es und die Szenarien färbt, die denselben Aufbau prüfen); was ein Szenario nicht prüft,
       steht als Teil-Vermerk im Bericht.
-- [ ] Bestandsaufnahme und Übernahme: ebenso je Port von `InventoryPort` und `TargetAdoptionPort`.
-- [ ] Abbildung: ebenso für `TargetMappingPort`, soweit die Szenarien ohne die Angleichung an `SPEC-452` laufen.
+- [ ] Erstübernahme: ebenso `TargetAdoptionPort` (`ADP-SC-nn`).
+- [ ] Abbildung: ebenso `TargetMappingPort` (`MAP-SC-nn`), soweit die Szenarien ohne die Angleichung an `SPEC-452`
+      laufen.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -118,15 +122,88 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/testing/open-iam-testing/src/main` | neu | Szenarien und Fixture-Schnittstelle der vier Ports, in der Form von `slice-178` |
-| `iam/testing/open-iam-testing/src/test` | neu | Testdoubles im Speicher (Aufträge, Bestand, Zuordnung, Abbildung mit Freigabe), Katalog der Verletzungen, Einstieg, Prüfung der Verletzungen; `ContractGateTest` nimmt die Ports auf |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
+| `iam/testing/open-iam-testing/src/main` | neu | Fixtures (`TargetConfigFixture`, `ProvisioningOrderFixture`) und Szenarien von `ProvisioningOrderPort`, `TargetMappingPort`, `TargetAdoptionPort` |
+| `iam/testing/open-iam-testing/src/test` | neu und update | Testdoubles im Speicher, Kataloge der Verletzungen; `ContractGateTest`, `MemoryContracts`, `ViolationTests` nehmen die Ports auf; `GovernanceCatalog.numbers` wird `internal` |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Ports ohne Zahl (`AGENTS.md` §4) |
+| `docs/plan/planning/open/slice-204-*.md` | neu | Träger der Operationen, die dieser Slice nicht fährt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt in seinem ersten Lauf die Tabelle der Szenarien je Port (Kürzel, `portId`, Zusage mit Quelle,
-Teil-Vermerk) nach dem Muster von `slice-178` §3; Quellen sind `SPEC-483` (Auftrag), `SPEC-363` und `SPEC-366`
-(Bestandsaufnahme), `SPEC-364` (Zuordnen, Ausnehmen, Aufheben), `SPEC-408` (Freigabe der Abbildung), dazu `SPEC-299`
-Nr. 2 und `SPEC-304`. `SPEC-452` bestimmt allein den Inhalt, den `TargetMappingPort` führt.
+### Gebaut
+
+**Aufbau.** `TargetConfigFixture` (Mandant A: Ziele mit und ohne automatische Erstübernahme, eine gültige Abbildung je
+Nummer) und `TargetConfigSubject` tragen beide Ports, weil `SPEC-408` Nr. 2 d) die offene Änderung über beide Arten
+zählt und Nr. 3 die Art je Kennung trennt; der Aufbau führt keinen Worker, eine Neuableitung bleibt `RUNNING`.
+`ProvisioningOrderFixture` legt Aufträge im Mandanten A an (Zustand, Ursachencode, Zähler, Alter, ob die Policy das
+Quellobjekt lesbar macht). Die Szenarien von `TargetMappingPort` (`portId` `target-mapping`, `MAP-SC`) und
+`TargetAdoptionPort` (`target-adoption`, `ADP-SC`) teilen eine Menge (`TargetChangeScenarios`, je Art mit den
+Berechtigungen aus `SPEC-408` Nr. 4); `ProvisioningOrderPort` führt `provisioning-order` (`POR-SC`).
+
+| Szenario | Zusage (Quelle) | Gegenbeispiel im Fall |
+|---|---|---|
+| `MAP-SC`/`ADP-SC` 01 Vorlegen | Änderung `PENDING`, `baseVersion`, `requestedBy`, `requestedAt`; wirksamer Stand bleibt (`SPEC-408` Nr. 1, 2) | Stand und `readDerivation` vor Freigabe, andere Art, anderes Ziel |
+| 02 Freigeben, Ablehnen | `APPLIED` mit Version `baseVersion` + 1, Neuableitung `RUNNING`; `REJECTED` ohne Wirkung (Nr. 5 c), 7) | Ablehnung ändert Stand nicht, zweite Freigabe auf Version 2 |
+| 03 Zweite Person | Bedingung `SPEC-348` Nr. 2, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING` (Nr. 6 a)) | derselbe Principal, zweiter Principal derselben Identität, ohne Identität, Art, Zustand, `REJECT` |
+| 04 Berechtigung | je Operation Berechtigung der Art vor Ziel und Änderung (Nr. 4, 5) | Berechtigung der anderen Art, unbekannte Kennung, Mandant B, je Operation |
+| 05 Zustände | Übergänge nur nach Nr. 4; `WITHDRAW` allein durch `requestedBy`, Zustand vor Urheber (Nr. 5 d)) | jeder Folgeübergang aus jedem Endzustand |
+| 06 Eine offene Änderung | je Ziel eine `PENDING` über beide Arten (Nr. 2 d)) | andere Art, anderes Ziel, nach jedem Ausgang |
+| 07 Prüfreihenfolge | Berechtigung, Ziel, Version, offene Änderung; Änderung, Version, Zustand, Bedingung, Person (Nr. 5) | je Paar zweier Fehler |
+| 08 `commandId` | Form, Wiederholung, Inhalt, je Principal und Operation (`SPEC-443` Nr. 1 bis 4) | je Operation |
+| 09 Neuableitung lesen | jüngste je Art, `limit` (Nr. 7 d)), `resumeDerivation` ohne Fehleinträge | Art, Grenzwerte, ohne Identität |
+| `ADP-SC` 10 Ausschalten | sofort, Version, offene Änderung `EXPIRED`, Abbildung bleibt (Nr. 4 a)) | schon aus, offene Abbildung, Form der `commandId` |
+| `ADP-SC` 11 Ziel ohne Erstübernahme | `CONNECTOR_CONFIGURATION_INVALID` vor Version und offener Änderung (Nr. 5 a), f)) | Ziel mit Erstübernahme |
+| `POR-SC` 01 `read` | Sicht; unbekannt, fremder Mandant, nicht erlaubt nicht unterscheidbar (`SPEC-483` Nr. 1 bis 3) | je Feld, je Fall der Abweisung |
+| 02 `list` | Filter zugleich, aufsteigend nach `orderId` (vorzeichenlos), nicht erlaubte fehlen, `restrictedToReadable` (Nr. 4) | je Angabe des Filters, Mandant B |
+| 03 Seiten | `limit` zählt erlaubte, `nextCursor` nur bei weiterem erlaubtem; Grenzen (`SPEC-288`) | genau `limit`, folgender nicht erlaubter, 105 Aufträge |
+| 04 `decide` | `RESUME`, `DISCARD`, `RENEW` mit Wirkung; Zustand; Ursachencode; überholt (`SPEC-119` Nr. 3, `SPEC-483` Nr. 5) | je Zustand, je Ursachencode, jüngster des Paars |
+| 05 Prüfreihenfolge | Version, Zustand, Bedingung, eigene Person, Ursachencode (`SPEC-483` Nr. 5, `SPEC-119` Nr. 3 b), e)) | je Paar zweier Fehler, Art, Zustand der Identität |
+| 06 `commandId` | wie `MAP-SC` 08 | je Principal, Inhalt, Form |
+
+Quellen sind `SPEC-408`, `SPEC-483`, `SPEC-119` Nr. 3, `SPEC-348`, `SPEC-443`, `SPEC-288`, `SPEC-366` Nr. 2,
+`SPEC-299` Nr. 2 und `SPEC-304`. `SPEC-452` bestimmt allein den Inhalt, den `TargetMappingPort` führt; die Fixture
+liefert die Abbildung, ihre Prüfung ist nicht Gegenstand.
+
+**Gelesen wurden (nicht geändert):** `SPEC-119`, `SPEC-288`, `SPEC-314` Nr. 8 e), `SPEC-348`, `SPEC-443`; das
+Lastenheft [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und
+[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) über die
+Verweise der Abschnitte.
+
+**Gegenbeispiel je Zusage.** Der Katalog der Verletzungen (`TargetConfigCatalog`, `ProvisioningOrderCatalog`) färbt je
+Verletzung genau die Szenarien rot, die ihre Zusage prüfen (Mengengleichheit, `ViolationTests`); er führt je Operation
+Verletzungen von Berechtigung, Berechtigung vor Existenz, Version, Zustand und Reihenfolge, je Feld der Sichten die
+Verletzung des Feldes, je Liste Ordnung, `limit` und Cursor. Nicht lesbar und deshalb ohne Verletzung: die Ablösung
+einer Neuableitung durch eine spätere Freigabe (nur die jüngste ist lesbar), `RENEW` ohne weitere Voraussetzungen.
+
+**Mutationsprobe** (Wegwerf-Kopie des committeten Stands, `tools/repo/gradle.sh test`, danach entfernt):
+
+| Nr. | Änderung | Ergebnis |
+|---|---|---|
+| M1 | Double von `TargetChange`: Versionskonflikt nur bei `expected < base` | rot: `ContractGateTest` „jeder Fall besteht“ |
+| M2 | Double der Aufträge: Ursachencode `SCOPE_VIOLATION` verfehlt | rot: `ContractGateTest` „jeder Fall besteht“ |
+| M3 | Szenario geschwächt: `POR-SC-05` prüft die eigene Person nicht mehr | rot: `ViolationTests` bei `OWN_PERSON_ALLOWED`, `OWN_PERSON_ONLY_RESUME`, `OWN_PERSON_AFTER_REASON` |
+
+### Benannt statt gebaut
+
+| Was | Träger | Trigger |
+|---|---|---|
+| `InventoryPort`, `resumeTarget`, `releasableTargets`, `confirmAccountRelease` | `slice-204` | `slice-195` liegt in `done/` |
+| Fehleinträge der Neuableitung (`failures`, `QUARANTINED`, `resumeDerivation` mit Wirkung), Audit, Ereignisse, Systemkontext, Wiederholung nach Abweisung, Inhalt der Abbildung (`SPEC-452`) | Architect-Frage, Träger offen | seine Antwort bzw. `wave-005-iam` |
+| Zwei Identitäten der Art `PERSON` derselben Person (kein Fall, nur zweiter Principal derselben Identität) | `slice-200` (Frage 8) | seine Antwort |
+
+### Architect-Fragen (Träger offen, Trigger: seine Antwort)
+
+Die Fälle halten diese Lesarten nicht als Wahrheit fest; die Teil-Vermerke nennen sie.
+
+1. Reihenfolge von Berechtigung, `limit` und Existenz bei `list` und `readDerivation`: `SPEC-288` führt diese Listen
+   nicht, `SPEC-314` Nr. 8 e) gilt für die Ports der Governance.
+2. `decide`, `resumeDerivation` einer unbekannten Kennung: `SPEC-483` Nr. 5 und `SPEC-408` Nr. 7 d) (6) nennen den
+   Code und die Reihenfolge zur Berechtigung nicht.
+3. `openChange` liefert allein die `PENDING`-Änderung der Art; die Spezifikation nennt „offen“ nur in `open_target_id`.
+4. `REJECT` durch den Vorlegenden: `SPEC-408` Nr. 5 c) nennt keinen Personenvergleich, `SPEC-348` Nr. 8 nennt
+   „Freigebender“.
+5. `version` einer beendeten Änderung nach einem Übergang: nicht lesbar, die Zustandsabweisung nutzt die Version und die
+   nächsthöhere.
+6. `TARGET_CHANGE_PENDING`, `TARGET_CHANGE_STATE_INVALID`, `PROVISIONING_ORDER_STATE_INVALID`,
+   `PROVISIONING_RESUME_REJECTED`: `ErrorCode` führt sie nicht; die Fälle prüfen die Abweisung.
 
 ## 4. Trigger
 
@@ -161,9 +238,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die zwölf Architect-Fragen aus `slice-178` §3 sind offen; die Antwort ändert Form des Aufbaus oder Codes, die
-  Szenarien
-  dieses Slice nennen — **Ausgang:** bei Closure (Träger: Architect-Slice nach der Verifikation von `slice-178`).
+- Die zwölf Architect-Fragen aus `slice-178` §3 und die sechs aus §3 sind offen; die Antwort ändert Form des
+  Aufbaus oder Codes, die Szenarien dieses Slice nennen — **Ausgang:** bei Closure (Träger: Architect-Slice nach der
+  Verifikation von `slice-178`).
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:** bei
   Closure (benannte Spec-Lücke statt Szenario).
 - Szenarien zu einer Operation, die eine Umsetzung braucht (`TargetMapping` nach `SPEC-452`), laufen erst mit ihr —
