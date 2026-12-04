@@ -1,6 +1,10 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.Reference
 import io.github.pt9912.openiam.iam.api.ReferenceHolder
 import io.github.pt9912.openiam.iam.api.ReferenceOutcome
@@ -43,16 +47,17 @@ object TargetReferencesContract {
     const val PORT_ID = "target-references"
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> TargetReferencesSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> TargetReferencesSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("REF-CT-01", ::findsInTheNamedBaseOnly),
-            IamCase("REF-CT-02", ::removesOneValue),
-            IamCase("REF-CT-03", ::withinFollowsDistinguishedNames).partial(
-                "ohne das Paar mit Attributtyp als OID, ohne ein Orakel für die maskierte Schreibweise der Basis",
+            ContractCase("REF-CT-01", ::findsInTheNamedBaseOnly).partial(
+                "Namen in anderer Schreibweise nicht geprüft: die Matching-Rule eines Namensattributs hängt vom " +
+                    "Schema des Verzeichnisses ab",
             ),
+            ContractCase("REF-CT-02", ::removesOneValue),
+            ContractCase("REF-CT-03", ::withinFollowsDistinguishedNames),
         ),
     )
 
@@ -61,6 +66,9 @@ object TargetReferencesContract {
     private const val OTHER = "ou=other,dc=example,dc=org"
     private const val FORMER = "uid=alice,$PEOPLE"
     private const val NAME = "alice"
+
+    /** `FORMER` mit anderer Schreibweise der Typnamen und der Werte von `ou` und `dc` (caseIgnoreMatch). */
+    private const val OTHER_SPELLING = "UID=alice,OU=People,DC=Example,DC=Org"
 
     private val query = ReferenceQuery(
         formerDn = FORMER,
@@ -101,9 +109,11 @@ object TargetReferencesContract {
 
     /**
      * Verweise nach Distinguished Name und Namen unter zwei Basen, von denen die Anfrage eine nennt; einmal ohne,
-     * einmal mit neuem Eintrag desselben Namens unter `accountBaseDns`, danach mit dem Eintrag an `formerDn`: allein
-     * die Funde der genannten Basis, `holders` leer bzw. mit dem neuen Eintrag (ein gleichnamiger Eintrag außerhalb
-     * der Konto-Basis zählt nicht), kein schreibender Aufruf, die beiden `findingsDigest` verschieden.
+     * einmal mit neuem Eintrag desselben Namens unter `accountBaseDns`, danach mit dem Eintrag an `formerDn` und mit
+     * einem Eintrag, dessen Attribut `formerDn` in anderer Schreibweise nennt: allein die Funde der genannten Basis
+     * (der Eintrag in anderer Schreibweise ist ein Fund), `holders` leer bzw. mit dem neuen Eintrag (ein gleichnamiger
+     * Eintrag außerhalb der Konto-Basis zählt nicht), `value` des Halters am `formerDn` ist dieser Name, wie der
+     * Aufruf ihn nennt, kein schreibender Aufruf, die beiden `findingsDigest` verschieden.
      */
     private fun findsInTheNamedBaseOnly(subject: TargetReferencesSubject) = with(subject) {
         directory.seed(listOf(staff, admins, outside, decoy))
@@ -128,10 +138,24 @@ object TargetReferencesContract {
         oracle(before.findingsDigest.isNotBlank() && before.findingsDigest != after.findingsDigest) {
             "findingsDigest ist ohne und mit neuem Eintrag nicht verschieden"
         }
-        directory.seed(listOf(staff, admins, outside, decoy, DirectoryEntry(FORMER, mapOf("cn" to listOf("Alice")))))
+        val spelled = "UID=alice,OU=people,DC=example,DC=org"
+        directory.seed(listOf(staff, admins, outside, decoy, DirectoryEntry(spelled, mapOf("cn" to listOf("Alice")))))
         val kept = port.find(access, query)
         oracle(kept.failure == null && kept.holders.map { it.dn.lowercase() } == listOf(FORMER)) {
             "find mit dem Eintrag an formerDn: holders ${kept.holders}, erwartet allein diesen Eintrag"
+        }
+        oracle(kept.holders.map { it.value } == listOf(FORMER)) {
+            "find mit dem Eintrag an formerDn: value ${kept.holders.map { it.value }}, erwartet den Distinguished " +
+                "Name, wie der Aufruf ihn nennt ($FORMER)"
+        }
+        val other = DirectoryEntry("cn=other,$GROUPS", mapOf("member" to listOf(OTHER_SPELLING)))
+        directory.seed(listOf(staff, admins, outside, decoy, other))
+        val respelled = port.find(access, query)
+        val expectedRespelled = expected + Triple(other.dn, "member", OTHER_SPELLING)
+        oracle(respelled.failure == null && respelled.references.map(::refKey).toSet() == expectedRespelled &&
+            respelled.references.size == expectedRespelled.size) {
+            "find mit einem Eintrag, dessen Attribut formerDn in anderer Schreibweise nennt: references " +
+                "${respelled.references}, erwartet auch diesen Eintrag"
         }
         oracle(directory.writeCalls() == 0) { "find schreibt (${directory.writeCalls()} schreibende Aufrufe)" }
     }
@@ -139,7 +163,8 @@ object TargetReferencesContract {
     /**
      * `remove` je eines vorhandenen, eines bereits entfernten und des einzigen Werts eines Pflichtattributs:
      * `REMOVED`, `NOT_FOUND`, `KEPT` mit `reasonCode`; geändert allein der eine Wert; `lockShared` kommt vor dem
-     * Schreiben. Danach `lockShared` mit `STOP`: kein schreibender Aufruf.
+     * Schreiben. Danach `lockShared` mit `STOP`: kein schreibender Aufruf, `KEPT` mit `failure` der Klasse
+     * `RETRYABLE` und einem `reasonCode`.
      */
     private fun removesOneValue(subject: TargetReferencesSubject) = with(subject) {
         val gone = DirectoryEntry("cn=old,$GROUPS", mapOf("memberuid" to listOf("bob")))
@@ -172,11 +197,20 @@ object TargetReferencesContract {
         }
         oracle(sameState(directory.entries(), before)) { "NOT_FOUND und KEPT ändern das Verzeichnis" }
         directory.seed(start)
-        port.remove(access, present, RecordingSession(directory, WriteDecision.STOP))
+        val stopped = port.remove(access, present, RecordingSession(directory, WriteDecision.STOP))
         oracle(directory.writeCalls() == 0 && sameState(directory.entries(), start)) {
             "nach STOP aus lockShared: ${directory.writeCalls()} schreibende Aufrufe, erwartet keinen"
         }
+        oracle(stopped.outcome == ReferenceOutcome.KEPT) {
+            "nach STOP aus lockShared: ${stopped.outcome}, erwartet KEPT"
+        }
+        oracle(stopped.failure?.errorClass == ConnectorFailure.ErrorClass.RETRYABLE &&
+            !stopped.failure?.reasonCode.isNullOrBlank()) {
+            "nach STOP aus lockShared: failure ${stopped.failure}, erwartet die Klasse RETRYABLE mit reasonCode"
+        }
     }
+
+    private class WithinCase(val name: String, val dn: String, val base: String, val expected: Boolean)
 
     private fun sameState(actual: List<DirectoryEntry>, expected: List<DirectoryEntry>): Boolean {
         fun key(entry: DirectoryEntry) =
@@ -187,30 +221,36 @@ object TargetReferencesContract {
 
     /**
      * `within` mit gleichem, untergeordnetem, übergeordnetem und benachbartem Distinguished Name, einem mit gleichem
-     * Textende und maskiertem Komma, in anderer Schreibweise (Typnamen in Großschreibung, Hex-Maskierung) und einem
-     * nicht zerlegbaren: wahr allein für gleich, untergeordnet und andere Schreibweise desselben. Dazu `find`, dessen
-     * Basis einen Alias auf einen Eintrag außerhalb führt: kein Fund und kein `holders` außerhalb der Basis, kein
-     * schreibender Aufruf.
+     * Textende und maskiertem Komma, in anderer Schreibweise (Typnamen in Großschreibung, Hex-Maskierung), mit
+     * Attributtyp als OID (gegen den Namen desselben Typs und dieselbe OID auf beiden Seiten) und einem nicht
+     * zerlegbaren: wahr allein für gleich, untergeordnet, andere Schreibweise desselben und dieselbe OID. Dazu
+     * `find`, dessen Basis einen Alias auf einen Eintrag außerhalb führt: kein Fund und kein `holders` außerhalb der
+     * Basis, kein schreibender Aufruf.
      */
     private fun withinFollowsDistinguishedNames(subject: TargetReferencesSubject) = with(subject) {
+        val masked = "ou=a\\,b,dc=example,dc=org"
+        val oidBase = "2.5.4.11=groups,dc=example,dc=org"
         val truths = listOf(
-            "gleich" to (GROUPS to true),
-            "untergeordnet" to ("cn=staff,$GROUPS" to true),
-            "tiefer untergeordnet" to ("cn=a,ou=sub,$GROUPS" to true),
-            "Typnamen in Großschreibung" to ("CN=staff,OU=groups,DC=example,DC=org" to true),
-            "Hex-Maskierung im Wert der Basis" to ("cn=x,ou=gro\\75ps,dc=example,dc=org" to true),
-            "übergeordnet" to ("dc=example,dc=org" to false),
-            "benachbart" to (OTHER to false),
-            "gleiches Textende mit maskiertem Komma" to ("ou=a\\,$GROUPS" to false),
-            "nicht zerlegbar" to ("kein Distinguished Name" to false),
-            "nicht zerlegbar, abschließendes Komma" to ("cn=staff,$GROUPS," to false),
+            WithinCase("gleich", GROUPS, GROUPS, true),
+            WithinCase("untergeordnet", "cn=staff,$GROUPS", GROUPS, true),
+            WithinCase("tiefer untergeordnet", "cn=a,ou=sub,$GROUPS", GROUPS, true),
+            WithinCase("Typnamen in Großschreibung", "CN=staff,OU=groups,DC=example,DC=org", GROUPS, true),
+            WithinCase("Hex-Maskierung im Wert der Basis", "cn=x,ou=gro\\75ps,dc=example,dc=org", GROUPS, true),
+            WithinCase("maskiertes Komma in der Basis, Hex-Maskierung im Namen", "cn=x,ou=a\\2cb,dc=example,dc=org",
+                masked, true),
+            WithinCase("dieselbe OID als Attributtyp auf beiden Seiten", "cn=x,$oidBase", oidBase, true),
+            WithinCase("übergeordnet", "dc=example,dc=org", GROUPS, false),
+            WithinCase("benachbart", OTHER, GROUPS, false),
+            WithinCase("gleiches Textende mit maskiertem Komma", "ou=a\\,$GROUPS", GROUPS, false),
+            WithinCase("Attributtyp als OID gegen den Namen desselben Typs", "cn=x,$oidBase", GROUPS, false),
+            WithinCase("nicht zerlegbar", "kein Distinguished Name", GROUPS, false),
+            WithinCase("nicht zerlegbar, abschließendes Komma", "cn=staff,$GROUPS,", GROUPS, false),
         )
-        for ((name, pair) in truths) {
-            val (dn, expected) = pair
-            val actual = runCatching { port.within(dn, GROUPS) }
-            oracle(actual.getOrNull() == expected) {
+        for (case in truths) {
+            val actual = runCatching { port.within(case.dn, case.base) }
+            oracle(actual.getOrNull() == case.expected) {
                 val shown = actual.map { it.toString() }.getOrElse { "Ausnahme $it" }
-                "within($dn, $GROUPS) [$name]: $shown, erwartet $expected"
+                "within(${case.dn}, ${case.base}) [${case.name}]: $shown, erwartet ${case.expected}"
             }
         }
         val alias = DirectoryEntry("cn=alias,$GROUPS", aliasOf = outside.dn)

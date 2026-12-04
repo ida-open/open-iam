@@ -102,7 +102,8 @@ internal object PolicyQuerySimulationCases {
 
     /**
      * Ein Prozess fragt allein mit Erlaubnissen, die ihn nennen; eine Erlaubnis ohne `process` gilt für keinen. Ein
-     * Verbot gilt für ihn ohne `process` und mit gleichem, nicht mit einem anderen.
+     * Verbot gilt für ihn ohne `process` und mit gleichem, nicht mit einem anderen. `complete` ist bei jedem Eintrag
+     * wahr, auch bei dem eines Prozesses, der keine Identität hat (SPEC-387 Nr. 11 a)).
      */
     fun asksAsAProcess(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         val x = PolicyProcess("package", "process-x")
@@ -137,6 +138,7 @@ internal object PolicyQuerySimulationCases {
             oracle(result.draft.outcome == expected[index]) {
                 "${labels[index]}: draft ${result.draft.outcome}, erwartet ${expected[index]}"
             }
+            oracle(result.draft.complete) { "${labels[index]}: draft.complete ist falsch" }
         }
     }
 

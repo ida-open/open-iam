@@ -57,7 +57,10 @@ internal class PathSearch(private val edges: List<Edge>, private val defect: Pol
             if (objectTurn) objectSide = side else identitySide = side
         }
         val found = meeting(objectSide, identitySide)
-        return PathResult(found, objectSide.depth + identitySide.depth, examined)
+        val depth = if (d(PolicyQueryAnswerDefect.DEPTH_OBJECT_SIDE_ONLY)) objectSide.depth else {
+            objectSide.depth + identitySide.depth
+        }
+        return PathResult(found, depth, examined)
     }
 
     private fun meeting(objectSide: Side, identitySide: Side): List<PathStep>? {

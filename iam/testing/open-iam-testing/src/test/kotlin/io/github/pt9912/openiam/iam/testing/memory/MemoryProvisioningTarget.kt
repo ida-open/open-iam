@@ -36,6 +36,9 @@ enum class TargetDefect {
     /** `readState` liefert bei mehreren Treffern den ersten. */
     READ_FIRST_HIT_ONLY,
 
+    /** `readState` meldet bei mehr als einem Treffer zusätzlich `failure` der Klasse `AMBIGUOUS`. */
+    READ_AMBIGUOUS_WITH_FAILURE,
+
     /** `readState` nennt bei einem Fehler zugleich Treffer. */
     READ_ERROR_WITH_MATCHES,
 
@@ -80,6 +83,9 @@ enum class TargetDefect {
 
     /** Die Wiederholung wählt einen neuen Nachweis und legt ein zweites Objekt an. */
     RETRY_NEW_PROOF,
+
+    /** Die Wiederholung der Anlage mit festgehaltenem Nachweis meldet `ACCEPTED`, ohne ein zweites Objekt anzulegen. */
+    RETRY_REPORTS_ACCEPTED,
 
     /** Die Anlage schreibt das Kennzeichen nicht ins Ziel. */
     MARKER_NOT_WRITTEN,
@@ -223,10 +229,14 @@ class MemoryProvisioningTarget(
             return TargetState(emptyList(), ConnectorFailure(ErrorClass.RETRYABLE, "NO_HIT"))
         }
         val kept = if (defect == TargetDefect.READ_FIRST_HIT_ONLY) hits.take(1) else hits
-        return TargetState(kept.map { (seed, by) ->
-            observe(target, obj, seed,
-                if (defect == TargetDefect.FOUND_BY_ALWAYS_EXTERNAL_ID) FoundBy.EXTERNAL_ID else by)
-        })
+        val ambiguous = defect == TargetDefect.READ_AMBIGUOUS_WITH_FAILURE && kept.size > 1
+        return TargetState(
+            kept.map { (seed, by) ->
+                observe(target, obj, seed,
+                    if (defect == TargetDefect.FOUND_BY_ALWAYS_EXTERNAL_ID) FoundBy.EXTERNAL_ID else by)
+            },
+            if (ambiguous) ConnectorFailure(ErrorClass.AMBIGUOUS, "MATCH_AMBIGUOUS") else null,
+        )
     }
 
     private fun observe(ref: TargetRef, obj: TargetObject, seed: TargetObjectSeed, by: FoundBy) = ObservedObject(
@@ -287,8 +297,9 @@ class MemoryProvisioningTarget(
             return ProvisioningResult(Outcome.ACCEPTED, present.externalId)
         }
         val ours = obj.creation.firstOrNull()?.marker
-        val outcome = if (defect == TargetDefect.CREATION_REPORTS_ACCEPTED) Outcome.ACCEPTED
-            else Outcome.ALREADY_PRESENT
+        val accepted = defect == TargetDefect.CREATION_REPORTS_ACCEPTED ||
+            defect == TargetDefect.RETRY_REPORTS_ACCEPTED && obj.creation.isNotEmpty()
+        val outcome = if (accepted) Outcome.ACCEPTED else Outcome.ALREADY_PRESENT
         return ProvisioningResult(outcome, present.externalId.takeIf { present.marker == ours || ours == null })
     }
 

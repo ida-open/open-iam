@@ -110,8 +110,8 @@ Fälle, die der Port von `open-iam-api` heute trägt (`TGT-CT-07`, `-08`, `-09`,
 prüfen (ohne Regelsprache, Engine und Identitätsverwaltung; die von `BusinessLogicRuntime` nennen auch das Testprojekt
 von `OWN-ADAPTER-02`, die Gleichheitsauswahl nach einem pseudonymisierten Attribut und den Mandantenclaim mit mehreren
 Werten); von den Use-Case-Ports von `open-iam-api` trägt er die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`,
-`AccessOfferPort`, `AccessGrantPort`, `DeputyPort`, `SodExceptionPort`, `AccessReportPort`, `ProvisioningOrderPort`
-(allein `read`, `list` und `decide`), `TargetMappingPort` und `TargetAdoptionPort`, mit Teil-Vermerken, wo ein Szenario
+`AccessOfferPort`, `AccessGrantPort`, `DeputyPort`, `SodExceptionPort`, `AccessReportPort`, `ProvisioningOrderPort`,
+`TargetMappingPort` und `TargetAdoptionPort`, mit Teil-Vermerken, wo ein Szenario
 etwas nicht prüft, für die übrigen keine; bei den Ports von Zugriff und Rollen prüfen die Szenarien weder
 Audit, Ereignisse, Neuberechnungsaufträge und Zeitsteuerung, solange die Form des Aufbaus für einen Driving Adapter
 nicht festliegt, noch Fälle, die einen Code verlangen, den `ErrorCode` nicht führt; bei `DeputyPort`,
@@ -120,9 +120,12 @@ Zuteilung allein an die Systemrolle, die Berichtsfelder `identityAttributes`, `r
 `exceptions`, eine zweite Identität der Art `PERSON` derselben Person (Lesart offen) und Fälle mit einem Code, den
 `ErrorCode` nicht führt (Träger `slice-201`); bei `ProvisioningOrderPort`, `TargetMappingPort` und
 `TargetAdoptionPort` fehlen Audit, Ereignisse, Fehleinträge der Neuableitung, der Systemkontext, die Berechtigung je
-Auftrag am Quellobjekt bei `decide` und Fälle mit einem Code, den `ErrorCode` nicht führt (Architect-Frage, Träger
-offen), und der Inhalt der Abbildung (`wave-005-iam`); `InventoryPort` und `resumeTarget`, `releasableTargets` und
-`confirmAccountRelease` von `ProvisioningOrderPort` tragen keinen Fall (Träger `slice-204`); Fälle gegen einen
+Auftrag am Quellobjekt bei `decide`, die Berechtigung je `sourceTypeId`, die Ordnung der `items`, die `version` und die
+Bedingung bei leerer Menge bei `resumeTarget`, doppelte Kennungen und weitere Zustände der Identität bei der Freigabe
+zum Löschen und Fälle mit einem Code, den `ErrorCode` nicht führt, etwa `TARGET_CHANGE_PENDING` oder
+`ACCOUNT_RELEASE_INVALID` (Träger `slice-205`), und der
+Inhalt der Abbildung (`wave-005-iam`); `InventoryPort` trägt keinen Fall (Träger: der Folge-Slice, den der Planner nach
+der Zerlegung von `slice-204` anlegt); Fälle gegen einen
 Adapter mit Datenbank und die Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker

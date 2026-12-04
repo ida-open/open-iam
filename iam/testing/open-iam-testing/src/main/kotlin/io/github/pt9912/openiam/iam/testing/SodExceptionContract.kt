@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.SodConflictCause
 import io.github.pt9912.openiam.iam.api.SodExceptionPort
@@ -26,28 +29,28 @@ object SodExceptionContract {
     const val PORT_ID = "sod-exception"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> SodExceptionSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> SodExceptionSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("SOD-SC-01", ::approves).partial(
+            ContractCase("SOD-SC-01", ::approves).partial(
                 "ohne version und Audit (SOD_EXCEPTION_CHANGE); ohne die Menge von identityIds: ob eine zweite " +
                     "Identität der Art PERSON derselben Person dazugehört, ist offen (Architect-Frage 8, slice-200)",
             ),
-            IamCase("SOD-SC-02", ::checksTheOrder).partial(
+            ContractCase("SOD-SC-02", ::checksTheOrder).partial(
                 "ohne die Zuteilung allein an die Systemrolle security-officer und ohne den Vergleich mit den " +
                     "Zustimmenden einer zugehörigen Anfrage (SPEC-311 Nr. 4 a), Nr. 5 b)); nicht geprüft, Lesart " +
                     "offen: eine zweite Identität der Art PERSON derselben Person (Architect-Frage 8, slice-200)",
             ),
-            IamCase("SOD-SC-03", ::checksTheInput).partial(
+            ContractCase("SOD-SC-03", ::checksTheInput).partial(
                 "$NO_CODE; ohne DELETED, SOD_EXCEPTION_MAX_DURATION ungleich 90 Tage und die Person nach einem " +
                     "Wechsel der Verantwortlichen (SPEC-311 Nr. 4 e))",
             ),
-            IamCase("SOD-SC-04", ::repeatsByCommandId).partial(
+            ContractCase("SOD-SC-04", ::repeatsByCommandId).partial(
                 "ohne die Geltung je Operation: der Port hat eine schreibende Operation",
             ),
-            IamCase("SOD-SC-05", ::reportsConflicts).partial(
+            ContractCase("SOD-SC-05", ::reportsConflicts).partial(
                 "ohne EXCEPTION_EXPIRED, causes, Audit und Ereignis der Meldung, Ausnahmen in EXPIRED und ENDED, " +
                     "die Ordnung nach den weiteren Spalten des Schlüssels und das Nachholen nach einem Ausfall " +
                     "(SPEC-311 Nr. 6, SPEC-316)",

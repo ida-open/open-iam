@@ -4,7 +4,10 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.FieldKey
 import io.github.pt9912.openiam.iam.api.IdentitySource
 import io.github.pt9912.openiam.iam.api.SourceRecord
@@ -64,20 +67,20 @@ object IdentitySourceContract {
     const val PORT_ID = "identity-source"
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> IdentitySourceSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> IdentitySourceSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("SRC-CT-01", ::readsTheWholeContent),
-            IamCase("SRC-CT-02", ::readsAnEmptySource),
-            IamCase("SRC-CT-03", ::reportsFailuresAsCodes),
-            IamCase(
+            ContractCase("SRC-CT-01", ::readsTheWholeContent),
+            ContractCase("SRC-CT-02", ::readsAnEmptySource),
+            ContractCase("SRC-CT-03", ::reportsFailuresAsCodes),
+            ContractCase(
                 "SRC-CT-04",
                 { if (it.fixture.supportsAmbiguousValue) null else AMBIGUOUS_REMARK },
                 ::isPureAndIgnoresTheClock,
             ),
-            IamCase("SRC-CT-05", ::comparesFieldKeys),
+            ContractCase("SRC-CT-05", ::comparesFieldKeys),
         ),
     )
 
@@ -93,20 +96,23 @@ object IdentitySourceContract {
 
     private val IdentitySourceSubject.request get() = SourceRequest(columns, "exit", runDate)
 
-    /** Der gelesene Inhalt, nach `position` geordnet; eine Ausnahme beim Öffnen oder Durchlaufen bleibt eine. */
+    /** Der gelesene Inhalt in der Folge von `records()`; eine Ausnahme beim Öffnen oder Durchlaufen bleibt eine. */
     private class Content(val digest: String, val columns: List<String>, val records: List<SourceRecord>)
 
     private fun IdentitySourceSubject.read(request: SourceRequest = this.request): Content {
         val snapshot = source.open(tenantId, binding, request)
-        val read = snapshot.records().toList().sortedBy { it.position }
-        return Content(snapshot.digest, snapshot.columns, read)
+        return Content(snapshot.digest, snapshot.columns, snapshot.records().toList())
     }
+
+    /** `position` beginnt bei 1, wächst je Datensatz um 1; keine fehlt, keine kommt doppelt vor (SPEC-358 Nr. 1). */
+    private fun Content.positionsAreOneToN() = records.map { it.position } == (1L..records.size).toList()
 
     private fun Content.fieldsOf(wanted: List<String>) = records.map { it.fields.filterKeys { key -> key in wanted } }
 
     /**
      * Zweimal gleicher Inhalt, dann geänderter: `columns` und Datensätze vollständig (je Datensatz genau die Werte der
-     * Quelle, kein Datensatz `defect`), `digest` gleich, dann verschieden.
+     * Quelle, kein Datensatz `defect`), `position` je Datensatz 1 bis n ohne Lücke und Doppel, `digest` gleich, dann
+     * verschieden.
      */
     private fun readsTheWholeContent(subject: IdentitySourceSubject) = with(subject) {
         fixture.setContent(columns, records)
@@ -118,6 +124,9 @@ object IdentitySourceContract {
             oracle(content.records.map { it.fields } == records && content.records.none { it.defect }) {
                 "$step Lesen: Datensätze ${content.records.map { it.fields }}, erwartet die Werte der Quelle"
             }
+            oracle(content.positionsAreOneToN()) {
+                "$step Lesen: position ${content.records.map { it.position }}, erwartet 1 bis ${records.size}"
+            }
         }
         oracle(first.digest.isNotBlank() && first.digest == second.digest) {
             "digest bei gleichem Inhalt: '${first.digest}' und '${second.digest}', erwartet gleich"
@@ -125,8 +134,10 @@ object IdentitySourceContract {
         val changed = records.mapIndexed { index, row -> if (index == 1) row + ("name" to "Bobby") else row }
         fixture.setContent(columns, changed)
         val third = read()
-        oracle(third.records.map { it.fields } == changed) { "Lesen nach der Änderung: " +
-            "${third.records.map { it.fields }}" }
+        oracle(third.records.map { it.fields } == changed && third.positionsAreOneToN()) {
+            "Lesen nach der Änderung: ${third.records.map { it.fields }} mit position " +
+                "${third.records.map { it.position }}"
+        }
         oracle(third.digest != first.digest) { "digest nach geändertem Inhalt gleich dem davor: '${third.digest}'" }
     }
 
@@ -144,27 +155,20 @@ object IdentitySourceContract {
         }
     }
 
-    private val sourceCodes = setOf(
-        ErrorCode.SOURCE_UNAVAILABLE,
-        ErrorCode.SOURCE_FORMAT_INVALID,
-        ErrorCode.SOURCE_LIMIT_EXCEEDED,
-        ErrorCode.SOURCE_COLUMN_MISSING,
-    )
-
     /**
      * Quelle nicht erreichbar, Inhalt unlesbar, über einer Grenze, Abbruch während des Lesens: `SOURCE_UNAVAILABLE`,
-     * `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, beim Abbruch einer der Codes der Quelle; nie ein Teilinhalt
+     * `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, beim Abbruch `SOURCE_UNAVAILABLE`; nie ein Teilinhalt
      * als vollständig, und die Meldung nennt weder einen gelesenen Wert noch den Pfad. Die Werte des Falls sind
      * eindeutig, damit eine Meldung mit Ziffer („Spaltenposition 2“, SPEC-358 Nr. 2) kein Treffer ist.
      */
     private fun reportsFailuresAsCodes(subject: IdentitySourceSubject) = with(subject) {
         val unique = listOf("a", "b", "c").map { "Zq-Wert-4711-$it" }.map { mapOf("id" to it, "name" to it) }
         val secrets = unique.flatMap { it.values } + fixture.location
-        val setups = listOf<Triple<String, () -> Unit, ErrorCode?>>(
+        val setups = listOf<Triple<String, () -> Unit, ErrorCode>>(
             Triple("Quelle nicht erreichbar", fixture::makeUnreachable, ErrorCode.SOURCE_UNAVAILABLE),
             Triple("Inhalt unlesbar", fixture::makeUnreadable, ErrorCode.SOURCE_FORMAT_INVALID),
             Triple("über einer Grenze", fixture::makeOverLimit, ErrorCode.SOURCE_LIMIT_EXCEEDED),
-            Triple("Abbruch während des Lesens", { fixture.abortAfter(1) }, null),
+            Triple("Abbruch während des Lesens", { fixture.abortAfter(1) }, ErrorCode.SOURCE_UNAVAILABLE),
         )
         for ((what, setup, code) in setups) {
             fixture.setContent(listOf("id", "name"), unique)
@@ -175,8 +179,7 @@ object IdentitySourceContract {
                         "einen Code",
                 )
             }
-            val expected = code?.let { setOf(it) } ?: sourceCodes
-            oracle(failure is BlfException && failure.code in expected) { "$what: $failure, erwartet $expected" }
+            oracle(failure is BlfException && failure.code == code) { "$what: $failure, erwartet $code" }
             val message = failure.message.orEmpty()
             oracle(secrets.none { message.contains(it) }) {
                 "$what: die Meldung nennt einen gelesenen Wert oder den Pfad"
@@ -187,7 +190,8 @@ object IdentitySourceContract {
     /**
      * `fieldKeys` rein, ohne Verbindung (die Quelle ist nicht erreichbar); `open` mit und ohne `exitDateColumn` liest
      * dieselben Werte der übrigen Spalten; `open` mit gleichem `runDate` bei verschobener Systemuhr liefert dasselbe
-     * Ergebnis; ein Datensatz mit nicht eindeutigem Wert ist `defect`, seine Spalte bleibt leer.
+     * Ergebnis; ein Datensatz mit nicht eindeutigem Wert ist `defect`, seine Spalte bleibt leer, und seine `position`
+     * reiht sich in 1 bis n ein.
      */
     private fun isPureAndIgnoresTheClock(subject: IdentitySourceSubject) = with(subject) {
         fixture.setContent(columns, records)
@@ -219,6 +223,9 @@ object IdentitySourceContract {
         fixture.makeValueAmbiguous(1, "name")
         val read = read().records
         val flagged = read.filter { it.defect }
+        oracle(read.map { it.position } == (1L..read.size).toList()) {
+            "Datensatz mit nicht eindeutigem Wert: position ${read.map { it.position }}, erwartet 1 bis ${read.size}"
+        }
         oracle(flagged.size == 1 && flagged[0].fields["name"].isNullOrEmpty()) {
             "Datensatz mit nicht eindeutigem Wert: defect bei ${flagged.size} Datensätzen, Wert " +
                 "'${flagged.firstOrNull()?.fields?.get("name")}'"

@@ -89,24 +89,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Auftrag: `read`, `list` und `decide` von `ProvisioningOrderPort` mit Fixture-Kennung `POR-SC-nn` und `portId`
+- [x] Auftrag: `read`, `list` und `decide` von `ProvisioningOrderPort` mit Fixture-Kennung `POR-SC-nn` und `portId`
       (Tabelle in §3), grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario
       mindestens eine, die es und die Szenarien färbt, die denselben Aufbau prüfen); was ein Szenario nicht prüft,
       steht als Teil-Vermerk im Bericht.
-- [ ] Erstübernahme: ebenso `TargetAdoptionPort` (`ADP-SC-nn`).
-- [ ] Abbildung: ebenso `TargetMappingPort` (`MAP-SC-nn`), soweit die Szenarien ohne die Angleichung an `SPEC-452`
+- [x] Erstübernahme: ebenso `TargetAdoptionPort` (`ADP-SC-nn`).
+- [x] Abbildung: ebenso `TargetMappingPort` (`MAP-SC-nn`), soweit die Szenarien ohne die Angleichung an `SPEC-452`
       laufen.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- Nicht Gegenstand dieses Slice, deshalb ohne Kästchen: `InventoryPort` und die Operationen `resumeTarget`,
+  `releasableTargets` und `confirmAccountRelease` liegen bei `slice-204`.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -259,15 +261,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die zwölf Architect-Fragen aus `slice-178` §3 und die sechs aus §3 sind offen; die Antwort ändert Form des
-  Aufbaus oder Codes, die Szenarien dieses Slice nennen — **Ausgang:** bei Closure (Träger: Architect-Slice nach der
-  Verifikation von `slice-178`).
+- Die Architect-Fragen 1 und 3 bis 9 in §3 (Reihenfolge von Berechtigung, `limit` und Existenz bei `list` und
+  `readDerivation`, `openChange`, `REJECT` durch den Vorlegenden, `version` einer beendeten Änderung, Codes ohne
+  `ErrorCode`, `version` bei `decide`, Erstübernahme bei ausgeschalteter Einstellung, zwei `PERSON`-Identitäten bei
+  `decide`) und die zwölf aus `slice-178` §3 — **Ausgang:** weiter offen; Träger: `slice-205` (Architect-Entscheid,
+  danach Fälle) bzw. `slice-197` und `slice-202` für Rollen, Zuweisung, Angebot und Grant; Trigger: Start von
+  `slice-205`.
 - Der Fixture-Vertrag „kein Worker, die Neuableitung bleibt `RUNNING`“ gilt für jeden Adapter: Ein Adapter mit eigenem
-  Worker schaltet ihn im Aufbau ab, sonst werden die Fälle zeitabhängig — **Ausgang:** bei Closure.
-- Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:** bei
-  Closure (benannte Spec-Lücke statt Szenario).
+  Worker schaltet ihn im Aufbau ab, sonst werden die Fälle zeitabhängig — **Ausgang:** weiter offen; Träger:
+  `wave-006-adapter`; Trigger: Start des ersten Adapters, der die Szenarien fährt.
+- Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:**
+  eingetreten; die Lücken stehen in §3 als Fragen, kein Szenario setzt sie als Wahrheit (außer 7 und 8, im Vermerk
+  genannt).
 - Szenarien zu einer Operation, die eine Umsetzung braucht (`TargetMapping` nach `SPEC-452`), laufen erst mit ihr —
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen; Träger: `wave-005-iam`; Trigger: Start des Slice der Angleichung von `TargetMapping`.
+- `InventoryPort`, `resumeTarget`, `releasableTargets` und `confirmAccountRelease` haben keine Szenarien —
+  **Ausgang:** weiter offen; Träger: `slice-204`; Trigger: Start von `slice-204`.
+- Audit, ein Ereignis, Fehleinträge der Neuableitung, Systemkontext und Berechtigung je Auftrag am Quellobjekt sind
+  ungeprüft — **Ausgang:** weiter offen; Träger: Architect-Frage; Trigger: seine Antwort.
 
 ## 7. Closure-Notiz
 
@@ -283,12 +294,32 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: `InventoryPort` und drei Operationen von `ProvisioningOrderPort` gehen an `slice-204`, die Architect-Fragen
+an `slice-205`, die Szenarien zu `TargetMapping` nach `SPEC-452` an `wave-005-iam`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
+  Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 458 Fälle PASS (`open-iam-testing`
+  105); `ViolationTests` prüft je Verletzung die Menge der roten Szenarien als Gleichheit. Das Muster von `slice-194`
+  trug: Berechtigung vor Existenz, Bedingung vor Person, `commandId`, Ordnung, Mandant B je Operation und `RENEW` je
+  Zustand haben Fälle. Die Verifikation fuhr fünf Mutationen, drei rot, zwei überlebten wie benannt (Frage 1) oder
+  sind jetzt gedeckt (Berechtigung vor Existenz bei `decide`). Beleg: Die drei Durchstich-Targets enden auf `main`
+  (58fdab18, Vorfahr des Closure-Stands; seither änderten sich allein Testkits, Doku und Stempel) mit Exit 0;
+  `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Gebaut sind drei der vier Ports; `InventoryPort` und drei Operationen von
+  `ProvisioningOrderPort` brauchen einen eigenen Slice. Der Review fand sechs MEDIUM, darunter fünf Operationen ohne
+  Fall im fremden Mandanten und `RENEW` ohne Gegenbeispiel je Zustand und Paar; die Verifikation fand Berechtigung vor
+  Existenz bei `decide` und `resumeDerivation`, die `SPEC-126` entscheidet, als offene Frage geführt. Alles
+  Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-195-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-195-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Bevor eine
+  Reihenfolge von Prüfungen als Architect-Frage geführt wird, liest der Lauf die allgemeine Regel der Spezifikation
+  (`SPEC-126`: Berechtigung vor Existenz) nach; und eine Operation, die eine Kennung nimmt, hat je Operation einen Fall
+  im fremden Mandanten, bevor der Slice schließt. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1 bis F-4,
+  Verifikation V-3) trat wieder auf; der Fund steht als Datei unter `evidence/`.
+- **Folge-Slices:** `slice-204`, `slice-205`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

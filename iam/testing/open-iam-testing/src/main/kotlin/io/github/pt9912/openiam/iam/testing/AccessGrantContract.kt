@@ -2,7 +2,10 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.AccessGrantPort
 import io.github.pt9912.openiam.iam.api.AssignmentState
 import java.time.Duration
@@ -18,24 +21,24 @@ object AccessGrantContract {
     const val PORT_ID = "access-grant"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> AccessGrantSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> AccessGrantSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("GRT-SC-01", ::revokesExactlyTheGrant).partial(
+            ContractCase("GRT-SC-01", ::revokesExactlyTheGrant).partial(
                 "ohne SPEC-386 (Prüfung auf eigene Vorteile), ohne ACCESS_GRANT_CHANGE im Audit, ohne die " +
                     "Beziehung des Zugriffs (SPEC-424 Nr. 1 d)), ohne die Zugriffsschranke beim Anlegen einer " +
                     "Beziehung (Nr. 2 und 3) und ohne die version 1 bei der Anlage, die die Fixture legt",
             ),
-            IamCase("GRT-SC-02", ::refusesWithoutAnOpenGrant).partial(
+            ContractCase("GRT-SC-02", ::refusesWithoutAnOpenGrant).partial(
                 "ohne den Fall eines Zugriffs im Mandanten B (SPEC-300 Nr. 6); $CODE_NOT_LISTED",
             ),
-            IamCase("GRT-SC-03", ::needsThePermission).partial(
+            ContractCase("GRT-SC-03", ::needsThePermission).partial(
                 "mit relation.delete als Berechtigung des Kontexts, ohne deren Bindung an Quellobjekt, Art und Ziel",
             ),
-            IamCase("GRT-SC-04", ::checksTheVersion).partial(CODE_NOT_LISTED),
-            IamCase("GRT-SC-05", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
+            ContractCase("GRT-SC-04", ::checksTheVersion).partial(CODE_NOT_LISTED),
+            ContractCase("GRT-SC-05", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
         ),
     )
 

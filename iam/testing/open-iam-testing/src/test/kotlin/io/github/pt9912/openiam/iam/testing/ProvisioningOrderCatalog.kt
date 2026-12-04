@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.iam.testing.memory.BatchDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.OrderDefect
 import io.github.pt9912.openiam.iam.testing.memory.PageDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
 
 /**
  * Welche Szenarien von `provisioning-order` (`POR-SC`) je Verletzung des Doubles rot werden müssen; die Menge ist
@@ -20,12 +22,12 @@ internal object ProvisioningOrderCatalog {
         OrderDefect.READ_UNREADABLE_VISIBLE to listOf(1, 2, 3),
         OrderDefect.READ_UNKNOWN_AS_NOT_FOUND to listOf(1),
         OrderDefect.READ_HIDDEN_AS_NOT_FOUND to listOf(1),
-        OrderDefect.VIEW_REASON_DROPPED to listOf(1, 4, 5, 6),
-        OrderDefect.VIEW_SUPERSEDED_DROPPED to listOf(1, 4),
+        OrderDefect.VIEW_REASON_DROPPED to listOf(1, 4, 5, 6, 7, 8, 9, 10, 13),
+        OrderDefect.VIEW_SUPERSEDED_DROPPED to listOf(1, 4, 7, 9),
         OrderDefect.VIEW_ATTEMPTS_ZEROED to listOf(1),
         OrderDefect.VIEW_READ_RETRIES_SWAPPED to listOf(1),
-        OrderDefect.VIEW_TYPE_DROPPED to listOf(1, 4, 5, 6),
-        OrderDefect.VIEW_CREATED_AT_EPOCH to listOf(1, 4, 5, 6),
+        OrderDefect.VIEW_TYPE_DROPPED to listOf(1, 4, 5, 6, 7, 8, 9, 10, 13),
+        OrderDefect.VIEW_CREATED_AT_EPOCH to listOf(1, 4, 5, 6, 7, 8, 9, 10, 13),
         OrderDefect.LIST_LSB_SIGNED to listOf(2),
         OrderDefect.LIST_UNCHECKED to listOf(2),
         OrderDefect.LIST_DECIDE_PERMISSION_ACCEPTED to listOf(2),
@@ -54,7 +56,7 @@ internal object ProvisioningOrderCatalog {
         OrderDefect.RENEW_ANY_STATE to listOf(4),
         OrderDefect.RESUME_KEEPS_STATE to listOf(4, 5),
         OrderDefect.RESUME_KEEPS_ATTEMPTS to listOf(4),
-        OrderDefect.DISCARD_KEEPS_STATE to listOf(4, 6),
+        OrderDefect.DISCARD_KEEPS_STATE to listOf(4, 6, 10),
         OrderDefect.DECISION_KEEPS_VERSION to listOf(4),
         OrderDefect.DECISION_CHANGES_OTHERS to listOf(4),
         OrderDefect.RENEW_NOT_NEWEST_ALLOWED to listOf(4),
@@ -76,12 +78,14 @@ internal object ProvisioningOrderCatalog {
         OrderDefect.OWN_PERSON_AFTER_REASON to listOf(5),
     )
 
-    /** Die `commandId` (`POR-SC-06`); die Geltung je Operation färbt nichts: der Port hat eine gefahrene Operation. */
+    /** Die `commandId` von `decide` (06), `resumeTarget` (10) und `confirmAccountRelease` (16); die Geltung je
+     * Operation färbt 10 und 16. */
     val commands: Map<CommandDefect, Set<String>> = CommandDefect.entries.associateWith {
-        if (it == CommandDefect.SHARED_BETWEEN_OPERATIONS) emptySet() else GovernanceCatalog.numbers("POR-SC", 6)
+        if (it == CommandDefect.SHARED_BETWEEN_OPERATIONS) GovernanceCatalog.numbers("POR-SC", 10, 16)
+        else GovernanceCatalog.numbers("POR-SC", 6, 10, 16)
     }
 
-    /** Seiten und `limit` von `list`; die Reihenfolge gegen Berechtigung und Existenz legt die Spezifikation nicht fest. */
+    /** Seiten und `limit` von `list`; die Reihenfolge gegen Berechtigung und Existenz ist nicht festgelegt. */
     val pages: Map<PageDefect, Set<String>> = listOf(
         PageDefect.UNSORTED to listOf(2),
         PageDefect.SIGNED_ORDER to listOf(2),
@@ -94,5 +98,99 @@ internal object ProvisioningOrderCatalog {
         PageDefect.ABOVE_MAX_ACCEPTED to listOf(3),
         PageDefect.MAX_REJECTED to listOf(3),
         PageDefect.ONE_REJECTED to listOf(3),
+    ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
+
+    /**
+     * Die Verletzungen von `resumeTarget` (07 bis 10). `STATE_KEPT` und `SET_IGNORES_STATE` färben auch 10, weil die
+     * Wiederholung die Wirkung der ersten Aufrufe im Aufbau braucht; `READ_PERMISSION_ACCEPTED` färbt 10 über den Fall
+     * „Wiederholung ohne Berechtigung“.
+     */
+    val batches: Map<BatchDefect, Set<String>> = listOf(
+        BatchDefect.SET_IGNORES_STATE to listOf(7, 10),
+        BatchDefect.SET_IGNORES_REASON to listOf(7),
+        BatchDefect.SET_ALL_TARGETS to listOf(7, 8, 9),
+        BatchDefect.SUPERSEDED_RESUMED to listOf(7),
+        BatchDefect.COUNTERS_KEPT to listOf(7),
+        BatchDefect.STATE_KEPT to listOf(7, 8, 9, 10),
+        BatchDefect.REJECTED_NOT_LISTED to listOf(7, 8, 9),
+        BatchDefect.REJECTED_CODE_DROPPED to listOf(8, 9),
+        BatchDefect.UNREADABLE_LISTED to listOf(8),
+        BatchDefect.RESTRICTED_NEVER_SET to listOf(8),
+        BatchDefect.PERMISSION_UNCHECKED to listOf(8, 9, 10),
+        BatchDefect.READ_PERMISSION_ACCEPTED to listOf(8, 10),
+        BatchDefect.MAPPING_NOT_REQUIRED to listOf(8),
+        BatchDefect.EMPTY_SET_NEEDS_NO_PERMISSION to listOf(8),
+        BatchDefect.FOREIGN_TENANT to listOf(8),
+        BatchDefect.ORDER_PERMISSION_IGNORED to listOf(8, 9),
+        BatchDefect.NONE_PERMITTED_AS_RESULT to listOf(8),
+        BatchDefect.CONDITION_BEFORE_PERMISSION to listOf(9),
+        BatchDefect.NO_IDENTITY_ACCEPTED to listOf(9),
+        BatchDefect.CONDITION_IGNORES_KIND to listOf(9),
+        BatchDefect.CONDITION_IGNORES_STATE to listOf(9),
+        BatchDefect.CONDITION_IGNORES_EVER_ACTIVE to listOf(9),
+        BatchDefect.OWN_PERSON_ALLOWED to listOf(9),
+        BatchDefect.OWN_PERSON_AS_RESULT to listOf(9),
+        BatchDefect.OWN_PERSON_ABORTS_ALL to listOf(9),
+        BatchDefect.OWN_PERSON_AFTER_REASON to listOf(9),
+        BatchDefect.PERSON_BEFORE_CONDITION to listOf(9),
+        BatchDefect.REPLAY_RERUNS to listOf(10),
+        BatchDefect.SET_ACROSS_TENANTS to listOf(8),
+        BatchDefect.OWN_PERSON_BEFORE_ORDER_PERMISSION to listOf(9),
+        BatchDefect.RESTRICTED_ALWAYS_SET to listOf(7, 8),
+    ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
+
+    /**
+     * Die Verletzungen von `releasableTargets` (11, 12) und `confirmAccountRelease` (13 bis 16). Die
+     * `SET_`-Verletzungen bestimmen die Ziele nach `SPEC-483` Nr. 9 b) für beide Operationen;
+     * `CONDITION_BEFORE_PERMISSION` färbt 14 und 15, weil die Bedingung ohne Identität auch der Zielliste vorausgeht.
+     */
+    val releases: Map<ReleaseDefect, Set<String>> = listOf(
+        ReleaseDefect.LIST_UNCHECKED to listOf(12),
+        ReleaseDefect.LIST_ORDER_PERMISSION_ACCEPTED to listOf(12),
+        ReleaseDefect.LIST_EXISTENCE_BEFORE_PERMISSION to listOf(12),
+        ReleaseDefect.LIST_FOREIGN_TENANT to listOf(12),
+        ReleaseDefect.LIST_UNKNOWN_EMPTY to listOf(12),
+        ReleaseDefect.LIST_NEEDS_CONDITION to listOf(12),
+        ReleaseDefect.LIST_UNSORTED to listOf(11),
+        ReleaseDefect.LIST_NUMERIC_ORDER to listOf(11),
+        ReleaseDefect.LIST_NOT_DELETED_LISTED to listOf(11),
+        ReleaseDefect.SET_CONFIRMED_LISTED to listOf(11, 13, 14, 15, 16),
+        ReleaseDefect.SET_ACTIVE_LISTED to listOf(11, 13, 14, 15, 16),
+        ReleaseDefect.SET_OPEN_ORDER_LISTED to listOf(11, 13, 14, 15, 16),
+        ReleaseDefect.SET_REGRANTED_LISTED to listOf(11, 13, 14, 15, 16),
+        ReleaseDefect.SET_CONFIRMED_REMOVED_LISTED to listOf(11, 13, 14, 15, 16),
+        ReleaseDefect.SET_REMOVED_NEVER_AS_NEVER to listOf(11, 13),
+        ReleaseDefect.LIST_OTHER_IDENTITIES to listOf(11, 12),
+        ReleaseDefect.LIST_WRITES to listOf(11),
+        ReleaseDefect.CONFIRM_UNCHECKED to listOf(15, 16),
+        ReleaseDefect.CONFIRM_ORDER_PERMISSION_ACCEPTED to listOf(15, 16),
+        ReleaseDefect.CONFIRM_EXISTENCE_BEFORE_PERMISSION to listOf(15),
+        ReleaseDefect.CONFIRM_FOREIGN_TENANT to listOf(15),
+        ReleaseDefect.CONDITION_BEFORE_PERMISSION to listOf(14, 15),
+        ReleaseDefect.NO_IDENTITY_ACCEPTED to listOf(15),
+        ReleaseDefect.CONDITION_IGNORES_KIND to listOf(15),
+        ReleaseDefect.CONDITION_IGNORES_STATE to listOf(15),
+        ReleaseDefect.CONDITION_IGNORES_EVER_ACTIVE to listOf(15),
+        ReleaseDefect.NOT_DELETED_ACCEPTED to listOf(14),
+        ReleaseDefect.SUBSET_ACCEPTED to listOf(14),
+        ReleaseDefect.SUPERSET_ACCEPTED to listOf(14),
+        ReleaseDefect.EMPTY_ACCEPTED to listOf(14),
+        ReleaseDefect.ANY_KIND_ACCEPTED to listOf(14),
+        ReleaseDefect.CONDITION_BEFORE_INVALID to listOf(14),
+        ReleaseDefect.PERSON_BEFORE_INVALID to listOf(14),
+        ReleaseDefect.PERSON_BEFORE_CONDITION to listOf(15),
+        ReleaseDefect.OWN_PERSON_ALLOWED to listOf(15),
+        ReleaseDefect.OWN_IDENTITY_ONLY to listOf(15),
+        ReleaseDefect.ORDER_PERSONS_IGNORED to listOf(15),
+        ReleaseDefect.ORDER_PERSONS_UNNAMED to listOf(15),
+        ReleaseDefect.RELEASE_ONLY_FIRST to listOf(13, 15),
+        ReleaseDefect.BASIS_ALWAYS_REMOVED to listOf(13),
+        ReleaseDefect.CONFIRMED_BY_DROPPED to listOf(13, 15),
+        ReleaseDefect.CONFIRMED_AT_EPOCH to listOf(13),
+        ReleaseDefect.CONFIRM_DISCARDS_ORDERS to listOf(13),
+        ReleaseDefect.REPLAY_RERUNS to listOf(16),
+        ReleaseDefect.CONTENT_AS_SET to listOf(16),
+        ReleaseDefect.RELEASE_FOR_ALL_IDENTITIES to listOf(13),
+        ReleaseDefect.LIST_REJECTS_OWN_PERSON to listOf(12),
     ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 }

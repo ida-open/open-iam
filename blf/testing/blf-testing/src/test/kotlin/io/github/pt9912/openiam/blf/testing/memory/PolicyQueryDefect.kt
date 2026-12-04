@@ -165,6 +165,9 @@ enum class PolicyQueryDefect {
     /** Ein Verbot gilt für jeden Prozess, auch mit anderem `process`. */
     PROCESS_PROHIBITION_ANY,
 
+    /** Der Eintrag eines Prozesses trägt `complete` falsch. */
+    PROCESS_INCOMPLETE,
+
     /** Ein Eintrag, der sich nicht treffen lässt, bricht den Aufruf ab. */
     UNDECIDABLE_THROWS,
 
@@ -191,6 +194,12 @@ enum class PolicyQueryDefect {
 
     /** `simulate` prüft die Stapelgrenze vor der Berechtigung. */
     SIMULATE_BATCH_BEFORE_PERMISSION,
+
+    /** `checkModel` ohne aktiven Stand im Geltungsraum verlangt die Erlaubnis, die ein anderer Stand nicht trägt. */
+    CHECK_MODEL_FALLS_BACK,
+
+    /** `simulate` ohne aktiven Stand im Geltungsraum wertet gegen den Stand eines anderen Geltungsraums aus. */
+    SIMULATE_FALLS_BACK,
 
     /** `simulate` nimmt jede Zahl von Einträgen. */
     BATCH_UNLIMITED,

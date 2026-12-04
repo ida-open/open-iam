@@ -65,6 +65,21 @@ enum class SourceDefect {
     /** Ein Abbruch beim Lesen ist `ACCESS_DENIED`, kein Code der Quelle. */
     ABORT_OTHER_CODE,
 
+    /** Ein Abbruch beim Lesen ist `SOURCE_FORMAT_INVALID`, ein anderer Code der Quelle als `SOURCE_UNAVAILABLE`. */
+    ABORT_AS_FORMAT_INVALID,
+
+    /** `position` beginnt bei 0. */
+    POSITION_FROM_ZERO,
+
+    /** `position` lässt nach dem ersten Datensatz eine Stelle aus. */
+    POSITION_GAP,
+
+    /** Der letzte Datensatz trägt die `position` seines Vorgängers. */
+    POSITION_DUPLICATE_AT_END,
+
+    /** Ein Datensatz mit `defect` trägt die `position` seines Vorgängers. */
+    POSITION_DUPLICATE_AT_DEFECT,
+
     /** `fieldKeys` braucht die Verbindung. */
     FIELD_KEYS_NEEDS_CONNECTION,
 
@@ -261,7 +276,7 @@ class MemoryIdentitySource(
                 defective = defect != SourceDefect.AMBIGUOUS_NOT_FLAGGED
                 if (defect != SourceDefect.AMBIGUOUS_VALUE_KEPT) fields = fields - flagged.second
             }
-            SourceRecord(index + 1L, fields, defective)
+            SourceRecord(position(index, shown.size, defective), fields, defective)
         }
         val limit = fixture.abortAfter
         return object : SourceSnapshot {
@@ -273,14 +288,25 @@ class MemoryIdentitySource(
                     if (limit != null && index >= limit) {
                         if (defect == SourceDefect.ABORT_PARTIAL) return@sequence
                         throw failure(
-                            if (defect == SourceDefect.ABORT_OTHER_CODE) ErrorCode.ACCESS_DENIED
-                            else ErrorCode.SOURCE_UNAVAILABLE,
+                            when (defect) {
+                                SourceDefect.ABORT_OTHER_CODE -> ErrorCode.ACCESS_DENIED
+                                SourceDefect.ABORT_AS_FORMAT_INVALID -> ErrorCode.SOURCE_FORMAT_INVALID
+                                else -> ErrorCode.SOURCE_UNAVAILABLE
+                            },
                         )
                     }
                     yield(record)
                 }
             }
         }
+    }
+
+    private fun position(index: Int, count: Int, defective: Boolean): Long = when {
+        defect == SourceDefect.POSITION_FROM_ZERO -> index.toLong()
+        defect == SourceDefect.POSITION_GAP && index >= 1 -> index + 2L
+        defect == SourceDefect.POSITION_DUPLICATE_AT_END && index == count - 1 && index >= 1 -> index.toLong()
+        defect == SourceDefect.POSITION_DUPLICATE_AT_DEFECT && defective && index >= 1 -> index.toLong()
+        else -> index + 1L
     }
 
     private fun digest(rows: List<Map<String, String>>, request: SourceRequest): String {

@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.DeputyPort
 import io.github.pt9912.openiam.iam.api.DeputyshipAppointedAs
 import io.github.pt9912.openiam.iam.api.DeputyshipEndReason
@@ -28,39 +31,39 @@ object DeputyContract {
     const val PORT_ID = "deputy"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> DeputySubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> DeputySubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("DEP-SC-01", ::appointsBySelf).partial(
+            ContractCase("DEP-SC-01", ::appointsBySelf).partial(
                 "ohne version, Audit (DEPUTYSHIP_CHANGE), Ereignis und die assignmentRevision (SPEC-412 Nr. 7, 8)",
             ),
-            IamCase("DEP-SC-02", ::needsTheStanding).partial(
+            ContractCase("DEP-SC-02", ::needsTheStanding).partial(
                 "ohne SECURITY_HOLD, TEMPORARY_ABSENCE und PLANNED der Vorgesetzten; eine Vorgesetzte mit LEFT " +
                     "trifft hier auch die Bedingung, bei end prüft sie DEP-SC-07 (SPEC-337 Nr. 5)",
             ),
-            IamCase("DEP-SC-03", ::checksTheOrder).partial(
+            ContractCase("DEP-SC-03", ::checksTheOrder).partial(
                 "ohne den Code der Abweisung bei unbekannter Identität und ohne fälligen Austritt (SPEC-348 Nr. 2)",
             ),
-            IamCase("DEP-SC-04", ::refusesSelfAppointment).partial(
+            ContractCase("DEP-SC-04", ::refusesSelfAppointment).partial(
                 "$NO_CODE; ohne die Reihenfolge gegen Eingaben; nicht geprüft, Lesart offen: eine zweite Identität " +
                     "der Art PERSON derselben Person (SPEC-412 Nr. 9, SPEC-348 Nr. 5, Architect-Frage 8, slice-200)",
             ),
-            IamCase("DEP-SC-05", ::checksTheInput).partial(
+            ContractCase("DEP-SC-05", ::checksTheInput).partial(
                 "$NO_CODE; ohne DELETED, fälligen Austritt, Höchstdauer ungleich 90 Tage und die Art der " +
                     "vertretenen Identität",
             ),
-            IamCase("DEP-SC-06", ::refusesOverlaps).partial(NO_CODE),
-            IamCase("DEP-SC-07", ::ends).partial(
+            ContractCase("DEP-SC-06", ::refusesOverlaps).partial(NO_CODE),
+            ContractCase("DEP-SC-07", ::ends).partial(
                 "$NO_CODE; ohne Audit und Ereignis; ohne den Code bei falscher Version",
             ),
-            IamCase("DEP-SC-08", ::readsAndLists).partial(
+            ContractCase("DEP-SC-08", ::readsAndLists).partial(
                 "ohne das Verhalten von list einer fremden Identität ohne deputy.read: das Szenario hält nur fest, " +
                     "dass nichts Fremdes erscheint, und damit ohne die Reihenfolge von Berechtigung und limit " +
                     "(Architect-Frage 2)",
             ),
-            IamCase("DEP-SC-09", ::repeatsByCommandId),
+            ContractCase("DEP-SC-09", ::repeatsByCommandId),
         ),
     )
 

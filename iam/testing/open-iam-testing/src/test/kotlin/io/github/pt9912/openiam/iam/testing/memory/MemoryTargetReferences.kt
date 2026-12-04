@@ -29,6 +29,12 @@ enum class ReferenceDefect {
     /** `find` löst einen Alias auf und nennt den Eintrag, auf den er zeigt. */
     FIND_FOLLOWS_ALIAS,
 
+    /** `find` vergleicht ein DN-Attribut mit `formerDn` zeichengleich, nicht nach der Matching-Rule. */
+    FIND_DN_COMPARE_EXACT,
+
+    /** `value` des Halters am `formerDn` ist der Name des Eintrags, nicht der Name, den der Aufruf nennt. */
+    HOLDERS_VALUE_IS_ENTRY_DN,
+
     /** `holders` bleibt leer. */
     HOLDERS_NEVER,
 
@@ -71,6 +77,18 @@ enum class ReferenceDefect {
     /** `remove` schreibt trotz `STOP`. */
     REMOVE_IGNORES_STOP,
 
+    /** `remove` meldet nach `STOP` den Wert als `REMOVED`. */
+    STOP_REPORTS_REMOVED,
+
+    /** `remove` meldet nach `STOP` den Wert als `NOT_FOUND`. */
+    STOP_REPORTS_NOT_FOUND,
+
+    /** `remove` meldet nach `STOP` `KEPT` mit `failure` der Klasse `PERMANENT`. */
+    STOP_KEPT_NOT_RETRYABLE,
+
+    /** `remove` meldet nach `STOP` `KEPT` ohne `reasonCode`. */
+    STOP_KEPT_WITHOUT_REASON,
+
     /** `remove` entfernt den Wert aus jedem Eintrag, der ihn trägt. */
     REMOVE_TOUCHES_OTHER_ENTRIES,
 
@@ -91,6 +109,12 @@ enum class ReferenceDefect {
 
     /** `within` vergleicht Attributtypen mit Beachtung der Schreibweise. */
     WITHIN_CASE_SENSITIVE_TYPE,
+
+    /** `within` setzt den Attributtyp als OID mit dem Namen desselben Typs gleich. */
+    WITHIN_OID_RESOLVED,
+
+    /** `within` ist für einen Distinguished Name mit OID als Attributtyp falsch, auch bei derselben OID. */
+    WITHIN_OID_UNPARSEABLE,
 
     /** `within` löst die Hex-Maskierung eines Werts nicht auf. */
     WITHIN_NO_UNESCAPE,
@@ -149,6 +173,25 @@ internal object Dn {
     }
 
     fun normalized(text: String): String = parse(text)?.joinToString(",") { "${it.first}=${it.second}" } ?: text
+
+    private val caseIgnored = setOf("cn", "ou", "dc")
+
+    /** Der Name nach den Matching-Rules: Werte von `cn`, `ou` und `dc` ohne Beachtung der Schreibweise. */
+    fun matchKey(text: String): String = parse(text)?.joinToString(",") { (type, value) ->
+        "$type=${if (type in caseIgnored) value.lowercase() else value}"
+    } ?: text
+
+    fun hasOidType(text: String): Boolean = parse(text)?.any { it.first[0].isDigit() } ?: false
+
+    private val knownOids = mapOf(
+        "2.5.4.3" to "cn",
+        "2.5.4.11" to "ou",
+        "0.9.2342.19200300.100.1.25" to "dc",
+        "0.9.2342.19200300.100.1.1" to "uid",
+    )
+
+    fun withOidsResolved(rdns: List<Pair<String, String>>): List<Pair<String, String>> =
+        rdns.map { (type, value) -> (knownOids[type] ?: type) to value }
 }
 
 /** Verzeichnis im Speicher mit Zähler der schreibenden Aufrufe. */
@@ -220,9 +263,14 @@ class MemoryTargetReferences(private val directory: MemoryDirectory, private val
     private fun referencesOf(entry: DirectoryEntry, query: ReferenceQuery): List<Reference> {
         val byDn = if (defect == ReferenceDefect.FIND_SKIPS_DN_ATTRIBUTES) emptyList() else query.dnAttributes
         val byName = if (defect == ReferenceDefect.FIND_SKIPS_NAME_ATTRIBUTES) emptyList() else query.nameAttributes
-        val former = query.formerDn?.let(Dn::normalized)
+        val former = query.formerDn
+        val same: (String) -> Boolean = if (defect == ReferenceDefect.FIND_DN_COMPARE_EXACT) {
+            { it == former }
+        } else {
+            { former != null && Dn.matchKey(it) == Dn.matchKey(former) }
+        }
         return byDn.flatMap { attribute ->
-            valuesOf(entry, attribute).filter { Dn.normalized(it) == former }.map { Reference(entry.dn, attribute, it) }
+            valuesOf(entry, attribute).filter(same).map { Reference(entry.dn, attribute, it) }
         } + byName.flatMap { attribute ->
             valuesOf(entry, attribute).filter { it in query.formerNames }.map { Reference(entry.dn, attribute, it) }
         }
@@ -231,7 +279,10 @@ class MemoryTargetReferences(private val directory: MemoryDirectory, private val
     private fun holdersOf(query: ReferenceQuery): List<ReferenceHolder> {
         val former = query.formerDn?.takeIf { defect != ReferenceDefect.HOLDERS_SKIP_FORMER_DN }
             ?.let { dn -> directory.find(dn)?.takeIf { inAny(it.dn, query.accountBaseDns) } }
-            ?.let { ReferenceHolder(it.dn, query.formerDn.orEmpty()) }
+            ?.let {
+                ReferenceHolder(it.dn, if (defect == ReferenceDefect.HOLDERS_VALUE_IS_ENTRY_DN) it.dn
+                    else query.formerDn.orEmpty())
+            }
         val attribute = query.accountNameAttribute.orEmpty()
         val named = directory.all().filter {
             defect == ReferenceDefect.HOLDERS_ANYWHERE || inAny(it.dn, query.accountBaseDns)
@@ -263,10 +314,7 @@ class MemoryTargetReferences(private val directory: MemoryDirectory, private val
         val lockedBefore = defect != ReferenceDefect.REMOVE_NO_LOCK &&
             defect != ReferenceDefect.REMOVE_LOCKS_AFTER_WRITE
         val decision = if (lockedBefore) session.lockShared(keys(key)) else WriteDecision.PROCEED
-        if (decision == WriteDecision.STOP && defect != ReferenceDefect.REMOVE_IGNORES_STOP) {
-            return ReferenceResult(ReferenceOutcome.KEPT, ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE,
-                "LOCK_STOPPED"))
-        }
+        if (decision == WriteDecision.STOP && defect != ReferenceDefect.REMOVE_IGNORES_STOP) return stopped()
         val values = valuesOf(entry, reference.attribute)
         val required = reference.attribute.lowercase() in entry.required && values.size == 1
         if (required && defect != ReferenceDefect.REMOVE_REQUIRED_NOT_KEPT) {
@@ -280,6 +328,20 @@ class MemoryTargetReferences(private val directory: MemoryDirectory, private val
         write(entry, reference)
         if (defect == ReferenceDefect.REMOVE_LOCKS_AFTER_WRITE) session.lockShared(keys(key))
         return ReferenceResult(ReferenceOutcome.REMOVED)
+    }
+
+    private fun stopped(): ReferenceResult = when (defect) {
+        ReferenceDefect.STOP_REPORTS_REMOVED -> ReferenceResult(ReferenceOutcome.REMOVED)
+        ReferenceDefect.STOP_REPORTS_NOT_FOUND -> ReferenceResult(ReferenceOutcome.NOT_FOUND)
+        ReferenceDefect.STOP_KEPT_NOT_RETRYABLE ->
+            ReferenceResult(
+                ReferenceOutcome.KEPT,
+                ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "LOCK_STOPPED"),
+            )
+        ReferenceDefect.STOP_KEPT_WITHOUT_REASON ->
+            ReferenceResult(ReferenceOutcome.KEPT, ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE))
+        else -> ReferenceResult(ReferenceOutcome.KEPT, ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE,
+            "LOCK_STOPPED"))
     }
 
     private fun keys(key: String) = if (defect == ReferenceDefect.REMOVE_LOCK_WITHOUT_KEY) emptyList() else listOf(key)
@@ -319,6 +381,10 @@ class MemoryTargetReferences(private val directory: MemoryDirectory, private val
         ReferenceDefect.WITHIN_EITHER_DIRECTION to { dn, base -> correct(dn, base) || correct(base, dn) },
         ReferenceDefect.WITHIN_CASE_SENSITIVE_TYPE to { dn, base -> compare(dn, base, caseSensitiveTypes = true) },
         ReferenceDefect.WITHIN_NO_UNESCAPE to { dn, base -> compare(dn, base, unescape = false) },
+        ReferenceDefect.WITHIN_OID_RESOLVED to { dn, base -> compare(dn, base, resolveOids = true) },
+        ReferenceDefect.WITHIN_OID_UNPARSEABLE to { dn, base ->
+            !Dn.hasOidType(dn) && !Dn.hasOidType(base) && correct(dn, base)
+        },
     )
 
     override fun within(dn: String, base: String): Boolean =
@@ -327,9 +393,12 @@ class MemoryTargetReferences(private val directory: MemoryDirectory, private val
     private fun correct(dn: String, base: String) = compare(dn, base)
 
     private fun compare(dn: String, base: String, caseSensitiveTypes: Boolean = false,
-        unescape: Boolean = true): Boolean {
-        val parsedDn = rdns(dn, caseSensitiveTypes, unescape) ?: return false
-        val parsedBase = rdns(base, caseSensitiveTypes, unescape) ?: return false
+        unescape: Boolean = true, resolveOids: Boolean = false): Boolean {
+        val resolve = { list: List<Pair<String, String>>? ->
+            if (resolveOids) list?.let(Dn::withOidsResolved) else list
+        }
+        val parsedDn = resolve(rdns(dn, caseSensitiveTypes, unescape)) ?: return false
+        val parsedBase = resolve(rdns(base, caseSensitiveTypes, unescape)) ?: return false
         return parsedDn.size >= parsedBase.size && parsedDn.takeLast(parsedBase.size) == parsedBase
     }
 

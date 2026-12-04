@@ -29,10 +29,18 @@ internal object PolicyQueryActorCases {
 
     private fun who(number: Long) = QuerySubject.Identity(identityOf(number))
 
-    private fun expectDecision(what: String, found: QueryDecision, outcome: QueryOutcome, complete: Boolean) {
+    private fun expectDecision(
+        what: String,
+        found: QueryDecision,
+        outcome: QueryOutcome,
+        complete: Boolean,
+        unconsidered: List<String> = emptyList(),
+    ) {
         oracle(found.outcome == outcome) { "$what: outcome ${found.outcome}, erwartet $outcome" }
         oracle(found.complete == complete) { "$what: complete ${found.complete}, erwartet $complete" }
-        oracle(found.unconsidered.isEmpty()) { "$what: unconsidered ${found.unconsidered}, erwartet keine" }
+        oracle(found.unconsidered == unconsidered) {
+            "$what: unconsidered ${found.unconsidered}, erwartet $unconsidered"
+        }
     }
 
     /**
@@ -65,10 +73,11 @@ internal object PolicyQueryActorCases {
 
     /**
      * Bei `FAILED` ist die Entscheidung `DENY` mit dem Code der Regel, auch neben einer zutreffenden Erlaubnis; die
-     * Erklärung nennt kein `matched`, kein `reason` und kein `unconsidered`, und `complete` folgt allein dem
-     * Handelnden. Bei nicht aktiver Identität sind `matched` und `unconsidered` leer, `reason` fehlt, `limits` ist
-     * `{ depth: 0, effort: 0 }`, und `complete` ist falsch; beides auch neben zutreffenden und neben unberücksichtigten
-     * Regeln.
+     * Erklärung nennt kein `matched` und kein `reason`, und `complete` folgt allein dem Handelnden. `unconsidered`
+     * nennt über eine abwesende Identität die Regeln mit `call.*` der Frage (hier `c-update`) und ist über den
+     * Handelnden leer. Bei nicht aktiver Identität ist `matched` leer, `reason` fehlt, `limits` ist
+     * `{ depth: 0, effort: 0 }`, `complete` ist falsch, und `unconsidered` nennt die Regeln mit `call.*` der Frage
+     * (hier `c-read`); beides gilt auch neben zutreffenden Regeln.
      */
     fun explainsFailedAndNotActive(subject: PolicyQuerySubject) = with(PolicyQuerySetup(subject)) {
         listOf(OWN, OTHER).forEach { fixture.addIdentity(tenantId, identityOf(it)) }
@@ -80,10 +89,11 @@ internal object PolicyQueryActorCases {
             allowance("f-update", UPDATE).copy(fails = unavailable), queryGrant(OTHER, GONE), granted = false,
         )
         val me = fixture.principalFor(tenantId, identityOf(OWN))
+        val skipped = mapOf<QuerySubject, List<String>>(self to emptyList(), who(OTHER) to listOf("c-update"))
         for ((asked, complete) in listOf(self to true, who(OTHER) to false)) {
             val failed = port.explain(me, ask(asked, UPDATE))
             val what = "Erklärung bei FAILED über $asked"
-            expectDecision(what, failed.decision, QueryOutcome.DENY, complete)
+            expectDecision(what, failed.decision, QueryOutcome.DENY, complete, skipped.getValue(asked))
             oracle(failed.decision.code == unavailable) { "$what: code ${failed.decision.code}" }
             oracle(failed.matched.isEmpty()) { "$what: matched ${failed.matched}" }
             oracle(failed.reason == null) { "$what: reason ${failed.reason}" }
@@ -97,14 +107,18 @@ internal object PolicyQueryActorCases {
             "die Erklärung neben der nicht aktiven Identität nennt unconsidered ${applies.decision.unconsidered}"
         }
         val inactive = port.explain(me, ask(who(GONE), READ))
-        expectDecision("Erklärung der nicht aktiven Identität", inactive.decision, QueryOutcome.DENY, false)
+        expectDecision(
+            "Erklärung der nicht aktiven Identität", inactive.decision, QueryOutcome.DENY, false, listOf("c-read"),
+        )
         oracle(inactive.identityStatus == IdentityStatus.NOT_ACTIVE) { "identityStatus ${inactive.identityStatus}" }
         oracle(inactive.matched.isEmpty()) { "nicht aktive Identität: matched ${inactive.matched}" }
         oracle(inactive.reason == null) { "nicht aktive Identität: reason ${inactive.reason}" }
         oracle(inactive.limits == PolicyLimits(0, 0)) { "nicht aktive Identität: limits ${inactive.limits}" }
         val checked = port.check(me, listOf(ask(who(GONE), READ), ask(who(OTHER), UPDATE)))
-        expectDecision("check der nicht aktiven Identität", checked[0], QueryOutcome.DENY, false)
-        expectDecision("check bei FAILED über eine abwesende Identität", checked[1], QueryOutcome.DENY, false)
+        expectDecision("check der nicht aktiven Identität", checked[0], QueryOutcome.DENY, false, listOf("c-read"))
+        expectDecision(
+            "check bei FAILED über eine abwesende Identität", checked[1], QueryOutcome.DENY, false, listOf("c-update"),
+        )
     }
 
     private fun denied(what: String, call: () -> Any?) = expectDenied("$what des Aufrufers", call)

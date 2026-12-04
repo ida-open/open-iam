@@ -155,9 +155,11 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
             support.world.identitiesOf(tenant)
         }
         val listed = list(context, active, question, keys, request.cursor, size)
+        val onlyCaller = listed.slice.items == listOfNotNull(context.identityId)
         return IdentityResult(
-            listed.slice.items, listed.slice.nextCursor, restricted(), listed.complete, listed.unconsidered,
-            modelRef(active),
+            listed.slice.items, listed.slice.nextCursor, restricted(),
+            listed.complete || (onlyCaller && d(PolicyQueryAnswerDefect.LIST_CALLER_ONLY_COMPLETE)),
+            listed.unconsidered, modelRef(active),
         )
     }
 

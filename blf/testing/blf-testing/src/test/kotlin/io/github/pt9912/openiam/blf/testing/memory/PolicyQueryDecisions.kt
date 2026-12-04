@@ -87,7 +87,8 @@ internal class PolicyQueryDecisions(
     private fun inactive(read: Reading) = Decided(
         QueryOutcome.DENY, ErrorCode.ACCESS_DENIED.takeIf { d(PolicyQueryAnswerDefect.INACTIVE_CODE) },
         completeOf(read.asked, PolicyQueryAnswerDefect.INACTIVE_COMPLETE),
-        if (d(PolicyQueryAnswerDefect.INACTIVE_UNCONSIDERED)) read.skipped.map { it.ruleId }.sorted() else emptyList(),
+        read.skipped.map { it.ruleId }.sorted().takeUnless { d(PolicyQueryAnswerDefect.INACTIVE_UNCONSIDERED_EMPTY) }
+            .orEmpty(),
         if (d(PolicyQueryAnswerDefect.INACTIVE_MATCHED)) matchedOf(read) else emptyList(),
         if (d(PolicyQueryAnswerDefect.INACTIVE_LIMITS)) PolicyLimits(1, 1) else zero, notActive = true,
         reason = ExplanationReason.NO_PERMIT.takeIf { d(PolicyQueryAnswerDefect.INACTIVE_REASON) },
@@ -138,7 +139,7 @@ internal class PolicyQueryDecisions(
         }
         val outcome = if (d(PolicyQueryAnswerDefect.LIMIT_FAILED_ALLOWS)) QueryOutcome.ALLOW else QueryOutcome.DENY
         val code = failing.fails.takeUnless { d(PolicyQueryAnswerDefect.LIMIT_CODE_LOST) }
-        val skipped = read.skipped.map { it.ruleId }.takeIf { d(PolicyQueryAnswerDefect.FAILED_UNCONSIDERED) }
+        val skipped = read.skipped.map { it.ruleId }.takeUnless { d(PolicyQueryAnswerDefect.FAILED_UNCONSIDERED_EMPTY) }
         val matched = if (d(PolicyQueryAnswerDefect.FAILED_MATCHED)) matchedOf(read) else emptyList()
         val reason = ExplanationReason.NO_PERMIT.takeIf { d(PolicyQueryAnswerDefect.FAILED_REASON) }
         return Decided(

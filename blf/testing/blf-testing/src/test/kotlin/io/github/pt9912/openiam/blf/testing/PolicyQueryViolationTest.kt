@@ -23,7 +23,11 @@ import org.junit.jupiter.api.TestFactory
  *   `ACCESS_DENIED` (`PQP-SC-05`, `-12`, `-13`).
  * - `ISO-10` ruft `checkModel` und `simulate` unter vier Geltungsräumen: `CHECK_PERMISSION_WITHOUT_ACTIVE`
  *   (Verwaltungskontext ohne aktiven Stand), `REF_DIGEST_IGNORED`, `REF_SCOPE_IGNORED`, `REF_UNKNOWN_ACCEPTED` (fremde
- *   Stände), `SIM_DROPS_LAST` und `SIM_ACTIVE_WITHOUT_MODEL` (Antwort von `simulate`).
+ *   Stände), `SIM_DROPS_LAST` und `SIM_ACTIVE_WITHOUT_MODEL` (Antwort von `simulate`), `CHECK_PERMISSION_UNCHECKED`
+ *   (B trägt die Erlaubnis nicht), `SIMULATE_PERMISSION_UNCHECKED` (B) und `SIMULATE_WITHOUT_ACTIVE` (C), dazu
+ *   `CHECK_MODEL_FALLS_BACK` und `SIMULATE_FALLS_BACK`: allein `ISO-10` fragt unter C ohne Stand, während B die
+ *   Erlaubnis nicht und A sie trägt.
+ * - `PROCESS_INCOMPLETE`: allein `PQP-SC-10` fragt für einen Prozess und liest `complete`.
  * - `BATCH_EMPTY_REJECTED`: `PQP-SC-51` ruft `simulate` mit leerer Liste.
  */
 class PolicyQueryViolationTest {
@@ -68,7 +72,7 @@ class PolicyQueryViolationTest {
         v(PolicyQueryDefect.RESULTS_FAILED_AS_DENY, 3),
         v(PolicyQueryDefect.RESULTS_HIDE_AS_DENY, 3),
         v(PolicyQueryDefect.RESULTS_HIDE_PASSES, 3),
-        v(PolicyQueryDefect.CHECK_PERMISSION_UNCHECKED, 4, 5),
+        v(PolicyQueryDefect.CHECK_PERMISSION_UNCHECKED, 4, 5, "ISO-10"),
         v(PolicyQueryDefect.CHECK_PERMISSION_WITHOUT_ACTIVE, 1, 2, 3, 4, 5, 6, "ISO-10"),
         v(PolicyQueryDefect.CHECK_FORM_BEFORE_PERMISSION, 5),
         v(PolicyQueryDefect.PERMISSION_PROHIBITION_IGNORED, 4, 12),
@@ -96,15 +100,18 @@ class PolicyQueryViolationTest {
         v(PolicyQueryDefect.PROCESS_PLAIN_ALLOWANCE, 10),
         v(PolicyQueryDefect.PROCESS_PROHIBITION_SKIPPED, 10),
         v(PolicyQueryDefect.PROCESS_PROHIBITION_ANY, 10),
+        v(PolicyQueryDefect.PROCESS_INCOMPLETE, 10),
         v(PolicyQueryDefect.UNDECIDABLE_THROWS, 11),
         v(PolicyQueryDefect.UNDECIDABLE_ALLOWS, 11),
         v(PolicyQueryDefect.UNDECIDABLE_CODE_LOST, 11),
         v(PolicyQueryDefect.UNDECIDABLE_CODE_ACCESS_DENIED, 11),
         v(PolicyQueryDefect.UNDECIDABLE_BEHIND_ALLOWANCE, 3, 11),
-        v(PolicyQueryDefect.SIMULATE_WITHOUT_ACTIVE, 12),
-        v(PolicyQueryDefect.SIMULATE_PERMISSION_UNCHECKED, 12, 13),
+        v(PolicyQueryDefect.SIMULATE_WITHOUT_ACTIVE, 12, "ISO-10"),
+        v(PolicyQueryDefect.SIMULATE_PERMISSION_UNCHECKED, 12, 13, "ISO-10"),
         v(PolicyQueryDefect.SIMULATE_FORM_BEFORE_PERMISSION, 12),
         v(PolicyQueryDefect.SIMULATE_BATCH_BEFORE_PERMISSION, 13),
+        v(PolicyQueryDefect.CHECK_MODEL_FALLS_BACK, "ISO-10"),
+        v(PolicyQueryDefect.SIMULATE_FALLS_BACK, "ISO-10"),
         v(PolicyQueryDefect.BATCH_UNLIMITED, 13),
         v(PolicyQueryDefect.BATCH_REJECTS_MAX, 13),
         v(PolicyQueryDefect.BATCH_MAX_PLUS_ONE, 13),
