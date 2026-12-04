@@ -215,9 +215,11 @@ die vom Dialekt abhängen, gelten für die Referenz so:
 
 ## 9. Vergleich der Typstände
 
-Die Referenzanwendung zeigt im Nachweis (`E2E-030`) den Vergleich zweier Snapshots, den das Framework als öffentliche
-Funktion anbietet: Sie ruft ihn im eigenen Prozess mit dem bei der Initialisierung abgeleiteten Snapshot und mit
-**mitgelieferten früheren Ständen** auf. Die Fälle sind ein neues nullbares Feld (kompatibel), ein geänderter Datentyp,
+Das Framework bietet den Vergleich zweier Snapshots als öffentliche Funktion an (`SnapshotComparator`). Die
+Referenzanwendung ruft ihn noch nicht auf: Der Nachweis (`E2E-030`) ist nicht gebaut und kommt mit den Kompositionen der
+Referenzanwendung. Er ruft den Vergleich im eigenen Prozess mit dem bei der Initialisierung abgeleiteten Snapshot und
+mit **mitgelieferten früheren Ständen** auf. Die Fälle sind ein neues nullbares Feld (kompatibel), ein geänderter
+Datentyp,
 ein neues Pflichtfeld, ein engerer Wertebereich, ein entferntes Feld und eine geänderte Pseudonymisierung (je
 inkompatibel, mit Typ und Feld in der Liste) und unveränderte Typen (ohne Änderung). Beide Snapshots und die
 Datenhaltung bleiben unverändert; beide Kompositionen liefern dasselbe Ergebnis. Der Migrationsschritt nutzt den
