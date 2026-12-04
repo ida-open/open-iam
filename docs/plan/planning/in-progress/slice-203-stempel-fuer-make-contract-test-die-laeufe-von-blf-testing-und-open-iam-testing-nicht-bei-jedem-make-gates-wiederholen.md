@@ -72,7 +72,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Architect-Entscheid: Wie die Einheit „contract-test je Modul“ gestempelt wird (eigene Stempel-Einheit mit Hash der
+- [x] Architect-Entscheid: Wie die Einheit „contract-test je Modul“ gestempelt wird (eigene Stempel-Einheit mit Hash der
       Eingänge, oder Bericht aus dem Stempel von `make test` rekonstruiert, wenn `ContractGateTest` den Bericht
       schreibt und derselbe Lauf Test und Bericht liefert), steht in der Spezifikation (`SPEC-513`, `SPEC-081`) oder in
       einer Folge-ADR `Proposed`, die [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) mit
@@ -110,16 +110,115 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+**Entscheid des Architect (Liefer-Punkt 1):**
+[ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)
+(Proposed; löst [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 3 und
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 1 allein für die Fälle des Testkits
+ab) und `SPEC-513` Anm. 6, `SPEC-081`, `SPEC-024`, `SPEC-299` Nr. 2 (im selben Stand geändert). Gewählt ist weder eine
+neue Einheit noch ein zweiter Lauf: **`make contract-test` fährt nichts mehr, es liest den Bericht, den der gestempelte
+Test-Task des Testkits in `make test` schreibt.** Die Einheiten sind `test-blf-testing-jdk<d>` und
+`test-open-iam-testing-jdk<d>` (`<d>` = `default` in `gradle/jvm-targets.properties`, heute 21). Eingang des Hashes,
+Selbstprobe und Stichprobenrotation bleiben die der 0070; neu sind zwei Berichtsdateien neben dem Stempel und der
+Vergleich des Berichts in der Stichprobe. Lesart: Das Lastenheft ändert sich nicht;
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und
+[LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität)
+verlangen die Freigabe, die unberührt bleibt (das Release-Gate fährt ohne Stempel),
+[LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
+das grüne Gate vor dem Hauptzweig, und ein übernommenes `PASS` ist ein beobachteter Lauf mit gleichem Eingang.
+
+### Umsetzungsanweisung für den Implementer
+
+Arbeite in dieser Folge; jede Datei steht in der Kopplung der nächsten.
+
+1. **`build-logic/src/main/kotlin/openiam.stempel.gradle.kts`.** Im `doFirst` von `einheiten.configureEach`, nach
+   `workingDir = arbeit`, setze `environment("OPENIAM_CONTRACT_BERICHT", arbeit.resolve("bericht").path)`. Damit
+   schreibt `ContractGateTest` (unverändert in der Logik) seinen Bericht nach
+   `<lauf>/arbeit/<projekt>-<task>/bericht/<modul>/contract-test.json|xml`. Der Kommentar nennt die Kopplung an
+   `stempel.sh abschluss`. Ohne `openiam.stempel.lauf` ändert sich nichts.
+2. **KDoc beider `ContractGateTest`** (`blf/testing/blf-testing/...` und `iam/testing/open-iam-testing/...`): der
+   Satz sagt, dass der Lauf von `make test` die Variable setzt und `stempel.sh` den Bericht ablegt; nur Text, kein Code.
+3. **`tools/repo/stempel.sh`** (sein Hash geht in jede Einheit ein, also fahren alle Einheiten einmal):
+   - Konstante `BERICHT_MODULE=(blf-testing open-iam-testing)` und eine Funktion `bericht_kennung <modul>` →
+     `test-<modul>-jdk<d>`, `<d>` aus `sed -n 's/^default=//p' gradle/jvm-targets.properties`.
+   - `plan`: Eine Einheit aus `bericht_kennung` gilt nur dann als `passend` (`uebernommen`), wenn zum Stempel mit
+     gleichem Hash beide Dateien `stempel/<Kennung>.bericht.json` und `.bericht.xml` als reguläre Dateien (kein Link)
+     vorliegen und der Kopf der JSON `{"gate":"contract-test","status":"PASS"` trägt; sonst `gelaufen`. Der Stempel
+     selbst bleibt vier Zeilen, `stempel_lesen` unverändert.
+   - `abschluss`: Zu Beginn `rm -rf build/reports/contract-test` und neu anlegen. Je Einheit aus `bericht_kennung`:
+     (a) `uebernommen`: kopiere die zwei abgelegten Dateien nach `build/reports/contract-test/<modul>/`;
+     (b) sonst: frischer Bericht unter `$lauf/arbeit/<modul>-<task>/bericht/<modul>/` (`<task>` ist `${task##*:}`).
+     Ein Task-Ergebnis `PASS` ohne beide Dateien oder mit JSON-Kopf ohne `PASS` wird `ERROR`. Bei `PASS` und Gradle
+     Exit 0: zuerst die Berichtsdateien nach `stempel/` schreiben, dann den Stempel (Reihenfolge, damit kein Stempel
+     ohne Bericht steht). Bei `stichprobe`: vorher `cmp` des frischen mit dem abgelegten Bericht (beide Dateien); eine
+     Abweichung ist Status `FAIL` mit Meldung „Bericht weicht vom abgelegten ab“, `loeschen` entfernt Stempel und beide
+     Berichtsdateien, Exit 1. `loeschen` löscht die Berichtsdateien immer mit. Den frischen Bericht legst du in jedem
+     Fall (auch bei `FAIL`, wenn er da ist) nach `build/reports/contract-test/<modul>/`, damit der rote Fall im Bericht
+     steht.
+   - `abschluss` schreibt zudem `build/reports/contract-test/herkunft`, je Modul eine Zeile
+     `<modul> <Kennung> <Entscheidung> <Hash oder -> <Ergebnis>` (Felder durch Leerzeichen; Entscheidung wie im Bericht
+     von `abschluss`, Ergebnis `PASS`, `FAIL` oder `ERROR`; bei `uebernommen` ist es `PASS`).
+   - `check`: Eine Datei `stempel/<K>.bericht.json|xml` ist ein Befund (Exit 1), wenn `<K>` keine Kennung aus
+     `bericht_kennung` ist, `stempel/<K>` fehlt, die zweite Berichtsdatei fehlt oder der JSON-Kopf nicht `PASS` ist;
+     die Prüfung „gehört zu einer Einheit des letzten Laufs“ gilt für `<K>`, nicht für den Dateinamen. Die Dateien
+     tragen nur diese Namen (keine anderen Endungen unter `stempel/`).
+   - Kopfkommentar von `stempel.sh` und Abschnitt Kopplung nachziehen. Hash-Funktion, Eingangsliste und
+     `SELBSTPROBE_HASH` bleiben.
+4. **`tools/repo/contract-test.sh`:** kein Aufruf von Gradle und kein `rm -rf` des Berichtsverzeichnisses; lösche nur
+   `contract-test.json` und `contract-test.xml`. Je Modul verlangt es `<modul>/contract-test.json`, `.xml` und eine
+   Zeile von `build/reports/contract-test/herkunft`, sonst Exit 2. Ist die Entscheidung nicht `nicht-stempelbar`, muss
+   der Hash der Zeile dem in `stempel/<Kennung>` gleichen, sonst Exit 2. Das Ergebnis der Einheit ersetzt den
+   Gradle-Exit: Bericht `PASS` mit Ergebnis außer `PASS` ist Exit 1 (Meldung „ein Test des Testkits ist rot“). Die
+   Zusammenführung, der Status und die Ausgabezeile bleiben; die Ausgabe nennt zusätzlich je Modul die Entscheidung.
+   Die JSON-Feldmenge ändert sich nicht (`herkunft` steht in der Datei daneben). Kopfkommentar und Kopplung
+   nachziehen.
+5. **`tools/repo/gradle.sh`:** Das Kommando `contract` entfällt (Aufrufzeile, `case`, die Distribution-Prüfung, das
+   Argument `:blf-testing:test :open-iam-testing:test` und der Kopfkommentar samt `OPENIAM_CONTRACT_BERICHT`).
+6. **`repo.mk`:** Kommentar und Hilfetext von `contract-test` nennen, dass das Target den Bericht des Test-Tasks liest;
+   die Ordnungskante `contract-test: | test` bleibt und trägt die Aussage.
+7. **`tools/repo/contract-test-probe.sh`:** Der Stub für Gradle entfällt. Je Fall legt die Probe in einem temporären
+   Baum `build/reports/contract-test/<modul>/contract-test.json|xml`, die Datei `herkunft` und `stempel/<Kennung>`
+   (vier Zeilen mit dem Hash der Zeile) an und fährt die Kopie von `contract-test.sh`. Die bestehenden Fälle bleiben
+   mit dem Ergebnis der Einheit statt des Gradle-Exits (`PASS`/`FAIL`/`ERROR`). Neu: `uebernommen` und `gelaufen`
+   mit Hash gleich (Exit 0, Ausgabe nennt die Entscheidung), `nicht-stempelbar` ohne Stempel (Exit 0), Hash der Zeile
+   ungleich Stempel (Exit 2), Zeile in `herkunft` fehlt (Exit 2), Bericht `PASS` bei Ergebnis `FAIL` (Exit 1),
+   Bericht eines früheren Laufs ohne `herkunft` (Exit 2). Kopfkommentar: Der Stub ersetzt `stempel.sh`; ob der Lauf
+   die Berichte ablegt, belegt allein `make test`.
+8. **Doku im selben Commit wie die Zeile (`AGENTS.md` §4):** die Zeile von `make contract-test` und die Grenze
+   „`make contract-test` fährt …“ in `harness/README.md` §Sensors (Bindung zusätzlich
+   [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) und
+   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); keine
+   Zahl; „fährt die Fälle … gegen Testdoubles“ wird „liest den Bericht der gestempelten Einheit“);
+   `docs/developer/bauen-und-testen.md`.
+9. **Keine Änderung** an `Makefile`, an den Hash-Eingängen, am Format des Stempels, an `ContractGateTest` in der Logik,
+   am Lastenheft.
+
+**Stempelnamen und Eingang.** Stempel `stempel/test-blf-testing-jdk<d>` und `stempel/test-open-iam-testing-jdk<d>`
+(unverändert), dazu `stempel/<dieselbe Kennung>.bericht.json` und `.bericht.xml`. Eingang des Hashes: wie jede
+Test-Einheit nach `SPEC-513` Anm. 6 Satz 3 (Rahmen, `stempel.sh`, Verzeichnis jedes Projekts der Hülle); `blf-api`
+(`blf-testing`) und `open-iam-api` (`open-iam-testing`) liegen in der Hülle, sie sind also Eingang. Die Datei
+`contract-test.sh` ist kein Eingang: Sie ändert den Bericht der Fälle nicht.
+
+**Belege des Implementers (Mutationsprobe, einmalig, im Wegwerfklon oder eigenen Arbeitsbaum, Ergebnis in die
+Closure-Notiz):** (1) zweiter `make gates` ohne Änderung: beide Testkit-Einheiten `uebernommen`, `contract-test`
+unter 5 s, Bericht in `build/reports/contract-test/` samt `herkunft`; (2) eine Zeile in `blf-api` oder eine Fixture
+des Testkits geändert: Einheit fährt, neuer Bericht und Stempel; (3) Hash im Stempel von Hand geändert: Einheit fährt;
+(4) `.bericht.xml` gelöscht, Stempel passend: Einheit fährt; (5) `.bericht.json` von Hand geändert und
+`STICHPROBE=test-blf-testing-jdk<d> make test`: Exit 1, Stempel und Berichtsdateien gelöscht; (6) Stempel ohne `PASS`:
+`make stempel-check` Exit 1; (7) ein Fall des Testkits unter Verletzung rot: Einheit `FAIL`, kein Stempel,
+`make contract-test` Exit 1; (8) `make contract-test-probe` grün. Ein neuer Fixture-Satz entsteht nicht: Die
+Selbstprobe der Hash-Funktion ändert sich nicht, die Probe von `contract-test.sh` ist ein Werkzeug, kein Gate.
+Der erste `make gates` nach dem Entscheid fährt jede Einheit einmal (Rahmen und `stempel.sh` ändern sich); die
+Messung „ohne Stempeltreffer“ der Closure-Notiz ist dieser Lauf.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` oder eine Folge-ADR unter `docs/plan/adr/` | update / neu | Entscheid des Architect (Punkt 1): Einheit „contract-test je Modul“, Eingang des Hashes, Selbstprobe, Rotation; `SPEC-513`, `SPEC-081` |
-| `tools/repo/contract-test.sh`, `tools/repo/gradle.sh` | update | Stempel der Einheit lesen und schreiben, Bericht aus dem Stempel rekonstruieren oder den Lauf voll fahren; Herkunft im Bericht |
-| `tools/repo/stempel.sh`, `stempel/` | update | Einheit „contract-test“ je Modul; `stempel/` schreibt allein der Lauf (`AGENTS.md` §3.8) |
-| `blf-testing`, `open-iam-testing` (`ContractGateTest`) | update, falls der Entscheid es verlangt | derselbe Lauf liefert Test und Bericht |
-| `tools/repo/contract-test-probe.sh` | update | Zweige des Stempels: Treffer, Eingang geändert, Stempel ohne `PASS`, Stempel von Hand verändert — [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| `docs/plan/adr/0094-*.md`, `docs/plan/adr/README.md`, `spec/specification.md` | neu / update | Entscheid des Architect (erledigt) |
+| `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` | update | Umgebungsvariable des Berichts je Test-Task |
+| `tools/repo/stempel.sh`, `stempel/` | update | Bericht ablegen, lesen, in der Stichprobe vergleichen, prüfen; `stempel/` schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| `tools/repo/contract-test.sh`, `tools/repo/gradle.sh`, `repo.mk` | update | kein eigener Lauf; Kommando `contract` entfällt |
+| `tools/repo/contract-test-probe.sh` | update | Zweige gegen `herkunft` und Berichte |
+| `ContractGateTest` beider Testkits | update (nur KDoc) | Kopplung nennen |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Beschreibung und Zeile von `make contract-test` (Bindung, ohne Zahl), im selben Commit (`AGENTS.md` §4) |
-
-Welche Dateien der Eingang des Hashes umfasst, bestimmt der Entscheid; die Liste ist der Kandidatenraum.
 
 ## 4. Trigger
 
