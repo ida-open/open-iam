@@ -1,5 +1,5 @@
 {"gate":"contract-test","status":"PASS","befunde":[
-{"ruleId":"REF-CT-01","portId":"target-references","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"Namen in anderer Schreibweise nicht geprüft: die Matching-Rule eines Namensattributs hängt vom Schema des Verzeichnisses ab","exceptionId":null},
+{"ruleId":"REF-CT-01","portId":"target-references","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"Namen in anderer Schreibweise nicht geprüft: die Matching-Rule eines Namensattributs hängt vom Schema des Verzeichnisses ab; der Fall setzt voraus, dass die Werte von cn, ou und dc ohne Beachtung der Schreibweise gelten","exceptionId":null},
 {"ruleId":"REF-CT-02","portId":"target-references","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"REF-CT-03","portId":"target-references","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"SRC-CT-01","portId":"identity-source","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
