@@ -131,6 +131,39 @@ enum class Defect {
     /** `eraseTenant` entfernt auch die ausstehenden Einträge des Löschprotokolls. */
     ERASE_REMOVES_PENDING,
 
+    /** `eraseTenant` entfernt auch das Löschprotokoll; ein bestätigter Eintrag wird danach erneut ausstehend. */
+    ERASE_REMOVES_LOG,
+
+    /** `eraseTenant` nennt die Zahl der entfernten Versionen statt der der Objekte. */
+    ERASE_COUNTS_VERSIONS,
+
+    /** `eraseTenant` nennt die Zahl der entfernten Gleichheitsformen statt der der Objekte. */
+    ERASE_COUNTS_FORMS,
+
+    /** `versions` nennt die jüngste Version zuerst. */
+    VERSIONS_NEWEST_FIRST,
+
+    /** `versions` beachtet den Typ nicht. */
+    VERSIONS_IGNORE_TYPE,
+
+    /** `pageByValue` mit `FORM_TABLE` nennt bei einer `PseudonymizedValue` keine Form. */
+    FORM_TABLE_IGNORES_PSEUDONYMIZED,
+
+    /** `page` mit einem `after`, das kein Objekt trägt, liefert die leere Seite. */
+    PAGE_AFTER_NEEDS_OBJECT,
+
+    /** `pendingDeletions` ordnet bei gleichem `deletedAt` absteigend nach `objectId`. */
+    PENDING_TIE_REVERSED,
+
+    /** `pendingDeletions` ordnet bei gleichem `deletedAt` nach `objectId` mit Vorzeichen. */
+    PENDING_TIE_SIGNED,
+
+    /** `recordDeletion` eines geführten Eintrags ersetzt den ausstehenden Eintrag und damit `deletedAt`. */
+    DELETION_RERECORD_OVERWRITES,
+
+    /** `recordDeletion` eines bestätigten Eintrags macht ihn erneut ausstehend. */
+    DELETION_REPENDS_CONFIRMED,
+
     /** `insert` einer Relation verlangt kein Ziel im Mandanten. */
     TARGET_NOT_REQUIRED,
 

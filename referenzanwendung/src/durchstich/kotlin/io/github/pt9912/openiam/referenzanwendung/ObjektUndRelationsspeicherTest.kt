@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -161,6 +162,37 @@ class ObjektUndRelationsspeicherTest {
         invalid { tx(a) { relations.insert(it, a, accountOf(a, account, identity)) } }
         tx(a) { relations.insert(it, a, accountOf(a, second, identity)) }
         assertEquals(listOf(kept), tx(a) { relations.bySource(it, a, "account_of", account, null, 10) })
+    }
+
+    @Test
+    fun `ein doppelter Schluessel der Relation ist keine RELATION_INVALID`() {
+        val a = newTenant()
+        val account = UUID.randomUUID()
+        val identity = UUID.randomUUID()
+        insert(a, "account", account)
+        insert(a, "identity", identity)
+        val relation = RelationInstance(a, UUID.randomUUID(), "account_of", account, identity, 1)
+        tx(a) { relations.insert(it, a, relation) }
+
+        val failure = assertThrows(Exception::class.java) { tx(a) { relations.insert(it, a, relation) } }
+
+        assertFalse(failure is StoreViolation, failure.toString())
+    }
+
+    @Test
+    fun `Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt`() {
+        val a = newTenant()
+        val id = UUID.randomUUID()
+        tx(a) { objects.insert(it, a, obj("role", id), mapOf("name" to emptyList())) }
+        assertTrue(tx(a) { objects.update(it, a, obj("role", id, 2), 1, mapOf("name" to emptyList())) })
+
+        val form = mapOf("name" to listOf(EqualityForm("k", "k.x")))
+        assertThrows(UnsupportedOperationException::class.java) {
+            tx(a) { objects.insert(it, a, obj("role", id), form) }
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            tx(a) { objects.update(it, a, obj("role", id, 3), 2, form) }
+        }
     }
 
     @Test

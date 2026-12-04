@@ -1,0 +1,199 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ObjectEntry
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.ContractTenants.A
+import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.util.UUID
+
+/** Die Fälle `PERS-CT-20` bis `PERS-CT-22` von `ObjectStore` (SPEC-441 Nr. 9). */
+internal object ObjectStoreRules {
+    private const val LIMIT = OBJECT_LIMIT
+    private val OLDEST = OBJECT_OLDEST
+
+    /**
+     * `PERS-CT-20`: `page` und `pageByValue` ordnen vier Objekte, deren Kennungen sich im ersten Byte unterscheiden
+     * (`0x00`, `0x7f`, `0x80`, `0xff`), vorzeichenlos; jede Seite führt ein Objekt genau einmal und nie die
+     * `after`-Kennung, auch nicht die eines gelöschten Objekts; `versions` nennt jede Version aufsteigend und danach,
+     * bei fremdem Typ und ohne Objekt, nichts.
+     */
+    internal fun orderAndHistory(subject: ObjectStoreSubject) = with(subject) {
+        val ids = listOf(byteId(0x00, 1), byteId(0x7f, 1), byteId(0x80, 1), byteId(0xff, 1))
+        val (low, mid, high, top) = ids
+        listOf(high, low, top, mid).forEach { insert(A, it, if (it == mid) "anders" else "gleich") }
+        val all = ids.map { ObjectEntry(it, 1) }
+        oracle(page(A, null, 3) == all.take(3)) {
+            "page mit limit 3 nannte ${page(A, null, 3)}, erwartet ${all.take(3)}"
+        }
+        oracle(page(A, high, 3) == all.drop(3)) { "page mit after der dritten Kennung nannte ${page(A, high, 3)}" }
+        val between = UUID(0x7fffffffffffffffL, 0)
+        oracle(page(A, between, LIMIT) == all.drop(2)) {
+            "page mit after ohne Objekt beginnt nicht hinter der nächstgrößeren Kennung: ${page(A, between, LIMIT)}"
+        }
+        oracle(collect(A, 1) { after, size -> page(A, after, size) } == all) {
+            "die Seiten zu 1 führen nicht jedes Objekt genau einmal aufsteigend"
+        }
+        val carriers = listOf(low, high, top).map { ObjectEntry(it, 1) }
+        oracle(byColumn(A, null, LIMIT, "name", "gleich") == carriers) {
+            "pageByValue COLUMN nannte ${byColumn(A, null, LIMIT, "name", "gleich")}, erwartet allein die Träger"
+        }
+        versionsAndDeletion(mid, all)
+    }
+
+    private fun ObjectStoreSubject.versionsAndDeletion(mid: UUID, all: List<ObjectEntry>) {
+        unitOfWork.inTenant(A) { tx ->
+            oracle(store.update(tx, A, contractObjectWith(mid, 2, "anders"), 1)) { "update mit gültiger Version" }
+        }
+        oracle(versions(A, mid).map { it.version } == listOf(1L, 2L)) {
+            "versions nannte ${versions(A, mid).map { it.version }}, erwartet [1, 2] aufsteigend, auch die aktuelle"
+        }
+        oracle(versionsOfOtherType(mid).isEmpty()) { "versions mit dem Typ eines anderen Objekts ist nicht leer" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(store.delete(tx, A, OBJECT_TYPE, mid, 2)) { "delete mit gültiger Version ist false" }
+        }
+        oracle(versions(A, mid).isEmpty() && versionsOfOtherType(mid).isEmpty()) {
+            "versions nach delete nennt noch Versionen"
+        }
+        oracle(page(A, mid, LIMIT) == all.drop(2)) {
+            "page mit after einer gelöschten Kennung nannte ${page(A, mid, LIMIT)}, erwartet ${all.drop(2)}"
+        }
+    }
+
+    private fun ObjectStoreSubject.versionsOfOtherType(id: UUID) =
+        unitOfWork.read(A) { tx -> store.versions(tx, A, OTHER_OBJECT_TYPE, id) }
+
+    /**
+     * `PERS-CT-21`: Jede Gleichheitsform findet ihr Objekt über `pageByValue` mit `FORM_TABLE`, auch als
+     * `PseudonymizedValue`; `update` ersetzt die Formen der genannten Attribute, lässt die nicht genannten stehen und
+     * entfernt bei leerer Liste; `removeForms` entfernt bei `limit` 1 genau eine Form des Schlüssels.
+     */
+    internal fun equalityForms(subject: ObjectStoreSubject) = with(subject) {
+        val one = contractId(120)
+        val first = contractForm(KEY_ONE, "a")
+        val second = contractForm(KEY_TWO, "a")
+        val phone = contractForm(KEY_ONE, "p")
+        unitOfWork.inTenant(A) { tx ->
+            val forms = formsOf(first, second) + formsOf(SECOND_FORM_ATTRIBUTE, phone)
+            store.insert(tx, A, contractObjectWith(one, 1, "eins"), forms)
+        }
+        fun finds(attribute: String, form: EqualityForm, version: Long) =
+            byFormValues(A, attribute, null, LIMIT, listOf(TypedValue.Text(form.form))) ==
+                entries(one, version = version)
+        oracle(
+            finds(FORM_ATTRIBUTE, first, 1) && finds(FORM_ATTRIBUTE, second, 1) &&
+                finds(SECOND_FORM_ATTRIBUTE, phone, 1),
+        ) { "nicht jede Gleichheitsform findet das Objekt" }
+        oracle(byFormValues(A, FORM_ATTRIBUTE, null, LIMIT, listOf(PseudonymizedValue(first.form))) == entries(one)) {
+            "pageByValue FORM_TABLE nennt zu einer PseudonymizedValue nicht ihre Form"
+        }
+
+        val renewed = contractForm(KEY_ONE, "q")
+        unitOfWork.inTenant(A) { tx ->
+            val forms = formsOf(SECOND_FORM_ATTRIBUTE, renewed)
+            oracle(store.update(tx, A, contractObjectWith(one, 2, "eins"), 1, forms)) { "update mit gültiger Version" }
+        }
+        oracle(finds(FORM_ATTRIBUTE, first, 2) && finds(FORM_ATTRIBUTE, second, 2)) {
+            "update ohne das Attribut in equalityForms änderte dessen Formen"
+        }
+        oracle(!finds(SECOND_FORM_ATTRIBUTE, phone, 2) && finds(SECOND_FORM_ATTRIBUTE, renewed, 2)) {
+            "update ersetzte die Formen des genannten Attributs nicht"
+        }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(store.update(tx, A, contractObjectWith(one, 3, "eins"), 2, formsOf())) { "update ist false" }
+        }
+        oracle(byForm(A, first.form, second.form).isEmpty() && finds(SECOND_FORM_ATTRIBUTE, renewed, 3)) {
+            "update mit leerer Liste entfernte nicht genau die Formen des Attributs"
+        }
+        removeOneForm()
+    }
+
+    private fun ObjectStoreSubject.removeOneForm() {
+        val two = contractId(121)
+        val three = contractId(122)
+        val keptTwo = contractForm(KEY_ONE, "b")
+        val keptThree = contractForm(KEY_ONE, "c")
+        val removable = listOf(contractForm(KEY_TWO, "b"), contractForm(KEY_TWO, "c"))
+        unitOfWork.inTenant(A) { tx ->
+            store.insert(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(keptTwo, removable[0]))
+            store.insert(tx, A, contractObjectWith(three, 1, "drei"), formsOf(keptThree, removable[1]))
+        }
+        val removed = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+            store.removeForms(tx, A, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_TWO, 1)
+        }
+        oracle(removed == 1) { "removeForms mit limit 1 nannte $removed" }
+        oracle(byForm(A, *removable.map { it.form }.toTypedArray()).size == 1) {
+            "removeForms mit limit 1 entfernte nicht genau eine Form des Schlüssels"
+        }
+        oracle(byForm(A, keptTwo.form) == entries(two) && byForm(A, keptThree.form) == entries(three)) {
+            "removeForms entfernte Formen eines anderen Schlüssels"
+        }
+    }
+
+    /**
+     * `PERS-CT-22`: `pendingDeletions` ordnet bei gleichem `deletedAt` nach `objectId` vorzeichenlos, der Eintrag des
+     * Mandanten zuerst; ein weiteres `recordDeletion` und ein `confirmArchived` ohne ausstehenden Eintrag wirken
+     * nicht, ein bestätigter Eintrag wird nicht erneut ausstehend; `eraseTenant` zählt Objekte, nicht Versionen und
+     * Formen, und lässt Löschprotokoll und ausstehende Einträge stehen.
+     */
+    internal fun deletionLogAndErase(subject: ObjectStoreSubject) = with(subject) {
+        val (low, mid, top) = listOf(byteId(0x7f, 1), byteId(0x80, 1), byteId(0xff, 1))
+        fun entry(id: UUID?, plus: Long = 0) = DeletionEntry(A, id, OLDEST.plusSeconds(plus))
+        val ofTenant = entry(null)
+        unitOfWork.inTenant(A) { tx -> listOf(top, mid, low).forEach { store.recordDeletion(tx, A, entry(it)) } }
+        unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, ofTenant) }
+        val ordered = listOf(ofTenant, entry(low), entry(mid), entry(top))
+        oracle(pending(A) == ordered) { "pendingDeletions nannte ${pending(A)}, erwartet $ordered" }
+        oracle(pending(A, 2) == ordered.take(2)) { "pendingDeletions mit limit 2 nannte ${pending(A, 2)}" }
+
+        unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, entry(low, 3600)) }
+        oracle(pending(A) == ordered) { "ein zweites recordDeletion änderte die ausstehenden Einträge: ${pending(A)}" }
+
+        val rest = ordered.drop(1)
+        unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, ofTenant) }
+        oracle(pending(A) == rest) { "confirmArchived entfernte nicht genau den ersten Eintrag: ${pending(A)}" }
+        unitOfWork.inTenant(A) { tx ->
+            store.confirmArchived(tx, A, ofTenant)
+            store.confirmArchived(tx, A, entry(byteId(0x01, 9)))
+        }
+        oracle(pending(A) == rest) { "confirmArchived ohne ausstehenden Eintrag wirkte: ${pending(A)}" }
+        unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, ofTenant) }
+        oracle(pending(A) == rest) { "ein bestätigter Eintrag wurde durch recordDeletion erneut ausstehend" }
+
+        eraseCountsObjects(rest, ofTenant)
+    }
+
+    private fun ObjectStoreSubject.eraseCountsObjects(rest: List<DeletionEntry>, confirmed: DeletionEntry) {
+        val ids = (130L..132L).map { contractId(it) }
+        val formsOfFirst = listOf(contractForm(KEY_ONE, "e"), contractForm(KEY_TWO, "e"))
+        unitOfWork.inTenant(A) { tx ->
+            store.insert(tx, A, contractObjectWith(ids[0], 1, "v1"), formsOf(*formsOfFirst.toTypedArray()))
+            store.update(tx, A, contractObjectWith(ids[0], 2, "v2"), 1)
+            store.update(tx, A, contractObjectWith(ids[0], 3, "v3"), 2)
+            store.insert(tx, A, contractObjectWith(ids[1], 1, "zwei"))
+            store.insert(tx, A, contractObjectWith(ids[2], 1, "drei"))
+        }
+        val otherForm = contractForm(KEY_ONE, "z")
+        insert(B, contractId(133), "von B", null, "z")
+        val beforeB = stand(B, listOf(contractId(133)), listOf(otherForm.form))
+        val counts = drain(A, 2)
+        oracle(counts == listOf(2, 1, 0)) { "eraseTenant mit limit 2 nannte $counts statt [2, 1, 0]" }
+        oracle(ids.all { find(A, it) == null && versions(A, it).isEmpty() } && page(A, null, LIMIT).isEmpty()) {
+            "eraseTenant ließ ein Objekt oder seine Historie stehen"
+        }
+        oracle(byForm(A, *formsOfFirst.map { it.form }.toTypedArray()).isEmpty()) {
+            "eraseTenant ließ Gleichheitsformen stehen"
+        }
+        insert(A, contractId(134), "wieder", null, "e")
+        oracle(byForm(A, formsOfFirst[0].form) == entries(contractId(134))) {
+            "nach eraseTenant ist die Gleichheitsform nicht wieder frei für ein anderes Objekt"
+        }
+        oracle(pending(A) == rest) { "eraseTenant änderte die ausstehenden Einträge: ${pending(A)}" }
+        unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, confirmed) }
+        oracle(pending(A) == rest) { "eraseTenant entfernte das Löschprotokoll: ein bestätigter Eintrag steht an" }
+        oracle(stand(B, listOf(contractId(133)), listOf(otherForm.form)) == beforeB) { "eraseTenant unter A änderte B" }
+    }
+}

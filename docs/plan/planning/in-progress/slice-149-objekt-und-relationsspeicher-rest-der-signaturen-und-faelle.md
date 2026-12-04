@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Port (`portId`) | Fälle |
 |---|---|
-| `object-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-04`, `PERS-CT-18`, `ISO-01`, `ISO-02`, `ISO-03`, `ISO-04`, `ISO-06` (Löschprotokoll) |
+| `object-store` | `PERS-CT-01` (alle Schreibvorgänge), `PERS-CT-04`, `PERS-CT-18`, `PERS-CT-20` (Ordnung, `after`, `versions`), `PERS-CT-21` (Gleichheitsformen, `PseudonymizedValue`, `removeForms`), `PERS-CT-22` (Löschprotokoll, Zähleinheit von `eraseTenant`), `ISO-01`, `ISO-02`, `ISO-03`, `ISO-04`, `ISO-06` (Löschprotokoll) |
 | `relation-store` | `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18`, `ISO-01` (mit `after` von `byTarget`), `ISO-03`, `ISO-05` |
 
 **Benannt statt gebaut (die DoD sagt es nicht zu):**
@@ -121,36 +121,35 @@ Aussagen-Berührung steht hier gar nicht.
   braucht Tabellen der Arten `contract-object` und `contract-relation`; Träger: `wave-003-persistenz`. Der Durchstich
   prüft dagegen die umgesetzten Operationen auf den Tabellen des Durchstichs.
 - Aufrufer, die die neuen Operationen nutzen (Anwendungsfall `delete`, Löschlauf, Gleichheitsauswahl): `wave-004-kern`.
+- PostgreSQL-Adapter: `UNIQUENESS_VIOLATED` aus `insert` und `update` (SQLSTATE 23505 auf einem `@Unique`-Index der
+  Spalte oder auf der Formtabelle): Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, ein
+  Fall gegen den Adapter fehlt; der Adapter reicht die `SQLException` durch, die Grenze steht im KDoc von
+  `PostgresObjectStore`; Träger: `wave-003-persistenz`.
+- `OBJECT_REFERENCED` im Adapter bei jedem Fremdschlüssel auf das Objekt, auch dem der Quelle einer Relation; das
+  Testdouble meldet allein bei eingehender Relation, und der Fall prüft ausgehende nicht; Träger:
+  `wave-003-persistenz`.
+- `PERS-CT-20` bis `PERS-CT-22` gegen den Adapter: Der Adapter trägt `pageByValue`, `removeForms`, das Löschprotokoll
+  und `eraseTenant` des `ObjectStore` nicht (oben); Träger: `wave-003-persistenz`.
+- `versions` mit dem Typ eines anderen Objekts (`PERS-CT-20`) nennt einen Typ, den kein Objekt des Falls trägt
+  (`contract-other-object`); der Adapter braucht dafür keine Tabelle, die Operation fragt eine fehlende ab — wie der
+  Adapter sie beantwortet, zeigt erst der Lauf von `wave-003-persistenz`.
 
-**Lücken der Spezifikation, vor dem Bau benannt (nicht erfunden, kein Eingriff in `spec/`; Träger: der Architect
-schließt sie auf den Bericht dieses Laufs, der Planner legt dafür einen Slice in `open/` an):**
+**Lücken der Spezifikation, vor dem Bau benannt:** Der Architect hat die meisten auf den Bericht dieses Laufs
+geschlossen; die Fälle `PERS-CT-20` bis `PERS-CT-22` und die Typen folgen seiner Fassung:
 
-- `SPEC-441` Nr. 4 führt dreizehn Operationen an `ObjectStore`, `SPEC-181` (`MAX_FUNCTIONS_PER_INTERFACE`) erlaubt
-  elf je Schnittstelle, und eine Ausnahme oder Senkung der Schwelle ist nicht Sache des Laufs (`AGENTS.md` §3.6).
-  Der Port teilt sich in drei Rollen (`ObjectStoreReads`, `ObjectStoreWrites`, `ObjectStoreDeletions`), `ObjectStore`
-  ist ihre Vereinigung und trägt alle dreizehn; der Architect bestätigt den Schnitt oder entscheidet anders. Dieselbe
-  Frage stellt sich für `RecalculationStore` (zweiundzwanzig Operationen, `slice-150`).
-- Kotlin-Form von `equalityForms` (Wert: Liste von `{keyId, form}` je `attributeId`), von `{ id, version }`
-  (`ObjectEntry`) und von `values[]` bei `pageByValue` (`TypedValue`; bei `FORM_TABLE` nennen `Text` und
-  `PseudonymizedValue` die Form): `SPEC-441` Nr. 4 nennt die Signaturen, nicht die Typen.
-- Ordnung und `after` von `page` und `pageByValue`: `SPEC-441` Nr. 4 e) nennt sie für `bySource` und `byTarget`;
-  `SPEC-440` Nr. 4 b) für `list` aufsteigend nach Kennung; der Lauf liest sie für beide gleich (vorzeichenlose
-  Bytefolge, `after` ausgeschlossen).
-- Ordnung des Löschprotokolls bei gleichem `deletedAt` („älteste zuerst“ nennt keinen Gleichstand) und die Wirkung eines
-  zweiten `recordDeletion` desselben Eintrags und eines `confirmArchived` ohne ausstehenden Eintrag: die Fälle meiden
-  den Gleichstand und prüfen die beiden Wirkungen nicht.
-- Die Einheit der Zählung von `ObjectStore.eraseTenant` („Datensätze“: Objekt, Version oder Gleichheitsform): der Fall
-  prüft allein `höchstens limit` und „0 heißt, dass keiner mehr besteht“; das Double zählt Objekte.
-- Ordnung von `versions` (die Spezifikation nennt keine): der Fall vergleicht nach `version` sortiert.
-- Das Löschprotokoll selbst ist über den Port nicht lesbar, allein die ausstehenden Einträge; was `confirmArchived` im
-  Protokoll lässt, belegt kein Fall.
-- `OBJECT_REFERENCED` bei ausgehenden Relationen und `RELATION_INVALID` bei fehlender Quelle: `SPEC-441` Nr. 4 c) nennt
-  „eingehend“ nicht ausdrücklich und das Ziel allein; die Fälle prüfen eingehende Relationen und das Ziel.
-- Das Löschprotokoll und `DeletionEntry` mit `tenantId`: `SPEC-441` Nr. 2 g) (3) nennt „ebenso ein Datensatz mit
-  `tenantId`“; der Fall `PERS-CT-18` liest das für `DeletionEntry` und `RelationInstance` als Mandant im Argument.
+- Geschlossen in `SPEC-441` Nr. 4 und Nr. 10: Schnitt von `ObjectStore` in drei Teile (Nr. 10), Form von
+  `equalityForms`, Seitenform, `values` von `pageByValue` (Nr. 4 a) (1) bis (3)), Löschprotokoll und seine Wirkung
+  (Nr. 4 a) (4)), Einheit der Zählung von `eraseTenant` (Nr. 4 d) (1)), Ordnung von `page`, `pageByValue`, `versions`
+  und `pendingDeletions` (Nr. 4 e) (1) bis (3)). Die Fälle prüfen sie jetzt; `ISO-06` bleibt Teil-Fall des
+  Löschprotokolls.
+- Offen, kein Eingriff in `spec/`: `OBJECT_REFERENCED` bei ausgehenden Relationen und `RELATION_INVALID` bei fehlender
+  Quelle (`SPEC-441` Nr. 4 c) nennt „eingehend“ nicht ausdrücklich); die Fälle prüfen eingehende Relationen und
+  das Ziel.
+- Offen: Das Löschprotokoll und `DeletionEntry` mit `tenantId` (`SPEC-441` Nr. 2 g) (3) nennt „ebenso ein Datensatz mit
+  `tenantId`“); der Fall `PERS-CT-18` liest das für `DeletionEntry` und `RelationInstance` als Mandant im Argument.
 
 **Gelesen wurden (nicht geändert):** `SPEC-440` Nr. 2 f), Nr. 3, Nr. 4 b), `SPEC-441` Nr. 2 g), Nr. 4, Nr. 9,
-`SPEC-125` b), f), `SPEC-411` Nr. 1 und Nr. 2, `SPEC-235` Nr. 7, `SPEC-238` Nr. 2 und Nr. 3, `SPEC-240` Nr. 1,
+`SPEC-125` b), f), `SPEC-411` Nr. 1, Nr. 2 und Nr. 5, `SPEC-235` Nr. 7, `SPEC-238` Nr. 2 und Nr. 3, `SPEC-240` Nr. 1,
 `SPEC-256` Nr. 3, Nr. 4 und Nr. 9, `SPEC-304` Nr. 1, `SPEC-443`, `SPEC-446` Nr. 3. Der Diff ändert keine Stelle der
 Spezifikation.
 

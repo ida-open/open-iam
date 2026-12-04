@@ -24,7 +24,8 @@ import java.util.UUID
  * [ContractTenants.A] und [ContractTenants.B] an.
  *
  * Der Aufrufer deklariert den Typ `contract-object` mit den Attributen `name` (Text), `code` (Text, `@Unique`) und
- * `email` (Text, `DETERMINISTIC` und `@Unique`, Gleichheitsformen in der Formtabelle) und die Relationsarten
+ * `email` (Text, `DETERMINISTIC` und `@Unique`, Gleichheitsformen in der Formtabelle), `phone` (Text,
+ * `DETERMINISTIC`, Gleichheitsformen in der Formtabelle) und die Relationsarten
  * `contract-relation` und `contract-relation-single` (`max` 1) von `contract-object` nach `contract-object`.
  */
 class ObjectStoreSubject(val unitOfWork: UnitOfWork, val store: ObjectStore, val relations: RelationStore)
@@ -45,6 +46,9 @@ object ObjectStoreContract {
             "ohne RELATION_INVALID für zweite Relation bei max 1 und fehlendes Ziel (Fall des RelationStore)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
+        ContractCase("PERS-CT-20", ObjectStoreRules::orderAndHistory),
+        ContractCase("PERS-CT-21", ObjectStoreRules::equalityForms),
+        ContractCase("PERS-CT-22", ObjectStoreRules::deletionLogAndErase),
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-02", ObjectStoreIsolation::selectionsStayInTheTenant),
         ContractCase("ISO-03", ObjectStoreIsolation::changesStayInTheTenant),
@@ -68,7 +72,7 @@ object ObjectStoreContract {
         val other = contractId(2)
         abortedCreation(id)
         abortedRemoval(id, other)
-        abortedDeletionLog(id, other)
+        abortedDeletionLog(other)
     }
 
     private fun ObjectStoreSubject.abortedCreation(id: UUID) {
@@ -128,8 +132,8 @@ object ObjectStoreContract {
         oracle(pending(A).isEmpty()) { "recordDeletion und confirmArchived in einer Transaktion ließen einen Eintrag" }
     }
 
-    private fun ObjectStoreSubject.abortedDeletionLog(id: UUID, other: UUID) {
-        val entry = DeletionEntry(A, id, OLDEST)
+    private fun ObjectStoreSubject.abortedDeletionLog(other: UUID) {
+        val entry = DeletionEntry(A, contractId(3), OLDEST)
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, entry) }
         oracle(pending(A) == listOf(entry)) { "festgeschriebenes recordDeletion ist nicht ausstehend" }
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx -> store.confirmArchived(tx, A, entry) }

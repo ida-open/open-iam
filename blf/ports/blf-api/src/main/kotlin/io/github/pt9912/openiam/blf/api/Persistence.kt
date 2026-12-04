@@ -99,10 +99,16 @@ interface ObjectStoreReads {
 
     fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance?
 
-    /** Jede gespeicherte Version des Objekts; die Spezifikation legt keine Ordnung fest. */
+    /**
+     * Jede gespeicherte Version des Objekts, auch die aktuelle, aufsteigend nach `version`; ein Objekt ohne Historie,
+     * auch ein gelöschtes oder eines anderen Typs bei dieser Kennung, liefert die leere Liste (SPEC-441 Nr. 4 e) (2)).
+     */
     fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance>
 
-    /** Die Objekte des Typs, aufsteigend nach Kennung, höchstens [limit]. */
+    /**
+     * Die Objekte des Typs, aufsteigend nach Kennung, höchstens [limit]. [after] muss kein Objekt tragen: die Seite
+     * beginnt hinter der nächstgrößeren Kennung (SPEC-441 Nr. 4 e) (1)).
+     */
     fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry>
 
     /**
@@ -162,21 +168,29 @@ interface ObjectStoreWrites {
     ): Int
 
     /**
-     * Entfernt höchstens [limit] Datensätze des Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr besteht.
-     * Löschprotokoll und ausstehende Einträge bleiben (SPEC-441 Nr. 4 d)).
+     * Entfernt höchstens [limit] Objekte des Mandanten, jedes mit Historie und Gleichheitsformen, und nennt ihre Zahl
+     * (nicht die der Versionen und Formen); 0 heißt, dass keines mehr besteht. Löschprotokoll und ausstehende Einträge
+     * bleiben (SPEC-441 Nr. 4 d) (1)).
      */
     fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 
 /** Löschprotokoll und ausstehende Einträge der Ablage (SPEC-441 Nr. 4 a), SPEC-411 Nr. 2). */
 interface ObjectStoreDeletions {
-    /** Führt Löschprotokoll und ausstehenden Eintrag der Ablage, auch den eines Mandanten ohne `objectId`. */
+    /**
+     * Führt Löschprotokoll und ausstehenden Eintrag der Ablage, auch den eines Mandanten ohne `objectId`. Ein Eintrag,
+     * den das Löschprotokoll führt, ist durch `(tenantId, objectId)` bestimmt: ein weiterer Aufruf ist ohne Wirkung,
+     * der erste `deletedAt` bleibt, und ein bestätigter Eintrag wird nicht erneut ausstehend (SPEC-441 Nr. 4 a) (4)).
+     */
     fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 
-    /** Die ausstehenden Einträge der Ablage, älteste zuerst (nach `deletedAt`), höchstens [limit]. */
+    /**
+     * Die ausstehenden Einträge der Ablage, aufsteigend nach `deletedAt`, bei Gleichstand nach `objectId` (der Eintrag
+     * des Mandanten ohne `objectId` zuerst), höchstens [limit] (SPEC-441 Nr. 4 e) (3)).
+     */
     fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
 
-    /** Entfernt den ausstehenden Eintrag [entry]; das Löschprotokoll behält ihn. */
+    /** Entfernt den ausstehenden Eintrag [entry], fehlt er, ohne Wirkung; das Löschprotokoll behält ihn. */
     fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 }
 

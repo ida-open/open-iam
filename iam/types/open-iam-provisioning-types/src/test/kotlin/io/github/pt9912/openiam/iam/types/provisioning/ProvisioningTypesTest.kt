@@ -1,27 +1,20 @@
 package io.github.pt9912.openiam.iam.types.provisioning
 
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import java.util.ServiceLoader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Typ `account` des Typartefakts (SPEC-253 Nr. 10 b)). */
+/**
+ * Typ `account` des Typartefakts (SPEC-253 Nr. 7). Die Deklaration der Typen hält `TypartefakteTest` der Referenzanwendung gegen die
+ * Typregistratur: Die Build-Datei eines Typartefakts kennt allein `blf-api`.
+ */
 class ProvisioningTypesTest {
     @Test
     fun `der Provider ist über ServiceLoader der einzige und nennt account`() {
-        assertEquals(listOf(listOf<Class<*>>(Account::class.java)), DeclarationReader.providers())
-    }
-
-    @Test
-    fun `account trägt die Attribute des Kontos und die Relation zur Identität`() {
-        val valid = listOf("t", "e", AccountState.ACTIVE, false, false, "s")
-
-        assertEquals("account extensible managed", DeclarationReader.header(Account::class.java))
-        assertEquals(listOf("account_of -> identity 1..1 managed"), DeclarationReader.relations(Account::class.java))
         assertEquals(
-            listOf(
-                "targetId:String!", "externalId:String!", "state:AccountState!", "activationPending:Boolean",
-                "serviceAccount:boolean!", "stableId:String",
-            ),
-            DeclarationReader.attributes(Account::class.java, valid),
+            listOf(listOf<Class<*>>(Account::class.java)),
+            ServiceLoader.load(TypeModuleProvider::class.java).map { it.types },
         )
     }
 

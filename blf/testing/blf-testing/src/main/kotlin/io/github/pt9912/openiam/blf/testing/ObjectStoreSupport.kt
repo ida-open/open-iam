@@ -22,7 +22,7 @@ internal fun ObjectStoreSubject.find(tenantId: TenantId, id: UUID) =
     unitOfWork.read(tenantId) { tx -> store.find(tx, tenantId, OBJECT_TYPE, id, false) }
 
 internal fun ObjectStoreSubject.versions(tenantId: TenantId, id: UUID) =
-    unitOfWork.read(tenantId) { tx -> store.versions(tx, tenantId, OBJECT_TYPE, id) }.sortedBy { it.version }
+    unitOfWork.read(tenantId) { tx -> store.versions(tx, tenantId, OBJECT_TYPE, id) }
 
 internal fun ObjectStoreSubject.page(tenantId: TenantId, after: UUID?, limit: Int) =
     unitOfWork.read(tenantId) { tx -> store.page(tx, tenantId, OBJECT_TYPE, after, limit) }
@@ -31,12 +31,17 @@ internal fun ObjectStoreSubject.pending(tenantId: TenantId, limit: Int = OBJECT_
     unitOfWork.read(tenantId) { tx -> store.pendingDeletions(tx, tenantId, limit) }
 
 internal fun ObjectStoreSubject.byForm(tenantId: TenantId, after: UUID?, limit: Int, vararg forms: String) =
-    unitOfWork.read(tenantId) { tx ->
-        store.pageByValue(
-            tx, tenantId, OBJECT_TYPE, FORM_ATTRIBUTE, ValueMatch.FORM_TABLE, forms.map { TypedValue.Text(it) },
-            after, limit,
-        )
-    }
+    byFormValues(tenantId, FORM_ATTRIBUTE, after, limit, forms.map { TypedValue.Text(it) })
+
+internal fun ObjectStoreSubject.byFormValues(
+    tenantId: TenantId,
+    attributeId: String,
+    after: UUID?,
+    limit: Int,
+    values: List<TypedValue>,
+) = unitOfWork.read(tenantId) { tx ->
+    store.pageByValue(tx, tenantId, OBJECT_TYPE, attributeId, ValueMatch.FORM_TABLE, values, after, limit)
+}
 
 internal fun ObjectStoreSubject.byForm(tenantId: TenantId, vararg forms: String) =
     byForm(tenantId, null, OBJECT_LIMIT, *forms)

@@ -125,14 +125,23 @@ class PostgresTenantRegistry : TenantRegistry {
  * Grenze: `typeOf`, `pageByValue`, `removeForms`, `eraseTenant`, das Löschprotokoll (`recordDeletion`,
  * `pendingDeletions`, `confirmArchived`) und nicht leere Gleichheitsformen sind nicht umgesetzt und enden mit
  * [UnsupportedOperationException] nach der Prüfung des Geltungsraums: Das Schema des Durchstichs führt keinen Katalog
- * der Typen, keine Formtabellen und kein Löschprotokoll. Auflösung: Träger ist die Zeile `wave-003-persistenz` der
- * Roadmap.
+ * der Typen, keine Formtabellen und kein Löschprotokoll. `insert` und `update` melden eine verletzte Eindeutigkeit
+ * (`@Unique` auf der Spalte, SQLSTATE 23505) nicht als [StoreViolationCode.UNIQUENESS_VIOLATED], sondern als
+ * `SQLException`: Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, und der Aufbau der
+ * Meldung mit Typ und Attribut folgt der Schemadatei (SPEC-256 Nr. 4). `OBJECT_REFERENCED` meldet `delete` bei jedem
+ * Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
+ * `wave-003-persistenz` der Roadmap.
  */
 class PostgresObjectStore : ObjectStore {
     private val columns = ConcurrentHashMap<String, List<String>>()
 
     private fun unsupported(operation: String): Nothing =
         throw UnsupportedOperationException("$operation: nicht umgesetzt im Adapter des Durchstichs")
+
+    /** Listen ohne Form sind zulässig: ohne Formtabelle gibt es nichts zu ersetzen oder zu entfernen. */
+    private fun requireNoForms(equalityForms: Map<String, List<EqualityForm>>) {
+        if (equalityForms.values.any { it.isNotEmpty() }) unsupported("Gleichheitsformen")
+    }
 
     override fun find(
         tx: Transaction,
@@ -157,7 +166,7 @@ class PostgresObjectStore : ObjectStore {
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
         val connection = tx.jdbc(tenantId)
-        if (equalityForms.isNotEmpty()) unsupported("Gleichheitsformen")
+        requireNoForms(equalityForms)
         val table = table(instance.typeId)
         val attributes = attributeColumns(connection, table)
         write(connection, "INSERT INTO $table", tenantId, instance, attributes)
@@ -172,7 +181,7 @@ class PostgresObjectStore : ObjectStore {
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
         val connection = tx.jdbc(tenantId)
-        if (equalityForms.isNotEmpty()) unsupported("Gleichheitsformen")
+        requireNoForms(equalityForms)
         val table = table(instance.typeId)
         val attributes = attributeColumns(connection, table)
         unknown(instance, attributes)
@@ -624,8 +633,10 @@ class PostgresRecordStore : RecordStore {
 
 /**
  * Relationen in `rel_<relationTypeId>` (SPEC-441 Nr. 4, Tabellenform nach SPEC-256 Nr. 3); jede Abfrage nennt
- * `tenant_id`. Ein Fremdschlüssel auf ein fehlendes Ende (SQLSTATE 23503) und der eindeutige Index auf `source_id` je
- * Mandant (`max` 1, SQLSTATE 23505, Name endet auf `_source`) sind `RELATION_INVALID`.
+ * `tenant_id`. Ein Fremdschlüssel auf ein fehlendes Ende (SQLSTATE 23503) und der eindeutige Index auf
+ * `[tenant_id, source_id]` (`max` 1, SQLSTATE 23505) sind `RELATION_INVALID`. Den Index erkennt der Speicher nicht an
+ * seinem Namen, den SPEC-256 Nr. 4 aus einem Hash ableitet, sondern an seinen Spalten im Katalog der Datenbank; der
+ * Schlüssel der Relation (`relation_id`) ist es nicht.
  */
 class PostgresRelationStore : RelationStore {
     override fun find(
@@ -655,6 +666,7 @@ class PostgresRelationStore : RelationStore {
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
         val connection = tx.jdbc(tenantId)
         if (relation.tenantId != tenantId) throw ScopeViolation()
+        val maxOne = uniqueSourceIndexes(connection, table(relation.relationTypeId))
         try {
             connection.prepareStatement(
                 "INSERT INTO ${table(relation.relationTypeId)} (tenant_id, relation_id, source_id, target_id, " +
@@ -668,7 +680,7 @@ class PostgresRelationStore : RelationStore {
                 it.executeUpdate()
             }
         } catch (failure: SQLException) {
-            if (isInvalidRelation(failure)) {
+            if (isInvalidRelation(failure, maxOne)) {
                 throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
             }
             throw failure
@@ -676,12 +688,28 @@ class PostgresRelationStore : RelationStore {
     }
 
     /**
+     * Die Namen der eindeutigen Indizes auf genau `[tenant_id, source_id]`, gelesen vor dem Schreiben: Nach einem
+     * Fehler lässt die Transaktion keine Abfrage mehr zu.
+     */
+    private fun uniqueSourceIndexes(connection: Connection, table: String): Set<String> =
+        connection.prepareStatement(
+            "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = " +
+                "to_regclass(?) AND i.indisunique AND NOT i.indisprimary AND i.indnatts = 2 AND " +
+                "(SELECT array_agg(a.attname::text ORDER BY k.position) FROM unnest(i.indkey::int2[]) WITH " +
+                "ORDINALITY AS k(attnum, position) JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = " +
+                "k.attnum) = ARRAY['tenant_id', 'source_id']",
+        ).use {
+            it.setString(1, table)
+            it.executeQuery().use { rows -> buildSet { while (rows.next()) add(rows.getString(1)) } }
+        }
+
+    /**
      * Der Name des verletzten Index steht in Anführungszeichen in der Meldung des Servers, in jeder Sprache; der
      * Treiber liegt allein zur Laufzeit im Klassenpfad.
      */
-    private fun isInvalidRelation(failure: SQLException): Boolean =
+    private fun isInvalidRelation(failure: SQLException, maxOne: Set<String>): Boolean =
         failure.sqlState == FOREIGN_KEY_VIOLATION ||
-            (failure.sqlState == UNIQUE_VIOLATION && SOURCE_INDEX.containsMatchIn(failure.message.orEmpty()))
+            (failure.sqlState == UNIQUE_VIOLATION && maxOne.any { "\"$it\"" in failure.message.orEmpty() })
 
     override fun delete(
         tx: Transaction,
@@ -782,7 +810,6 @@ class PostgresRelationStore : RelationStore {
         const val COLUMNS = "relation_id, source_id, target_id, version"
         const val FOREIGN_KEY_VIOLATION = "23503"
         const val UNIQUE_VIOLATION = "23505"
-        val SOURCE_INDEX = Regex("\"[a-z0-9_]+_source\"")
     }
 }
 

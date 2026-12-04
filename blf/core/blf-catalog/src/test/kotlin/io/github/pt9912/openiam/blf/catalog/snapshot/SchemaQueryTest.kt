@@ -1,0 +1,174 @@
+package io.github.pt9912.openiam.blf.catalog.snapshot
+
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.Resource
+import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.catalog.types.ScalarsModule
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/** `SchemaQueryPort` über der Typregistratur: ein Fall je Operation und je Fehler (SPEC-255 Nr. 5). */
+class SchemaQueryTest {
+    private val registry = TypeRegistry.register(listOf(ScalarsModule()))
+    private var current: TypeRegistry? = registry
+    private var executions = 0
+    private var failures = mutableListOf<TransactionFailed.Kind>()
+    private var policyFailure: ErrorCode? = null
+    private val questions = mutableListOf<Question>()
+
+    private val unitOfWork = object : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+            executions++
+            if (failures.isNotEmpty()) throw TransactionFailed(failures.removeAt(0))
+            return work(object : Transaction {
+                override val scope = scope
+            })
+        }
+    }
+
+    private val authorization = object : AuthorizationStep {
+        override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode) = Caller(
+            TenantId(context.tenantId!!),
+            Principal(context.issuer, context.principalId, context.principalType),
+            Call(Instant.EPOCH, context.permissions, context.correlationId),
+        )
+
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
+            this@SchemaQueryTest.questions += questions
+            policyFailure?.let { throw BlfException(it) }
+            if (questions.any { it.action !in caller.call.permissions }) throw BlfException(ErrorCode.ACCESS_DENIED)
+            return questions.map { PolicyDecision(PolicyDecision.Outcome.ALLOW) }
+        }
+    }
+
+    private val query = SchemaQuery(unitOfWork, authorization, { current })
+
+    private fun context(
+        permissions: Set<String> = setOf("schema.read"),
+        tenantId: String? = "a",
+        correlationId: String = UUID.randomUUID().toString(),
+    ) = SecurityContext("p1", "USER", "https://idp.example", tenantId, null, permissions, Instant.EPOCH, correlationId)
+
+    private fun code(block: () -> Unit) = assertThrows<BlfException> { block() }.code
+
+    @Test
+    fun `listTypes liefert alle Typen aufsteigend nach typeId`() {
+        assertEquals(registry.snapshots, query.listTypes(context()))
+        assertEquals(listOf("cardinalities", "destination"), query.listTypes(context()).map { it.typeId }.take(2))
+    }
+
+    @Test
+    fun `getType liefert den Typ mit Version und Attributen, ein unbekannter Typ ergibt nichts`() {
+        assertEquals(registry.snapshot("scalars"), query.getType(context(), "scalars"))
+        assertEquals(registry.snapshot("scalars")!!.version, query.getType(context(), "scalars")!!.version)
+        assertNull(query.getType(context(), "unknown"))
+        assertNull(query.getType(context(), "Not A Type Id"))
+    }
+
+    @Test
+    fun `beide Operationen fragen schema read mandantenweit`() {
+        query.listTypes(context())
+        query.getType(context(), "scalars")
+        assertEquals(List(2) { Question("schema.read", Resource(ResourceKind.TENANT, null)) }, questions)
+    }
+
+    @Test
+    fun `ohne schema read ist die Antwort ACCESS_DENIED, für einen bekannten wie für einen unbekannten Typ`() {
+        val without = context(permissions = setOf("object.read"))
+        assertEquals(ErrorCode.ACCESS_DENIED, code { query.listTypes(without) })
+        assertEquals(ErrorCode.ACCESS_DENIED, code { query.getType(without, "scalars") })
+        assertEquals(ErrorCode.ACCESS_DENIED, code { query.getType(without, "unknown") })
+        assertEquals(ErrorCode.ACCESS_DENIED, code { query.listTypes(context(permissions = emptySet())) })
+    }
+
+    @Test
+    fun `die Fehler der Policy erreichen den Aufrufer`() {
+        for (failure in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
+            policyFailure = failure
+            assertEquals(failure, code { query.listTypes(context()) })
+            assertEquals(failure, code { query.getType(context(), "scalars") })
+        }
+    }
+
+    @Test
+    fun `vor der Initialisierung ist NOT_INITIALIZED die erste Prüfung, vor Mandantenkontext und Datenhaltung`() {
+        current = null
+        assertEquals(ErrorCode.NOT_INITIALIZED, code { query.listTypes(context()) })
+        assertEquals(ErrorCode.NOT_INITIALIZED, code { query.getType(context(tenantId = null), "scalars") })
+        assertEquals(ErrorCode.NOT_INITIALIZED, code { query.listTypes(context(permissions = emptySet())) })
+        assertEquals(0, executions)
+        current = registry
+        assertEquals(registry.snapshots, query.listTypes(context()))
+    }
+
+    @Test
+    fun `ohne Mandant oder mit ungültiger Kennung entsteht keine Transaktion`() {
+        assertEquals(ErrorCode.TENANT_CONTEXT_MISSING, code { query.listTypes(context(tenantId = null)) })
+        assertEquals(ErrorCode.TENANT_UNKNOWN, code { query.listTypes(context(tenantId = "a b")) })
+        assertEquals(ErrorCode.TENANT_UNKNOWN, code { query.getType(context(tenantId = ""), "scalars") })
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code { query.listTypes(context(correlationId = "x")) })
+        assertEquals(0, executions)
+    }
+
+    @Test
+    fun `ein Konflikt der Transaktion wird wiederholt, höchstens fünfmal, UNAVAILABLE nicht`() {
+        failures = MutableList(4) { TransactionFailed.Kind.CONFLICT }
+        assertEquals(registry.snapshots, query.listTypes(context()))
+        assertEquals(5, executions)
+
+        executions = 0
+        failures = MutableList(5) { TransactionFailed.Kind.CONFLICT }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { query.listTypes(context()) })
+        assertEquals(5, executions)
+
+        executions = 0
+        failures = mutableListOf(TransactionFailed.Kind.UNAVAILABLE)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { query.getType(context(), "scalars") })
+        assertEquals(1, executions)
+
+        executions = 0
+        failures = mutableListOf(TransactionFailed.Kind.OUTCOME_UNKNOWN)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { query.getType(context(), "scalars") })
+        assertEquals(1, executions)
+    }
+
+    @Test
+    fun `die Operationen ändern nichts - der Satz der Typen bleibt, auch nach Abweisungen`() {
+        val before = registry.snapshots
+        query.listTypes(context())
+        code { query.listTypes(context(permissions = emptySet())) }
+        assertEquals(before, registry.snapshots)
+    }
+
+    @Test
+    fun `der Port kennt keine Operation, die Typen oder Felder anlegt, ändert oder entfernt`() {
+        assertEquals(
+            setOf("getType", "listTypes"),
+            io.github.pt9912.openiam.blf.api.SchemaQueryPort::class.java.methods.map { it.name }.toSet(),
+        )
+    }
+
+    @Test
+    fun `maxAttempts unter 1 ist ein Programmfehler`() {
+        assertThrows<IllegalArgumentException> { SchemaQuery(unitOfWork, authorization, { current }, maxAttempts = 0) }
+    }
+}
