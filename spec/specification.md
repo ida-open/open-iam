@@ -4315,8 +4315,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
    Principal und seinen Systemrollen ausgewertet; das Ergebnis ist `ALLOW`, `DENY` oder `HIDE` mit `complete` wahr. Jede
    andere Identität ist abwesend: Regeln, die `call.*` oder `principal.*` lesen, bleiben als Erlaubnis und als Verbot
    unberücksichtigt und stehen in `unconsidered`; `complete` ist falsch, und statt `ALLOW` steht `POSSIBLE`, das keine
-   Erlaubnis ist. Die Gültigkeit der Rollen zählt zum Zeitpunkt des Abrufs. Davon zu unterscheiden ist die Entscheidung
-   des Ports über einen abwesenden Principal beim Anlegen einer Kampagne (SPEC-312 Nr. 2 c)).
+   Erlaubnis ist (auch ohne eine solche Regel, Nr. 11 a)). Die Gültigkeit der Rollen zählt zum Zeitpunkt des Abrufs.
+   Davon zu unterscheiden ist die Entscheidung des Ports über einen abwesenden Principal beim Anlegen einer Kampagne
+   (SPEC-312 Nr. 2 c)).
 3. **Bedingungen des Frameworks:** Jede Abfrage wendet an, was der Autorisierungsschritt vor dem Port anwendet: nicht
    aktive Identität (SPEC-382 Nr. 2 c)), vorbehaltene Aktion (SPEC-382 Nr. 2 d); für Abwesende, deren Systemrolle nicht
    bestimmbar ist, `DENY`) und die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2) bei jeder Aktion, die SPEC-383
@@ -4346,7 +4347,8 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
    - a) Eine Seite liest aus einem Lesestand, prüft höchstens `POLICY_QUERY_SCAN_SIZE` (SPEC-395) Kandidaten und liefert
      höchstens `limit` Einträge (SPEC-288); solange Kandidaten fehlen, trägt sie `nextCursor`, auch wenn sie leer ist.
      Ohne `nextCursor` sind alle Kandidaten geprüft; eine leere Liste ohne `nextCursor` ist kein Fehler. `complete` sagt
-     dagegen allein, ob alle Regeln berücksichtigt sind (Nr. 2).
+     dagegen allein, ob die Frage über den Handelnden geht (Nr. 11 a)). `limit` ohne Angabe ist 100; ein `limit` unter 1
+     oder über `OBJECT_QUERY_MAX_LIMIT` (SPEC-288, 1000) ist `SCHEMA_VALIDATION_FAILED` (Reihenfolge: Nr. 11 f)).
    - b) Endet bei einem Kandidaten die Lesbarkeit oder, wenn er lesbar ist, seine Entscheidung mit `FAILED`, scheitert
      der Abruf als Ganzes mit dem Code; es gibt kein Teilergebnis. Die Grenzen gelten je Kandidat; die Zahl der
      Kandidaten oder Treffer allein scheitert nie.
@@ -4402,7 +4404,8 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
      (SPEC-384 Nr. 7); `draft.model` fehlt nie.
      - (1) **`model` ohne Modell (Lesart der Spezifikation):** Die Formen in Nr. 1 führen `model?` bei allen vier
        Typen, auch bei `ObjectResult` und `IdentityResult`. Ohne aktives Modell ist jede Entscheidung `DENY`
-       (SPEC-384 Nr. 7), kein Kandidat ist lesbar, und eine Liste über den Aufrufer selbst ist leer, ohne `model`.
+       (SPEC-384 Nr. 7), kein Kandidat ist lesbar, und eine Liste über den Aufrufer selbst (`objects` mit `SELF` oder
+       mit seiner eigenen Identität) ist leer, ohne `model`; `identities` ist `ACCESS_DENIED` (Nr. 11 g)).
      - (2) **`model` von `draft` (Lesart der Spezifikation):** `draft` ist die Entscheidung nach dem Entwurf und nennt
        dessen `PackageRef`, `active` den aktiven Stand.
 
@@ -4458,6 +4461,82 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
       einem berechneten Attribut stehen alle Attribute und Beziehungen, die seine Berechnung laut `dependencyGraph`
       transitiv liest, in `attributeIds` bzw. `relationTypeIds` (Lesart der Spezifikation für die Form von `owners` und
       `reviewer`).
+
+11. **Antwort, Erklärung, Listen und Reihenfolge** (Lesarten der Spezifikation, wo benannt; sie schärfen Nr. 2 bis Nr. 7
+    und Nr. 9 und ändern keine Zusage des Lastenhefts):
+    - a) **`complete` (Lesart der Spezifikation zu [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) f)):** Das
+      Lastenheft lässt das Ergebnis über eine abwesende Identität „nie als vollständig“ erscheinen, gleich ob Liste,
+      Einzelentscheidung oder Erklärung. `complete` ist wahr genau dann, wenn die Frage über den Handelnden geht
+      (`SELF` oder die eigene Identität des Aufrufers); es hängt von keiner Regel, keinem Ausgang (`FAILED`) und keinem
+      Zustand der Identität ab. Bei einer abwesenden Identität stehen `complete` falsch und statt `ALLOW` `POSSIBLE`
+      auch dann, wenn keine Regel `call.*` oder `principal.*` liest und `unconsidered` leer ist. `identities` führt
+      neben dem Aufrufer Identitäten, die abwesend sind: `complete` ist dort falsch, auch bei einem Kandidaten allein.
+    - b) **`unconsidered` einer Liste:** Es nennt die Regeln nach Nr. 10 e) für die Frage der Liste (Aktion, Typ des
+      Objekts bzw. des Zielobjekts, `attributes`, `relationTypes`), unabhängig von Seite und Kandidaten; Regeln eines
+      anderen Typs stehen nicht darin. Eine Liste hat Kandidaten eines Typs: `objects` Objekte von `typeId`,
+      `identities` Identitäten; Kandidaten verschiedener Typen gibt es nicht. Die Lesbarkeit eines Kandidaten (Nr. 7)
+      fragt `object.read` für den Aufrufer, ausgewertet wie beim Handelnden, und trägt nichts zu `unconsidered` bei.
+      Über eine nicht aktive Identität ist `unconsidered` leer (h)).
+    - c) **`matched` (Lesart der Spezifikation zu [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) a)):** Je
+      zutreffender Regel (Nr. 6) steht ein Eintrag, nicht je Rolle oder Zuweisung. `permission` nennt den
+      Berechtigungsnamen der Regel und fehlt bei einer Regel ohne `permission`; `roleId` und `assignmentId` nennen die
+      Rolle und die Zuweisung, deren Berechtigung die Regel trifft, bei mehreren Zuweisungen die mit der aufsteigend
+      kleinsten `assignmentId` (Textform), und fehlen bei einer Regel ohne `permission`. `matched` steht aufsteigend
+      nach `ruleId` (Bytefolge in UTF-8); Einträge ohne `ruleId` (`undisclosed`, Nr. 5) folgen zuletzt, ihre Reihenfolge
+      untereinander legt die Spezifikation nicht fest. Eine Regel, die nach Nr. 10 e) unberücksichtigt bleibt, trifft
+      nicht zu: Sie steht in `unconsidered`, nie in `matched`. Beispiel: Zutreffende Regeln `b-rule` und `a-rule` und
+      eine nicht lesbare ergeben `matched` mit `a-rule`, `b-rule` und dem Eintrag `undisclosed`.
+    - d) **`path` und `limits` (Lesart der Spezifikation zu Nr. 9 d) und e)):** `relationId` nennt die Relationsart wie
+      `PathStep.relation` (SPEC-384 Nr. 1); ein wiederholter Schritt steht als ein Eintrag je durchlaufener Beziehung.
+      `fromId` ist der Knoten, an dem der Schritt auf dem Weg vom Objekt zur Identität beginnt, `toId` der, an dem er
+      endet; bei `FORWARD` ist `fromId` die Quelle und `toId` das Ziel der Beziehung, bei `REVERSE` ist `fromId` das
+      Ziel und `toId` die Quelle. Bestehen mehrere Wege, nennt `path` einen kürzesten; welchen von mehreren gleich
+      langen, legt die Spezifikation nicht fest. `limits.depth` ist auch bei verzweigtem Weg die Summe der Tiefen beider
+      Seiten nach SPEC-385 Nr. 5 und kann die Länge von `path` übersteigen. `limits.effort` ist die Zahl nach SPEC-385
+      Nr. 6; das Testkit prüft am Port eine ganze Zahl von mindestens 0 und das Verhalten an der Grenze (Nr. 10 g)), die
+      genaue Zahl nicht, weil sie die Zählung der Ausdrucksknoten (SPEC-172) der Umsetzung voraussetzt. Beispiel: Der
+      Schritt `{ R, FORWARD, ONE_OR_MORE }` ist der einzige der Regel; `R` verbindet `O` mit `A`, `A` mit `B`, `B` mit
+      `I`, `H` mit `I`, `A` mit `X`, `X` mit `Y` und `Y` mit `Z` (je von der Quelle zum Ziel, `O` das Objekt, `I` die
+      Identität). Von `O` geht eine Beziehung `R` aus, in `I` münden zwei: Die Seite des Objekts erweitert den Schritt
+      (SPEC-385 Nr. 5), und `Z` liegt vier Beziehungen von `O` entfernt. Bei `POLICY_MAX_DEPTH` von mindestens 4 ist
+      `limits.depth` gleich 4, und `path` hat die drei Einträge `O` nach `A`, `A` nach `B`, `B` nach `I`, alle
+      `FORWARD`.
+    - e) **Form von `check` und `explain`:** Eine Anfrage ohne `attributeId` bei `attribute.*` und `calculated.value.*`
+      sowie ohne `relationTypeId` oder `targetId` bei `relation.*` ist ein Fehler des Aufrufs, kein Fehler des Eintrags:
+      Der Aufruf endet mit `SCHEMA_VALIDATION_FAILED`, ohne dass ein Eintrag entschieden wird. Die Codes eines Eintrags
+      nach Nr. 6 sind allein `ACCESS_DENIED`, `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`.
+    - f) **Reihenfolge einer Abfrage** (Lesart der Spezifikation; wie die Prüfreihenfolge in SPEC-238 Nr. 3 c) geht die
+      Berechtigung des Aufrufs der Form voraus): (1) Mandantenkontext, Mandantenzustand und Identität des Aufrufers mit
+      ihrem Zustand (SPEC-382 Nr. 2 a) bis c), hier i)); (2) bei `explain` und `objects` über eine andere Identität und
+      bei `identities` am Zielobjekt die Berechtigung `policy.query` (Nr. 4) mit dem Code nach Nr. 5; (3) die Form: die
+      Angaben nach e), die Grenze des Stapels (Nr. 6), `limit` und `cursor` (Nr. 7), jeweils `SCHEMA_VALIDATION_FAILED`;
+      (4) die Auswertung. Bei `check` gilt `policy.query` je Eintrag (Nr. 4) und geht in die Antwort des Eintrags ein;
+      weil die Form dem ganzen Aufruf gilt, geht sie allen Einträgen voraus. Beispiel: `objects` über eine andere
+      Identität mit `limit` 0 ist ohne `policy.query` `ACCESS_DENIED` und mit ihr `SCHEMA_VALIDATION_FAILED`; über
+      `SELF` mit `limit` 0 ist es `SCHEMA_VALIDATION_FAILED`. `limit` 1 und 1000 sind zulässig, 0 und 1001 sind
+      `SCHEMA_VALIDATION_FAILED`, ohne Angabe gilt 100.
+    - g) **`identities` ohne aktives Modell:** Ohne aktives Modell ist jede Entscheidung `DENY` (SPEC-384 Nr. 7), auch
+      `policy.query` am Zielobjekt (Nr. 4): `identities` ist `ACCESS_DENIED`, nicht eine leere Liste; eine leere Liste
+      ohne `model` gibt es allein für `objects` über den Aufrufer (Nr. 9 f) (1)).
+    - h) **`FAILED` und nicht aktive Identität in Entscheidung und Erklärung (Lesart der Spezifikation zu
+      [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
+      [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) a)):** Bei `FAILED` ist die Entscheidung `DENY` mit
+      dem `code` nach Nr. 6; die Erklärung nennt kein `matched`, kein `reason` und kein `unconsidered`, weil eine
+      gefundene Erlaubnis das `DENY` nicht ändert
+      ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)) und eine abgebrochene Auswertung keine zutreffende
+      Regel festlegt; `limits` folgt Nr. 10 g). Bei `identityStatus` `NOT_ACTIVE` sind `matched` und `unconsidered`
+      leer, `reason` fehlt, und `limits` ist `{ depth: 0, effort: 0 }`, weil nichts ausgewertet wird. In beiden Fällen
+      folgt `complete` allein a).
+    - i) **Nicht aktive Identität des Aufrufers (Lesart der Spezifikation zu
+      [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) d)):** Ist dem Principal des Aufrufs eine Identität
+      zugeordnet und nicht `active`, ist jede Operation des Ports `ACCESS_DENIED` (SPEC-382 Nr. 2 c)), ohne den Port zu
+      fragen und auch für `SELF` und für die eigene Identität; die Abweisung wird protokolliert (SPEC-128). Eine andere
+      nicht aktive Identität, nach der gefragt wird, ist dagegen `DENY` mit `identityStatus` `NOT_ACTIVE` (Nr. 6). Ohne
+      zugeordnete Identität gilt dies nicht.
+    - j) **Aktiver Stand je Geltungsraum:** Jede Operation liest den aktiven Stand des Geltungsraums des
+      Sicherheitskontexts (Nr. 8, Nr. 9 a)) und keinen anderen; ein Mandant ohne aktiven Stand fällt nicht auf den eines
+      anderen Mandanten oder der Installation zurück (Nr. 9 f) (1)). Das Testkit hält das mit dem Fall `ISO-10`
+      (SPEC-304 Nr. 1).
 
 ### SPEC-388 — Autorisierung: Verträge, Datensätze, Audit, Mandant und Datenschutz
 Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell),
@@ -4783,7 +4862,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-445` | `TRANSACTION_MAX_ATTEMPTS` | 5 (ganze Zahl, mindestens 1); je Installation | Höchstzahl der Ausführungen eines Transaktionsskripts bei `CONFLICT` (SPEC-441 Nr. 2 e)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
 | `SPEC-494` | `CORRELATION_ID_TOKEN_MAX_LENGTH` | ohne Default; ganze Zahl von 36 bis 128; je Installation, gilt in jedem Mandanten | Legt bei der Initialisierung ausdrücklich die andere Form der Korrelationskennung und ihre Höchstlänge fest (SPEC-042 h)); ohne Angabe ist die Kennung eine UUID; ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID` |
 | `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
-| `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen (Prüfreihenfolge: SPEC-238 Nr. 3 c)) |
+| `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287) und der Einträge je Seite der Listen der Berechtigungsabfragen (SPEC-387 Nr. 7 a)); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen (Prüfreihenfolge: SPEC-238 Nr. 3 c), bei den Listen SPEC-387 Nr. 11 f)) |
 | `SPEC-503` | `REFERENCE_REMOVAL_MAX_REFERENCES` | 1000; fest | Höchstzahl der References eines Aufrufs von `TargetReferencePort.remove` und seiner Audit-Ereignisse (SPEC-501 Nr. 4 e) und Nr. 7) |
 | `SPEC-510` | `RECALCULATION_CLAIM_SIZE` | 16 (ganze Zahl, mindestens 1), konfigurierbar | Höchstzahl der Neuberechnungsaufträge, die eine Übernahme in einer Transaktion übernimmt (SPEC-004 j)) |
 | `SPEC-511` | `RECALCULATION_WORKER_THREADS` | 1 (ganze Zahl, mindestens 1), konfigurierbar | Fäden der Worker der Neuberechnung je Replikat (SPEC-004 j)) |
@@ -9234,8 +9313,9 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    SPEC-349 Nr. 4 und SPEC-366 Nr. 5) führt das Testkit (SPEC-299 Nr. 2) die Fälle der Tabelle in zwei Mandanten A und B
    mit gleichen Kennungen und gleichen Eindeutigkeitswerten aus; `ISO-07` gilt der `UnitOfWork` und dem Port
    `TenantRegistry`, `ISO-08` jedem Driving Adapter, der einen Mandanten nicht aus einem verifizierten Claim nimmt
-   (SPEC-300 Nr. 2 c)), `ISO-09` jedem Driving Adapter, der Principals eines Ausstellers annimmt (SPEC-300 Nr. 2 e)).
-   Jeder eigene Adapter besteht sie (SPEC-300 Nr. 5 b)).
+   (SPEC-300 Nr. 2 c)), `ISO-09` jedem Driving Adapter, der Principals eines Ausstellers annimmt (SPEC-300 Nr. 2 e)),
+   `ISO-10` dem Driving Port `PolicyQueryPort` (SPEC-387 Nr. 11 j)). Jeder eigene Adapter besteht sie (SPEC-300 Nr. 5
+   b)).
 
    | Fall | Aufbau | Orakel |
    |---|---|---|
@@ -9248,6 +9328,7 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `ISO-07` | Sperre: Mutation unter A beginnt vor `SUSPEND` von A und würde danach committen (Fehlerinjektion, SPEC-087) | Nach dem Commit der Sperre wird keine Mutation von A bestätigt (SPEC-300 Nr. 3 e)); ein Aufruf unter B ist nicht betroffen |
    | `ISO-08` | Driving Adapter, der den Mandanten aus Pfad, Header oder Parameter nimmt: Principal, den die verifizierten Angaben der Authentisierung allein für A ausweisen, mit `permissions`, die auch in B reichen würden; Aufruf für A und für B, lesend und schreibend | Für A wie vorgesehen; für B `ACCESS_DENIED`, ohne Aufruf eines Driven Ports mit der `tenantId` B |
    | `ISO-09` | Driving Adapter mit zwei Ausstellern, der erste allein für A, der zweite für alle: Principal des ersten mit dem Mandanten B (Claim, Pfad oder Header, wie der Adapter ihn nimmt) und mit `permissions`, die in B reichen würden, lesend, schreibend und als Aktion der Mandantenverwaltung an B; derselbe für A, ein Principal des zweiten für B; beide rufen die Liste der Mandanten ab; Konfiguration ohne und mit beiden Angaben | Für B `ACCESS_DENIED` ohne Aufruf eines Driven Ports mit der `tenantId` B; für A und für den zweiten wie vorgesehen; die Liste des ersten nennt allein A, die des zweiten A und B; beide Konfigurationen werden abgewiesen; jede Abweisung am Aussteller ruft `IssuerRejectionPort.record`, je Aufruf einmal; unterhalb von `ISSUER_REJECTION_LIMIT` je Aussteller und Fenster steht sie als `ISSUER_TENANT_REJECTED` im Audit der Installation, ob eine weitere einzeln steht oder in das Sammelereignis eingeht, entscheidet der Kern (SPEC-352 Nr. 7) |
+   | `ISO-10` | Mandanten A, B und C und die Installation; die Identität `i` des Aufrufers und das Objekt `o` mit gleicher Kennung in A, B und C; in A ist der Stand `p`/1 mit dem `digest` `dA` aktiv und erlaubt allen Identitäten `object.read`, `policy.query` und `object.update` an `o` und `policy.model.simulate`, in B der Stand `p`/1 mit dem `digest` `dB`, der `object.read` und `policy.query` erlaubt und `object.update` verbietet; C hat keinen aktiven Stand; die Installation hat den übergebenen, nicht aktiven Stand `q`/1; ein weiteres Objekt `ob` und eine Identität `ib` bestehen allein in B; ein `digest` `dX` trägt kein Stand; unter A `check` (`SELF`, `object.update` an `o`), `explain` dazu, `objects` (`SELF`, `object.update`, Typ von `o`) und `identities` (`object.update` an `o`); unter A `checkModel` und `simulate` mit `packageRef` `p`/1/`dA`, `p`/1/`dB`, `p`/1/`dX` und `q`/1; unter B und unter C `check` wie unter A; im Verwaltungskontext `checkModel` mit `q`/1 und mit `p`/1/`dA` | Unter A: `check` ist `ALLOW` mit `model` `p`/1/`dA`, `explain` nennt in `matched` die Erlaubnis von A, `objects` führt `o` und nicht `ob`, `identities` führt `i` und nicht `ib`, `checkModel` und `simulate` mit `p`/1/`dA` gelingen und `simulate` nennt `active.model` `p`/1/`dA`, mit `p`/1/`dB`, `p`/1/`dX` und `q`/1 sind beide `SCHEMA_VALIDATION_FAILED`; unter B ist `check` `DENY` mit `model` `p`/1/`dB`; unter C ist es `DENY` ohne `model`; im Verwaltungskontext gelingt `checkModel` mit `q`/1 und ist mit `p`/1/`dA` `SCHEMA_VALIDATION_FAILED`. Gegenprobe: Ein Double, das ohne aktiven Stand in C auf den von A, B oder der Installation zurückfällt oder einen Stand nach `packageId` und Version ohne `digest` auflöst, färbt den Fall rot |
 
 2. **Schemaableitung:** `make test` (SPEC-024) prüft zusätzlich zur byte-gleichen Ableitung (SPEC-256 Nr. 6), dass jede
    mandantengebundene Tabelle `tenant_id` trägt, dass `tenant_id` im Primärschlüssel steht und dass jeder Index auf
@@ -21297,3 +21378,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Obergrenze der Abweisungen am Aussteller nachgeschärft: der Weg der Verwaltung zählt allein für einen Aussteller, der den Mandanten nennt oder für alle gilt, jede andere Aktion zählt am Aussteller (SPEC-352 Nr. 7 a)); Aufbau von `E2E-056` und `SEC-113` danach; Lesarten gekennzeichnet (Ergebnis des Sammelereignisses, Metrik, Untergrenzen der zwei Werte, Abstand); Gruppe von `ISSUER_REJECTION_SUMMARY` (SPEC-486 Nr. 1); Pflichtfall der ungültigen Werte in `E2E-056`, Fall der Gleichzeitigkeit in `SEC-113`, Grenze des festen Fensters; betroffene Anforderungen: [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | 2026-12-04 | `SPEC-352` Nr. 7 g): Die Hintergrundarbeit prüft nach der Sperre `over_count` und Fälligkeit neu, ein Sammelereignis mit `count` 0 entsteht nicht. |
 | 2026-12-04 | Ports von Rollen, Zuweisungen, Angeboten und Zugriffen: Zurückziehen allein durch den Principal des Vorschlags (`ACCESS_DENIED`), Form des Vorschlags je Art, `expectedVersion` und `baseVersion`, Berechtigung von `change`, `version` von Zuweisung und Zugriff, Existenzaussagen von `assign` und `assignments`, nicht beendete Zuweisungen der Liste, `limit` der Listen, `UPDATE` eines Angebots mit anderer Beziehungsart; Querverweise zu `causes` einer direkten Zuweisung und zur Reihenfolge von Berechtigung und Identität; Lesarten gekennzeichnet |
+| 2026-12-04 | Berechtigungsabfragen, Lücken der Szenarien: `complete` allein nach dem Handelnden, `unconsidered` und `matched`, Richtung von `path` und `limits.depth` bei Verzweigung, Form von `check` und `explain`, Reihenfolge von `policy.query`, Form und `limit` mit `OBJECT_QUERY_MAX_LIMIT` (SPEC-288), `identities` ohne Modell, `FAILED` und `NOT_ACTIVE` in der Erklärung, nicht aktive Identität des Aufrufers, Fall `ISO-10` für `PolicyQueryPort` (SPEC-387 Nr. 11, SPEC-304 Nr. 1) |
