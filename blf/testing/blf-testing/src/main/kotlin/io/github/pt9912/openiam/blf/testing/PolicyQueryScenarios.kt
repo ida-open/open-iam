@@ -40,6 +40,8 @@ object PolicyQueryScenarios {
         "permission (der Aufbau hat keine Rollen und Zuweisungen)"
     private const val SEEN_ORDER = SEEN_CHECK + "; Mandantenkontext und Mandantenzustand (SPEC-387 Nr. 11 f) (1)) " +
         "ohne Fall"
+    private const val SEEN_FAILED = SEEN_CHECK + "; unconsidered leer, wenn der Stand die Regeln nicht liefert " +
+        "(Datenhaltung nicht lesbar, nicht registrierte Kennung, SPEC-385 Nr. 6): ohne Aufbau"
     private const val SEEN_CALLER = "ohne die Protokollierung der Abweisung (SPEC-128)"
     private const val SEEN_LIST = "ohne Authentisierung des Cursors (SPEC-387 Nr. 7 c)), Lesestand und Lesbarkeit " +
         "je Wert (Nr. 5, Nr. 8); lesbar ist, was object.read erlaubt"
@@ -98,7 +100,7 @@ object PolicyQueryScenarios {
             case(43, SEEN_DEPTH, PolicyQueryExplainDetailCases::countsTheDepthOfABranchedPath),
             case(44, SEEN_CHECK, PolicyQueryFormCases::rejectsARequestWithoutItsFields),
             case(45, SEEN_ORDER, PolicyQueryFormCases::checksPolicyQueryBeforeTheForm),
-            case(50, SEEN_CHECK, PolicyQueryActorCases::explainsFailedAndNotActive),
+            case(50, SEEN_FAILED, PolicyQueryActorCases::explainsFailedAndNotActive),
             case(51, SEEN_CALLER, PolicyQueryActorCases::refusesACallerThatIsNotActive),
         ) + lists(39, SEEN_LIST, PolicyQueryListOrderCases::completeFollowsTheActor, second = 40) +
         lists(46, SEEN_LIST_ORDER, PolicyQueryListOrderCases::checksPolicyQueryBeforeTheForm, second = 47) +
