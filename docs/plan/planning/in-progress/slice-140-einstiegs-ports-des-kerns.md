@@ -60,24 +60,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sechs neuen Ports stehen mit den Typen ihrer Signaturen (`BusinessLogicRuntime` mit den Typen aus
+- [x] Die sechs neuen Ports stehen mit den Typen ihrer Signaturen (`BusinessLogicRuntime` mit den Typen aus
       `SPEC-025` und `SPEC-456`); `InitializationParticipant` ist benannt statt gebaut (§3, G-1); die vier vorhandenen
       Ports sind gegen die Spezifikation abgeglichen, jede Abweichung behoben oder benannt.
-- [ ] Die Contract-Szenarien nach `SPEC-486` Nr. 4 (kein Fälliges, Gruppe mit Rest, zwei gleichzeitige Aufrufe,
+- [x] Die Contract-Szenarien nach `SPEC-486` Nr. 4 (kein Fälliges, Gruppe mit Rest, zwei gleichzeitige Aufrufe,
       gesperrter Mandant, fremde Arbeit, `ALL_TENANTS`) und die Szenarien der übrigen Ports dieses Slice, soweit ihr
       Abschnitt sie nennt, laufen im Gerüst von `slice-134` gegen ein Double, rot unter Mutation.
-- [ ] Kein Aufrufer ist nachzuziehen (§3, keine Signaturänderung); `make durchstich` grün.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Kein Aufrufer ist nachzuziehen (§3, keine Signaturänderung); `make durchstich` grün.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -245,12 +245,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
+  eine Lücke und braucht einen eigenen Slice — **Ausgang:** entfallen; der Slice blieb bei drei Liefer-Punkten,
+  und die Klasse führt die Abweisung `POLICY_CHANGE_CHECK_EFFORT` einer Änderung großer Reichweite, die dieser
+  Slice nicht berührt (die Zeile verwechselte sie mit der Größe des Slice); kein Auftreten, keine Datei im Register.
 - Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- `SPEC-102` nennt keine Szenarien je Driving Port; ob die Szenarien gegen ein Referenz-Double der Umsetzung laufen oder
-  erst mit ihr, ist nicht festgelegt — der Architect entscheidet vor dem Code, sonst Spec-Lücke — **Ausgang:** bei
-  Closure.
+  erfunden — **Ausgang:** eingetreten; benannt sind G-1 bis G-10, G-12 bis G-14 (§3) und V-4 der Verifikation, mit
+  Träger `slice-172` (G-1), `slice-136` (G-2), `slice-150` (G-8) und `slice-173` (alle übrigen).
+- `SPEC-102` nennt keine Szenarien je Driving Port; ob die Szenarien gegen ein Referenz-Double der Umsetzung laufen
+  oder erst mit ihr, ist nicht festgelegt — der Architect entscheidet vor dem Code, sonst Spec-Lücke — **Ausgang:**
+  eingetreten; der Architect hat vor dem Code nichts entschieden, die Szenarien laufen gegen ein Double in
+  `blf-testing/src/test` (DoD), die Kennungen sind Lücke G-7 (Träger `slice-173`); die Szenarien der vier Ports ohne
+  Abschnitt-Szenarien trägt `slice-171`.
 
 ## 7. Closure-Notiz
 
@@ -266,12 +271,56 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Gegenstand:** geliefert, wie §2 ihn nennt (Zeilen 1 bis 6); benannt statt gebaut und im Plan §3 geführt, ohne dass
+  eine DoD-Zeile sie zusagt, sind `InitializationParticipant` (`slice-172`), die Objekt-Ports (`slice-170`), die
+  Szenarien von `BusinessLogicRuntime`, `AllowlistPort`, `OperatorBindingPort`, `UndeterminedValuePort` und
+  `OWN-ADAPTER-02` (`slice-171`), `InitializationReport.auditVerification` (`slice-136`), `DISCARDED` in
+  `RecalculationStatus` (`slice-150`) und die Lücken G-3 bis G-7, G-9, G-10, G-12 bis G-14 samt V-4 (`slice-173`).
+  Die Haken stehen für den gelieferten Teil, nicht für diese Posten.
+- **Was hat funktioniert:** Bau, Review und Verifikation je in frischem Kontext (gleiche Maschine, anderer Kontext).
+  Das Review fand kein HIGH, zehn MEDIUM und fünf INFO, die Verifikation kein HIGH, ein MEDIUM, vier LOW und zwei
+  INFO; vier Mutationen des Doubles (zwei davon die des Reviews, damals unentdeckt) und drei des `restoreId`-Ausdrucks
+  färbten Fälle rot, `BGW-SC-03` blieb in fünf Läufen von `EntryViolationTest` unter Last grün. Beleg auf dem
+  Merge-Stand mit `origin/main` (`2f044750`): `make gates` Exit 0 auf `a0c3f6ae` (`contract-test`: 197 Fälle `PASS`, 0
+  `FAIL`; `solid-check` und `d-check` ohne Befund; Stempel des Laufs in `7f633399`); `make durchstich`, `make
+  durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `7f633399`, dem Stand mit allen Dateien außer
+  dieser Closure, die allein Markdown unter `docs/` ändert. Der Umbruch der Kotlin-Zeile (V-3) und der Text des
+  Teil-Vermerks von `BGW-SC-04` (V-5) ändern kein Verhalten; die Durchstiche liefen einmal auf dem Merge-Stand, der
+  beide trägt. Der Beleg gilt für den Zweig; liegt `main` beim Merge weiter, läuft er neu.
+- **Was ging anders als geplant:** Der Plan führte fünf Träger als „Vorschlag für den Planner“, und kein Slice trug
+  sie (V-1; Review F-4, F-6, F-7); die Closure legt `slice-170` bis `slice-173` an und nimmt je eine Zeile in
+  `slice-136` (G-2) und `slice-150` (G-8) auf. Behoben in der Closure: V-2 (Überschrift der Lücken sagt, wo ein Träger
+  steht), V-3 (Umbruch), V-5 (Teil-Vermerk von `BGW-SC-04` nennt das Ruhen von `EVENT_PROCESSING` und
+  `AUDIT_CHECKPOINT` und `SPEC-301` Nr. 7 b) als ungeprüft; im Plan und im Text des Testkits), V-7 (Läufe auf dem
+  Merge-Stand). Als Frage an den Architect, nicht als Fall: V-4 und V-6 (Träger `slice-173`). Berichte:
+  [Review](../../../reviews/2026-12-04-slice-140-review.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-140-verifikation.md). Die Nummern `slice-170` bis `slice-173`
+  stammen aus dem Block, den die Roadmap am 2026-12-03 für Slices der Lastenheft-Änderung ab `slice-170` vorsah; deren
+  Nummern beginnen nun bei `slice-174` (Drift-Log).
+- **Steering-Loop-Eintrag:** Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert): Ein Punkt, den der
+  Plan als „benannt statt gebaut“ führt, nennt in §3 einen Träger mit Kennung — oder „neu anzulegen“ mit Gegenstand und
+  Start-Trigger, und die Closure legt ihn an, bevor die Verifikation schließt; „Vorschlag für den Planner“ ist kein
+  Träger. Und der Teil-Vermerk eines Szenarios nennt jede Stelle seines Abschnitts, die es nicht prüft (beim Lesen des
+  Absatzes Satz für Satz, auch `SPEC-301` Nr. 7 b) neben Nr. 6 a)). Es wurde nichts verkörpert, deshalb steht kein Feld
+  `liegt in`. Klassen dieses Laufs ohne Eintrag im Register („Überschrift sagt mehr als die Liste“: V-2; „Teil-Vermerk
+  nennt nicht alle ungeprüften Stellen“: V-5; „Lückenliste enthält Lesarten, die die Spezifikation trägt“: F-13;
+  „Fehlerfälle eines neuen Ports ohne Fall und ohne Vermerk“: F-9; „Textform nennt Werte“: F-15; „Zusage der
+  Spezifikation als ‚nennt keine‘ geführt“: F-4): Die Closure hat kein Verzeichnis angelegt, die Frage nach der
+  Aufnahme liegt beim Menschen.
+- **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-140.md` in
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-2, F-3, F-9, V-6), `BEO-ALL/dod-sagt-ungebautes-zu` (F-5, F-12),
+  `BEO-ALL/uebergebener-befund-ohne-traeger` (F-4, F-6, F-7, V-1), `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (V-3),
+  `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-8), `BEO-ALL/plan-tabelle-neben-dem-code` (F-11),
+  `BEO-ALL/flackernder-fall-unter-last` (F-1), `BEO-ALL/randwert-ohne-fall` (F-10) und
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (V-7); kein Eintrag neu angelegt, `BEO-ALL/flackernder-fall-unter-last`
+  steht auf `offen`, die übrigen auf `verkörpert`.
+- **Folge-Slices:** In `wave-002-ports`, alle vor `slice-147`, in `open/`: `slice-170` (fehlende Operationen und Typen
+  von `ObjectCommandPort`, `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne
+  Träger, `OWN-ADAPTER-02`), `slice-172` (`InitializationParticipant`; Start: Architect ändert `SPEC-428` Nr. 1) und
+  `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach Fälle; Start: die Spezifikation schließt die
+  Lücken). Zeilen in bestehenden Slices: `slice-136` (G-2) und `slice-150` (G-8). Geprüft: `slice-147`, `slice-149` und
+  `slice-142` tragen keine der Lücken.
+- **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · eingetreten · eingetreten).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
