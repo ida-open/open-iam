@@ -5,10 +5,7 @@ internal object TypeRules {
     /** `typeId` und `relationId` mit `IDENTIFIER_MAX_LENGTH` = 40 (SPEC-253 Nr. 2, SPEC-262). */
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
 
-    /**
-     * `attributeId` mit `IDENTIFIER_MAX_LENGTH` = 40. SPEC-253 Nr. 2 nennt `[a-z][a-z0-9_]*`, Nr. 10 deklariert
-     * Attribute wie `approvalRequired`; die Registratur nimmt beide Formen.
-     */
+    /** `attributeId` mit `IDENTIFIER_MAX_LENGTH` = 40, mit Großbuchstaben wie `approvalRequired` (SPEC-253 Nr. 2). */
     val ATTRIBUTE_ID = Regex("[a-z][A-Za-z0-9_]{0,39}")
 
     /** Namen der Konstanten eines `ENUM` (SPEC-253 Nr. 2). */

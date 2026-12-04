@@ -11,7 +11,8 @@ import io.github.pt9912.openiam.blf.model.Sha256
  * sortierten Schlüsseln, Attributen nach `attributeId`, Relationen nach `relationId` und `enumValues` in der
  * Reihenfolge der Deklaration; eine Angabe ohne Wert (`elementType`, `range`, `size`, `decimal`, `enumValues`, `max`)
  * fehlt. Ganze Zahlen (`min`, `max`, `precision`, `scale`) stehen als Dezimalzahl, die Grenzen von `range` als Text.
- * `version` geht nicht in die Form ein; sie ist `sha256:` und die 64 Hexziffern von SHA-256 (`SCHEMA_DIGEST`,
+ * Dezimaltext steht, wie die Deklaration ihn schreibt: `1` und `1.0` ergeben zwei Versionen. `version` geht nicht in
+ * die Form ein; sie ist `sha256:` und die 64 Hexziffern von SHA-256 (`SCHEMA_DIGEST`,
  * SPEC-259) über diese Form.
  */
 object SnapshotForm {
@@ -25,7 +26,10 @@ object SnapshotForm {
 
     fun versionOf(snapshot: SchemaSnapshot): String = "sha256:" + Sha256.hex(canonical(snapshot))
 
-    /** Der Snapshot mit den Attributen und Relationen aufsteigend sortiert, unveränderlich und mit seiner Version. */
+    /**
+     * Der Snapshot mit den Attributen und Relationen aufsteigend sortiert und mit seiner Version. Unveränderlich sind
+     * die Listen, die `enumValues` jedes Attributs und die Sicht `attributes`.
+     */
     fun derive(
         typeId: String,
         properties: List<PropertyDefinition>,
@@ -34,11 +38,14 @@ object SnapshotForm {
         val unversioned = SchemaSnapshot(
             typeId,
             "",
-            java.util.List.copyOf(properties.sortedBy { it.attributeId }),
+            java.util.List.copyOf(properties.sortedBy { it.attributeId }.map(::frozen)),
             java.util.List.copyOf(relations.sortedBy { it.relationId }),
         )
         return unversioned.copy(version = versionOf(unversioned))
     }
+
+    private fun frozen(property: PropertyDefinition): PropertyDefinition =
+        property.copy(enumValues = property.enumValues?.let { java.util.List.copyOf(it) })
 
     private fun property(property: PropertyDefinition): Map<String, Any?> = buildMap {
         put("attributeId", property.attributeId)
