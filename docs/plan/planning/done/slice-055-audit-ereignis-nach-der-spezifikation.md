@@ -136,7 +136,7 @@ Aussagen-Berührung steht hier gar nicht.
   `AuditEventDraft` führt `tenantId` als Pflicht, die Kettenwurzel ist der Hash der Mandantenkennung
   (`ChainedAuditWriter.content`, `Audit.kt`). Träger: Zeile `wave-003-persistenz` der Roadmap (`installationId` und
   Kettenwurzel der Installation), Trigger: Start des ersten Slice, der ein Ereignis der Installation schreibt;
-  [`slice-136`](../open/slice-136-audit-und-aussteller-ports.md) ändert den Entwurf nicht.
+  [`slice-136`](../next/slice-136-audit-und-aussteller-ports.md) ändert den Entwurf nicht.
 - Die übrigen Felder von `AuditEvent` nach `SPEC-123` (etwa `decisionId`, `evaluations`, `lifecycle`,
   `chainMaintenance`): `AuditEventDraft` führt sie nicht; `slice-135` baut auf diesem Entwurf auf und trägt sie nicht.
   Träger: Zeile `wave-003-persistenz` der Roadmap (Audit-Kette), Trigger: Start des Slice, der ein solches Feld
