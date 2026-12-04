@@ -85,9 +85,72 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` (`main`) | update | Fälle `ISO-*` je Port; Aufbau mit zwei Mandanten und gleichen Kennungen |
-| `blf-testing` (`PolicyDefect`, Doubles) | update | Verletzung je Fall, die Mandanten vermischt; `endsUnavailable` enger |
-| `blf-testing` (`ContractGateTest`) | update | Soll-Liste führt die Kennungen |
+| `blf-testing` (`main`: `PolicyContract`, `PolicyEntryCases`, `PolicyShapeCases`) | update | `endsUnavailable` wird zu Aufrufen, die allein die Antwort oder die Ausnahme des Ports fassen (`tryDecide`, `tryDecideBatch`, `tryDecideInstallation`); Sicht, Transaktion und Auswertung des Falls liegen außerhalb |
+| `blf-testing` (`main`: neu `PolicyIsolationCases`, `PolicyDataSourceIsolation`, `SystemRoleIsolation`, `CursorKeyIsolation`) | neu | Fälle `ISO-*` je Port; je Port eine neue Datei, damit die Einstiege der Ports wachsen, ohne die Dateien der Vorgänger zu verlängern |
+| `blf-testing` (`main`: die vier Einstiege der Ports) | update | `cases` führt die neuen Fälle |
+| `blf-testing` (`test`: `PolicyDefect`, `MemoryPolicy`, `MemoryPolicyData`, `MemoryAccess`, `MemoryPolicySystem`) | update | Verletzungen je Fall, die Mandanten vermischen, und zwei Verletzungen des Ausfalls (Fehler der Laufzeit, Ausfall der Sicht) |
+| `blf-testing` (`test`: `PolicyViolationTest`) | update | je Verletzung die Menge der Fälle, die rot werden; neue Verletzungen eingetragen |
+| `blf-testing` (`test`: `ContractGateTest`) | update | Soll-Liste je Port führt die `ISO-*`; additiv in den vier Zeilen der Policy-Ports |
+| `harness/README.md` | update | Bindung der Zeile `make contract-test` (`AGENTS.md` §4): nennt, dass die Policy-Ports die `ISO-*` fahren |
+
+**Gelesen wurden** (nicht geändert): `SPEC-304` Nr. 1 (Tabelle `ISO-01` bis `ISO-09`), `SPEC-388` Nr. 1 und Nr. 7,
+`SPEC-382` Nr. 1 b) und Nr. 3 und Nr. 8, `SPEC-387` Nr. 7 c), `SPEC-500` (`CKP-CT`, `SRP-CT`),
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b), c) und f),
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).
+
+**Lesart von `endsUnavailable` (DoD Zeile 2).** Die Prüfung liegt im Kontrakt (`PolicyContract.kt`), nicht im Double.
+`SPEC-382` Nr. 1 b) nennt als „nicht auswertbar“ eine `FAILED`-Antwort mit `POLICY_UNAVAILABLE` und eine Ausnahme des
+Adapters (`java.lang.Exception`); ein `java.lang.Error` ist keine. Der Fall fasst künftig allein das, was **der Port**
+liefert: Wirft die Sicht, die Transaktion oder der Aufbau des Falls, verlässt die Ausnahme den Fall und ist rot bzw.
+`ERROR`; ein Fehler der Laufzeit des Ports ist rot. Bisher zählte jede `RuntimeException` im ganzen Aufruf, auch die
+der Sicht und das `single()` des Falls selbst.
+
+**Anwendbarkeit der `ISO-*` je Port** (Tabelle `SPEC-304` Nr. 1; Fälle des Bestands in Klammern, sie bleiben):
+
+- `PolicyDataSource` — gebaut: `ISO-01`, Lesen und Blättern in zwei Mandanten mit gleichen Kennungen, Kennung und
+  Beziehung nur in B, `after` mit einer Kennung nur in B, Zählung (`PDS-CT-01` und `-02` halten die Kennung nur in B
+  und die Seiten). Nicht anwendbar: `ISO-02` (die Sicht kennt keine Auswahl nach Wert), `ISO-03` bis `ISO-05` (die
+  Sicht schreibt nicht), `ISO-06` (kein Hintergrundbestand), `ISO-07` bis `ISO-09` (andere Ports).
+- `PolicyPort` — gebaut: `ISO-01`, die Entscheidung liest allein die Sicht des Mandanten der Anfrage, auch im Stapel;
+  `ISO-03`, Entzug und `deleteTenant` unter A mit Festlegungen gleichen Inhalts in A und B (`POL-CT-04` und `-11` halten
+  den Fall ohne Gleichheit der Inhalte). Nicht anwendbar: `ISO-02` (die Policy fragt keinen Wert aus), `ISO-04` und
+  `ISO-05` (kein Schreiben von Datensätzen), `ISO-06` (kein Hintergrundbestand), `ISO-07` bis `ISO-09`.
+- `SystemRoleProvider` — gebaut: `ISO-01`, Zuteilung nur in B, derselbe Principal in beiden Mandanten, anderer
+  Aussteller; `ISO-03`, Entzug unter A mit Zuteilung auch in B und mit einer, die nur B trägt (`SRP-CT-01` hält die
+  Richtung A nach B). Nicht anwendbar: `ISO-02`, `ISO-04` und `ISO-05` (keine Auswahl, kein Datensatz mit
+  Eindeutigkeit oder Relation), `ISO-06` (keine Kette, kein Auftrag), `ISO-07` bis `ISO-09`.
+- `CursorKeyProvider` — gebaut: `ISO-01`, dieselbe `keyId` in A und B mit verschiedenem Schlüssel, `current` je
+  Mandant, Mandant ohne Schlüssel; `ISO-03`, Wechsel unter A lässt B unverändert (`CKP-CT-02` hält eine fremde `keyId`
+  mit verschiedenen Kennungen). Nicht anwendbar: `ISO-02`, `ISO-04`, `ISO-05`, `ISO-06` (die Schlüssel der Cursor sind
+  kein Schlüsselsatz der Pseudonymisierung und kein Tresor; „nicht auffindbar“ trägt `ISO-01`), `ISO-07` bis `ISO-09`.
+
+**Kriterien der Anforderungen gegen den Weg:**
+
+- [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
+  c) „wie ein nicht vorhandenes Objekt“ und f) „liefert nichts, ändert nichts, gibt nichts preis“: `ISO-01` liest, wo
+  die Spezifikation es festlegt, die Antwort auf ein Objekt nur in B gegen die auf eine Kennung, die nirgends besteht
+  (gleiche `PolicyDecision`, nicht nur gleiches `outcome`); `ISO-03` hält „ändert nichts“.
+- [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)
+  „Antwort gleicht der auf ein nicht vorhandenes Objekt“: derselbe Fall.
+- Je Port ein Fall, dessen Verletzung in `PolicyViolationTest` rot wird; die Zeilen stehen dort.
+
+**Mit dem Bestand baubar und gebaut:** `ISO-01` und `ISO-03` für `PolicyPort`, `SystemRoleProvider`,
+`CursorKeyProvider`; `ISO-01` für `PolicyDataSource`; die Schärfung von `endsUnavailable`.
+
+**Benannt statt gebaut (die DoD sagt es nicht zu).**
+
+- Isolationsfälle der Verträge mit Daten nach `SPEC-388` Nr. 1, die im Code nicht stehen (`RightsChangeGuard`,
+  `PolicyModelCompiler`, `CalculatedValuePreview`, `EffectiveRoleSource`, `PlannedRelationSource`,
+  `ResponsibilitySource`): Sie bekommen ihre Fälle mit ihrer Deklaration; ein Träger mit Kennung steht im Bericht des
+  Laufs als Vorschlag an den Planner.
+- Isolationsfälle von `PolicyQueryPort`: Der Port steht weder in der Liste von `SPEC-304` Nr. 1 noch in der Tabelle von
+  `SPEC-388` Nr. 1; die Negativtests der Erklärungen, Stapel und Listen aus
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) sind kein Vertragsfall dieses Slice. Ob
+  ein Szenario sie trägt, prüft dieser Slice nicht.
+- Die Zeitüberschreitung als „nicht auswertbar“ (`SPEC-382` Nr. 1 b)): Der Kontrakt kennt `POLICY_MAX_DURATION`
+  nicht; kein Fall.
+- `refuses` und `expectFailure` in `SRP-CT-03` und `CKP-CT-03` fassen jedes `Throwable`; die DoD nennt allein
+  `endsUnavailable`, die Fälle bleiben.
 
 ## 4. Trigger
 
