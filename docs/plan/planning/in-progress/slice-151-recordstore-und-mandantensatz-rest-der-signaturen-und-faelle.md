@@ -171,6 +171,12 @@ die gewählte Form steht im Code und ist hier als gewählt gekennzeichnet):**
     welche Antwort gilt für ein zweites `insert` in derselben Transaktion, und ob `SPEC-441` Nr. 9 einen Fall ergänzt.
 11. `SPEC-446` Nr. 3 g): „die Transaktion lässt sich danach allein zurückrollen“ hat keinen Fall; die Doubles halten sie
     nicht.
+12. Die Ordnung von `TEXT` im `RecordStore` ist nicht festgelegt (`ObjectStore` legt sie vorzeichenlos fest): Der
+    Adapter ordnet nach der Sortierfolge der Datenbank, das Double nach UTF-16; die Fälle ordnen allein Kleinbuchstaben
+    und Ziffern. Architect-Frage, Träger offen, Trigger: seine Antwort.
+13. „Seiten zu einem Datensatz“ (`PERS-CT-10`) liest der Fall als Seiten mit 5, 6, 11, 12 und 13 Datensätzen und einmal
+    2; ein Lauf über alle Datensätze mit `limit` 1 fehlt. Dazu: Die Träger der Fragen 1 bis 13 sind Rollen, kein
+    Artefakt; jede Frage braucht bei der Closure einen Ausgang. Architect-Frage, Träger offen, Trigger: seine Antwort.
 
 **Gebaut in diesem Lauf** (je Fall eine eingespielte Verletzung, die ihn rot färbt; der Katalog der Verletzungen steht
 in `ContractViolationTest`):
