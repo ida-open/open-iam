@@ -119,20 +119,31 @@ class MemoryReidentification(
         "execute" to PseudonymDefect.REID_EXECUTE_READY_UNCHECKED,
     )
 
+    private val identityBeforeReady = mapOf(
+        "read" to ReidentificationPersonDefect.MISMATCH_READ_BEFORE_READY,
+        "execute" to ReidentificationPersonDefect.MISMATCH_EXECUTE_BEFORE_READY,
+    )
+
+    private val permissionBeforeIdentity = mapOf(
+        "read" to ReidentificationPersonDefect.MISMATCH_READ_AFTER_PERMISSION,
+        "execute" to ReidentificationPersonDefect.MISMATCH_EXECUTE_AFTER_PERMISSION,
+    )
+
     /**
      * Die Prüfung vor jeder anderen (SPEC-428 Nr. 2 a)); die Verletzungen lassen eine andere Prüfung vorangehen oder
      * die Operation [operation] ohne die Prüfung laufen.
      */
     private fun admit(context: SecurityContext, operation: String, commandId: String? = null, grantId: UUID? = null) {
-        val identityFirst = personDefect == ReidentificationPersonDefect.MISMATCH_BEFORE_READY
+        val identityFirst = personDefect == ReidentificationPersonDefect.MISMATCH_BEFORE_READY ||
+            personDefect == identityBeforeReady[operation]
         if (identityFirst) resolveIdentity(context, operation, commandId, grantId)
         if (!ready) {
             checkBeforeReady(context, commandId, grantId)
             if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
         }
-        if (personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION && context.identityId != null) {
-            requireAnyPermission(context)
-        }
+        val permissionFirst = personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION ||
+            personDefect == permissionBeforeIdentity[operation]
+        if (permissionFirst && context.identityId != null) requireAnyPermission(context)
         if (!identityFirst) resolveIdentity(context, operation, commandId, grantId)
     }
 

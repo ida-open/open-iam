@@ -72,6 +72,18 @@ enum class ReidentificationPersonDefect {
     /** Die Auflösung der Identität geht `NOT_INITIALIZED` vor. */
     MISMATCH_BEFORE_READY,
 
+    /** `read` prüft die Berechtigung vor der Auflösung der Identität. */
+    MISMATCH_READ_AFTER_PERMISSION,
+
+    /** `execute` prüft die Berechtigung vor der Auflösung der Identität. */
+    MISMATCH_EXECUTE_AFTER_PERMISSION,
+
+    /** `read` löst die Identität vor `NOT_INITIALIZED` auf. */
+    MISMATCH_READ_BEFORE_READY,
+
+    /** `execute` löst die Identität vor `NOT_INITIALIZED` auf. */
+    MISMATCH_EXECUTE_BEFORE_READY,
+
     /** Eine abgewiesene `request` zeichnet ihre `commandId` auf. */
     MISMATCH_REQUEST_RECORDED,
 

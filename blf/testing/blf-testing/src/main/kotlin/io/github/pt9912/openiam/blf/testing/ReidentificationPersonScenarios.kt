@@ -18,11 +18,13 @@ internal object ReidentificationPersonScenarios {
 
     private const val UNBOUND =
         "Person ohne eingebundene Identitätsverwaltung (SPEC-346 Nr. 3 f)) an diesem Port nicht herstellbar"
+    private const val REJECT_OPEN =
+        "REJECT durch dieselbe Person (Vergleich der Personen im Double wie bei APPROVE; Lesart, Frage an Architect)"
     private const val NOT_VISIBLE = "Ereignis IDENTITY_CONTEXT_REJECTED (SPEC-346 Nr. 3 e)) am Port nicht sichtbar"
     private const val ORDER_OPEN = "Rangfolge von SPEC-346 Nr. 3 b) gegen c) und d) (Lesart, Frage an den Architect)"
 
     fun cases(seen: String) = listOf(
-        ContractCase("PSEUDO-E2E-006.19", "$seen; $UNBOUND", ::approvalByTheSamePerson),
+        ContractCase("PSEUDO-E2E-006.19", "$seen; $UNBOUND; $REJECT_OPEN", ::approvalByTheSamePerson),
         ContractCase("PSEUDO-E2E-006.20", "$seen; $NOT_VISIBLE; $ORDER_OPEN", ::namedIdentityIsTheAssignedOne),
     )
 
@@ -260,6 +262,12 @@ internal object ReidentificationPersonScenarios {
             requestAs(named(outsider, mine), "mm-3")
         }
         expectCode(mismatch, "decide ohne Zuordnung und ohne Berechtigung") { decide(named(outsider, mine), forDecide) }
+        expectCode(mismatch, "read ohne Zuordnung und ohne Berechtigung") {
+            subject.port.read(named(outsider, mine), forRead)
+        }
+        expectCode(mismatch, "execute ohne Zuordnung und ohne Berechtigung") {
+            execute(named(outsider, mine), forExecute)
+        }
         val duty = seat("svc-mm", REQUEST, IdentityAssignment.ACTIVE_SERVICE, service(61, mine))
         expectCode(mismatch, "request mit einer anderen Identität derselben Person") {
             requestAs(named(duty.context, mine), "mm-4")
@@ -267,6 +275,15 @@ internal object ReidentificationPersonScenarios {
         subject.fixture.setReady(false)
         expectCode(ErrorCode.NOT_INITIALIZED, "request mit fremder Identität vor READY") {
             requestAs(wrongRequester, "mm-5")
+        }
+        expectCode(ErrorCode.NOT_INITIALIZED, "read mit fremder Identität vor READY") {
+            subject.port.read(wrongRequester, forRead)
+        }
+        expectCode(ErrorCode.NOT_INITIALIZED, "decide mit fremder Identität vor READY") {
+            decide(named(approver, mine), forDecide)
+        }
+        expectCode(ErrorCode.NOT_INITIALIZED, "execute mit fremder Identität vor READY") {
+            execute(wrongRequester, forExecute)
         }
         subject.fixture.setReady(true)
         oracle(status(forDecide) == GrantStatus.REQUESTED && status(forExecute) == GrantStatus.APPROVED) {

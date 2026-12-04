@@ -238,9 +238,9 @@ class PseudonymViolationTest {
         v("reidentification", PseudonymDefect.REID_REQUEST_FORM_UNCHECKED, "PSEUDO-E2E-006.17", "PSEUDO-E2E-006.11"),
         v("reidentification", PseudonymDefect.REID_DECIDE_FORM_UNCHECKED, "PSEUDO-E2E-006.17"),
         v("reidentification", PseudonymDefect.REID_REQUEST_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
-        v("reidentification", PseudonymDefect.REID_READ_READY_UNCHECKED, "PSEUDO-E2E-006.14"),
-        v("reidentification", PseudonymDefect.REID_DECIDE_READY_UNCHECKED, "PSEUDO-E2E-006.14"),
-        v("reidentification", PseudonymDefect.REID_EXECUTE_READY_UNCHECKED, "PSEUDO-E2E-006.14"),
+        v("reidentification", PseudonymDefect.REID_READ_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
+        v("reidentification", PseudonymDefect.REID_DECIDE_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
         v("reidentification", PseudonymDefect.REID_READY_AFTER_PERMISSION, "PSEUDO-E2E-006.14"),
         v("reidentification", PseudonymDefect.REID_READY_AFTER_TENANT, "PSEUDO-E2E-006.14"),
         v("reidentification", PseudonymDefect.REID_READY_AFTER_FORM, "PSEUDO-E2E-006.14"),
@@ -319,7 +319,12 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_UPPER_A, "PSEUDO-E2E-009.8"),
     )
 
-    /** Die Zusagen zu Person und genannter Identität: `006.19` (dieselbe Person) und `006.20` (`MISMATCH`). */
+    /**
+     * Die Zusagen zu Person und genannter Identität: `006.19` (dieselbe Person) und `006.20` (`MISMATCH`).
+     * Kopplungen: `PERSON_ANY_ASSIGNED_DENIED` färbt auch `006.20`, weil dort zwei zugeordnete Principals freigeben und
+     * es gelingen muss; die Verletzungen der Bedingung (`REID_IDENTITY_*`) färben `006.19` und `006.20`, wo diese
+     * Szenarien Zuordnungen und Freigaben ohne Zuordnung nutzen.
+     */
     private val personViolations = listOf(
         v("reidentification", ReidentificationPersonDefect.PERSON_UNCHECKED, "PSEUDO-E2E-006.19"),
         v("reidentification", ReidentificationPersonDefect.PERSON_BY_IDENTITY, "PSEUDO-E2E-006.19"),
@@ -346,6 +351,10 @@ class PseudonymViolationTest {
         v("reidentification", ReidentificationPersonDefect.MISMATCH_WRONG_CODE, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_BEFORE_READY, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_READ_AFTER_PERMISSION, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_EXECUTE_AFTER_PERMISSION, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_READ_BEFORE_READY, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_EXECUTE_BEFORE_READY, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_REQUEST_RECORDED, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_DECIDE_APPLIES, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_EXECUTE_USES, "PSEUDO-E2E-006.20"),
