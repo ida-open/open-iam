@@ -238,6 +238,23 @@ internal object ObjectStoreIsolation {
         oracle(page(A, null, LIMIT) == entries(inA) && page(B, null, LIMIT) == entries(inB)) {
             "A oder B trägt ein Objekt zu viel"
         }
+        updateToValueOfTheOther()
+    }
+
+    /** `update` auf einen Wert und eine Form, die nur B trägt, ist unter A zulässig (Eindeutigkeit je Mandant). */
+    private fun ObjectStoreSubject.updateToValueOfTheOther() {
+        val own = contractId(94)
+        insert(A, own, "A4", "own", "own")
+        insert(B, contractId(95), "B4", "foreign", "foreign")
+        unitOfWork.inTenant(A) { tx ->
+            val forms = formsOf(contractForm(KEY_ONE, "foreign"))
+            oracle(store.update(tx, A, contractObjectWith(own, 2, "A4", "foreign"), 1, forms)) {
+                "update auf einen Wert und eine Form, die nur B trägt, ist false"
+            }
+        }
+        oracle(find(A, own) == contractObjectWith(own, 2, "A4", "foreign")) {
+            "update auf einen Wert, den nur B trägt, wurde nicht gespeichert"
+        }
     }
 
     /**
