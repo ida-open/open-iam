@@ -170,6 +170,58 @@ die gewählte Form steht im Code und ist hier als gewählt gekennzeichnet):**
 11. `SPEC-446` Nr. 3 g): „die Transaktion lässt sich danach allein zurückrollen“ hat keinen Fall; die Doubles halten sie
     nicht.
 
+**Gebaut in diesem Lauf** (je Fall eine eingespielte Verletzung, die ihn rot färbt; der Katalog der Verletzungen steht
+in `ContractViolationTest`):
+
+| Port (`portId`) | Fälle |
+|---|---|
+| `record-store` | `PERS-CT-01` (alle Schreibvorgänge: `insert`, `insertIfAbsent`, `update`, `delete`, `eraseTenant`), `PERS-CT-09` ganz, `PERS-CT-10` ganz, `PERS-CT-14` ohne den Teil `uuid` (Teil-Vermerk im Bericht), `PERS-CT-18`, `ISO-01` bis `ISO-04` |
+| `tenant-registry` | `PERS-CT-11` ganz, mit den fünf Feldern (je Feld ein Satz, der sich allein in diesem Feld von dem davor unterscheidet, dazu `update` Schritt für Schritt und die Rücknahme von `deletionDueAt`) |
+
+**Mutationsproben** (Wegwerf-Kopie des committeten Stands, nicht im Katalog):
+
+- Am Double, je Operation des `RecordStore` (`get`, `insert`, `insertIfAbsent`, `update`, `delete`, `find`, `count`,
+  `eraseTenant`): „diese Operation ignoriert den Mandanten“ färbt mindestens einen Fall rot (`get`: `PERS-CT-18`,
+  `ISO-01`, `ISO-03`, `ISO-04`; `insert`: `PERS-CT-10`, `-18`, `ISO-01` bis `ISO-04`; `insertIfAbsent`: `ISO-03`;
+  `update`: `PERS-CT-18`, `ISO-03`; `delete`: `ISO-03`; `find`: `PERS-CT-10`, `ISO-01`, `ISO-02`; `count`: `PERS-CT-10`,
+  `-18`, `ISO-01`, `ISO-02`; `eraseTenant`: `PERS-CT-10`, `-18`, `ISO-03`), ebenso „diese Operation prüft den
+  Geltungsraum nicht“ (je `PERS-CT-18`): 16 von 16 rot.
+- Am Adapter (`PostgresRecordStore`, `PostgresTenantRegistry`; Durchstich-Test `RecordstoreUndMandantensatzTest`):
+  `count` ohne `tenant_id`, `count` mit `limit`, `count` ohne `from`, `delete` ohne `tenant_id`, `delete` ohne
+  `expected`, `insertIfAbsent` immer `true`, `find` immer aufsteigend, `next` bei voller Seite ohne Prüfung, `after`
+  einschließlich, `from` mit vertauschter Gleichheit, `find` ohne `tenant_id`, `since` nicht geschrieben,
+  `deletionDueAt` nicht geschrieben, `recordedDestroyedKeys` sortiert, `update` behält `deletionDueAt`, und je Operation
+  (`get`, `insert`, `insertIfAbsent`, `update`, `delete`, `find`, `count`, `eraseTenant`) „Geltungsraum nicht geprüft“:
+  23 von 23 rot, der Lauf ohne Mutation grün.
+
+**Benannt statt gebaut (die DoD sagt es nicht zu):**
+
+- Der Teil `uuid` von `PERS-CT-14`: `TypedValue` führt keinen Wert `uuid`. Träger: `slice-059`.
+- `RecordStore` ohne `tenantId` (Tabellen `blf_installation_`) und die Werte `DECIMAL`, `DATE`, `DATETIME`, `UUID`,
+  `JSON` (Frage 2). Träger: Architect.
+- Programmfehler bei nicht deklarierter Tabelle, Spalte, Index und bei einem Wert falschen Typs (`SPEC-446` Nr. 3 h)):
+  kein Pflichtfall; die Doubles und der Adapter weisen mit `IllegalArgumentException` ab. Ein `check`-Constraint hat die
+  Tabelle der Fälle nicht; der Adapter bildet SQLSTATE 23514 ab, kein Fall und kein Durchstich fährt ihn.
+- „Die Transaktion lässt sich danach allein zurückrollen“ und das gleichzeitige Anlegen desselben Schlüssels
+  (`SPEC-446` Nr. 3 g), Fragen 10 und 11). Träger: Architect (Zeile in `SPEC-441` Nr. 9).
+- `RecordViolation.table` bei einem `delete` eines verwiesenen Datensatzes (Frage 8) und `descending` mit fehlenden
+  Werten und mit `from` oder `to` (Fragen 5 und 6): kein Fall. Träger: Architect.
+- Kein Fall speichert `keyDestructionPending` mit `false` oder ein leeres `recordedDestroyedKeys` (Frage 3).
+- PostgreSQL-Adapter: `eraseTenant` des `RecordStore` — der Adapter kennt die deklarierten Tabellen nicht
+  (Schemaressourcen, `SPEC-446` Nr. 2); er wirft `UnsupportedOperationException` nach der Prüfung des Geltungsraums. Ein
+  `insert` mit belegtem Primärschlüssel ist dort `CONFLICT` und keine `RecordViolation` mit `primary_key` (Frage 10);
+  den Namen eines verletzten Constraints liest er aus der englischen Meldung des Servers. Träger: `wave-003-persistenz`.
+- Die Fälle dieses Slice gegen den Adapter über die Subjects: Der Adapter braucht die Tabellen der Fälle; der Durchstich
+  prüft dagegen die umgesetzten Operationen auf eigenen Tabellen. Träger: `wave-003-persistenz`.
+- Aufrufer der neuen Operationen und Felder: der Löschlauf (`eraseTenant`, `erasureStartedAt`,
+  `keyDestructionPending`, `recordedDestroyedKeys`) und die Zeitsteuerung (`since`, `deletionDueAt`). Träger:
+  `wave-004-kern` und `wave-005-iam`.
+
+**Gelesen wurden (nicht geändert):** `SPEC-446` Nr. 1 bis Nr. 5, `SPEC-441` Nr. 1 bis Nr. 3, Nr. 9 und Nr. 10,
+`SPEC-301` Nr. 1 und Nr. 2, `SPEC-279` Nr. 1, `SPEC-078`, `SPEC-181`, `SPEC-304` Nr. 1, `SPEC-300` Nr. 6. Der Diff
+ändert keine Stelle der Spezifikation. `.a-check.yml` ist nicht berührt: Die Teile eines Ports gibt es hier nicht,
+`RecordStore` hat acht Operationen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
