@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-348` Nr. 5 · `SPEC-346` Nr. 3 b) · `SPEC-239` Nr. 3 c) · `SPEC-348` Nr. 2 und Nr. 4 ·
-`SPEC-346` Nr. 3 e) und f) · `SPEC-428` Nr. 2 a) · `SPEC-443` Nr. 5
+`SPEC-346` Nr. 3 e) und f) · `SPEC-350` · `SPEC-428` Nr. 2 a) · `SPEC-443` Nr. 5
 
 **Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-217
 
@@ -88,6 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `blf/ports/blf-api` `ErrorCode`, `ErrorCodeTest` | update | der Code `IDENTITY_CONTEXT_MISMATCH` (Spezifikation: Fehlercodes der Zuordnung) fehlt in der Menge; ohne ihn lässt sich der Fall nicht ausdrücken; am Ende der Menge, in der Aufzählung „deklariert, ohne Umsetzung“ im Kopf |
 | `blf/testing/blf-testing/src/main` `ReidentificationFixture` | update | `assign` nimmt zusätzlich die Identität der Zuordnung (`AssignedIdentity`: Kennung und Person); Vorgabe ist die eigene je Principal, die bestehenden Aufrufe bleiben gleich |
 | `blf/testing/blf-testing/src/main` `AssignedIdentity` | neu | Kennung und Person einer Identität; eine `PERSON` ist ihre eigene Person, eine Dienstidentität die ihres Verantwortlichen (`SPEC-348` Nr. 5) |
 | `blf/testing/blf-testing/src/main` `ReidentificationPersonScenarios` | neu | `PSEUDO-E2E-006.19` (dieselbe Person) und `.20` (`IDENTITY_CONTEXT_MISMATCH`); `ReidentificationScenarios` (499 Zeilen) hängt die Liste an, `ReidentificationCodeScenarios` nimmt beide aus dem Teil-Vermerk von `006.15` |
@@ -104,7 +105,9 @@ nimmt eine zweite Liste auf.
 
 **Gemessen vor dem Code (Bestand auf `main`):** `assign(principal, assignment)` kennt keine Identität; `ActorRecord`
 (`blf-api`) trägt `identityId` und `personId` als UUID, `SecurityContext.identityId` ist Text. Das Double führt
-`actor(context)` ohne beide Felder und kennt kein `IDENTITY_CONTEXT_MISMATCH`. `006.15` trägt beides als Teil-Vermerk.
+`actor(context)` ohne beide Felder und kennt kein `IDENTITY_CONTEXT_MISMATCH`; die Menge `ErrorCode` in `blf-api`
+trägt den Code nicht (die Spezifikation führt ihn), `ErrorCodeTest` prüft die Mengen der Codes je Abschnitt.
+`006.15` trägt beides als Teil-Vermerk.
 Kein anderer Implementierer von `ReidentificationFixture` liegt im Repo; `slice-168` nennt die Person schon im Ziel.
 
 **Spezifikation, Wortlaut (nicht der Plan):** Zwei Handelnde sind dieselbe Person, wenn sie derselbe Principal sind oder
