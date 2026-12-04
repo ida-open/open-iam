@@ -73,7 +73,12 @@ class MemoryDoublesTest {
 
     private fun commandKey(tenantId: TenantId) = CommandKey(tenantId, CommandCaller.Process(contractId(1)), "op", "id")
 
-    /** Jede Operation jedes mandantengebundenen Speichers, im Geltungsraum von A mit dem Mandanten B aufgerufen. */
+    /**
+     * Die Operationen, die kein Fall der Contracts mit fremdem Mandanten belegt, im Geltungsraum von A mit dem
+     * Mandanten B aufgerufen: `ObjectStore.update`, `RelationStore`, `OutboxStore.append`, `RecalculationStore`,
+     * `RecordStore`, `TenantRegistry.update`, `CounterStore` und `CommandStore`. `ObjectStore.find` und `insert` sowie
+     * `TenantRegistry.find`, `insert` und `list` stehen in den Tests darüber und in `PERS-CT-18`.
+     */
     private val foreignCalls: Map<String, (Transaction) -> Unit> = linkedMapOf(
         "ObjectStore.update" to { tx -> objects.store.update(tx, B, contractObject(contractId(1), 2, "x"), 1) },
         "RelationStore.insert" to { tx ->

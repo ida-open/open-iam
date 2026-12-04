@@ -1,4 +1,5 @@
-# Slice slice-135: Persistenz-Ports vollständig: `CounterStore`, `AuditChainStore`, `CommandStore`, Rest der Signaturen
+# Slice slice-135: Persistenz-Ports, Teilstück: `CounterStore`, `AuditChainStore`, `CommandStore`,
+  `TenantRegistry.update`
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -70,7 +71,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
   `event?`
       nach `SPEC-401` Nr. 3 e) (`CO-008` R-12). Die Aufrufer in `blf-engine`, `blf-process`, `blf-security`, den
       IAM-Modulen und der Referenzanwendung sind nachgezogen, `make durchstich` grün.
-- [x] Die Fälle `PERS-CT-01`, `-02`, `-07`, `-08`, `-11`, `-15` bis `-18` und `ISO-01`, `-03`, `-06` (Kettenkopf) und
+- [x] Die Fälle `PERS-CT-01`, `-02`, `-07`, `-08`, `-11`, `-15` bis `-19` und `ISO-01`, `-03`, `-06` (Kettenkopf) und
       `-07` dieser Ports laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit eingespielter
       Verletzung; das Postgres-Schema trägt `locks` von `Tenant`.
 - [x] `make gates` grün.
@@ -224,6 +225,15 @@ dasteht.
   weiter offen; Träger: Halbsatz der Zeile `wave-004-kern` der Roadmap; Trigger: Start des Slice des Prozesskerns.
 - Der PostgreSQL-Adapter trägt die drei neuen Ports nicht; `Tenant.locks` kodiert er als Text (`from|until;…`). —
   **Ausgang:** weiter offen; Träger: `wave-003-persistenz`; Trigger: Start des Slice des Adapters.
+- `AuditCheckpoint.headAuditId` und `headHash` sind nicht nullbar, `AuditHead` führt beide optional; `records` mit
+  unbekanntem `after` liefert im Double die ganze Kette (Review F-11). — **Ausgang:** weiter offen; Träger:
+  `slice-136` (`AuditQueryPort`); Trigger: Start von `slice-136`.
+- Zeilen über 120 Zeichen in `src/test` von `blf-testing` (Review F-13), soweit der Lauf sie nicht berührt hat. —
+  **Ausgang:** weiter offen; Trigger: der nächste Slice, der die Datei ändert.
+- Die Menge von `foreignCalls` führt `ObjectStore.find` und `insert` sowie `TenantRegistry.find`, `insert`, `list`
+  nicht (Verifikation V-8); die KDoc nennt die tatsächliche Menge, die übrigen Operationen decken andere Fälle
+  (`PERS-CT-18`, `PERS-CT-11`). — **Ausgang:** weiter offen; Träger: `slice-149` bis `slice-151`; Trigger: Start je
+  Slice.
 
 ## 7. Closure-Notiz
 
@@ -239,12 +249,36 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+Gegenstand: Der Rest der Signaturen und Fälle der vorhandenen Speicher geht an `slice-149` (`ObjectStore`,
+`RelationStore`), `slice-150` (`OutboxStore`, `RecalculationStore`) und `slice-151` (`RecordStore`, übrige Felder von
+`Tenant`); die Folge je Wirkung bei `CommandRejected` an die Zeile `wave-004-kern` der Roadmap, die Adapter der drei
+neuen Ports an `wave-003-persistenz`.
+
+- **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die Verifikation
+  auf einer anderen Maschine als der Bauer. 18 Mutationen der Verifikation sind rot, `make contract-test` führt 158
+  Fälle PASS, der Katalog der Verletzungen deckt jeden Fall (je rot). Beleg: Die drei Durchstich-Targets enden auf
+  `main`
+  (733cf269) mit Exit 0, `make gates` auf dem Closure-Stand mit Exit 0.
+- **Was ging anders als geplant:** Die DoD trug den Umfang mehrerer Slices (elf Ports, über sechzig Operationen); der
+  Lauf baute ein geschlossenes Teilstück, der Planner schnitt die Folge-Slices `slice-149` bis `slice-151`. Sieben
+  Lücken
+  der Spezifikation (Fehlertyp bei falschem Geltungsraum, Rückgabewert von `ADVANCE`, `after` und Ordnung der Kette,
+  Mandant der Installation im Prüfpunkt, Grenze bei `purge`, unbekannte `throughAuditId`, `macKeyId`) schloss der
+  Architect nach dem Bau, dazu die Regel „Mandant im Argument“ (`PERS-CT-19`). Der Review fand acht MEDIUM, darunter den
+  Adapter, der bei fremdem Mandanten `IllegalArgumentException` statt `ScopeViolation` warf, und `locks` ohne Spalte;
+  die Verifikation fand den Adapter in `list` und `require` ohne Fall. Alles Code-Mögliche ist behoben.
+- **Berichte:** [Review](../../../reviews/2026-12-03-slice-135-review.md),
+  [Verifikation](../../../reviews/2026-12-03-slice-135-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Ein Slice, dessen
+  DoD mehrere Familien von Ports trägt, wird vor dem Bau nach Familie geschnitten, nicht erst im Lauf; und eine Regel
+  zum
+  Geltungsraum gilt für Adapter und Doubles zugleich, der Fall gegen den Adapter steht im selben Slice wie der Fall
+  gegen das Double. Es wurde nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Review F-1) und
+  `BEO-ALL/tragende-stelle-ohne-fall` (Verifikation V-7, Adapter ohne Fall) traten wieder auf; die Funde stehen als
+  Datei unter `evidence/`.
+- **Folge-Slices:** `slice-149`, `slice-150`, `slice-151`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

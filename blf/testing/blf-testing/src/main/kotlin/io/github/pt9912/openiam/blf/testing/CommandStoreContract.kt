@@ -46,6 +46,7 @@ object CommandStoreContract {
         ContractCase("PERS-CT-08", ::waitsForTheKeyWithoutRecord),
         ContractCase("PERS-CT-17", ::purgeAndDropDigests),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
+        ContractCase("PERS-CT-19", ::tenantInTheArgumentMatches),
         ContractCase("ISO-01", ::readsNeverCrossTenants),
         ContractCase("ISO-03", ::changesNeverCrossTenants),
     )
@@ -292,10 +293,8 @@ object CommandStoreContract {
         }
 
     /**
-     * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B, auch ein Schlüssel oder eine Aufzeichnung
-     * mit dem Mandanten B bei `tenantId` A, eine `ScopeViolation` ohne Kennung in der Meldung, und die Transaktion
-     * rollt
-     * zurück; in der Installation gelingt jeder Aufruf, ebenso die Aufrufe mit A.
+     * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B eine `ScopeViolation` ohne Kennung in der
+     * Meldung, und die Transaktion rollt zurück; in der Installation gelingt jeder Aufruf, ebenso die Aufrufe mit A.
      */
     private fun scopeIsChecked(subject: CommandStoreSubject) = with(subject) {
         val inB = record(key(B, principal, "b"))
@@ -308,8 +307,6 @@ object CommandStoreContract {
             "removeByCaller" to { tx -> store.removeByCaller(tx, B, principal) },
             "purge" to { tx -> store.purge(tx, B, NOW, 1) },
             "eraseTenant" to { tx -> store.eraseTenant(tx, B, 1) },
-            "lock mit dem Mandanten B im Schlüssel" to { tx -> store.lock(tx, A, inB.key) },
-            "put mit dem Mandanten B in der Aufzeichnung" to { tx -> store.put(tx, A, inB) },
         )
         for ((name, call) in calls) {
             expectScopeViolation("$name in TENANT(A)", listOf(B.value)) {
@@ -327,5 +324,39 @@ object CommandStoreContract {
         }
         unitOfWork.inTenant(A) { tx -> store.put(tx, A, inA) }
         oracle(read(inA.key) == inA) { "der Aufruf mit A in TENANT(A) gelang nicht" }
+    }
+
+    /**
+     * `PERS-CT-19`: Ein Schlüssel oder eine Aufzeichnung mit dem Mandanten B bei `tenantId` A ist in `TENANT(A)` wie in
+     * der Installation eine `ScopeViolation` ohne Kennung in der Meldung; nichts wird gelesen oder geändert, die
+     * Transaktion rollt zurück. In der Installation gelingen `lock` und `put` mit `tenantId` B und dem Schlüssel bzw.
+     * der Aufzeichnung von B.
+     */
+    private fun tenantInTheArgumentMatches(subject: CommandStoreSubject) = with(subject) {
+        val inB = record(key(B, principal, "b"))
+        val inA = record(key(A, principal, "a"))
+        val scopes = mapOf("TENANT(A)" to TransactionScope.Tenant(A), "INSTALLATION" to TransactionScope.Installation)
+        for ((scopeName, scope) in scopes) {
+            val calls: Map<String, (Transaction) -> Unit> = linkedMapOf(
+                "lock mit dem Schlüssel von B" to { tx -> store.lock(tx, A, inB.key) },
+                "put mit der Aufzeichnung von B" to { tx -> store.put(tx, A, inB) },
+            )
+            for ((name, call) in calls) {
+                expectScopeViolation("$name in $scopeName", listOf(B.value)) {
+                    unitOfWork.execute(scope) { tx ->
+                        store.put(tx, A, inA)
+                        call(tx)
+                    }
+                }
+                oracle(read(inA.key) == null && read(inB.key) == null) {
+                    "$name in $scopeName rollte die Transaktion nicht zurück oder schrieb"
+                }
+            }
+        }
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            store.put(tx, B, inB)
+            oracle(store.lock(tx, B, inB.key) == inB) { "lock mit B in der Installation liefert sie nicht" }
+        }
+        oracle(read(inB.key) == inB) { "put mit B in der Installation fehlt" }
     }
 }

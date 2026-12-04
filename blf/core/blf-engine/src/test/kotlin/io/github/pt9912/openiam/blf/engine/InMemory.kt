@@ -29,6 +29,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -222,17 +223,19 @@ class InMemoryTenants(
     /** Die `state` jedes Aufrufs von `list`, in der Reihenfolge. */
     val listed = mutableListOf<TenantState?>()
     private val versions = mutableMapOf<TenantId, Long>()
+    private val locks = mutableMapOf<TenantId, List<TenantLock>>()
 
     private fun versionOf(tenantId: TenantId) = versions[tenantId] ?: 1L
 
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
         beforeFind(tenantId)
-        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId)) }
+        return states[tenantId]?.let { Tenant(tenantId, it, versionOf(tenantId), locks[tenantId].orEmpty()) }
     }
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         states[tenant.tenantId] = tenant.state
         versions[tenant.tenantId] = tenant.version
+        locks[tenant.tenantId] = tenant.locks
     }
 
     /** Schreibt allein bei gespeicherter `version` gleich [expectedVersion] (SPEC-441 Nr. 3 d)). */
@@ -240,13 +243,14 @@ class InMemoryTenants(
         if (tenant.tenantId !in states || versionOf(tenant.tenantId) != expectedVersion) return false
         states[tenant.tenantId] = tenant.state
         versions[tenant.tenantId] = tenant.version
+        locks[tenant.tenantId] = tenant.locks
         return true
     }
 
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         listed += state
         return states.entries.filter { state == null || it.value == state }.sortedBy { it.key.value }
-            .map { Tenant(it.key, it.value, versionOf(it.key)) }
+            .map { Tenant(it.key, it.value, versionOf(it.key), locks[it.key].orEmpty()) }
     }
 }
 

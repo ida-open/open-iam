@@ -44,7 +44,8 @@ Vertrag (`SPEC-299` Nr. 4).
 ABI-Vergleich gegen das letzte freigegebene Release (`SPEC-079`), und eine noch nicht freigegebene Erstversion hat keine
 Referenzversion. Form des abgelegten Standes, Ort, Ableitung aus dem Quelltext und Prüfung, dass er dem Stand der Ports
 entspricht, sind nicht festgelegt. Der Architect legt sie vor dem Bau fest (ADR oder `SPEC-*`); der Slice erfindet sie
-nicht.
+nicht. Mit der Form nennt er, ob der Stand die Annotationen der Typdeklaration in `blf-api` (`Types.kt`,
+`SPEC-253` Nr. 12) trägt, deren Setzungen mit der ersten Veröffentlichung öffentliche API sind (`slice-144` §6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 

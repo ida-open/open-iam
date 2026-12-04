@@ -38,9 +38,11 @@ je Typ den Snapshot deterministisch ab, bildet seine Versionskennung und stellt 
 bereit; der Vergleich zweier Snapshots ist eine eigene Funktion (`SnapshotComparator`), und `SchemaQueryPort` steht in
 `blf-api` und ist umgesetzt (`SPEC-255`). Zur Deklaration, die die Registratur prüft, gehören die Erweiterung eines
 Framework-Typs und ihre Zusammenführung (`SPEC-253` Nr. 8 und 9: `@ExtendsType` steht in `blf-api`, die Prüfungen von
-Nr. 8 c) und d) laufen in der Registratur, der erweiterte Typ ergibt einen Snapshot) und die Kennzeichnungen nach
-Nr. 10 d) und Nr. 12 d) (die Registratur weist sie an jedem anderen als dem genannten Typ ab und hält sie als eigene
-Sicht neben den Snapshots). Die Typregistratur ist gegen die Typartefakte von `slice-144` und ein Testtypmodul geprüft.
+Nr. 8 c) und d) laufen in der Registratur, der erweiterte Typ ergibt einen Snapshot) und die Kennzeichnungen nach Nr. 10
+d) und Nr. 12 d) (die Registratur weist sie an jedem anderen als dem genannten Typ ab und hält sie als eigene Sicht
+neben den Snapshots). Die Typregistratur ist gegen die Typartefakte von `slice-144` und ein Testtypmodul geprüft. Die
+Tests der drei Typartefakte stützen sich dann auf die Registratur statt auf die drei Kopien des `DeclarationReader` aus
+`slice-144`; er entfällt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -131,6 +133,9 @@ dasteht.
 - Die Erweiterung (`SPEC-253` Nr. 8, 9) und die Kennzeichnungen verlängern den Slice; sprengt das die Aufwandsgrenze,
   geht die Erweiterung in einen eigenen Slice, nie ohne Träger — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
+- Die drei Kopien des `DeclarationReader` aus `slice-144` bleiben stehen, wenn die Tests der Typartefakte nicht auf die
+  Registratur umgestellt werden (Trigger der Zusammenführung, `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt`) —
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

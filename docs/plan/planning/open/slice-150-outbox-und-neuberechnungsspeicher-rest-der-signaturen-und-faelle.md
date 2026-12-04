@@ -41,9 +41,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `blf-api`, und die Fälle, die ihn verlangen, laufen im Gerüst von `slice-134` gegen Testdoubles: für den `OutboxStore`
 `unsent`, `unhandled`, `markHandled`, `markSent`, `trace`, `purgeSent`, `eraseTenant`, `OutboxPosition`, `OutboxTrace`,
 `handledAt` und `traceContext`; für den `RecalculationStore` die Aktivierungsaufträge, offene Urheber samt Vermerken,
-`list`, `unattachedCauses`, `countPending`, `countQuarantined`, `unfinished`, `completeJob` und `attachJobs`. Der Slice
-ist Rest von [`slice-135`](../in-progress/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als
-Teilstück schließt.
+`list`, `unattachedCauses`, `countPending`, `countQuarantined`, `unfinished`, `completeJob` und `attachJobs`. Dazu der
+Geltungsraum-Fall `PERS-CT-18` (`SPEC-441` Nr. 9) für beide Ports. Der Slice ist Rest von
+[`slice-135`](../done/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md), das als Teilstück
+schließt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,10 +64,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `OutboxStore` und `RecalculationStore` tragen die Operationen und Typen der genannten Liste; die Aufrufer in
   `blf-engine`, `blf-process`, `blf-security`, den IAM-Modulen und der Referenzanwendung sind nachgezogen, `make
   durchstich` grün.
-- [ ] Die Fälle `PERS-CT-05`, `-12` (Rest), `-13`, `ISO-02` (`RecalculationStore` mit den neuen Abfragen) und `ISO-06`
-  (Aufträge, `unsent` der Outbox) laufen grün gegen ein vertragskonformes Testdouble und rot gegen eines mit
-  eingespielter Verletzung (je Fall eine), dazu die Teile, die `slice-134` §3 für beide Ports als „nicht baubar“ führt
-  (`PERS-CT-06`, Vereinigung der Urheber).
+- [ ] Die Fälle `PERS-CT-05`, `-12` (Rest), `-13`, `ISO-02` (`RecalculationStore` mit den neuen Abfragen) `ISO-06`
+  (Aufträge, `unsent` der Outbox) und `PERS-CT-18` (Geltungsraum, `ScopeViolation`) laufen grün gegen ein
+  vertragskonformes Testdouble und rot gegen eines mit eingespielter Verletzung (je Fall eine), dazu die Teile, die
+  `slice-134` §3 für beide Ports als „nicht baubar“ führt (`PERS-CT-06`, Vereinigung der Urheber).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -91,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-api` (`Persistence.kt`) | update | Rest von `OutboxStore` und `RecalculationStore` samt Typen (`OutboxPosition`, `OutboxTrace`, Vermerke, Aufträge) |
 | Aufrufer und Implementierer in `blf-engine`, `blf-process`, `blf-security`, `open-iam-*`, Referenzanwendung, `blf-persistence-postgresql` | update | mechanisch, eine Ursache: neue Operationen der beiden Ports |
-| `blf/testing/blf-testing/src/main` | update | Fälle für `outbox-store` und `recalculation-store`, Katalog der Verletzungen |
+| `blf/testing/blf-testing/src/main` | update | Fälle (auch `PERS-CT-18`) für `outbox-store` und `recalculation-store`, Katalog der Verletzungen |
 | `blf/testing/blf-testing/src/test` | update | Doubles `MemoryPersistence` (Outbox, Neuberechnung), Beobachter des Geltungsraums für die neuen Operationen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
