@@ -196,6 +196,9 @@ enum class PolicyQueryAnswerDefect {
     /** In `identities` wertet die Liste die Identität des Aufrufers wie eine abwesende aus. */
     LIST_CALLER_IDENTITY_AS_ABSENT,
 
+    /** In `objects` wertet die Liste über die eigene Identität des Aufrufers wie über eine abwesende. */
+    LIST_OWN_IDENTITY_AS_ABSENT,
+
     /** `nextCursor` fehlt immer. */
     PAGE_CURSOR_NEVER,
 

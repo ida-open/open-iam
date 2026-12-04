@@ -92,6 +92,7 @@ class PolicyQueryAnswerViolationTest {
         v(PolicyQueryAnswerDefect.LIST_WITHOUT_MODEL, 23, 24, 26, 30, 31, 33, 37),
         v(PolicyQueryAnswerDefect.LIST_POSSIBLE_DROPPED, 24, 31),
         v(PolicyQueryAnswerDefect.LIST_SELF_AS_ABSENT, 24),
+        v(PolicyQueryAnswerDefect.LIST_OWN_IDENTITY_AS_ABSENT, 24),
         v(PolicyQueryAnswerDefect.LIST_CALLER_IDENTITY_AS_ABSENT, 31),
         v(PolicyQueryAnswerDefect.PAGE_CURSOR_NEVER, 26, 27, 33, 34),
         v(PolicyQueryAnswerDefect.PAGE_CURSOR_ALWAYS, 23, 26, 27, 30, 33, 34),

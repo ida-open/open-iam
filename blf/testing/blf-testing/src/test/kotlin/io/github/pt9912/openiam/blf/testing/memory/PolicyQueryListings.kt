@@ -87,7 +87,8 @@ internal class PolicyQueryListings(private val support: AnswerSupport) {
         if (support.needsQuery(context, subject) && !mayQueryAbout(context, active, about)) {
             throw BlfException(ErrorCode.ACCESS_DENIED)
         }
-        val other = subject is QuerySubject.Identity && support.isOther(context, subject.identityId)
+        val other = subject is QuerySubject.Identity &&
+            (support.isOther(context, subject.identityId) || d(PolicyQueryAnswerDefect.LIST_OWN_IDENTITY_AS_ABSENT))
         val absent = other || (subject is QuerySubject.Self && d(PolicyQueryAnswerDefect.LIST_SELF_AS_ABSENT))
         val question = ListQuestion(
             { Asked(request.action, typeId, UUID.fromString(it), about, absent) },

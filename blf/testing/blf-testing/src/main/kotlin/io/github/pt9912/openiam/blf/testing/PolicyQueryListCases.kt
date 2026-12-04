@@ -73,8 +73,9 @@ internal object PolicyQueryListCases {
      * Für eine abwesende Identität bleiben Regeln mit `call.*` oder `principal.*` unberücksichtigt (`unconsidered`,
      * aufsteigend, nur die der Aktion der Frage), `complete` ist falsch, auch wenn allein ein Verbot unberücksichtigt
      * bleibt; ein Kandidat steht mit `POSSIBLE`, nicht mit allein unberücksichtigter Erlaubnis. Über den Aufrufer
-     * selbst gelten sie vollständig: bei `objects` die Liste über `SELF`, bei `identities` die Identität des
-     * Aufrufers unter den Kandidaten (`complete` bleibt dort falsch, weil die übrigen Kandidaten abwesend sind).
+     * selbst gelten sie vollständig: bei `objects` die Liste über `SELF` und über die eigene Identität, bei
+     * `identities` die Identität des Aufrufers unter den Kandidaten (`complete` bleibt dort falsch, weil die übrigen
+     * Kandidaten abwesend sind).
      */
     fun listsPossibleCandidatesOfAnAbsentIdentity(kind: PolicyQueryKind) {
         kind.candidates(1L..4L)
@@ -87,8 +88,12 @@ internal object PolicyQueryListCases {
         )
         expectPage("Abwesende", kind.list(), kind.ids(2, 4), false, listOf("b-call", "c-call"), active)
         when (kind) {
-            is ObjectsKind ->
+            is ObjectsKind -> {
                 expectPage("Handelnder", kind.list(ListCall(self = true)), kind.ids(2, 3), true, emptyList(), active)
+                kind.callerIs(OWN_IDENTITY)
+                val own = kind.list(ListCall(own = true))
+                expectPage("eigene Identität", own, kind.ids(2, 3), true, emptyList(), active)
+            }
             is IdentitiesKind -> {
                 kind.callerIs(3)
                 expectPage("Aufrufer", kind.list(), kind.ids(2, 3, 4), false, listOf("b-call", "c-call"), active)
@@ -266,5 +271,6 @@ internal object PolicyQueryListCases {
 
     private const val READ = "object.read"
     private const val GONE = 3L
+    private const val OWN_IDENTITY = 9L
     private const val DEFAULT_LIMIT = 100
 }
