@@ -17,7 +17,8 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
  * Aufbau der Fälle von `TenantRegistry`: die `UnitOfWork` und der Speicher. Jeder Fall legt die Mandantensätze, die er
  * liest, mit `insert` im Geltungsraum der Installation an, auch die von [ContractTenants.A] und [ContractTenants.B],
  * und liest sie über `find` im Geltungsraum des Mandanten (SPEC-441 Nr. 3 f)); weitere Kennungen der Fälle heißen
- * `contract-p`, `contract-q` und `contract-r`. Der Aufrufer hält alle diese Kennungen ohne Mandantensatz.
+ * `contract-p`, `contract-q`, `contract-r`, `contract-state-<zustand>`, `contract-field-<feld>` und
+ * `contract-update-<verlauf>`. Der Aufrufer hält alle diese Kennungen ohne Mandantensatz.
  */
 class TenantRegistrySubject(
     val unitOfWork: UnitOfWork,

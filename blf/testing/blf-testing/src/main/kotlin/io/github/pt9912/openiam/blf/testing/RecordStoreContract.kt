@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope

@@ -583,8 +583,9 @@ class PostgresAuditLog : AuditLog {
  * Datensätze der Module in ihren Tabellen (SPEC-446 Nr. 3) mit `tenant_id`; Spalten nennt der Datensatz. Den
  * Primärschlüssel liest der Speicher aus dem Katalog der Datenbank; `key` und `equals` gelten für seine Spalten nach
  * `tenant_id`. Jede Abfrage nennt `tenant_id` (SPEC-300 Nr. 5). Ein Schreiben, das Primärschlüssel, einen eindeutigen
- * Index, einen Fremdschlüssel, `check` oder `required` verletzt (SQLSTATE 23505, 23503, 23514, 23502), ist eine
- * [RecordViolation]; `insertIfAbsent` liefert bei belegtem Primärschlüssel `false`. Ein `insert` mit belegtem
+ * Index, einen Fremdschlüssel oder `required` verletzt (SQLSTATE 23505, 23503, 23502), ist eine [RecordViolation]; für
+ * `check` (23514) bildet der Speicher sie ebenso, kein Test fährt sie. `insertIfAbsent` liefert bei belegtem
+ * Primärschlüssel `false`. Ein `insert` mit belegtem
  * Primärschlüssel ist `CONFLICT` (die `UnitOfWork` klassifiziert SQLSTATE 23505), keine [RecordViolation] mit
  * `primary_key`: Der Speicher unterscheidet das gleichzeitige Anlegen desselben Schlüssels, das SPEC-441 Nr. 2 d) als
  * `CONFLICT` führt, nicht von einem zweiten `insert` desselben Schlüssels in einer Transaktion. `find` ordnet mit
