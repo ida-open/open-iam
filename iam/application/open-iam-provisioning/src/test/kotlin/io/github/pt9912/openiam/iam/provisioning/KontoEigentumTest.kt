@@ -186,7 +186,12 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(identity, accountRelations().single().targetId)
         assertEquals(1, replaced().size)
 
-        objects.put(ObjectInstance("identity", identity, 2, mapOf("email" to TypedValue.Text("ada2@example.org"))))
+        objects.put(
+            ObjectInstance(
+                tenant, identity, "identity", "", 2,
+                mapOf("email" to TypedValue.Text("ada2@example.org")),
+            ),
+        )
         reportChange("corr-2")
         worker.runOnce()
 

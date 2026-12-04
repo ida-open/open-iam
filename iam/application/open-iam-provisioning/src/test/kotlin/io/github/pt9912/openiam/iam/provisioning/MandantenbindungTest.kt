@@ -44,7 +44,12 @@ class MandantenbindungTest : ProvisioningFixture() {
     )
 
     init {
-        objects.put(ObjectInstance("identity", otherIdentity, 1, mapOf("email" to TypedValue.Text("bob@example.org"))))
+        objects.put(
+            ObjectInstance(
+                other, otherIdentity, "identity", "", 1,
+                mapOf("email" to TypedValue.Text("bob@example.org")),
+            ),
+        )
     }
 
     private fun report(on: DesiredStateRecorder, tenantId: TenantId, identityId: UUID) =

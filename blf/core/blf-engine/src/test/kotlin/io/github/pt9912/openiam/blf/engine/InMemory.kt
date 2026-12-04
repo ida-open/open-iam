@@ -125,7 +125,7 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
     ) {
-        state.objects[Triple(tenantId, instance.typeId, instance.objectId)] = instance
+        state.objects[Triple(tenantId, instance.typeId, instance.id)] = instance
         state.history += tenantId to instance
         state.writes += "object"
     }
@@ -137,7 +137,7 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
     ): Boolean {
-        val key = Triple(tenantId, instance.typeId, instance.objectId)
+        val key = Triple(tenantId, instance.typeId, instance.id)
         if (state.objects[key]?.version != expectedVersion) return false
         state.objects[key] = instance
         state.history += tenantId to instance

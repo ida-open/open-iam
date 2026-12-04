@@ -76,13 +76,13 @@ private class MemoryPolicyView(
     }
 
     override fun find(typeId: String, objectId: UUID): ObjectInstance? =
-        visibleObjects(typeId, defect == PolicyDefect.VIEW_FIND_IGNORES_TENANT).firstOrNull { it.objectId == objectId }
+        visibleObjects(typeId, defect == PolicyDefect.VIEW_FIND_IGNORES_TENANT).firstOrNull { it.id == objectId }
 
     override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> {
         val ordered = visibleObjects(typeId, defect == PolicyDefect.VIEW_PAGE_IGNORES_TENANT)
-            .sortedWith { left, right -> byId.compare(left.objectId, right.objectId) }
+            .sortedWith { left, right -> byId.compare(left.id, right.id) }
         val behind = if (after == null) ordered else ordered.dropWhile {
-            val order = byId.compare(it.objectId, after)
+            val order = byId.compare(it.id, after)
             if (defect == PolicyDefect.VIEW_PAGE_AFTER_INCLUSIVE) order < 0 else order <= 0
         }
         return if (defect == PolicyDefect.VIEW_PAGE_IGNORES_LIMIT) behind else behind.take(limit)

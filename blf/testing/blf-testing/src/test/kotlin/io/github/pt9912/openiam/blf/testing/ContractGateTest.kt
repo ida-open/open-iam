@@ -27,7 +27,9 @@ class ContractGateTest {
                 ).reduce(ContractReport::plus) +
                 PolicyMemoryContracts.runAll() +
                 EntryMemoryContracts.runAll() +
-                PolicyQueryMemoryContracts.runAll()
+                PolicyQueryMemoryContracts.runAll() +
+                ObjectPortMemoryContracts.runAll() +
+                AuditMemoryContracts.runAll()
         }
 
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
@@ -64,7 +66,8 @@ class ContractGateTest {
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
             "clock" to listOf("CLK-CT-01"),
         ) + PseudonymContracts.expectedFixtures + EntryMemoryContracts.expectedFixtures +
-            PolicyQueryMemoryContracts.expectedFixtures
+            PolicyQueryMemoryContracts.expectedFixtures + ObjectPortMemoryContracts.expectedFixtures +
+            AuditMemoryContracts.expectedFixtures
     }
 
     @Test

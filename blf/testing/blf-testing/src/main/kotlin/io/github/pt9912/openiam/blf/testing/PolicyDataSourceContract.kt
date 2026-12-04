@@ -89,7 +89,7 @@ object PolicyDataSourceContract {
         val shared = listOf(1L, 2L, 3L).map(::contractId)
         val ofA = shared + listOf(contractId(4), contractId(5), high)
         insertObjects(A, ofA.map { contractObject(it, 1, "aus A") })
-        insertObjects(B, (shared + contractId(9)).map { contractObject(it, 7, "aus B") })
+        insertObjects(B, (shared + contractId(9)).map { contractObject(it, 7, "aus B", B) })
         view(A) { view ->
             oracle(view.find(OBJECT_TYPE, shared[0]) == contractObject(shared[0], 1, "aus A")) {
                 "find unter A liefert nicht den Stand von A für die gemeinsame Kennung"
@@ -97,7 +97,7 @@ object PolicyDataSourceContract {
             oracle(view.find(OBJECT_TYPE, contractId(9)) == null) { "find unter A liefert die Kennung nur in B" }
             oracle(view.find("contract-unknown-type", shared[0]) == null) { "find liefert ein Objekt eines Typs" }
             val expected = ofA.sortedWith(unsignedOrder)
-            val paged = collectObjects(view).map { it.objectId }
+            val paged = collectObjects(view).map { it.id }
             oracle(paged == expected) { "page unter A liefert $paged, erwartet $expected (aufsteigend, einmal)" }
             oracle(view.page(OBJECT_TYPE, high, PAGE).isEmpty()) { "page hinter der letzten Kennung liefert Objekte" }
         }
@@ -112,7 +112,7 @@ object PolicyDataSourceContract {
             oracle(page.size <= PAGE) { "eine Seite mit limit $PAGE trägt ${page.size} Einträge" }
             if (page.isEmpty()) return collected
             collected += page
-            after = page.last().objectId
+            after = page.last().id
         }
         throw ContractViolation("die Seiten von page enden nicht nach $MAX_PAGES Abrufen")
     }
@@ -189,7 +189,7 @@ object PolicyDataSourceContract {
     private fun undeterminedAndPseudonymizedStayWhatTheyAre(subject: PolicyDataSourceSubject) = with(subject) {
         val id = contractId(700)
         val stored = ObjectInstance(
-            OBJECT_TYPE, id, 1,
+            A, id, OBJECT_TYPE, OBJECT_SCHEMA, 1,
             mapOf(
                 "calculated" to UndeterminedValue,
                 "pseudonym" to PseudonymizedValue("D1.contract-key.c2VhbGVk"),

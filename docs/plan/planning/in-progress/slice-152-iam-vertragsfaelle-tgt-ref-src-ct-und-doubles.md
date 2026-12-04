@@ -46,6 +46,7 @@ für die Driving Adapter von IAM: ein Einstieg, den ein Aufrufer mit seinem Adap
 d) füllt, hier gegen ein Double, das den Vertrag erfüllt, und eines mit Verletzung. Der Slice ist der Träger, den
 `slice-141` §3 und §6 für `TGT-CT`, `REF-CT` und `SRC-CT` und `slice-142` für `ISO-08` und `ISO-09` nennen;
 `slice-148` legt das Modul an und liefert keinen Fall.
+`ISO-09` ruft `IssuerRejectionPort.record` (`slice-136`) und prüft `ISSUER_TENANT_REJECTED` im Audit der Installation.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -123,8 +124,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `FieldKey`) liegen in `done/`; für `SRC-CT-01` bis `-04`, `ISO-08` und `ISO-09` auch `slice-142` (Deklaration von
 `IdentitySource` und der Driving Ports), die selbst `slice-140` (`OperatorBinding`) voraussetzt; liegt `slice-142` noch
 nicht in `done/`, startet der Slice mit `REF-CT` und `TGT-CT`, und `SRC-CT-01` bis `-04`, `ISO-08`, `ISO-09` folgen
-(Start der `ISO`-Fälle nach `slice-148` und `slice-142`). Kein Slice, der dieselben Dateien in `open-iam-testing`
-ändert, liegt in `in-progress/`.
+(Start der `ISO`-Fälle nach `slice-148` und `slice-142`). Für `ISO-09` liegt auch `slice-136` in `done/`
+(`IssuerRejectionPort`). Kein Slice, der dieselben Dateien in `open-iam-testing` ändert, liegt in `in-progress/`.
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) steht auf `Proposed`; ein Bau darauf trägt das
 Risiko `BEO-ALL/abweichung-gedeckt-von-proposed-adr`.
 

@@ -1,4 +1,4 @@
-# Slice slice-136: Ports des Audits und der Aussteller: Lesen, Prüfen, Aufbewahren, Schlüsselbestand
+# Slice slice-190: Anwendungsfälle des führenden Moduls schreiben über `ObjectWriter` mit der Version des Snapshots
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -9,22 +9,20 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+**Welle:** `wave-005-iam` (Zeile der [Roadmap](../in-progress/roadmap.md), noch nicht eröffnet; sie trägt
+`open-iam-provisioning`).
 
-**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit);
-[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
-[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität);
-[LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) (Scope);
-[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
-[ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md),
+**Bezug:**
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Scope);
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (Scope);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-481` · `SPEC-482` · `SPEC-458` · `SPEC-300` · `SPEC-480` · `SPEC-222` · `SPEC-279` ·
-`SPEC-428`
+**Berührte Spec-Stellen:** `SPEC-001` · `SPEC-256` Nr. 2 · `SPEC-440` Nr. 6 · `SPEC-253`
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-136
+**Verantwortlich:** —
 
-**Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
 ---
 
@@ -37,20 +35,26 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Ports rund um die Audit-Kette stehen nach der Spezifikation in `blf-api`: `AuditQueryPort` (`SPEC-481`),
-`AuditVerifier` und `AuditRetention` samt Vertrag `AuditRecovery` (`SPEC-482`), `AuditKeyProvider` (`SPEC-458`),
-`IssuerRejectionPort` (`SPEC-300` Nr. 2) und `IssuerKeyRecordPort` (`SPEC-480` Nr. 6 f)). Die Fälle `AKP-CT` (`SPEC-458`
-Nr. 5) laufen gegen Testdoubles; für die Driving Ports stehen die Contract-Szenarien, die ihr Abschnitt nennt.
+**Ziel:** Das führende Modul (`open-iam-provisioning`, Klasse `Accounts`) schreibt ein `account` über
+`ObjectWriter` (`SPEC-440` Nr. 6 b)) statt über den `ObjectStore`, und der Datensatz trägt die Version des Snapshots
+als `schemaVersion` (`SPEC-001`, `SPEC-256` Nr. 2: Pflichtfeld, Form `sha256:<Digest>`). Der Wert
+`NO_CATALOG_VERSION` (`''`) entfällt. Die von Hand geschriebenen Zeilen der Durchstiche tragen `schema_version` aus
+einem Snapshot oder entstehen über den Weg des Moduls.
 
-Dazu trägt `InitializationReport` das Feld `auditVerification` vom Typ `ChainVerification` (`SPEC-482` Nr. 4,
-`SPEC-428` Nr. 2): `slice-140` hat den Bericht von `FrameworkLifecycle` ohne dieses Feld gebaut, weil der Typ zu diesem
-Slice gehört (dort Lücke G-2); hier entsteht der Typ, und der Bericht nimmt das Feld auf.
+Herkunft: `slice-170` führt die Abweichung als „Benannte Abweichung von `SPEC-001` und `SPEC-256` Nr. 2“ (§3): Das
+Modul liest keinen Snapshot, und `account` entsteht ohne Katalog; die fünf Stellen mit `''` sind `ProzessTest`,
+`ProvisionierungsspeicherTest`, `GanzerWegTest`, `KeycloakDurchstichTest` und `Steuerung` der Referenzanwendung. Ob
+ein anderer Slice den Gegenstand schon trägt, ist geprüft: Weder `slice-142` noch `slice-143` noch die Zeile
+`wave-005-iam` der Roadmap nennen ihn (Stand 2026-12-04).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- `AuditChainStore` und die Persistenz-Ports — `slice-135`; diese Ports lesen und prüfen auf ihm.
-- Umsetzung in `blf-security` und die Prüfoperation — `wave-004-kern`; hier allein Deklaration, Fälle, Doubles.
-- Der OIDC-Adapter, der `IssuerRejectionPort` ruft — `wave-006-adapter`.
+- `ObjectWriter` selbst und die Object-Komponente — `wave-004-kern`; dieser Slice nutzt sie (Start-Trigger).
+- Weitere Anwendungsfälle von `open-iam-identity`, `open-iam-access` und `open-iam-governance` über `ObjectWriter`
+  — ihre Slices in `wave-005-iam`; dieser Slice nennt allein `account` des führenden Moduls. Schreiben sie
+  Objekte mit leerer Version, gehört der Befund in deren Plan.
+- Der Mapper zwischen Typ und `properties` mit mehreren Sichten je Typ (`SPEC-253` Nr. 5 und Nr. 9) — Zeile
+  `wave-004-kern` der Roadmap, Trigger dort.
 
 ## 2. Definition of Done
 
@@ -59,17 +63,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sechs Ports stehen mit den Typen ihrer Signaturen (`SPEC-279` Nr. 2 e)); Name, Operation und Fehlercodes
-      entsprechen den genannten `SPEC-*`; `InitializationReport.auditVerification` führt `ChainVerification`.
-- [ ] `AKP-CT` (`SPEC-458` Nr. 5) und die Isolationsfälle laufen im Gerüst von `slice-134` grün gegen ein
-      vertragskonformes Testdouble, rot gegen eines mit Verletzung.
-- [ ] Zu jedem Driving Port dieses Slice stehen die Contract-Szenarien, die sein Abschnitt nennt; wo er keine nennt,
-      steht die Spec-Lücke im Bericht.
+- [ ] `Accounts` schreibt `account` über `ObjectWriter` mit der Version des Snapshots; `NO_CATALOG_VERSION` und die
+      KDoc, die ihn nennt, entfallen. Ein Fall belegt: Der Datensatz trägt die Version des Snapshots, und eine
+      Zeile mit leerer Version wird abgewiesen.
+- [ ] Die fünf Stellen der Durchstiche mit `schema_version ''` tragen eine Version aus einem Snapshot oder schreiben
+      über den Weg des Moduls; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün
+      (nicht in `make gates`, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md); der Beleg
+      nennt den Stand).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
@@ -87,30 +91,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` | update | Ports und Typen aus `SPEC-481`, `SPEC-482`, `SPEC-458`, `SPEC-300`, `SPEC-480` |
-| `blf-api` (`Lifecycle.kt`) | update | Feld `auditVerification` von `InitializationReport` (`SPEC-428` Nr. 2), Aufrufer des Berichts |
-| `blf-model` | update | Datensätze, soweit Domain-Modell |
-| `blf-testing` | update | `AKP-CT`, Szenarien der Driving Ports, Doubles |
+| `iam/application/open-iam-provisioning/src/main` (`Accounts.kt`) | update | Schreiben über `ObjectWriter`, Version des Snapshots statt `NO_CATALOG_VERSION` |
+| `iam/application/open-iam-provisioning/src/test` | update | Fall: Version des Snapshots im Datensatz, leere Version abgewiesen |
+| `referenzanwendung` (Durchstich-Tests, `Steuerung.kt`) | update | eine Ursache: `schema_version` der von Hand geschriebenen Zeilen |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-- Lesung vor dem Code: je Port Operationen und Datentypen der genannten `SPEC-*` gegen die Deklaration; was die
-  Spezifikation nicht führt, steht im Bericht als benannte Spec-Lücke und wird nicht erfunden.
+Der Implementer ergänzt die Zeilen nach seiner Lesung, **bevor** er Code schreibt.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-134` liegt in `done/` (Gerüst von `make contract-test`) und `slice-135`
-ebenso (`AuditChainStore`), und kein Slice, der dieselbe Datei in `blf-api` bzw. `open-iam-api` ändert, liegt in
-`in-progress/`.
+**Start** (`next` → `in-progress`): `slice-170` liegt in `done/`, `wave-005-iam` ist eröffnet, und `ObjectWriter`
+liegt in `blf-engine` gebaut (`SPEC-440` Nr. 6 b); heute gibt es ihn im Code nicht). Kein Slice, der `Accounts.kt`
+ändert, liegt in `in-progress/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehr als zwei Schichten (Deklaration, Double, Fälle) wachsen
-  über die Ports hinaus; die Ports teilen sich dann in zwei Slices nach Familie.
-- `in-progress` → `open` (blockiert — Carveout?): Eine `SPEC-*` der genannten Ports wird in Name, Operation oder Typ
-  geändert. Oder [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) wird
-  anders angenommen und ändert `IssuerKeyRecordPort`.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Weg über `ObjectWriter` verlangt Änderungen an anderen
+  Modulen als `open-iam-provisioning`.
+- `in-progress` → `open` (blockiert — Carveout?): `ObjectWriter` trägt die Version des Snapshots nicht, wie
+  `SPEC-440` Nr. 6 sie verlangt.
 
 ## 5. Closure-Trigger
 
@@ -127,13 +129,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Aufwandsgrenze; erreicht `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie
-  eine Lücke und braucht einen eigenen Slice — **Ausgang:** bei Closure.
-- Eine Operation oder ein Typ steht in der Spezifikation nicht oder nur in Prosa; sie wird als Spec-Lücke benannt, nicht
-  erfunden — **Ausgang:** bei Closure.
-- [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) steht auf
-  `Proposed`; eine abweichende Annahme ändert den Port (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:**
-  bei Closure.
+- `ObjectWriter` liegt bei Start nicht gebaut vor, weil kein Slice ihn trägt — **Ausgang:** bei Closure; Träger:
+  der Schnitt von `wave-004-kern` (siehe `slice-181` §6).
+- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -167,10 +166,9 @@ nicht mehr.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (1×, offen):
-höchstens drei Liefer-Punkte, gezählt in §2; `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` (2×, offen): ein dritter
-Fall in dieser Welle machte den Eintrag zur Lücke, deshalb Risiko in §6; `BEO-ALL/abschliessende-liste-unvollstaendig`
-(1×, offen): Die Portliste ist die geschlossene Liste aus `SPEC-279` Nr. 1, nicht der Bestand im Code.
-`BEO-ALL/abweichung-gedeckt-von-proposed-adr` (10×, verkörpert) für die `Proposed`-ADR.
+**Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen:
+`BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): die DoD sagt nur zu, was die Spezifikation am Port festlegt;
+`BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Zusage ein Fall mit Einbau, der ihn rot färbt;
+`BEO-ALL/uebergebener-befund-ohne-traeger` (offen): was dieser Plan benennt, trägt eine Kennung in `open/`.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

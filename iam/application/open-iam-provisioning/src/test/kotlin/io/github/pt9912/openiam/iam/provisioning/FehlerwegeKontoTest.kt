@@ -240,7 +240,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     @Test
     fun `ein permissions-Text, der kein JSON-Array aus Texten ist, bricht die Zuweisung, nichts wird abgeschnitten`() {
         listOf("kein json", "{}", "null", "[1]", "[\"reports.read\", 1]").forEach { text ->
-            objects.put(ObjectInstance("role", role, 1, mapOf("permissions" to TypedValue.Text(text))))
+            objects.put(ObjectInstance(tenant, role, "role", "", 1, mapOf("permissions" to TypedValue.Text(text))))
 
             assertThrows<RuntimeException>(text) { assign() }
 
@@ -259,12 +259,17 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     @Test
     fun `ein defektes permissions einer anderen zugewiesenen Rolle blockiert auch den Entzug`() {
         val other = UUID.fromString("00000000-0000-0000-0000-00000000000b")
-        objects.put(ObjectInstance("role", other, 1, mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]"))))
+        objects.put(
+            ObjectInstance(
+                tenant, other, "role", "", 1,
+                mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]")),
+            ),
+        )
         assign()
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", other, identity, 1))
         }
-        objects.put(ObjectInstance("role", other, 2, mapOf("permissions" to TypedValue.Text("kein json"))))
+        objects.put(ObjectInstance(tenant, other, "role", "", 2, mapOf("permissions" to TypedValue.Text("kein json"))))
 
         assertThrows<RuntimeException> { end() }
 

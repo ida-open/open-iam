@@ -188,7 +188,7 @@ class RecordIdentityDirectoryTest {
         IdentityLifecycleRecorder(store, Clock { Instant.EPOCH }).apply(
             tx,
             tenant,
-            listOf(ObjectChange(null, ObjectInstance("identity", id, 1, emptyMap()))),
+            listOf(ObjectChange(null, ObjectInstance(tenant, id, "identity", "", 1, emptyMap()))),
         )
 
         assertEquals(DirectoryLifecycle(DirectoryState.ACTIVE, null), directory.lifecycle(tx, tenant, id))

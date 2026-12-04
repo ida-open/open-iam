@@ -19,7 +19,7 @@ class IdentityLifecycleRecorder(private val records: RecordStore, private val cl
         changes
             .filter { it.before == null && it.after.typeId == IdentityLifecycle.IDENTITY_TYPE_ID }
             .forEach { change ->
-                val lifecycle = IdentityLifecycle.createdViaObjectPorts(change.after.objectId, clock.now())
+                val lifecycle = IdentityLifecycle.createdViaObjectPorts(change.after.id, clock.now())
                 records.insert(tx, tenantId, TABLE, record(lifecycle))
             }
     }

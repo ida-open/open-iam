@@ -149,7 +149,10 @@ class KeycloakDurchstichTest {
         connections().use { c ->
             listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
                 .forEach { (id, name, permission) ->
-                    c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, permissions) VALUES (?, ?, 1, ?, ?)").use {
+                    c.prepareStatement(
+                        "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, permissions) " +
+                            "VALUES (?, ?, '', 1, ?, ?)",
+                    ).use {
                         it.setString(1, tenant.value)
                         it.setObject(2, id)
                         it.setString(3, name)

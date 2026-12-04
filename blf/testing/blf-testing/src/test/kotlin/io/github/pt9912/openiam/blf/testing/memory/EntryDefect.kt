@@ -306,4 +306,58 @@ enum class EntryDefect {
 
     /** Der Bericht nennt `brokerConsumers` nicht. */
     LIFE_REPORT_DROPS_CONSUMERS,
+
+    /** Der Bericht nennt `auditVerification` auch ohne `RestoreNotice`. */
+    LIFE_VERIFICATION_WITHOUT_RESTORE,
+
+    /** Der Bericht nennt `auditVerification` mit `RestoreNotice` nicht. */
+    LIFE_VERIFICATION_ABSENT,
+
+    /** `auditVerification` nennt die Kette der Installation nicht. */
+    LIFE_VERIFICATION_NO_INSTALLATION,
+
+    /** `auditVerification` nennt die Kette der Installation allein mit `installationSequence`. */
+    LIFE_VERIFICATION_INSTALLATION_NEEDS_SEQUENCE,
+
+    /** `auditVerification` nennt allein die Mandanten, die `lastKnownSequences` nennt. */
+    LIFE_VERIFICATION_NAMED_TENANTS_ONLY,
+
+    /** Die Prüfung eines Mandanten nennt dessen `tenantId` nicht. */
+    LIFE_VERIFICATION_TENANT_ID_MISSING,
+
+    /** Ein geänderter Befund der Kette wird nicht gefunden: die Prüfung ist `OK`. */
+    LIFE_FINDING_DROPPED,
+
+    /** Die Prüfung nennt den Befund und ist `OK`. */
+    LIFE_FINDING_RESULT_OK,
+
+    /** Der Befund einer Kette steht in der Prüfung jeder Kette. */
+    LIFE_FINDING_MIXES_TENANTS,
+
+    /** Die Prüfung nennt einen anderen Code als `HASH_MISMATCH`. */
+    LIFE_FINDING_WRONG_CODE,
+
+    /** Ein Befund der Prüfung lässt `initialize` mit `InitializationFailed` enden. */
+    LIFE_FINDING_FAILS_INITIALIZATION,
+
+    /** Ein Befund der Prüfung lässt `state` auf `INITIALIZING`, obwohl `initialize` zurückkehrt. */
+    LIFE_FINDING_NOT_READY,
+
+    /** Eine unversehrte Kette trägt `CHAIN_BROKEN` statt `RESTORE_GAP` für die Lücke des Restore. */
+    LIFE_RESTORE_GAP_AS_MANIPULATION,
+
+    /** `auditVerification` nennt die Prüfung der ersten Kette zweimal. */
+    LIFE_VERIFICATION_DUPLICATES_CHAIN,
+
+    /** Eine Kette ohne geladenen Schlüsselbestand ist `OK` statt `NOT_EXECUTED`. */
+    LIFE_NOT_EXECUTED_AS_OK,
+
+    /** Eine Kette ohne geladenen Schlüsselbestand fehlt in `auditVerification`. */
+    LIFE_NOT_EXECUTED_DROPS_CHAIN,
+
+    /** `NOT_EXECUTED` einer Kette trifft jede Kette. */
+    LIFE_NOT_EXECUTED_MIXES,
+
+    /** `NOT_EXECUTED` einer Kette lässt `initialize` mit `InitializationFailed` enden. */
+    LIFE_NOT_EXECUTED_FAILS_INITIALIZATION,
 }

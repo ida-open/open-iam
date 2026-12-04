@@ -62,10 +62,11 @@ class ObjektUndRelationsspeicherTest {
     private fun <T> tx(tenant: TenantId, work: (Transaction) -> T): T =
         app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
 
-    private fun obj(type: String, id: UUID, version: Long = 1) = ObjectInstance(type, id, version, emptyMap())
+    private fun obj(tenant: TenantId, type: String, id: UUID, version: Long = 1) =
+        ObjectInstance(tenant, id, type, "", version, emptyMap())
 
     private fun insert(tenant: TenantId, type: String, vararg ids: UUID) =
-        tx(tenant) { tx -> ids.forEach { objects.insert(tx, tenant, obj(type, it)) } }
+        tx(tenant) { tx -> ids.forEach { objects.insert(tx, tenant, obj(tenant, type, it)) } }
 
     /** Kennung mit gesetztem höchsten Bit: vorzeichenlos die größte, nach `UUID.compareTo` die kleinste. */
     private fun high(low: Long) = UUID(Long.MIN_VALUE, low)
@@ -184,15 +185,15 @@ class ObjektUndRelationsspeicherTest {
     fun `Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt`() {
         val a = newTenant()
         val id = UUID.randomUUID()
-        tx(a) { objects.insert(it, a, obj("role", id), mapOf("name" to emptyList())) }
-        assertTrue(tx(a) { objects.update(it, a, obj("role", id, 2), 1, mapOf("name" to emptyList())) })
+        tx(a) { objects.insert(it, a, obj(a, "role", id), mapOf("name" to emptyList())) }
+        assertTrue(tx(a) { objects.update(it, a, obj(a, "role", id, 2), 1, mapOf("name" to emptyList())) })
 
         val form = mapOf("name" to listOf(EqualityForm("k", "k.x")))
         assertThrows(UnsupportedOperationException::class.java) {
-            tx(a) { objects.insert(it, a, obj("role", id), form) }
+            tx(a) { objects.insert(it, a, obj(a, "role", id), form) }
         }
         assertThrows(UnsupportedOperationException::class.java) {
-            tx(a) { objects.update(it, a, obj("role", id, 3), 2, form) }
+            tx(a) { objects.update(it, a, obj(a, "role", id, 3), 2, form) }
         }
     }
 
@@ -234,7 +235,7 @@ class ObjektUndRelationsspeicherTest {
         val link = assignment(a, UUID.randomUUID(), role, identity)
         tx(a) { tx ->
             relations.insert(tx, a, link)
-            assertTrue(objects.update(tx, a, obj("identity", identity, 2), 1))
+            assertTrue(objects.update(tx, a, obj(a, "identity", identity, 2), 1))
         }
 
         assertFalse(tx(a) { objects.delete(it, a, "identity", identity, 1) })
@@ -267,6 +268,34 @@ class ObjektUndRelationsspeicherTest {
         assertEquals(ids.take(2).map { ObjectEntry(it, 1) }, page(null, 2))
         assertEquals(ids.subList(2, 4).map { ObjectEntry(it, 1) }, page(ids[1], 2))
         assertTrue(page(ids.last(), 10).isEmpty())
+    }
+
+    @Test
+    fun `die Zeile eines Objekts trägt Mandant und schemaVersion, auch in der Historie`() {
+        val a = newTenant()
+        val b = newTenant()
+        val id = UUID.randomUUID()
+        val first = ObjectInstance(a, id, "identity", "sha256:eins", 1, emptyMap())
+        val second = first.copy(schemaVersion = "sha256:zwei", version = 2)
+        tx(a) { objects.insert(it, a, first) }
+        assertEquals(first, tx(a) { objects.find(it, a, "identity", id, false) })
+        assertTrue(tx(a) { objects.update(it, a, second, 1) })
+        assertEquals(second, tx(a) { objects.find(it, a, "identity", id, false) })
+        assertEquals(listOf(first, second), tx(a) { objects.versions(it, a, "identity", id) })
+        assertNull(tx(b) { objects.find(it, b, "identity", id, false) })
+    }
+
+    @Test
+    fun `ein Datensatz mit dem Mandanten B ist im Mandanten A eine ScopeViolation, ohne etwas zu schreiben`() {
+        val a = newTenant()
+        val b = newTenant()
+        val id = UUID.randomUUID()
+        tx(a) { objects.insert(it, a, obj(a, "identity", id)) }
+        val foreign = obj(b, "identity", UUID.randomUUID())
+        assertThrows(ScopeViolation::class.java) { tx(a) { objects.insert(it, a, foreign) } }
+        assertThrows(ScopeViolation::class.java) { tx(a) { objects.update(it, a, obj(b, "identity", id, 2), 1) } }
+        assertEquals(listOf(1L), tx(a) { objects.versions(it, a, "identity", id) }.map { it.version })
+        assertTrue(tx(b) { objects.page(it, b, "identity", null, 10) }.isEmpty())
     }
 
     @Test

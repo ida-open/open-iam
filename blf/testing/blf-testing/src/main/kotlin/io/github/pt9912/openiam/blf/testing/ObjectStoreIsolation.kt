@@ -137,7 +137,9 @@ internal object ObjectStoreIsolation {
             }
         }
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(ids[0], 1, "f"), formsOf(contractForm(KEY_ONE, "k${ids[0]}")))
+            store.insert(
+                tx, B, contractObjectWith(ids[0], 1, "f", tenantId = B), formsOf(contractForm(KEY_ONE, "k${ids[0]}")),
+            )
         }
         fun remove(limit: Int) = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
             store.removeForms(tx, A, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, limit)
@@ -164,7 +166,7 @@ internal object ObjectStoreIsolation {
         val onlyB = contractId(6)
         val formB = contractForm(KEY_ONE, "z")
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", "b-6"), formsOf(formB))
+            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", "b-6", B), formsOf(formB))
             store.recordDeletion(tx, B, DeletionEntry(B, onlyB, OLDEST))
         }
         val before = stand(B, listOf(onlyB), listOf(formB.form))
@@ -185,7 +187,9 @@ internal object ObjectStoreIsolation {
         oracle(find(A, onlyB) == null && page(A, null, LIMIT).isEmpty()) {
             "unter A entstand ein Objekt mit der Kennung aus B"
         }
-        oracle(find(B, onlyB) == contractObjectWith(onlyB, 1, "nur B", "b-6")) { "B trägt nicht mehr den Stand von B" }
+        oracle(find(B, onlyB) == contractObjectWith(onlyB, 1, "nur B", "b-6", B)) {
+            "B trägt nicht mehr den Stand von B"
+        }
 
         insert(A, contractId(7), "eigen")
         oracle(drain(A, 1).size == 2) { "eraseTenant mit limit 1 nannte nicht genau ein Objekt, dann 0" }
