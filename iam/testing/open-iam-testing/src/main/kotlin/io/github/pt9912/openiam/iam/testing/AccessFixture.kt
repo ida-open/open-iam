@@ -1,0 +1,65 @@
+package io.github.pt9912.openiam.iam.testing
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.iam.api.AccessOfferDefinition
+import io.github.pt9912.openiam.iam.api.AccessOfferView
+import io.github.pt9912.openiam.iam.api.AssignmentState
+import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.RoleDefinition
+import io.github.pt9912.openiam.iam.api.RoleView
+import java.time.Instant
+import java.util.UUID
+
+/** Der Zeitpunkt `now` der Fälle von Zugriff und Rollen, nach [AccessFixture.reset]. */
+val FIXED_NOW: Instant = Instant.parse("2026-01-15T10:00:00Z")
+
+/**
+ * Eine Identität des Mandanten A: [person] ist die Person, zu der sie gehört; zwei Identitäten mit gleichem [person]
+ * gehören zur selben Person (SPEC-348 Nr. 5). [everActive] falsch: die Identität war nie `ACTIVE` (SPEC-309 Nr. 2).
+ * [assignable] falsch: die Identität ist `DISABLED` mit `LEFT` (SPEC-309 Nr. 3 b)).
+ */
+data class IdentitySeed(
+    val identityId: UUID,
+    val person: String,
+    val kind: IdentityKind = IdentityKind.PERSON,
+    val everActive: Boolean = true,
+    val assignable: Boolean = true,
+)
+
+/** Eine nicht verwaltete Beziehungsart zwischen `identity` und der Zielart [targetType] (SPEC-423 Nr. 1 a)). */
+data class AccessRelation(val relationTypeId: String, val targetType: String)
+
+/** Der Datensatz eines Zugriffs nach dem Aufruf (SPEC-424 Nr. 1); [endReason] nennt den Grund, etwa `REVOKED`. */
+data class GrantRecord(val state: AssignmentState, val endReason: String?, val version: Long)
+
+/**
+ * Die Mittel des Aufrufers für die Ports von Zugriff und Rollen (SPEC-299 Nr. 2 d)): Er stellt Identitäten, Rollen,
+ * Angebote und Zugriffe her und liest den Zustand eines Zugriffs. [reset] stellt die Mandanten A und B
+ * ([io.github.pt9912.openiam.blf.testing.ContractTenants]) und nichts sonst bereit, setzt die Uhr auf [FIXED_NOW]
+ * und nimmt jede Zuordnung zurück. Die Berechtigungen eines Aufrufs teilt `SecurityContext.permissions` zu.
+ */
+interface AccessFixture {
+    fun reset()
+
+    fun setNow(now: Instant)
+
+    /** Legt die Identität im Mandanten A an. */
+    fun identity(seed: IdentitySeed)
+
+    /** Ordnet dem Principal [actor] im Mandanten A die Identität zu (SPEC-346). */
+    fun link(actor: Actor, identityId: UUID)
+
+    /** Legt eine Rolle im Mandanten A an, ohne Vorschlag; sie ist lesbar und zuweisbar. */
+    fun role(definition: RoleDefinition): RoleView
+
+    /** Legt die Beziehungsart als deklariert, nicht verwaltet und entfernbar an. */
+    fun declareRelation(relation: AccessRelation)
+
+    /** Legt ein Zugriffsangebot im Mandanten A an, ohne Vorschlag; seine `relationTypeId` ist deklariert. */
+    fun offer(definition: AccessOfferDefinition): AccessOfferView
+
+    /** Legt einen Zugriff im Mandanten A an, `SCHEDULED` bei [validFrom] nach `now`, sonst `ACTIVE`. */
+    fun grant(identityId: UUID, relationTypeId: String, targetId: UUID, validFrom: Instant? = null): UUID
+
+    fun grantRecord(grantId: UUID): GrantRecord?
+}

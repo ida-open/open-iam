@@ -1,0 +1,312 @@
+package io.github.pt9912.openiam.iam.testing
+
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.iam.api.ApprovalStage
+import io.github.pt9912.openiam.iam.api.ApprovalStageKind
+import io.github.pt9912.openiam.iam.api.AssignmentEndReason
+import io.github.pt9912.openiam.iam.api.AssignmentOriginKind
+import io.github.pt9912.openiam.iam.api.AssignmentState
+import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.RoleAssignmentPort
+import io.github.pt9912.openiam.iam.api.RoleAssignmentView
+import io.github.pt9912.openiam.iam.api.RoleDefinition
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/** Aufbau der Szenarien von `RoleAssignmentPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
+class RoleAssignmentSubject(val port: RoleAssignmentPort, val fixture: AccessFixture)
+
+private const val ASSIGN = "role.assign"
+private const val REVOKE = "role.revoke"
+private const val READ = "access.report.read"
+
+private fun days(n: Long): Duration = Duration.ofDays(n)
+
+/** Szenarien für den Driving Port `RoleAssignmentPort` (`portId` [PORT_ID]) nach SPEC-309, SPEC-314 und SPEC-315. */
+object RoleAssignmentContract {
+    const val PORT_ID = "role-assignment"
+
+    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    fun run(adapterId: String, factory: () -> RoleAssignmentSubject): ContractReport = runIamCases(
+        PORT_ID,
+        adapterId,
+        factory,
+        listOf(
+            IamCase("ASG-SC-01", ::createsAssignments).partial(
+                "ohne `causes` der Herkunft, ohne die Relation `role_assignment` und ohne die Übernahme der " +
+                    "ersten Aktivierung",
+            ),
+            IamCase("ASG-SC-02", ::refusesAssignments).partial(
+                "ohne SOD_CONFLICT, OWN_ADVANTAGE_REJECTED und die Rechte eines Mehrnutzerziels (SPEC-309 Nr. 3 g) " +
+                    "bis j), Nr. 8); $CODE_NOT_LISTED",
+            ),
+            IamCase("ASG-SC-03", ::revokes),
+            IamCase("ASG-SC-04", ::needsThePermission),
+            IamCase("ASG-SC-05", ::checksTheRevoke).partial(CODE_NOT_LISTED),
+            IamCase("ASG-SC-06", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
+            IamCase("ASG-SC-07", ::listsInPages).partial("ohne beendete Zuweisungen in der Liste"),
+        ),
+    )
+
+    private class Run(val subject: RoleAssignmentSubject) {
+        val cast: Cast
+        val fixture = subject.fixture
+        var counter = 0
+
+        init {
+            fixture.reset()
+            cast = Cast(fixture)
+        }
+
+        val caller = cast.proposer
+        val target = cast.third
+        val port = subject.port
+
+        fun cmd() = "cmd-${++counter}"
+
+        fun assigning(vararg more: String) = caller.context(ASSIGN, *more)
+
+        fun role(
+            name: String,
+            approvalRequired: Boolean = false,
+            kinds: List<IdentityKind> = listOf(IdentityKind.PERSON),
+            maxDays: Int? = null,
+        ) = fixture.role(
+            RoleDefinition(name, "description", listOf("perm.a"), listOf(cast.other.actor), approvalRequired,
+                listOf(ApprovalStage(ApprovalStageKind.OWNERS, 1, null)), kinds, maxDays, emptyMap()),
+        ).roleId
+
+        fun assign(role: UUID, from: Instant? = null, to: Instant? = null, who: UUID = target.identityId,
+            ctx: SecurityContext = assigning(), commandId: String = cmd()) =
+            port.assign(ctx, who, role, from, to, commandId)
+
+        fun assignmentsOf(who: UUID = target.identityId) =
+            port.assignments(caller.context(READ), who, null, null).items
+
+        fun revoke(view: RoleAssignmentView, version: Long = view.version, commandId: String = cmd(),
+            ctx: SecurityContext = caller.context(REVOKE)) =
+            port.revoke(ctx, view.identityId, view.assignmentId, version, commandId)
+    }
+
+    /** SPEC-309 Nr. 1, 2 und 4, SPEC-315 Nr. 1: Ergebnis, Zustand, Herkunft `DIRECT`, Beginn. */
+    private fun createsAssignments(subject: RoleAssignmentSubject) {
+        val run = Run(subject)
+        val role = run.role("plain")
+        val view = run.assign(role)
+        oracle(view.identityId == run.target.identityId && view.roleId == role &&
+            view.state == AssignmentState.ACTIVE && view.validFrom == FIXED_NOW && view.validTo == null &&
+            view.endReason == null) { "assign: $view" }
+        oracle(view.origin.kind == AssignmentOriginKind.DIRECT && view.origin.principal == run.caller.actor &&
+            view.origin.requestId == null && view.origin.packageId == null) {
+            "origin der direkten Zuweisung: ${view.origin}"
+        }
+        val listed = run.assignmentsOf()
+        oracle(listed.map { it.assignmentId } == listOf(view.assignmentId)) { "assignments: $listed" }
+        val later = run.assign(run.role("later"), from = FIXED_NOW.plus(days(1)))
+        oracle(later.state == AssignmentState.SCHEDULED && later.validFrom == FIXED_NOW.plus(days(1))) {
+            "assign mit validFrom nach now: $later"
+        }
+        val past = run.assign(run.role("past"), from = FIXED_NOW.minus(days(1)))
+        oracle(past.state == AssignmentState.ACTIVE && past.validFrom == FIXED_NOW.minus(days(1))) {
+            "assign mit validFrom vor now: $past"
+        }
+        val timed = run.assign(run.role("timed"), to = FIXED_NOW.plus(days(1)))
+        oracle(timed.validTo == FIXED_NOW.plus(days(1)) && timed.state == AssignmentState.ACTIVE) { "validTo: $timed" }
+        val fresh = UUID(0, 0x3000)
+        run.fixture.identity(IdentitySeed(fresh, "person-9", everActive = false))
+        val neverActive = run.assign(role, who = fresh)
+        oracle(neverActive.state == AssignmentState.SCHEDULED) {
+            "assign an eine Identität ohne everActive: $neverActive"
+        }
+        val again = run.assign(run.role("again"))
+        run.revoke(again)
+        val renewed = run.assign(again.roleId)
+        oracle(renewed.assignmentId != again.assignmentId && renewed.state == AssignmentState.ACTIVE) {
+            "assign nach dem Ende: $renewed"
+        }
+    }
+
+    private fun refusesAssignments(subject: RoleAssignmentSubject) {
+        val run = Run(subject)
+        val plain = run.role("plain")
+        val before = { run.assignmentsOf().size }
+        fun refused(what: String, call: () -> Any?) {
+            val count = before()
+            expectRejected(what) { call() }
+            oracle(before() == count) { "$what ändert die Zuweisungen" }
+        }
+        refused("assign einer Rolle mit approvalRequired") { run.assign(run.role("approval", approvalRequired = true)) }
+        val service = UUID(0, 0x3001)
+        run.fixture.identity(IdentitySeed(service, "person-8", IdentityKind.SERVICE))
+        refused("assign an eine Identität einer nicht erlaubten Art") { run.assign(plain, who = service) }
+        val left = UUID(0, 0x3002)
+        run.fixture.identity(IdentitySeed(left, "person-7", assignable = false))
+        refused("assign an eine nicht zuweisbare Identität") { run.assign(plain, who = left) }
+        refused("assign einer unbekannten Rolle") { run.assign(uuid(0x777)) }
+        refused("assign an eine unbekannte Identität") { run.assign(plain, who = uuid(0x778)) }
+        val first = run.assign(plain)
+        refused("assign einer bestehenden Zuweisung") { run.assign(plain) }
+        run.revoke(first)
+        run.assign(plain)
+        refusesSelfAssignment(run)
+        refusesInvalidValidity(run)
+    }
+
+    private fun refusesSelfAssignment(run: Run) {
+        val plain = run.role("self-plain")
+        val approval = run.role("self-approval", approvalRequired = true)
+        val own = mapOf("die eigene Identität" to run.caller.identityId,
+            "eine andere Identität der eigenen Person" to run.cast.sameAsProposer.identityId)
+        for ((label, identity) in own) {
+            expectCode(ErrorCode.FOUR_EYES_VIOLATION, "assign an $label") { run.assign(plain, who = identity) }
+            expectCode(ErrorCode.FOUR_EYES_VIOLATION, "assign einer Rolle mit approvalRequired an $label") {
+                run.assign(approval, who = identity)
+            }
+        }
+        oracle(run.assignmentsOf(run.caller.identityId).isEmpty()) { "Selbstzuweisung ändert die Zuweisungen" }
+        val other = run.assign(plain, who = run.cast.approver.identityId)
+        oracle(other.state == AssignmentState.ACTIVE) { "assign an eine andere Person: $other" }
+    }
+
+    private fun refusesInvalidValidity(run: Run) {
+        val plain = { run.role("v-${run.counter++}") }
+        val from = FIXED_NOW.plus(days(1))
+        val past = FIXED_NOW.minus(days(1))
+        expectRejected("validTo gleich validFrom") { run.assign(plain(), from = from, to = from) }
+        expectRejected("validTo vor validFrom") { run.assign(plain(), from = from, to = from.minusSeconds(1)) }
+        expectRejected("validTo gleich now bei validFrom vor now") { run.assign(plain(), from = past, to = FIXED_NOW) }
+        expectRejected("validTo vor now bei validFrom vor now") {
+            run.assign(plain(), from = past, to = FIXED_NOW.minusSeconds(1))
+        }
+        val minimal = run.assign(plain(), from = from, to = from.plusSeconds(1))
+        oracle(minimal.validTo == from.plusSeconds(1)) { "validTo eine Sekunde nach validFrom: $minimal" }
+        val current = run.assign(plain(), from = past, to = FIXED_NOW.plusSeconds(1))
+        oracle(current.state == AssignmentState.ACTIVE) { "validTo eine Sekunde nach now: $current" }
+        val limited = { run.role("m-${run.counter++}", maxDays = 2) }
+        expectRejected("Rolle mit Höchstdauer ohne validTo") { run.assign(limited()) }
+        expectRejected("validTo über der Höchstdauer ab now") {
+            run.assign(limited(), to = FIXED_NOW.plus(days(2)).plusSeconds(1))
+        }
+        val exact = run.assign(limited(), to = FIXED_NOW.plus(days(2)))
+        oracle(exact.validTo == FIXED_NOW.plus(days(2))) { "validTo genau an der Höchstdauer: $exact" }
+        expectRejected("validTo über der Höchstdauer ab validFrom") {
+            run.assign(limited(), from = from, to = from.plus(days(2)).plusSeconds(1))
+        }
+        val shifted = run.assign(limited(), from = from, to = from.plus(days(2)))
+        oracle(shifted.validTo == from.plus(days(2))) { "Höchstdauer ab validFrom: $shifted" }
+    }
+
+    /** SPEC-309 Nr. 5: der Entzug beendet genau diese Zuweisung mit `REVOKED`. */
+    private fun revokes(subject: RoleAssignmentSubject) {
+        val run = Run(subject)
+        val keep = run.assign(run.role("keep"))
+        val active = run.assign(run.role("active"))
+        val peer = run.assign(active.roleId, who = run.cast.approver.identityId)
+        val scheduled = run.assign(run.role("scheduled"), from = FIXED_NOW.plus(days(1)))
+        for (view in listOf(active, scheduled)) {
+            val ended = run.revoke(view)
+            oracle(ended.assignmentId == view.assignmentId && ended.state == AssignmentState.ENDED &&
+                ended.endReason == AssignmentEndReason.REVOKED && ended.version > view.version) {
+                "revoke von ${view.state}: $ended"
+            }
+        }
+        val states = run.assignmentsOf().associate { it.assignmentId to it.state }
+        oracle(states[keep.assignmentId] == AssignmentState.ACTIVE) {
+            "revoke beendet die Zuweisung einer anderen Rolle"
+        }
+        oracle(states[active.assignmentId] == AssignmentState.ENDED) { "assignments nach revoke: $states" }
+        oracle(run.assignmentsOf(peer.identityId).single().state == AssignmentState.ACTIVE) {
+            "revoke beendet die Zuweisung derselben Rolle bei einer anderen Identität"
+        }
+    }
+
+    /** SPEC-314 Nr. 2: jede Operation verlangt ihre Berechtigung, vor der Prüfung der Eingaben. */
+    private fun needsThePermission(subject: RoleAssignmentSubject) {
+        val run = Run(subject)
+        val role = run.role("plain")
+        val assigned = run.assign(role)
+        val denied = ErrorCode.ACCESS_DENIED
+        val without = { permission: String ->
+            run.caller.context(*listOf(ASSIGN, REVOKE, READ).minus(permission).toTypedArray())
+        }
+        expectCode(denied, "assign ohne role.assign") {
+            run.assign(run.role("other"), ctx = without(ASSIGN))
+        }
+        expectCode(denied, "assign ohne role.assign mit unbekannter Rolle") {
+            run.assign(uuid(0x777), ctx = without(ASSIGN))
+        }
+        expectCode(denied, "revoke ohne role.revoke") { run.revoke(assigned, ctx = without(REVOKE)) }
+        expectCode(denied, "assignments ohne access.report.read") {
+            run.port.assignments(without(READ), run.target.identityId, null, null)
+        }
+        oracle(run.assignmentsOf().single().state == AssignmentState.ACTIVE) {
+            "die Abweisungen ändern die Zuweisungen"
+        }
+        val ended = run.revoke(assigned)
+        oracle(ended.state == AssignmentState.ENDED) { "revoke nach den Abweisungen: $ended" }
+    }
+
+    /** SPEC-309 Nr. 5: ohne Zuweisung in `SCHEDULED` oder `ACTIVE` und bei falscher Version keine Wirkung. */
+    private fun checksTheRevoke(subject: RoleAssignmentSubject) {
+        val run = Run(subject)
+        val first = run.assign(run.role("first"))
+        val second = run.assign(run.role("second"), who = run.cast.approver.identityId)
+        expectRejected("revoke mit falscher Version") { run.revoke(first, version = first.version + 1) }
+        expectRejected("revoke einer unbekannten Zuweisung") {
+            run.port.revoke(run.caller.context(REVOKE), run.target.identityId, uuid(0x779), 1, run.cmd())
+        }
+        expectRejected("revoke mit der Zuweisung einer anderen Identität") {
+            run.port.revoke(run.caller.context(REVOKE), run.target.identityId, second.assignmentId, second.version,
+                run.cmd())
+        }
+        oracle(run.assignmentsOf().single().state == AssignmentState.ACTIVE) { "die Abweisungen ändern die Zuweisung" }
+        val ended = run.revoke(first)
+        expectRejected("revoke einer beendeten Zuweisung") { run.revoke(first, version = ended.version) }
+        oracle(run.assignmentsOf(run.cast.approver.identityId).single().state == AssignmentState.ACTIVE) {
+            "revoke wirkt auf die Zuweisung einer anderen Identität"
+        }
+    }
+
+    /** SPEC-443 Nr. 2 bis 4: Wiederholung liefert das erste Ergebnis, anderer Inhalt ist `COMMAND_ID_CONFLICT`. */
+    private fun repeatsByCommandId(subject: RoleAssignmentSubject) {
+        val run = Run(subject)
+        val role = run.role("plain")
+        val first = run.assign(role, commandId = "dup")
+        val again = run.assign(role, commandId = "dup")
+        oracle(again == first) { "Wiederholung von assign: $again, erwartet $first" }
+        oracle(run.assignmentsOf().size == 1) { "Wiederholung von assign legt eine zweite Zuweisung an" }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "assign mit anderem Inhalt") {
+            run.assign(role, to = FIXED_NOW.plus(days(1)), commandId = "dup")
+        }
+        val ended = run.revoke(first, commandId = "end")
+        val replay = run.revoke(first, commandId = "end")
+        oracle(replay == ended) { "Wiederholung von revoke: $replay, erwartet $ended" }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "revoke mit anderer Version") {
+            run.revoke(first, version = first.version + 5, commandId = "end")
+        }
+    }
+
+    /** SPEC-314 Nr. 8 e): aufsteigend nach `assignmentId`, seitenweise, nur die Identität, nur der Mandant. */
+    private fun listsInPages(subject: RoleAssignmentSubject) {
+        val run = Run(subject)
+        val ids = listOf("a", "b", "c").map { run.assign(run.role(it)).assignmentId }.sorted()
+        run.assign(run.role("d"), who = run.cast.approver.identityId)
+        val reader = run.caller.context(READ)
+        val all = run.port.assignments(reader, run.target.identityId, null, null)
+        oracle(all.items.map { it.assignmentId } == ids && all.nextCursor == null) { "assignments: $all" }
+        val head = run.port.assignments(reader, run.target.identityId, null, 2)
+        oracle(head.items.map { it.assignmentId } == ids.take(2) && head.nextCursor != null) { "erste Seite: $head" }
+        val tail = run.port.assignments(reader, run.target.identityId, head.nextCursor, 2)
+        oracle(tail.items.map { it.assignmentId } == ids.drop(2) && tail.nextCursor == null) { "zweite Seite: $tail" }
+        oracle(run.port.assignments(reader, run.target.identityId, null, 3).nextCursor == null) {
+            "nextCursor bei genau limit Einträgen"
+        }
+        val foreign = run.caller.context(READ, tenant = TENANT_B)
+        expectRejected("assignments im Mandanten B") {
+            run.port.assignments(foreign, run.target.identityId, null, null)
+        }
+    }
+}

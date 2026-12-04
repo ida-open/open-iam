@@ -11,7 +11,17 @@ import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWorld
+import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
+import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessGrants
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessOffers
+import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleAssignments
+import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleCatalog
+import io.github.pt9912.openiam.iam.testing.memory.OfferRuleDefect
+import io.github.pt9912.openiam.iam.testing.memory.RoleRuleDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryDirectory
 import io.github.pt9912.openiam.iam.testing.memory.MemoryDrivingAdapter
 import io.github.pt9912.openiam.iam.testing.memory.MemoryIdentitySource
@@ -62,6 +72,29 @@ internal object MemoryContracts {
             )
         }
 
+    fun roleCatalog(change: ChangeDefect? = null, rule: RoleRuleDefect? = null): ContractReport =
+        RoleCatalogContract.run(ADAPTER_ID) {
+            val world = MemoryAccessWorld()
+            RoleCatalogSubject(MemoryRoleCatalog(world, change, rule), world)
+        }
+
+    fun accessOffer(change: ChangeDefect? = null, rule: OfferRuleDefect? = null): ContractReport =
+        AccessOfferContract.run(ADAPTER_ID) {
+            val world = MemoryAccessWorld()
+            AccessOfferSubject(MemoryAccessOffers(world, change, rule), world)
+        }
+
+    fun roleAssignment(defect: AssignmentDefect? = null): ContractReport =
+        RoleAssignmentContract.run(ADAPTER_ID) {
+            val world = MemoryAccessWorld()
+            RoleAssignmentSubject(MemoryRoleAssignments(world, defect), world)
+        }
+
+    fun accessGrant(defect: GrantDefect? = null): ContractReport = AccessGrantContract.run(ADAPTER_ID) {
+        val world = MemoryAccessWorld()
+        AccessGrantSubject(MemoryAccessGrants(world, defect), world)
+    }
+
     private fun targetRef(): TargetRef {
         val grants = listOf("g-a", "g-b", "g-c").map { TargetGrant("group", it) }
         val mapping = TargetMapping(
@@ -76,5 +109,7 @@ internal object MemoryContracts {
         return TargetRef(TenantId("contract-a"), "target-1", 1, mapping, access)
     }
 
-    fun runAll(): ContractReport = listOf(references(), source(), driving(), target()).reduce(ContractReport::plus)
+    fun runAll(): ContractReport = listOf(
+        references(), source(), driving(), target(), roleCatalog(), roleAssignment(), accessOffer(), accessGrant(),
+    ).reduce(ContractReport::plus)
 }

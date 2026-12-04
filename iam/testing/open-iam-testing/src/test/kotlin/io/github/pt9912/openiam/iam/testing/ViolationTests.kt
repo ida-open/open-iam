@@ -1,6 +1,11 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
+import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
+import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
+import io.github.pt9912.openiam.iam.testing.memory.OfferRuleDefect
+import io.github.pt9912.openiam.iam.testing.memory.RoleRuleDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReferenceDefect
 import io.github.pt9912.openiam.iam.testing.memory.SameAsDefect
 import io.github.pt9912.openiam.iam.testing.memory.SourceDefect
@@ -141,4 +146,38 @@ class ViolationTests {
     fun `ein Ziel ohne die Angabe der abgewiesenen Entzuege liefert null und besteht`() {
         MemoryContracts.target(reportsRejected = false).assertPassed()
     }
+
+    @TestFactory
+    fun `role-catalog faerbt jede Verletzung des Aenderungsvorschlags genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(ChangeDefect.entries.toTypedArray(), AccessCatalog.roleChanges) {
+            MemoryContracts.roleCatalog(change = it)
+        }
+
+    @TestFactory
+    fun `role-catalog faerbt jede Verletzung der Definition genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(RoleRuleDefect.entries.toTypedArray(), AccessCatalog.roleRules) {
+            MemoryContracts.roleCatalog(rule = it)
+        }
+
+    @TestFactory
+    fun `access-offer faerbt jede Verletzung des Aenderungsvorschlags genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(ChangeDefect.entries.toTypedArray(), AccessCatalog.offerChanges) {
+            MemoryContracts.accessOffer(change = it)
+        }
+
+    @TestFactory
+    fun `access-offer faerbt jede Verletzung der Definition genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(OfferRuleDefect.entries.toTypedArray(), AccessCatalog.offerRules) {
+            MemoryContracts.accessOffer(rule = it)
+        }
+
+    @TestFactory
+    fun `role-assignment faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(AssignmentDefect.entries.toTypedArray(), AccessCatalog.assignments) {
+            MemoryContracts.roleAssignment(it)
+        }
+
+    @TestFactory
+    fun `access-grant faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(GrantDefect.entries.toTypedArray(), AccessCatalog.grants) { MemoryContracts.accessGrant(it) }
 }
