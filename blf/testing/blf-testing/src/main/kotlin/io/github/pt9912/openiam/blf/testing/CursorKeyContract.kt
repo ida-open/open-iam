@@ -141,15 +141,12 @@ object CursorKeyContract {
     }
 
     /**
-     * Der Aufruf endet mit einer `Exception`. Ein `java.lang.Error` lässt den Fall rot werden: Lesart von
-     * SPEC-382 Nr. 1 b), die der Architect noch bestätigt (`slice-193`, G-163-2).
+     * Der Aufruf endet mit einer `Exception`. Ein `java.lang.Error` ist `ERROR`, nicht `FAIL`: Ob er den Fall
+     * verletzt, legt die Spezifikation für diesen Port nicht fest (Lesart von SPEC-382 Nr. 1 b), die der Architect
+     * noch entscheidet, `slice-193` G-163-2).
      */
     private fun refuses(what: String, call: () -> CursorKey?) {
-        val delivered = try {
-            call()
-        } catch (_: Exception) {
-            return
-        }
-        oracle(false) { "$what liefert bei nicht erreichbarer Verwahrung $delivered" }
+        val attempt = attemptWithException(what, call)
+        oracle(attempt.isFailure) { "$what liefert bei nicht erreichbarer Verwahrung ${attempt.getOrNull()}" }
     }
 }

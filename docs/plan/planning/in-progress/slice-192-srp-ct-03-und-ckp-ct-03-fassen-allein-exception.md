@@ -35,10 +35,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Fälle `SRP-CT-03` (`SystemRoleProvider`) und `CKP-CT-03` (`CursorKeyProvider`) nehmen eine Ausnahme des
 Adapters hin, aber keinen `java.lang.Error`: `CursorKeyContract.refuses` und der Aufruf in `SystemRoleContract` fassen
-heute jedes `Throwable` und lassen einen `Error` als bestandenen Fall gelten. Nach dem Slice verlässt ein `Error` den
-Fall als rot bzw. `ERROR`, wie `endsUnavailable` des `PolicyPort` es seit
-[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) hält (`SPEC-382` Nr. 1
-b): „eine Ausnahme des Adapters“ ist `java.lang.Exception`).
+heute jedes `Throwable` und lassen einen `Error` als bestandenen Fall gelten. Nach dem Slice ist ein `Error` des
+Aufrufs `ERROR` („nicht beobachtbar“), nie ein bestandener Fall und nicht `FAIL`; die Lesart, dass er die Zusage
+verletzt (`SPEC-382` Nr. 1 b): „eine Ausnahme des Adapters“ ist `java.lang.Exception`), ist Frage an den Architect (§3).
+`endsUnavailable` des `PolicyPort` hält den `Error` seit
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) außerhalb.
 
 **Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
 §3 „Benannt statt gebaut“ (letzter Punkt), Review F-3 und Verifikation V-3; die DoD von `slice-163` nimmt beide Fälle
@@ -60,8 +61,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `CursorKeyContract.refuses` und der Aufruf in `SystemRoleContract` (`SRP-CT-03`) fassen allein `Exception`; ein
-      Double, das bei Ausfall einen `java.lang.Error` wirft, färbt `SRP-CT-03` bzw. `CKP-CT-03` rot, ein Double mit
-      `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen, `PolicyViolationTest`).
+      Double, das bei Ausfall einen `java.lang.Error` wirft, macht `SRP-CT-03` bzw. `CKP-CT-03` zu `ERROR`, ein
+      Double mit `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen, `PolicyViolationTest`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -84,9 +85,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` (`main`: `SystemRoleContract`, `CursorKeyContract`) | update | `SRP-CT-03` und `CKP-CT-03` fassen den Aufruf mit `catch (Exception)` statt `runCatching` (`Throwable`); ein `java.lang.Error` verlässt den Fall |
+| `blf-testing` (`main`: `SystemRoleContract`, `CursorKeyContract`, `ContractCases`) | update | `SRP-CT-03` und `CKP-CT-03` fassen den Aufruf mit `catch (Exception)` statt `runCatching` (`Throwable`); ein `java.lang.Error` ist `ERROR` (`attemptWithException` in `ContractCases`) |
 | `blf-testing` (`test`: `PolicyDefect`, `MemoryAccess`) | update | zwei Verletzungen: Provider bzw. Verwahrung wirft bei Ausfall einen `java.lang.Error` |
-| `blf-testing` (`test`: `PolicyViolationTest`) | update | je Verletzung die Menge der roten Fälle (`SRP-CT-03` bzw. `CKP-CT-03`) |
+| `blf-testing` (`test`: `PolicyViolationTest`) | update | je Verletzung die Menge der roten Fälle, bei den zwei neuen die der `ERROR`-Fälle (`SRP-CT-03` bzw. `CKP-CT-03`) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 **Gelesen wurden** (nicht geändert): `SPEC-382` Nr. 3, `SPEC-387` Nr. 7 c), `SPEC-385` Nr. 6.
@@ -98,23 +99,22 @@ Aussagen-Berührung steht hier gar nicht.
 **Lesart (nicht Festlegung der Spezifikation).** `SPEC-382` Nr. 1 b) nennt „eine Ausnahme des Adapters“
 `java.lang.Exception` und sagt, ein `java.lang.Error` sei keine Ausnahme des Adapters; die Klausel steht beim
 `PolicyPort`. `SPEC-500` fordert für `CKP-CT-03` eine „Ausnahme“, für `SRP-CT-03` allein „nie eine Menge mit der Rolle“;
-`SPEC-382` Nr. 3 sagt „wirft er“ ohne Typ. Der Slice überträgt die Klausel auf `SystemRoleProvider` und
-`CursorKeyProvider`: Ein Adapter, der den Ausfall als `Error` meldet, erfüllt die Zusage nicht, und der Fall wird rot
-(`FAIL`). Für `SRP-CT-03` ist das enger als der Wortlaut von `SPEC-500`; ein Adapter, dessen Ausfall als
-`Error`-Untertyp endet (etwa `NoClassDefFoundError` aus einer Client-Bibliothek), erfüllt ihn und wird rot. Ob die
-Aussage zum `Error` für jeden Driven Port gilt, ist als Frage an den Architect gestellt; bestätigt er sie nicht, nimmt
-der Slice den Fall für den Provider zurück (Risiko in §6). Der Code bleibt bis zur Antwort, wie er ist; sein Träger ist
-`slice-193` G-163-2, eine Entscheidung für alle drei Ports.
+`SPEC-382` Nr. 3 sagt „wirft er“ ohne Typ. Ob die Aussage zum `Error` für jeden Driven Port gilt, ist Frage an den
+Architect, Träger `slice-193` G-163-2 (eine Entscheidung für alle drei Ports). Bis dahin gilt: Ein Adapter, dessen
+Ausfall als `Error`-Untertyp endet (etwa `NoClassDefFoundError` aus einer Client-Bibliothek), besteht den Fall nicht,
+wird aber nicht als nicht konform ausgewiesen; der Fall meldet `ERROR`.
 
-**Verdikt bei einem `Error`.** `runCases` wandelt jedes `Throwable` je Fall in ein Verdikt: `FAIL`, bei `IOException`,
-`ContractError` oder `TransactionFailed` in der Ursachenkette `ERROR`. Ein `Error` aus dem Aufruf ist heute `FAIL`; ihn
-unverändert durchzureichen (Abbruch des Laufs) änderte die Bericht-Semantik für alle Ports und ist nicht gebaut.
-Optionen für den Architect: A) `FAIL` wie jetzt, mit der Lesart oben; B) durchreichen (`runCases` fängt keinen `Error`);
-C) der Fall meldet den `Error` als `ERROR` („nicht beobachtbar“, Exit 2) statt `FAIL`, bis die Lesart entschieden ist.
+**Verdikt bei einem `Error` — Option C gewählt.** `runCases` wandelt jedes `Throwable` je Fall in ein Verdikt: `FAIL`,
+bei `IOException`, `ContractError` oder `TransactionFailed` in der Ursachenkette `ERROR`. Der Fall fängt den `Error`
+deshalb selbst (`attemptWithException`) und wirft ihn als `ContractError` weiter; `runCases` bleibt unverändert.
+Alternativen bis zur Entscheidung des Architect: A) `FAIL` (der Fall verletzt die Zusage); B) den `Error` durchreichen,
+`runCases` fängt keinen `Error` (Abbruch des Laufs, Bericht-Semantik für alle Ports geändert). Entscheidet der Architect
+für A oder gegen die Lesart, ändert oder nimmt der Slice den Fall zurück.
 
-**Mutation je Zusage.** Neue Verletzung `ROLE_ERROR_ON_OUTAGE` bzw. `KEY_ERROR_ON_OUTAGE`: Wer in `catch (Exception)`
-wieder `Throwable` fasst (`runCatching`), färbt den Fall nicht mehr rot, und `PolicyViolationTest` meldet die Verletzung
-als nicht beobachtet. Die konforme Seite (Ausnahme bei Ausfall) bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
+**Mutation je Zusage.** Neue Verletzung `ROLE_ERROR_ON_OUTAGE` bzw. `KEY_ERROR_ON_OUTAGE`: Wer in `attemptWithException`
+`catch (Exception)` wieder auf `Throwable` stellt, lässt den `Error` als Antwort des Falls gelten; `ERROR` bleibt aus,
+und `PolicyViolationTest` meldet die Verletzung als nicht beobachtet. Die konforme Seite (`Exception` bei Ausfall)
+bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
 
 **Benannt statt gebaut:**
 
@@ -130,10 +130,6 @@ als nicht beobachtet. Die konforme Seite (Ausnahme bei Ausfall) bleibt grün (La
   (`SPV-CT-03`) und `ProcessExecutionContract.refuses`. Vorschlag an den Planner: ein Slice in `open/`, der je Stelle
   entscheidet, weil `expectFailure` auch Fälle ohne Ausfall trägt, und erst nach der Antwort des Architect zur Lesart
   oben beginnt. Die DoD dieses Slice sagt dazu nichts zu.
-- Die Meldung des `FAIL` bei einem `Error` nennt dessen Klasse und Text (`runCases`, `describe`), nicht, dass die
-  Hinnahme `Exception` verlangt. Ein Satz dazu stünde in `runCases` für alle Fälle aller Ports; das ist keine
-  Änderung dieses Slice. Ein `Error` mit `IOException` in der Ursachenkette wird `ERROR` statt `FAIL` (`isUnreachable`);
-  das Verdikt für diesen Rand legt kein Fall fest.
 
 ## 4. Trigger
 
@@ -167,9 +163,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Adapter der Umsetzung wirft für den Ausfall einen `Error`-Untertyp (etwa `StackOverflowError` aus einer
-  Bibliothek) und besteht den Fall bisher, der Slice färbt ihn rot — die Lesart oben ist enger als `SPEC-500` für
+  Bibliothek) und besteht den Fall bisher, der Slice macht ihn zu `ERROR` — die Lesart oben ist enger als `SPEC-500` für
   `SRP-CT-03`. **Ausgang:** weiter offen; Träger: Architect-Entscheid (Frage gestellt). Bestätigt er die Lesart, bleibt
-  der Code; sonst wird der Fall für den betroffenen Provider zurückgenommen.
+  der Code oder wird `FAIL` (Option A); sonst wird der Fall für den betroffenen Provider zurückgenommen.
 
 ## 7. Closure-Notiz
 

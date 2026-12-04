@@ -14,10 +14,19 @@ import org.junit.jupiter.api.TestFactory
  * (`POLICY_DECISION_CACHED`) oder dieselbe Hilfe nutzt (`KEY_SHORT`: die Länge prüft jeder Abruf eines Schlüssels).
  */
 class PolicyViolationTest {
-    private class Violation(val portId: String, val defect: PolicyDefect, val failing: Set<String>)
+    private class Violation(
+        val portId: String,
+        val defect: PolicyDefect,
+        val failing: Set<String>,
+        val erroring: Set<String> = emptySet(),
+    )
 
     private fun v(portId: String, defect: PolicyDefect, vararg failing: String) =
         Violation(portId, defect, failing.toSet())
+
+    /** Ein `java.lang.Error` des Adapters: der Fall ist `ERROR`, nicht `FAIL`. */
+    private fun errors(portId: String, defect: PolicyDefect, vararg erroring: String) =
+        Violation(portId, defect, emptySet(), erroring.toSet())
 
     private val violations = listOf(
         v("policy-data-source", PolicyDefect.VIEW_FIND_IGNORES_TENANT, "PDS-CT-01", "ISO-01"),
@@ -42,7 +51,7 @@ class PolicyViolationTest {
         v("system-role", PolicyDefect.ROLE_CACHED, "SRP-CT-02", "SRP-CT-03", "ISO-03"),
         v("system-role", PolicyDefect.ROLE_ON_OUTAGE, "SRP-CT-03"),
         v("system-role", PolicyDefect.ROLE_STALE_ON_OUTAGE, "SRP-CT-03"),
-        v("system-role", PolicyDefect.ROLE_ERROR_ON_OUTAGE, "SRP-CT-03"),
+        errors("system-role", PolicyDefect.ROLE_ERROR_ON_OUTAGE, "SRP-CT-03"),
         v("cursor-key", PolicyDefect.KEY_CURRENT_STALE, "CKP-CT-01", "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_EARLIER_DROPPED, "CKP-CT-01", "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_IGNORES_TENANT, "CKP-CT-02", "ISO-01", "ISO-03"),
@@ -52,7 +61,7 @@ class PolicyViolationTest {
         v("cursor-key", PolicyDefect.KEY_SHORT, "CKP-CT-01", "CKP-CT-02", "CKP-CT-03", "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_STALE_ON_OUTAGE, "CKP-CT-03"),
         v("cursor-key", PolicyDefect.KEY_SUBSTITUTE_ON_OUTAGE, "CKP-CT-03"),
-        v("cursor-key", PolicyDefect.KEY_ERROR_ON_OUTAGE, "CKP-CT-03"),
+        errors("cursor-key", PolicyDefect.KEY_ERROR_ON_OUTAGE, "CKP-CT-03"),
         v(
             "policy", PolicyDefect.POLICY_ALLOW_BY_DEFAULT,
             "POL-CT-01", "POL-CT-03", "POL-CT-04", "POL-CT-07", "POL-CT-08", "POL-CT-09", "POL-CT-10", "POL-CT-11",
@@ -99,7 +108,7 @@ class PolicyViolationTest {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
             val report = PolicyMemoryContracts.ports.getValue(it.portId)(it.defect)
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
-            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
+            assertEquals(it.erroring, report.errors.map { f -> f.fixtureId }.toSet(), "nicht beobachtbar: $detail")
             assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
         }
     }
