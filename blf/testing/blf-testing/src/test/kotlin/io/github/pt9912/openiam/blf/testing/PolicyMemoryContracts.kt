@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicySystem
 import io.github.pt9912.openiam.blf.testing.memory.PolicyDefect
 
-/** Die Einstiege der Policy-Ports und der Systemrollen gegen Testdoubles im Speicher, mit einer [PolicyDefect]. */
+/**
+ * Die Einstiege der Policy-Ports, der Systemrollen und der Verträge nach SPEC-388 Nr. 1 mit Daten gegen Testdoubles im
+ * Speicher, mit einer [PolicyDefect].
+ */
 internal object PolicyMemoryContracts {
     const val ADAPTER = "memory"
 
@@ -20,6 +23,24 @@ internal object PolicyMemoryContracts {
         },
         CursorKeyContract.PORT_ID to { defect ->
             CursorKeyContract.run(ADAPTER) { MemoryPolicySystem(defect).cursorKeys() }
+        },
+        RightsChangeGuardContract.PORT_ID to { defect ->
+            RightsChangeGuardContract.run(ADAPTER) { MemoryPolicySystem(defect).rightsGuard() }
+        },
+        PolicyModelCompilerContract.PORT_ID to { defect ->
+            PolicyModelCompilerContract.run(ADAPTER) { MemoryPolicySystem(defect).modelCompiler() }
+        },
+        CalculatedValuePreviewContract.PORT_ID to { defect ->
+            CalculatedValuePreviewContract.run(ADAPTER) { MemoryPolicySystem(defect).preview() }
+        },
+        EffectiveRoleSourceContract.PORT_ID to { defect ->
+            EffectiveRoleSourceContract.run(ADAPTER) { MemoryPolicySystem(defect).effectiveRoles() }
+        },
+        PlannedRelationSourceContract.PORT_ID to { defect ->
+            PlannedRelationSourceContract.run(ADAPTER) { MemoryPolicySystem(defect).plannedRelations() }
+        },
+        ResponsibilitySourceContract.PORT_ID to { defect ->
+            ResponsibilitySourceContract.run(ADAPTER) { MemoryPolicySystem(defect).responsibilities() }
         },
     )
 

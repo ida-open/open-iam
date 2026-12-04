@@ -1,9 +1,15 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.testing.CursorKeySubject
+import io.github.pt9912.openiam.blf.testing.EffectiveRoleSubject
 import io.github.pt9912.openiam.blf.testing.ObjectSeed
+import io.github.pt9912.openiam.blf.testing.PlannedRelationSubject
 import io.github.pt9912.openiam.blf.testing.PolicyDataSourceSubject
+import io.github.pt9912.openiam.blf.testing.PolicyModelCompilerSubject
 import io.github.pt9912.openiam.blf.testing.PolicySubject
+import io.github.pt9912.openiam.blf.testing.PreviewSubject
+import io.github.pt9912.openiam.blf.testing.ResponsibilitySubject
+import io.github.pt9912.openiam.blf.testing.RightsChangeGuardSubject
 import io.github.pt9912.openiam.blf.testing.SystemRoleSubject
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -32,6 +38,18 @@ class MemoryPolicySystem(private val defect: PolicyDefect?) {
     fun systemRoles() = MemorySystemRoles(defect).let { SystemRoleSubject(it.provider, it) }
 
     fun cursorKeys() = MemoryCursorKeys(defect).let { CursorKeySubject(it.provider, it) }
+
+    fun effectiveRoles() = MemoryRoleAssignments(defect).let { EffectiveRoleSubject(it, it, unitOfWork) }
+
+    fun plannedRelations() = MemoryPlannedAccess(defect).let { PlannedRelationSubject(it, it, unitOfWork) }
+
+    fun responsibilities() = MemoryResponsibilities(defect).let { ResponsibilitySubject(it, it, unitOfWork) }
+
+    fun rightsGuard() = MemoryRightsGuard(defect).let { RightsChangeGuardSubject(it, it, unitOfWork) }
+
+    fun modelCompiler() = MemoryModelCompiler(defect).let { PolicyModelCompilerSubject(it, it, unitOfWork) }
+
+    fun preview() = MemoryPreview(defect).let { PreviewSubject(it, it, unitOfWork) }
 }
 
 /** `UnitOfWork`; mit [PolicyDefect.POLICY_TRANSACTION_FAILS_ON_OUTAGE] wirft sie bei Ausfall der Festlegungen. */

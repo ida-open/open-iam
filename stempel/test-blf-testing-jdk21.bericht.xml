@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="353" failures="0" errors="0">
+<testsuite name="contract-test" tests="360" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -198,6 +198,13 @@
   <testcase classname="memory.cursor-key" name="CKP-CT-03"/>
   <testcase classname="memory.cursor-key" name="ISO-01"/>
   <testcase classname="memory.cursor-key" name="ISO-03"/>
+  <testcase classname="memory.rights-change-guard" name="ISO-01"/>
+  <testcase classname="memory.policy-model-compiler" name="ISO-01"/>
+  <testcase classname="memory.calculated-value-preview" name="ISO-01"/>
+  <testcase classname="memory.calculated-value-preview" name="ISO-03"/>
+  <testcase classname="memory.effective-role-source" name="ISO-01"/>
+  <testcase classname="memory.planned-relation-source" name="ISO-01"/>
+  <testcase classname="memory.responsibility-source" name="ISO-01"/>
   <testcase classname="memory.background-work" name="BGW-SC-01 (Teil)"/>
   <testcase classname="memory.background-work" name="BGW-SC-02 (Teil)"/>
   <testcase classname="memory.background-work" name="BGW-SC-03 (Teil)"/>

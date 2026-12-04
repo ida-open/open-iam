@@ -98,8 +98,9 @@ fährt die vorhandenen Tests; die Fälle, die `SPEC-024` nennt, kommen mit ihrem
 `spec/specification.md` in seinem Gate-Abschnitt fest; als Gate dieses Repos behauptet die Tabelle es nicht. Die
 Suppression prüft `make solid-check`. `make architecture-check` prüft `HEX-06` nicht; seine weiteren Grenzen nennt die
 [Sensor-Beschreibung](sensors/architecture-check.md#grenze--was-das-grün-nicht-abdeckt).
-`make contract-test` fährt nichts. Er liest den Bericht der Fälle der Ports, die `blf-api` und `open-iam-api`
-deklarieren und für die ein Slice Fälle mitgebracht hat (gegen Testdoubles; der Test-Task des Testkits fährt sie in
+`make contract-test` fährt nichts. Er liest den Bericht der Fälle der Ports und der Verträge mit Daten (`SPEC-388`
+Nr. 1; sie bringen allein Isolationsfälle mit), die `blf-api` und `open-iam-api` deklarieren und für die ein Slice
+Fälle mitgebracht hat (gegen Testdoubles; der Test-Task des Testkits fährt sie in
 `make test`, der Bericht stammt aus diesem Lauf oder aus dem Stempel der Einheit, `herkunft` nennt es je Modul). Ein
 übernommener Bericht gilt für den Eingang des Hashes; was außerhalb liegt, findet die Stichprobe von `make test`, wenn
 sie die Einheit trifft, und das Release-Gate fährt seine Contract-Tests selbst. Von `TGT-CT` trägt der Bericht die
