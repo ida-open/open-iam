@@ -52,6 +52,7 @@ class MemorySystemRoles(private val defect: PolicyDefect?) : SystemRoleAssignmen
 
     private fun unreachable(holder: Holder): Set<SystemRole> = when (defect) {
         PolicyDefect.ROLE_ON_OUTAGE -> setOf(SystemRole.SECURITY_OFFICER)
+        PolicyDefect.ROLE_ERROR_ON_OUTAGE -> throw Error("Fehler der Laufzeit")
         PolicyDefect.ROLE_STALE_ON_OUTAGE -> cache[holder] ?: throw IllegalStateException("Quelle nicht erreichbar")
         else -> throw IllegalStateException("Quelle nicht erreichbar")
     }
@@ -88,6 +89,7 @@ class MemoryCursorKeys(private val defect: PolicyDefect?) : CursorKeyVault {
     private fun currentOf(tenantId: TenantId): CursorKey {
         if (!reachable) {
             if (defect == PolicyDefect.KEY_SUBSTITUTE_ON_OUTAGE) return CursorKey("substitute", ByteArray(KEY_BYTES))
+            if (defect == PolicyDefect.KEY_ERROR_ON_OUTAGE) throw Error("Fehler der Laufzeit")
             throw IllegalStateException("Verwahrung nicht erreichbar")
         }
         if (defect == PolicyDefect.KEY_CURRENT_IGNORES_TENANT) lastPut?.let { return keys.getValue(it) }
@@ -99,6 +101,7 @@ class MemoryCursorKeys(private val defect: PolicyDefect?) : CursorKeyVault {
     private fun byIdOf(tenantId: TenantId, keyId: String): CursorKey? {
         if (!reachable) {
             if (defect == PolicyDefect.KEY_STALE_ON_OUTAGE) read[tenantId to keyId]?.let { return it }
+            if (defect == PolicyDefect.KEY_ERROR_ON_OUTAGE) throw Error("Fehler der Laufzeit")
             throw IllegalStateException("Verwahrung nicht erreichbar")
         }
         val found = if (defect == PolicyDefect.KEY_IGNORES_TENANT) {

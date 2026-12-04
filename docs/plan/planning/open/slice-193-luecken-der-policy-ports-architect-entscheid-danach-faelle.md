@@ -51,6 +51,16 @@ Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
   verlangt gleiche Antworten, `SPEC-382` nennt die beiden Felder für `DENY` nicht. Der Architect legt fest, ob sie bei
   `DENY` gleich, leer oder nicht Teil des Vertrags sind.
 
+Zu G-163-2 gehört die Frage aus
+[`slice-192`](../done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
+(Review F-1, Verifikation V-3): Gilt die Lesart „ein `java.lang.Error` ist keine Ausnahme des Adapters“ für jeden
+Driven Port, und welches Verdikt trägt der `Error` je Port? Heute ist es uneinheitlich: `PolicyPort` `FAIL`
+(`runCases`), `SRP-CT-03` und `CKP-CT-03` `ERROR` (`slice-192`, Option C nach der Vorgabe des Architect vom
+2026-12-04), `LKP-CT-03`, `SPV-CT-03` und weitere `runCatching`-Stellen bestanden (Träger
+[`slice-215`](slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)). Der Architect
+nennt auch die Spezifikations-Stelle, die `ERROR` für einen `Error` des Adapters trägt: Das KDoc von
+`attemptWithException` begründet sie mit `SPEC-382` Nr. 1 b), `SPEC-087` trägt die Abbildung auf `ERROR`.
+
 **Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
 Review F-1 und Verifikation V-2 (G-163-2), §3 „Kriterien der Anforderungen gegen den Weg“ (G-163-3) und Verifikation V-4
 (G-163-1).
@@ -80,6 +90,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Signaturen und KDoc von `CursorKeyProvider`, `PolicyDecision` und der Sicht der Policy entsprechen der Festlegung
   zu G-163-1 bis G-163-3; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung
   der Stelle im Bericht).
+  `ISO-01` `current(WITHOUT_KEYS)` fasst allein `Exception`: eine Ausnahme ist als Hinnahme erlaubt, ein `Error` färbt
+  den Fall (Verletzung im Katalog), sonst bleibt die Probe nach dem Entscheid mit `runCatching` stehen.
 - [ ] `CKP-CT`, `POL-CT` und `PDS-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog `PolicyDefect`), darunter der Fall zum
       Lesen der Sicht bei Ausfall (G-163-2); `ISO-01` prüft für `DENY` die festgelegte Form statt allein `outcome`. Eine

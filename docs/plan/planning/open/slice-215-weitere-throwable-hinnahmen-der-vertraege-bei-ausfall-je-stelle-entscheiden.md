@@ -1,4 +1,4 @@
-# Slice slice-192: `SRP-CT-03` und `CKP-CT-03` fassen allein `Exception`, kein `Error`
+# Slice slice-215: Weitere `Throwable`-Hinnahmen der Verträge bei Ausfall: je Stelle entscheiden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -13,12 +13,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität);
-[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation);
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 b) · `SPEC-500` (`SRP-CT`, `CKP-CT`)
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 b) · `SPEC-087` · `SPEC-500` (`LKP-CT`, `DLA-CT`, `DMA-CT`, `SPV-CT`)
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-192
+**Verantwortlich:** —
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -33,24 +32,30 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Fälle `SRP-CT-03` (`SystemRoleProvider`) und `CKP-CT-03` (`CursorKeyProvider`) nehmen eine Ausnahme des
-Adapters hin, aber keinen `java.lang.Error`: `refuses` und `expectFailure` fassen heute jedes `Throwable` und lassen
-einen `Error` als bestandenen Fall gelten. Nach dem Slice verlässt ein `Error` den Fall als rot bzw. `ERROR`, wie
-`endsUnavailable` des `PolicyPort` es seit
-[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) hält (`SPEC-382`
-Nr. 1 b): „eine Ausnahme des Adapters“ ist `java.lang.Exception`).
+**Ziel:** Für jede Stelle, an der ein Vertrag bei Ausfall des Adapters jedes `Throwable` hinnimmt, steht fest, ob ein
+`java.lang.Error` den Fall bestehen lässt, `ERROR` meldet oder `FAIL` — nach der Entscheidung des Architect zur Lesart
+von
+`SPEC-382` Nr. 1 b) (Träger [`slice-193`](slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md)
+G-163-2) und dem Muster, das [`slice-192`](../done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
+für `SRP-CT-03` und `CKP-CT-03` setzt (`attemptWithException`: `Exception` bleibt grün, `Error` ist `ERROR`). Die
+Stellen, je einzeln zu entscheiden, weil `expectFailure` auch Fälle ohne Ausfall trägt:
 
-**Herkunft:** [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md),
-§3 „Benannt statt gebaut“ (letzter Punkt), Review F-3 und Verifikation V-3; die DoD von `slice-163` nimmt beide Fälle
-aus.
+- `expectFailure` in `ContractExpect.kt`: `LKP-CT-03` (`LookupKeyContract`), `DLA-CT-02` und `DMA-CT-03`
+  (`ArchiveContracts`), die Schlüssel von Audit und Pseudonymisierung;
+- `SecretProviderContract.refuses` (`SPV-CT-03`);
+- `ProcessExecutionContract.refuses`.
+
+**Herkunft:** `slice-192`, Review F-3 und Verifikation V-4; die Architect-Vorgabe zu `slice-192` (siehe dort §3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Ein neuer Fall oder eine neue Verletzung über die Einengung hinaus — der Slice ändert die Hinnahme, nicht die Menge
-  der Fälle.
-- Die Prüfung des Ausfalls des Providers am Autorisierungsschritt (`POL-CT-20`) — `slice-160`.
-- Andere Kontrakte mit `Throwable`-Hinnahme außerhalb der Policy-Ports — sie stehen in keinem Befund; findet der Lauf
-  welche, nennt er sie in §7 als Folge-Slice statt sie mitzunehmen.
+- Die Entscheidung zur Lesart selbst — sie gehört dem Architect (`slice-193` G-163-2) und ist Start-Bedingung, nicht
+  Gegenstand.
+- `SRP-CT-03`, `CKP-CT-03` — `slice-192`; `ISO-01` `current(WITHOUT_KEYS)` — `slice-193`.
+- Ein neuer Fall oder eine neue Verletzung über die Einengung der Hinnahme hinaus — der Slice ändert die Hinnahme, nicht
+  die Menge der Fälle.
+- `runCatching`-Stellen außerhalb eines Ausfall-Falls (etwa Prüfung eines `ScopeViolation`) — sie nehmen keinen Ausfall
+  hin; findet der Lauf weitere Stellen mit Ausfall, nennt er sie in §7 als Folge-Slice.
 
 ## 2. Definition of Done
 
@@ -59,9 +64,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `refuses` und `expectFailure` in `SystemRoleContract` und `CursorKeyContract` fassen allein `Exception`; ein
-      Double, das bei Ausfall einen `java.lang.Error` wirft, färbt `SRP-CT-03` bzw. `CKP-CT-03` rot, ein Double mit
-      `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen, `PolicyViolationTest`).
+- [ ] Je Stelle aus §1 steht das Verdikt eines `Error` des Aufrufs nach der Entscheidung des Architect fest (bestanden,
+      `ERROR` oder `FAIL`, begründet je Stelle) und der Vertrag folgt ihm; ein Double mit `Error` bei Ausfall färbt den
+      Fall nach dem Verdikt, ein Double mit `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen des
+      jeweiligen Vertrags).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -84,25 +90,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` (`SystemRoleContract`, `CursorKeyContract`) | update | Hinnahme von `Throwable` auf `Exception` |
-| `blf/testing/blf-testing/src/test` (`PolicyDefect`, `MemoryPolicySystem`, `PolicyViolationTest`) | update | Verletzung „wirft `Error` bei Ausfall“ je Port, in der Menge der roten Fälle |
+| `blf/testing/blf-testing/src/main` (`ContractExpect`, `SecretProviderContract`, `ProcessExecutionContract`, `ContractCases`) | update | je Stelle die Hinnahme nach dem Verdikt; `attemptWithException` aus `slice-192` ist das Muster |
+| `blf/testing/blf-testing/src/test` (Kataloge der Verletzungen der betroffenen Verträge) | update | je Stelle eine Verletzung „`Error` bei Ausfall“ |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt die Zeilen, sobald die Entscheidung steht: Welche Stellen `expectFailure` trennt (Ausfall gegen
+andere Fälle), sagt erst die Lesung der Aufrufer.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
-`done/`, und kein Slice in `in-progress/` ändert `SystemRoleContract`, `CursorKeyContract` oder `PolicyDefect`.
+**Start** (`next` → `in-progress`): Der Architect hat die Lesart von `SPEC-382` Nr. 1 b) für alle Driven Ports
+entschieden (`slice-193` G-163-2, einschließlich des Verdikts je Port, siehe dort §1), die Entscheidung liegt in der
+Spezifikation auf `main`, `slice-192` liegt in `done/`, und kein Slice in `in-progress/` ändert dieselben Dateien in
+`blf-testing`. Der Slice geht `slice-147` (Signaturstand) voraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): nicht zu erwarten; der Slice ist eine Einengung an zwei
-  Stellen.
-- `in-progress` → `open` (blockiert — Carveout?): `SPEC-382` Nr. 1 b) nennt für Provider oder Schlüssel eine andere
-  Hinnahme als `Exception`.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Entscheidung fällt je Port verschieden; der Slice teilt
+  sich dann nach Port.
+- `in-progress` → `open` (blockiert — Carveout?): Die Entscheidung des Architect ist vor dem Start nicht eindeutig oder
+  wird geändert.
 
 ## 5. Closure-Trigger
 
@@ -119,8 +129,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Adapter der Umsetzung wirft für den Ausfall einen `Error`-Untertyp (etwa `StackOverflowError` aus einer
-  Bibliothek) und besteht den Fall bisher — **Ausgang:** bei Closure.
+- `expectFailure` trägt auch Fälle ohne Ausfall; eine Einengung dort färbt Fälle, die keinen Ausfall prüfen —
+  **Ausgang:** bei Closure.
+- Der Architect entscheidet je Port verschieden (V-3 aus `slice-192`); die Stellen folgen dann verschiedenen Verdikten —
+  **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
