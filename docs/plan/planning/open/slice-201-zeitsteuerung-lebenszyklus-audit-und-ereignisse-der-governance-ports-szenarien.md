@@ -1,0 +1,201 @@
+# Slice slice-201: Szenarien zu Zeitsteuerung, Lebenszyklus, Audit und Ereignissen von Vertretung, Ausnahme und Bericht
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:**
+[LH-FA-39](../../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung);
+[LH-FA-40](../../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod);
+[LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen);
+[LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte);
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit);
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`).
+
+**Berührte Spec-Stellen:** `SPEC-315` · `SPEC-412` · `SPEC-311` · `SPEC-314` · `SPEC-313` · `SPEC-299`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code (Maschine w3). **Datum:** 2026-12-04.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Szenarien von `DeputyPort`, `SodExceptionPort` und `AccessReportPort` in `open-iam-testing` prüfen, was
+`slice-194` benannt statt gebaut hat: Zeitsteuerung der Vertretung und der Ausnahme (`EXPIRED`), Wirkung des
+Lebenszyklus und des Wechsels der Vorgesetzten auf Vertretung und Ausnahme, die Trennung der Ausnahme von Anfrage und
+Zuweisung, Audit und Ereignisse, die Meldung nach Ablauf einer Ausnahme und die Berichtsfelder, die `slice-194` nicht
+fährt. Sie laufen gegen ein vertragskonformes Testdouble und werden unter eingespielter Verletzung rot, in der Form von
+`slice-178` und `slice-194` (Fixture-Kennung `<KÜRZEL>-SC-nn`, `portId` je Port, Katalog der Verletzungen je Zusage).
+Kennungen und Formen, die die Spezifikation nicht festlegt, wählt der Plan nicht, er nennt sie als Lücke an den
+Architect.
+
+**Übernimmt:** `slice-194` (Punkt „Zu den gebauten Ports“ in dessen §3 unter „Benannt statt gebaut“).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Die Szenarien von `AccessRequestPort` und `RecertificationPort` einschließlich der Entscheidung in Vertretung
+  (`SPEC-412` Nr. 6) — `slice-199`; die Entscheidung in Vertretung gehört zu diesen beiden Ports.
+- Die Architect-Fragen aus `slice-194` §3 (Frage 2 und Frage 8 u. a.) — `slice-200`; dieser Slice wählt keine Antwort
+  und prüft nur, was die Spezifikation schon festlegt.
+- Die Fehlercodes, die `ErrorCode` nicht führt (`DEPUTYSHIP_INVALID`, `DEPUTYSHIP_CONFLICT`,
+  `DEPUTYSHIP_STATE_INVALID`, `SELF_APPOINTMENT_REJECTED`, `SOD_EXCEPTION_INVALID`) — `wave-005-iam`; ein Szenario
+  prüft die Abweisung ohne Zustandsänderung, keinen Code.
+- Umsetzung der Ports in `open-iam-governance` — `wave-005-iam`; die Szenarien laufen gegen Doubles des Testkits.
+- Signaturstand und Vollständigkeit von `make contract-test` gegen die Portliste — `slice-147`.
+
+**Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als
+einer mit vier erfundenen; die vier Klassen sind ein Suchraster, keine
+Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit
+Kennung — und die Kennung muss den Punkt auch annehmen)? Was bleibt als
+**Bestand** bewusst stehen (mit Begründung)? Was wäre ein **anderer Vorgang**?
+Welche **Schicht** rührt der Slice nicht an?
+
+Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
+Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
+**geändert**, nicht nur ergänzt.
+
+## 2. Definition of Done
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Zeitsteuerung und Lebenszyklus: je Port von `DeputyPort` und `SodExceptionPort` ein Satz Szenarien zu `EXPIRED`,
+      zur Wirkung des Lebenszyklus und des Wechsels der Vorgesetzten und zur Meldung nach Ablauf, grün gegen ein
+      vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine); was ein Szenario
+      nicht prüft, steht als Teil-Vermerk im Bericht.
+- [ ] Audit, Ereignisse und Bericht: ebenso für Audit und Ereignisse von `DeputyPort` und `SodExceptionPort` und für
+      die Berichtsfelder von `AccessReportPort`, die `slice-194` nicht fährt, soweit die Spezifikation die Form des
+      Aufbaus festlegt.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/developer/bauen-und-testen.md`, Zeile von `make
+contract-test` in `harness/README.md`).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `iam/testing/open-iam-testing/src/main` | update | Szenarien und Fixture-Schnittstelle (Zeit, Lebenszyklus, Audit, Ereignisse) für `DeputyPort`, `SodExceptionPort`, `AccessReportPort`, in der Form von `slice-194` |
+| `iam/testing/open-iam-testing/src/test` | update | Doubles im Speicher, Katalog der Verletzungen, Prüfung der Verletzungen |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
+| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+Der Implementer ergänzt in seinem ersten Lauf die Tabelle der Szenarien je Port (Kürzel, `portId`, Zusage mit Quelle,
+Teil-Vermerk) nach dem Muster von `slice-194` §3; Quellen sind `SPEC-315` Nr. 4 und 5, `SPEC-412` Nr. 4, `SPEC-311`
+Nr. 4 bis 6, `SPEC-314` Nr. 4 und 5 und `SPEC-313`, dazu `SPEC-299` Nr. 2.
+
+## 4. Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-194` liegt in `done/` (Form des Aufbaus, des Katalogs und der Kennungen ist
+gebaut und verifiziert), und kein Slice, der dieselben Dateien in `open-iam-testing` ändert (`slice-195`, `slice-199`),
+liegt in `in-progress/`. Wie ein Driving-Adapter-Aufbau Zeit, Audit und Ereignisse herstellt, legt der Architect fest
+(`slice-183` Lücke 5, `slice-200`); der Slice baut nur Szenarien, deren Aufbau die Spezifikation trägt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Liefer-Punkt wächst über seinen Port hinaus; er trennt
+  sich dann als eigener Slice.
+- `in-progress` → `open` (blockiert — Carveout?): Der Architect ändert die Form des Aufbaus (`slice-183`), die dieser
+  Slice nutzt.
+
+## 5. Closure-Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:** bei
+  Closure (benannte Spec-Lücke statt Szenario).
+- Die Antworten zu `slice-194` Frage 2 und Frage 8 (`slice-200`) ändern Szenarien dieses Slice — **Ausgang:** bei
+  Closure.
+
+## 7. Closure-Notiz
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` und
+`BEO-ALL/dod-sagt-ungebautes-zu` als Risiko in §6; die Szenarien tragen je Zusage einen Fall mit Gegenbeispiel, und die
+DoD sagt nur zu, was §3 nicht als „benannt statt gebaut“ führt.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+

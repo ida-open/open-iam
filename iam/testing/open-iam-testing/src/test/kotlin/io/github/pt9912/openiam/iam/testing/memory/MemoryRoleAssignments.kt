@@ -81,6 +81,8 @@ enum class AssignmentDefect {
     LIST_ONLY_ACTIVE,
     LIST_UNKNOWN_IDENTITY_EMPTY,
     LIST_UNKNOWN_DENIED_WITH_READ,
+    LIST_LIMIT_BEFORE_PERMISSION,
+    LIST_LIMIT_AFTER_EXISTENCE,
     LIST_KNOWN_WITHOUT_ASSIGNMENT_NOT_FOUND,
     LIMIT_DEFAULT_UNBOUNDED,
     LIMIT_ZERO_ACCEPTED,
@@ -363,7 +365,9 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         if (on(AssignmentDefect.LIST_EXISTENCE_BEFORE_PERMISSION) && identityId !in world.identities) {
             throw rejected(ErrorCode.OBJECT_NOT_FOUND)
         }
+        if (on(AssignmentDefect.LIST_LIMIT_BEFORE_PERMISSION)) limits.validate(limit)
         permit(context, "access.report.read", AssignmentDefect.LIST_UNCHECKED)
+        if (!on(AssignmentDefect.LIST_LIMIT_AFTER_EXISTENCE)) limits.validate(limit)
         checkKnown(context, identityId)
         val mine = world.assignments.values.filter {
             (it.identityId == identityId || on(AssignmentDefect.LIST_ALL_IDENTITIES)) && listed(it)

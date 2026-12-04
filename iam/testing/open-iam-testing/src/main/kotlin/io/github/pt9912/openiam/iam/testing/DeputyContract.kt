@@ -44,8 +44,8 @@ object DeputyContract {
                 "ohne den Code der Abweisung bei unbekannter Identität und ohne fälligen Austritt (SPEC-348 Nr. 2)",
             ),
             IamCase("DEP-SC-04", ::refusesSelfAppointment).partial(
-                "$NO_CODE; ohne die Reihenfolge gegen Eingaben; zwei Identitäten gelten als eine Person nach " +
-                    "IdentitySeed.person, nicht nach SPEC-348 Nr. 5 (Architect-Frage 8)",
+                "$NO_CODE; ohne die Reihenfolge gegen Eingaben; nicht geprüft, Lesart offen: eine zweite Identität " +
+                    "der Art PERSON derselben Person (SPEC-412 Nr. 9, SPEC-348 Nr. 5, Architect-Frage 8, slice-200)",
             ),
             IamCase("DEP-SC-05", ::checksTheInput).partial(
                 "$NO_CODE; ohne DELETED, fälligen Austritt, Höchstdauer ungleich 90 Tage und die Art der " +
@@ -57,7 +57,8 @@ object DeputyContract {
             ),
             IamCase("DEP-SC-08", ::readsAndLists).partial(
                 "ohne das Verhalten von list einer fremden Identität ohne deputy.read: das Szenario hält nur fest, " +
-                    "dass nichts Fremdes erscheint (Architect-Frage 2)",
+                    "dass nichts Fremdes erscheint, und damit ohne die Reihenfolge von Berechtigung und limit " +
+                    "(Architect-Frage 2)",
             ),
             IamCase("DEP-SC-09", ::repeatsByCommandId),
         ),
@@ -231,16 +232,9 @@ object DeputyContract {
         run.refused("appoint der eigenen Identität als vertretende") {
             run.appoint(by = run.represented.identityId)
         }
-        run.refused("appoint einer anderen Identität der eigenen Person als vertretende") {
-            run.appoint(by = run.cast.sameAsProposer.identityId)
-        }
         run.fixture.manager(run.represented.identityId, run.manager.identityId)
-        val ownPerson = run.cast.member("manager-b", run.manager.person)
         run.refused("appoint der Vorgesetzten mit ihrer eigenen Identität als vertretende") {
             run.appoint(who = run.manager, by = run.manager.identityId)
-        }
-        run.refused("appoint der Vorgesetzten mit einer anderen Identität ihrer Person als vertretende") {
-            run.appoint(who = run.manager, by = ownPerson.identityId)
         }
         val view = run.appoint(who = run.manager, by = run.deputy.identityId)
         oracle(view.deputyIdentityId == run.deputy.identityId) { "appoint der Vorgesetzten mit einer anderen Person" }
@@ -469,6 +463,9 @@ object DeputyContract {
         val inB = runCatching { run.port.list(foreign, run.represented.identityId, null, null) }
         oracle(inB.exceptionOrNull() is BlfException ||
             inB.getOrNull()?.items?.isEmpty() == true) { "list im Mandanten B nennt Vertretungen des Mandanten A" }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list im Mandanten B mit limit 0") {
+            run.port.list(foreign, run.represented.identityId, null, 0)
+        }
         limitsTheList(run, ids.size)
     }
 

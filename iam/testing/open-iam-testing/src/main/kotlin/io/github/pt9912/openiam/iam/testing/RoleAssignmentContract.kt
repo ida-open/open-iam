@@ -380,6 +380,7 @@ object RoleAssignmentContract {
             "nextCursor bei genau limit Einträgen"
         }
         listsOnlyKnownIdentities(run)
+        checksTheLimitOrder(run)
         repeat(DEFAULT_LIMIT - ids.size + 1) { run.assign(run.role("more-$it")) }
         checksTheLimit("assignments", DEFAULT_LIMIT + 1) { limit ->
             val page = run.port.assignments(reader, run.target.identityId, null, limit)
@@ -409,5 +410,16 @@ object RoleAssignmentContract {
         }
         val none = run.port.assignments(reading, run.cast.other.identityId, null, null)
         oracle(none.items.isEmpty() && none.nextCursor == null) { "assignments einer Identität ohne Zuweisung: $none" }
+    }
+
+    /** SPEC-314 Nr. 8 e): `limit` außerhalb nach der Berechtigung und vor der Existenz der Identität. */
+    private fun checksTheLimitOrder(run: Run) {
+        val withoutRead = run.caller.context(ASSIGN, REVOKE)
+        expectCode(ErrorCode.ACCESS_DENIED, "assignments mit limit 0 ohne access.report.read") {
+            run.port.assignments(withoutRead, run.target.identityId, null, 0)
+        }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "assignments einer unbekannten Identität mit limit 0") {
+            run.port.assignments(run.caller.context(READ), uuid(0x778), null, 0)
+        }
     }
 }

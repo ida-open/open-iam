@@ -198,7 +198,7 @@ class ViolationTests {
 
     @TestFactory
     fun `deputy faerbt jede Verletzung der Seiten genau ihr Szenario rot`(): List<DynamicTest> =
-        violationTests(PageDefect.entries.toTypedArray(), GovernanceCatalog.deputyPages) {
+        violationTests(GovernanceCatalog.deputyPages.keys.toTypedArray(), GovernanceCatalog.deputyPages) {
             MemoryContracts.deputy(paging = it)
         }
 

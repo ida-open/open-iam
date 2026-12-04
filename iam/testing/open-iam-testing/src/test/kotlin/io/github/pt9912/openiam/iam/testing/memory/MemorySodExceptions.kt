@@ -246,12 +246,15 @@ class MemorySodExceptions(
     }
 
     override fun conflicts(context: SecurityContext, cursor: String?, limit: Int?): IamPage<SodConflictView> {
-        if (!on(SodDefect.CONFLICTS_UNCHECKED) && "sod.conflict.read" !in context.permissions) {
-            throw rejected(ErrorCode.ACCESS_DENIED)
+        val permitted = {
+            if (!on(SodDefect.CONFLICTS_UNCHECKED) && "sod.conflict.read" !in context.permissions) {
+                throw rejected(ErrorCode.ACCESS_DENIED)
+            }
         }
-        if (!world.access.inTenantA(context) && !on(SodDefect.CONFLICTS_FOREIGN_TENANT)) {
-            return IamPage(emptyList(), null)
+        val foreign = limitBetween(paging, limit, permitted) {
+            !world.access.inTenantA(context) && !on(SodDefect.CONFLICTS_FOREIGN_TENANT)
         }
+        if (foreign) return IamPage(emptyList(), null)
         val views = world.notices.mapNotNull { notice ->
             val rule = world.rules.firstOrNull { it.packageId == notice.packageId && it.sodRuleId == notice.sodRuleId }
             val person = world.person(notice.identityId)

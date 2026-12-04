@@ -122,6 +122,12 @@ enum class ChangeDefect {
     /** `propose` eines `DELETE` prüft die Version des Objekts nicht. */
     DELETE_VERSION_UNCHECKED,
 
+    /** `list` prüft `limit` vor der Berechtigung. */
+    LIST_LIMIT_BEFORE_PERMISSION,
+
+    /** `list` prüft `limit` nach der Existenz bzw. dem Mandanten. */
+    LIST_LIMIT_AFTER_EXISTENCE,
+
     /** `withdraw` prüft die Version des Vorschlags nicht. */
     WITHDRAW_VERSION_UNCHECKED,
 

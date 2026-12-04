@@ -32,13 +32,13 @@ object SodExceptionContract {
         factory,
         listOf(
             IamCase("SOD-SC-01", ::approves).partial(
-                "ohne version und Audit (SOD_EXCEPTION_CHANGE); zwei Identitäten PERSON gleicher IdentitySeed.person " +
-                    "zählen zu identityIds (Architect-Frage 8)",
+                "ohne version und Audit (SOD_EXCEPTION_CHANGE); ohne die Menge von identityIds: ob eine zweite " +
+                    "Identität der Art PERSON derselben Person dazugehört, ist offen (Architect-Frage 8, slice-200)",
             ),
             IamCase("SOD-SC-02", ::checksTheOrder).partial(
                 "ohne die Zuteilung allein an die Systemrolle security-officer und ohne den Vergleich mit den " +
-                    "Zustimmenden einer zugehörigen Anfrage (SPEC-311 Nr. 4 a), Nr. 5 b)); zwei Identitäten PERSON " +
-                    "gleicher IdentitySeed.person gelten als eine Person (Architect-Frage 8)",
+                    "Zustimmenden einer zugehörigen Anfrage (SPEC-311 Nr. 4 a), Nr. 5 b)); nicht geprüft, Lesart " +
+                    "offen: eine zweite Identität der Art PERSON derselben Person (Architect-Frage 8, slice-200)",
             ),
             IamCase("SOD-SC-03", ::checksTheInput).partial(
                 "$NO_CODE; ohne DELETED, SOD_EXCEPTION_MAX_DURATION ungleich 90 Tage und die Person nach einem " +
@@ -123,8 +123,7 @@ object SodExceptionContract {
         oracle(view.identityId == run.person.identityId && view.packageId == PACKAGE && view.sodRuleId == RULE &&
             view.justification == "because" && view.validUntil == until) { "approve: $view" }
         oracle(view.state == SodExceptionState.ACTIVE && view.grantedAt == FIXED_NOW) { "Zustand nach approve: $view" }
-        val ofPerson = setOf(run.person.identityId, run.cast.sameAsApprover.identityId, run.service)
-        oracle(view.identityIds.toSet() == ofPerson && view.identityIds.size == 3) {
+        oracle(view.identityIds.containsAll(listOf(run.person.identityId, run.service))) {
             "identityIds: ${view.identityIds}"
         }
         val by = view.grantedBy
@@ -187,9 +186,6 @@ object SodExceptionContract {
         }
         val four = ErrorCode.FOUR_EYES_VIOLATION
         expectCode(four, "approve für die eigene Identität") { run.approve(on = run.officer.identityId) }
-        expectCode(four, "approve für eine Identität der eigenen Person") {
-            run.approve(on = run.cast.sameAsProposer.identityId)
-        }
         expectCode(four, "approve für die Dienstidentität der eigenen Person") { run.approve(on = ownService) }
         expectCode(four, "approve für die eigene Identität mit abgelehnter Eingabe") {
             run.approve(on = run.officer.identityId, justification = "")
@@ -308,6 +304,12 @@ object SodExceptionContract {
         reportsExceptions(run, ofService)
         reportsLateIdentity(run)
         limitsConflicts(run)
+        expectCode(ErrorCode.ACCESS_DENIED, "conflicts mit limit 0 ohne sod.conflict.read") {
+            run.conflicts(run.officer.context(APPROVE), limit = 0)
+        }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "conflicts im Mandanten B mit limit 0") {
+            run.conflicts(run.officer.context(CONFLICTS, tenant = TENANT_B), limit = 0)
+        }
         val inB = runCatching { run.conflicts(run.officer.context(CONFLICTS, tenant = TENANT_B)) }
         oracle(inB.exceptionOrNull() is BlfException || inB.getOrNull()?.items?.isEmpty() == true) {
             "conflicts im Mandanten B nennt Konflikte des Mandanten A"
