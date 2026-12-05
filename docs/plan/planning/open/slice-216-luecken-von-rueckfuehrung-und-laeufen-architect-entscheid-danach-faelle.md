@@ -49,7 +49,8 @@ schärft die Spezifikation und kennzeichnet die Lesart. Die Lücken:
    und ordnen sie nicht.
 2. `G-167-2` Die Gleichheit am Ablauf der Aufbewahrung (`SPEC-443` Nr. 7: „Vielfaches von 24 Stunden“, „danach gilt
    die Kennung als neu“): ob die Kennung am Rand selbst noch gilt. `PSEUDO-E2E-006.18` prüft davor und lange danach,
-   nicht den Rand.
+   `PSEUDO-E2E-009.11` (`resume`, aus `slice-219`) einen Tag davor und einen Tag danach, nicht den Rand; der Fall
+   am Rand folgt dem Entscheid in beiden.
 3. `G-167-3` Selbst-`REJECT` durch den Anfordernden: `SPEC-484` Nr. 1 nennt für `REJECT` Berechtigung, Zustand und
    Frist; `SPEC-239` Nr. 3 c) spricht von der „Freigabe“, ohne `APPROVE` und `REJECT` zu trennen. Das Double weist ihn
    ab, strenger als `SPEC-484` Nr. 1; kein Fall prüft es.
@@ -176,7 +177,7 @@ dasteht.
 
 - Der Architect entscheidet eine Lücke anders, als `slice-167` sie liest; Fälle und Doubles von `slice-167` sind dann
   nachzuziehen — **Ausgang:** bei Closure.
-- Eine Festlegung ist am Port nicht sichtbar (etwa der Rand der Aufbewahrung bei einer Uhr, die der Port nicht setzt);
+- Eine Festlegung ist am Port nicht sichtbar (etwa ein Zustand, den die Fixture des Ports nicht herstellt);
   sie steht als Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

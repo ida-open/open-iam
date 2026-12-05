@@ -96,6 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test` `MemoryReidentification`, `MemoryPseudonymizationRuns` | update | Zustand des Mandanten vor Berechtigung, Zeitpunkt der Aufzeichnung und ihr Ablauf (Laufport), Wirkung des Löschens auf die Wiederholung |
 | `blf/testing/blf-testing/src/test` `RepetitionViolations`, `PseudonymViolationTest`, `PseudonymContracts` | neu / update | der Katalog je Verletzung mit den Fällen, die rot werden müssen; die Weiche der Kataloge in `PseudonymContracts.run`; die Fixture-Kennungen `006.1` bis `.22`, `009.1` bis `.11` |
 | `docs/plan/planning/open/slice-168-*.md` | update | Fixture-Pflicht in §1 und DoD: `setTenantState`, `deleteObject`, `advance` und `commandIdRetention` des Laufports, dazu `G-219-1` |
+| `docs/plan/planning/open/slice-216-*.md` | update | Punkt 2 (`G-167-2`) nennt `009.11` neben `006.18`; das Risiko „Festlegung am Port nicht sichtbar“ nennt kein Beispiel mehr, das die Uhr des Laufports widerlegt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 `harness/README.md` und `docs/developer/bauen-und-testen.md` bleiben unverändert: die Zeile von `make contract-test`
