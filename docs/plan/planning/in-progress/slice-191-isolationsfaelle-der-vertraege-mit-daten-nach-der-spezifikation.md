@@ -229,13 +229,13 @@ Planner an.
 - **Umsetzung der Verträge** in `blf-policy`, `blf-engine`, `open-iam-access`: `wave-004-kern` und `wave-005-iam`,
   nicht dieser Slice (§1).
 
-**Belege des Implementers** (Zweig `slice-191`, Stand `2f25f6b8` mit den Merges von `origin/main` `58fdab18` und
-`26ecfb8f`; der Stand liegt noch nicht auf dem Hauptzweig):
+**Belege des Implementers** (Zweig `slice-191`, Stand `be8b151b` mit den Merges von `origin/main` `58fdab18`,
+`26ecfb8f` und `ca825f56`; der Stand liegt noch nicht auf dem Hauptzweig):
 
-- `make gates` Exit 0 auf dem Inhalt von `2f25f6b8` (`contract-test`: 465 Fälle `PASS`, 0 `FAIL`; `solid-check` und
-  `architecture-check` ohne Befund; `docs-check-host` ohne Befund). Vor dem zweiten Merge dieselbe Prüfung grün auf
-  `199b70c7` und `8d2c6cbe`.
-- `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `2f25f6b8` (der Diff ändert
+- `make gates` Exit 0 auf dem Inhalt von `be8b151b` (`contract-test`: 496 Fälle `PASS`, 0 `FAIL`; `solid-check` und
+  `architecture-check` ohne Befund; `docs-check-host` ohne Befund). Vor dem dritten Merge dieselbe Prüfung grün auf
+  `199b70c7`, `8d2c6cbe` und `2f25f6b8`.
+- `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `be8b151b` (der Diff ändert
   Kotlin unter `blf/`, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
 - Rot gesehen: Der erste Lauf von `make test` war rot bei `PREVIEW_AFFECTED_ACROSS_TENANTS`: Die Vorprüfung „genau ein
   Eintrag je Objekt“ lag im Hilfsaufruf, den auch `ISO-03` nutzt, und färbte ihn mit. Die Erwartungsmenge aus der
