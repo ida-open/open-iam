@@ -2,13 +2,24 @@
 
 [English](README.md) | **Deutsch**
 
-Open IAM ist als quelloffenes IAM-/IGA-Library-Framework für Kotlin- und Java-Anwendungen geplant. Man bettet es in die
-eigene Anwendung ein; ein eigener IAM-Server ist dafür nicht nötig.
+Open IAM ist als quelloffenes, fachlich und technisch erweiterbares IAM-/IGA-Framework geplant, um
+unternehmensspezifische Geschäftslogik auf Basis eines generischen Business Logic Frameworks zu modellieren,
+auszuführen und zu integrieren. Es ist ein Library-Framework für Kotlin- und Java-Anwendungen: Man bettet es in die
+eigene Anwendung ein; ein eigener IAM-Server ist dafür nicht nötig. Damit ist es nicht nur eine Bibliothek für
+Softwarehersteller, sondern auch eine Grundlage individuell gestaltbarer Enterprise-IAM-Systeme.
 
 > **Stand: Spezifikation; der Code ist ein erster Durchstich, kein Release.** Es gibt nichts zu installieren. Dieses
 > Repository enthält Anforderungen, Spezifikation, Entscheidungen, Planung, Anleitungen zum geplanten Verhalten, den
 > Build aller Module und Code für Kern, PostgreSQL-Persistenz, Provisionierung und das Keycloak-Ziel, der einen Weg von
 > der Identität bis zum Ziel trägt.
+
+## Was es auszeichnet
+
+- **Fachliche Erweiterbarkeit:** unternehmensspezifische Geschäftslogik lässt sich abbilden.
+- **Deklaratives Geschäftslogikmodell:** Regeln bleiben kontrolliert und nachvollziehbar.
+- **Einbettbarkeit:** Es lässt sich in bestehende Anwendungen integrieren.
+- **Infrastrukturunabhängigkeit:** Betriebs- und Deployment-Architektur bleiben frei wählbar.
+- **MIT-Lizenz:** Nutzung und Weiterentwicklung sind rechtlich frei.
 
 ## Was es können soll
 
