@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Die Fehlercodes der Verweisfunktionen (SPEC-501), der führenden Quelle (SPEC-358 Nr. 1), des Mandantenkontexts
- * (SPEC-302) und der Gleichheitsauswahl (SPEC-292, SPEC-238 Nr. 3) stehen in der Menge; ihre Namen sind der Wert nach
- * außen.
+ * (SPEC-302), der Gleichheitsauswahl (SPEC-292, SPEC-238 Nr. 3) und der Zuordnung (SPEC-346 Nr. 3) stehen in der
+ * Menge; ihre Namen sind der Wert nach außen.
  */
 class ErrorCodeTest {
     private val referenceCodes = listOf(
@@ -42,6 +42,8 @@ class ErrorCodeTest {
         "PSEUDONYM_QUERY_UNSUPPORTED",
     )
 
+    private val identityCodes = listOf("IDENTITY_CONTEXT_MISMATCH")
+
     @Test
     fun `die Codes der IAM-Ports sind in der Menge und tragen ihren Namen`() {
         iamPortCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
@@ -58,6 +60,11 @@ class ErrorCodeTest {
     }
 
     @Test
+    fun `die Codes von SPEC-346 sind in der Menge und tragen ihren Namen`() {
+        identityCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
+    }
+
+    @Test
     fun `die Codes von SPEC-501 sind in der Menge und tragen ihren Namen`() {
         referenceCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
@@ -71,7 +78,7 @@ class ErrorCodeTest {
 
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes
+        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes
         codes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
     }
 }

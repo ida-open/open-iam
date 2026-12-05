@@ -10,7 +10,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 class ContractViolation(message: String) : AssertionError(message)
 
 /** Prüft das Orakel eines Falls; die Meldung wird allein bei Verletzung gebildet. */
-internal fun oracle(condition: Boolean, message: () -> String) {
+fun oracle(condition: Boolean, message: () -> String) {
     if (!condition) throw ContractViolation(message())
 }
 
@@ -40,7 +40,7 @@ class ContractError(message: String, cause: Throwable? = null) : RuntimeExceptio
  * [partial] nennt, was die Zeile der Spezifikation verlangt und der Fall nicht prüft; der Bericht trägt es als
  * Teil-Vermerk. [partialWhen] nennt dasselbe für das, was der Lauf gegen diesen Aufbau ausließ (`null`: nichts).
  */
-internal class ContractCase<S>(
+class ContractCase<S>(
     val fixtureId: String,
     val partial: String?,
     val body: (S) -> Unit,
@@ -72,7 +72,7 @@ object ContractTenants {
  * `FAIL`, außer der Fall fängt ihn selbst und wirft ihn als [ContractError] weiter (`attemptWithException`): dann ist
  * er `ERROR`. Nie wird ein Fall übersprungen. Ein Aufbau, der [AutoCloseable] ist, wird nach dem Fall geschlossen.
  */
-internal fun <S> runCases(
+fun <S> runCases(
     portId: String,
     adapterId: String,
     factory: () -> S,

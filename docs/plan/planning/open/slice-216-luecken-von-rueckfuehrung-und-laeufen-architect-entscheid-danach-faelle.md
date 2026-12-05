@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-443` · `SPEC-484` · `SPEC-239` · `SPEC-236`
+**Berührte Spec-Stellen:** `SPEC-443` · `SPEC-484` · `SPEC-239` · `SPEC-236` · `SPEC-346` Nr. 3 · `SPEC-348` Nr. 4, 5
 
 **Verantwortlich:** —
 
@@ -37,9 +37,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Herkunft:** `slice-167`, §3 „Benannt statt gebaut“ (G-167-1 bis G-167-4), Review- und Verifikationsbericht von
 **Herkunft:** `slice-167` (F-1: Träger fehlen im Repo).
 
-**Ziel:** Die vier Lücken, die `slice-167` benennt statt gebaut hat, stehen in der Spezifikation fest, und die Fälle
-an `ReidentificationPort` und `PseudonymizationRunPort` in `blf-testing` folgen ihr, soweit die Festlegung am Port
-sichtbar ist. Der Architect entscheidet je Lücke, das Lastenheft zuerst
+**Ziel:** Die vier Lücken, die `slice-167` benennt statt gebaut hat (Punkte 1 bis 4), und die vier Punkte aus
+`slice-217` (Punkte 5 bis 8) stehen fest — die Lücken in der Spezifikation, die Fälle an `ReidentificationPort`
+und `PseudonymizationRunPort` in `blf-testing` folgen ihr, soweit die Festlegung am Port sichtbar ist. Der
+Architect entscheidet je Lücke, das Lastenheft zuerst
 ([LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)); wo es schweigt,
 schärft die Spezifikation und kennzeichnet die Lesart. Die Lücken:
 
@@ -57,9 +58,33 @@ schärft die Spezifikation und kennzeichnet die Lesart. Die Lücken:
    `PSEUDONYMIZATION_UNAVAILABLE` und `REIDENTIFICATION_GRANT_INVALID` hin. Frage an den Architect: Ausfall vor oder
    nach dem Zustand.
 
+Dazu vier Punkte aus `slice-217`, ohne eigenen Slice; 5 und 6 mit Vorschlagstext, 7 und 8 sind Fälle, keine Lücken:
+
+5. `G-217-1` Die Rangfolge von `SPEC-346` Nr. 3 b) gegen c) und d): nennt der Sicherheitskontext eine fremde Identität
+   und trägt die Zeile eine nicht geführte oder nicht aktive, folgt `IDENTITY_CONTEXT_MISMATCH` nur aus der Listenfolge,
+   die Spezifikation sagt es nicht ausdrücklich (Lesart, Frage an den Architect). Vorschlagstext für `SPEC-346` Nr. 3:
+   „Die Schritte a) bis d) gelten in dieser Reihenfolge; ein Kontext, der eine fremde Identität nennt, endet nach b)
+   mit `IDENTITY_CONTEXT_MISMATCH`, auch wenn die Identität der Zeile nach c) oder d) abzuweisen wäre.“ Der Fall steht
+   in `PSEUDO-E2E-006.20` als Teil-Vermerk (`slice-217`) und folgt dem Entscheid.
+6. Zu `G-167-3`: das Double von `PSEUDO-E2E-006.19` (`slice-217`) wendet den Vergleich der Personen
+   (`SPEC-348` Nr. 5) wie den der Principals auf `APPROVE` und `REJECT` an. Vorschlag: Entscheidet der Architect
+   `REJECT` für den Anfordernden frei, fällt der Vergleich der Personen im Double auf `APPROVE`; entscheidet er ihn
+   abgewiesen, bekommt `REJECT` durch dieselbe Person einen Fall und eine Verletzung.
+7. `G-217-3` Stand des Handelnden ohne eingebundene Identitätsverwaltung (`SPEC-239` Nr. 3 c) letzter Satz,
+   `SPEC-348` Nr. 4): `requestedBy` und `approvedBy` tragen dort nur Aussteller und `principalId`. Das Double hält
+   es, kein Fall und keine Verletzung prüft es (eine Mutation, die den Stand auch ohne Einbindung mit Identität und
+   Person füllt, bleibt grün). Die Spezifikation ist eindeutig, es fehlt der Fall: ein Szenario ohne
+   `bindIdentityManagement`, das nach `request` und `decide` den Stand liest, und eine Verletzung dazu; die
+   Fixture-Mittel liegen vor. Der Teil-Vermerk von `PSEUDO-E2E-006.19` nennt es noch nicht; er zieht beim Fall nach.
+8. `G-217-4` Genannte Identität im Verwaltungskontext (ohne `tenantId`): `SPEC-346` Nr. 3 e) nennt dort
+   `IDENTITY_CONTEXT_MISMATCH`; das Double nimmt sie an und ist damit lockerer als die Spezifikation. Kein Orakel
+   verlangt etwas Engeres, aber auch kein Fall und kein Vermerk. Fall und Verletzung, soweit sich ein Kontext ohne
+   `tenantId` am Port herstellen lässt; sonst ein Teil-Vermerk von `PSEUDO-E2E-006.20`.
+
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-176` trägt `G-166-1` (Sortierfolge) und `G-166-2`
-(Übergang nach `EXPIRED`), keine dieser vier Lücken; `slice-169` und `slice-168` nennen sie nicht; die
-Selbst-`REJECT`-Frage trägt allein dieser Slice. `slice-176` und dieser Slice ändern dieselben Szenarien von
+(Übergang nach `EXPIRED`), keinen der Punkte 1 bis 8; `slice-169` nennt sie nicht, `slice-168` allein `G-217-2`
+(Aufbau ohne Identitätsverwaltung, kein Punkt hier); die Selbst-`REJECT`-Frage trägt allein dieser Slice.
+`slice-176` und dieser Slice ändern dieselben Szenarien von
 `ReidentificationPort` und laufen nacheinander.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -80,10 +105,13 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Lücken 1 bis 4 stehen in der Spezifikation fest (Entscheid des Architect, Lastenheft zuerst, mit
-      Lesart-Kennzeichnung).
+      Lesart-Kennzeichnung); `G-217-1` (Punkt 5) ebenso, und der Entscheid zu Punkt 6 steht im Double
+      `MemoryReidentification` (`blf-testing`), das dieser Slice ändert.
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder Szenario in `blf-testing` mit einer Verletzung, die es
       und nur die Fälle färbt, die dieselbe Zusage prüfen; das Double von Selbst-`REJECT` folgt dem Entscheid
-      (strenger als die Festlegung wäre ein Befund); was am Port nicht sichtbar ist, steht als Teil-Vermerk.
+      (strenger als die Festlegung wäre ein Befund); was am Port nicht sichtbar ist, steht als Teil-Vermerk. Dazu
+      die Fälle der Punkte 7 und 8, je mit einer Verletzung, die sie und nur die Fälle färbt, die dieselbe Zusage
+      prüfen.
 - [ ] Doku und Register: Teil-Vermerke von `PSEUDO-E2E-006.16` und `.18` nachgezogen, die Zeile von `make
       contract-test` in `harness/README.md` bei geänderter Bindung.
 - [ ] `make gates` grün.
@@ -108,7 +136,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update (Architect) | die Festlegungen zu `SPEC-443`, `SPEC-484`, `SPEC-239`; nicht dieser Lauf |
+| `spec/specification.md` | update (Architect) | die Festlegungen zu `SPEC-443`, `SPEC-484`, `SPEC-239`, `SPEC-346` Nr. 3 (Punkt 5); nicht dieser Lauf |
 | `blf/testing/blf-testing/src/main`, `src/test` | update | Fälle zu `PSEUDO-E2E-006` und `-009`, Doubles und Katalog der Verletzungen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -120,7 +148,7 @@ aus, steht sie als Teil-Vermerk.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken 1 bis 4, `slice-167` liegt in
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken 1 bis 5, `slice-167` liegt in
 **Start** (`next` → `in-progress`): `done/`, und kein Slice, der dieselben Dateien in `blf-testing` ändert, liegt in
 **Start** (`next` → `in-progress`): `in-progress/`. Der Slice geht `slice-147` voraus.
 

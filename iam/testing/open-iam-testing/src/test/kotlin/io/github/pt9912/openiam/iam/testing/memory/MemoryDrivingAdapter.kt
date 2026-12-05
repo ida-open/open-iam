@@ -1,12 +1,14 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.iam.testing.AdapterAction
 import io.github.pt9912.openiam.iam.testing.AdapterCall
 import io.github.pt9912.openiam.iam.testing.AdapterOutcome
 import io.github.pt9912.openiam.iam.testing.DrivingAdapterHarness
 import io.github.pt9912.openiam.iam.testing.IssuerScope
+import io.github.pt9912.openiam.iam.testing.RecordingIssuerRejections
 
 /** Eingespielte Verletzung von SPEC-300 Nr. 2 c) und e); ohne sie erfüllt das Double die Pflichten. */
 enum class DrivingDefect {
@@ -61,10 +63,33 @@ enum class DrivingDefect {
     /** Eine Konfiguration mit leerer Liste wird angenommen. */
     CONFIG_ACCEPTS_EMPTY_LIST,
 
+    /** Eine Konfiguration mit allen Mandanten und leerer Begründung wird angenommen. */
+    CONFIG_ACCEPTS_EMPTY_REASON,
+
+    /** Eine Konfiguration mit allen Mandanten und einer Begründung allein aus Leerraum wird angenommen. */
+    CONFIG_ACCEPTS_BLANK_REASON,
+
+    /** Die Abweisung am Aussteller ruft `record` nicht. */
+    REJECTION_NOT_RECORDED,
+
+    /** Die Abweisung am Aussteller ruft `record` zweimal. */
+    REJECTION_RECORDED_TWICE,
+
+    /** Die Abweisung am Aussteller ruft `record` mit dem Mandanten A statt dem abgewiesenen. */
+    REJECTION_WRONG_TENANT,
+
+    /** Die Abweisung am Aussteller ruft `record` mit einer anderen `correlationId` als der des Aufrufs. */
+    REJECTION_WRONG_CORRELATION_ID,
+
+    /** Die Abweisung am Aussteller ruft `record` mit dem Aussteller statt der `principalId`. */
+    REJECTION_WRONG_PRINCIPAL,
 }
 
 /** Driving Adapter im Speicher mit den Mandanten A und B. */
-class MemoryDrivingAdapter(private val defect: DrivingDefect?) : DrivingAdapterHarness {
+class MemoryDrivingAdapter(
+    private val defect: DrivingDefect?,
+    private val rejections: RecordingIssuerRejections,
+) : DrivingAdapterHarness {
     private val all = listOf(ContractTenants.A.value, ContractTenants.B.value)
     private var scopes = emptyMap<String, IssuerScope>()
     private val touched = linkedSetOf<String>()
@@ -87,6 +112,8 @@ class MemoryDrivingAdapter(private val defect: DrivingDefect?) : DrivingAdapterH
             list == null && reason == null -> defect == DrivingDefect.CONFIG_ACCEPTS_NO_SCOPE
             list != null && reason != null -> defect == DrivingDefect.CONFIG_ACCEPTS_BOTH
             list != null -> list.isNotEmpty() || defect == DrivingDefect.CONFIG_ACCEPTS_EMPTY_LIST
+            reason.orEmpty().isEmpty() -> defect == DrivingDefect.CONFIG_ACCEPTS_EMPTY_REASON
+            reason.orEmpty().isBlank() -> defect == DrivingDefect.CONFIG_ACCEPTS_BLANK_REASON
             else -> true
         }
     }
@@ -119,6 +146,7 @@ class MemoryDrivingAdapter(private val defect: DrivingDefect?) : DrivingAdapterH
         val denied = !boundToAuthentication(call, tenant) || !allowedForIssuer(call, tenant) ||
             (defect == DrivingDefect.DENIES_OWN_TENANT && tenant == all.first())
         if (denied) {
+            if (boundToAuthentication(call, tenant) && !allowedForIssuer(call, tenant)) reject(call, tenant)
             if (defect == DrivingDefect.DENIES_AFTER_DRIVEN_CALL) touched += tenant
             val code = if (defect == DrivingDefect.DENIAL_WRONG_CODE) ErrorCode.TENANT_UNKNOWN
                 else ErrorCode.ACCESS_DENIED
@@ -126,6 +154,20 @@ class MemoryDrivingAdapter(private val defect: DrivingDefect?) : DrivingAdapterH
         }
         touched += tenant
         return AdapterOutcome(null)
+    }
+
+    private fun reject(call: AdapterCall, tenant: String) {
+        if (defect == DrivingDefect.REJECTION_NOT_RECORDED) return
+        val principal = call.principal
+        val calls = if (defect == DrivingDefect.REJECTION_RECORDED_TWICE) 2 else 1
+        repeat(calls) {
+            rejections.record(
+                principal.issuer,
+                if (defect == DrivingDefect.REJECTION_WRONG_PRINCIPAL) principal.issuer else principal.principalId,
+                TenantId(if (defect == DrivingDefect.REJECTION_WRONG_TENANT) all.first() else tenant),
+                if (defect == DrivingDefect.REJECTION_WRONG_CORRELATION_ID) "corr-fixed" else call.correlationId,
+            )
+        }
     }
 
     private fun boundToAuthentication(call: AdapterCall, tenant: String): Boolean {

@@ -54,7 +54,7 @@ class MemoryPolicyQuery(
     private class Verdict(val outcome: TestOutcome, val code: ErrorCode?)
 
     private val stands = ArrayList<Stand>()
-    private val active = HashMap<TenantId?, PackageRef>()
+    private val active = LinkedHashMap<TenantId?, PackageRef>()
     private val world = QueryWorld()
     private val support = AnswerSupport(
         answerDefect, world, PolicyQueryDecisions(answerDefect, world, DecisionLimits(maxDepth, maxEffort)),
@@ -77,10 +77,11 @@ class MemoryPolicyQuery(
     override fun principalFor(tenantId: TenantId, identityId: String) =
         principal(tenantId).copy(identityId = identityId)
 
+    /** Der aktive Stand des Geltungsraums von [context]; mit [fallsBack] als Verletzung auch der eines anderen. */
     @Synchronized
-    private fun activeOf(context: SecurityContext): ActiveModel? {
+    private fun activeOf(context: SecurityContext, fallsBack: PolicyQueryAnswerDefect): ActiveModel? {
         val scope = scopeOf(context)
-        val fallback = answerDefect == PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK
+        val fallback = answerDefect == fallsBack
         val ref = active[scope] ?: active.values.firstOrNull().takeIf { fallback } ?: return null
         val model = stands.first { it.ref == ref && (it.scope == scope || fallback) }.model ?: return null
         return ActiveModel(ref, model)
@@ -117,7 +118,7 @@ class MemoryPolicyQuery(
     override fun checkModel(context: SecurityContext, packageRef: PackageRef): ModelCheckReport {
         support.refuseCaller(context, emptyList())
         val scope = scopeOf(context)
-        val current = activeSeed(scope)
+        val current = activeSeed(scope) ?: foreignSeed(scope, PolicyQueryDefect.CHECK_MODEL_FALLS_BACK, grants = false)
         if (defect == PolicyQueryDefect.CHECK_FORM_BEFORE_PERMISSION) resolve(scope, packageRef)
         val needsGrant = if (current != null) defect != PolicyQueryDefect.CHECK_PERMISSION_UNCHECKED else
             defect == PolicyQueryDefect.CHECK_PERMISSION_WITHOUT_ACTIVE
@@ -134,7 +135,7 @@ class MemoryPolicyQuery(
     ): List<SimulationResult> {
         support.refuseCaller(context, emptyList())
         val scope = scopeOf(context)
-        val current = activeSeed(scope)
+        val current = activeSeed(scope) ?: foreignSeed(scope, PolicyQueryDefect.SIMULATE_FALLS_BACK, grants = true)
         if (defect == PolicyQueryDefect.SIMULATE_FORM_BEFORE_PERMISSION) resolve(scope, packageRef)
         if (defect == PolicyQueryDefect.SIMULATE_BATCH_BEFORE_PERMISSION && batchRejected(requests.size)) {
             throw invalid()
@@ -156,10 +157,10 @@ class MemoryPolicyQuery(
     }
 
     override fun check(context: SecurityContext, requests: List<QueryRequest>): List<QueryDecision> =
-        answers.check(context, activeOf(context), requests)
+        answers.check(context, activeOf(context, PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_CHECK), requests)
 
     override fun explain(context: SecurityContext, request: QueryRequest): Explanation =
-        answers.explain(context, activeOf(context), request)
+        answers.explain(context, activeOf(context, PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_EXPLAIN), request)
 
     override fun objects(
         context: SecurityContext,
@@ -172,8 +173,8 @@ class MemoryPolicyQuery(
         cursor: String?,
         limit: Int?,
     ): ObjectResult = listings.objects(
-        context, activeOf(context), subject, ListRequest(action, attributeId, relationTypeId, targetId, cursor, limit),
-        typeId,
+        context, activeOf(context, PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_OBJECTS), subject,
+        ListRequest(action, attributeId, relationTypeId, targetId, cursor, limit), typeId,
     )
 
     override fun identities(
@@ -186,7 +187,8 @@ class MemoryPolicyQuery(
         cursor: String?,
         limit: Int?,
     ): IdentityResult = listings.identities(
-        context, activeOf(context), resource, ListRequest(action, attributeId, relationTypeId, targetId, cursor, limit),
+        context, activeOf(context, PolicyQueryAnswerDefect.ACTIVE_FALLS_BACK_IDENTITIES), resource,
+        ListRequest(action, attributeId, relationTypeId, targetId, cursor, limit),
     )
 
     private fun scopeOf(context: SecurityContext) = context.tenantId?.let(::TenantId)
@@ -196,6 +198,11 @@ class MemoryPolicyQuery(
 
     private fun activeSeed(scope: TenantId?): ModelSeed? =
         active[scope]?.let { ref -> stands.first { it.scope == scope && it.ref == ref }.model }
+
+    /** Mit [fallsBack] als Verletzung ein aktiver Stand eines anderen Geltungsraums mit oder ohne die Erlaubnis. */
+    private fun foreignSeed(scope: TenantId?, fallsBack: PolicyQueryDefect, grants: Boolean): ModelSeed? =
+        if (defect != fallsBack) null else active.keys.filter { it != scope }.mapNotNull(::activeSeed)
+            .firstOrNull { granted(it) == grants }
 
     private fun granted(model: ModelSeed): Boolean {
         val ignored = defect == PolicyQueryDefect.PERMISSION_PROHIBITION_IGNORED
@@ -372,7 +379,8 @@ class MemoryPolicyQuery(
             defect == PolicyQueryDefect.UNDECIDABLE_CODE_ACCESS_DENIED -> ErrorCode.ACCESS_DENIED
             else -> found.code
         }
-        return QueryDecision(outcome, code, true, emptyList(), decidedBy)
+        val complete = !(process != null && defect == PolicyQueryDefect.PROCESS_INCOMPLETE)
+        return QueryDecision(outcome, code, complete, emptyList(), decidedBy)
     }
 
     /** Entscheidung nach SPEC-385 Nr. 2: Scheitern, Verbot, Erlaubnis, sonst `DENY`; `HIDE` bei `attribute.read`. */

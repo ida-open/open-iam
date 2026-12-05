@@ -1,11 +1,15 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
+import io.github.pt9912.openiam.iam.testing.memory.CampaignDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
+import io.github.pt9912.openiam.iam.testing.memory.BatchDefect
 import io.github.pt9912.openiam.iam.testing.memory.OrderDefect
+import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
 import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
+import io.github.pt9912.openiam.iam.testing.memory.RequestDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
 import io.github.pt9912.openiam.iam.testing.memory.TargetConfigDefect
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
@@ -29,6 +33,8 @@ class ViolationTests {
         ReferenceDefect.FIND_SKIPS_NAME_ATTRIBUTES to v("REF-CT-01"),
         ReferenceDefect.FIND_SKIPS_DN_ATTRIBUTES to v("REF-CT-01"),
         ReferenceDefect.FIND_FOLLOWS_ALIAS to v("REF-CT-03"),
+        ReferenceDefect.FIND_DN_COMPARE_EXACT to v("REF-CT-01"),
+        ReferenceDefect.HOLDERS_VALUE_IS_ENTRY_DN to v("REF-CT-01"),
         ReferenceDefect.HOLDERS_NEVER to v("REF-CT-01"),
         ReferenceDefect.HOLDERS_SKIP_FORMER_DN to v("REF-CT-01"),
         ReferenceDefect.HOLDERS_ANYWHERE to v("REF-CT-01", "REF-CT-03"),
@@ -43,6 +49,10 @@ class ViolationTests {
         ReferenceDefect.REMOVE_LOCK_WITHOUT_KEY to v("REF-CT-02"),
         ReferenceDefect.REMOVE_LOCKS_AFTER_WRITE to v("REF-CT-02"),
         ReferenceDefect.REMOVE_IGNORES_STOP to v("REF-CT-02"),
+        ReferenceDefect.STOP_REPORTS_REMOVED to v("REF-CT-02"),
+        ReferenceDefect.STOP_REPORTS_NOT_FOUND to v("REF-CT-02"),
+        ReferenceDefect.STOP_KEPT_NOT_RETRYABLE to v("REF-CT-02"),
+        ReferenceDefect.STOP_KEPT_WITHOUT_REASON to v("REF-CT-02"),
         ReferenceDefect.REMOVE_TOUCHES_OTHER_ENTRIES to v("REF-CT-02"),
         ReferenceDefect.WITHIN_TEXT_SUFFIX to v("REF-CT-03"),
         ReferenceDefect.WITHIN_NORMALIZED_TEXT_SUFFIX to v("REF-CT-03"),
@@ -50,6 +60,8 @@ class ViolationTests {
         ReferenceDefect.WITHIN_PROPER_ONLY to v("REF-CT-03"),
         ReferenceDefect.WITHIN_EITHER_DIRECTION to v("REF-CT-03"),
         ReferenceDefect.WITHIN_CASE_SENSITIVE_TYPE to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_OID_RESOLVED to v("REF-CT-03"),
+        ReferenceDefect.WITHIN_OID_UNPARSEABLE to v("REF-CT-03"),
         ReferenceDefect.WITHIN_NO_UNESCAPE to v("REF-CT-03"),
         ReferenceDefect.WITHIN_UNPARSEABLE_TRUE to v("REF-CT-03"),
         ReferenceDefect.WITHIN_UNPARSEABLE_THROWS to v("REF-CT-03"),
@@ -74,6 +86,11 @@ class ViolationTests {
         SourceDefect.LIMIT_AS_UNAVAILABLE to v("SRC-CT-03"),
         SourceDefect.ABORT_PARTIAL to v("SRC-CT-03"),
         SourceDefect.ABORT_OTHER_CODE to v("SRC-CT-03"),
+        SourceDefect.ABORT_AS_FORMAT_INVALID to v("SRC-CT-03"),
+        SourceDefect.POSITION_FROM_ZERO to v("SRC-CT-01", "SRC-CT-04"),
+        SourceDefect.POSITION_GAP to v("SRC-CT-01", "SRC-CT-04"),
+        SourceDefect.POSITION_DUPLICATE_AT_END to v("SRC-CT-01", "SRC-CT-04"),
+        SourceDefect.POSITION_DUPLICATE_AT_DEFECT to v("SRC-CT-04"),
         SourceDefect.UNREACHABLE_AS_LIMIT to v("SRC-CT-03"),
         SourceDefect.MESSAGE_LEAKS_PATH to v("SRC-CT-03"),
         SourceDefect.MESSAGE_LEAKS_VALUE to v("SRC-CT-03"),
@@ -137,6 +154,13 @@ class ViolationTests {
         DrivingDefect.CONFIG_ACCEPTS_NO_SCOPE to v("ISO-09"),
         DrivingDefect.CONFIG_ACCEPTS_BOTH to v("ISO-09"),
         DrivingDefect.CONFIG_ACCEPTS_EMPTY_LIST to v("ISO-09"),
+        DrivingDefect.CONFIG_ACCEPTS_EMPTY_REASON to v("ISO-09"),
+        DrivingDefect.CONFIG_ACCEPTS_BLANK_REASON to v("ISO-09"),
+        DrivingDefect.REJECTION_NOT_RECORDED to v("ISO-09"),
+        DrivingDefect.REJECTION_RECORDED_TWICE to v("ISO-09"),
+        DrivingDefect.REJECTION_WRONG_TENANT to v("ISO-09"),
+        DrivingDefect.REJECTION_WRONG_CORRELATION_ID to v("ISO-09"),
+        DrivingDefect.REJECTION_WRONG_PRINCIPAL to v("ISO-09"),
     )
 
     @TestFactory
@@ -202,6 +226,42 @@ class ViolationTests {
     fun `deputy faerbt jede Verletzung der Seiten genau ihr Szenario rot`(): List<DynamicTest> =
         violationTests(GovernanceCatalog.deputyPages.keys.toTypedArray(), GovernanceCatalog.deputyPages) {
             MemoryContracts.deputy(paging = it)
+        }
+
+    @TestFactory
+    fun `access-request faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(RequestDefect.entries.toTypedArray(), ApprovalCatalog.accessRequests) {
+            MemoryContracts.accessRequest(it)
+        }
+
+    @TestFactory
+    fun `access-request faerbt jede Verletzung der commandId genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(CommandDefect.entries.toTypedArray(), ApprovalCatalog.requestCommands) {
+            MemoryContracts.accessRequest(command = it)
+        }
+
+    @TestFactory
+    fun `access-request faerbt jede Verletzung der Seiten genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(ApprovalCatalog.requestPages.keys.toTypedArray(), ApprovalCatalog.requestPages) {
+            MemoryContracts.accessRequest(paging = it)
+        }
+
+    @TestFactory
+    fun `recertification faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(CampaignDefect.entries.toTypedArray(), ApprovalCatalog.campaigns) {
+            MemoryContracts.recertification(it)
+        }
+
+    @TestFactory
+    fun `recertification faerbt jede Verletzung der commandId genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(CommandDefect.entries.toTypedArray(), ApprovalCatalog.campaignCommands) {
+            MemoryContracts.recertification(command = it)
+        }
+
+    @TestFactory
+    fun `recertification faerbt jede Verletzung der Seiten genau ihr Szenario rot`(): List<DynamicTest> =
+        violationTests(ApprovalCatalog.campaignPages.keys.toTypedArray(), ApprovalCatalog.campaignPages) {
+            MemoryContracts.recertification(paging = it)
         }
 
     @TestFactory
@@ -288,4 +348,16 @@ class ViolationTests {
         violationTests(ProvisioningOrderCatalog.pages.keys.toTypedArray(), ProvisioningOrderCatalog.pages) {
             MemoryContracts.provisioningOrder(paging = it)
         }
+
+    @TestFactory
+    fun `provisioning-order faerbt jede Verletzung von resumeTarget genau ihre Szenarien rot`(): List<DynamicTest> =
+        violationTests(BatchDefect.entries.toTypedArray(), ProvisioningOrderCatalog.batches) {
+            MemoryContracts.provisioningOrder(batch = it)
+        }
+
+    @TestFactory
+    fun `provisioning-order faerbt jede Verletzung der Freigabe zum Loeschen genau ihre Szenarien rot`():
+        List<DynamicTest> = violationTests(ReleaseDefect.entries.toTypedArray(), ProvisioningOrderCatalog.releases) {
+        MemoryContracts.provisioningOrder(release = it)
+    }
 }

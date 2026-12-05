@@ -362,4 +362,100 @@ enum class ObjectPortDefect {
 
     /** Ein `cursor`, der keinen vorhandenen Eintrag nennt, wird abgewiesen. */
     QRY_CURSOR_MUST_EXIST,
+
+    /** Ohne verfügbaren Schlüsselstand speichert die Mutation den Klartext statt zu scheitern. */
+    CMD_PSEUDO_FALLS_BACK_TO_CLEAR_TEXT,
+
+    /** Eine Mutation, die mit `PSEUDONYMIZATION_UNAVAILABLE` endet, lässt Objekt und Relationen zurück. */
+    CMD_PSEUDO_FAILURE_KEEPS_PARTIAL_STATE,
+
+    /** Die `commandId` einer Mutation mit `PSEUDONYMIZATION_UNAVAILABLE` gilt: Die Wiederholung endet wieder so. */
+    CMD_PSEUDO_UNAVAILABLE_IS_REPLAYED,
+
+    /** Die Meldung von `PSEUDONYMIZATION_UNAVAILABLE` nennt den Klartext. */
+    CMD_PSEUDO_MESSAGE_NAMES_CLEAR_TEXT,
+
+    /** Die Pseudonymisierung geht der Berechtigung voraus. */
+    CMD_PSEUDO_BEFORE_PERMISSION,
+
+    /** Die Pseudonymisierung geht der Prüfung von Existenz und Version voraus. */
+    CMD_PSEUDO_BEFORE_VERSION,
+
+    /** Die Pseudonymisierung geht der Prüfung des Schemas voraus. */
+    CMD_PSEUDO_BEFORE_SCHEMA,
+
+    /** Die Pseudonymisierung geht der Prüfung der Relationen voraus. */
+    CMD_PSEUDO_BEFORE_RELATIONS,
+
+    /** Eine Mutation ohne pseudonymisierten Wert endet bei fehlendem Schlüssel ebenso. */
+    CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS,
+
+    /** Ohne aktiven `MAC`-Schlüssel gelingt die Mutation eines stabilen Attributs. */
+    CMD_PSEUDO_NO_ACTIVE_MAC_ACCEPTED,
+
+    /** Ein rückführbares Attribut braucht keinen aktiven `MAC`-Schlüssel. */
+    CMD_PSEUDO_TOKENIZED_WITHOUT_MAC,
+
+    /** Ein neuer Tresoreintrag braucht keinen aktiven `VAULT`-Schlüssel. */
+    CMD_PSEUDO_VAULT_NOT_NEEDED,
+
+    /** Ein Schlüssel mit `revokedAt`, den der Provider als aktiv nennt, wird genutzt. */
+    CMD_PSEUDO_REVOKED_KEY_ACCEPTED,
+
+    /** Ein Schlüssel mit `compromisedFrom`, den der Provider als aktiv nennt, wird genutzt. */
+    CMD_PSEUDO_COMPROMISED_KEY_ACCEPTED,
+
+    /** Ein Schlüssel mit `destroyedAt`, den der Provider als aktiv nennt, wird genutzt. */
+    CMD_PSEUDO_DESTROYED_KEY_ACCEPTED,
+
+    /** Ein Schlüssel unter 128 Bit, den der Provider als aktiv nennt, wird genutzt. */
+    CMD_PSEUDO_SHORT_KEY_ACCEPTED,
+
+    /** Ein Schlüssel mit genau 128 Bit gilt als zu kurz. */
+    CMD_PSEUDO_SHORT_KEY_BOUNDARY,
+
+    /** Die Siegelungsgrenze wird nicht geprüft. */
+    CMD_PSEUDO_LIMIT_UNCHECKED,
+
+    /** Die letzte erlaubte Siegelung wird verweigert. */
+    CMD_PSEUDO_LIMIT_ONE_EARLY,
+
+    /** Eine Siegelung über der Grenze gelingt. */
+    CMD_PSEUDO_LIMIT_ONE_LATE,
+
+    /** Die Wiederverwendung eines Tresoreintrags zählt als Siegelung. */
+    CMD_PSEUDO_LIMIT_ALSO_ON_REUSE,
+
+    /** Ein stabiles Attribut zählt als Siegelung. */
+    CMD_PSEUDO_LIMIT_ALSO_DETERMINISTIC,
+
+    /** Die Siegelungen aller Mandanten zählen gegen dieselbe Grenze. */
+    CMD_PSEUDO_LIMIT_SHARED_ACROSS_TENANTS,
+
+    /** Ein neuer aktiver `VAULT`-Schlüssel erbt den Zähler des bisherigen. */
+    CMD_PSEUDO_NEW_KEY_KEEPS_LIMIT,
+
+    /** Ein fehlender erfasster Schlüssel mit `retiredAt` hält die Mutation nicht an. */
+    CMD_PSEUDO_MISSING_RETIRED_IGNORED,
+
+    /** Ein fehlender erfasster Schlüssel mit `revokedAt` hält die Mutation nicht an. */
+    CMD_PSEUDO_MISSING_REVOKED_IGNORED,
+
+    /** Ein fehlender erfasster Schlüssel mit `compromisedFrom` hält die Mutation nicht an. */
+    CMD_PSEUDO_MISSING_COMPROMISED_IGNORED,
+
+    /** Ein fehlender, einst aktiver Schlüssel ohne weiteren Zustand hält die Mutation nicht an. */
+    CMD_PSEUDO_MISSING_ACTIVATED_IGNORED,
+
+    /** Ein fehlender, erfasster, nie aktiver Schlüssel hält die Mutation an. */
+    CMD_PSEUDO_MISSING_UNUSED_COUNTS,
+
+    /** Ein fehlender, nie erfasster Schlüssel hält die Mutation an. */
+    CMD_PSEUDO_MISSING_UNRECORDED_COUNTS,
+
+    /** Ein fehlender, erfasst vernichteter Schlüssel hält die Mutation an. */
+    CMD_PSEUDO_MISSING_DESTROYED_COUNTS,
+
+    /** Ein fehlender Schlüssel hält nur die Mutation eines stabilen Attributs an. */
+    CMD_PSEUDO_MISSING_ONLY_STABLE,
 }

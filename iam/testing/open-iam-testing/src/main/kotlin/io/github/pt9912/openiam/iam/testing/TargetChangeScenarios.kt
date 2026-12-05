@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.TargetChangeKind
 import io.github.pt9912.openiam.iam.api.TargetChangeState
@@ -179,7 +180,7 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
         oracle(derivation(o = other) == null) { "APPROVE legt eine Neuableitung der anderen Art an" }
     }
 
-    /** SPEC-408 Nr. 5 b), c), Nr. 6 a): Bedingung (SPEC-348 Nr. 2) vor dem Personenvergleich; `REJECT` ohne ihn. */
+    /** SPEC-408 Nr. 5 b), c), Nr. 6: Bedingung (SPEC-348 Nr. 2) vor dem Personenvergleich; nicht bei `propose`. */
     fun needsASecondPerson() {
         val id = propose()
         val v = pendingOf(id).version
@@ -210,8 +211,19 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
             expectCode(denied, "reject durch eine Identität $label") { rejectBy(m.context(ops.approve)) }
         }
         oracle(open()?.changeId == id && stand() == Stand(0, ops.initial)) { "die Abweisungen ändern die Änderung" }
-        approveBy(approving())
-        oracle(stand().version == 1L) { "approve nach den Abweisungen: ${stand()}" }
+        val sibling = cast.sameAsProposer
+        approveBy(sibling.context(ops.approve))
+        oracle(stand().version == 1L) { "approve durch eine zweite Identität der Art PERSON: ${stand()}" }
+        needsNoIdentityToProposeAndWithdraw()
+    }
+
+    /** SPEC-408 Nr. 6: allein `APPROVE` und `REJECT` sind entscheidende Handlungen; `propose` und `withdraw` nicht. */
+    private fun needsNoIdentityToProposeAndWithdraw() {
+        val unidentified = cast.proposer.context(ops.propose, identified = false)
+        val id = propose("t-3", expected = 0, c = unidentified)
+        val v = pendingOf(id, "t-3").version
+        ops.withdrawChange(unidentified, id, v, cmd())
+        noPendingChange("nach withdraw ohne Identität", "t-3")
     }
 
     private val none get() = cast.other.context()
@@ -230,6 +242,8 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
         staysInTenant(id, v)
         approve(id, v)
         val derived = derivation()!!
+        val inB = cast.third.context(ops.approve, ops.propose, tenant = TENANT_B)
+        expectCode(notFound, "resumeDerivation im Mandanten B") { ops.resume(inB, derived.derivationId, cmd()) }
         expectCode(denied, "resumeDerivation ohne Berechtigung") { ops.resume(none, derived.derivationId, cmd()) }
         expectCode(denied, "resumeDerivation mit der Berechtigung zum Vorlegen") {
             ops.resume(onlyPropose, derived.derivationId, cmd())
@@ -240,6 +254,9 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
     }
 
     private fun deniesWithoutPermission(id: UUID, v: Long) {
+        val blind = cast.other.context(identified = false)
+        expectCode(denied, "approve ohne Berechtigung und ohne Identität") { approve(id, v, blind) }
+        expectCode(denied, "reject ohne Berechtigung und ohne Identität") { ops.rejectChange(blind, id, v, cmd()) }
         for ((label, c) in listOf("ohne Berechtigung" to none, "mit den Berechtigungen der anderen Art" to otherKind)) {
             expectCode(denied, "propose $label") { propose("t-2", c = c) }
             expectCode(denied, "propose eines unbekannten Ziels $label") { propose("t-x", c = c) }
@@ -257,6 +274,9 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
             expectCode(denied, "openChange eines unbekannten Ziels $label") { ops.openChange(c, "t-x") }
             expectCode(denied, "readDerivation $label") { ops.derivation(c, "t-1", null, null) }
             expectCode(denied, "readDerivation eines unbekannten Ziels $label") { ops.derivation(c, "t-x", null, null) }
+            expectCode(denied, "resumeDerivation einer unbekannten Neuableitung $label") {
+                ops.resume(c, unknown, cmd())
+            }
         }
     }
 
@@ -299,6 +319,9 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
         expectCode(notFound, "propose im Mandanten B") { ops.proposeChange(inB, "t-1", 0, 1, cmd()) }
         expectCode(notFound, "approve im Mandanten B") { approve(id, v, inB) }
         expectCode(notFound, "readDerivation im Mandanten B") { ops.derivation(inB, "t-1", null, null) }
+        expectCode(notFound, "reject im Mandanten B") { ops.rejectChange(inB, id, v, cmd()) }
+        expectCode(notFound, "withdraw im Mandanten B") { ops.withdrawChange(inB, id, v, cmd()) }
+        oracle(pendingOf(id).version == v) { "die Aufrufe im Mandanten B ändern die Änderung" }
     }
 
     /**
@@ -576,7 +599,12 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
         for (good in listOf("x".repeat(128), "A-z_0.9:")) adoption.disableAutomaticAdoption(proposing(), "t-1", good)
         val expiring = propose("t-2")
         val ev = pendingOf(expiring, "t-2").version
-        adoption.disableAutomaticAdoption(proposing(), "t-2", cmd())
+        val inB = cast.third.context(ops.propose, tenant = TENANT_B)
+        expectCode(notFound, "disableAutomaticAdoption im Mandanten B") {
+            adoption.disableAutomaticAdoption(inB, "t-2", cmd())
+        }
+        oracle(pendingOf(expiring, "t-2").version == ev) { "disableAutomaticAdoption im Mandanten B wirkt" }
+        adoption.disableAutomaticAdoption(cast.proposer.context(ops.propose, identified = false), "t-2", cmd())
         noPendingChange("nach dem Ausschalten", "t-2")
         refusedAfter("approve einer verfallenen Änderung", ev) { approve(expiring, it) }
         oracle(stand("t-2") == Stand(0, false)) { "Ausschalten ändert die Version bei ausgeschalteter Erstübernahme" }

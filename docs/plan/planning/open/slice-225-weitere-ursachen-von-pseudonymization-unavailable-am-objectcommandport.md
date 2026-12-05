@@ -1,4 +1,4 @@
-# Slice slice-219: Wiederholung einer `commandId` bei gesperrtem Mandanten, gelöschtem Objekt, Aufbewahrung
+# Slice slice-225: Weitere Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -13,11 +13,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute);
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
-[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) (Scope);
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-443` Nr. 4 und Nr. 7 · `SPEC-484`
+**Berührte Spec-Stellen:** `SPEC-236` Nr. 5, Nr. 7 a) und Nr. 8 · `SPEC-246` · `SPEC-237` Nr. 4 · `SPEC-242`
+(`PSEUDO-E2E-011`) · `SPEC-443` Nr. 3
 
 **Verantwortlich:** —
 
@@ -34,20 +35,25 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Herkunft:** `slice-167`, §3 „Benannt statt gebaut“ (G-167-6), Review- und Verifikationsbericht von `slice-167`
-**Herkunft:** (F-1).
+**Herkunft:** `slice-218`, §3 „Benannt statt gebaut“, Review- und Verifikationsbericht von `slice-218` (F-3, V-1, V-3).
 
-**Ziel:** Die Wiederholung einer `commandId` bei gesperrtem Mandanten (`SPEC-443` Nr. 4, erster Schritt) an
-`ReidentificationPort` und `PseudonymizationRunPort`, bei einem nicht mehr vorhandenen Objekt (Nr. 4, Frage auf
-Typebene) und die Aufbewahrung der Kennung am Laufport (Nr. 7) haben Fälle. Die Spezifikation entscheidet; die
-Fixtures haben keinen Mandantenzustand, löschen kein Objekt, und die Fixture des Laufports hat keine Uhr.
+**Ziel:** Die Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`, die `slice-218` benannt statt gebaut
+hat, haben Fälle: der Ausfall eines Aufrufs von Provider oder Tresor (`PSEUDO-E2E-011`, erste Hälfte; `SPEC-236` Nr. 5
+und Nr. 8), der Vorrang der Siegelzeile (`SPEC-236` Nr. 7 a): neuer Schlüssel aktiv, Abgleich noch nicht gelaufen, und
+die Wiederverwendung eines Tokens ohne aktiven `VAULT`-Schlüssel, die die Spezifikation ausdrücklich mit
+`UNAVAILABLE` entscheidet), die zurückgerollte Siegelung (`SPEC-246`), der zweimal doppelte Suchschlüssel
+(`SPEC-237` Nr. 4) und die Wiederholung mit vernichtetem `MAC`-Schlüssel der Aufzeichnung (`SPEC-443` Nr. 3). Es fehlt
+ein Double, das eine Siegelzeile führt, Aufrufe von Provider und Tresor scheitern lässt und Eindeutigkeit der
+Suchschlüssel oder Regeln als Aufbau kennt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Der Rand der Aufbewahrung (Gleichheit am Ablauf) — Lücke der Spezifikation, `slice-216` (`G-167-2`).
-- Die Wiederholung selbst mit Berechtigung und Principal-Trennung — gebaut in `slice-167` (`PSEUDO-E2E-006.18`,
-  `009.9`).
-- Löschen und Mandantenzustand im Kern — `wave-004-kern`; hier die Mittel der Fixtures gegen Testdoubles.
+- Die Entscheidung von `G-218-1` bis `G-218-4` (Verfügbarkeit nach `SPEC-236` Nr. 5, Reihenfolge nach `SPEC-440`
+  Nr. 5 c)) — Spezifikation und Architect, `slice-169`; dieser Slice ändert keine Stelle der Spezifikation.
+- Der Tresoreintrag, das Ereignis und das Log von `PSEUDO-E2E-011` — am Port nicht sichtbar; Prüfung am Kern und
+  Szenarien mit dem Tresor, `wave-004-kern` (Audit und Outbox wie in `slice-170` §1).
+- Die Zahl 2^32 selbst — der Provider zählt (`SPEC-246`), das Framework zählt nicht; die Fälle prüfen am Rest.
+- Umsetzung von Siegelung und Schlüsselbestand im Kern — `wave-004-kern`; hier Fälle gegen Testdoubles.
 
 ## 2. Definition of Done
 
@@ -56,10 +62,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Beide Fixtures stellen den Mandantenzustand her (gesperrt, wieder freigegeben); die Fixture des Laufports hat
-      eine Uhr; die Fixture der Rückführung löscht ein Objekt.
-- [ ] Fälle: Wiederholung bei gesperrtem Mandanten an beiden Ports, bei gelöschtem Objekt an `ReidentificationPort`,
-      Aufbewahrung davor und lange danach am Laufport; je rot gegen ein Double mit Verletzung.
+- [ ] Die Fixture und das Double von `ObjectPortFixture` und `MemoryObjectPseudonyms` führen eine Siegelzeile
+      (Schlüssel der Zeile), lassen einen Aufruf von Provider oder Tresor scheitern und kennen Eindeutigkeit der
+      Suchschlüssel und das Zurückrollen einer Siegelung als Aufbau.
+- [ ] Je Ursache ein Fall mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung am Objekt, rot gegen ein Double mit
+      Verletzung (Katalog `ObjectPortDefect`): Ausfall von Provider und Tresor, Vorrang der Siegelzeile (auch
+      Wiederverwendung ohne aktiven `VAULT`-Schlüssel), zurückgerollte Siegelung, zweimal doppelter Suchschlüssel.
+- [ ] Die Wiederholung mit vernichtetem `MAC`-Schlüssel der Aufzeichnung hat einen Fall (`SPEC-443` Nr. 3), und der
+      Teil-Vermerk von `OCP-SC-17` bis `-19` nennt, was nach diesem Slice noch fehlt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -82,28 +92,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` | update | `ReidentificationFixture`, `PseudonymizationRunFixture`: Mandantenzustand, Uhr, Löschen; Fälle `PSEUDO-E2E-006.20` ff. und `009.10` ff. |
-| `blf/testing/blf-testing/src/test` | update | `MemoryReidentification`, `MemoryPseudonymizationRuns`: Zustand, Uhr, Löschen; Einbauten je Zusage |
-| `docs/plan/planning/open/slice-168-*.md` | update (kleine Zeile) | Fixture-Pflicht um Mandantenzustand, Uhr und Löschen |
+| `blf/testing/blf-testing/src/main` (`ObjectPortFixture`, `ObjectPseudonymScenarios`) | update | Aufbau: Siegelzeile, Ausfall von Provider und Tresor, Eindeutigkeit der Suchschlüssel, zurückgerollte Siegelung; Fälle ab `OCP-SC-20` |
+| `blf/testing/blf-testing/src/test` (`memory/MemoryObjectPseudonyms`, `memory/ObjectPortDefect`, `ObjectPortViolationTest`) | update | Double: Siegelzeile und Ausfälle; Einbauten je Zusage mit Erwartungsmenge |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Die Mittel der Fixtures (Mandantenzustand, Uhr, Löschen) braucht der Kern in `slice-168` als Umsetzung; der Slice
-nennt sie dort.
+Der Implementer ergänzt die Zeilen und die Orakel je Fall aus `SPEC-236` Nr. 5, Nr. 7 a) und Nr. 8, `SPEC-246`,
+`SPEC-237` Nr. 4 und `SPEC-443` Nr. 3; Lesarten, die die Spezifikation nicht entscheidet, gehen als Lücke an den
+Architect und bekommen einen Träger als Datei, nicht als „Vorschlag“.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-167` liegt in `done/`, und kein Slice, der dieselben Dateien in
-**Start** (`next` → `in-progress`): `blf-testing` ändert, liegt in `in-progress/` (`slice-216` und `slice-217` ändern
-**Start** (`next` → `in-progress`): dieselben Fixtures: sie laufen nacheinander).
+**Start** (`next` → `in-progress`): `slice-218` liegt in `done/`, `slice-169` hat `G-218-1` bis `G-218-4`
+entschieden (die Spezifikation auf `main` trägt sie), und kein Slice, der dieselben Dateien in `blf-testing` ändert,
+liegt in `in-progress/` (`slice-216` bis `slice-219` und `slice-176` laufen nacheinander).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mandantenzustand und Uhr verlangen zwei Umbauten der
-  Doubles; der Slice teilt sich dann nach Fixture.
-- `in-progress` → `open` (blockiert — Carveout?): `SPEC-443` Nr. 4 oder Nr. 7 ändert sich vor dem Start.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Siegelzeile und Ausfälle verlangen je einen Umbau des
+  Doubles; der Slice teilt sich dann nach Ursache.
+- `in-progress` → `open` (blockiert — Carveout?): `SPEC-236` Nr. 5, Nr. 7 oder Nr. 8 ändert sich vor dem Start.
 
 ## 5. Closure-Trigger
 
@@ -120,10 +130,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Löschen eines Objekts ist an `ReidentificationPort` nicht herstellbar und steht als Teil-Vermerk — **Ausgang:**
-  bei Closure.
-- Der Kern (`slice-168`) setzt Mandantenzustand, Uhr oder Löschen nicht um und die Fälle laufen dort rot —
-  **Ausgang:** bei Closure.
+- Die zurückgerollte Siegelung oder der zweimal doppelte Suchschlüssel ist am `ObjectCommandPort` nicht herstellbar
+  und steht als Teil-Vermerk — **Ausgang:** bei Closure.
+- Die Antwort zu `G-218-4` ändert das Orakel von `OCP-SC-17` nach dem Start — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -158,10 +167,8 @@ nicht mehr.
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
 **Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/spec-luecke-ohne-traeger` (offen):
-**Vorgelagert — offene Beobachtungen sichten:** jede Lücke trägt diesen Slice als Datei;
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/uebergebener-befund-ohne-traeger` (verkörpert): der Befund
-**Vorgelagert — offene Beobachtungen sichten:** steht hier, nicht als „Vorschlag“;
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` (offen): ein Orakel
-**Vorgelagert — offene Beobachtungen sichten:** bleibt innerhalb der Festlegung.
+jede Lücke, die der Lauf findet, bekommt einen Träger als Datei; `BEO-ALL/pflichtfall-widerspricht-der-zusage`
+(offen): ein Orakel bleibt innerhalb der Festlegung; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Sicherung ein
+Fall, der unter ihrem Bruch rot wird.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

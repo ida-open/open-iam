@@ -85,22 +85,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Lücken 1 bis 11 stehen in `SPEC-387` bzw. `SPEC-304` fest (Entscheid des Architect, Lastenheft zuerst, mit
+- [x] Die Lücken 1 bis 11 stehen in `SPEC-387` bzw. `SPEC-304` fest (Entscheid des Architect, Lastenheft zuerst, mit
       Lesart-Kennzeichnung); Lücke 10 ist als gelesen bestätigt oder anders festgelegt.
-- [ ] Je Festlegung, die am Port sichtbar ist, ein Szenario in `blf-testing` mit einer Verletzung, die es und nur die
+- [x] Je Festlegung, die am Port sichtbar ist, ein Szenario in `blf-testing` mit einer Verletzung, die es und nur die
       Szenarien färbt, die dieselbe Zusage prüfen; was am Port nicht sichtbar ist, steht als Teil-Vermerk.
-- [ ] Doku und Register: Teil-Vermerke von `PQP-SC-21` und `PQP-SC-22` nachgezogen, die Zeile von `make contract-test`
+- [x] Doku und Register: Teil-Vermerke von `PQP-SC-21` und `PQP-SC-22` nachgezogen, die Zeile von `make contract-test`
       in `harness/README.md` bei geänderter Bindung.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -130,6 +130,41 @@ Richtung von `fromId` und `toId`, `limits.depth` bei Verzweigung (d), mit Beispi
 `NOT_ACTIVE` in der Erklärung (h)), die nicht aktive Identität des Aufrufers (i)) und der Fall `ISO-10` (j)). Lücke 2
 trägt kein Szenario (eine Liste hat Kandidaten eines Typs), Lücke 10 ist als Übernahme bestätigt (kein neues Szenario),
 und `limits.effort` genau bleibt Teil-Vermerk von `PQP-SC-21`.
+
+**Nachbesserung nach Review und Zweitlesen** (Fälle, die der Implementer nachzieht; Befunde im Review-Report):
+
+- `unconsidered` bei `FAILED` und `NOT_ACTIVE` über eine abwesende Identität (Nr. 11 h)): Die Regeln nach Nr. 10 e)
+  stehen darin, leer ist es nur beim Handelnden und wenn der Stand sie nicht liefert. `PQP-SC-50` liest bisher „leer“
+  und ist umzustellen; die Verletzung dazu zieht mit.
+- `complete` bei einem Eintrag von `simulate` mit `process`: wahr (Nr. 11 a)); `PQP-SC-10` liest `draft.complete`. Bei
+  `identities` mit dem Aufrufer als einzigem Kandidaten: falsch; ein Szenario, wo der Aufbau es herstellt, sonst
+  Teil-Vermerk.
+- Review F-2 (Mutation M1): Der Aufbau von `PQP-SC-43` gibt der Seite der Identität eine Tiefe über 0 (der Schritt wird
+  von beiden Seiten erweitert, SPEC-385 Nr. 5), sodass `limits.depth` als Summe beider Seiten von der Tiefe der Seite
+  des Objekts allein verschieden ist; eine Verletzung „Tiefe der Seite des Objekts allein“ färbt `PQP-SC-43` und nur die
+  Szenarien, die `limits.depth` lesen. Bleibt der Aufbau nicht herstellbar, steht die Summe in `SEEN_DEPTH`.
+- Review F-3 (Mutation M2): `ISO-10` fragt unter B und unter C jede Operation, die die Spezifikation nennt (`check`,
+  `explain`, `objects`, `identities`, `checkModel`, `simulate`): unter B mit dem Stand von B, unter C ohne aktiven Stand
+  (`explain` ist `DENY` ohne `model`, `objects` über `SELF` leer ohne `model`, `identities` `ACCESS_DENIED`). Die
+  Verletzung „Rückfall auf den Stand eines anderen Geltungsraums“ je Operation färbt `ISO-10`.
+- Review F-8: die KDoc-Zeile über 120 Zeichen umbrechen.
+
+**Beleg der Durchstiche** (`AGENTS.md` §6, Verifikation V-1): `make durchstich`, `make durchstich-keycloak` und
+`make durchstich-ganzer-weg` liefen von w1 auf `main` `eedf5d53` mit je Exit 0. Der Vorgänger des verifizierten Stands
+`8711653a` auf dem Hauptzweig ist `bb3be955` (belegt von w1); die Nacharbeit `db092d73` und `d54a176a` liegt danach.
+Die Dateien von `eedf5d53` bis zum Stand der Nacharbeit `f440a7a0` (`git diff --name-only`, ohne Markdown, `docs/`,
+`spec/` und `stempel/`):
+
+- `blf-testing`: neun Dateien aus `slice-217` (Rückführung, Person je Zuordnung), dazu `PolicyQueryIsolationCases.kt`
+  und `PolicyQuerySimulationCases.kt` aus der Nacharbeit dieses Slice (`4fa44755`).
+- `open-iam-testing`: acht Dateien aus `slice-204` (Szenarien, Doubles und Katalog zu `resumeTarget` und Freigabe).
+- `blf-api`: `Errors.kt` und `ErrorCodeTest.kt` aus `slice-217` (ein Eintrag `IDENTITY_CONTEXT_MISMATCH` in
+  `ErrorCode`). Diese Dateien liegen im Weg der Durchstiche, denn `referenzanwendung` hängt von `blf-api` ab;
+  `slice-217` belegt sie mit Exit 0 je Target auf `5199954d`, einem Vorgänger von `f440a7a0`.
+
+`referenzanwendung` hängt weder von `blf-testing` noch von `open-iam-testing` ab (`open-iam-testing` allein von
+`blf-testing`); die Testkit-Dateien liegen damit nicht im Weg. Die Nacharbeit `4fa44755` (V-5, V-6) hat keine
+Nachverifikation (Vorbehalt in §7).
 
 ## 4. Trigger
 
@@ -163,9 +198,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Architect entscheidet eine Lücke anders, als `slice-177` sie liest; Szenarien und Doubles von `slice-177` sind
-  dann nachzuziehen — **Ausgang:** bei Closure.
+  dann nachzuziehen — **Ausgang:** entfallen. Der Architect legte keine Lücke anders fest, als ein Szenario von
+  `slice-177` sie liest; Lücke 10 ist als Übernahme bestätigt (`PQP-SC-26`, `-33`), `slice-177` blieb unverändert.
 - Eine Festlegung ist am Port nicht sichtbar (etwa `limits.effort` genau oder die Lesbarkeit der Knoten); sie steht als
-  Teil-Vermerk statt als Szenario — **Ausgang:** bei Closure.
+  Teil-Vermerk statt als Szenario — **Ausgang:** eingetreten. `limits.effort` genau, die Lesbarkeit der Werte, die
+  Seitenwahl bei Gleichstand (`SEEN_DEPTH`), der kürzeste Weg bei mehreren (`SEEN_PATH`), die Grenze bei `FAILED`
+  (`SEEN_FAILED`) und die Rückfallwege von `ISO-10` stehen als Teil-Vermerk.
+- Kopplung zu
+  [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md): Entscheidet der
+  Architect dort G-163-3 so, dass `model` bei `DENY` nicht zum Vertrag gehört, sind `ISO-10` (Spezifikation und
+  Fall) und die Orakel mit `model` bei `DENY` nachzuziehen; entscheidet er G-163-2 anders als die Lesart von `FAILED` in
+  Nr. 11 h), gilt dasselbe für `PQP-SC-50` — **Ausgang:** weiter offen; Träger ist
+  [slice-193](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md), das beide Fragen
+  (G-163-3 und G-163-2) entscheidet und `slice-182` in seiner Berührung nennt.
+- Lesarten der Spezifikation, die das Lastenheft nicht wörtlich trägt: `unconsidered` bei `FAILED` und `NOT_ACTIVE`
+  über eine abwesende Identität (Nr. 11 h), `PQP-SC-50`), `complete` bei `process` und bei `identities` mit dem
+  Aufrufer allein (Nr. 11 a), `PQP-SC-10`, `-40`), die Berechtigung vor der Form bei den Listen (Nr. 11 f),
+  `PQP-SC-45` bis `-47`) und der Fall `ISO-10` je Operation (Nr. 11 j)) — **Ausgang:** weiter offen; Träger ist die
+  Entscheidung des Operators über die Lesart, ein Change Request am Lastenheft folgt allein, wenn er sie zusagen will.
 
 ## 7. Closure-Notiz
 
@@ -181,12 +231,46 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Architect schloss alle elf Lücken vor dem Bau; der Bau, das Zweitlesen der
+  Spezifikation (w2, andere Maschine), der Review und die Verifikation liefen je in frischem Kontext. Je Festlegung
+  mit Wirkung am Port steht ein Szenario, und `ViolationTests` prüft je Verletzung die Menge der roten Szenarien als
+  Gleichheit. Die Verifikation fuhr vier Mutationen: drei färbten genau die gelesenen Szenarien, die vierte (längster
+  statt kürzester Weg) blieb grün, wie der Teil-Vermerk es sagt. Lücke 2 und Lücke 10 blieben ohne Szenario, wie
+  geplant; die Lesart von `slice-177` zu `limit` ist bestätigt.
+- **Was ging anders als geplant:** Der Review fand drei MEDIUM. Eine Lesart (`unconsidered` bei `FAILED` und
+  `NOT_ACTIVE`) schränkte eine Zusage des Lastenhefts ein, und zwei tragende Stellen (`limits.depth` als Summe,
+  `ISO-10` je Operation) hatten Mutationen, die jeden Fall bestanden; die Nacharbeit zog Spezifikation und Fälle
+  nach. Die Verifikation fand danach, dass die Zeile `ISO-10` der Spezifikation schmaler war als der gebaute Fall
+  (sechs Operationen unter B und C gegen `check` allein) und dass das Beispiel zur Tiefe nur die Seite des Objekts
+  trug; beides zog der Architect nach (`8cf935b3`). Der Durchstich-Beleg stand als Meldung ohne Dateiliste (V-1).
+  Die Nacharbeit des Implementers zu V-5 und V-6 (`4fa44755`) ist **nicht nachverifiziert**; sie ändert zwei Dateien
+  von `blf-testing` (das Orakel von `PQP-SC-10` und den Teil-Vermerk von `ISO-10`), und `make gates` auf dem
+  Closure-Stand ist ihr einziger Lauf. Vorbehalt: Sie hat keinen zweiten Review- oder Verifikationslauf.
+- **Beleg:** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 von w1 auf `main`
+  `eedf5d53`; die Dateien bis zum verifizierten Stand `f440a7a0` stehen in §3 (Testkit, Doku und Stempel; die zwei
+  Dateien von `blf-api` belegt `slice-217` auf `5199954d`). `make gates` auf dem Closure-Stand mit Exit 0.
+- **Berichte:** [Review](../../../reviews/2026-12-04-slice-182.md),
+  [Verifikation](../../../reviews/2026-12-04-slice-182-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt, nicht verkörpert):** Zieht der
+  Review oder die Nacharbeit einen Fall auf mehr Operationen oder Seiten als die Zeile der Spezifikation, zieht der
+  Architect die Zeile im selben Zug nach, und der Verifier liest die Zeile des Falls gegen den gebauten Fall — sonst
+  baut, wer aus der Spezifikation liest, den schmaleren Fall (Spezifikation und Fall verschieden breit). Es wurde
+  nichts verkörpert, deshalb steht kein Feld `liegt in`.
+- **Beobachtungs-Register (`../observations/`):**
+  - `BEO-ALL/spec-zeile-schmaler-als-der-gebaute-fall` neu (Verifikation V-2, V-3).
+  - Wieder aufgetreten: `BEO-ALL/tragende-stelle-ohne-fall` (Review F-2, F-3),
+    `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein` (F-1),
+    `BEO-ALL/lesart-ohne-kennzeichnung-im-text` (F-7), `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (F-8),
+    `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (V-1) und `BEO-ALL/nacharbeit-zu-medium-ohne-zweiten-lauf` (die
+    Nacharbeit zu V-5, V-6); die Funde stehen als `evidence/slice-182.md`.
+  - Bei 3× oder mehr ohne Ausgang: `nacharbeit-zu-medium-ohne-zweiten-lauf` steht weiter `offen`; hier nur
+    vermerkt, der Ausgang gehört der Welle-Closure.
+  - Ohne Register-Eintrag, je ein Auftreten ohne Klasse: Review F-4 bis F-6 (Spezifikation sagt es an zwei Stellen
+    verschieden; vom Architect behoben), F-9 (Kopplung einseitig geführt; §6) und F-10 (additive Testkit-API).
+- **Folge-Slices:** keine neuen; die Kopplung trägt `slice-193`, die Lesarten die Entscheidung des Operators, die
+  Umsetzung von `PolicyQueryPort` `wave-004-kern`.
+- **Risiken aus §6:** siehe die Ausgänge dort — zwei erledigt (entfallen, eingetreten), zwei weiter offen (Kopplung zu
+  `slice-193`, Lesarten beim Operator).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

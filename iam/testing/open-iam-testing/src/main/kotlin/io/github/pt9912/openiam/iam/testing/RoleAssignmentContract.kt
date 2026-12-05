@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.ApprovalStage
 import io.github.pt9912.openiam.iam.api.ApprovalStageKind
 import io.github.pt9912.openiam.iam.api.AssignmentEndReason
@@ -28,26 +31,26 @@ object RoleAssignmentContract {
     const val PORT_ID = "role-assignment"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> RoleAssignmentSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> RoleAssignmentSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("ASG-SC-01", ::createsAssignments).partial(
+            ContractCase("ASG-SC-01", ::createsAssignments).partial(
                 "ohne die Relation `role_assignment`, ohne die Übernahme der ersten Aktivierung, ohne die " +
                     "Person (`personId`) in `causes.actors`, ohne Audit, Ereignis und Provisionierungsaufträge der " +
                     "Zuweisung (SPEC-309 Nr. 3) und ohne die Zeitsteuerung (SPEC-315 Nr. 4 bis 7)",
             ),
-            IamCase("ASG-SC-02", ::refusesAssignments).partial(
+            ContractCase("ASG-SC-02", ::refusesAssignments).partial(
                 "ohne SOD_CONFLICT, OWN_ADVANTAGE_REJECTED und die Rechte eines Mehrnutzerziels (SPEC-309 Nr. 3 g) " +
                     "bis j), Nr. 8) und ohne eine noch nicht freigegebene Rolle (Nr. 3 c)): die Fixture stellt " +
                     "keinen offenen Vorschlag her; $CODE_NOT_LISTED",
             ),
-            IamCase("ASG-SC-03", ::revokes),
-            IamCase("ASG-SC-04", ::needsThePermission),
-            IamCase("ASG-SC-05", ::checksTheRevoke).partial(CODE_NOT_LISTED),
-            IamCase("ASG-SC-06", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
-            IamCase("ASG-SC-07", ::listsInPages).partial(
+            ContractCase("ASG-SC-03", ::revokes),
+            ContractCase("ASG-SC-04", ::needsThePermission),
+            ContractCase("ASG-SC-05", ::checksTheRevoke).partial(CODE_NOT_LISTED),
+            ContractCase("ASG-SC-06", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
+            ContractCase("ASG-SC-07", ::listsInPages).partial(
                 "ohne eine Zuweisung, deren validTo erreicht ist (SPEC-315 Nr. 6): die Uhr steht auf now",
             ),
         ),

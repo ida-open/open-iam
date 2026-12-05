@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.CreationProof
@@ -105,26 +108,26 @@ object ProvisioningTargetContract {
     const val PORT_ID = "provisioning-target"
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> ProvisioningTargetSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> ProvisioningTargetSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("TGT-CT-01", ::readsAllHits),
-            IamCase("TGT-CT-02", ::appliesOnce),
-            IamCase("TGT-CT-03", ::keepsWhatTheVorgabeLeavesOut),
-            IamCase("TGT-CT-04", { stopNote(it) }, ::stopsWrites),
-            IamCase("TGT-CT-05", ::doesNotTakeOverAnExistingObject),
-            IamCase("TGT-CT-06", ::reusesTheCreationProof),
-            IamCase("TGT-CT-11", ::findsAReplacementByMatchValueOnly).partial(
+            ContractCase("TGT-CT-01", ::readsAllHits),
+            ContractCase("TGT-CT-02", ::appliesOnce),
+            ContractCase("TGT-CT-03", ::keepsWhatTheVorgabeLeavesOut),
+            ContractCase("TGT-CT-04", { stopNote(it) }, ::stopsWrites),
+            ContractCase("TGT-CT-05", ::doesNotTakeOverAnExistingObject),
+            ContractCase("TGT-CT-06", ::reusesTheCreationProof),
+            ContractCase("TGT-CT-11", ::findsAReplacementByMatchValueOnly).partial(
                 "ohne foundBy STABLE_ID und PRESELECTED_ID: FoundBy führt die Werte nicht",
             ),
-            IamCase("TGT-CT-12", ::sendsRevocationsFirst).partial(
+            ContractCase("TGT-CT-12", ::sendsRevocationsFirst).partial(
                 "nur der erste Fall, von dessen vier Störungen drei am ASSIGN (Definition, Fähigkeit, Timeout); ohne " +
                     "abgewiesenen Wert, attributes, lastVerified und freigeschaltetes Feld führt der Port ihn und " +
                     "die Fälle 2 bis 8 nicht",
             ),
-            IamCase("TGT-CT-14", ::keepsRevocationsAfterAnError).partial(
+            ContractCase("TGT-CT-14", ::keepsRevocationsAfterAnError).partial(
                 "nur der erste und der sechste Fall: ohne Zielwirkung bei verlorener Antwort, attributes und " +
                     "gleichnamige Zuordnungen des Ports; ohne das Ziel, das bei REVOKE kein grant nennt",
             ),
@@ -171,8 +174,8 @@ object ProvisioningTargetContract {
 
     /**
      * `readState` ohne Treffer, mit einem und mit zwei Treffern, mit Seitenfehler: leer; ein Treffer mit `foundBy`
-     * (`EXTERNAL_ID` über die Kennung, `MATCH_VALUE` über das Abgleichsmerkmal); zwei Treffer; `failure` ohne Treffer;
-     * kein schreibender Aufruf.
+     * (`EXTERNAL_ID` über die Kennung, `MATCH_VALUE` über das Abgleichsmerkmal); zwei Treffer ohne `failure`;
+     * `failure` ohne Treffer; kein schreibender Aufruf.
      */
     private fun readsAllHits(subject: ProvisioningTargetSubject) = with(subject) {
         seed()
@@ -197,6 +200,8 @@ object ProvisioningTargetContract {
         oracle(two.matches.map { it.externalId }.toSet() == setOf("ext-1", "ext-2") && two.matches.size == 2) {
             "zwei Treffer: ${two.matches.map { it.externalId }} (${two.failure}), erwartet beide"
         }
+        oracle(two.failure == null) { "zwei Treffer: failure ${two.failure}, erwartet keinen (die Mehrdeutigkeit " +
+            "bildet das Framework aus der Zahl der Treffer)" }
         fixture.failReads()
         val failed = target.readState(ref, vorgabe())
         oracle(failed.failure != null && failed.matches.isEmpty()) {
@@ -283,8 +288,8 @@ object ProvisioningTargetContract {
 
     /**
      * Anlage mit verlorener Antwort, danach Wiederholung: der Nachweis steht vor dem ersten schreibenden Aufruf fest,
-     * das Ziel trägt ihn, und die Wiederholung mit dem festgehaltenen Nachweis legt weder ein zweites Objekt an noch
-     * wählt sie einen anderen Nachweis.
+     * das Ziel trägt ihn, und die Wiederholung mit dem festgehaltenen Nachweis endet mit `ALREADY_PRESENT`: Sie legt
+     * weder ein zweites Objekt an noch wählt sie einen anderen Nachweis.
      */
     private fun reusesTheCreationProof(subject: ProvisioningTargetSubject) = with(subject) {
         seed()
@@ -307,10 +312,13 @@ object ProvisioningTargetContract {
             "Kennzeichen im Ziel '${only().marker}', festgehalten '${proof.marker}'"
         }
         val again = session()
-        applyTo(wanted.copy(creation = first.created.toList()), again)
+        val repeated = applyTo(wanted.copy(creation = first.created.toList()), again)
         oracle(fixture.objects().size == 1 && again.created.all { it == proof }) {
             "Wiederholung: ${fixture.objects().size} Objekte im Ziel, Nachweise ${again.created}, erwartet eines und " +
                 "den festgehaltenen"
+        }
+        oracle(repeated.outcome == ProvisioningResult.Outcome.ALREADY_PRESENT) {
+            "Wiederholung: ${repeated.outcome}, erwartet ALREADY_PRESENT"
         }
     }
 

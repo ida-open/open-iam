@@ -18,9 +18,9 @@ data class SodRuleSeed(
 /**
  * Die Mittel des Aufrufers für die Ports der Governance (SPEC-299 Nr. 2 d)) über [AccessFixture] hinaus: Er setzt die
  * Vorgesetzte einer Identität, legt Zuweisungen mit Gültigkeit an und führt Regeln der Funktionstrennung ein.
- * [reset] nimmt auch diesen Zustand zurück.
+ * [reset] nimmt auch diesen Zustand zurück. [FixtureRights.allow] erlaubt einem Prüfenden die Aktion der Policy.
  */
-interface GovernanceFixture : AccessFixture {
+interface GovernanceFixture : AccessFixture, FixtureRights {
     /** Setzt [managerId] als wirksame Vorgesetzte von [identityId] im Mandanten A (SPEC-337 Nr. 5). */
     fun manager(identityId: UUID, managerId: UUID)
 

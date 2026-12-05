@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.ApprovalDecision
 import io.github.pt9912.openiam.iam.api.ApprovalStage
 import io.github.pt9912.openiam.iam.api.ApprovalStageKind
@@ -92,7 +95,7 @@ object RoleCatalogContract {
     const val PORT_ID = "role-catalog"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> RoleCatalogSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> RoleCatalogSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
@@ -112,14 +115,14 @@ object RoleCatalogContract {
             shared("ROL-SC-07") { it.checksVersionAndExistenceInOrder() }.partial(CODE_NOT_LISTED),
             shared("ROL-SC-08") { it.listsInPages() },
             shared("ROL-SC-09") { it.repeatsByCommandId() },
-            IamCase("ROL-SC-10", ::acceptsOnlyValidDefinitions).partial(
+            ContractCase("ROL-SC-10", ::acceptsOnlyValidDefinitions).partial(
                 "ohne die Erweiterungsattribute `x_`, ohne den Namen, die Beschreibung und die Länge von `owners` " +
                     "über der Zahl der Zustimmungen aller Stufen $CODE_NOT_LISTED",
             ),
-            IamCase("ROL-SC-11", ::needsAThirdPersonAsOwner).partial(CODE_NOT_LISTED),
-            IamCase("ROL-SC-12", ::readsAChange),
+            ContractCase("ROL-SC-11", ::needsAThirdPersonAsOwner).partial(CODE_NOT_LISTED),
+            ContractCase("ROL-SC-12", ::readsAChange),
             shared("ROL-SC-13") { it.checksTheFormOfAProposal() },
-            IamCase("ROL-SC-14", ::refusesTheApprovalOfAnOwnRole).partial(
+            ContractCase("ROL-SC-14", ::refusesTheApprovalOfAnOwnRole).partial(
                 "ohne den Halter einer offenen Anfrage auf die Rolle (SPEC-308 Nr. 3 d) (2)), ohne eine Zuweisung " +
                     "mit erreichtem validTo (SPEC-315 Nr. 6), ohne die Erhöhung der assignmentRevision, ohne " +
                     "ROLE_IN_USE bei DELETE und ohne ROLE_APPROVAL_REQUIRED, SELF_APPOINTMENT_REJECTED und " +
@@ -128,7 +131,7 @@ object RoleCatalogContract {
         ),
     )
 
-    private fun shared(id: String, body: (ChangeScenarios) -> Unit) = IamCase<RoleCatalogSubject>(id) {
+    private fun shared(id: String, body: (ChangeScenarios) -> Unit) = ContractCase<RoleCatalogSubject>(id) {
         it.fixture.reset()
         val cast = Cast(it.fixture)
         body(ChangeScenarios(RoleOps(it.port, cast), cast))

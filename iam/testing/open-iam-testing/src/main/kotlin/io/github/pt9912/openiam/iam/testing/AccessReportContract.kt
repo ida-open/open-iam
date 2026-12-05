@@ -2,7 +2,10 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.AccessReportEntry
 import io.github.pt9912.openiam.iam.api.AccessReportFilter
 import io.github.pt9912.openiam.iam.api.AccessReportPort
@@ -26,21 +29,21 @@ object AccessReportContract {
     const val PORT_ID = "access-report"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> AccessReportSubject): ContractReport = runIamCases(
+    fun run(adapterId: String, factory: () -> AccessReportSubject): ContractReport = runCases(
         PORT_ID,
         adapterId,
         factory,
         listOf(
-            IamCase("RPT-SC-01", ::listsEntriesOfAnIdentity).partial(ENTRY_FIELDS),
-            IamCase("RPT-SC-02", ::filtersByRoleAndOffer).partial(ENTRY_FIELDS),
-            IamCase("RPT-SC-03", ::showsTheState).partial("ohne validFrom und validTo eines Zugriffs"),
-            IamCase("RPT-SC-04", ::needsThePermission),
-            IamCase("RPT-SC-05", ::isEmptyAndChangesNothing).partial("ohne Audit und Log (SPEC-313 Nr. 6)"),
-            IamCase("RPT-SC-06", ::ordersAndPages).partial(
+            ContractCase("RPT-SC-01", ::listsEntriesOfAnIdentity).partial(ENTRY_FIELDS),
+            ContractCase("RPT-SC-02", ::filtersByRoleAndOffer).partial(ENTRY_FIELDS),
+            ContractCase("RPT-SC-03", ::showsTheState).partial("ohne validFrom und validTo eines Zugriffs"),
+            ContractCase("RPT-SC-04", ::needsThePermission),
+            ContractCase("RPT-SC-05", ::isEmptyAndChangesNothing).partial("ohne Audit und Log (SPEC-313 Nr. 6)"),
+            ContractCase("RPT-SC-06", ::ordersAndPages).partial(
                 "ohne die Ordnung von kind über beide Arten (SPEC-313 Nr. 5)",
             ),
-            IamCase("RPT-SC-07", ::exports).partial("ohne die Form des JSON und den konsistenten Lesestand"),
-            IamCase("RPT-SC-08", ::carriesTheVersion).partial(
+            ContractCase("RPT-SC-07", ::exports).partial("ohne die Form des JSON und den konsistenten Lesestand"),
+            ContractCase("RPT-SC-08", ::carriesTheVersion).partial(
                 "ohne die version eines Zugriffs gegen anderes als den Anfangswert",
             ),
         ),

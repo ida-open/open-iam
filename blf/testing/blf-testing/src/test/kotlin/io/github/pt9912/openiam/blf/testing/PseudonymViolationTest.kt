@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.blf.testing.memory.PseudonymDefect
+import io.github.pt9912.openiam.blf.testing.memory.ReidentificationPersonDefect
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -15,12 +16,12 @@ import org.junit.jupiter.api.TestFactory
  * Zusage nicht prüft.
  */
 class PseudonymViolationTest {
-    private class Violation(val portId: String, val defect: PseudonymDefect, val failing: Set<String>)
+    private class Violation(val portId: String, val defect: Enum<*>, val failing: Set<String>)
 
-    private fun v(portId: String, defect: PseudonymDefect, vararg failing: String) =
+    private fun v(portId: String, defect: Enum<*>, vararg failing: String) =
         Violation(portId, defect, failing.toSet())
 
-    private val violations: List<Violation> by lazy { catalog + codeViolations }
+    private val violations: List<Violation> by lazy { catalog + codeViolations + personViolations }
 
     private val catalog = listOf(
         v("pseudonym-key", PseudonymDefect.KEYS_DROP_DESTROYED, "PKP-CT-01", "PKP-CT-04", "PKP-CT-05"),
@@ -236,30 +237,42 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.COMMAND_ID_FORM_UNCHECKED, "PSEUDO-E2E-009.8"),
         v("reidentification", PseudonymDefect.REID_REQUEST_FORM_UNCHECKED, "PSEUDO-E2E-006.17", "PSEUDO-E2E-006.11"),
         v("reidentification", PseudonymDefect.REID_DECIDE_FORM_UNCHECKED, "PSEUDO-E2E-006.17"),
-        v("reidentification", PseudonymDefect.REID_REQUEST_READY_UNCHECKED, "PSEUDO-E2E-006.14"),
-        v("reidentification", PseudonymDefect.REID_READ_READY_UNCHECKED, "PSEUDO-E2E-006.14"),
-        v("reidentification", PseudonymDefect.REID_DECIDE_READY_UNCHECKED, "PSEUDO-E2E-006.14"),
-        v("reidentification", PseudonymDefect.REID_EXECUTE_READY_UNCHECKED, "PSEUDO-E2E-006.14"),
+        v("reidentification", PseudonymDefect.REID_REQUEST_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
+        v("reidentification", PseudonymDefect.REID_READ_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
+        v("reidentification", PseudonymDefect.REID_DECIDE_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
         v("reidentification", PseudonymDefect.REID_READY_AFTER_PERMISSION, "PSEUDO-E2E-006.14"),
         v("reidentification", PseudonymDefect.REID_READY_AFTER_TENANT, "PSEUDO-E2E-006.14"),
         v("reidentification", PseudonymDefect.REID_READY_AFTER_FORM, "PSEUDO-E2E-006.14"),
         v("reidentification", PseudonymDefect.REID_READY_AFTER_LOOKUP, "PSEUDO-E2E-006.14"),
-        v("reidentification", PseudonymDefect.REID_IDENTITY_UNCHECKED, "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.18"),
+        v(
+            "reidentification", PseudonymDefect.REID_IDENTITY_UNCHECKED,
+            "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.18", "PSEUDO-E2E-006.19",
+        ),
         v(
             "reidentification", PseudonymDefect.REID_IDENTITY_CHECKED_UNBOUND,
             "PSEUDO-E2E-006.1", "PSEUDO-E2E-006.2", "PSEUDO-E2E-006.3", "PSEUDO-E2E-006.4", "PSEUDO-E2E-006.5",
             "PSEUDO-E2E-006.6", "PSEUDO-E2E-006.7", "PSEUDO-E2E-006.9", "PSEUDO-E2E-006.10", "PSEUDO-E2E-006.11",
             "PSEUDO-E2E-006.12", "PSEUDO-E2E-006.13", "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.16",
-            "PSEUDO-E2E-006.17", "PSEUDO-E2E-006.18",
+            "PSEUDO-E2E-006.17", "PSEUDO-E2E-006.18", "PSEUDO-E2E-006.20",
         ),
         v("reidentification", PseudonymDefect.REID_IDENTITY_ON_REJECT, "PSEUDO-E2E-006.15"),
-        v("reidentification", PseudonymDefect.REID_IDENTITY_ON_REQUEST, "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.18"),
+        v(
+            "reidentification", PseudonymDefect.REID_IDENTITY_ON_REQUEST,
+            "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.18", "PSEUDO-E2E-006.19", "PSEUDO-E2E-006.20",
+        ),
         v("reidentification", PseudonymDefect.REID_IDENTITY_ON_EXECUTE, "PSEUDO-E2E-006.15"),
         v("reidentification", PseudonymDefect.REID_IDENTITY_BEFORE_PERMISSION, "PSEUDO-E2E-006.15"),
         v("reidentification", PseudonymDefect.REID_IDENTITY_BEFORE_STATE, "PSEUDO-E2E-006.15"),
-        v("reidentification", PseudonymDefect.REID_IDENTITY_AFTER_FOUR_EYES, "PSEUDO-E2E-006.15"),
-        v("reidentification", PseudonymDefect.REID_IDENTITY_INACTIVE_MISSING_CODE, "PSEUDO-E2E-006.15"),
-        v("reidentification", PseudonymDefect.REID_IDENTITY_INACTIVE_ACCEPTED, "PSEUDO-E2E-006.15"),
+        v("reidentification", PseudonymDefect.REID_IDENTITY_AFTER_FOUR_EYES, "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.19"),
+        v(
+            "reidentification", PseudonymDefect.REID_IDENTITY_INACTIVE_MISSING_CODE,
+            "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.19",
+        ),
+        v(
+            "reidentification", PseudonymDefect.REID_IDENTITY_INACTIVE_ACCEPTED,
+            "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.19",
+        ),
         v("reidentification", PseudonymDefect.REID_IDENTITY_LEAVING_ACCEPTED, "PSEUDO-E2E-006.15"),
         v("reidentification", PseudonymDefect.REID_IDENTITY_ANY_KIND, "PSEUDO-E2E-006.15"),
         v("reidentification", PseudonymDefect.REID_IDENTITY_ABSENT_ACCEPTED, "PSEUDO-E2E-006.15"),
@@ -306,10 +319,51 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.COMMAND_ID_NO_UPPER_A, "PSEUDO-E2E-009.8"),
     )
 
+    /**
+     * Die Zusagen zu Person und genannter Identität: `006.19` (dieselbe Person) und `006.20` (`MISMATCH`).
+     * Kopplungen: `PERSON_ANY_ASSIGNED_DENIED` färbt auch `006.20`, weil dort zwei zugeordnete Principals freigeben und
+     * es gelingen muss; die Verletzungen der Bedingung (`REID_IDENTITY_*`) färben `006.19` und `006.20`, wo diese
+     * Szenarien Zuordnungen und Freigaben ohne Zuordnung nutzen.
+     */
+    private val personViolations = listOf(
+        v("reidentification", ReidentificationPersonDefect.PERSON_UNCHECKED, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.PERSON_BY_IDENTITY, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.PERSON_NOT_RECORDED, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.PERSON_NO_IDENTITY_TODAY, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.PERSON_NO_PRINCIPAL_TODAY, "PSEUDO-E2E-006.19"),
+        v(
+            "reidentification", ReidentificationPersonDefect.PERSON_ANY_ASSIGNED_DENIED,
+            "PSEUDO-E2E-006.19", "PSEUDO-E2E-006.20",
+        ),
+        v("reidentification", ReidentificationPersonDefect.PERSON_WRONG_CODE, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.PERSON_BEFORE_CONDITION, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.ACTOR_RECORD_PLAIN, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.ACTOR_PERSON_IS_IDENTITY, "PSEUDO-E2E-006.19"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_UNCHECKED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_REQUEST_UNCHECKED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_READ_UNCHECKED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_DECIDE_UNCHECKED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_EXECUTE_UNCHECKED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_UNBOUND_ACCEPTED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_NO_ROW_ACCEPTED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_BY_PERSON, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_REJECTS_ASSIGNED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_WRONG_CODE, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_BEFORE_READY, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_READ_AFTER_PERMISSION, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_EXECUTE_AFTER_PERMISSION, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_READ_BEFORE_READY, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_EXECUTE_BEFORE_READY, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_REQUEST_RECORDED, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_DECIDE_APPLIES, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.MISMATCH_EXECUTE_USES, "PSEUDO-E2E-006.20"),
+    )
+
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Faelle rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
-            val report = PseudonymContracts.ports.getValue(it.portId)(it.defect, MemoryContracts.fastTiming)
+            val report = PseudonymContracts.run(it.portId, it.defect, MemoryContracts.fastTiming)
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
             assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
             assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
@@ -327,11 +381,12 @@ class PseudonymViolationTest {
     }
 
     @TestFactory
-    fun `jede eingespielte Verletzung ist in einem Port verbaut`() = PseudonymDefect.entries.map { defect ->
-        DynamicTest.dynamicTest(defect.name) {
-            assertTrue(violations.any { it.defect == defect }, "$defect ist nirgends eingespielt")
+    fun `jede eingespielte Verletzung ist in einem Port verbaut`() =
+        (PseudonymDefect.entries + ReidentificationPersonDefect.entries).map { defect ->
+            DynamicTest.dynamicTest(defect.name) {
+                assertTrue(violations.any { it.defect == defect }, "$defect ist nirgends eingespielt")
+            }
         }
-    }
 
     @Test
     fun `eine Verwahrung ohne Bestaetigung der Vernichtung besteht die Faelle von PseudonymKeyProvider`() {

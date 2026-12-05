@@ -246,7 +246,8 @@ sind Broker und Workflow-Engine nicht erforderlich.
    **Nimmt Ihr Adapter Principals eines Ausstellers an, bindet er außerdem jeden Aussteller an seine Mandanten:** je
    Aussteller ausdrücklich eine nicht leere Liste oder alle mit Begründung, ohne Voreinstellung, und `ACCESS_DENIED`
    für jeden anderen Mandanten, lesend, schreibend und bei der Mandantenverwaltung, gleich woher der Mandant stammt.
-   Konfigurationen ohne oder mit beiden Angaben weisen Sie ab. Der Vertragsfall zur Bindung der Aussteller prüft das
+   Konfigurationen ohne oder mit beiden Angaben, mit leerer Liste und mit „alle“ bei leerer oder nur aus Leerraum
+   bestehender Begründung weisen Sie ab. Der Vertragsfall zur Bindung der Aussteller prüft das
    mit zwei Ausstellern, einem allein für A und einem für alle. Der Liste der Mandanten übergeben Sie dieselben
    Mandanten. Weisen Sie einen gültig authentisierten Aufruf ab, weil sein Aussteller für den Mandanten nicht gilt,
    rufen Sie vor Ihrer Antwort `IssuerRejectionPort.record(issuer, principalId, tenantId, correlationId)` auf; scheitert
@@ -359,7 +360,10 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   nur mit der [Abweichung](betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung). Der Adapter weicht
   nie aus eigener Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework. Einen
-  Datensatz, dessen Werte Sie nicht eindeutig bestimmen können, kennzeichnen Sie mit `defect`. `open` nennt Ihnen mit
+  Datensatz, dessen Werte Sie nicht eindeutig bestimmen können, kennzeichnen Sie mit `defect`. `position` ist die Stelle
+  des Datensatzes in der Folge von `records()`: Die erste ist 1, jede folgende um 1 größer, keine fehlt und keine kommt
+  doppelt vor, auch nicht bei einem Datensatz mit `defect`. Bricht das Lesen ab, melden Sie `SOURCE_UNAVAILABLE`, nie
+  einen Teilinhalt als vollständig. `open` nennt Ihnen mit
   `exitDateColumn`, welche Spalte das Austrittsdatum ist: Führt Ihre Quelle mehrere Beschäftigungen je Person, liefern
   Sie dort nur einen Wert, wenn jede einen trägt. Liest Ihre Quelle ein
   System, in das auch ein Ziel schreibt, nennen Sie in `fieldKeys` die gelesenen Angaben, sonst erkennt das Framework
@@ -389,13 +393,17 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
     dazu. Führt Ihre Aufzählung ein Konto nicht, suchen Sie es nach `serviceMatchValues`, verwaltete Konten von
     Programmen zusätzlich nach `serviceExternalIds`, und liefern jedes genau einmal, ein nicht vorhandenes gar nicht;
     sonst beachten Sie beide Angaben nicht.
-  - `readState` und `listAccounts` schreiben nie; mehr als ein Treffer ist `MATCH_AMBIGUOUS`.
+  - `readState` und `listAccounts` schreiben nie. Bei mehr als einem Treffer nennt `matches` alle und `failure` bleibt
+    leer: Die Mehrdeutigkeit (`MATCH_AMBIGUOUS`) bildet das Framework aus der Zahl der Treffer, Ihr Adapter meldet sie
+    nicht.
   - Findet `readState` ein verwaltetes Konto nicht mehr, gelten Deaktivieren und Löschen als erledigt. Melden Sie
     deshalb **ein neu angelegtes Konto nie als Treffer über die Kennung** des gelöschten, sondern allein über das
     Abgleichsmerkmal, und melden Sie einen Fehler statt eines leeren Ergebnisses, wenn Sie nicht lesen können, etwa
     wegen fehlender Rechte. Sonst gilt eine Sperre als ausgeführt, während das Konto aktiv ist.
   - `apply` schreibt allein die Differenz zur Zielvorgabe und übernimmt nie ein vorhandenes Objekt
-    (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht
+    (`ALREADY_PRESENT`). Auch die Wiederholung einer Anlage nach verlorener Antwort endet mit
+    `ALREADY_PRESENT`, ohne ein zweites Objekt. Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und
+    schreiben Sie nach `STOP` nicht
     mehr. Halten Sie den Eigentumsnachweis mit `recordCreation` vor dem Senden fest und melden Sie Kennungen mit
     `recordDelivered`. Mit `allowedChanges` schreiben Sie nichts darüber hinaus.
   - **Entzüge zuerst:** Senden Sie Deaktivieren, Löschen, Entziehen und das Entfernen zurückgenommener Werte
@@ -426,7 +434,11 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 - `TargetReferences` (optional): `find` liest allein und liefert vollständig oder einen Fehler; `remove` entfernt genau
   den genannten Wert, nachdem `lockShared` zugesagt hat, und ersetzt nichts. `within(dn, base)` sagt ohne Verbindung, ob
   `dn` gleich `base` ist oder darunter liegt, nach den Vergleichsregeln Ihres Ziels und nie als Textvergleich vom Ende;
-  im Zweifel nein. Davon hängt die Grenze zwischen Mandanten ab; das Framework prüft Ihre Antwort nicht. `find` liefert
+  im Zweifel nein. Ein maskiertes Komma gehört zum Wert und trennt keine Namensteile; ein Attributtyp als OID und sein
+  Name gelten als verschieden, dieselbe OID auf beiden Seiten als gleich. Liefert `lockShared` `STOP`, schreibt
+  `remove` für diesen Verweis nicht und meldet `KEPT` mit einem Fehler der Klasse `RETRYABLE` und einem `reasonCode`.
+  Der Wert des Halters am früheren Distinguished Name ist dieser Name, wie der Aufruf ihn nennt.
+  Davon hängt die Grenze zwischen Mandanten ab; das Framework prüft Ihre Antwort nicht. `find` liefert
   keinen Eintrag außerhalb der genannten Basen und löst keine Aliasse auf. Die Zugangsdaten sind die der
   Verweisfunktionen. Das Testkit führt dafür Vertragsfälle.
 - `ProcessExecution`: `wake` und `cancel` sind idempotent und gelingen erst, wenn die Engine den Auftrag dauerhaft

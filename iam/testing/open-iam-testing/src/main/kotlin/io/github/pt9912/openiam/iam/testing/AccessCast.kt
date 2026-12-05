@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.ContractViolation
+import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import java.util.UUID
 

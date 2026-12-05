@@ -13,7 +13,9 @@ import io.github.pt9912.openiam.iam.api.ReleasableTargets
 import io.github.pt9912.openiam.iam.api.ResumeResult
 import io.github.pt9912.openiam.iam.testing.AccessFixture
 import io.github.pt9912.openiam.iam.testing.OrderSeed
+import io.github.pt9912.openiam.iam.testing.PairKind
 import io.github.pt9912.openiam.iam.testing.ProvisioningOrderFixture
+import io.github.pt9912.openiam.iam.testing.ReleaseRecord
 import java.time.Instant
 import java.util.UUID
 
@@ -30,22 +32,54 @@ class OrderEntry(
     val readable: Boolean,
     val createdAt: Instant,
     var version: Long,
+    val decidable: Boolean = true,
 )
+
+/** Ein Paar aus Identität und Ziel der Fixture für die Freigabe zum Löschen. */
+class PairEntry(val kind: PairKind, val orderPersons: Set<String>)
 
 /** Der Zustand der Testdoubles der Aufträge im Speicher, zugleich die Fixture des Aufrufers. */
 class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
     ProvisioningOrderFixture, AccessFixture by access {
     val orders = LinkedHashMap<UUID, OrderEntry>()
+    val mappings = LinkedHashSet<String>()
+    val mappingsB = LinkedHashSet<String>()
+    val deleted = LinkedHashSet<UUID>()
+    val pairs = LinkedHashMap<Pair<UUID, String>, PairEntry>()
+    val releases = HashMap<Pair<UUID, String>, ReleaseRecord>()
 
     override fun reset() {
         access.reset()
         orders.clear()
+        mappings.clear()
+        mappingsB.clear()
+        deleted.clear()
+        pairs.clear()
+        releases.clear()
     }
+
+    override fun storedMapping(targetId: String) {
+        mappings.add(targetId)
+    }
+
+    override fun storedMappingInTenantB(targetId: String) {
+        mappingsB.add(targetId)
+    }
+
+    override fun deleted(identityId: UUID) {
+        deleted.add(identityId)
+    }
+
+    override fun pair(identityId: UUID, targetId: String, kind: PairKind, orderPersons: Set<String>) {
+        pairs[identityId to targetId] = PairEntry(kind, orderPersons)
+    }
+
+    override fun release(identityId: UUID, targetId: String) = releases[identityId to targetId]
 
     override fun order(seed: OrderSeed): ProvisioningOrderView {
         val entry = OrderEntry(seed.orderId, seed.targetId, seed.subjectId, seed.state, seed.attempts, seed.readRetries,
             seed.reasonCode,
-            seed.superseded, seed.readable, seed.createdAt, 1)
+            seed.superseded, seed.readable, seed.createdAt, 1, seed.decidable)
         orders[entry.id] = entry
         return view(entry)
     }
@@ -68,6 +102,11 @@ enum class OrderDefect {
     READ_HIDDEN_AS_NOT_FOUND,
     VIEW_REASON_DROPPED,
     VIEW_SUPERSEDED_DROPPED,
+    VIEW_ATTEMPTS_ZEROED,
+    VIEW_READ_RETRIES_SWAPPED,
+    VIEW_TYPE_DROPPED,
+    VIEW_CREATED_AT_EPOCH,
+    LIST_LSB_SIGNED,
     LIST_UNCHECKED,
     LIST_DECIDE_PERMISSION_ACCEPTED,
     LIST_FOREIGN_TENANT,
@@ -80,6 +119,14 @@ enum class OrderDefect {
     RESTRICTED_ALWAYS_SET,
     LIMIT_COUNTS_UNREADABLE,
     DECIDE_UNCHECKED,
+    DECIDE_EXISTENCE_BEFORE_PERMISSION,
+    DECIDE_FOREIGN_TENANT,
+    DECIDE_CONDITION_BEFORE_PERMISSION,
+    RENEW_PAIR_BY_TARGET_ONLY,
+    RENEW_PAIR_BY_SUBJECT_ONLY,
+    RENEW_NEWEST_IGNORES_RENEWED,
+    FOUR_EYES_BEFORE_CONDITION,
+    RESUME_ONLY_RETRIES_EXHAUSTED,
     DECIDE_READ_PERMISSION_ACCEPTED,
     VERSION_UNCHECKED,
     RESUME_ANY_STATE,
@@ -111,15 +158,19 @@ enum class OrderDefect {
 
 private enum class Step { VERSION, STATE, CONDITION, PERSON, REASON }
 
-/** `ProvisioningOrderPort` im Speicher nach SPEC-483 Nr. 1 bis 5; `resumeTarget` und die Freigabe fehlen. */
+/** `ProvisioningOrderPort` im Speicher nach SPEC-483; `resumeTarget` und die Freigabe führen eigene Klassen. */
 class MemoryProvisioningOrders(
     private val world: MemoryOrderWorld,
     private val defect: OrderDefect? = null,
     command: CommandDefect? = null,
     private val paging: PageDefect? = null,
+    batch: BatchDefect? = null,
+    release: ReleaseDefect? = null,
 ) : ProvisioningOrderPort {
     private val access get() = world.access
     private val commands = CommandGuard<Any>(command)
+    private val batches = MemoryOrderBatch(world, batch, commands)
+    private val releases = MemoryAccountRelease(world, release, commands)
 
     private fun on(x: OrderDefect) = defect == x
 
@@ -137,7 +188,14 @@ class MemoryProvisioningOrders(
     private fun view(e: OrderEntry): ProvisioningOrderView {
         val v = world.view(e)
         val reason = if (on(OrderDefect.VIEW_REASON_DROPPED)) null else v.lastReasonCode
-        return v.copy(lastReasonCode = reason, superseded = v.superseded && !on(OrderDefect.VIEW_SUPERSEDED_DROPPED))
+        return v.copy(
+            lastReasonCode = reason,
+            superseded = v.superseded && !on(OrderDefect.VIEW_SUPERSEDED_DROPPED),
+            attempts = if (on(OrderDefect.VIEW_ATTEMPTS_ZEROED)) 0 else v.attempts,
+            readRetries = if (on(OrderDefect.VIEW_READ_RETRIES_SWAPPED)) v.attempts else v.readRetries,
+            subjectTypeId = if (on(OrderDefect.VIEW_TYPE_DROPPED)) "" else v.subjectTypeId,
+            createdAt = if (on(OrderDefect.VIEW_CREATED_AT_EPOCH)) Instant.EPOCH else v.createdAt,
+        )
     }
 
     override fun read(context: SecurityContext, orderId: UUID): ProvisioningOrderView {
@@ -155,7 +213,8 @@ class MemoryProvisioningOrders(
         val subject = f.subjectId == null || e.subjectId == f.subjectId || on(OrderDefect.FILTER_IGNORES_SUBJECT)
         if (!on(OrderDefect.FILTER_ANY_OF)) return target && state && subject
         val given = listOfNotNull(
-            f.targetId?.let { e.targetId == it }, f.state?.let { e.state == it }, f.subjectId?.let { e.subjectId == it },
+            f.targetId?.let { e.targetId == it }, f.state?.let { e.state == it },
+            f.subjectId?.let { e.subjectId == it },
         )
         return given.isEmpty() || given.any { it }
     }
@@ -166,7 +225,9 @@ class MemoryProvisioningOrders(
         val inTenant = inTenant(context, OrderDefect.LIST_FOREIGN_TENANT)
         val matching = if (inTenant) world.orders.values.filter { matches(it, filter) } else emptyList()
         val allowed = matching.filter(::shown)
-        val ordered = byId(if (on(OrderDefect.LIMIT_COUNTS_UNREADABLE)) matching else allowed, { it.id }, paging)
+        val chosen = if (on(OrderDefect.LIMIT_COUNTS_UNREADABLE)) matching else allowed
+        val ordered = if (on(OrderDefect.LIST_LSB_SIGNED)) chosen.sortedWith(MIXED_ORDER)
+        else byId(chosen, { it.id }, paging)
         val page = pageOf(ordered, { it.id.toString() }, cursor, limit, paging)
         val restricted = when {
             on(OrderDefect.RESTRICTED_NEVER_SET) -> false
@@ -184,6 +245,12 @@ class MemoryProvisioningOrders(
         expectedVersion: Long,
         commandId: String,
     ) {
+        if (on(OrderDefect.DECIDE_EXISTENCE_BEFORE_PERMISSION) && orderId !in world.orders) {
+            throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        }
+        if (on(OrderDefect.DECIDE_CONDITION_BEFORE_PERMISSION) && context.identityId == null) {
+            throw rejected(ErrorCode.IDENTITY_CONTEXT_MISSING)
+        }
         val permit = {
             val granted = has(context, DECIDE, OrderDefect.DECIDE_READ_PERMISSION_ACCEPTED to READ)
             if (!on(OrderDefect.DECIDE_UNCHECKED) && !granted) throw rejected(ErrorCode.ACCESS_DENIED)
@@ -199,6 +266,8 @@ class MemoryProvisioningOrders(
             Step.REASON)
         on(OrderDefect.CONDITION_BEFORE_STATE) -> listOf(Step.VERSION, Step.CONDITION, Step.STATE, Step.PERSON,
             Step.REASON)
+        on(OrderDefect.FOUR_EYES_BEFORE_CONDITION) -> listOf(Step.VERSION, Step.STATE, Step.PERSON, Step.CONDITION,
+            Step.REASON)
         on(OrderDefect.OWN_PERSON_AFTER_REASON) -> listOf(Step.VERSION, Step.STATE, Step.CONDITION, Step.REASON,
             Step.PERSON)
         else -> listOf(Step.VERSION, Step.STATE, Step.CONDITION, Step.PERSON, Step.REASON)
@@ -206,7 +275,8 @@ class MemoryProvisioningOrders(
 
     private fun decided(c: SecurityContext, orderId: UUID, decision: OrderDecision, expected: Long) {
         val entry = world.orders[orderId]
-        if (entry == null || !access.inTenantA(c)) throw rejected(ErrorCode.ACCESS_DENIED)
+        val tenant = access.inTenantA(c) || on(OrderDefect.DECIDE_FOREIGN_TENANT)
+        if (entry == null || !tenant) throw rejected(ErrorCode.ACCESS_DENIED)
         for (step in steps()) {
             when (step) {
                 Step.VERSION -> if (expected != entry.version && !on(OrderDefect.VERSION_UNCHECKED)) {
@@ -236,7 +306,15 @@ class MemoryProvisioningOrders(
     }
 
     private fun newest(e: OrderEntry) = world.orders.values.none {
-        it.targetId == e.targetId && it.subjectId == e.subjectId && it.createdAt.isAfter(e.createdAt)
+        val target = it.targetId == e.targetId
+        val subject = it.subjectId == e.subjectId
+        val samePair = when {
+            on(OrderDefect.RENEW_PAIR_BY_TARGET_ONLY) -> target
+            on(OrderDefect.RENEW_PAIR_BY_SUBJECT_ONLY) -> subject
+            else -> target && subject
+        }
+        val counted = !(on(OrderDefect.RENEW_NEWEST_IGNORES_RENEWED) && it.state == ProvisioningOrderState.PENDING)
+        samePair && counted && it.createdAt.isAfter(e.createdAt)
     }
 
     private fun condition(c: SecurityContext) {
@@ -255,8 +333,8 @@ class MemoryProvisioningOrders(
     private fun checkPerson(c: SecurityContext, e: OrderEntry, decision: OrderDecision) {
         if (on(OrderDefect.OWN_PERSON_ALLOWED)) return
         if (on(OrderDefect.OWN_PERSON_ONLY_RESUME) && decision != OrderDecision.RESUME) return
-        val own = c.identityId?.let(UUID::fromString) ?: return
-        val sameIdentity = own == e.subjectId
+        val own = c.identityId?.let(UUID::fromString)
+        val sameIdentity = own != null && own == e.subjectId
         val principal = access.links.entries.firstOrNull { it.key.principalId == c.principalId }?.value
         if (sameIdentity || principal == e.subjectId) {
             throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
@@ -265,7 +343,9 @@ class MemoryProvisioningOrders(
 
     private fun checkReason(e: OrderEntry, decision: OrderDecision) {
         if (decision != OrderDecision.RESUME && !on(OrderDefect.PRIVILEGE_DISCARD_REJECTED)) return
-        val barred = (e.reasonCode == "PRIVILEGE_EXCEEDED" && !on(OrderDefect.PRIVILEGE_RESUME_ALLOWED)) ||
+        val onlyExhausted = on(OrderDefect.RESUME_ONLY_RETRIES_EXHAUSTED) && e.reasonCode != "RETRIES_EXHAUSTED"
+        val privilege = e.reasonCode == "PRIVILEGE_EXCEEDED" && !on(OrderDefect.PRIVILEGE_RESUME_ALLOWED)
+        val barred = onlyExhausted || privilege ||
             (e.reasonCode == "SCOPE_VIOLATION" && !on(OrderDefect.SCOPE_RESUME_ALLOWED)) ||
             (e.superseded && !on(OrderDefect.SUPERSEDED_RESUME_ALLOWED))
         if (barred) throw rejectedByRule("PROVISIONING_RESUME_REJECTED")
@@ -302,26 +382,32 @@ class MemoryProvisioningOrders(
         if (on(OrderDefect.RENEW_NO_NEW_ORDER)) return
         val state = if (on(OrderDefect.RENEW_NEW_ORDER_NOT_PENDING)) ProvisioningOrderState.RETRYABLE
         else ProvisioningOrderState.PENDING
-        val created = OrderEntry(access.nextId(), e.targetId, e.subjectId, state, 0, 0, null, false, true, access.now, 1)
+        val id = access.nextId()
+        val created = OrderEntry(id, e.targetId, e.subjectId, state, 0, 0, null, false, true, access.now, 1)
         world.orders[created.id] = created
     }
 
     override fun resumeTarget(context: SecurityContext, targetId: String, commandId: String): ResumeResult =
-        throw UnsupportedOperationException(UNSUPPORTED)
+        batches.resume(context, targetId, commandId)
 
     override fun releasableTargets(context: SecurityContext, identityId: UUID): ReleasableTargets =
-        throw UnsupportedOperationException(UNSUPPORTED)
+        releases.list(context, identityId)
 
     override fun confirmAccountRelease(
         context: SecurityContext,
         identityId: UUID,
         targetIds: List<String>,
         commandId: String,
-    ): Unit = throw UnsupportedOperationException(UNSUPPORTED)
+    ) = releases.confirm(context, identityId, targetIds, commandId)
 
     private companion object {
+        /** Das höherwertige Wort vorzeichenlos, das niederwertige vorzeichenbehaftet. */
+        val MIXED_ORDER: Comparator<OrderEntry> = Comparator { a, b ->
+            java.lang.Long.compareUnsigned(a.id.mostSignificantBits, b.id.mostSignificantBits).takeIf { it != 0 }
+                ?: a.id.leastSignificantBits.compareTo(b.id.leastSignificantBits)
+        }
+
         const val READ = "provisioning.order.read"
         const val DECIDE = "provisioning.order.decide"
-        const val UNSUPPORTED = "kein Szenario fährt diese Operation; das Testdouble führt sie nicht"
     }
 }

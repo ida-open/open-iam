@@ -41,9 +41,17 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
 
     /**
      * Form, Vergleich des Inhalts, dann Berechtigung ([permit]); eine Wiederholung liefert das erste Ergebnis
-     * (SPEC-443 Nr. 4), ein Aufruf ohne Wiederholung läuft [run].
+     * (SPEC-443 Nr. 4), ein Aufruf ohne Wiederholung läuft [run]. [replayReruns] wertet eine Wiederholung erneut aus.
      */
-    fun once(c: SecurityContext, op: String, commandId: String, content: Any?, permit: () -> Unit, run: () -> T): T {
+    fun once(
+        c: SecurityContext,
+        op: String,
+        commandId: String,
+        content: Any?,
+        permit: () -> Unit,
+        replayReruns: Boolean = false,
+        run: () -> T,
+    ): T {
         if (!accepted(commandId)) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
         if (defect == CommandDefect.PERMISSION_BEFORE_COMPARE) permit()
         val shared = defect == CommandDefect.SHARED_BETWEEN_PRINCIPALS
@@ -56,7 +64,7 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
         if (known != null && defect != CommandDefect.NOT_REPLAYED) {
             if (known.first == hash) {
                 if (defect != CommandDefect.REPLAY_SKIPS_PERMISSION) permit()
-                return known.second
+                return if (replayReruns) run() else known.second
             }
             if (defect != CommandDefect.CONFLICT_UNCHECKED) throw rejected(ErrorCode.COMMAND_ID_CONFLICT)
         }
