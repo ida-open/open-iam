@@ -21,6 +21,12 @@ systems.
 - **Infrastructure independence:** the operating and deployment architecture stays flexible.
 - **MIT licence:** you are free to use and develop it further.
 
+It can be extended on three levels:
+
+- **Business structure:** your own business objects, attributes and relations, declared as typed code.
+- **Business behaviour:** your own rules, calculations and processes, declared rather than programmed.
+- **Technical infrastructure:** your own adapters, connectors and integrations.
+
 ## What it is meant to do
 
 - **Identities:** lifecycle with joining, suspension and leaving, import from authoritative sources, non-human

@@ -21,6 +21,12 @@ Softwarehersteller, sondern auch eine Grundlage individuell gestaltbarer Enterpr
 - **Infrastrukturunabhängigkeit:** Betriebs- und Deployment-Architektur bleiben frei wählbar.
 - **MIT-Lizenz:** Nutzung und Weiterentwicklung sind rechtlich frei.
 
+Erweitern lässt es sich auf drei Ebenen:
+
+- **Fachliche Struktur:** eigene Geschäftsobjekte, Attribute und Beziehungen, typisiert im Code deklariert.
+- **Fachliches Verhalten:** eigene Regeln, Berechnungen und Prozesse, deklariert statt programmiert.
+- **Technische Infrastruktur:** eigene Adapter, Connectoren und Integrationen.
+
 ## Was es können soll
 
 - **Identitäten:** Lebenszyklus mit Eintritt, Sperre und Austritt, Übernahme aus führenden Quellen, nicht
