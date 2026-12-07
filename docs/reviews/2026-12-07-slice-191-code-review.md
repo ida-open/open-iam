@@ -2,7 +2,9 @@
 
 **Review-Art:** Code-Review gegen den Slice-Plan, die verbindlichen Modulverträge und die Registrierungsvorgaben.
 
-**Gegenstand:** slice-191, Implementierungsstand „Sechs Modulverträge und Isolationsfälle an die Spezifikation angleichen“ gegen `main` bei `57345ac7`. Die Nacharbeit an den sechs Deklarationen, ihren öffentlichen Fällen und der Registrierung wurde zusätzlich gegen ihren direkten Vorgänger gelesen.
+**Gegenstand:** slice-191, Implementierungsstand `b594bc1d` „Sechs Modulverträge und Isolationsfälle an die
+Spezifikation angleichen“ gegen `main` bei `57345ac7`. Die Nacharbeit an den sechs Deklarationen, ihren
+öffentlichen Fällen und der Registrierung wurde zusätzlich gegen ihren direkten Vorgänger gelesen.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 10.
 **Modell:** Codex (GPT-6) · **Datum:** 2026-12-07
@@ -13,10 +15,23 @@
 
 **Eingangs-Kontext:**
 
-- Plan von slice-191, Plan-Review und die Reviews von slice-163 und slice-226. Der vollständige Abgleich beider Verzeichnisse und die Exit-Zuordnung des Gates liegen bei `slice-147`. [Plan-Review](2026-12-07-slice-191.md), [Review von slice-163](2026-12-04-slice-163-review.md), [Nachschau zu slice-226](2026-12-07-slice-226-review-r2.md).
-- [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).
-- [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1 a) bis f), [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) Nr. 1 und [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) Nr. 2.
-- Architektursicht [ARC-082 bis ARC-085](../../spec/architecture.md#autorisierung--arc-082-bis-arc-088), [ADR-0044](../plan/adr/0044-vertrag-des-policy-ports.md), [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md) und [Hard Rules](../../AGENTS.md#3-harte-regeln).
+- Plan von slice-191, Plan-Review und die Reviews von slice-163 und slice-226. Der vollständige Abgleich
+  beider Verzeichnisse und die Exit-Zuordnung des Gates liegen bei `slice-147`.
+  [Plan-Review](2026-12-07-slice-191.md), [Review von slice-163](2026-12-04-slice-163-review.md), [Nachschau
+  zu slice-226](2026-12-07-slice-226-review-r2.md).
+- [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+  [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+  [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+  [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).
+-
+  [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz)
+  Nr. 1 a) bis f), [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) Nr. 1 und
+  [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
+  Nr. 2.
+- Architektursicht [ARC-082 bis ARC-085](../../spec/architecture.md#autorisierung--arc-082-bis-arc-088),
+  [ADR-0044](../plan/adr/0044-vertrag-des-policy-ports.md),
+  [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md) und [Hard
+  Rules](../../AGENTS.md#3-harte-regeln).
 
 ---
 
@@ -47,10 +62,14 @@
 | LOW | 0 |
 | INFO | 0 |
 
-**Finding-Klassen dieses Laufs:** Ungültiger fachlicher Fixture-Aufbau · Doppelte Kennung beim Registrieren überschrieben · Unverändertheitsprüfung ohne Anfangsbestand.
+**Finding-Klassen dieses Laufs:** Ungültiger fachlicher Fixture-Aufbau · Doppelte Kennung beim Registrieren
+überschrieben · Unverändertheitsprüfung ohne Anfangsbestand.
 
 ## Verdikt
 
 **Merge-blockierend:** ja, F-1 bis F-3.
 
-**Übergabe:** Die Befunde gehen an den Implementer. F-2 betrifft die doppelte Registrierung innerhalb des lokalen Katalogs. `slice-147` trägt den vollständigen Abgleich beider Verzeichnisse und die Fehlerabbildung des Gates. Der Review beruht auf statischer Lesung im separaten Arbeitsbaum. Gate-Läufe und Verifikation liegen bei den dafür vorgesehenen Rollen.
+**Übergabe:** Die Befunde gehen an den Implementer. F-2 betrifft die doppelte Registrierung innerhalb des
+lokalen Katalogs. `slice-147` trägt den vollständigen Abgleich beider Verzeichnisse und die Fehlerabbildung
+des Gates. Der Review beruht auf statischer Lesung im separaten Arbeitsbaum. Gate-Läufe und Verifikation
+liegen bei den dafür vorgesehenen Rollen.
