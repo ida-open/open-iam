@@ -66,7 +66,8 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
                 draft.lifecycle, draft.policyChange, draft.tenantChange,
                 draft.evaluations, draft.decisionId, draft.allowlistChange, draft.ruleApproval,
                 draft.archiveChange, draft.messagingChange, draft.chainMaintenance, draft.rejectionSummary,
-                draft.confirmation,
+                draft.confirmation, draft.organisation, draft.zoneChange, draft.principalLink, draft.principalOpening,
+                draft.reidentification, draft.pseudonymizationRun, draft.rightsChange, draft.referenceRemoval,
             ).all { it == null }) { "Die Feldgruppe hat in diesem Schreiber keine kanonische Kodierung" }
             return tenant
         }

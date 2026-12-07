@@ -12,7 +12,18 @@ import io.github.pt9912.openiam.blf.api.AuditLifecycleState
 import io.github.pt9912.openiam.blf.api.AuditLifecycleTransition
 import io.github.pt9912.openiam.blf.api.AuditLifecycleTrigger
 import io.github.pt9912.openiam.blf.api.AuditLog
+import io.github.pt9912.openiam.blf.api.AuditOrganisationChange
+import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
+import io.github.pt9912.openiam.blf.api.AuditPrincipalOpening
+import io.github.pt9912.openiam.blf.api.AuditPrincipalOpeningTransition
+import io.github.pt9912.openiam.blf.api.AuditPseudonymizationRun
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.AuditReferenceRemoval
+import io.github.pt9912.openiam.blf.api.AuditReidentification
+import io.github.pt9912.openiam.blf.api.AuditReidentificationPhase
+import io.github.pt9912.openiam.blf.api.AuditReidentificationPurpose
+import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.AuditZoneChange
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculationConfirmation
 import io.github.pt9912.openiam.blf.api.CallerIdentity
@@ -54,6 +65,7 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.lang.reflect.Proxy
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -276,7 +288,7 @@ class SecurityTest {
             existing.copy(action = "AUDIT_RESTORE", chainMaintenance =
                 AuditChainMaintenance(restoreId = "restore-1", gap = AuditGap(1, 2, Instant.EPOCH, Instant.EPOCH))),
             existing.copy(action = "CALCULATION_CONFIRMATION", confirmation = CalculationConfirmation("risk")),
-        )
+        ) + unencodedIdentityChanges(existing)
         var appends = 0
         val log = object : AuditLog {
             override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
@@ -288,6 +300,35 @@ class SecurityTest {
             assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(existing, event)) }
         }
         assertEquals(0, appends)
+    }
+
+    private fun unencodedIdentityChanges(existing: AuditEventDraft): List<AuditEventDraft> {
+        val runId = UUID(0, 3)
+        val tenantId = requireNotNull(existing.tenantId).value
+        val objectRef = ObjectRef("OBJECT", "identity", runId.toString(), 1)
+        return listOf(
+            existing.copy(action = "ORGANISATION_CHANGE", objectRef = objectRef,
+                organisation = AuditOrganisationChange("fixture-code", identityId = runId)),
+            existing.copy(action = "LIFECYCLE_TIME_ZONE_CHANGE",
+                objectRef = ObjectRef("LIFECYCLE_SETTING", null, "time-zone", null),
+                zoneChange = AuditZoneChange(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC"))),
+            existing.copy(action = "IDENTITY_CONTEXT_REJECTED", outcome = "REJECTED", reasonCode = "ACCESS_DENIED",
+                objectRef = ObjectRef("TENANT", null, tenantId, null),
+                principalLink = AuditPrincipalLink.ContextRejected()),
+            existing.copy(action = "PRINCIPAL_BOOTSTRAP_OPENING", actor = Actor("system", "operator"),
+                objectRef = ObjectRef("PRINCIPAL_BOOTSTRAP", null, tenantId, null),
+                principalOpening = AuditPrincipalOpening(AuditPrincipalOpeningTransition.OPENED, "opening", Instant.EPOCH)),
+            existing.copy(action = "REIDENTIFICATION", objectRef = objectRef, reidentification = AuditReidentification(
+                AuditReidentificationPhase.REQUESTED, AuditReidentificationPurpose.SECURITY_INCIDENT, listOf("protected"),
+            )),
+            existing.copy(action = "PSEUDONYMIZATION_RUN",
+                objectRef = ObjectRef("PSEUDONYMIZATION_RUN", null, runId.toString(), null),
+                pseudonymizationRun = AuditPseudonymizationRun(runId, 0, 1)),
+            existing.copy(action = "OBJECT_UPDATE", objectRef = objectRef,
+                rightsChange = AuditRightsChange(listOf("department"), emptyList())),
+            existing.copy(action = "REFERENCE_REMOVAL", objectRef = ObjectRef("TARGET_REFERENCE", null, "-", null),
+                outcome = "REJECTED", reasonCode = "ACCESS_DENIED", referenceRemoval = AuditReferenceRemoval("-", 1, false)),
+        )
     }
 
     @Test

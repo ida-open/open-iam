@@ -1,0 +1,194 @@
+package io.github.pt9912.openiam.blf.api
+
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class AuditIdentityChangesTest {
+    private val tenant = TenantId("t")
+    private val id = UUID(0, 1)
+    private val actor = Actor("iss", "p")
+    private val objectRef = ObjectRef("OBJECT", "identity", id.toString(), 1)
+    private val baseline = AuditEventDraft(
+        tenant, id, actor, "OBJECT_UPDATE", objectRef, Instant.EPOCH, "corr", "EXECUTED",
+    )
+    private val organisation = AuditOrganisationChange("fixture-code", identityId = id)
+    private val zone = AuditZoneChange(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC"))
+    private val opening = AuditPrincipalOpening(AuditPrincipalOpeningTransition.OPENED, "opening", Instant.EPOCH)
+    private val link = AuditPrincipalLink.Change(AuditPrincipalLinkTransition.LINKED, linkId = id)
+    private val reidentification = AuditReidentification(
+        AuditReidentificationPhase.EXECUTED, AuditReidentificationPurpose.SECURITY_INCIDENT, listOf("protected"),
+    )
+    private val removalEntry = AuditReferenceRemovalEntry("entry-search-value", "value-search-value")
+    private val removal = AuditReferenceRemoval(
+        targetId = "directory", count = 1, includeHeld = false, phase = AuditReferenceRemovalPhase.STARTED,
+        keyId = "key", references = listOf(removalEntry),
+    )
+
+    @Test
+    fun `acht Feldgruppen bleiben an Mandantenkette und Audit-Aktion gebunden`() {
+        val variants = listOf(
+            baseline.copy(action = "ORGANISATION_CHANGE", organisation = organisation),
+            baseline.copy(action = "LIFECYCLE_TIME_ZONE_CHANGE", objectRef = ref("LIFECYCLE_SETTING", "time-zone"),
+                zoneChange = zone),
+            baseline.copy(action = "PRINCIPAL_LINK_CHANGE", objectRef = ref("PRINCIPAL_LINK"), principalLink = link),
+            baseline.copy(action = "PRINCIPAL_BOOTSTRAP_OPENING", objectRef = ref("PRINCIPAL_BOOTSTRAP", tenant.value),
+                actor = Actor("system", "operator"), principalOpening = opening),
+            baseline.copy(action = "REIDENTIFICATION", reidentification = reidentification),
+            baseline.copy(action = "PSEUDONYMIZATION_RUN", objectRef = ref("PSEUDONYMIZATION_RUN"),
+                pseudonymizationRun = AuditPseudonymizationRun(id, 1, 2)),
+            baseline.copy(rightsChange = AuditRightsChange(listOf("department"), listOf("membership"))),
+            baseline.copy(action = "REFERENCE_REMOVAL", objectRef = ref("TARGET_REFERENCE", "directory"),
+                referenceRemoval = removal),
+        )
+        variants.forEach { variant ->
+            assertThrows<IllegalArgumentException>(variant.action) { variant.copy(action = "AUDIT_CHECKPOINT") }
+            assertThrows<IllegalArgumentException>(variant.action) {
+                variant.copy(tenantId = null, installationId = "installation")
+            }
+        }
+        assertNull(baseline.organisation)
+        assertNull(baseline.referenceRemoval)
+    }
+
+    @Test
+    fun `Organisationsgruppen und Zeitzonenwechsel haben ihren eigenen Bezug`() {
+        for (action in listOf("ORGANISATION_CHANGE", "RESPONSIBLE_CHANGE", "RESPONSIBLE_LOST", "DORMANT_LINK_CHANGE")) {
+            val draft = baseline.copy(action = action, organisation = organisation)
+            assertEquals(id, draft.organisation?.identityId)
+            assertThrows<IllegalArgumentException> { draft.copy(objectRef = ref("TENANT", tenant.value)) }
+        }
+        val zoneDraft = baseline.copy(action = "LIFECYCLE_TIME_ZONE_CHANGE", objectRef = ref("LIFECYCLE_SETTING", "time-zone"),
+            zoneChange = zone)
+        assertThrows<IllegalArgumentException> { zoneDraft.copy(objectRef = ref("LIFECYCLE_SETTING", "other")) }
+    }
+
+    @Test
+    fun `Zuordnungsabweisung ohne Zeile und Identitätskontextabweisung nutzen verschiedene Formen`() {
+        val denied = baseline.copy(
+            action = "PRINCIPAL_LINK_CHANGE", outcome = "REJECTED", reasonCode = "ACCESS_DENIED",
+            objectRef = ref("TENANT", tenant.value),
+            principalLink = AuditPrincipalLink.Change(AuditPrincipalLinkTransition.REQUESTED),
+        )
+        assertThrows<IllegalArgumentException> { denied.copy(reasonCode = null) }
+        val context = denied.copy(action = "IDENTITY_CONTEXT_REJECTED", principalLink = AuditPrincipalLink.ContextRejected(id))
+        assertEquals(id, (context.principalLink as AuditPrincipalLink.ContextRejected).identityId)
+        assertThrows<IllegalArgumentException> { context.copy(reasonCode = "PRINCIPAL_LINK_INVALID") }
+        assertThrows<IllegalArgumentException> { context.copy(principalLink = denied.principalLink) }
+    }
+
+    @Test
+    fun `Endzustände von Zuordnungen schützen Principal-Angaben und Fristübergänge nennen ihren Auslöser`() {
+        for (transition in listOf(AuditPrincipalLinkTransition.DETACHED, AuditPrincipalLinkTransition.REJECTED,
+            AuditPrincipalLinkTransition.WITHDRAWN, AuditPrincipalLinkTransition.EXPIRED, AuditPrincipalLinkTransition.LAPSED)) {
+            assertThrows<IllegalArgumentException> { link.copy(transition = transition, issuer = "iss") }
+            assertThrows<IllegalArgumentException> { link.copy(transition = transition, principalId = "p") }
+        }
+        val scheduled = baseline.copy(
+            action = "PRINCIPAL_LINK_CHANGE", objectRef = ref("PRINCIPAL_CHANGE_REQUEST"),
+            principalLink = AuditPrincipalLink.Change(AuditPrincipalLinkTransition.EXPIRED, requestId = id),
+            actor = Actor("system", "principal-link-scheduler"),
+        )
+        assertThrows<IllegalArgumentException> { scheduled.copy(actor = actor) }
+    }
+
+    @Test
+    fun `Bootstrap-Abweisung und Restore-Schließung behalten den Bezug des Mandanten`() {
+        val denied = baseline.copy(action = "PRINCIPAL_BOOTSTRAP_OPENING", outcome = "REJECTED",
+            actor = Actor("system", "operator"), objectRef = ref("PRINCIPAL_BOOTSTRAP", tenant.value),
+            principalOpening = opening)
+        val closed = denied.copy(outcome = "EXECUTED", actor = Actor("system", "restore"),
+            principalOpening = opening.copy(transition = AuditPrincipalOpeningTransition.CLOSED))
+        assertThrows<IllegalArgumentException> { closed.copy(principalOpening = opening) }
+        assertThrows<IllegalArgumentException> { denied.copy(objectRef = ref("PRINCIPAL_BOOTSTRAP", "other")) }
+    }
+
+    @Test
+    fun `Rückführung bindet Zweck und Bezug an die Phase und zählt Objekte allein bei Migration`() {
+        val rejectedGrant = baseline.copy(action = "REIDENTIFICATION",
+            reidentification = reidentification.copy(phase = AuditReidentificationPhase.REJECTED))
+        val target = rejectedGrant.copy(objectRef = ref("PROVISIONING_ORDER"), reidentification = reidentification.copy(
+            phase = AuditReidentificationPhase.TARGET_APPLY, purpose = AuditReidentificationPurpose.TARGET_APPLY,
+        ))
+        val migration = rejectedGrant.copy(objectRef = ref("PSEUDONYMIZATION_RUN"),
+            reidentification = reidentification.copy(phase = AuditReidentificationPhase.MIGRATION,
+                purpose = AuditReidentificationPurpose.MIGRATION, objectCount = 0))
+        assertThrows<IllegalArgumentException> { rejectedGrant.copy(outcome = "REJECTED") }
+        assertThrows<IllegalArgumentException> { target.copy(objectRef = objectRef) }
+        assertThrows<IllegalArgumentException> { reidentification.copy(purpose = AuditReidentificationPurpose.MIGRATION) }
+        assertThrows<IllegalArgumentException> { reidentification.copy(objectCount = 1) }
+        assertEquals(0L, migration.reidentification?.objectCount)
+    }
+
+    @Test
+    fun `Lauf-Fortschritt gehört zum bezeichneten Lauf und kann bei Abweisung fehlen`() {
+        val running = baseline.copy(action = "PSEUDONYMIZATION_RUN", objectRef = ref("PSEUDONYMIZATION_RUN"),
+            outcome = "RESUMED", pseudonymizationRun = AuditPseudonymizationRun(id, 0, 1))
+        assertThrows<IllegalArgumentException> {
+            running.copy(pseudonymizationRun = AuditPseudonymizationRun(UUID(0, 2), 0, 1))
+        }
+        val denied = running.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", pseudonymizationRun = null)
+        assertNull(denied.pseudonymizationRun)
+    }
+
+    @Test
+    fun `Verweisentfernung unterscheidet Abschluss und Abweisung ohne Suchwerte`() {
+        val start = baseline.copy(action = "REFERENCE_REMOVAL", objectRef = ref("TARGET_REFERENCE", "directory"),
+            referenceRemoval = removal)
+        val completed = removal.copy(phase = AuditReferenceRemovalPhase.COMPLETED,
+            references = listOf(removalEntry.copy(attribute = "member", outcome = AuditReferenceRemovalOutcome.REMOVED)))
+        assertEquals(completed, start.copy(referenceRemoval = completed).referenceRemoval)
+        assertThrows<IllegalArgumentException> { removal.copy(phase = AuditReferenceRemovalPhase.COMPLETED) }
+        assertThrows<IllegalArgumentException> { removal.copy(keyId = null) }
+        assertThrows<IllegalArgumentException> { start.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED") }
+        val denied = start.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", objectRef = ref("TARGET_REFERENCE", "-"),
+            referenceRemoval = AuditReferenceRemoval("-", 1, false))
+        assertNull(denied.referenceRemoval?.references)
+    }
+
+    @Test
+    fun `frühere JVM-Konstruktoren und beide neuen Defaultmasken bleiben aufrufbar`() {
+        val types = arrayOf(
+            TenantId::class.java, UUID::class.java, Actor::class.java, String::class.java, ObjectRef::class.java,
+            Instant::class.java, String::class.java, String::class.java, String::class.java, String::class.java,
+            String::class.java, Governance::class.java, Drift::class.java, String::class.java, LifecycleChange::class.java,
+            PolicyChange::class.java, TenantChange::class.java, List::class.java, UUID::class.java,
+            AllowlistChange::class.java, RuleApprovalChange::class.java, AuditDecisionJustification::class.java,
+            AuditDecisionJustification::class.java, AuditChainMaintenance::class.java, IssuerRejectionSummary::class.java,
+            CalculationConfirmation::class.java,
+        )
+        val draft = AuditEventDraft::class.java
+        val required = arrayOf(tenant, id, actor, baseline.action, objectRef, Instant.EPOCH, "corr", "EXECUTED")
+        val marker = Class.forName("kotlin.jvm.internal.DefaultConstructorMarker")
+        for (size in listOf(13, 17, 26)) {
+            val signature = types.copyOfRange(0, size)
+            val arguments = Array<Any?>(size) { required.getOrNull(it) }
+            assertEquals(baseline, draft.getConstructor(*signature).newInstance(*arguments))
+            if (size > 13) {
+                val defaultConstructor = draft.getConstructor(*signature, Int::class.javaPrimitiveType!!, marker)
+                assertTrue(defaultConstructor.isSynthetic)
+                assertEquals(baseline, defaultConstructor.newInstance(*arguments, -256, null))
+            }
+        }
+        val current = draft.getConstructor(
+            *types, AuditOrganisationChange::class.java, AuditZoneChange::class.java, AuditPrincipalLink::class.java,
+            AuditPrincipalOpening::class.java, AuditReidentification::class.java, AuditPseudonymizationRun::class.java,
+            AuditRightsChange::class.java, AuditReferenceRemoval::class.java,
+            Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, marker,
+        )
+        val rights = AuditRightsChange(listOf("attribute"), emptyList())
+        val arguments = Array<Any?>(34) { required.getOrNull(it) }
+        arguments[31] = AuditPseudonymizationRun(id, 0, 1)
+        arguments[32] = rights
+        arguments[33] = removal
+        assertTrue(current.isSynthetic)
+        assertEquals(baseline.copy(rightsChange = rights), current.newInstance(*arguments, -256, 2, null))
+    }
+
+    private fun ref(kind: String, key: String = id.toString()) = ObjectRef(kind, null, key, null)
+}

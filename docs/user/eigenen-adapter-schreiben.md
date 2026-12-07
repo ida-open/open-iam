@@ -215,8 +215,11 @@ Die Feldgruppen `lifecycle`, `policyChange` und `tenantChange` tragen die zugeh�
 Lebenszyklusgründe und Kalendertage bleiben einzeln darstellbar. Die Felder `evaluations` und `decisionId` nennen
 Auswertungen und Entscheidungskennungen. `allowlistChange`, `ruleApproval`, `archiveChange`, `messagingChange`,
 `chainMaintenance`, `rejectionSummary` und `confirmation` tragen die Angaben ihrer jeweiligen Audit-Aktion.
-Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen Mandantenereignisse. Er weist Ereignisse mit
-Feldgruppen ohne kanonische Kodierung in diesem Schreiber sowie Installationsereignisse vor dem Anhängen ab.
+Mandantenereignisse können außerdem Organisations-, Zeitzonen- und Principal-Angaben, Rückführung,
+Pseudonymisierungslauf, rechterelevante Kennungen und Verweisentfernung typisiert führen. Die Verweisentfernung
+erwartet die vom Aufrufer gebildeten Suchwerte. Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen
+Mandantenereignisse. Installationsereignisse und Feldgruppen ohne kanonische Kodierung weist er vor dem Hashen
+und vor dem ersten Anhängen eines Stapels ab.
 
 ### Hintergrundarbeit der Installation nachweisen
 
