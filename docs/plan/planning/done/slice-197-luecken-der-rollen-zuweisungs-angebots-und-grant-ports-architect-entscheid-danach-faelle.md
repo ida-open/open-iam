@@ -273,7 +273,7 @@ dasteht.
 - Eine Festlegung ist am Port nicht sichtbar oder verlangt Zustand, den `AccessFixture` nicht herstellt; sie steht als
   Teil-Vermerk statt als Fall — **Ausgang:** eingetreten. Die nicht freigegebene Rolle bei `assign` (`ASG-SC-02`) und
   `ACCESS_OFFER_INVALID` (`OFR-SC-10`) stehen als Teil-Vermerk; die Reste von Lücke 1 (Zustand lesen, Zeitsteuerung,
-  Mandanten-Szenario, Berechtigung von `GRT-SC-03`) trägt [slice-202](../open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md).
+  Mandanten-Szenario, Berechtigung von `GRT-SC-03`) trägt [slice-202](../next/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md).
 - Ein Eintrag der Liste „In Punkt 1“ verlangt einen Fehlercode, den `ErrorCode` erst mit `wave-005-iam` führt; sein
   Szenario läuft erst dann, und der Teil-Vermerk nennt den Träger — **Ausgang:** eingetreten. Selbstbenennung,
   Mehrnutzer-Rechte, `ROLE_IN_USE`, Weg über Objekt- und Relationsports, `SOD_CONFLICT`, `ACCESS_OFFER_IN_USE` und
@@ -331,7 +331,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   ohne Ausgang stehen `pflichtfall-widerspricht-der-zusage` und `spec-luecke-ohne-traeger`; die Welle-Closure liest
   sie. Ohne eigenen Eintrag bleibt die Lesart „Wert, der nicht stehen soll“ (F-10, V-8): INFO, im Plan als
   akzeptiertes Negativ geführt.
-- **Folge-Slices:** [slice-202](../open/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md)
+- **Folge-Slices:** [slice-202](../next/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md)
   (Reste von Lücke 1);
   [slice-183](../done/slice-183-luecken-der-iam-vertragsfaelle-architect-entscheid-danach-faelle.md) (Lücke 5, jetzt gemeinsam mit Lücke 1 zu entscheiden); [slice-200](../open/slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md)
   (Punkt 12: doppelte Überschrift `### SPEC-367`, V-7). Offene Fragen an den Operator ohne Slice: V-3 (Entscheidung von
