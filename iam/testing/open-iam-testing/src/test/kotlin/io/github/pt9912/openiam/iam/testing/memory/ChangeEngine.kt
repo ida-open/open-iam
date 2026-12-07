@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
+import io.github.pt9912.openiam.iam.testing.CatalogEvidence
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -41,6 +42,7 @@ internal class ChangeEngine<D>(
     private val store: MutableMap<UUID, Stored<D>>,
     private val perms: Perms,
     private val defect: ChangeDefect?,
+    private val evidence: CatalogEvidence,
 ) {
     val changes = LinkedHashMap<UUID, ChangeData<D>>()
     private val seen = HashMap<List<Any?>, Pair<Int, ChangeData<D>>>()
@@ -128,6 +130,7 @@ internal class ChangeEngine<D>(
             )
             changes[change.changeId] = change
             applyAtProposal(change)
+            world.effects.catalog(world.now, c, evidence, change, store[change.objectId], "PROPOSE")
             change
         }
     }
@@ -293,7 +296,11 @@ internal class ChangeEngine<D>(
             requestedBy = if (on(ChangeDefect.REQUESTED_BY_IS_DECIDER)) record(c) else change.requestedBy,
         )
         changes[change.changeId] = decided
-        if (decision == ApprovalDecision.APPROVE || on(ChangeDefect.REJECT_APPLIES)) applyEffect(decided)
+        val applied = decision == ApprovalDecision.APPROVE || on(ChangeDefect.REJECT_APPLIES)
+        if (applied) applyEffect(decided)
+        val current = store[change.objectId]
+        world.effects.catalog(world.now, c, evidence, decided, current, decision.name)
+        if (applied) world.effects.catalogEvent(world.now, c, evidence, decided, current)
         return decided
     }
 
@@ -316,7 +323,10 @@ internal class ChangeEngine<D>(
             }
             steps.forEach { it() }
             change.copy(state = CatalogChangeState.WITHDRAWN, version = change.version + 1)
-                .also { changes[changeId] = it }
+                .also {
+                    changes[changeId] = it
+                    world.effects.catalog(world.now, c, evidence, it, store[it.objectId], "WITHDRAW")
+                }
         }
     }
 

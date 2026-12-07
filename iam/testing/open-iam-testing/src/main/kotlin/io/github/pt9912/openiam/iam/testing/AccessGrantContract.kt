@@ -4,15 +4,17 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.AccessGrantPort
 import io.github.pt9912.openiam.iam.api.AssignmentState
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import java.time.Duration
 import java.util.UUID
 
 /** Aufbau der Szenarien von `AccessGrantPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
-class AccessGrantSubject(val port: AccessGrantPort, val fixture: AccessFixture)
+class AccessGrantSubject(val port: AccessGrantPort, val fixture: AccessFixture, val work: IamBackgroundWorkPort)
 
 private const val DELETE = "relation.delete"
 
@@ -32,13 +34,15 @@ object AccessGrantContract {
                     "Beziehung (Nr. 2 und 3) und ohne die version 1 bei der Anlage, die die Fixture legt",
             ),
             ContractCase("GRT-SC-02", ::refusesWithoutAnOpenGrant).partial(
-                "ohne den Fall eines Zugriffs im Mandanten B (SPEC-300 Nr. 6); $CODE_NOT_LISTED",
+                "ohne den exakten Code ACCESS_NOT_GRANTED, den ErrorCode noch nicht führt",
             ),
-            ContractCase("GRT-SC-03", ::needsThePermission).partial(
-                "mit relation.delete als Berechtigung des Kontexts, ohne deren Bindung an Quellobjekt, Art und Ziel",
-            ),
+            ContractCase("GRT-SC-03", ::needsThePermission),
             ContractCase("GRT-SC-04", ::checksTheVersion).partial(CODE_NOT_LISTED),
             ContractCase("GRT-SC-05", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
+            ContractCase("GRT-SC-06", AccessDueScenarios::grant).partial(
+                "ohne Restore, gesperrte Mandanten, gleichzeitige Aufrufe und Gruppen mit Rest; " +
+                    "ohne Provisionierungsaufträge und den vollständigen Arbeitskatalog anderer IAM-Module",
+            ),
         ),
     )
 
@@ -107,6 +111,46 @@ object AccessGrantContract {
         expectRejected("revoke eines beendeten Zugriffs") { run.revoke(grant, version = ended.version) }
         expectRejected("revoke einer unbekannten Kennung") { run.revoke(uuid(0x778), version = 1) }
         oracle(run.record(grant) == ended) { "revoke eines beendeten Zugriffs ändert ihn" }
+        isolatesTenants(run)
+    }
+
+    private fun isolatesTenants(run: Run) {
+        val inA = run.grant(at = uuid(0x6220))
+        val a = run.record(inA)
+        val relationInA = ResourceRef.Relation(run.cast.third.identityId, "rel.a", uuid(0x6220))
+        val fixture = run.fixture.forTenant(ContractTenants.B.value)
+        val identity = uuid(0x6221)
+        fixture.identity(IdentitySeed(identity, "grant-person-b"))
+        fixture.declareRelation(AccessRelation("rel.b", "target-type"))
+        val relationInB = ResourceRef.Relation(identity, "rel.b", uuid(0x6222))
+        val inB = fixture.grant(identity, "rel.b", relationInB.targetId)
+        val b = requireNotNull(fixture.grantRecord(inB))
+        val beforeA = AccessObservations(run.fixture)
+        val beforeB = AccessObservations(fixture)
+        val caller = run.cast.proposer.context(DELETE, tenant = TENANT_B, identified = false)
+        oracle(run.fixture.relationExists(relationInA) && fixture.relationExists(relationInB)) {
+            "der Aufbau stellt beide Zugriffsrelationen her"
+        }
+        val unknown = expectRejected("unbekannter Zugriff im Mandanten B") {
+            run.revoke(uuid(0x778), version = a.version, ctx = caller)
+        }
+        expectCode(unknown.code, "fremder Zugriff verhält sich wie unbekannt") {
+            run.revoke(inA, version = a.version, ctx = caller)
+        }
+        oracle(run.record(inA) == a && fixture.grantRecord(inB) == b &&
+            run.fixture.relationExists(relationInA) && fixture.relationExists(relationInB)) {
+            "Abweisungen verändern einen Zugriff"
+        }
+        oracle(beforeB.newOutbox().isEmpty()) { "Abweisungen legen ein Ereignis in B ab" }
+        run.revoke(inB, version = b.version, ctx = caller)
+        oracle(fixture.grantRecord(inB) == GrantRecord(AssignmentState.ENDED, "REVOKED", b.version + 1)) {
+            "revoke im eigenen Mandanten B beendet den Zugriff nicht"
+        }
+        oracle(!fixture.relationExists(relationInB)) { "der Entzug in B entfernt die Relation nicht" }
+        oracle(run.record(inA) == a && run.fixture.relationExists(relationInA)) {
+            "der Entzug in B verändert den Zugriff in A"
+        }
+        beforeA.unchanged()
     }
 
     /** SPEC-314 Nr. 2, SPEC-424 Nr. 4 a): ohne `relation.delete` keine Wirkung. */
@@ -118,9 +162,25 @@ object AccessGrantContract {
         expectCode(ErrorCode.ACCESS_DENIED, "revoke einer unbekannten Kennung ohne relation.delete") {
             run.revoke(uuid(0x778), version = 1, ctx = without)
         }
-        oracle(run.record(grant).state == AssignmentState.ACTIVE) { "die Abweisung ändert den Zugriff" }
-        run.revoke(grant)
-        oracle(run.record(grant).state == AssignmentState.ENDED) { "revoke mit relation.delete" }
+        val before = run.record(grant)
+        val relation = ResourceRef.Relation(run.cast.third.identityId, "rel.a", run.target)
+        val otherRights = listOf(
+            relation.copy(sourceId = run.cast.approver.identityId),
+            relation.copy(relationTypeId = "rel.b"),
+            relation.copy(targetId = uuid(0x6001)),
+        )
+        otherRights.forEachIndexed { index, wrong ->
+            val actor = run.cast.member("scoped-$index", "scope-person-$index")
+            run.fixture.allow(actor.actor, DELETE, wrong)
+            expectCode(ErrorCode.ACCESS_DENIED, "revoke mit einem abweichenden Relationsfeld: $wrong") {
+                run.revoke(grant, ctx = actor.context())
+            }
+            oracle(run.record(grant) == before) { "die Abweisung ändert den Zugriff" }
+        }
+        val actor = run.cast.proposer
+        run.fixture.allow(actor.actor, DELETE, relation)
+        run.revoke(grant, ctx = actor.context())
+        oracle(run.record(grant).state == AssignmentState.ENDED) { "revoke mit genau der erlaubten Relation" }
     }
 
     /** SPEC-126: Berechtigung vor Versionsprüfung; eine falsche `expectedVersion` ändert nichts. */

@@ -18,8 +18,9 @@ data class CampaignReviewerRef(val identityId: UUID, val dormant: Boolean)
 /** Die Berechtigungsmittel der Fixture nach SPEC-299 Nr. 2 d) (2) f). `reset` entfernt ihre Erlaubnisse. */
 interface FixtureRights {
     /**
-     * Erlaubt [actor] im Mandanten A die Aktion [action] an [on]. Bei einem Kampagnenvorschlag vergleicht die Fixture
-     * alle Paare aus Identität und Ruhezustand einschließlich ihrer Häufigkeiten, unabhängig von der Reihenfolge.
+     * Erlaubt [actor] im gewählten Mandanten die Aktion [action] an [on]. Bei einem Kampagnenvorschlag vergleicht
+     * die Fixture alle Paare aus Identität und Ruhezustand einschließlich ihrer Häufigkeiten, unabhängig von der
+     * Reihenfolge.
      * Die Frage gilt dem vorgesehenen Prüfenden ohne `call` und `principalType` und mit seiner `REVIEWER`-
      * Verknüpfung zum selben Vorschlag in `assumed` (SPEC-312 Nr. 2 c)).
      */

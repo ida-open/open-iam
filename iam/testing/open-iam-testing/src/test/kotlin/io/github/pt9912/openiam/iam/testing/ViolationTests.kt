@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.iam.testing.memory.AccessDueDefect
+import io.github.pt9912.openiam.iam.testing.memory.AccessEvidenceDefect
 import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
 import io.github.pt9912.openiam.iam.testing.memory.CampaignDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
@@ -211,6 +213,31 @@ class ViolationTests {
     @TestFactory
     fun `access-grant faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =
         violationTests(GrantDefect.entries.toTypedArray(), AccessCatalog.grants) { MemoryContracts.accessGrant(it) }
+
+    @TestFactory
+    fun `ASSIGNMENT_DUE faerbt jede Verletzung in beiden Szenarien rot`(): List<DynamicTest> {
+        val defects = AccessDueDefect.entries.toTypedArray()
+        return violationTests(defects, defects.associateWith { setOf("ASG-SC-08") }) {
+            MemoryContracts.roleAssignment(due = it)
+        } + violationTests(defects, defects.associateWith { setOf("GRT-SC-06") }) {
+            MemoryContracts.accessGrant(due = it)
+        }
+    }
+
+    @TestFactory
+    fun `Audit und Outbox faerben Verletzungen an jedem Access-Port rot`(): List<DynamicTest> {
+        val defects = AccessEvidenceDefect.entries.toTypedArray()
+        val catalogDefects = defects.filterNot { it == AccessEvidenceDefect.RELATION_EVENT_MISSING }.toTypedArray()
+        return violationTests(catalogDefects, catalogDefects.associateWith { setOf("ROL-SC-15") }) {
+            MemoryContracts.roleCatalog(evidence = it)
+        } + violationTests(catalogDefects, catalogDefects.associateWith { setOf("OFR-SC-13") }) {
+            MemoryContracts.accessOffer(evidence = it)
+        } + violationTests(defects, defects.associateWith { setOf("ASG-SC-08") }) {
+            MemoryContracts.roleAssignment(evidence = it)
+        } + violationTests(defects, defects.associateWith { setOf("GRT-SC-06") }) {
+            MemoryContracts.accessGrant(evidence = it)
+        }
+    }
 
     @TestFactory
     fun `deputy faerbt jede Verletzung genau ihre Szenarien rot`(): List<DynamicTest> =

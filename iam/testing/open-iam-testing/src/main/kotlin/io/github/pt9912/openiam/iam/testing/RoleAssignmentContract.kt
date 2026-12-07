@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.iam.api.ApprovalStageKind
 import io.github.pt9912.openiam.iam.api.AssignmentEndReason
 import io.github.pt9912.openiam.iam.api.AssignmentOriginKind
 import io.github.pt9912.openiam.iam.api.AssignmentState
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.RoleAssignmentPort
 import io.github.pt9912.openiam.iam.api.RoleAssignmentView
@@ -20,7 +21,7 @@ import java.time.Instant
 import java.util.UUID
 
 /** Aufbau der Szenarien von `RoleAssignmentPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
-class RoleAssignmentSubject(val port: RoleAssignmentPort, val fixture: AccessFixture)
+class RoleAssignmentSubject(val port: RoleAssignmentPort, val fixture: AccessFixture, val work: IamBackgroundWorkPort)
 
 private const val ASSIGN = "role.assign"
 private const val REVOKE = "role.revoke"
@@ -52,6 +53,10 @@ object RoleAssignmentContract {
             ContractCase("ASG-SC-06", ::repeatsByCommandId).partial("ohne die Form der commandId (SPEC-443 Nr. 1)"),
             ContractCase("ASG-SC-07", ::listsInPages).partial(
                 "ohne eine Zuweisung, deren validTo erreicht ist (SPEC-315 Nr. 6): die Uhr steht auf now",
+            ),
+            ContractCase("ASG-SC-08", AccessDueScenarios::assignment).partial(
+                "ohne Restore, gesperrte Mandanten, gleichzeitige Aufrufe und Gruppen mit Rest; " +
+                    "ohne Provisionierungsaufträge und den vollständigen Arbeitskatalog anderer IAM-Module",
             ),
         ),
     )

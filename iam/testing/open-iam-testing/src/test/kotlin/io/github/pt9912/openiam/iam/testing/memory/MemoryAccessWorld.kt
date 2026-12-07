@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.iam.api.AccessOfferDefinition
 import io.github.pt9912.openiam.iam.api.AccessOfferView
@@ -17,10 +18,12 @@ import io.github.pt9912.openiam.iam.api.AssignmentState
 import io.github.pt9912.openiam.iam.api.RoleDefinition
 import io.github.pt9912.openiam.iam.api.RoleView
 import io.github.pt9912.openiam.iam.testing.AccessFixture
+import io.github.pt9912.openiam.iam.testing.AssignmentRecord
 import io.github.pt9912.openiam.iam.testing.AccessRelation
 import io.github.pt9912.openiam.iam.testing.FIXED_NOW
 import io.github.pt9912.openiam.iam.testing.GrantRecord
 import io.github.pt9912.openiam.iam.testing.IdentitySeed
+import io.github.pt9912.openiam.iam.testing.ResourceRef
 import java.time.Instant
 import java.util.UUID
 
@@ -38,6 +41,7 @@ class AssignmentEntry(
     var endReason: AssignmentEndReason?,
     val origin: AssignmentOrigin,
     var version: Long,
+    var relationPresent: Boolean = state == AssignmentState.ACTIVE,
 )
 
 /** Ein Zugriff im Speicher. */
@@ -46,15 +50,47 @@ class GrantEntry(
     val identityId: UUID,
     val relationTypeId: String,
     val targetId: UUID,
+    val offerId: UUID?,
+    val validFrom: Instant,
+    val validTo: Instant?,
     var state: AssignmentState,
     var endReason: String?,
     var version: Long,
+    var relationPresent: Boolean = state == AssignmentState.ACTIVE,
 )
 
 /** Der Zustand der Testdoubles von Zugriff und Rollen im Speicher; zugleich die Fixture des Aufrufers. */
-class MemoryAccessWorld : AccessFixture {
-    var now: Instant = FIXED_NOW
-        private set
+class MemoryAccessWorld private constructor(internal val tenantId: TenantId, private val clock: ClockState) :
+    AccessFixture {
+    private class ClockState(var now: Instant = FIXED_NOW)
+
+    constructor() : this(ContractTenants.A, ClockState())
+
+    private var otherTenant: MemoryAccessWorld? = null
+    private val rights = HashSet<Pair<Actor, Pair<String, ResourceRef>>>()
+    internal val effects = MemoryAccessEffects(tenantId)
+
+    override fun forTenant(tenantId: String): MemoryAccessWorld {
+        if (tenantId == this.tenantId.value) return this
+        require(this.tenantId == ContractTenants.A && tenantId == ContractTenants.B.value)
+        return otherTenant ?: MemoryAccessWorld(ContractTenants.B, clock).also { otherTenant = it }
+    }
+
+    override fun allow(actor: Actor, action: String, on: ResourceRef) {
+        rights += actor to (action to on)
+    }
+
+    internal fun allowsRelation(
+        actor: Actor,
+        action: String,
+        relation: ResourceRef.Relation,
+        matches: (ResourceRef.Relation, ResourceRef.Relation) -> Boolean,
+    ) = rights.any { (principal, right) ->
+        val (grantedAction, target) = right
+        principal == actor && grantedAction == action && target is ResourceRef.Relation && matches(target, relation)
+    }
+
+    val now: Instant get() = clock.now
     val identities = LinkedHashMap<UUID, IdentitySeed>()
     val links = HashMap<Actor, UUID>()
     val roles = LinkedHashMap<UUID, Stored<RoleDefinition>>()
@@ -70,16 +106,17 @@ class MemoryAccessWorld : AccessFixture {
      */
     fun nextId(): UUID {
         val high = if (sequence % 3 == 0L) Long.MIN_VALUE else 0L
-        return UUID(high, 0x7FFF_FFFFL - sequence++)
+        val base = if (tenantId == ContractTenants.A) 0x7FFF_FFFFL else 0x6FFF_FFFFL
+        return UUID(high, base - sequence++)
     }
 
     override fun setNow(at: Instant) {
-        now = at
+        clock.now = at
     }
 
     override fun reset() {
         sequence = 0
-        now = FIXED_NOW
+        clock.now = FIXED_NOW
         identities.clear()
         links.clear()
         roles.clear()
@@ -87,6 +124,9 @@ class MemoryAccessWorld : AccessFixture {
         relations.clear()
         grants.clear()
         assignments.clear()
+        rights.clear()
+        effects.reset()
+        otherTenant?.reset()
     }
 
     override fun identity(seed: IdentitySeed) {
@@ -113,10 +153,18 @@ class MemoryAccessWorld : AccessFixture {
         return AccessOfferView(stored.id, definition, stored.version)
     }
 
-    override fun grant(identityId: UUID, relationTypeId: String, targetId: UUID, validFrom: Instant?): UUID {
-        val state = if (validFrom != null && validFrom.isAfter(now)) AssignmentState.SCHEDULED
-        else AssignmentState.ACTIVE
-        val entry = GrantEntry(nextId(), identityId, relationTypeId, targetId, state, null, 1L)
+    override fun grant(
+        identityId: UUID,
+        relationTypeId: String,
+        targetId: UUID,
+        validFrom: Instant?,
+        validTo: Instant?,
+    ): UUID {
+        val from = validFrom ?: now
+        val scheduled = from.isAfter(now) || identities[identityId]?.everActive == false
+        val state = if (scheduled) AssignmentState.SCHEDULED else AssignmentState.ACTIVE
+        val offerId = offers.values.singleOrNull { it.def.relationTypeId == relationTypeId }?.id
+        val entry = GrantEntry(nextId(), identityId, relationTypeId, targetId, offerId, from, validTo, state, null, 1L)
         grants[entry.id] = entry
         return entry.id
     }
@@ -136,6 +184,7 @@ class MemoryAccessWorld : AccessFixture {
     override fun endAssignment(assignmentId: UUID) {
         assignments[assignmentId]?.let {
             it.state = AssignmentState.ENDED
+            it.relationPresent = false
             it.endReason = AssignmentEndReason.REVOKED
             it.version++
         }
@@ -143,6 +192,25 @@ class MemoryAccessWorld : AccessFixture {
 
     override fun grantRecord(grantId: UUID): GrantRecord? =
         grants[grantId]?.let { GrantRecord(it.state, it.endReason, it.version) }
+
+    override fun assignmentRecord(assignmentId: UUID) = assignments[assignmentId]?.let {
+        AssignmentRecord(it.state, it.endReason, it.version)
+    }
+
+    override fun relationExists(relation: ResourceRef.Relation): Boolean =
+        if (relation.relationTypeId == "role_assignment") {
+            assignments.values.any {
+                it.roleId == relation.sourceId && it.identityId == relation.targetId && it.relationPresent
+            }
+        } else {
+            grants.values.any {
+                it.identityId == relation.sourceId && it.relationTypeId == relation.relationTypeId &&
+                    it.targetId == relation.targetId && it.relationPresent
+            }
+        }
+
+    override fun auditEvents() = effects.audit.toList()
+    override fun outbox() = effects.outbox.toList()
 
     /** Die Person der Identität des Principals im Mandanten A; `null`, wenn ihm keine Identität zugeordnet ist. */
     fun personOf(actor: Actor): String? = links[actor]?.let { identities[it]?.person }

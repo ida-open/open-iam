@@ -38,32 +38,39 @@ data class GrantRecord(val state: AssignmentState, val endReason: String?, val v
  * ([io.github.pt9912.openiam.blf.testing.ContractTenants]) und nichts sonst bereit, stellt die Uhr auf [FIXED_NOW]
  * und nimmt jede Zuordnung zurück. Die Berechtigungen eines Aufrufs teilt `SecurityContext.permissions` zu.
  */
-interface AccessFixture : FixtureClock {
+interface AccessFixture : FixtureClock, FixtureReads, FixtureTenants, FixtureRights {
     fun reset()
 
-    /** Bereitet [seed] im Mandanten A vor. Dieselbe Kennung ersetzt den vorhandenen Fixture-Eintrag direkt. */
+    /** Bereitet [seed] im gewählten Mandanten vor. Dieselbe Kennung ersetzt den vorhandenen Fixture-Eintrag direkt. */
     fun identity(seed: IdentitySeed)
 
-    /** Ordnet dem Principal [actor] im Mandanten A die Identität zu (SPEC-346). */
+    /** Ordnet dem Principal [actor] im gewählten Mandanten die Identität zu (SPEC-346). */
     fun link(actor: Actor, identityId: UUID)
 
-    /** Legt eine Rolle im Mandanten A an, ohne Vorschlag; sie ist lesbar und zuweisbar. */
+    /** Legt eine Rolle im gewählten Mandanten an, ohne Vorschlag; sie ist lesbar und zuweisbar. */
     fun role(definition: RoleDefinition): RoleView
 
     /** Legt die Beziehungsart als deklariert, nicht verwaltet und entfernbar an. */
     fun declareRelation(relation: AccessRelation)
 
-    /** Legt ein Zugriffsangebot im Mandanten A an, ohne Vorschlag; seine `relationTypeId` ist deklariert. */
+    /** Legt ein Zugriffsangebot im gewählten Mandanten an, ohne Vorschlag; seine `relationTypeId` ist deklariert. */
     fun offer(definition: AccessOfferDefinition): AccessOfferView
 
-    /** Legt einen Zugriff im Mandanten A an, `SCHEDULED` bei [validFrom] nach `now`, sonst `ACTIVE`. */
-    fun grant(identityId: UUID, relationTypeId: String, targetId: UUID, validFrom: Instant? = null): UUID
-
-    fun grantRecord(grantId: UUID): GrantRecord?
+    /**
+     * Legt einen Zugriff mit [validFrom] und [validTo] an. Der Datensatz ist `SCHEDULED`, wenn der Beginn nach `now`
+     * liegt oder die Identität nie `ACTIVE` war. Sonst ist er `ACTIVE` und die Beziehung besteht.
+     */
+    fun grant(
+        identityId: UUID,
+        relationTypeId: String,
+        targetId: UUID,
+        validFrom: Instant? = null,
+        validTo: Instant? = null,
+    ): UUID
 
     /**
-     * Legt eine direkte Zuweisung der Rolle an die Identität im Mandanten A an, `SCHEDULED` bei [validFrom] nach
-     * `now`, sonst `ACTIVE`; liefert die `assignmentId`.
+     * Legt eine direkte Zuweisung der Rolle an die Identität im gewählten Mandanten an. Sie ist `SCHEDULED` bei
+     * [validFrom] nach `now`, sonst `ACTIVE`; liefert die `assignmentId`.
      */
     fun assignment(identityId: UUID, roleId: UUID, validFrom: Instant? = null): UUID
 

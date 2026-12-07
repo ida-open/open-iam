@@ -11,6 +11,9 @@ import io.github.pt9912.openiam.iam.api.TargetAccess
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.testing.memory.AccessDueDefect
+import io.github.pt9912.openiam.iam.testing.memory.AccessEvidenceDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWork
 import io.github.pt9912.openiam.iam.testing.memory.BatchDefect
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
@@ -98,28 +101,44 @@ internal object MemoryContracts {
             )
         }
 
-    fun roleCatalog(change: ChangeDefect? = null, rule: RoleRuleDefect? = null): ContractReport =
-        RoleCatalogContract.run(ADAPTER_ID) {
-            val world = MemoryAccessWorld()
-            RoleCatalogSubject(MemoryRoleCatalog(world, change, rule), world)
-        }
-
-    fun accessOffer(change: ChangeDefect? = null, rule: OfferRuleDefect? = null): ContractReport =
-        AccessOfferContract.run(ADAPTER_ID) {
-            val world = MemoryAccessWorld()
-            AccessOfferSubject(MemoryAccessOffers(world, change, rule), world)
-        }
-
-    fun roleAssignment(defect: AssignmentDefect? = null): ContractReport =
-        RoleAssignmentContract.run(ADAPTER_ID) {
-            val world = MemoryAccessWorld()
-            RoleAssignmentSubject(MemoryRoleAssignments(world, defect), world)
-        }
-
-    fun accessGrant(defect: GrantDefect? = null): ContractReport = AccessGrantContract.run(ADAPTER_ID) {
-        val world = MemoryAccessWorld()
-        AccessGrantSubject(MemoryAccessGrants(world, defect), world)
+    fun roleCatalog(
+        change: ChangeDefect? = null,
+        rule: RoleRuleDefect? = null,
+        evidence: AccessEvidenceDefect? = null,
+    ): ContractReport = RoleCatalogContract.run(ADAPTER_ID) {
+        val world = accessWorld(evidence)
+        RoleCatalogSubject(MemoryRoleCatalog(world, change, rule), world)
     }
+
+    fun accessOffer(
+        change: ChangeDefect? = null,
+        rule: OfferRuleDefect? = null,
+        evidence: AccessEvidenceDefect? = null,
+    ): ContractReport = AccessOfferContract.run(ADAPTER_ID) {
+        val world = accessWorld(evidence)
+        AccessOfferSubject(MemoryAccessOffers(world, change, rule), world)
+    }
+
+    fun roleAssignment(
+        defect: AssignmentDefect? = null,
+        due: AccessDueDefect? = null,
+        evidence: AccessEvidenceDefect? = null,
+    ): ContractReport = RoleAssignmentContract.run(ADAPTER_ID) {
+        val world = accessWorld(evidence)
+        RoleAssignmentSubject(MemoryRoleAssignments(world, defect), world, MemoryAccessWork(world, due))
+    }
+
+    fun accessGrant(
+        defect: GrantDefect? = null,
+        due: AccessDueDefect? = null,
+        evidence: AccessEvidenceDefect? = null,
+    ): ContractReport = AccessGrantContract.run(ADAPTER_ID) {
+        val world = accessWorld(evidence)
+        AccessGrantSubject(MemoryAccessGrants(world, defect), world, MemoryAccessWork(world, due))
+    }
+
+    private fun accessWorld(evidence: AccessEvidenceDefect?) =
+        MemoryAccessWorld().also { it.effects.defect = evidence }
 
     fun deputy(
         defect: DeputyDefect? = null,

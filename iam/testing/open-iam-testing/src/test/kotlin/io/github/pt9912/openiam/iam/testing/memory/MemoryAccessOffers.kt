@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
+import io.github.pt9912.openiam.iam.testing.CatalogEvidence
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.iam.api.AccessOfferChangeView
@@ -67,7 +68,7 @@ class MemoryAccessOffers(
 ) : AccessOfferPort {
     private val engine = ChangeEngine(
         world, world.offers,
-        Perms("access.offer.change.propose", "access.offer.change.approve", "access.offer.read"), change,
+        Perms("access.offer.change.propose", "access.offer.change.approve", "access.offer.read"), change, CatalogEvidence.OFFER,
     )
 
     private fun on(x: OfferRuleDefect) = rule == x

@@ -275,6 +275,7 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         }
         val entry = AssignmentEntry(world.nextId(), identityId, roleId, validFrom, to, state, null, origin, first)
         world.assignments[entry.id] = entry
+        world.effects.assignment(entry, world.now, "CREATE", c)
         return entry.view()
     }
 
@@ -314,8 +315,10 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
             }
             val open = found.state == AssignmentState.ACTIVE ||
                 (found.state == AssignmentState.SCHEDULED && !on(AssignmentDefect.REVOKE_ONLY_ACTIVE))
+            val previousRelation = found.relationPresent
             if (!open && !on(AssignmentDefect.REVOKE_UNCHECKED_STATE)) throw rejectedByRule("ROLE_NOT_ASSIGNED")
             end(found)
+            world.effects.assignment(found, world.now, "END", context, previousRelation)
             found.view()
         }
     }
@@ -351,6 +354,7 @@ class MemoryRoleAssignments(private val world: MemoryAccessWorld, private val de
         }
         for (target in targets) {
             if (!on(AssignmentDefect.REVOKE_KEEPS_STATE)) target.state = AssignmentState.ENDED
+            target.relationPresent = false
             target.endReason = if (on(AssignmentDefect.REVOKE_WRONG_REASON)) AssignmentEndReason.EXPIRED
             else AssignmentEndReason.REVOKED
             when {

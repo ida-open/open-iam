@@ -203,6 +203,19 @@ Isolations-Fall ist ein Fehler Ihres Prüfaufbaus. Der mitgelieferte Adapter bes
 **Wenn es scheitert:** Der Bericht nennt Fall, Adapter und Ergebnis. Beheben Sie und wiederholen Sie. Erst dann kommt
 der Adapter in eine Komposition.
 
+### Rollen und Zugriffe nachweisen
+
+Binden Sie `open-iam-testing` als Testabhängigkeit ein. Die Fälle von `RoleCatalogContract`,
+`RoleAssignmentContract`, `AccessOfferContract` und `AccessGrantContract` erwarten je Fall einen frischen Aufbau mit
+`AccessFixture`. Über `forTenant(tenantId)` wählen Sie die Mittel für den zweiten Mandanten. `auditEvents()` liefert
+Audit in Kettenreihenfolge und `outbox()` die ungesendeten Zeilen. Der physische Stand der Datensätze und ihrer
+Relationen bleibt auch zwischen Fälligkeit und Worker-Aufruf lesbar.
+
+Halten Sie die Worker während des Aufbaus und der Beobachtungen an. Der Fall setzt die Uhr mit `setNow(at)` und führt
+fällige Übergänge über den mitgelieferten `IamBackgroundWorkPort` desselben Adapters aus. Die Grant-Fälle richten
+`relation.delete` mit `allow(actor, action, on)` und `ResourceRef.Relation(sourceId, relationTypeId, targetId)` ein.
+Die Kontexte dieser Aufrufe enthalten die Aktion nicht in `permissions`.
+
 ### Modulverträge der Rechteprüfung prüfen
 
 Die öffentlichen Modulverträge stehen in `blf-api`. In `blf-testing` rufen Sie beim jeweiligen Einstieg

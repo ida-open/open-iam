@@ -23,7 +23,7 @@ data class SodRuleSeed(
  * bestimmt den Zeitpunkt am Port, ohne Hintergrundarbeit zu starten (SPEC-310 Nr. 4 und 6, SPEC-315 Nr. 5 und 6).
  * [FixtureRights.allow] bindet die Erlaubnis eines Prüfenden an den Kampagnenvorschlag.
  */
-interface GovernanceFixture : AccessFixture, FixtureRights {
+interface GovernanceFixture : AccessFixture {
     /** Setzt [managerId] als wirksame Vorgesetzte von [identityId] im Mandanten A (SPEC-337 Nr. 5). */
     fun manager(identityId: UUID, managerId: UUID)
 

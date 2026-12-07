@@ -142,8 +142,17 @@ object AccessOfferContract {
                     "SELF_APPOINTMENT_REJECTED und ohne OWN_ADVANTAGE_REJECTED",
             ),
             shared("OFR-SC-12") { it.checksTheFormOfAProposal() },
+            ContractCase("OFR-SC-13", ::recordsTheChanges).partial(
+                "ohne abgewiesene Versuche und atomaren Fehlerfall",
+            ),
         ),
     )
+
+    private fun recordsTheChanges(subject: AccessOfferSubject) {
+        subject.fixture.reset()
+        val cast = Cast(subject.fixture)
+        CatalogEvidenceScenarios.check(OfferOps(subject.port, cast), cast, CatalogEvidence.OFFER)
+    }
 
     private fun shared(id: String, body: (ChangeScenarios) -> Unit) = ContractCase<AccessOfferSubject>(id) {
         it.fixture.reset()

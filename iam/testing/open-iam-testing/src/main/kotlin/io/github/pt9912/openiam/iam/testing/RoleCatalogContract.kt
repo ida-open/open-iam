@@ -128,8 +128,18 @@ object RoleCatalogContract {
                     "ROLE_IN_USE bei DELETE und ohne ROLE_APPROVAL_REQUIRED, SELF_APPOINTMENT_REJECTED und " +
                     "OWN_ADVANTAGE_REJECTED der Freigabe",
             ),
+            ContractCase("ROL-SC-15", ::recordsTheChanges).partial(
+                "ohne Lesen des Neuberechnungsauftrags und ROLE_RECALCULATION; " +
+                    "ohne abgewiesene Versuche und atomaren Fehlerfall",
+            ),
         ),
     )
+
+    private fun recordsTheChanges(subject: RoleCatalogSubject) {
+        subject.fixture.reset()
+        val cast = Cast(subject.fixture)
+        CatalogEvidenceScenarios.check(RoleOps(subject.port, cast), cast, CatalogEvidence.ROLE)
+    }
 
     private fun shared(id: String, body: (ChangeScenarios) -> Unit) = ContractCase<RoleCatalogSubject>(id) {
         it.fixture.reset()

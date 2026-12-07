@@ -108,15 +108,27 @@ internal object AccessCatalog {
         ChangeDefect.FORM_DELETE_PROPOSAL_IGNORED,
     )
 
+    private val evidenceRules = setOf(
+        ChangeDefect.REJECT_APPLIES, ChangeDefect.COMMAND_NOT_REPLAYED, ChangeDefect.DECIDE_REPLAY_RECHECKS_STATE,
+    )
+
     /** Der Änderungsvorschlag von `role-catalog`; ein offener CREATE-Vorschlag steht in 11 für die dritte Person. */
     val roleChanges: Map<ChangeDefect, Set<String>> = shared.mapValues { (defect, n) ->
-        val extra = if (defect == ChangeDefect.PENDING_BLOCKS_CREATE) listOf(11) else emptyList()
+        val extra = when (defect) {
+            ChangeDefect.PENDING_BLOCKS_CREATE -> listOf(11)
+            in evidenceRules -> listOf(15)
+            else -> emptyList()
+        }
         numbers("ROL-SC", *(n + extra).toIntArray())
     } + forms.associateWith { numbers("ROL-SC", 13) }
 
     /** Der Änderungsvorschlag von `access-offer`; die Löschung eines Angebots steht auch in 11 (eigener Zugriff). */
     val offerChanges: Map<ChangeDefect, Set<String>> = shared.mapValues { (defect, n) ->
-        val extra = if (defect == ChangeDefect.DELETE_APPLIED_AT_PROPOSAL) listOf(11) else emptyList()
+        val extra = when (defect) {
+            ChangeDefect.DELETE_APPLIED_AT_PROPOSAL -> listOf(11)
+            in evidenceRules -> listOf(13)
+            else -> emptyList()
+        }
         numbers("OFR-SC", *(n + extra).toIntArray())
     } + forms.associateWith { numbers("OFR-SC", 12) }
 
@@ -172,7 +184,7 @@ internal object AccessCatalog {
         AssignmentDefect.DURATION_OPEN_END_ACCEPTED to listOf(2),
         AssignmentDefect.DURATION_LIMIT_EXCLUSIVE to listOf(2),
         AssignmentDefect.DURATION_FROM_NOW to listOf(2),
-        AssignmentDefect.STATE_ALWAYS_ACTIVE to listOf(1),
+        AssignmentDefect.STATE_ALWAYS_ACTIVE to listOf(1, 8),
         AssignmentDefect.STATE_IGNORES_EVER_ACTIVE to listOf(1),
         AssignmentDefect.VALID_FROM_NOT_NOW to listOf(1),
         AssignmentDefect.ORIGIN_NOT_DIRECT to listOf(1),
@@ -218,8 +230,8 @@ internal object AccessCatalog {
         AssignmentDefect.LIMIT_ABOVE_MAX_ACCEPTED to listOf(7),
         AssignmentDefect.LIMIT_MAX_REJECTED to listOf(7),
         AssignmentDefect.LIMIT_ONE_REJECTED to listOf(7),
-        AssignmentDefect.VERSION_STARTS_AT_ZERO to listOf(1),
-        AssignmentDefect.VERSION_SCHEDULED_STARTS_AT_ZERO to listOf(1),
+        AssignmentDefect.VERSION_STARTS_AT_ZERO to listOf(1, 8),
+        AssignmentDefect.VERSION_SCHEDULED_STARTS_AT_ZERO to listOf(1, 8),
         AssignmentDefect.REVOKE_STEPS_BY_TWO to listOf(3),
         AssignmentDefect.CAUSES_ORIGIN_NOT_COMMAND to listOf(1),
         AssignmentDefect.CAUSES_ACTOR_WITHOUT_IDENTITY to listOf(1),
@@ -229,21 +241,26 @@ internal object AccessCatalog {
     /** `access-grant`. */
     val grants: Map<GrantDefect, Set<String>> = mapOf(
         GrantDefect.UNCHECKED_PERMISSION to listOf(3, 4),
+        GrantDefect.PERMISSION_IGNORES_SOURCE to listOf(3),
+        GrantDefect.PERMISSION_IGNORES_RELATION to listOf(3),
+        GrantDefect.PERMISSION_IGNORES_TARGET to listOf(3),
+        GrantDefect.FOREIGN_GRANT_VISIBLE to listOf(2),
+        GrantDefect.FOREIGN_GRANT_REVEALED to listOf(2),
         GrantDefect.VERSION_UNCHECKED to listOf(4),
         GrantDefect.VERSION_CONFLICT_ONLY_BELOW to listOf(4),
         GrantDefect.VERSION_BEFORE_PERMISSION to listOf(4, 5),
         GrantDefect.ALLOWS_ENDED to listOf(2),
         GrantDefect.ONLY_ACTIVE to listOf(1),
         GrantDefect.UNKNOWN_ACCEPTED to listOf(2),
-        GrantDefect.WRONG_REASON to listOf(1),
-        GrantDefect.KEEPS_STATE to listOf(1, 2, 3, 5),
-        GrantDefect.KEEPS_VERSION to listOf(1, 4),
+        GrantDefect.WRONG_REASON to listOf(1, 2, 6),
+        GrantDefect.KEEPS_STATE to listOf(1, 2, 3, 5, 6),
+        GrantDefect.KEEPS_VERSION to listOf(1, 2, 4, 6),
         GrantDefect.ALL_OF_IDENTITY to listOf(1),
         GrantDefect.ALL_OF_RELATION to listOf(1),
         GrantDefect.ALL_OF_TARGET to listOf(1),
         GrantDefect.COMMAND_NOT_REPLAYED to listOf(5),
         GrantDefect.COMMAND_CONFLICT_UNCHECKED to listOf(5),
         GrantDefect.COMMAND_SHARED_BETWEEN_PRINCIPALS to listOf(5),
-        GrantDefect.VERSION_STEP_TWO to listOf(1, 4),
+        GrantDefect.VERSION_STEP_TWO to listOf(1, 2, 4, 6),
     ).mapValues { (_, n) -> numbers("GRT-SC", *n.toIntArray()) }
 }

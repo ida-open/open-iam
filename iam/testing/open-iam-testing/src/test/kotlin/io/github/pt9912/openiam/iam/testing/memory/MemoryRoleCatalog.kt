@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
+import io.github.pt9912.openiam.iam.testing.CatalogEvidence
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -86,7 +87,7 @@ class MemoryRoleCatalog(
     private val rule: RoleRuleDefect? = null,
 ) : RoleCatalogPort {
     private val engine = ChangeEngine(
-        world, world.roles, Perms("role.change.propose", "role.change.approve", "role.read"), change,
+        world, world.roles, Perms("role.change.propose", "role.change.approve", "role.read"), change, CatalogEvidence.ROLE,
     )
 
     private val firstSeen = HashMap<UUID, ChangeData<RoleDefinition>>()

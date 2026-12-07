@@ -137,9 +137,9 @@ Fixture-Uhr läuft nur mit `setNow`. Die Worker laufen in diesen Fällen über d
 | Fall | Geprüfte Wirkung | Gegenprobe im Double |
 |---|---|---|
 | `ROL-SC-15` | Rollenänderung mit Audit und `RoleChanged.v1`; Änderung der Berechtigungen legt den Auftrag nach SPEC-308 Nr. 5 b) an; `ROLE_RECALCULATION` bearbeitet ihn, der Wiederaufruf hat keine Wirkung | Audit oder Outbox fehlt; falscher Gegenstand; Auftrag fehlt, falsche Auslösung, Wiederholung arbeitet erneut |
-| `OFR-SC-13` | Angebotsänderung mit Audit und `AccessOfferChanged.v1`; Vorschlag und tatsächliche Freigabe sind unterscheidbar | Audit oder Outbox fehlt, falscher Gegenstand oder Ausgabe schon beim Vorschlag |
-| `ASG-SC-08` | Zuweisung und Zeitsteuerung mit Zustand, Relation, Version, Audit und `RoleAssignmentChanged.v1`; vor und auf den Grenzen | Beginn oder Ende verfrüht, verspätet oder wiederholt; Relation oder Nachweis fehlt |
-| `GRT-SC-06` | Vorgemerkter Zugriff und Zeitsteuerung mit Zustand, Relation, Version, Audit und `AccessGrantChanged.v1`; physischer Stand am erreichten Ende vor dem Worker | Beginn oder Ende verfrüht, verspätet oder wiederholt; Relation oder Nachweis fehlt |
+| `OFR-SC-13` | Angebotsänderung mit Audit und `AccessOfferChanged.v1`; Vorschlag und tatsächliche Freigabe sind unterscheidbar | Audit oder Outbox fehlt oder liest den falschen Gegenstand oder Mandanten |
+| `ASG-SC-08` | Zuweisung und Zeitsteuerung mit Zustand, Relation, Version, Audit, `RoleAssignmentChanged.v1` und `RelationChanged.v2`; vor und auf den Grenzen | Beginn oder Ende verfrüht, verspätet oder wiederholt; Relation oder Nachweis fehlt |
+| `GRT-SC-06` | Vorgemerkter Zugriff und Zeitsteuerung mit Zustand, Relation, Version, Audit, `AccessGrantChanged.v1` und `RelationChanged.v2`; physischer Stand am erreichten Ende vor dem Worker | Beginn oder Ende verfrüht, verspätet oder wiederholt; Relation oder Nachweis fehlt |
 | `GRT-SC-02` | Mandant B kann seinen eigenen Zugriff beenden; fremde und unbekannte Kennung ergeben dieselbe Abweisung, ohne Wirkung in A oder B | Fremde Kennung wird verarbeitet oder anders beantwortet |
 | `GRT-SC-03` | Ohne `relation.delete` im Kontext zählt die konkrete `ResourceRef.Relation`; drei Negativkontrollen unterscheiden allein Quellobjekt, allein Art oder allein Ziel | Je eine Gegenprobe ignoriert eines der drei Felder; die exakte Erlaubnis ist die Positivkontrolle |
 
