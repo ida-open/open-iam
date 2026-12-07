@@ -79,7 +79,10 @@ fest:
   Quellenbericht, `windowStart` sowie Darstellung und Präsenz des kontobezogenen Suchwerts
   (SPEC-366 Nr. 3 b), SPEC-359 Nr. 10, SPEC-364 Nr. 5). Für `targetChange` fehlen vollständige Übergangscodes,
   die Herkunft von `state` und die Feldkombinationen je Aktion und Ergebnis, insbesondere bei Abweisung und
-  Restore (SPEC-408 Nr. 9). Vorläufige Audit-Kodierungen sind bei `slice-238` ausgeschlossen.
+  Restore. Die erfolgreiche Freigabe trägt `derivationId` (SPEC-408 Nr. 9). Offen ist der Audit-Übergangscode,
+  an den die Gruppe diese Pflicht bindet. Beim abgewiesenen Wiederaufnahme-Paar steht `subjectId` mit
+  `FOUR_EYES_VIOLATION` fest (SPEC-408 Nr. 7 d) (6)); der genaue Audit-Übergangscode dieser Abweisung ist offen.
+  Vorläufige Audit-Kodierungen sind bei `slice-238` ausgeschlossen.
 
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
 Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt

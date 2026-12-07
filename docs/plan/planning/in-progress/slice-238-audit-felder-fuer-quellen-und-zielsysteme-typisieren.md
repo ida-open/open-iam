@@ -95,12 +95,19 @@ Der Entwurf behält die bisherigen Konstruktoren und Default-Aufrufe. Die Prüfu
   Gegenproben verwenden den falschen Bezug und abweichende bekannte Kennungen.
 - `targetSetting` trägt `enabled` nur bei `TARGET_SETTING_CHANGE` am Ziel. `targetChange` bindet Felder an
   `MAPPING_CHANGE` oder `TARGET_SETTING_CHANGE`. Freigegebene Felder tragen nur `sourceTypeId` und `field`.
-  Gegenproben verwenden die falsche Aktion, den falschen Bezug und eine unzulässige Form nach `SPEC-408` Nr. 9.
+  `TARGET_REMOVED` kann die Abbildung oder die offene Änderung der Erstübernahme betreffen (`SPEC-408` Nr. 8).
+  `DERIVATION_FAILED` nennt die Neuableitung und das Subjekt des gescheiterten Paars, `RESUMED` die Neuableitung
+  (`SPEC-408` Nr. 7 d) und 9). Gegenproben ändern Aktion, Bezug oder jeweils eine Angabe des belegten Übergangs.
 - `bindingChange` trägt Listen der hinzugefügten, entfernten und geänderten Bindungskennungen. `singleHolder`
   trägt Klasse und Änderung und gegebenenfalls den Verweis auf die Begründung. Kontext und Referenz folgen
   `SPEC-357` Nr. 3 und 7 und `SPEC-366` Nr. 3. Gegenproben prüfen falsche Referenz und Verweis bei `WITHDRAWN`.
 - `accountRelease` trägt `targetIds` nur bei `ACCOUNT_RELEASE` an der Identität. Ein ausgeführter Vorgang nennt
   mindestens ein freigegebenes Ziel. Die Abweisung trägt ihren Fehlercode (`SPEC-483` Nr. 9).
+
+Bei den gewöhnlichen Quellen-, Bestands- und Zielaktionen ist das Ergebnis `EXECUTED` oder `REJECTED` mit Grund.
+Die Neuableitung verwendet in den genannten Übergängen `QUARANTINED` oder `RESUMED` (`SPEC-123` d),
+`SPEC-366` Nr. 3 c), `SPEC-408` Nr. 7 d) und 9). Gegenproben halten die gültige Aktion jeweils fest und ändern
+allein das Ergebnis. `source` bezeichnet die Herkunft eines anderen fachlichen Ereignisses.
 
 Die Prüfungen des Writers weisen jede noch nicht kanonisch kodierte Feldgruppe vor dem Hashen und vor dem
 ersten Append eines Stapels ab. Die sieben Gruppen umfassen mit Anhaltegrund, freigegebenem Feld und
