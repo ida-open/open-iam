@@ -1,16 +1,19 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditRetention
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.RetentionFinding
+import io.github.pt9912.openiam.blf.api.RetentionReport
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.UUID
 
 /** Kontrollierte Aufbewahrungsfristen und Fehler des Signaturwegs (SPEC-123, SPEC-222). */
 interface AuditRetentionFixture : AuditCheckpointFixture {
@@ -51,6 +54,13 @@ object AuditRetentionContract {
         oracle(report.archived == 1L && report.removed == 1L && report.finding == null &&
             fixture.archive(auditA) == listOf(toArchive) && remaining.take(2) == listOf(toArchive, young) &&
             expired !in remaining) { "Commit-Alter bestimmt Archivierung und Entfernung bei unveränderten Restdaten" }
+        val checkpointId = checkCheckpoint(remaining, expired.event.eventHash)
+        checkPostCommit(report, remaining, checkpointId)
+    }
+
+    private fun AuditRetentionSubject.checkCheckpoint(
+        remaining: List<AuditRecord>, expectedAnchor: String,
+    ): UUID {
         val actions = remaining.drop(2).map { it.event.draft.action }
         oracle(actions.toSet() == setOf("AUDIT_RETENTION", "AUDIT_CHECKPOINT") && actions.size == 2) {
             "der Lauf und sein Prüfpunkt stehen je einmal in der Kette"
@@ -61,15 +71,19 @@ object AuditRetentionContract {
         val priorHead = remaining[checkpointIndex - 1].event
         oracle(checkpoint != null && checkpoint.tenantId == ContractTenants.A && checkpoint.sequence == 1L &&
             checkpoint.headAuditId == priorHead.draft.auditId && checkpoint.headHash == priorHead.eventHash &&
-            checkpoint.anchorHash == expired.event.eventHash && checkpoint.signedAt == auditTime) {
+            checkpoint.anchorHash == expectedAnchor && checkpoint.signedAt == auditTime) {
             "Prüfpunkt nennt den Kopf vor seinem Append und den Hash des entfernten Vorgängers"
         }
+        return remaining[checkpointIndex].event.draft.auditId
+    }
+
+    private fun checkPostCommit(report: RetentionReport, remaining: List<AuditRecord>, checkpointId: UUID) {
         val verification = report.verification
         oracle(verification != null && verification.tenantId == ContractTenants.A &&
             verification.result == VerificationResult.OK && verification.findings.isEmpty() &&
-            verification.checkedFromAuditId == toArchive.event.draft.auditId &&
+            verification.checkedFromAuditId == remaining.first().event.draft.auditId &&
             verification.checkedToAuditId == remaining.last().event.draft.auditId &&
-            verification.unprotectedFromAuditId == remaining[checkpointIndex].event.draft.auditId) {
+            verification.unprotectedFromAuditId == checkpointId) {
             "der Bericht prüft den festgeschriebenen Bestand"
         }
     }
@@ -95,7 +109,7 @@ object AuditRetentionContract {
         fixture.tenant(ContractTenants.A, TenantState.SUSPENDED)
         fixture.tenant(ContractTenants.B, TenantState.DELETED)
         val suspended = fixture.append(auditDraft(1, auditA, monthsAgo(14)), monthsAgo(13))
-        val deleted = fixture.append(auditDraft(2, auditB, monthsAgo(26)), monthsAgo(25), archived = true)
+        fixture.append(auditDraft(2, auditB, monthsAgo(26)), monthsAgo(25), archived = true)
         val lastCheckpoint = fixture.appendCheckpoint(auditB, monthsAgo(25).plusSeconds(1), archived = true)
         val installed = fixture.append(auditDraft(3, auditInstallation, monthsAgo(14)), monthsAgo(13))
         val beforeRemoved = fixture.chain(auditB)
@@ -104,22 +118,27 @@ object AuditRetentionContract {
             installation.verification?.result == VerificationResult.OK && installation.verification?.tenantId == null &&
             fixture.archive(auditInstallation) == listOf(installed) && fixture.chain(auditA) == listOf(suspended) &&
             fixture.chain(auditB) == beforeRemoved) { "Installationslauf führt allein seine Kette über" }
+        checkDeletedChain(beforeRemoved.size, lastCheckpoint.sequence)
+        val a = port.run(ContractTenants.A)
+        oracle(a.archived == 1L && a.verification?.tenantId == ContractTenants.A &&
+            fixture.archive(auditA) == listOf(suspended)) { "Aufbewahrung bleibt bei Sperrung zulässig" }
+        expectCode(ErrorCode.TENANT_UNKNOWN, "nie angelegter Mandant") { port.run(TenantId("audit-unknown")) }
+    }
+    private fun AuditRetentionSubject.checkDeletedChain(priorSize: Int, sequence: Long) {
         val b = port.run(ContractTenants.B)
-        oracle(b.archived == 0L && b.removed == beforeRemoved.size.toLong() &&
+        oracle(b.archived == 0L && b.removed == priorSize.toLong() &&
             b.verification == null && fixture.chain(auditB).isEmpty() && fixture.checkpoints(auditB).isEmpty()) {
             "entfernte Kette hat keine Prüfpunkte und keinen Prüfbericht"
         }
         val removed = fixture.chain(auditInstallation).map { it.event.draft }
             .filter { it.action == "AUDIT_CHAIN_REMOVED" }
         oracle(removed.size == 1 && removed.single().objectRef ==
-            ObjectRef("AUDIT_CHAIN", null, ContractTenants.B.value, lastCheckpoint.sequence) &&
+            ObjectRef("AUDIT_CHAIN", null, ContractTenants.B.value, sequence) &&
             removed.single().actor == Actor("system", "audit-retention") && removed.single().outcome == "EXECUTED" &&
-            removed.single().tenantId == null && deleted !in fixture.chain(auditInstallation)) {
+            removed.single().tenantId == null &&
+            removed.single().installationId == AuditLogContract.INSTALLATION) {
             "die Installation hält die Entfernung des Mandanten fest"
         }
-        val a = port.run(ContractTenants.A)
-        oracle(a.archived == 1L && a.verification?.tenantId == ContractTenants.A &&
-            fixture.archive(auditA) == listOf(suspended)) { "Aufbewahrung bleibt bei Sperrung zulässig" }
-        expectCode(ErrorCode.TENANT_UNKNOWN, "nie angelegter Mandant") { port.run(TenantId("audit-unknown")) }
     }
+
 }
