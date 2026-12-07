@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="371" failures="0" errors="0">
+<testsuite name="contract-test" tests="396" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -245,6 +245,17 @@
   <testcase classname="memory.framework-lifecycle" name="FLC-SC-10 (Teil)"/>
   <testcase classname="memory.framework-lifecycle" name="FLC-SC-11 (Teil)"/>
   <testcase classname="memory.framework-lifecycle" name="FLC-SC-12 (Teil)"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-13"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-14"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-15"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-16"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-17"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-18"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-19"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-20"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-21"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-22"/>
+  <testcase classname="memory.framework-lifecycle" name="FLC-SC-23"/>
   <testcase classname="memory.business-logic-runtime" name="BLR-SC-01 (Teil)"/>
   <testcase classname="memory.business-logic-runtime" name="BLR-SC-02 (Teil)"/>
   <testcase classname="memory.business-logic-runtime" name="BLR-SC-03 (Teil)"/>
@@ -371,4 +382,18 @@
   <testcase classname="memory.audit-key" name="AKP-CT-03"/>
   <testcase classname="memory.audit-key" name="AKP-CT-04"/>
   <testcase classname="memory.audit-key" name="ISO-01"/>
+  <testcase classname="memory.audit-query" name="AUQ-SC-01"/>
+  <testcase classname="memory.audit-query" name="AUQ-SC-02"/>
+  <testcase classname="memory.audit-query" name="AUQ-SC-03"/>
+  <testcase classname="memory.audit-verifier" name="AVR-SC-01"/>
+  <testcase classname="memory.audit-verifier" name="AVR-SC-02 (Teil)"/>
+  <testcase classname="memory.audit-verifier" name="AVR-SC-03"/>
+  <testcase classname="memory.audit-retention" name="ART-SC-01 (Teil)"/>
+  <testcase classname="memory.audit-retention" name="ART-SC-02"/>
+  <testcase classname="memory.audit-retention" name="ART-SC-03 (Teil)"/>
+  <testcase classname="memory.issuer-rejection" name="IRP-SC-01"/>
+  <testcase classname="memory.issuer-rejection" name="IRP-SC-02 (Teil)"/>
+  <testcase classname="memory.issuer-rejection" name="IRP-SC-03"/>
+  <testcase classname="memory.issuer-key-record" name="IKR-SC-01"/>
+  <testcase classname="memory.issuer-key-record" name="IKR-SC-02"/>
 </testsuite>
