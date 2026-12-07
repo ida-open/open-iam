@@ -130,6 +130,15 @@ enum class EntryDefect {
     /** Ein gelöschter Mandant liefert (0, falsch). */
     WORK_DELETED_TENANT_SILENT,
 
+    /** `list` lässt ohne Statusfilter `DISCARDED` aus. */
+    JOB_LIST_OMITS_DISCARDED_WITHOUT_STATUS,
+
+    /** `list` lässt bei Statusfilter `DISCARDED` verworfene Aufträge aus. */
+    JOB_LIST_OMITS_DISCARDED_WITH_STATUS,
+
+    /** `list` zeigt den alten Status nach einem im Speicher ausgeführten `discard`. */
+    JOB_LIST_RETURNS_OLD_DISCARDED_STATUS,
+
     /** `list` nennt die Aufträge aller Mandanten. */
     JOB_LIST_IGNORES_TENANT,
 

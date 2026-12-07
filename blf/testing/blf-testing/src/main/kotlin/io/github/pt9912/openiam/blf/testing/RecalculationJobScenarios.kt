@@ -56,12 +56,13 @@ object RecalculationJobScenarios {
     private const val MAX_LIMIT = 1000
     private const val DEFAULT_LIMIT = 100
     private const val MAX_COMMAND_ID = 128
-    private const val SEEN = "ohne Audit-Ereignis, Metrik und Neuberechnung; ein verworfener Auftrag fehlt in der " +
-        "Sicht; die Berechtigung bei der Wiederholung einer commandId (SPEC-443 Nr. 4) und POLICY_UNAVAILABLE, " +
+    private const val SEEN = "ohne Audit-Ereignis, Metrik und Neuberechnung; die Berechtigung bei der Wiederholung " +
+        "einer commandId (SPEC-443 Nr. 4) und POLICY_UNAVAILABLE, " +
         "POLICY_LIMIT_EXCEEDED und PERSISTENCE_UNAVAILABLE (SPEC-489 Nr. 4) bleiben ungeprüft"
     private val rule = RuleVersion("contract-package", "1")
     private val Q = RecalculationStatus.QUARANTINED
     private val P = RecalculationStatus.PENDING
+    private val D = RecalculationStatus.DISCARDED
     private val unknownJob = UUID(0L, 777L)
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
@@ -118,10 +119,10 @@ object RecalculationJobScenarios {
 
     /** `list` aufsteigend nach `jobId` (vorzeichenlos), Seiten mit `nextCursor` allein, solange ein weiterer folgt. */
     private fun listsAscendingInPages(subject: RecalculationJobSubject) = with(subject) {
-        val high = job(0, 1, Q, jobId = UUID(Long.MIN_VALUE, 1L))
+        val high = job(0, 1, D, jobId = UUID(Long.MIN_VALUE, 1L))
         val jobs = listOf(job(1, 1, Q), job(2, 2, P, 1), job(3, 1, RecalculationStatus.COMPLETED), high)
         seed(A, jobs[3], jobs[1], jobs[0], jobs[2])
-        seed(B, job(9, 1, Q))
+        seed(B, job(9, 1, D))
         val context = full()
         oracle(pages(context, 2).map { it.items } == listOf(jobs.take(2), jobs.drop(2))) {
             "list mit limit 2 bildet nicht die Seiten [1, 2] und [3, hohe Kennung] (vorzeichenlose Ordnung)"
@@ -160,17 +161,28 @@ object RecalculationJobScenarios {
     /** Alle genannten Angaben des Filters gelten zugleich. */
     private fun appliesTheFilterAtOnce(subject: RecalculationJobSubject) = with(subject) {
         val jobs = listOf(job(1, 1, Q), job(2, 1, P), job(3, 2, Q), job(4, 2, P))
-        seed(A, *jobs.toTypedArray())
+        val discardedHere = job(5, 1, D)
+        val discardedElsewhere = job(6, 2, D)
+        seed(A, *jobs.toTypedArray(), discardedHere, discardedElsewhere)
         val context = full()
-        fun ids(filter: RecalculationJobFilter) = pages(context, null, filter).flatMap { it.items }.map { it.jobId }
+        fun items(filter: RecalculationJobFilter) = pages(context, null, filter).flatMap { it.items }
+        fun ids(filter: RecalculationJobFilter) = items(filter).map { it.jobId }
         oracle(ids(RecalculationJobFilter(status = Q)) == listOf(jobs[0].jobId, jobs[2].jobId)) {
             "Filter status allein"
         }
-        oracle(ids(RecalculationJobFilter(objectId = objectId(1))) == listOf(jobs[0].jobId, jobs[1].jobId)) {
+        val atFirstObject = RecalculationJobFilter(objectId = objectId(1))
+        oracle(items(atFirstObject) == listOf(jobs[0], jobs[1], discardedHere)) {
             "Filter objectId allein"
         }
         oracle(ids(RecalculationJobFilter(status = Q, objectId = objectId(2))) == listOf(jobs[2].jobId)) {
             "Filter status und objectId zugleich nennt nicht allein den Auftrag, der beides erfüllt"
+        }
+        val discarded = RecalculationJobFilter(status = D)
+        oracle(items(discarded) == listOf(discardedHere, discardedElsewhere)) {
+            "Filter DISCARDED nennt nicht alle und ausschließlich verworfene Aufträge"
+        }
+        oracle(items(atFirstObject.copy(status = D)) == listOf(discardedHere)) {
+            "Filter DISCARDED und objectId nennt nicht ausschließlich verworfene Aufträge dieses Objekts"
         }
         oracle(ids(RecalculationJobFilter(status = RecalculationStatus.COMPLETED)).isEmpty()) {
             "Filter ohne Treffer nennt einen Auftrag"
@@ -182,7 +194,7 @@ object RecalculationJobScenarios {
      * wahr; `nextCursor` steht allein, wenn ein weiterer erlaubter Auftrag folgt, und nennt keinen nicht erlaubten.
      */
     private fun omitsJobsThatAreNotAllowed(subject: RecalculationJobSubject) = with(subject) {
-        val jobs = listOf(job(1, 2, Q), job(2, 1, Q), job(3, 3, Q), job(4, 1, P), job(5, 2, Q))
+        val jobs = listOf(job(1, 2, D), job(2, 1, Q), job(3, 3, D), job(4, 1, P), job(5, 2, Q))
         seed(A, *jobs.toTypedArray())
         val context = fixture.principal(
             A, "partial", resumeOn = setOf(objectId(1), objectId(3)), readOn = setOf(objectId(1), objectId(2)),
@@ -304,9 +316,11 @@ object RecalculationJobScenarios {
             }
         }
         port.discard(context, discardable.jobId, "discard-1")
-        oracle(fixture.statusOf(A, discardable.jobId) == "DISCARDED") {
+        oracle(fixture.statusOf(A, discardable.jobId) == D.name) {
             "discard setzt den Auftrag nicht auf DISCARDED"
         }
+        val discarded = pages(context, null).flatMap { it.items }.singleOrNull { it.jobId == discardable.jobId }
+        oracle(discarded?.status == D) { "list liefert den verworfenen Auftrag nicht mit status DISCARDED" }
         expectCode(ErrorCode.RECALCULATION_JOB_STATE_INVALID, "resume eines verworfenen Auftrags") {
             port.resume(context, discardable.jobId, "resume-3")
         }

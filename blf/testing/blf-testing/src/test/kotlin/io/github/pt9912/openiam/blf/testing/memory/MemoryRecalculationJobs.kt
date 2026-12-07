@@ -23,22 +23,23 @@ private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]+")
 
 /**
  * `RecalculationJobPort` im Speicher mit der Fixture dahinter (SPEC-489, SPEC-443). Die Rechte eines Principals trägt
- * sein Sicherheitskontext als `recalculation.resume:<objectId>` und `object.read:<objectId>`. Ein verworfener Auftrag
- * fehlt in `list`; `DISCARDED` steht als Name, nicht als `RecalculationStatus`.
+ * sein Sicherheitskontext als `recalculation.resume:<objectId>` und `object.read:<objectId>`. Die Auftragsansicht
+ * hält den Zustand, den `list` und `statusOf` lesen.
  */
 class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJobPort, RecalculationJobFixture {
-    private class Stored(val tenantId: TenantId, var view: RecalculationJobView, var status: String)
+    private class Stored(val tenantId: TenantId, var view: RecalculationJobView)
 
     private class Command(val jobId: UUID)
 
     private val jobs = ArrayList<Stored>()
+    private val staleListRows = HashSet<RecalculationJobView>()
     private val states = HashMap<TenantId, TenantState>()
     private var ready = true
     private val commands = HashMap<List<String>, Command>()
 
     @Synchronized
     override fun seed(tenantId: TenantId, job: RecalculationJobView) {
-        jobs += Stored(tenantId, job, job.status.name)
+        jobs += Stored(tenantId, job)
     }
 
     @Synchronized
@@ -83,7 +84,7 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
 
     @Synchronized
     override fun statusOf(tenantId: TenantId, jobId: UUID): String? =
-        jobs.firstOrNull { it.tenantId == tenantId && it.view.jobId == jobId }?.status
+        jobs.firstOrNull { it.tenantId == tenantId && it.view.jobId == jobId }?.view?.status?.name
 
     override fun principal(
         tenantId: TenantId,
@@ -134,8 +135,7 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         if (size !in limitRange() && defect != EntryDefect.JOB_LIST_LIMIT_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
-        val visible = jobs.filter { defect == EntryDefect.JOB_LIST_IGNORES_TENANT || it.tenantId == tenantId }
-            .filter { it.status != "DISCARDED" }.map { it.view }.filter { matches(filter, it) }
+        val visible = matchingJobs(tenantId, filter)
         val sorted = if (defect == EntryDefect.JOB_LIST_UNSORTED) visible else visible.sortedWith { left, right ->
             jobOrder.compare(left.jobId, right.jobId)
         }
@@ -144,7 +144,23 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         val rest = if (after == null) sorted else sorted.filter {
             jobOrder.compare(it.jobId, after).let { order -> if (inclusive) order >= 0 else order > 0 }
         }
-        return page(context, rest, if (defect == EntryDefect.JOB_LIST_IGNORES_LIMIT) rest.size else size)
+        val result = page(context, rest, if (defect == EntryDefect.JOB_LIST_IGNORES_LIMIT) rest.size else size)
+        if (staleListRows.isEmpty()) return result
+        val stale = result.items.map { view ->
+            if (view in staleListRows) view.copy(status = RecalculationStatus.QUARANTINED) else view
+        }
+        return result.copy(items = stale)
+    }
+
+    private fun matchingJobs(tenantId: TenantId, filter: RecalculationJobFilter): List<RecalculationJobView> {
+        val omitDiscarded = when (defect) {
+            EntryDefect.JOB_LIST_OMITS_DISCARDED_WITHOUT_STATUS -> filter.status == null
+            EntryDefect.JOB_LIST_OMITS_DISCARDED_WITH_STATUS -> filter.status == RecalculationStatus.DISCARDED
+            else -> false
+        }
+        return jobs.filter { defect == EntryDefect.JOB_LIST_IGNORES_TENANT || it.tenantId == tenantId }
+            .map { it.view }.filter { !omitDiscarded || it.status != RecalculationStatus.DISCARDED }
+            .filter { matches(filter, it) }
     }
 
     private fun matches(filter: RecalculationJobFilter, view: RecalculationJobView): Boolean {
@@ -186,20 +202,24 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
 
     override fun resume(context: SecurityContext, jobId: UUID, commandId: String) =
         act("resume", context, jobId, commandId) { stored ->
-            val resumable = stored.status == "QUARANTINED" || defect == EntryDefect.JOB_RESUME_ANY_STATE ||
-                (stored.status == "DISCARDED" && defect == EntryDefect.JOB_RESUME_DISCARDED)
+            val status = stored.view.status
+            val resumable = status == RecalculationStatus.QUARANTINED || defect == EntryDefect.JOB_RESUME_ANY_STATE ||
+                (status == RecalculationStatus.DISCARDED && defect == EntryDefect.JOB_RESUME_DISCARDED)
             if (!resumable) throw BlfException(ErrorCode.RECALCULATION_JOB_STATE_INVALID)
             val attempts = if (defect == EntryDefect.JOB_RESUME_KEEPS_ATTEMPTS) stored.view.attempts else 0
             stored.view = stored.view.copy(status = RecalculationStatus.PENDING, attempts = attempts)
-            stored.status = "PENDING"
         }
 
     override fun discard(context: SecurityContext, jobId: UUID, commandId: String) =
         act("discard", context, jobId, commandId) { stored ->
-            val discardable = stored.status == "QUARANTINED" || defect == EntryDefect.JOB_DISCARD_ANY_STATE ||
-                (stored.status == "DISCARDED" && defect == EntryDefect.JOB_DISCARD_DISCARDED_SUCCEEDS)
+            val status = stored.view.status
+            val discardable = status == RecalculationStatus.QUARANTINED || defect == EntryDefect.JOB_DISCARD_ANY_STATE ||
+                (status == RecalculationStatus.DISCARDED && defect == EntryDefect.JOB_DISCARD_DISCARDED_SUCCEEDS)
             if (!discardable) throw BlfException(ErrorCode.RECALCULATION_JOB_STATE_INVALID)
-            if (defect != EntryDefect.JOB_DISCARD_NOT_APPLIED) stored.status = "DISCARDED"
+            if (defect != EntryDefect.JOB_DISCARD_NOT_APPLIED) {
+                stored.view = stored.view.copy(status = RecalculationStatus.DISCARDED)
+                if (defect == EntryDefect.JOB_LIST_RETURNS_OLD_DISCARDED_STATUS) staleListRows += stored.view
+            }
         }
 
     @Synchronized
@@ -216,7 +236,9 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         if (repeats(key, jobId)) return
         if (defect == EntryDefect.JOB_CMD_RECORDS_REJECTION) commands[key] = Command(jobId)
         val stored = find(context, tenantId, jobId)
-        if (defect == EntryDefect.JOB_ACT_STATE_BEFORE_PERMISSION && stored != null && stored.status != "QUARANTINED") {
+        if (defect == EntryDefect.JOB_ACT_STATE_BEFORE_PERMISSION && stored != null &&
+            stored.view.status != RecalculationStatus.QUARANTINED
+        ) {
             throw BlfException(ErrorCode.RECALCULATION_JOB_STATE_INVALID)
         }
         requireAllowed(context, stored)

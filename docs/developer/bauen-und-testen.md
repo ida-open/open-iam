@@ -206,6 +206,12 @@ Prüfer-Verknüpfungen aus `identityId` und `dormant` einschließlich ihrer Häu
 Bei dieser Frage fehlen `call` und `principalType`. `assumed` enthält die vorgesehene Verknüpfung des geprüften
 Principals zur Kampagne. `reset` entfernt die Erlaubnisse.
 
+Die Szenarien `RJP-SC` prüfen verworfene Neuberechnungsaufträge über die Liste von `RecalculationJobPort`:
+seitenweise ohne Statusfilter, mit `status = DISCARDED`, kombiniert mit `objectId` und nach `discard`.
+Im Testdouble erzeugt `RecalculationJobFixture.seed` Aufträge mit diesem Zustand. Die Listenfälle prüfen auch
+Mandantengrenze und beide Rechte am Objekt. Eine Gegenprobe liefert nach erfolgreichem `discard` den alten
+Port-Status, während `statusOf` den Wechsel anzeigt.
+
 Die Ausfalltabelle in `SPEC-087` benennt die Adapteraufrufe, bei denen ein `java.lang.Error` im
 Vertragsbericht zu `ERROR` führt. Erwartete Ausnahmen werden nach dem jeweiligen Vertrag geprüft.
 Erfolg trotz eingespieltem Ausfall und verletzte Aussagen ergeben `FAIL`. In gemischten Fällen folgt
