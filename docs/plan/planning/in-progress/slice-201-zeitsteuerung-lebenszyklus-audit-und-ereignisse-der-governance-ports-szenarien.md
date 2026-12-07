@@ -81,26 +81,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zeitsteuerung und Lebenszyklus: je Port von `DeputyPort` und `SodExceptionPort` ein Satz Szenarien zu `EXPIRED`,
+- [x] Zeitsteuerung und Lebenszyklus: je Port von `DeputyPort` und `SodExceptionPort` ein Satz Szenarien zu `EXPIRED`,
       zur Wirkung des Lebenszyklus und des Wechsels der Vorgesetzten und zur Meldung nach Ablauf. Beim Austritt prüft
       der Ausnahmefall das sofortige Audit und den Zustand nach der Rückkehr. Die Fälle laufen grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine); was ein Szenario
       nicht prüft, steht als Teil-Vermerk im Bericht.
-- [ ] Audit, Ereignisse und Bericht: ebenso für Audit und Ereignisse von `DeputyPort` und `SodExceptionPort` und für
+- [x] Audit, Ereignisse und Bericht: ebenso für Audit und Ereignisse von `DeputyPort` und `SodExceptionPort` und für
       die Berichtsfelder von `AccessReportPort`, die `slice-194` nicht fährt, soweit die Spezifikation die Form des
       Aufbaus festlegt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/developer/bauen-und-testen.md`, Zeile von `make
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist (`docs/developer/bauen-und-testen.md`, Zeile von `make
 contract-test` in `harness/README.md`).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
 weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
 angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
 geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -136,6 +136,7 @@ liegen bei slice-200. Die Trennung von Anfrage, direkter Zuweisung und Benennung
 portübergreifende Prüfung offen (SPEC-311 Nr. 5).
 Die Berichtsfelder `identityAttributes`, `responsible`, `lastRecertification` sowie
 `origin` mit `RULE` und `REQUEST` brauchen gesonderte Aufbauten. Die Teil-Vermerke benennen diese Grenzen.
+Der produktive Nachweis für diese offenen Fälle steht in der [Roadmap](../in-progress/roadmap.md#nächste-wellen).
 Der Testkit-Aufbau nutzt `FixtureReads`, `FixtureClock` und echte Auslöser einer Zustandsänderung. `work` läuft
 als separater Port desselben Aufbaus (SPEC-299 Nr. 2 d) (1), (2) b) bis e)).
 
@@ -174,10 +175,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten; das Szenario wäre eine Erfindung — **Ausgang:** bei
-  Closure (benannte Spec-Lücke statt Szenario).
-- Die Antworten zu `slice-194` Frage 2 und Frage 8 (`slice-200`) ändern Szenarien dieses Slice — **Ausgang:** bei
-  Closure.
+- Unbestimmte Wirkung eines Szenarios — **Ausgang:** weiter offen für die benannten
+  Randvarianten aus §3. Die Teil-Vermerke grenzen den Nachweis ein. Die Ausnahme wird beim Austritt
+  über das Audit und nach Rückkehr über den Konfliktbericht beobachtet. Das physische Lesen unmittelbar
+  nach dem Austritt steht als Teil-Vermerk.
+- Fragen 2 und 8 aus `slice-194` — **Ausgang:** weiter offen bei `slice-200`.
+  Der eindeutige Konfliktfall verwendet eine einzelne PERSON. Fragen 2, 8 und 9 bleiben in §3 benannt.
 
 ## 7. Closure-Notiz
 
@@ -194,12 +197,35 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `4168fe50` ergänzt die Vertretungs-, SoD- und Berichtsszenarien aus §3.
+  `GovernanceChangeFixture` vereinigt die öffentlichen Mittel mit den Auslösern. `work` bleibt ein
+  separater Port desselben Aufbaus. Die Ablauf-Fälle prüfen Scheduler und fachlichen Urheber in
+  ihrer jeweiligen Rolle, einschließlich `personId` im Urheber. Neue Audit-Fälle verlangen `EXECUTED`.
+- **Was ging anders als geplant:** `SOD-SC-08` beobachtet sofort das Austritts-Audit mit `ENDED` und
+  liest `ENDED` nach Rückkehr im Konfliktbericht. Das Orakel besitzt keinen physischen Zwischenstand.
+  Die Nacharbeit schärfte außerdem den Ablauf ohne Konflikt und die Beobachtung unveränderter Relationen.
+  [Code-Review](../../../reviews/2026-12-07-slice-201-code-review.md) (F-1 bis F-6),
+  [Nachreview](../../../reviews/2026-12-07-slice-201-code-review-r2.md) (zusätzlich F-7) und
+  [Schlussreview](../../../reviews/2026-12-07-slice-201-code-review-r3.md) auf `4168fe50`.
+- **Belege:** Auf `4168fe50` endete `make gates` mit Exit 0. Die erzeugten Belege stehen in
+  `770510f1`. Der Vertragsbericht meldet 514 Fälle `PASS` (369 BLF, 145 IAM). Beide IAM-Läufe bestanden auf
+  JDK 21 und 25 mit je 1.506 JUnit-Tests. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` endeten dort mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-201-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Beim Test eines
+  Hintergrundübergangs Zustand, Audit und Ereignis den jeweils beobachtbaren Zeitpunkten zuordnen.
+  Technischen Akteur und fachlichen Urheber getrennt prüfen. Ein passender Gegenfall prüft auch
+  das Ausbleiben einer Meldung.
+- **Beobachtungs-Register:** `BEO-ALL/pruefumfang-kleiner-als-die-zusage` hält die bestätigten Orakellücken fest.
+  [Registerbeleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-201.md)
+- **Folge-Slices:** `slice-200` trägt die offenen Fragen. `wave-005-iam` trägt die öffentlichen
+  Fehlercodes für Vertretung und Ausnahme und die produktiven Governance-Pfade.
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+  Die produktiven Prüfungen der portübergreifenden Trennung, des Zustands unmittelbar nach dem Austritt und
+  der weiteren Berichtsfelder trägt dieselbe Welle, sobald der Adapter die nötigen Aufbauten bereitstellt.
+  `slice-147` übernimmt den Signaturstand entsprechend dem Wellenplan.
+- **Risiken aus §6:** Die Fälle belegen die beschriebenen Beobachtungspunkte. Die weiter offenen
+  Varianten und Fragen sind in §3 abgegrenzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
