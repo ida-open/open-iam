@@ -622,7 +622,7 @@ object DeputyContract {
         oracle(audit.size == 1) { "genau ein Audit-Ereignis je Änderung der Vertretung" }
         val record = audit.single()
         oracle(record.objectRef.kind == "DEPUTYSHIP" && record.objectRef.id == view.deputyshipId.toString() &&
-            record.tenantId.value == TENANT_A && record.outcome == "EXECUTED") { "Audit der falschen Vertretung" }
+            record.tenantId?.value == TENANT_A && record.outcome == "EXECUTED") { "Audit der falschen Vertretung" }
         val actor = if (origin == CauseOrigin.SCHEDULE) GOVERNANCE_SCHEDULER else cause.actor
         oracle(record.actor == actor) { "Audit-Auslöser" }
         val details = record.governance
