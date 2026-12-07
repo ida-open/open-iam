@@ -203,7 +203,7 @@
   <testcase classname="memory.rights-change-guard" name="ISO-01"/>
   <testcase classname="memory.policy-model-compiler" name="ISO-01"/>
   <testcase classname="memory.calculated-value-preview" name="ISO-01"/>
-  <testcase classname="memory.calculated-value-preview" name="ISO-03"/>
+  <testcase classname="memory.calculated-value-preview" name="CVP-CT-01"/>
   <testcase classname="memory.effective-role-source" name="ISO-01"/>
   <testcase classname="memory.planned-relation-source" name="ISO-01"/>
   <testcase classname="memory.responsibility-source" name="ISO-01"/>

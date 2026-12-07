@@ -202,7 +202,7 @@
 {"ruleId":"ISO-01","portId":"rights-change-guard","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-01","portId":"policy-model-compiler","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-01","portId":"calculated-value-preview","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
-{"ruleId":"ISO-03","portId":"calculated-value-preview","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
+{"ruleId":"CVP-CT-01","portId":"calculated-value-preview","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-01","portId":"effective-role-source","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-01","portId":"planned-relation-source","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-01","portId":"responsibility-source","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
