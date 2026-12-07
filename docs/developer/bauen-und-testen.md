@@ -161,7 +161,8 @@ für welche Version übersetzt ist.
 
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
-Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz. `:blf-model` ist das veröffentlichte Modell-Artefakt.
+Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf
+`:blf-model-tests` ab. `:blf-model` ist das veröffentlichte Modell-Artefakt.
 
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
 `make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem

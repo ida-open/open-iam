@@ -121,6 +121,8 @@ Aussagen-Berührung steht hier gar nicht.
   Die einzige Projektkante steht als `testImplementation(project(":blf-model"))` im Dependency-Block.
   Als Negativprobe in einer Wegwerfkopie eine zusätzliche produktive Kante von `blf-testing` zu
   `:blf-model-tests` eintragen. `make architecture-check` muss sie als nicht erlaubte Build-Form abweisen.
+  Die Gradle-Konfiguration weist eingehende Projektabhängigkeiten auf das interne Testprojekt schon beim
+  Deklarieren ab. Eine Probe mit der Referenzanwendung belegt die Abweisung außerhalb der Build-Form-Prüfung.
   Die Sensor-Zeilen im Harness beschreiben die Build-Form und die Gradle-Prüfung.
 - Eine explizite Prüfung in der Gradle-Konfiguration weist Dateien im Hauptquellsatz des Testprojekts ab,
   bevor `jvmMatrixTest` oder ein einzelner Test-Task startet. Die Prüfung umfasst die deklarierten Quell- und
