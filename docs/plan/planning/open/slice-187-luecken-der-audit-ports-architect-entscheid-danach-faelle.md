@@ -64,6 +64,11 @@ fest:
   Gruppe fehlt oder welche Angaben ohne Mandantensatz stehen. Die Feldform für Ereignisse eines vorhandenen
   Mandanten bleibt beschrieben. Die API von `slice-186` kann die Installationsabweisung ohne Zustandsgruppe tragen.
 
+- **Rest aus `slice-237`** (SPEC-341 Nr. 3, SPEC-340 Nr. 2): exakte `organisation.transition`-Codes und
+  Feldkombinationen für die vier Organisationsaktionen. Die Festlegung ordnet `linkRef` der Relation oder einer
+  der vier Stellungen zu, nennt das Bezugsobjekt je Ruheeintrag und die zulässigen Angaben bei Abweisung
+  verwalteter Schreibversuche. Die Audit-Feldform darf keine Namen, Begründungen oder Quelleninhalte führen.
+
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
 Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt
 `AuditSigningKey`, `ChainVerification.result` oder `AuditChainStore.records` als Gegenstand einer Lücke. G-1 und G-7

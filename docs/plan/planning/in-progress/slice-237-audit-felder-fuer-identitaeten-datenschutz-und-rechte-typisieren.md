@@ -77,15 +77,36 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main`, `Audit.kt` und gegebenenfalls Datei der Feldfamilie | Update / neu | Öffentliche Feldtypen und Aktionsbindung |
-| `blf/ports/blf-api/src/test` | Update | Gültige Gruppe, falsche Aktion, vorhandene Aufrufe |
-| Direktverbraucher des Audit-Typs | Update bei Bedarf | Bestehende Kotlin- und Java-Aufrufpfade erhalten |
+| `blf-api`: `Audit.kt`, `AuditIdentityChanges.kt` und Audit-Formtests | Update / neu | Acht optionale Gruppen, zehn eigenständige Formen einschließlich Kontextabweisung und Referenzeintrag |
+| `blf-security`: `ChainedAuditWriter.kt`, `SecurityTest.kt` | Update | Jede befüllte Gruppe vor Hash und vor dem ersten Append eines Stapels abweisen |
+| Audit-Adapterdoku, Sensorzeile von `make test` | Update | Typumfang und Laufnachweis beschreiben |
+| `stempel/` | Laufbelege | Die jeweilige Einheit schreibt nach PASS |
 
-Feldmatrix vor Code. Quellen: SPEC-123 a), SPEC-341 Nr. 3, SPEC-349 Nr. 3, SPEC-239 Nr. 5, SPEC-241 Nr. 2
-c), SPEC-388 Nr. 3, SPEC-501 Nr. 7. Der Implementer ordnet jeder Gruppe ihre Felder, zulässigen Aktionen und
-Gegenproben zu.
-Die Auslöser von `organisation` und `principalLink` decken je mehrere Aktionen ab. Jede durch die
-Spezifikation bestimmte Variante erhält einen Fall.
+Alle befüllten Gruppen gehören in die Mandantenkette. Vorhandene Aufrufe lassen sie abwesend.
+Negativproben tragen je Gruppe eine unzulässige Aktion und eine Installationskette.
+
+| Gruppe | Form, Bindung und zusätzliche Gegenprobe |
+|---|---|
+| `organisation` | `ORGANISATION_CHANGE`, `RESPONSIBLE_CHANGE`, `RESPONSIBLE_LOST`, `DORMANT_LINK_CHANGE`; Bezug `OBJECT`. Codierter `transition`, Identitäts-, Einheits-, Eltern-, Vorgesetzten-, Verantwortlichen- und Endpunktkennungen als UUID, mit benannten vorherigen Kennungen, Relationstyp und Quelle als Text, Ruheart nach SPEC-340 Nr. 2. Die exakten Audit-Codes, Pflichtkombinationen und `linkRef` stehen beim offenen Träger unten. SPEC-341 Nr. 3. |
+| `zoneChange` | `LIFECYCLE_TIME_ZONE_CHANGE`, `LIFECYCLE_SETTING/time-zone`; alte und neue Zeitzone als `ZoneId`. SPEC-339 Nr. 2, SPEC-341 Nr. 3. |
+| `principalLink` | Link-Ereignis mit den neun Übergängen und optionalen Feldern aus SPEC-349 Nr. 3 a) oder Kontextabweisung mit allein optionaler UUID. Link-/Antragsbezug, ersatzweise Mandant bei Abweisung; Kontextabweisung mit Mandantbezug, `REJECTED` und den zwei festgelegten Gründen. Abgetrennte und abgelehnte/beendete Anträge ohne Principal-Felder; Fristübergänge mit Scheduler als Akteur. |
+| `principalOpening` | `PRINCIPAL_BOOTSTRAP_OPENING`, Mandant als Kennung des Bootstrap-Bezugs; `OPENED/CLOSED`, `openingId` als Text und `until` als Zeitstempel. Systemakteur gemäß SPEC-349 Nr. 3 b). |
+| `reidentification` | `REIDENTIFICATION`; sechs Phasen, vier Antrags- und zwei Systemzwecke mit Phasenbindung; Attributkennungen, optionale Freigabe-UUID und nur bei Migration Objektzahl. Bezug und Ergebnis je Phase nach SPEC-239 Nr. 5/7. |
+| `pseudonymizationRun` | `PSEUDONYMIZATION_RUN`, passende Lauf-UUID im Bezug und im Feld; `processed` und `total` als Zahlen. Wiederaufnahme `RESUMED`, Abweisung `REJECTED`. Fehlt einer Abweisung die autorisierte Sicht auf den Fortschritt, bleibt die optionale Gruppe leer. SPEC-241 Nr. 2 c), SPEC-484 Nr. 3/4. |
+| `rightsChange` | Attribut- und Relationstypkennungen nach SPEC-388 Nr. 3 und SPEC-404 Nr. 1. Eindeutig kettebezogene Wartungs-/Prüfaktionen und die lesende `PSEUDONYM_QUERY` tragen die Gruppe nicht. Rechterelevanz einer Mutation hängt an ihrem Inhalt. |
+| `referenceRemoval` | `REFERENCE_REMOVAL`, `TARGET_REFERENCE` mit der Zielkennung oder `-`; Phasen und Teilfelder nach SPEC-501 Nr. 7. Start-/Abschlussform von Abweisung unterscheiden; Referenzeintrag mit Suchwerten, geprüftem Attribut und optionalem Ergebnis. Abweisung kann ohne Suchwerte erfasst werden. Die Bildung der Suchwerte bleibt beim Produzenten. |
+
+`AuditEventDraft` behält Namen und Reihenfolge der 26 Bestandsparameter. Der 26er-Konstruktor behält seine Defaults
+durch eine delegierende Form. Die Bytecode-Prüfung vergleicht alle bestehenden Konstruktor-Deskriptoren und die neuen
+Defaultmasken beiderseits Position 32. Die generierten Kopiermethoden behalten Kotlin-Aufrufe auf Quelltextebene.
+Bestehende Hash-Vektoren und Scope-Gegenproben bleiben im Sensor. Die neue Stapelprobe setzt jede Form an zweite Stelle.
+
+**Offener Träger:** [`slice-187`](../open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md)
+trägt die genaue `organisation.transition`- und `linkRef`-Matrix. SPEC-340 Nr. 2 ordnet den Ruheeintrag nach Art und
+Bezug, während SPEC-341 Nr. 3 die ausgegebene Referenz und Übergangscodes benennt. Die Matrix braucht eine
+Festlegung für verwaltete Schreibabweisungen, Wegfall, Relation und die vier Stellungstypen.
+Die übrigen Audit-Feldfamilien sind damit typisierbar. Der nachfolgende Quell- und Zielzuschnitt bleibt in
+[`slice-238`](../open/slice-238-audit-felder-fuer-quellen-und-zielsysteme-typisieren.md).
 
 ## 4. Trigger
 
@@ -158,4 +179,8 @@ nicht mehr.
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/spec-luecke-ohne-traeger` betrifft nur
 tatsächlich offene Feldformen. Beim Planungszuschnitt ist kein weiterer passender Registerfund angefallen.
 
-**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF. Die API hat Feld-, Default- und
+Konstruktorkonventionen aus den vorigen Audit-Gruppen. Die gebundenen Formen stehen in den technischen Quellen
+und sind für die Schnittstelle reif. Formabweichungen gefährden den Ausgabevertrag, eine verlorene Gruppe den Hash.
+Typ-, Bytecode- und Stapelproben halten diese Zusagen. Produktive Kodierung und der offene Teil der Organisationsmatrix
+haben getrennte Träger und bleiben außerhalb der Reconciliation dieses Slice.
