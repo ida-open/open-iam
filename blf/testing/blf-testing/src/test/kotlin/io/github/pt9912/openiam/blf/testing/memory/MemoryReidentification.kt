@@ -341,11 +341,15 @@ class MemoryReidentification(
     }
 
     /** Führt den Übergang nach `EXPIRED` aus, wenn die Frist verstrichen ist (SPEC-239 Nr. 3 a)). */
-    private fun current(grant: ReidentificationGrant, atLimitValid: Boolean = false): ReidentificationGrant {
+    private fun current(
+        grant: ReidentificationGrant,
+        atLimitValid: Boolean = false,
+        persist: Boolean = true,
+    ): ReidentificationGrant {
         if (!lapsed(grant, atLimitValid)) return grant
         if (defect == PseudonymDefect.REID_EXPIRED_NOT_MARKED) return grant
         return grant.copy(status = GrantStatus.EXPIRED).also {
-            if (defect != PseudonymDefect.REID_EXPIRED_VIEW_ONLY) grants[it.grantId] = it
+            if (persist && defect != PseudonymDefect.REID_EXPIRED_VIEW_ONLY) grants[it.grantId] = it
         }
     }
 
@@ -482,7 +486,9 @@ class MemoryReidentification(
         identity(IdentityStep.BEFORE_PERMISSION)
         if (defect == PseudonymDefect.REID_DECIDE_OBSERVES_EXPIRY_BEFORE_PERMISSION) current(grantOf(context, grantId))
         if (defect != PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION) require(context, APPROVE)
-        val state = current(grantOf(context, grantId), atLimitValid(approving))
+        val state = current(
+            grantOf(context, grantId), atLimitValid(approving), persist = defect != PseudonymDefect.REID_DECIDE_EXPIRY_VIEW_ONLY,
+        )
         identity(IdentityStep.BEFORE_STATE)
         if (!open(state, approving)) denied(ErrorCode.REIDENTIFICATION_GRANT_INVALID)
         val personEarly = personDefect == ReidentificationPersonDefect.PERSON_BEFORE_CONDITION
@@ -529,7 +535,8 @@ class MemoryReidentification(
         }
 
         fun approved() {
-            state = if (defect == PseudonymDefect.REID_EXECUTE_IGNORES_EXPIRY) found else current(found)
+            state = if (defect == PseudonymDefect.REID_EXECUTE_IGNORES_EXPIRY) found
+            else current(found, persist = defect != PseudonymDefect.REID_EXECUTE_EXPIRY_VIEW_ONLY)
             if (state.status == GrantStatus.APPROVED) return
             val unapproved = state.status == GrantStatus.REQUESTED || state.status == GrantStatus.REJECTED
             denied(

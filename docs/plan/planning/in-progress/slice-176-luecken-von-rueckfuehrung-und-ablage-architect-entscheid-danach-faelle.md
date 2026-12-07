@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `DLA-CT-01` | `entry_key` leer und UUID-Text am Seitenübergang bei gleichem Zeitpunkt. Vorzeichenbehaftete UUID-Ordnung und geänderte Ordnung nach dem ersten Cursor färben den Fall rot. |
 | `DMA-CT-01` | Zwei `markId` mit unterschiedlicher UTF-8- und UTF-16-Ordnung, zwei kanonisch äquivalente Schreibungen, `CLEAR` vor `SET` und SHA-256-Digest zweier Nutzlasten über Seitengrenzen. Falsche Vergleichsregeln färben den Fall rot. |
 | `PSEUDO-E2E-006.23` | Abgewiesene Lese-, Entscheidungs- und Ausführungsversuche am Fristende materialisieren den Ablauf nicht. Zurückgestellte Uhr und erlaubtes Lesen beobachten den unveränderten Datensatz. |
-| `PSEUDO-E2E-006.24` | Ein berechtigtes Lesen bei `expiresAt` stellt `EXPIRED` fest. Nach Zurückstellen der Uhr bleiben Lesen, Entscheidung und Ausführung an diesen Endzustand gebunden. Ein nur berechneter Ablauf färbt den Fall rot. |
+| `PSEUDO-E2E-006.24` | Berechtigtes Lesen, Entscheiden und Ausführen stellen je an einer eigenen Freigabe auf der Grenze `EXPIRED` fest. Nach Zurückstellen der Uhr bleibt der Endzustand sichtbar. Ein nur berechneter Ablauf je Eingang färbt den Fall rot. |
 
 Die drei Portsignaturen bleiben gleich. KDoc nennt Autorisierung, endgültigen Ablauf, Sortierschlüssel und
 Cursor-Ordnung. Das konkrete Speichermodell des Ablaufs und die Collation des PostgreSQL-Adapters sind

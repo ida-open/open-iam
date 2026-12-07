@@ -293,7 +293,7 @@ object ReidentificationScenarios {
         oracle(subject.port.read(requester, grant) == before) { "$what hat den Ablauf vor der Berechtigung ausgelöst" }
     }
 
-    /** SPEC-239 Nr. 3 g): Ein berechtigtes Lesen stellt den Ablauf fest. Danach bleibt die Freigabe endgültig. */
+    /** SPEC-239 Nr. 3 g): Der berechtigt festgestellte Ablauf bleibt nach Zurückstellen der Uhr endgültig. */
     private fun observedExpiryStaysFinal(subject: ReidentificationSubject) = with(Actors(subject)) {
         val requested = request()
         val approved = request().also { decide(approver, it) }
@@ -315,6 +315,25 @@ object ReidentificationScenarios {
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute nach beobachtetem Ablauf") {
             execute(requester, approved)
         }
+        verifyCommandExpiry()
+    }
+
+
+    private fun Actors.verifyCommandExpiry() {
+        for (decision in GrantDecision.entries) {
+            val grant = request()
+            commandExpiryStaysFinal(grant, decision.name) { decide(approver, grant, decision) }
+        }
+        val approved = request().also { decide(approver, it) }
+        commandExpiryStaysFinal(approved, "execute") { execute(requester, approved) }
+    }
+
+    private fun Actors.commandExpiryStaysFinal(grant: UUID, operation: String, call: () -> Any?) {
+        val ttl = subject.fixture.grantTtl
+        subject.fixture.advance(ttl)
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "$operation bei expiresAt", call)
+        subject.fixture.advance(ttl.negated())
+        oracle(status(grant) == GrantStatus.EXPIRED) { "$operation muss EXPIRED vor dem ersten Lesen feststellen" }
     }
 
     private fun Actors.expiredAfterRejection(grantId: UUID, what: String) {

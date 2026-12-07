@@ -257,6 +257,10 @@ enum class PseudonymDefect {
     /** `EXPIRED` wird als Rückgabesicht berechnet; der Datensatz bleibt offen. */
     REID_EXPIRED_VIEW_ONLY,
 
+    /** Der jeweilige Befehl erkennt den Ablauf, legt ihn aber nicht dauerhaft ab. */
+    REID_DECIDE_EXPIRY_VIEW_ONLY,
+    REID_EXECUTE_EXPIRY_VIEW_ONLY,
+
     /** Der Ablauf wird vor der jeweiligen Prüfung festgestellt, auch wenn sie abweist. */
     REID_READ_OBSERVES_EXPIRY_BEFORE_PERMISSION,
     REID_DECIDE_OBSERVES_EXPIRY_BEFORE_PERMISSION,
