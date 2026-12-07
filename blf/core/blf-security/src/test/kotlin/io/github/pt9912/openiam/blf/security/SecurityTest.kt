@@ -3,11 +3,14 @@ package io.github.pt9912.openiam.blf.security
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistChange
 import io.github.pt9912.openiam.blf.api.Approver
+import io.github.pt9912.openiam.blf.api.AuditAccountRelease
+import io.github.pt9912.openiam.blf.api.AuditBindingChange
 import io.github.pt9912.openiam.blf.api.AuditChainMaintenance
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditHead
+import io.github.pt9912.openiam.blf.api.AuditInventory
 import io.github.pt9912.openiam.blf.api.AuditLifecycleState
 import io.github.pt9912.openiam.blf.api.AuditLifecycleTransition
 import io.github.pt9912.openiam.blf.api.AuditLifecycleTrigger
@@ -23,6 +26,11 @@ import io.github.pt9912.openiam.blf.api.AuditReidentification
 import io.github.pt9912.openiam.blf.api.AuditReidentificationPhase
 import io.github.pt9912.openiam.blf.api.AuditReidentificationPurpose
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.AuditSourceChange
+import io.github.pt9912.openiam.blf.api.AuditSourceRun
+import io.github.pt9912.openiam.blf.api.AuditSourceRunState
+import io.github.pt9912.openiam.blf.api.AuditTargetChange
+import io.github.pt9912.openiam.blf.api.AuditTargetSetting
 import io.github.pt9912.openiam.blf.api.AuditZoneChange
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculationConfirmation
@@ -288,7 +296,7 @@ class SecurityTest {
             existing.copy(action = "AUDIT_RESTORE", chainMaintenance =
                 AuditChainMaintenance(restoreId = "restore-1", gap = AuditGap(1, 2, Instant.EPOCH, Instant.EPOCH))),
             existing.copy(action = "CALCULATION_CONFIRMATION", confirmation = CalculationConfirmation("risk")),
-        ) + unencodedIdentityChanges(existing)
+        ) + unencodedIdentityChanges(existing) + unencodedSourceAndTargetChanges(existing)
         var appends = 0
         val log = object : AuditLog {
             override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
@@ -332,6 +340,29 @@ class SecurityTest {
                 rightsChange = AuditRightsChange(listOf("department"), emptyList())),
             existing.copy(action = "REFERENCE_REMOVAL", objectRef = ObjectRef("TARGET_REFERENCE", null, "-", null),
                 outcome = "REJECTED", reasonCode = "ACCESS_DENIED", referenceRemoval = AuditReferenceRemoval("-", 1, false)),
+        )
+    }
+
+    private fun unencodedSourceAndTargetChanges(existing: AuditEventDraft): List<AuditEventDraft> {
+        val id = UUID(0, 3)
+        val tenantId = requireNotNull(existing.tenantId).value
+        val identity = ObjectRef("OBJECT", "identity", id.toString(), 1)
+        return listOf(
+            existing.copy(action = "OBJECT_UPDATE", actor = Actor("system", "source-scheduler"), objectRef = identity,
+                source = AuditSourceChange(UUID(0, 4), id)),
+            existing.copy(action = "SOURCE_RUN_CHANGE", objectRef = ObjectRef("SOURCE_RUN", null, id.toString(), null),
+                sourceRun = AuditSourceRun("fixture-code", AuditSourceRunState.RUNNING)),
+            existing.copy(action = "INVENTORY_RUN", objectRef = ObjectRef("INVENTORY_RUN", null, id.toString(), null),
+                inventory = AuditInventory("fixture-code", "directory")),
+            existing.copy(action = "TARGET_SETTING_CHANGE", objectRef = ObjectRef("TARGET_SETTING", null, "directory", null),
+                targetSetting = AuditTargetSetting(false)),
+            existing.copy(action = "MAPPING_CHANGE", objectRef = ObjectRef("MAPPING", null, "directory", 1),
+                targetChange = AuditTargetChange("TARGET_REMOVED")),
+            existing.copy(action = "OPERATOR_BINDING_CHANGE", actor = Actor("system", "operator-binding"),
+                objectRef = ObjectRef("OPERATOR_BINDING", null, tenantId, null),
+                bindingChange = AuditBindingChange(listOf("binding"), emptyList(), emptyList())),
+            existing.copy(action = "ACCOUNT_RELEASE", actor = Actor("issuer", "principal"), objectRef = identity,
+                accountRelease = AuditAccountRelease(listOf("directory"))),
         )
     }
 

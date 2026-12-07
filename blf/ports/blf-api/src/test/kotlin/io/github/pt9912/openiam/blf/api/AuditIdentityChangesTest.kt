@@ -218,9 +218,7 @@ class AuditIdentityChangesTest {
             }
         }
         val current = draft.getConstructor(
-            *types, AuditOrganisationChange::class.java, AuditZoneChange::class.java, AuditPrincipalLink::class.java,
-            AuditPrincipalOpening::class.java, AuditReidentification::class.java, AuditPseudonymizationRun::class.java,
-            AuditRightsChange::class.java, AuditReferenceRemoval::class.java,
+            *previousIdentitySignature(types),
             Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!, marker,
         )
         val rights = AuditRightsChange(listOf("attribute"), emptyList())
@@ -230,7 +228,23 @@ class AuditIdentityChangesTest {
         arguments[33] = removal
         assertTrue(current.isSynthetic)
         assertEquals(baseline.copy(rightsChange = rights), current.newInstance(*arguments, -256, 2, null))
+        val historical = draft.getConstructor(*previousIdentitySignature(types))
+        arguments[31] = null
+        arguments[33] = null
+        assertEquals(baseline.copy(rightsChange = rights), historical.newInstance(*arguments))
+        val positional = AuditEventDraft(
+            tenant, id, actor, baseline.action, objectRef, Instant.EPOCH, "corr", "EXECUTED",
+            null, null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null, null, null, rights, null,
+        )
+        assertEquals(baseline.copy(rightsChange = rights), positional)
     }
+
+    private fun previousIdentitySignature(types: Array<out Class<*>>): Array<Class<*>> = arrayOf(
+        *types, AuditOrganisationChange::class.java, AuditZoneChange::class.java, AuditPrincipalLink::class.java,
+        AuditPrincipalOpening::class.java, AuditReidentification::class.java, AuditPseudonymizationRun::class.java,
+        AuditRightsChange::class.java, AuditReferenceRemoval::class.java,
+    )
 
     private fun ref(kind: String, key: String = id.toString()) = ObjectRef(kind, null, key, null)
 }
