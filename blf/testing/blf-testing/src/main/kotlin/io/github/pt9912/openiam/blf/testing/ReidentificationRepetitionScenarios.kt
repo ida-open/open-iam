@@ -147,6 +147,9 @@ internal object ReidentificationRepetitionScenarios {
         val approved = request()
         decideAs(approver, approved, "del.d")
         subject.fixture.deleteObject(objectRef)
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "neues request mit Leserecht auf Typebene nach dem Löschen") {
+            requestAs(requester, "del.fresh")
+        }
         oracle(requestAs(requester, "del.id") == first) {
             "die Wiederholung von request nach dem Löschen des Objekts liefert nicht das Ergebnis der Aufzeichnung"
         }

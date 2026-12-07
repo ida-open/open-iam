@@ -74,16 +74,23 @@ class MemoryPseudonymizationRuns(
             checkBeforeReady(context, runId, commandId, limit)
             if (defect != readyUnchecked[operation]) throw BlfException(ErrorCode.NOT_INITIALIZED)
         }
-        val repetition = commandId != null && live(recordKey(context, commandId)) != null
-        tenants.admit(context, operation, repetition) { refusal(context, runId, commandId) }
+        tenants.admit(context, operation, isRepetition = {
+            commandId != null && live(recordKey(context, commandId)) != null
+        }) { refusal(context, runId, commandId) }
     }
 
     /** Die Wirkung, die eine Verletzung der Abweisung wegen des Mandantenzustands gibt. */
     private fun refusal(context: SecurityContext, runId: UUID?, commandId: String?) {
         if (runId == null || commandId == null) return
         when (repetitionDefect) {
-            RepetitionDefect.REFUSAL_RECORDED -> commands[recordKey(context, commandId)] = Recorded(UUID(0L, 0L), now)
+            RepetitionDefect.REFUSAL_RECORDED -> commands.putIfAbsent(recordKey(context, commandId), Recorded(runId, now))
             RepetitionDefect.REFUSED_RESUME_APPLIES -> runCatching { applyResume(context, runId) }
+            RepetitionDefect.REFUSED_RESUME_APPLIES_AND_RECORDS -> {
+                val key = recordKey(context, commandId)
+                if (key !in commands) {
+                    runCatching { applyResume(context, runId) }.onSuccess { commands[key] = Recorded(runId, now) }
+                }
+            }
             else -> Unit
         }
     }
@@ -171,7 +178,12 @@ class MemoryPseudonymizationRuns(
     private val commands = HashMap<List<String>, Recorded>()
 
     /** Die gültige Aufzeichnung des Schlüssels; danach gilt die Kennung als neu (SPEC-443 Nr. 7). */
-    private fun live(key: List<String>) = commands[key]?.takeIf { !expired(it) }
+    private fun live(key: List<String>): Recorded? {
+        if (repetitionDefect == RepetitionDefect.RUN_RETENTION_PURGES_ALL && commands.values.any(::expired)) {
+            commands.clear()
+        }
+        return commands[key]?.takeIf { !expired(it) }
+    }
 
     /** Wahr, wenn die Aufzeichnung [recorded] abgelaufen ist: [commandIdRetention] ab ihrem Entstehen. */
     private fun expired(recorded: Recorded): Boolean {

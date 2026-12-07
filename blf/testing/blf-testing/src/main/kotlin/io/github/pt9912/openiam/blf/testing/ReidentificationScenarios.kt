@@ -43,7 +43,7 @@ interface ReidentificationFixture : TenantStateFixture {
 
     /**
      * Ein Principal `(issuer, principalId)` des Mandanten mit den Berechtigungen [permissions] (SPEC-239 Nr. 1); mit
-     * [canRead] darf er die Attribute der Objekte der Fixture lesen (SPEC-484 Nr. 1).
+     * [canRead] hat er uneingeschränktes Leserecht für die Typen und Attribute der Fixture (SPEC-126, SPEC-484 Nr. 1).
      */
     fun principal(
         tenantId: TenantId,
@@ -368,7 +368,7 @@ object ReidentificationScenarios {
         oracle(status(grantId) == GrantStatus.REQUESTED) { "ein Aufruf unter B ändert die Freigabe von A" }
     }
 
-    /** Ein Principal ohne Leserecht und ein Objekt, das er nicht lesen kann oder das es nicht gibt: `ACCESS_DENIED`. */
+    /** Ohne Leserecht `ACCESS_DENIED`; mit Leserecht auf Typebene sind unbekannte und fremde Objekte `OBJECT_NOT_FOUND`. */
     private fun needsTheReadRight(subject: ReidentificationSubject) = with(Actors(subject)) {
         val blind = subject.fixture.principal(A, "requester", setOf(REQUEST), canRead = false)
         expectDenied(ErrorCode.ACCESS_DENIED, "request ohne Leserecht") {
@@ -378,11 +378,15 @@ object ReidentificationScenarios {
         decide(approver, grantId)
         expectDenied(ErrorCode.ACCESS_DENIED, "execute ohne Leserecht") { subject.port.execute(blind, grantId) }
         oracle(status(grantId) == GrantStatus.APPROVED) { "ein abgewiesenes execute ändert den Zustand" }
-        expectDenied(ErrorCode.ACCESS_DENIED, "request für ein unbekanntes Objekt") {
-            subject.port.request(requester, objectRef.typeId, UUID(9L, 9L), plain.keys.toList(), purpose, "cmd-b2")
+        val unknown = UUID(9L, 9L)
+        expectDenied(ErrorCode.ACCESS_DENIED, "request für ein unbekanntes Objekt ohne Leserecht") {
+            subject.port.request(blind, objectRef.typeId, unknown, plain.keys.toList(), purpose, "cmd-b2")
+        }
+        expectDenied(ErrorCode.OBJECT_NOT_FOUND, "request für ein unbekanntes Objekt mit Leserecht auf Typebene") {
+            subject.port.request(requester, objectRef.typeId, unknown, plain.keys.toList(), purpose, "cmd-b4")
         }
         val foreign = subject.fixture.tokenizedObject(B, plain)
-        expectDenied(ErrorCode.ACCESS_DENIED, "request für ein Objekt eines anderen Mandanten") {
+        expectDenied(ErrorCode.OBJECT_NOT_FOUND, "request für ein Objekt eines anderen Mandanten") {
             subject.port.request(requester, foreign.typeId, foreign.id, plain.keys.toList(), purpose, "cmd-b3")
         }
     }

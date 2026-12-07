@@ -46,8 +46,8 @@ internal class ReidentificationObjects {
 
     fun delete(ref: GrantObject) = all.filter { it.ref == ref }.forEach { it.deleted = true }
 
-    /** Wahr, wenn das Objekt [ref] nicht (mehr) vorhanden ist. */
-    fun isGone(ref: GrantObject) = all.none { it.ref == ref && !it.deleted }
+    /** Wahr, wenn das Objekt [ref] im Mandanten [tenantId] nicht vorhanden ist. */
+    fun isGone(tenantId: TenantId, ref: GrantObject) = find(tenantId, ref, anyTenant = false) == null
 
     /** Wahr, wenn `request` die angeforderten Attribute als stabil abweist, nach der Lesart der Verletzung. */
     fun rejectsAsStable(target: StoredGrantObject, attributeIds: List<String>, defect: PseudonymDefect?) =

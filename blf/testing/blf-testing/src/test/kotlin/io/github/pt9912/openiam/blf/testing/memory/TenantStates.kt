@@ -40,12 +40,12 @@ internal class TenantStates(private val defect: RepetitionDefect?) {
     }
 
     /**
-     * Die Prüfung vor jeder anderen Prüfung der Operation [operation]; [repetition] ist wahr, wenn eine gültige
-     * Aufzeichnung die Kennung trägt. [onRefusal] läuft vor der Abweisung: die Wirkung, die eine Verletzung ihr gibt.
+     * Die Prüfung des Mandantenzustands vor den Prüfungen der Operation [operation]. Allein die Verletzungen der
+     * Reihenfolge fragen [isRepetition] hier ab. [onRefusal] spielt vor der Abweisung ihre verletzte Wirkung ein.
      */
-    fun admit(context: SecurityContext, operation: String, repetition: Boolean, onRefusal: () -> Unit = {}) {
+    fun admit(context: SecurityContext, operation: String, isRepetition: () -> Boolean, onRefusal: () -> Unit) {
         val deferred = lateAt != null || defect == RepetitionDefect.REPEAT_STATE_UNCHECKED
-        if (repetition && deferred) return
+        if (deferred && isRepetition()) return
         refuse(context, operation, onRefusal)
     }
 

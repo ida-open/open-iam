@@ -63,6 +63,12 @@ enum class RepetitionDefect {
     /** Ein wegen des Mandantenzustands abgewiesenes `resume` setzt den Lauf auf `PENDING`. */
     REFUSED_RESUME_APPLIES,
 
+    /** Ein abgewiesenes erstes `resume` ändert den Lauf und zeichnet die Kennung mit demselben Inhalt auf. */
+    REFUSED_RESUME_APPLIES_AND_RECORDS,
+
+    /** Die Lösch-Fixture lässt das Objekt stehen. */
+    DELETE_KEEPS_OBJECT,
+
     /** Die Wiederholung von `request` prüft nach dem Löschen des Objekts, ob es noch vorhanden ist. */
     REQUEST_REPEAT_NEEDS_OBJECT,
 
@@ -95,4 +101,7 @@ enum class RepetitionDefect {
 
     /** Die Frist aller Aufzeichnungen von `resume` beginnt mit der ersten Aufzeichnung des Doubles. */
     RUN_RETENTION_FROM_FIRST,
+
+    /** Der erste Ablauf entfernt auch jüngere, noch gültige Aufzeichnungen. */
+    RUN_RETENTION_PURGES_ALL,
 }

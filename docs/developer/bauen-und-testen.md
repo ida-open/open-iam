@@ -164,6 +164,15 @@ Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/tes
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf
 `:blf-model-tests` ab. `:blf-model` ist das veröffentlichte Modell-Artefakt.
 
+Die Wiederholungsfälle im Bericht von `make contract-test` prüfen `commandId` an `ReidentificationPort` und
+`PseudonymizationRunPort` bei gesperrtem Mandanten, an der Rückführung nach dem Löschen des Objekts und am Laufport vor
+und nach Ablauf der Aufbewahrung. Beide Testkit-Fixtures in `blf-testing` erweitern `TenantStateFixture`. Der Adapter
+stellt mit `setTenantState` den Mandanten auf `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` oder `DELETED`. Die
+`ReidentificationFixture` löscht das Fixture-Objekt mit `deleteObject`. Die `PseudonymizationRunFixture` stellt die Uhr
+mit `advance` vor und liefert die konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. Die Szenarien erhalten
+jeweils einen frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING`
+nach `resume` lesbar bleibt.
+
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
 `make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
 vom Host vergebenen Port an `127.0.0.1`, fährt den Test und entfernt die Umgebung danach. Das Image holt Docker beim

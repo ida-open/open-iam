@@ -20,6 +20,7 @@ internal object PseudonymizationRunRepetitionScenarios {
     private const val RESUME = "pseudonymization.run.resume"
     private val locked = listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)
     private val day = Duration.ofDays(1)
+    private val quarterDay = day.dividedBy(4)
 
     private const val RETENTION_EDGE =
         "Gleichheit am Ablauf von COMMAND_ID_RETENTION (Lücke der Spezifikation, Träger slice-216)"
@@ -62,17 +63,17 @@ internal object PseudonymizationRunRepetitionScenarios {
             }
         }
         fixture.setTenantState(A, TenantState.ACTIVE)
+        val untouched = listOf(2L, 3L, 4L).map { statusOf(resumer, it) }
+        oracle(untouched.all { it == PseudonymizationRunStatus.QUARANTINED }) {
+            "ein abgewiesener Aufruf von resume im gesperrten Mandanten ändert einen Lauf"
+        }
         port.resume(resumer, id(1), "rep.s")
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit anderem Inhalt nach der Sperre") {
             port.resume(resumer, id(2), "rep.s")
         }
-        port.resume(resumer, id(3), "new.s")
-        oracle(statusOf(resumer, 3) == PseudonymizationRunStatus.PENDING) {
-            "resume mit der Kennung eines abgewiesenen Aufrufs wirkt nicht"
-        }
-        val untouched = listOf(2L, 4L).map { statusOf(resumer, it) }
-        oracle(untouched.all { it == PseudonymizationRunStatus.QUARANTINED }) {
-            "ein abgewiesener Aufruf von resume im gesperrten Mandanten ändert einen Lauf"
+        port.resume(resumer, id(4), "new.s")
+        oracle(statusOf(resumer, 4) == PseudonymizationRunStatus.PENDING) {
+            "resume mit der Kennung eines abgewiesenen Aufrufs und anderem Lauf wirkt nicht"
         }
         fixture.setTenantState(A, TenantState.DELETED)
         refusesEveryCall(ErrorCode.TENANT_UNKNOWN, resumer, "im Zustand DELETED")
@@ -90,9 +91,9 @@ internal object PseudonymizationRunRepetitionScenarios {
 
     /**
      * Die Aufzeichnung eines Principals gilt `COMMAND_ID_RETENTION` ab ihrem Entstehen (SPEC-443 Nr. 7): einen Tag
-     * davor liefert die Wiederholung das Ergebnis und prüft den Zustand nicht erneut; einen Tag danach gilt die Kennung
-     * als neu, der Zustand wird neu geprüft, und die neue Aufzeichnung gilt ihrerseits; die Aufzeichnung eines anderen
-     * Principals, die jünger ist als die abgelaufene, gilt weiter. Der Rand selbst ist kein Fall.
+     * davor liefert die Wiederholung das Ergebnis und prüft den Zustand nicht erneut. Kurz nach dem Ablauf wird der
+     * Zustand erneut geprüft, während die jüngere Aufzeichnung eines anderen Principals weiter gilt. Einen Tag nach dem
+     * Ablauf gelingt die Wiederverwendung der Kennung für einen anderen Lauf. Der Rand selbst ist kein Fall.
      */
     private fun repeatsWithinTheRetention(subject: PseudonymizationRunSubject) = with(subject) {
         seedQuarantined(A, 1, 2, 3)
@@ -104,16 +105,18 @@ internal object PseudonymizationRunRepetitionScenarios {
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit anderem Inhalt vor dem Ablauf der Aufbewahrung") {
             port.resume(first, id(2), "ret.id")
         }
-        fixture.advance(day.multipliedBy(2))
-        expectCode(ErrorCode.PSEUDONYMIZATION_RUN_STATE_INVALID, "resume nach dem Ablauf der Aufbewahrung") {
+        fixture.advance(day.minus(quarterDay))
+        port.resume(second, id(2), "ret.id")
+        fixture.advance(quarterDay.multipliedBy(2))
+        expectCode(ErrorCode.PSEUDONYMIZATION_RUN_STATE_INVALID, "resume nach dem Ablauf der älteren Aufzeichnung") {
             port.resume(first, id(1), "ret.id")
         }
         port.resume(second, id(2), "ret.id")
-        port.resume(second, id(2), "ret.id")
+        oracle(statusOf(second, 2) == PseudonymizationRunStatus.PENDING) { "die jüngere Aufzeichnung gilt nicht" }
+        fixture.advance(day.minus(quarterDay))
         port.resume(first, id(3), "ret.id")
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit anderem Inhalt nach der neuen Aufzeichnung") {
             port.resume(first, id(1), "ret.id")
         }
-        oracle(statusOf(second, 2) == PseudonymizationRunStatus.PENDING) { "resume des zweiten Principals wirkt nicht" }
     }
 }

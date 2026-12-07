@@ -43,9 +43,11 @@ internal object RepetitionViolations {
         RepetitionDefect.LIST_STATE_UNCHECKED,
         RepetitionDefect.RESUME_STATE_UNCHECKED,
         RepetitionDefect.REFUSED_RESUME_APPLIES,
+        RepetitionDefect.REFUSED_RESUME_APPLIES_AND_RECORDS,
     )
 
     private val deletedObject = listOf(
+        RepetitionDefect.DELETE_KEEPS_OBJECT,
         RepetitionDefect.REQUEST_REPEAT_NEEDS_OBJECT,
         RepetitionDefect.DECIDE_REPEAT_NEEDS_OBJECT,
         RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_PERMISSION,
@@ -60,6 +62,7 @@ internal object RepetitionViolations {
         RepetitionDefect.RUN_RETENTION_TOO_LONG,
         RepetitionDefect.RUN_RETENTION_FROM_REPEAT,
         RepetitionDefect.RUN_RETENTION_FROM_FIRST,
+        RepetitionDefect.RUN_RETENTION_PURGES_ALL,
     )
 
     /** `Port`, Verletzung und die Fälle, die rot werden müssen. */

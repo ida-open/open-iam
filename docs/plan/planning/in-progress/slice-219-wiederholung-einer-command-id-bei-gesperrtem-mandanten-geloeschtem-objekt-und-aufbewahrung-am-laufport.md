@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-443` Nr. 4 und Nr. 7 · `SPEC-300` Nr. 3 b) · `SPEC-484`
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-219
+**Verantwortlich:** Codex, Zweig slice-219
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -39,8 +39,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Wiederholung einer `commandId` bei gesperrtem Mandanten (`SPEC-443` Nr. 4, erster Schritt) an
 `ReidentificationPort` und `PseudonymizationRunPort`, bei einem nicht mehr vorhandenen Objekt (Nr. 4, Frage auf
-Typebene) und die Aufbewahrung der Kennung am Laufport (Nr. 7) haben Fälle. Die Spezifikation entscheidet; die
-Fixtures haben keinen Mandantenzustand, löschen kein Objekt, und die Fixture des Laufports hat keine Uhr.
+Typebene) und die Aufbewahrung der Kennung am Laufport (Nr. 7) haben Fälle. Die Fixtures erhalten Mandantenzustand,
+Löschen und eine steuerbare Uhr am Laufport.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -91,16 +91,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main` `ReidentificationCodeScenarios`, `PseudonymizationRunScenarios` | update | der Teil-Vermerk `NOT_BUILT` von `006.18` und `009.9` nennt nach dem Slice allein die Gleichheit am Ablauf (`G-167-2`) |
 | `blf/testing/blf-testing/src/test` `RepetitionDefect` | neu | die Verletzungen zu Mandantenzustand, gelöschtem Objekt und Aufbewahrung; `PseudonymDefect` (597 Zeilen) bleibt unverändert |
 | `blf/testing/blf-testing/src/test` `TenantStates` | neu | Mandantenzustand beider Doubles an einer Stelle, mit den Einbauten der Stelle und der Reihenfolge |
-| `blf/testing/blf-testing/src/test` `ReidentificationObjects` | neu | die Objekte der Fixture (`Stored` samt `tokenizedObject` bis `makeNotReidentifiable`, die Lesart von `rejectsAsStable`) aus `MemoryReidentification` herausgelöst, dazu das Löschen; `MemoryReidentification` (585 Zeilen) bleibt unter 600 |
+| `blf/testing/blf-testing/src/test` `ReidentificationObjects` | neu | die Objekte der Fixture (`Stored` samt `tokenizedObject` bis `makeNotReidentifiable`, die Lesart von `rejectsAsStable`) aus `MemoryReidentification` herausgelöst, dazu das Löschen; `MemoryReidentification` behält die Prüfung der Freigaben |
 | `blf/testing/blf-testing/src/test` `ReidentificationPeople` | update | trägt die Bedingung entscheidender Handlungen (`requireCondition`, aus `MemoryReidentification` herausgelöst), gleiche Prüfung und gleiche Verletzungen |
 | `blf/testing/blf-testing/src/test` `MemoryReidentification`, `MemoryPseudonymizationRuns` | update | Zustand des Mandanten vor Berechtigung, Zeitpunkt der Aufzeichnung und ihr Ablauf (Laufport), Wirkung des Löschens auf die Wiederholung |
 | `blf/testing/blf-testing/src/test` `RepetitionViolations`, `PseudonymViolationTest`, `PseudonymContracts` | neu / update | der Katalog je Verletzung mit den Fällen, die rot werden müssen; die Weiche der Kataloge in `PseudonymContracts.run`; die Fixture-Kennungen `006.1` bis `.22`, `009.1` bis `.11` |
 | `docs/plan/planning/open/slice-168-*.md` | update | Fixture-Pflicht in §1 und DoD: `setTenantState`, `deleteObject`, `advance` und `commandIdRetention` des Laufports, dazu `G-219-1` |
 | `docs/plan/planning/open/slice-216-*.md` | update | Punkt 2 (`G-167-2`) nennt `009.11` neben `006.18`; das Risiko „Festlegung am Port nicht sichtbar“ nennt kein Beispiel mehr, das die Uhr des Laufports widerlegt |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Sensor-Bindung der Wiederholungsfälle und öffentliche Fixture-Erweiterungen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
-
-`harness/README.md` und `docs/developer/bauen-und-testen.md` bleiben unverändert: die Zeile von `make contract-test`
-nennt beide Ports ohne Zahl der Fälle und ohne Fehlercode.
 
 **Gemessen vor dem Code (Bestand auf `main`):** Beide Fixtures kennen keinen Mandantenzustand; kein Double prüft ihn.
 `PseudonymizationRunFixture` hat `seed`, `principal` und `setReady`, keine Uhr; `MemoryPseudonymizationRuns` zeichnet
@@ -143,25 +141,27 @@ Fall selbst die Berechtigung nimmt.
   abgewiesene Aufruf hat die Freigabe nicht benutzt). Zustand `DELETED`: Wiederholung von `request` und `decide` und
   `read`: `TENANT_UNKNOWN`.
 - **`006.22`** (Mandant A, `ACTIVE`): (1) `request` mit `del.id` → `g1`; (2) `request` → `g2`, `decide(g2, APPROVE,
-  del.d)`; (3) `deleteObject`. Wiederholung von `request` (`del.id`) mit gleichem Inhalt → `g1` (Frage auf Typebene,
+  del.d)`; (3) `deleteObject`; ein neues `request` mit Leserecht auf Typebene ist `OBJECT_NOT_FOUND` (SPEC-126).
+  Wiederholung von `request` (`del.id`) mit gleichem Inhalt → `g1` (Frage auf Typebene,
   der Principal hat das Leserecht für alle Objekte); mit anderem Inhalt `COMMAND_ID_CONFLICT`; ohne Berechtigung
   `ACCESS_DENIED`; mit Berechtigung zum Anfordern, ohne Leserecht `ACCESS_DENIED`; Wiederholung von `decide` (`del.d`)
   ohne Fehler, `g2` bleibt `APPROVED`; ohne Berechtigung `ACCESS_DENIED`.
 - **`009.10`** (Mandant A, Läufe 1 bis 4 `QUARANTINED`, B ein Lauf): `resume(run1, rep.s)` → Lauf 1 `PENDING`; B:
   `resume` mit `b.rep`. Je Zustand `SUSPENDED` und `DELETION_PENDING`: `resume` wiederholt (gleicher Inhalt, anderer
   Lauf, ohne Berechtigung), erster `resume` (`run3`, `new.s`), `list`, `read`: `TENANT_SUSPENDED`; die Wiederholung in B
-  liefert weiter. `ACTIVE`: Wiederholung von `rep.s` ohne Fehler, mit `run2` `COMMAND_ID_CONFLICT`; `resume(run3,
-  new.s)` gelingt (Lauf 3 war nicht fortgesetzt, der abgewiesene Aufruf zeichnete nichts auf). `DELETED`:
+  liefert weiter. Direkt nach `ACTIVE` sind Lauf 2 bis 4 weiter `QUARANTINED`. Wiederholung von `rep.s` ohne Fehler,
+  mit `run2` `COMMAND_ID_CONFLICT`; `resume(run4, new.s)` gelingt und setzt Lauf 4 auf `PENDING`. Der andere Inhalt
+  mit gleicher Kennung prüft, dass der abgewiesene Aufruf nichts aufzeichnete. `DELETED`:
   `TENANT_UNKNOWN` an `resume`, `list`, `read`.
-- **`009.11`** (Mandant A, Läufe 1 bis 4 `QUARANTINED`, Principals `p1` und `p2`, Aufbewahrung `ret`): (1) `p1`:
-  `resume(run1, ret.id)` → Lauf 1 `PENDING`, Aufzeichnung `R1` zu `t0`; (2) `advance(ret − 1 Tag)`: `p1` wiederholt
-  `resume(run1, ret.id)` ohne Fehler (kein erneutes Prüfen des Zustands), mit `run2` `COMMAND_ID_CONFLICT`; (3)
-  `advance(2 Tage)`, also `t0 + ret + 1 Tag`: `p1` ruft `resume(run1, ret.id)` auf →
-  `PSEUDONYMIZATION_RUN_STATE_INVALID` (die Kennung gilt als neu, der Zustand wird neu geprüft, kein Eintrag); `p1` ruft
-  `resume(run3, ret.id)` auf → gelingt (anderer Inhalt ohne `COMMAND_ID_CONFLICT`), neue Aufzeichnung; `p1` ruft jetzt
-  `resume(run1, ret.id)` auf → `COMMAND_ID_CONFLICT` (die neue Aufzeichnung gilt); `p2` ruft `resume(run2, ret.id)` auf
-  → gelingt (anderer Principal, eigene Aufzeichnung) und wiederholt ohne Fehler (eine frische Aufzeichnung läuft nicht
-  wegen der älteren eines anderen ab).
+- **`009.11`** (Mandant A, Läufe 1 bis 3 `QUARANTINED`, Principals `p1` und `p2`, Aufbewahrung `ret`): (1) `p1`:
+  `resume(run1, ret.id)` → Lauf 1 `PENDING`, Aufzeichnung `R1` zu `t0`; (2) bei `t0 + ret − 1 Tag`: `p1` wiederholt
+  `resume(run1, ret.id)` ohne Fehler (kein erneutes Prüfen des Zustands), mit `run2` `COMMAND_ID_CONFLICT`; (3) sechs
+  Stunden vor Ablauf von `R1` zeichnet `p2` mit `resume(run2, ret.id)` den jüngeren Aufruf auf; (4) sechs Stunden nach
+  Ablauf ist `resume(run1, ret.id)` für `p1` `PSEUDONYMIZATION_RUN_STATE_INVALID`; der Zustand wird erneut geprüft. Der
+  Fehler zeichnet nichts auf. `p2` wiederholt `resume(run2, ret.id)` erfolgreich, weil die jüngere Aufzeichnung noch
+  gilt, auch bei `ret = 1 Tag`. (5) Einen Tag nach Ablauf gelingt `p1` `resume(run3, ret.id)`; die neue Aufzeichnung
+  erzwingt `COMMAND_ID_CONFLICT` bei `resume(run1, ret.id)`. Der Fixture-Aufbau hält den Worker beider Laufportfälle an,
+  damit der nach `resume` gesetzte Zustand `PENDING` lesbar ist.
 
 | Zusage | Stelle | Fall | Einbau, der ihn rot färbt (`RepetitionDefect`) |
 |---|---|---|---|
@@ -170,18 +170,24 @@ Fall selbst die Berechtigung nimmt.
 | je Operation (`request`, `decide`, `read`, `execute`; `list`, `read`, `resume`) | `SPEC-300` Nr. 3 | `006.21`, `009.10` | `REQUEST_STATE_UNCHECKED`, `DECIDE_STATE_UNCHECKED`, `READ_STATE_UNCHECKED`, `EXECUTE_STATE_UNCHECKED`, `LIST_STATE_UNCHECKED`, `RESUME_STATE_UNCHECKED` |
 | nur der Mandant des Aufrufs | `SPEC-300` Nr. 3 b) | `006.21`, `009.10` (zweiter Mandant) | `SUSPENSION_ALL_TENANTS` |
 | die Sperre löscht keine Aufzeichnung | `SPEC-443` Nr. 7 (Aufzeichnung entfällt mit dem Mandanten, nicht mit der Sperre) | `006.21`, `009.10` (nach `ACTIVE`) | `SUSPENSION_DROPS_RECORDS` |
-| die Abweisung hat keine Wirkung und zeichnet nichts auf | `SPEC-300` Nr. 3 d), `SPEC-443` Nr. 5 | `006.21`, `009.10` (nach `ACTIVE`) | `REFUSAL_RECORDED`, `REFUSED_DECIDE_APPLIES`, `REFUSED_EXECUTE_USES`, `REFUSED_RESUME_APPLIES` |
+| die Abweisung hat keine Wirkung und zeichnet nichts auf | `SPEC-300` Nr. 3 d), `SPEC-443` Nr. 5 | `006.21`, `009.10` (nach `ACTIVE`) | `REFUSAL_RECORDED`, `REFUSED_DECIDE_APPLIES`, `REFUSED_EXECUTE_USES`, `REFUSED_RESUME_APPLIES`, `REFUSED_RESUME_APPLIES_AND_RECORDS` |
+| gelöschtes Objekt: neues autorisiertes `request` belegt das Löschen | `SPEC-126`, `SPEC-484` Nr. 1 | `006.22` | `DELETE_KEEPS_OBJECT` |
 | gelöschtes Objekt: Wiederholung von `request` und `decide` liefert das Ergebnis, ohne Existenz zu prüfen | `SPEC-443` Nr. 4 | `006.22` | `REQUEST_REPEAT_NEEDS_OBJECT`, `DECIDE_REPEAT_NEEDS_OBJECT` |
 | gelöschtes Objekt: Berechtigung und Leserecht der Wiederholung gelten weiter (Typebene) | `SPEC-443` Nr. 4 | `006.22` | `REPEAT_AFTER_DELETE_SKIPS_PERMISSION`, `REPEAT_AFTER_DELETE_SKIPS_READ` |
 | Löschen lässt Aufzeichnung und Digest von `request` stehen (keine Werte des Objekts) | `SPEC-443` Nr. 7 | `006.22` | `DELETE_DROPS_RECORD`, `DELETE_DROPS_DIGEST` |
 | Aufbewahrung davor: Wiederholung liefert das Ergebnis; danach gilt die Kennung als neu | `SPEC-443` Nr. 7 | `009.11` | `RUN_RETENTION_IGNORED`, `RUN_RETENTION_TOO_SHORT`, `RUN_RETENTION_TOO_LONG` |
-| die Frist läuft ab dem Entstehen der Aufzeichnung, je Aufzeichnung | `SPEC-443` Nr. 7 | `009.11` | `RUN_RETENTION_FROM_REPEAT` (die Wiederholung verlängert), `RUN_RETENTION_FROM_FIRST` (die Frist der ältesten Aufzeichnung gilt für alle) |
+| die Frist läuft ab dem Entstehen der Aufzeichnung, je Aufzeichnung | `SPEC-443` Nr. 7 | `009.11` | `RUN_RETENTION_FROM_REPEAT` (die Wiederholung verlängert), `RUN_RETENTION_FROM_FIRST` (die Frist der ältesten Aufzeichnung gilt für alle), `RUN_RETENTION_PURGES_ALL` |
+
+Der Prüfpfad der Testdoubles liest die Aufzeichnung erst nach der Zulassung des Mandanten. Die Verletzungen, die die
+Mandantenprüfung gezielt verzögern oder auslassen, erkennen Wiederholungen vor der Zulassung. Das uneingeschränkte
+Leserecht des Rückführungs-Principals deckt die Typebene ab. Deshalb erwartet `006.9` bei unbekanntem oder fremdem
+Objekt `OBJECT_NOT_FOUND` und ohne Leserecht weiter `ACCESS_DENIED` (`SPEC-126`, `SPEC-239` Nr. 1).
 
 **Benannt statt gebaut (die DoD sagt es nicht zu).** Je Punkt: Lücke der Spezifikation (Architect) oder Aufbau nicht
 herstellbar oder am Port nicht sichtbar; jeder hat einen Träger:
 
 - **`G-167-2`, Lücke der Spezifikation, Träger `slice-216`** (Punkt 2): Die Gleichheit am Ablauf der Aufbewahrung
-  (`SPEC-443` Nr. 7); `009.11` ruft einen Tag vor und einen Tag nach dem Ablauf auf, nie auf der Grenze; die
+  (`SPEC-443` Nr. 7); `009.11` ruft vor und nach dem Ablauf auf, nie auf der Grenze; die
   Teil-Vermerke von `006.18`, `009.9` und `009.11` nennen es.
 - **`G-219-1`, Aufbau nicht herstellbar, Träger `slice-168`:** Die Wiederholung von `request` nach dem Löschen für einen
   Principal, dessen Leserecht auf einzelne Objekte des Typs beschränkt ist, ist `ACCESS_DENIED` (`SPEC-443` Nr. 4: Frage

@@ -13,7 +13,10 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/** Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Läufe und Principals. */
+/**
+ * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Läufe und Principals. Der Aufbau hält den
+ * Worker der Pseudonymisierung während des Szenarios an (SPEC-241, SPEC-242); `PENDING` bleibt nach `resume` lesbar.
+ */
 interface PseudonymizationRunFixture : TenantStateFixture {
     /** Legt den Lauf [run] im Mandanten [tenantId] an, wie ihn der Worker in `blf-security` führt. */
     fun seed(tenantId: TenantId, run: PseudonymizationRunView)
