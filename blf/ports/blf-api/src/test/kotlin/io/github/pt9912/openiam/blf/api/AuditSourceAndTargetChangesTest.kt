@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.api
 
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -95,7 +96,7 @@ class AuditSourceAndTargetChangesTest {
 
     @Test
     fun `Ersetztes Konto nennt Identität Suchwert und bestätigenden Principal`() {
-        val searchValue = List(32) { it.toByte() }
+        val searchValue = AuditAccountSearchValue(ByteArray(32) { it.toByte() })
         val replaced = AuditInventory("REPLACED", "directory", identityId = id, accountRef = searchValue)
         val confirmed = baseline.copy(action = "INVENTORY_ACTION", inventory = replaced)
         val system = Actor("system", "inventory-worker")
@@ -108,8 +109,24 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { confirmed.copy(objectRef = ref("ACCOUNT_EXEMPTION")) }
         assertThrows<IllegalArgumentException> { confirmed.copy(inventory = replaced.copy(accountRef = null)) }
         assertThrows<IllegalArgumentException> { confirmed.copy(actor = system) }
-        assertThrows<IllegalArgumentException> { replaced.copy(accountRef = searchValue.dropLast(1)) }
-        assertThrows<IllegalArgumentException> { replaced.copy(accountRef = searchValue + 0.toByte()) }
+    }
+
+    @Test
+    fun `Suchwert bleibt nach Änderungen am Eingabe- und Ausgabepuffer gleich`() {
+        val input = ByteArray(32) { it.toByte() }
+        val expected = input.copyOf()
+        val searchValue = AuditAccountSearchValue(input)
+        val draft = inventory.copy(accountRef = searchValue)
+        input.fill(0)
+        requireNotNull(draft.accountRef).toByteArray().fill(42)
+
+        assertArrayEquals(expected, searchValue.toByteArray())
+        val loaded = AuditAccountSearchValue(expected)
+        assertEquals(loaded, searchValue)
+        assertEquals(loaded.hashCode(), searchValue.hashCode())
+        assertEquals(draft, draft.copy(accountRef = loaded))
+        assertThrows<IllegalArgumentException> { AuditAccountSearchValue(ByteArray(31)) }
+        assertThrows<IllegalArgumentException> { AuditAccountSearchValue(ByteArray(33)) }
     }
 
     @Test
@@ -154,6 +171,18 @@ class AuditSourceAndTargetChangesTest {
                 assertThrows<IllegalArgumentException>(valid.action) { valid.copy(outcome = unrelated) }
             }
         }
+    }
+
+    @Test
+    fun `Ausgeführtes APPROVE trägt die Kennung der Neuableitung`() {
+        val details = AuditTargetChange("APPROVE", changeId = id, derivationId = runId)
+        val approved = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(), targetChange = details)
+        val noDerivation = details.copy(derivationId = null)
+        val denied = approved.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", targetChange = noDerivation)
+
+        assertEquals(runId, approved.targetChange?.derivationId)
+        assertEquals(noDerivation, denied.targetChange)
+        assertThrows<IllegalArgumentException> { approved.copy(targetChange = noDerivation) }
     }
 
     @Test

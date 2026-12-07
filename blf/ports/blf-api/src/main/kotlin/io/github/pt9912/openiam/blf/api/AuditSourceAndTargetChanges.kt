@@ -39,19 +39,32 @@ data class AuditSourceRun(
     }
 }
 
-/** Bestandsaufnahme oder Kontomaßnahme; [accountRef] trägt 32 Bytes des Suchwerts (SPEC-364 Nr. 5). */
+/** Binärer Suchwert eines Kontos. Ein- und Ausgabe verwenden getrennte Puffer (SPEC-364 Nr. 5). */
+class AuditAccountSearchValue(bytes: ByteArray) {
+    private val value: ByteArray
+
+    init {
+        require(bytes.size == ACCOUNT_SEARCH_VALUE_BYTES) { "Der Suchwert eines Kontos trägt 32 Bytes" }
+        value = bytes.copyOf()
+    }
+
+    fun toByteArray(): ByteArray = value.copyOf()
+
+    override fun equals(other: Any?): Boolean = other is AuditAccountSearchValue && value.contentEquals(other.value)
+
+    override fun hashCode(): Int = value.contentHashCode()
+}
+
+/** Bestandsaufnahme oder Kontomaßnahme; [accountRef] führt den Suchwert (SPEC-366 Nr. 3 b)). */
 data class AuditInventory(
     val transition: String,
     val targetId: String,
     val identityId: UUID? = null,
     val exemptionId: UUID? = null,
-    val accountRef: List<Byte>? = null,
+    val accountRef: AuditAccountSearchValue? = null,
 ) {
     init {
         require(transition.isNotBlank()) { "inventory trägt einen Übergangscode" }
-        require(accountRef == null || accountRef.size == ACCOUNT_SEARCH_VALUE_BYTES) {
-            "Der Suchwert eines Kontos trägt 32 Bytes"
-        }
     }
 }
 
@@ -190,6 +203,9 @@ private fun AuditEventDraft.checkTargetChange(change: AuditTargetChange) {
     }
     require(action != "MAPPING_CHANGE" || outcome == "REJECTED" || objectRef.version != null) {
         "Das ausgeführte Ereignis der Abbildung nennt ihre wirksame Version"
+    }
+    if (change.transition == "APPROVE" && outcome == "EXECUTED") {
+        require(change.derivationId != null) { "Die ausgeführte Freigabe nennt die Kennung der Neuableitung" }
     }
     when (change.transition) {
         "DERIVATION_FAILED" -> {
