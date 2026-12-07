@@ -151,6 +151,17 @@ keinen vollständigen Arbeitskatalog anderer IAM-Module. Bei der Lesesicht eines
 von `RecalculationJobView` (BLF-Objektauftrag) mit SPEC-308 Nr. 5 b) abzugleichen; kein Test setzt einen erfundenen
 Regelpaketstand voraus.
 
+
+**Geprüfter Teilstand.** `eb2f2135` liefert die Audit- und Outbox-Fälle, `ASSIGNMENT_DUE` und die Grant-Fälle.
+Der [Checkpoint-Review](../../../reviews/2026-12-07-slice-202-checkpoint-review.md) und das
+[Nachreview](../../../reviews/2026-12-07-slice-202-checkpoint-review-r2.md) dokumentieren die Korrekturen.
+Die [Verifikation](../../../reviews/2026-12-07-slice-202-checkpoint-verifikation.md) belegt den Lauf.
+
+**Offene Festlegung für `ROL-SC-15`.** Die in `SPEC-299` Nr. 2 d) (2) b) genannte `RecalculationJobView`
+setzt eine BLF-Regelversion voraus. Der Rollenauftrag nach `SPEC-308` Nr. 5 b) führt die Rollenkennung und
+`causes` aus der Freigabe. Die öffentliche IAM-Lesesicht und der Nachweis über `ROLE_RECALCULATION` setzen
+nach §1 eine vorgelagerte Spezifikationsklärung voraus. Die Entscheidung über deren Aufnahme steht aus.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
