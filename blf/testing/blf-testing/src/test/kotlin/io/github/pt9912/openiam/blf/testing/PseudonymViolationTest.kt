@@ -430,7 +430,7 @@ class PseudonymViolationTest {
 
     /** Die Zusagen zur Wiederholung bei Mandantenzustand, gelöschtem Objekt, Aufbewahrung (`RepetitionViolations`). */
     private val repetitionViolations = RepetitionViolations.all.map { (portId, defect, failing) ->
-        Violation(portId, defect, failing)
+        Violation(portId, defect, failing, Verdict.FAIL)
     }
 
     @TestFactory
