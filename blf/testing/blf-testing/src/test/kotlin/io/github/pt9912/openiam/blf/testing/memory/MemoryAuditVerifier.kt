@@ -14,14 +14,14 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.testing.AuditCheckpointFixture
-import io.github.pt9912.openiam.blf.testing.AuditVerifierFixture
+import io.github.pt9912.openiam.blf.testing.FixtureAuditVerifier
 import io.github.pt9912.openiam.blf.testing.auditTenant
 import java.time.Instant
 
 internal class MemoryAuditVerifier(
     private val defect: AuditDrivingDefect?,
     private val world: MemoryDrivingAudit = MemoryDrivingAudit(),
-) : AuditVerifier, AuditVerifierFixture, AuditCheckpointFixture by world {
+) : AuditVerifier, FixtureAuditVerifier, AuditCheckpointFixture by world {
     private val unloaded = mutableSetOf<TransactionScope>()
     private var lastPrepared: TransactionScope? = null
 

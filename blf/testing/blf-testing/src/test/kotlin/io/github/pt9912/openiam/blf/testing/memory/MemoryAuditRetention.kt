@@ -12,7 +12,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.AuditCheckpointFixture
-import io.github.pt9912.openiam.blf.testing.AuditRetentionFixture
+import io.github.pt9912.openiam.blf.testing.FixtureAuditRetention
 import io.github.pt9912.openiam.blf.testing.auditTime
 import java.time.Instant
 import java.time.ZoneOffset
@@ -20,7 +20,7 @@ import java.time.ZoneOffset
 internal class MemoryAuditRetention(
     private val defect: AuditDrivingDefect?,
     private val world: MemoryDrivingAudit = MemoryDrivingAudit(),
-) : AuditRetention, AuditRetentionFixture, AuditCheckpointFixture by world {
+) : AuditRetention, FixtureAuditRetention, AuditCheckpointFixture by world {
     private data class Candidate(val archiving: List<AuditRecord>, val removing: List<AuditRecord>)
 
     private val verifier = MemoryAuditVerifier(null, world)

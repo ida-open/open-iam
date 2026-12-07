@@ -25,14 +25,14 @@ interface AuditCheckpointFixture : AuditRecordFixture {
 }
 
 /** Die Fehlerinjektionen setzen Prüfdaten oder Verfügbarkeit der Schlüssel vor dem Aufruf. */
-interface AuditVerifierFixture : AuditCheckpointFixture {
+interface FixtureAuditVerifier : AuditCheckpointFixture {
     /** Lässt den jüngsten Prüfpunkt und alle Ereignisse hinter seinem geschützten Kopf fehlen. */
     fun loseLatestCheckpointAndTail(scope: TransactionScope)
 
     fun setVerificationKeysLoaded(scope: TransactionScope, loaded: Boolean)
 }
 
-class AuditVerifierSubject(val port: AuditVerifier, val fixture: AuditVerifierFixture)
+class AuditVerifierSubject(val port: AuditVerifier, val fixture: FixtureAuditVerifier)
 
 /** Betreiberprüfung einer Mandanten- oder Installationskette (SPEC-222 Nr. 4 und SPEC-482). */
 object AuditVerifierContract {

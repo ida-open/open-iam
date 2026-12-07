@@ -170,8 +170,8 @@ Der Testkit-Aufbau gibt die Gruppengröße für `EVENT_CAUSES_CLEANUP_BATCH_SIZE
 
 Die Audit-Szenarien in `blf-testing` registrieren `audit-query` (`AUQ-SC`), `audit-verifier` (`AVR-SC`),
 `audit-retention` (`ART-SC`), `issuer-rejection` (`IRP-SC`) und `issuer-key-record` (`IKR-SC`). Der Adapter verbindet
-pro Szenario den jeweiligen öffentlichen Driving Port mit `AuditQueryFixture`, `AuditVerifierFixture`,
-`AuditRetentionFixture`, `IssuerRejectionFixture` oder `IssuerKeyRecordFixture`. Die Fixtures richten Policy,
+pro Szenario den jeweiligen öffentlichen Driving Port mit `AuditQueryFixture`, `FixtureAuditVerifier`,
+`FixtureAuditRetention`, `IssuerRejectionFixture` oder `IssuerKeyRecordFixture`. Die Fixtures richten Policy,
 Prüfdaten, Zeit und Fehler für die beteiligten Pfade ein und lesen die gespeicherte Kette unabhängig vom Driving Port.
 `AuditRecordFixture` hält hierfür Archivlage und Commit-Zeitpunkt getrennt vom Zeitpunkt des Audit-Ereignisses.
 `AuditQueryFixture.queryReadCount` zählt Zugriffe des Ports auf die Kette unabhängig von der Fixture-Einrichtung.
