@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-382` Nr. 1 b) · `SPEC-087` · `SPEC-500` (`LKP-CT`, `DLA-CT`, `DMA-CT`, `SPV-CT`)
 
-**Verantwortlich:** Codex (Implementer)
+**Verantwortlich:** Codex (Zweig `slice-215`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
