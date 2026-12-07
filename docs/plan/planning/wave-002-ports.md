@@ -160,6 +160,7 @@ vergessen wird.
 | [slice-218](done/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-219](in-progress/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md) | Wiederholung einer `commandId` bei gesperrtem Mandanten, gelöschtem Objekt und Aufbewahrung am Laufport | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-225](open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) | Weitere Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`: Ausfall von Provider und Tresor, Siegelzeile, zurückgerollte Siegelung, doppelter Suchschlüssel, Wiederholung mit vernichtetem Schlüssel | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-226](done/slice-226-vertraege-der-rechtepruefung-modellpruefung-und-zugriffsdaten-festlegen.md) | Öffentliche Modulverträge der Rechteprüfung, Modellprüfung und Zugriffsdaten mit Isolationsfällen festlegen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -361,6 +362,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Blockiert: `wave-003-persistenz` (Ports und Signaturstand, auf denen der Adapter baut), `wave-004-kern` und
   `wave-006-adapter` (diese hängt allein an `wave-002-ports`, nicht an 003 bis 005).
 - Wird blockiert von: nichts außer den Triggern in §2.
+- Reihenfolge innerhalb der Welle: `slice-226` liegt mit den verbindlichen Vertragsfestlegungen in `done/`, bevor
+  `slice-191` erneut beginnt. `slice-147` legt den Signaturstand nach Abschluss von `slice-191` ab.
 
 ## 6. Out-of-Scope für diese Welle
 

@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-304` Nr. 1 · `SPEC-388` Nr. 1
 
-**Verantwortlich:** Claude Code (open-iam-w2), Zweig slice-191
+**Verantwortlich:** Codex (Implementer), Zweig slice-191
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -47,9 +47,13 @@ nach `SPEC-388` Nr. 1“; `slice-163` führt allein die Ports der Policy (`Polic
 sechs und schließt die Vertragsfälle des Policy-Ports ausdrücklich aus; kein anderer Slice in `open/`, `next/` und
 `in-progress/` nennt einen von ihnen.
 
-Welche `ISO-*` je Vertrag anwendbar sind, bestimmt der Slice gegen `SPEC-304` Nr. 1 und `SPEC-388` Nr. 1 wie `slice-163`
-es für die vier Ports getan hat: Der Fall gilt, wo der Vertrag Datensätze liest oder ändert; wo die Tabelle nichts
-ableiten lässt, steht eine Lücke beim Architect, kein erfundener Fall.
+Die verbindliche Vertragsform und Fallzuordnung aus
+[`slice-226`](../done/slice-226-vertraege-der-rechtepruefung-modellpruefung-und-zugriffsdaten-festlegen.md)
+sind Eingang für die Nacharbeit.
+Die Fragen G-191-1 bis G-191-6 betreffen Signaturen, Modell- und Änderungsdaten, fehlende Kennungen, Verantwortung,
+Fallorakel und die Registrierung der sechs Modulverträge.
+Der [Plan-Review](../../../reviews/2026-12-07-slice-191.md#findings)
+hält den Blocker F-1 fest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -57,9 +61,9 @@ ableiten lässt, steht eine Lücke beim Architect, kein erfundener Fall.
   hier stehen Deklaration, Double und Fälle.
 - Die vier Ports der Policy —
   [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
-- `PolicyQueryPort` — steht weder in der Liste von `SPEC-304` Nr. 1 noch in der Tabelle von `SPEC-388` Nr. 1; ob die
-  Isolationsfälle ihn aufnehmen, entscheidet der Architect zu Nr. 11 von `slice-182`, dort steht auch der Träger.
-- Eine Signatur, die `SPEC-388` Nr. 1 offen lässt — sie steht als Lücke beim Architect; der Slice erfindet keine.
+- `PolicyQueryPort` — `SPEC-304` Nr. 1 weist ihm `ISO-10` zu. Den Fall trägt
+  [`slice-182`](../done/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md).
+- Die normative Festlegung der Signaturen und Fallzuordnung — `slice-226` liefert sie vor der Umsetzung.
 
 ## 2. Definition of Done
 
@@ -68,12 +72,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sechs Verträge sind mit den Operationen deklariert, die `SPEC-388` Nr. 1 nennt (`open`/`check` des
-      `RightsChangeGuard`, Prüfung und Prüffälle des `PolicyModelCompiler`, Vorschau, wirksame Rollen, vorgemerkte
-      Beziehungen, Verantwortliche); jede Operation trägt `tenantId`.
-- [ ] Je Vertrag sind die anwendbaren Fälle `ISO-*` benannt (mit Begründung gegen `SPEC-304` Nr. 1) und laufen grün
-  gegen ein vertragskonformes Double und rot gegen eines mit Verletzung; sie stehen in der Soll-Liste von
-  `ContractGateTest`.
+- [ ] Die sechs öffentlichen Modulverträge in `blf-api` entsprechen den festgelegten Signaturen, Geltungsräumen,
+      Transaktionsbindungen und Fehlerformen aus `SPEC-388` Nr. 1.
+- [ ] Die festgelegten Fälle aus `SPEC-304` Nr. 1 und `SPEC-388` Nr. 1 laufen in `blf-testing` grün gegen
+      vertragskonforme Doubles und rot bei der jeweiligen Verletzung. Die Fälle stehen in der Soll-Liste von
+      `ContractGateTest`, und ihre Kennungen folgen der Registrierung für Modulverträge.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -96,172 +99,47 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` (neu: `PlannedChange`, `RightsChangeGuard`, `PolicyModelCompiler`, `CalculatedValuePreview`, `AccessSources`; letztere Datei führt `EffectiveRoleSource`, `PlannedRelationSource`, `ResponsibilitySource`) | neu | Deklaration der sechs Verträge nach `SPEC-388` Nr. 1; `blf-api` führt sie (Zeile „Verträge in `blf-api`“), `blf-testing` ist damit ihr Testkit (`SPEC-299` Nr. 2) |
-| `blf-testing` (`main`: je Vertrag ein Kontrakt mit Subject und Mitteln des Aufrufers, dazu `ContractEntries`) | neu | `RightsChangeGuardContract`, `PolicyModelCompilerContract`, `CalculatedValuePreviewContract`, `EffectiveRoleSourceContract`, `PlannedRelationSourceContract`, `ResponsibilitySourceContract`; je Fall `ISO-*` (siehe Anwendbarkeit); `ContractEntries` vergleicht Einträge als Menge, je einmal |
-| `blf-testing` (`test`: neue Doubles `MemoryAccessSources`, `MemoryRightsGuard`, `MemoryModelCompiler`, `MemoryPreview`; `MemoryPolicySystem`, `PolicyMemoryContracts`) | neu / update | ein vertragskonformes Double je Vertrag; die Fabriken kommen additiv zu `MemoryPolicySystem`, die Einstiege additiv in die Map von `PolicyMemoryContracts` |
-| `blf-testing` (`test`: `PolicyDefect`, `PolicyViolationTest`) | update | Verletzungen je Fall und die Menge der roten Fälle je Verletzung; additiv am Ende der Listen |
-| `blf-testing` (`test`: `ContractGateTest`) | update | Soll-Liste je Port; eine additive Zeile je Vertrag |
-| `harness/README.md` | update | Zeile `make contract-test` (`AGENTS.md` §4): Zelle „Vertrag“ nennt die Verträge nach `SPEC-388` Nr. 1; Bindung um [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| `blf/ports/blf-api/src/main` (neu je Vertrag) | neu | Deklaration der sechs Verträge nach `SPEC-388` Nr. 1; Modul je Vertrag nach der Spalte „Umsetzung“ |
+| `blf/testing/blf-testing/src/main` (neu je Vertrag) | neu | Kontrakt mit den Fällen `ISO-*` je Vertrag, im Gerüst von `slice-134` |
+| `blf/testing/blf-testing/src/test` (`memory/`, `*Defect`, `*ViolationTest`, `ContractGateTest`) | update | Doubles, Verletzungen je Fall, Soll-Liste |
+| `harness/README.md` | update | Bindung der Zeile `make contract-test` (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Nicht berührt, obwohl der Plan es erwog: `open-iam-testing` (die Spalte „Umsetzung“ sagt, wer den Vertrag umsetzt,
-`SPEC-299` Nr. 2 richtet das Testkit nach dem Modul, das den Port **deklariert**; alle sechs liegen in `blf-api`),
-`.a-check.yml` (die Liste der Ports nach `SPEC-279` Nr. 1 führt die sechs nicht; sie sind Verträge, keine Ports der
-Liste, ihre `portId` ist frei) und `docs/user` (siehe G-191-6).
+Der Implementer gleicht die vorhandenen Entwürfe mit den Festlegungen aus `slice-226` ab. Alle sechs Verträge
+liegen in `blf-api`; ihre Vertragsfälle und Einstiege liegen nach `SPEC-299` Nr. 2 in `blf-testing`.
+Die Spalte „Umsetzung“ in `SPEC-388` Nr. 1 ordnet die späteren produktiven Komponenten zu.
 
-**Gelesen wurden** (nicht geändert): `SPEC-388` Nr. 1 und Nr. 7, `SPEC-304` Nr. 1 (`ISO-01` bis `ISO-10`), `SPEC-382`
-Nr. 1 b) und c), `SPEC-384` Nr. 1 bis Nr. 5, `SPEC-385` Nr. 9 und Nr. 11, `SPEC-386` Nr. 1 bis Nr. 7, `SPEC-402`
-Nr. 9 j), `SPEC-404` Nr. 3, `SPEC-279` Nr. 1, `SPEC-299` Nr. 1 und Nr. 2,
-[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b) bis f),
-[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) und
-[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität). `SPEC-387` Nr. 11 (Träger
-`slice-182`, Fall `ISO-10`) ist nicht berührt: Die Fälle dieses Slice gelten dem Vertrag unter dem Driving Port und
-sagen zu `PolicyQueryPort` nichts.
-
-**Deklaration — alles ab hier ist Lesart.** `SPEC-388` Nr. 1 nennt je Vertrag den Inhalt, keine Signatur; die
-den Inhalt der Zeile trägt:
-der Zeile trägt:
-
-- `RightsChangeGuard`: `open(tx, tenantId, change: RightsChange): RightsChangeHandle` und
-  `check(tx, handle, actors: List<ActorRecord>): RightsCheck` (`Allow` oder `Reject(code)`). `RightsChange` trägt eine
-  `PlannedChange` (geänderte Objekte, hinzukommende und entfallende Beziehungen) und die ausgenommenen Personen
-  (`exemptPersonIds`, `SPEC-388` Nr. 1 Zeile `RightsChangeGuard`). `check` trägt die `tenantId` im Handle, wie die Zeile
-  `check(handle, actors)` es nennt; DoD Zeile 1 („jede Operation trägt `tenantId`“) gilt für `check` über das Handle.
-- `PolicyModelCompiler`: `check(tx, tenantId, packageRef): ModelCheckReport?` — Inhaltsfehler, Ergebnisse der Prüffälle
-  und rechterelevante Kennungen des Stands `packageRef` im Geltungsraum des Mandanten; `null`, wenn es ihn dort nicht
-  gibt (der Aufrufer macht daraus `SCHEMA_VALIDATION_FAILED`, `SPEC-387` Nr. 9 a)). Die Typen des Berichts bestehen.
-- `CalculatedValuePreview`: `preview(tx, tenantId, change: PlannedChange): List<PreviewedValue>` — je betroffenem Objekt
-  und berechnetem Attribut Wert vor und nach der Änderung nach den aktiven Regelständen, mit dem Kennzeichen einer
-  ausstehenden Neuberechnung; sie schreibt nicht.
-- `EffectiveRoleSource`: `effective(tx, tenantId, identityId, at)` (wirksame Rollen zu einem Zeitpunkt, Form wie
-  `Subject.roles` in `SPEC-382` Nr. 1) und `unended(tx, tenantId, identityId)` (alle nicht beendeten Zuweisungen mit
-  Gültigkeit und die offenen Anfragen `ASSIGN`, für `SPEC-386` Nr. 4 c)).
-- `PlannedRelationSource`: `planned(tx, tenantId, identityId): List<RelationRef>`.
-- `ResponsibilitySource`: `ownersOf(tx, tenantId, roleId)` und `rolesOf(tx, tenantId, identityId)`, je mit Zahl und
-  Einträgen mit dem Kennzeichen ruhend (ohne Seiten: die Zeile nennt keine).
-
-**Anwendbarkeit der `ISO-*` je Vertrag** (Tabelle `SPEC-304` Nr. 1; die Spezifikation führt die Verträge in der Liste
-der Ports mit mandantengebundenen Daten, ohne je Vertrag die Fälle zu nennen):
-
-- `EffectiveRoleSource`, `PlannedRelationSource`, `ResponsibilitySource` — gebaut: `ISO-01`: Zuweisungen, Rollen,
-  vorgemerkte Zugriffe und Verantwortliche mit gleichen Kennungen in A und B, Einträge allein in B, eine Identität
-  allein in B; die Antwort unter A nennt allein A, ihre Zahl ebenso, und für die Identität allein in B gleicht sie der
-  für eine unbekannte ([LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation): „gleicht der auf
-  ein nicht vorhandenes Objekt“). Nicht anwendbar: `ISO-02` bis `ISO-06` (die Verträge lesen, kennen keine Auswahl
-  nach Wert, schreiben nichts, haben keine Eindeutigkeit, keine Relation zum Anlegen, keinen Hintergrundbestand),
-  `ISO-07` bis `ISO-10` (andere Ports).
-- `RightsChangeGuard` — gebaut: `ISO-01`: dieselbe Änderung unter A und unter B mit je eigenem Modell und gleichen
-  Kennungen von Objekt und Identität; die Entscheidung folgt allein dem Modell des Mandanten von `open`, auch wenn
-  dieselbe Änderung zuvor im anderen Mandanten entschieden wurde (zwei offene Handles zweier Mandanten nebeneinander
-  gibt es nicht: Eine Transaktion gehört einem Mandanten, `SPEC-441` Nr. 2 b)). Nicht anwendbar: `ISO-03` (der Vertrag
-  schreibt nicht; den Rechtezähler erhöht die Transaktion, `SPEC-386` Nr. 6), `ISO-02`, `ISO-04` bis `ISO-10`.
-- `PolicyModelCompiler` — gebaut: `ISO-01`: derselbe `packageId` und dieselbe Version mit verschiedenem Inhalt und
-  `digest` in A und B; der Stand von B unter A und ein Stand ohne `digest` des anderen sind wie nicht vorhanden
-  (derselbe Weg wie `ISO-10` für `checkModel`, `SPEC-304` Nr. 1). Nicht anwendbar: `ISO-03` (der Vertrag schreibt
-  nichts), `ISO-02`, `ISO-04` bis `ISO-10`.
-- `CalculatedValuePreview` — gebaut: `ISO-01`: Objekte mit gleicher Kennung und verschiedenen Regelständen in A und B;
-  die Werte unter A folgen dem Stand von A. `ISO-03` als **Lesart** („Ändern“ ist hier die vorgesehene Änderung,
-  `SPEC-388` Nr. 1: „ohne zu schreiben“): nach der Vorschau unter A sind die gespeicherten Werte von A und B
-  unverändert. Nicht anwendbar: `ISO-02`, `ISO-04` bis `ISO-10`.
-
-**Kriterien der Anforderungen gegen den Weg:**
-
-- [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c) „wie ein nicht
-  vorhandenes Objekt“ und f) „liefert nichts, ändert nichts, gibt nichts preis“: je Vertrag hält `ISO-01` den Eintrag
-  allein in B gegen die unbekannte Kennung (nur `EffectiveRoleSource`, `PlannedRelationSource`, `ResponsibilitySource`,
-  `PolicyModelCompiler`; beim Guard und bei der Vorschau führt `SPEC-388` keine Antwort auf eine Kennung allein in B,
-  siehe G-191-3); „ändert nichts“ trägt `ISO-03` der Vorschau, beim Guard hält es kein Fall (er schreibt nicht, siehe
-  oben).
-- [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) „Rechte aus Beziehungen über die
-  Mandantengrenze“ ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)): `ISO-01` des Guards
-  (Weg über eine Beziehungsart, die nur das Modell von B nennt) und der drei Quellen.
-- [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Negative: Je Fall eine
-  Verletzung in `PolicyViolationTest`, die ihn rot färbt; `PolicyViolationTest` hält je Verletzung die genaue Menge und
-  einen Teil der Meldung, damit zwei Verletzungen derselben Menge nicht dieselbe Prüfung meinen.
-- [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) Boundary (Regelpakete
-  und Ziele) „wirkt die Regel nur auf das Objekt von A“: `ISO-01` der Vorschau (aktiver Stand je Mandant). Boundary
-  (Vertragsfälle) „der andere besteht nicht“: je Fall eine Verletzung, die ihn rot färbt.
-- **Ungehalten, kein Fall in diesem Slice** (Kriterien von
-  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)):
-  Boundary (Eindeutigkeit) und Negative (Relation über die Mandantengrenze) — die Verträge halten keinen Datensatz mit
-  Eindeutigkeit und legen keine Relation an (`ISO-04`, `ISO-05`); Boundary (Typen) — der Typbestand gehört der
-  Installation, kein Vertrag liest ihn je Mandant; Negative (Mandantenkontext, nicht ausgewiesener Mandant, Aussteller
-  eines anderen Mandanten) — Driving Adapter, `ISO-08` und `ISO-09`, gebaut in `slice-152`; Negative
-  (mandantenübergreifende Operation) — jede Operation der sechs Verträge trägt genau eine `tenantId`, eine Operation
-  über mehrere Mandanten gibt es nicht (Signatur, kein Fall); Negative (Objekt eines anderen Mandanten) für Guard und
-  Vorschau — G-191-3.
-
-**Orakel nicht enger als die Spezifikation.** Die Fälle vergleichen Mengen (keine Reihenfolge der Einträge: `SPEC-388`
-nennt keine), keine Zahl über das hinaus, was die Einträge ergeben, und keine Meldung. Wo ein Orakel eine Lesart trägt,
-nennt das KDoc des Falls sie als Lesart. Die Erwartungsmengen der Verletzungen sind aus der Wirkung der Verletzung auf
-die Zusage abgeleitet (welche Aussage des Falls bricht), nicht aus einem Lauf.
-
-**Mit dem Bestand baubar und gebaut:** die sechs Deklarationen, je ein Kontrakt mit `ISO-01` (bei der Vorschau
-zusätzlich `ISO-03`), je ein vertragskonformes Double, die Verletzungen je Fall.
-
-**Benannt statt gebaut (die DoD sagt es nicht zu).** Je Posten ein Vorschlag für den Träger; die Slices legt der
-Planner an.
-
-- **G-191-1 — Signaturen der sechs Verträge** (`SPEC-388` Nr. 1 nennt Inhalt, keine Signatur): Der Architect legt die
-  Operationen mit Parametern und Ergebnistypen in `SPEC-388` Nr. 1 fest; bis dahin sind die Formen oben
-  Lesart. Vorschlag Slice in `open/`: „Signaturen der Verträge mit Daten in `SPEC-388` Nr. 1 festlegen, danach die
-  Deklarationen und Kontrakte von `slice-191` angleichen“, in `wave-002-ports` vor `slice-147`.
-- **G-191-2 — Form der Änderung und der Handelnden** beim Guard: `SPEC-388` nennt `change` und `actors` (mit
-  `exemptAt`), nicht ihren Aufbau, und nicht, woher der Guard die Identitäten der Person der Handelnden nimmt
-  (`SPEC-386` Nr. 3, `SPEC-348` Nr. 5); die Fälle setzen allein die Identität des `ActorRecord` ein. Träger wie
-  G-191-1. Vorschlag: Aufbau von `change` und Herkunft der Identitäten je Person in `SPEC-388` Nr. 1.
-- **G-191-3 — Kennung allein in B beim Guard und bei der Vorschau:** Die Antwort auf eine Änderung, die ein
-  Objekt nennt, das es unter A nicht gibt, legt die Spezifikation nicht fest (der Ablauf prüft die Existenz des Ziels
-  erst nach `open`, `SPEC-440` Nr. 5 d), e)); der Slice führt dafür keinen Fall. Träger wie
-  G-191-1; Vorschlag: ein Satz in `SPEC-388` Nr. 1, ob Guard und Vorschau eine Kennung allein in B wie eine unbekannte
-  behandeln (kein Eintrag) oder abweisen.
-- **G-191-4 — Seiten und Reihenfolge von `ResponsibilitySource`:** Die Zeile nennt „Zahl und das Kennzeichen ruhend“,
-  keine Seiten (anders als die Lesesicht, `SPEC-388` Nr. 7) und keine Ordnung; die Fälle vergleichen Mengen.
-  Träger wie G-191-1.
-- **G-191-5 — `ISO-03` für die Vorschau und `ISO-*` für den Compiler** sind Lesarten (siehe Anwendbarkeit):
-  `SPEC-304` Nr. 1 führt die Verträge ohne je Vertrag zu nennen, welche Fälle gelten. Vorschlag: eine Tabelle in
-  `SPEC-304` Nr. 1 oder `SPEC-388` Nr. 1 „Vertrag × Fall“; Träger wie G-191-1.
-- **G-191-6 — Anwenderdokumentation der sechs Verträge:** `docs/user/eigenen-adapter-schreiben.md` führt die Ports mit
-  Modul und Vertrag (`SPEC-299` Nr. 1 b), Nr. 4); die sechs stehen dort nicht, und `SPEC-299` nennt sie nicht als Ports
-  der Liste. Der Slice ändert die Datei nicht. Vorschlag: der Architect entscheidet in `SPEC-299` Nr. 1 b), ob die
-  Verträge zur Liste gehören; erst dann gehören `portId`, Aufnahme in `SPEC-279` Nr. 1, die Zeile im Doku-Text und
-  die Liste in `.a-check.yml` in einen Slice in `open/` (Träger wie G-191-1).
-- **Umsetzung der Verträge** in `blf-policy`, `blf-engine`, `open-iam-access`: `wave-004-kern` und `wave-005-iam`,
-  nicht dieser Slice (§1).
-
-**Belege des Implementers** (Zweig `slice-191`, Stand `be8b151b` mit den Merges von `origin/main` `58fdab18`,
-`26ecfb8f` und `ca825f56`; der Stand liegt noch nicht auf dem Hauptzweig):
-
-- `make gates` Exit 0 auf dem Inhalt von `be8b151b` (`contract-test`: 496 Fälle `PASS`, 0 `FAIL`; `solid-check` und
-  `architecture-check` ohne Befund; `docs-check-host` ohne Befund). Vor dem dritten Merge dieselbe Prüfung grün auf
-  `199b70c7`, `8d2c6cbe` und `2f25f6b8`.
-- `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` Exit 0 auf `be8b151b` (der Diff ändert
-  Kotlin unter `blf/`, [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a)).
-- Rot gesehen: Der erste Lauf von `make test` war rot bei `PREVIEW_AFFECTED_ACROSS_TENANTS`: Die Vorprüfung „genau ein
-  Eintrag je Objekt“ lag im Hilfsaufruf, den auch `ISO-03` nutzt, und färbte ihn mit. Die Erwartungsmenge aus der
-  Wirkung (nur `ISO-01`) war richtig, der Fall zu breit; die Vorprüfung steht jetzt allein in `ISO-01`. Zweite Probe in
-  einer Wegwerfkopie von `199b70c7`: Die Doubles nennen ihre Einträge in umgekehrter Reihenfolge; alle Fälle gegen die
-  konformen Doubles bestehen (das Orakel ist nicht enger als die Spezifikation), allein die Marke von
-  `OWNERS_DORMANT_FROM_OTHER_TENANT` hing an der Stelle in der Liste und ist seitdem ohne Reihenfolge (`8d2c6cbe`).
-- Je Fall rot unter einer Verletzung: `PolicyViolationTest` hält je Verletzung die genaue Menge der roten Fälle und
-  einen Teil der Meldung; „jeder Fall ist durch eine Verletzung gedeckt“ und „jede Verletzung ist eingespielt“ bleiben.
+- Die Deklarationen für Guard, Compiler, Vorschau und Zugriffsdaten sowie ihre vorhandenen Typen dienen als
+  Arbeitsgrundlage. Schnittstellen und Ergebnistypen folgen `SPEC-388` Nr. 1 a) bis e).
+- Die sechs vorhandenen Vertragsklassen, ihre Testdoubles und die Soll-Liste des `ContractGateTest` tragen die
+  Fälle aus `SPEC-304` Nr. 1 und `SPEC-388` Nr. 1. `ContractEntries` prüft Mengen dort, wo die Spezifikation
+  keine Reihenfolge zusagt. `PolicyViolationTest` prüft je modellierter Verletzung die erwarteten roten Fälle.
+- Tests zu [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+  [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
+  [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) halten je Vertrag
+  die Geltungsraumbindung und seine Fallorakel. Der Vorschaufall `CVP-CT-01` prüft die Schreibfreiheit.
+- Die Registrierung der Vertragsfälle in `blf-testing` folgt dem Modulvertragsverzeichnis. Den vollständigen
+  Abgleich beider Verzeichnisse und den Signaturstand liefert `slice-147`. Die produktiven Module bleiben bei
+  den in §1 genannten Folgewellen.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
-`done/`, `slice-170` (Objekt-Ports) liegt in `done/`, und kein Slice in `in-progress/` ändert `PolicyDefect` oder die
-Doubles der Policy. Der Slice geht `slice-147` (Signaturstand) voraus.
+**Start** (`next` → `in-progress`): `slice-226` liegt in `done/`, und seine fachlich geprüften Festlegungen zu
+den sechs Verträgen und Fällen stehen in der Spezifikation auf `main`.
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) und
+`slice-170` (Objekt-Ports) liegen in `done/`. Kein Slice in `in-progress/` ändert `PolicyDefect` oder die Doubles
+der Policy. Der Slice geht `slice-147` (Signaturstand) voraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die sechs Verträge teilen sich nach Modul (`blf-policy`,
   `blf-engine`, `open-iam-access`) in zwei bis drei Slices.
-- `in-progress` → `open` (blockiert — Carveout?): `SPEC-388` Nr. 1 ändert die Tabelle der Verträge oder `SPEC-304`
-  Nr. 1 den Aufbau der Fälle.
+- `in-progress` → `open` (blockiert): F-1 blockiert die Freigabe der API, und die Festlegung ihrer Form und Fälle
+  ist als Vorgänger in `wave-002-ports` aufgenommen. Bei späterer Nacharbeit gilt die Rückführung ebenso, wenn
+  die verbindliche Vertragstabelle oder der verbindliche Fallaufbau erneut geändert wird.
 
 ## 5. Closure-Trigger
 
@@ -278,10 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `SPEC-388` Nr. 1 nennt Inhalt, aber keine Signatur der sechs Verträge; die Deklaration wird zur Lesart —
-  **Ausgang:** bei Closure.
-- Ein `ISO-*` ist für einen Vertrag ohne Datensatz (`CalculatedValuePreview` schreibt nicht) nur als Lesart anwendbar —
-  **Ausgang:** bei Closure.
+- Entwurfsdeklarationen oder Testorakel passen nicht zur Festlegung aus `slice-226` — **Ausgang:** bei Closure.
 - Eine Verletzung des Doubles ist nach Lesung äquivalent zu einer anderen (`BEO-ALL/fitness-mutation-wirkungslos`) —
   **Ausgang:** bei Closure.
 
