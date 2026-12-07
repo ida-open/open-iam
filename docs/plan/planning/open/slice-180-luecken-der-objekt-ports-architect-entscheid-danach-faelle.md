@@ -120,6 +120,13 @@ Aussagen-Berührung steht hier gar nicht.
 Der Implementer ergänzt die Zeilen, sobald die Festlegung steht, und schreibt sie **vor** dem ersten Code-Commit: Welche
 der Lücken eine Signatur ändert und welche allein ein Verhalten festlegt, sagt erst sie.
 
+**Speicher-Regeln zu G-8 und G-9.** `SPEC-441` Nr. 4 bindet die Ausgabe von `ObjectStore.delete` und
+`RelationStore.insert` an beide Fremdschlüssel-Enden nach `SPEC-256` Nr. 3. Objekt- und Relationsseiten beginnen an
+der ersten passenden Kennung strikt hinter `after`. Die Vertragsfälle `PERS-CT-04` und `PERS-CT-20` benennen die
+Nachweise. `make gates` endete auf `a140beeb` mit Exit 0 und 514 Vertragsfällen.
+[Spec-Review](../../../reviews/2026-12-07-slice-180-spec-review-g8-g9.md) ·
+[Nachreview](../../../reviews/2026-12-07-slice-180-spec-review-g8-g9-r2.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
