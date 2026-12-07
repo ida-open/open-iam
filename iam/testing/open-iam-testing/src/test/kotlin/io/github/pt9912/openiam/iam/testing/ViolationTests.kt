@@ -228,13 +228,14 @@ class ViolationTests {
     fun `Audit und Outbox faerben Verletzungen an jedem Access-Port rot`(): List<DynamicTest> {
         val defects = AccessEvidenceDefect.entries.toTypedArray()
         val catalogDefects = defects.filterNot { it == AccessEvidenceDefect.RELATION_EVENT_MISSING }.toTypedArray()
+        val lifecycleDefects = defects.filterNot { it.name.startsWith("CATALOG_AUDIT_") }.toTypedArray()
         return violationTests(catalogDefects, catalogDefects.associateWith { setOf("ROL-SC-15") }) {
             MemoryContracts.roleCatalog(evidence = it)
         } + violationTests(catalogDefects, catalogDefects.associateWith { setOf("OFR-SC-13") }) {
             MemoryContracts.accessOffer(evidence = it)
-        } + violationTests(defects, defects.associateWith { setOf("ASG-SC-08") }) {
+        } + violationTests(lifecycleDefects, lifecycleDefects.associateWith { setOf("ASG-SC-08") }) {
             MemoryContracts.roleAssignment(evidence = it)
-        } + violationTests(defects, defects.associateWith { setOf("GRT-SC-06") }) {
+        } + violationTests(lifecycleDefects, lifecycleDefects.associateWith { setOf("GRT-SC-06") }) {
             MemoryContracts.accessGrant(evidence = it)
         }
     }

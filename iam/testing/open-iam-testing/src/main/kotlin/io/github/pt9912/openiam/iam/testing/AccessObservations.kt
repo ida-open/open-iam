@@ -46,6 +46,7 @@ internal fun List<OutboxEntry>.checkAccessEvent(
     id: UUID,
     version: Long,
     details: Map<String, Any> = emptyMap(),
+    correlationId: String? = null,
 ) {
     val event = singleOrNull { it.type == type && it.aggregateId == id }
     oracle(event != null && event.key == key.toString()) {
@@ -60,7 +61,7 @@ internal fun List<OutboxEntry>.checkAccessEvent(
         "aggregateId" to row.aggregateId.toString(),
         "aggregateVersion" to version,
         "occurredAt" to AuditJson.timestamp(row.occurredAt),
-        "correlationId" to body["correlationId"],
+        "correlationId" to (correlationId ?: body["correlationId"]),
         "payload" to body["payload"],
     )
     oracle(body == expectedEnvelope && body["correlationId"] is String) { "$type hat einen unpassenden Umschlag" }

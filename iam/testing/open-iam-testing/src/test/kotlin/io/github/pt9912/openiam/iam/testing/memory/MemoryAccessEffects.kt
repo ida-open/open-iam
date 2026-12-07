@@ -23,7 +23,8 @@ import java.time.Instant
 import java.util.UUID
 
 internal enum class AccessEvidenceDefect {
-    AUDIT_MISSING, AUDIT_WRONG_OBJECT, OUTBOX_MISSING, OUTBOX_WRONG_TENANT, RELATION_EVENT_MISSING,
+    AUDIT_MISSING, AUDIT_WRONG_OBJECT, OUTBOX_MISSING, OUTBOX_WRONG_TENANT, RELATION_EVENT_MISSING, OUTBOX_WRONG_CALL,
+    CATALOG_AUDIT_OMITS_DEFINITION, CATALOG_AUDIT_WRONG_FIELD,
 }
 
 /** Beobachtbare Folgen der Zustandsänderungen, getrennt vom Fixture-Aufbau (SPEC-314 Nr. 4 und 5). */
@@ -117,16 +118,21 @@ internal class MemoryAccessEffects(private val tenant: TenantId) {
         context: SecurityContext,
         evidence: CatalogEvidence,
         change: ChangeData<D>,
-        current: Stored<D>?,
+        previous: D?,
         transition: String,
     ) {
         val role = evidence == CatalogEvidence.ROLE
         val id = change.objectId.toString()
+        val before = definition(previous).takeUnless { change.kind == ChangeKind.CREATE }
+        val after = definition(change.proposed).takeUnless { change.kind == ChangeKind.DELETE }
+        val includeDefinition = defect != AccessEvidenceDefect.CATALOG_AUDIT_OMITS_DEFINITION
+        val auditAfter = if (defect == AccessEvidenceDefect.CATALOG_AUDIT_WRONG_FIELD) {
+            after?.let { it + ("approvalRequired" to false) }
+        } else after
         val governance = Governance(
             transition, toState = change.state.name,
             roleId = id.takeIf { role }, offerId = id.takeUnless { role },
-            before = definition(current?.def).takeUnless { change.kind == ChangeKind.CREATE },
-            after = definition(change.proposed).takeUnless { change.kind == ChangeKind.DELETE },
+            before = before.takeIf { includeDefinition }, after = auditAfter.takeIf { includeDefinition },
         )
         audit(now, context, evidence.action, ObjectRef(evidence.kind, null, change.changeId.toString(), change.version),
             governance)
@@ -198,6 +204,8 @@ internal class MemoryAccessEffects(private val tenant: TenantId) {
         if (defect == AccessEvidenceDefect.OUTBOX_MISSING) return
         val bodyTenant = if (defect == AccessEvidenceDefect.OUTBOX_WRONG_TENANT) "other" else tenant.value
         val eventId = nextId()
+        val correlationId = if (defect == AccessEvidenceDefect.OUTBOX_WRONG_CALL) "other-call"
+        else context?.correlationId ?: "governance-scheduler"
         val body = CanonicalJson.bytes(mapOf(
             "tenantId" to bodyTenant,
             "eventId" to eventId.toString(),
@@ -205,7 +213,7 @@ internal class MemoryAccessEffects(private val tenant: TenantId) {
             "aggregateId" to aggregate.toString(),
             "aggregateVersion" to version,
             "occurredAt" to AuditJson.timestamp(now),
-            "correlationId" to (context?.correlationId ?: "governance-scheduler"),
+            "correlationId" to correlationId,
             "payload" to fields,
         ))
         val actor = actor(context)

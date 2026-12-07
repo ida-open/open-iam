@@ -39,10 +39,8 @@ internal object AccessDueScenarios {
         f.reset()
         val cast = Cast(f)
         val role = f.role(roleDefinition("due-role", listOf(cast.third.actor)).copy(approvalRequired = false))
-        val context = cast.proposer.context("role.assign")
-        fun seed(identity: UUID, startsAtExpiry: Boolean = false): SubjectRow {
-            val from = if (startsAtExpiry) expiry else beginning
-            val to = if (startsAtExpiry) expiry.plusSeconds(10) else expiry
+        val context = cast.proposer.context("role.assign").copy(correlationId = uuid(0x7301).toString())
+        fun seed(identity: UUID, from: Instant, to: Instant): SubjectRow {
             val result = subject.port.assign(context, identity, role.roleId, from, to, "due-$identity")
             val relation = ResourceRef.Relation(role.roleId, "role_assignment", identity)
             return SubjectRow(result.assignmentId, identity, relation, from, to) {
@@ -54,12 +52,14 @@ internal object AccessDueScenarios {
             "ROLE_ASSIGNMENT_CHANGE", "ROLE_ASSIGNMENT", "RoleAssignmentChanged.v1", "assignmentId",
         )
         val before = AccessObservations(f)
-        val first = seed(cast.approver.identityId)
-        checkEvidence(before, descriptor, first, cast.proposer.actor, "CREATE")
-        val after = seed(cast.other.identityId, startsAtExpiry = true)
-        val planned = plannedIdentity(f)
-        val blocked = seed(planned, startsAtExpiry = true)
+        val first = seed(cast.approver.identityId, beginning, expiry)
+        checkEvidence(before, descriptor, first, cast.proposer.actor, "CREATE", context.correlationId)
+        val after = seed(cast.other.identityId, expiry, expiry.plusSeconds(10))
+        val blocked = seed(plannedIdentity(f), expiry, expiry.plusSeconds(10))
         observesBoundaries(f, subject.work, descriptor, first, after, blocked)
+        val late = seed(cast.member("late-assignment", "person-late").identityId, expiry.plusSeconds(2),
+            expiry.plusSeconds(4))
+        observesCatchUp(f, subject.work, descriptor, late)
     }
 
     fun grant(subject: AccessGrantSubject) {
@@ -69,9 +69,7 @@ internal object AccessDueScenarios {
         val relationType = "rel.due"
         f.declareRelation(AccessRelation(relationType, "target-type"))
         val offerId = f.offer(offerDefinition("due-offer", relationType)).offerId
-        fun seed(identity: UUID, startsAtExpiry: Boolean = false): SubjectRow {
-            val from = if (startsAtExpiry) expiry else beginning
-            val to = if (startsAtExpiry) expiry.plusSeconds(10) else expiry
+        fun seed(identity: UUID, from: Instant, to: Instant): SubjectRow {
             val relation = ResourceRef.Relation(identity, relationType, uuid(0x7000))
             val id = f.grant(identity, relationType, relation.targetId, from, to)
             return SubjectRow(id, identity, relation, from, to, offerId) {
@@ -80,15 +78,19 @@ internal object AccessDueScenarios {
             }
         }
         val descriptor = EventType("ACCESS_GRANT_CHANGE", "ACCESS_GRANT", "AccessGrantChanged.v1", "grantId")
-        val first = seed(cast.approver.identityId)
-        val after = seed(cast.other.identityId, startsAtExpiry = true)
-        val blocked = seed(plannedIdentity(f), startsAtExpiry = true)
+        val first = seed(cast.approver.identityId, beginning, expiry)
+        val after = seed(cast.other.identityId, expiry, expiry.plusSeconds(10))
+        val blocked = seed(plannedIdentity(f), expiry, expiry.plusSeconds(10))
         observesBoundaries(f, subject.work, descriptor, first, after, blocked)
+        val late = seed(cast.member("late-grant", "person-late").identityId, expiry.plusSeconds(2),
+            expiry.plusSeconds(4))
+        observesCatchUp(f, subject.work, descriptor, late)
         val before = AccessObservations(f)
         val actor = cast.proposer
-        subject.port.revoke(actor.context("relation.delete"), after.id, after.record().version, "due-revoke")
-        checkEvidence(before, descriptor, after, actor.actor, "END")
-        before.newOutbox().checkRelationEvent(after.relation, "DELETED")
+        val context = actor.context("relation.delete").copy(correlationId = uuid(0x7302).toString())
+        subject.port.revoke(context, after.id, after.record().version, "due-revoke")
+        checkEvidence(before, descriptor, after, actor.actor, "END", context.correlationId)
+        before.newOutbox().checkRelationEvent(after.relation, "DELETED", context.correlationId)
         checkRecord(f, after, AssignmentState.ENDED, "REVOKED", 3L)
     }
 
@@ -159,6 +161,23 @@ internal object AccessDueScenarios {
         runWithoutChange(fixture, work)
     }
 
+    private fun observesCatchUp(fixture: AccessFixture, work: IamBackgroundWorkPort, type: EventType, row: SubjectRow) {
+        fixture.setNow(row.from.plusSeconds(1))
+        val start = AccessObservations(fixture)
+        runDue(work, 1)
+        checkRecord(fixture, row, AssignmentState.ACTIVE, null, 2L)
+        checkEvidence(start, type, row, scheduler, "START")
+        start.newOutbox().checkRelationEvent(row.relation, "CREATED")
+
+        fixture.setNow(row.to.plusSeconds(1))
+        val end = AccessObservations(fixture)
+        runDue(work, 1)
+        checkRecord(fixture, row, AssignmentState.ENDED, "EXPIRED", 3L)
+        checkEvidence(end, type, row, scheduler, "END")
+        end.newOutbox().checkRelationEvent(row.relation, "DELETED")
+        runWithoutChange(fixture, work)
+    }
+
     private fun checkRecord(
         fixture: AccessFixture,
         row: SubjectRow,
@@ -179,11 +198,12 @@ internal object AccessDueScenarios {
         row: SubjectRow,
         actor: Actor,
         transition: String,
+        correlationId: String? = null,
     ) {
         val audit = start.newAudit().filter { it.action == type.action }
         oracle(audit.size == 1) { "die Änderung erzeugt nicht genau ein Governance-Audit-Ereignis" }
         checkAudit(audit.single(), type, row, actor, transition)
-        checkEvent(start.newOutbox(), type, row)
+        checkEvent(start.newOutbox(), type, row, correlationId)
     }
 
     private fun checkAudit(audit: AuditEventDraft, type: EventType, row: SubjectRow, actor: Actor, transition: String) {
@@ -198,7 +218,12 @@ internal object AccessDueScenarios {
         }
     }
 
-    private fun checkEvent(events: List<OutboxEntry>, type: EventType, row: SubjectRow) {
+    private fun checkEvent(
+        events: List<OutboxEntry>,
+        type: EventType,
+        row: SubjectRow,
+        correlationId: String? = null,
+    ) {
         val actual = row.record()
         val details = mapOf(
             "identityId" to row.identity.toString(),
@@ -212,10 +237,16 @@ internal object AccessDueScenarios {
             mapOf("offerId" to row.offerId.toString(), "relationTypeId" to row.relation.relationTypeId,
                 "targetId" to row.relation.targetId.toString())
         }
-        events.checkAccessEvent(type.event, row.identity, type.idField, row.id, actual.version, details + references)
+        events.checkAccessEvent(
+            type.event, row.identity, type.idField, row.id, actual.version, details + references, correlationId,
+        )
     }
 
-    private fun List<OutboxEntry>.checkRelationEvent(relation: ResourceRef.Relation, change: String): UUID {
+    private fun List<OutboxEntry>.checkRelationEvent(
+        relation: ResourceRef.Relation,
+        change: String,
+        correlationId: String? = null,
+    ): UUID {
         val fields = mapOf("relationTypeId" to relation.relationTypeId, "sourceId" to relation.sourceId.toString(),
             "targetId" to relation.targetId.toString(), "change" to change)
         val event = filter { it.type == "RelationChanged.v2" }.singleOrNull {
@@ -226,7 +257,8 @@ internal object AccessDueScenarios {
         val id = requireNotNull(event).aggregateId
         val version = if (change == "CREATED") 1L else 2L
         checkAccessEvent(
-            "RelationChanged.v2", relation.sourceId, "relationId", id, version, fields + ("version" to version),
+            "RelationChanged.v2", relation.sourceId, "relationId", id, version,
+            fields + ("version" to version), correlationId,
         )
         return id
     }

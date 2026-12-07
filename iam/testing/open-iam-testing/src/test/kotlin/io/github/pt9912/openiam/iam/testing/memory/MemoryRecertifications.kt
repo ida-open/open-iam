@@ -456,6 +456,7 @@ internal class MemoryRecertifications(
     private fun endAssignment(id: UUID) {
         access.assignments[id]?.let {
             it.state = AssignmentState.ENDED
+            it.relationPresent = false
             it.endReason = AssignmentEndReason.RECERTIFICATION
             it.version++
         }
@@ -469,6 +470,7 @@ internal class MemoryRecertifications(
         }
         all.forEach {
             it.state = AssignmentState.ENDED
+            it.relationPresent = false
             it.endReason = "RECERTIFICATION"
             it.version++
         }

@@ -16,6 +16,9 @@ enum class GrantDefect {
     PERMISSION_IGNORES_TARGET,
     FOREIGN_GRANT_VISIBLE,
     FOREIGN_GRANT_REVEALED,
+    FOREIGN_GRANT_TEXT,
+    DENIED_SCOPED_GRANT_REMOVES_RELATION,
+    DENIED_SCOPED_GRANT_WRITES_OUTBOX,
     VERSION_UNCHECKED,
     VERSION_CONFLICT_ONLY_BELOW,
     VERSION_BEFORE_PERMISSION,
@@ -53,19 +56,33 @@ class MemoryAccessGrants(private val world: MemoryAccessWorld, private val defec
         }
         permit(context, current, entry)
         log.once(context, "revoke", commandId, listOf(grantId, expectedVersion)) {
-            if (entry == null && on(GrantDefect.UNKNOWN_ACCEPTED)) return@once
-            if (entry == null && on(GrantDefect.FOREIGN_GRANT_REVEALED) && grantId in world.grants) {
-                throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-            }
-            val found = entry ?: throw rejectedByRule("ACCESS_NOT_GRANTED")
-            checkVersion(found, expectedVersion)
-            val open = found.state == AssignmentState.ACTIVE ||
-                (found.state == AssignmentState.SCHEDULED && !on(GrantDefect.ONLY_ACTIVE))
-            if (!open && !on(GrantDefect.ALLOWS_ENDED)) throw rejectedByRule("ACCESS_NOT_GRANTED")
-            val previousRelation = found.relationPresent
-            end(source, found)
-            source.effects.grant(found, source.now, "END", context, previousRelation)
+            val found = entry ?: missingGrant(grantId) ?: return@once
+            applyAuthorizedRevoke(context, source, found, expectedVersion)
         }
+    }
+
+    private fun missingGrant(grantId: UUID): GrantEntry? {
+        if (on(GrantDefect.UNKNOWN_ACCEPTED)) return null
+        if (on(GrantDefect.FOREIGN_GRANT_REVEALED) && grantId in world.grants) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
+        if (on(GrantDefect.FOREIGN_GRANT_TEXT) && grantId in world.grants) {
+            throw rejectedByRule("ACCESS_NOT_GRANTED: fremder Datensatz")
+        }
+        throw rejectedByRule("ACCESS_NOT_GRANTED")
+    }
+
+    private fun applyAuthorizedRevoke(
+        context: SecurityContext,
+        tenant: MemoryAccessWorld,
+        grant: GrantEntry,
+        expectedVersion: Long,
+    ) {
+        checkVersion(grant, expectedVersion)
+        val open = grant.state == AssignmentState.ACTIVE ||
+            (grant.state == AssignmentState.SCHEDULED && !on(GrantDefect.ONLY_ACTIVE))
+        if (!open && !on(GrantDefect.ALLOWS_ENDED)) throw rejectedByRule("ACCESS_NOT_GRANTED")
+        val previousRelation = grant.relationPresent
+        end(tenant, grant)
+        tenant.effects.grant(grant, tenant.now, "END", context, previousRelation)
     }
 
     private fun tenant(context: SecurityContext): MemoryAccessWorld =
@@ -80,7 +97,27 @@ class MemoryAccessGrants(private val world: MemoryAccessWorld, private val defec
         if (entry == null) throw rejected(ErrorCode.ACCESS_DENIED)
         val relation = ResourceRef.Relation(entry.identityId, entry.relationTypeId, entry.targetId)
         val allowed = current.allowsRelation(current.actorOf(context), "relation.delete", relation, ::matches)
-        if (!allowed) throw rejected(ErrorCode.ACCESS_DENIED)
+        if (allowed) return
+        applyDeniedScopeDefect(context, current, entry, relation)
+        throw rejected(ErrorCode.ACCESS_DENIED)
+    }
+
+    private fun applyDeniedScopeDefect(
+        context: SecurityContext,
+        tenant: MemoryAccessWorld,
+        grant: GrantEntry,
+        relation: ResourceRef.Relation,
+    ) {
+        if (defect !in setOf(GrantDefect.DENIED_SCOPED_GRANT_REMOVES_RELATION, GrantDefect.DENIED_SCOPED_GRANT_WRITES_OUTBOX)) {
+            return
+        }
+        val hasScopedRight = tenant.allowsRelation(tenant.actorOf(context), "relation.delete", relation) { _, _ -> true }
+        if (!hasScopedRight) return
+        when (defect) {
+            GrantDefect.DENIED_SCOPED_GRANT_REMOVES_RELATION -> grant.relationPresent = false
+            GrantDefect.DENIED_SCOPED_GRANT_WRITES_OUTBOX -> tenant.effects.grant(grant, tenant.now, "END", context)
+            else -> Unit
+        }
     }
 
     private fun matches(granted: ResourceRef.Relation, actual: ResourceRef.Relation) =

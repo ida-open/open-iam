@@ -134,8 +134,11 @@ object AccessGrantContract {
         val unknown = expectRejected("unbekannter Zugriff im Mandanten B") {
             run.revoke(uuid(0x778), version = a.version, ctx = caller)
         }
-        expectCode(unknown.code, "fremder Zugriff verhält sich wie unbekannt") {
+        val foreign = expectRejected("fremder Zugriff im Mandanten B") {
             run.revoke(inA, version = a.version, ctx = caller)
+        }
+        oracle(foreign.code == unknown.code && foreign.message == unknown.message) {
+            "Code oder Fehlertext unterscheidet den fremden Zugriff von einer unbekannten Kennung"
         }
         oracle(run.record(inA) == a && fixture.grantRecord(inB) == b &&
             run.fixture.relationExists(relationInA) && fixture.relationExists(relationInB)) {
@@ -172,10 +175,14 @@ object AccessGrantContract {
         otherRights.forEachIndexed { index, wrong ->
             val actor = run.cast.member("scoped-$index", "scope-person-$index")
             run.fixture.allow(actor.actor, DELETE, wrong)
+            val effects = AccessObservations(run.fixture)
             expectCode(ErrorCode.ACCESS_DENIED, "revoke mit einem abweichenden Relationsfeld: $wrong") {
                 run.revoke(grant, ctx = actor.context())
             }
-            oracle(run.record(grant) == before) { "die Abweisung ändert den Zugriff" }
+            oracle(run.record(grant) == before && run.fixture.relationExists(relation)) {
+                "die Abweisung ändert den Zugriff oder seine Relation"
+            }
+            oracle(effects.newOutbox().isEmpty()) { "die Abweisung erzeugt ein Outbox-Ereignis" }
         }
         val actor = run.cast.proposer
         run.fixture.allow(actor.actor, DELETE, relation)

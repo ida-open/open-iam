@@ -121,6 +121,7 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
     override fun endGrant(grantId: UUID) {
         access.grants[grantId]?.let {
             it.state = AssignmentState.ENDED
+            it.relationPresent = false
             it.endReason = "REVOKED"
             it.version++
         }

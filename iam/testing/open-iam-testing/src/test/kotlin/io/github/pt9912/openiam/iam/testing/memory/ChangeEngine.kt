@@ -130,7 +130,7 @@ internal class ChangeEngine<D>(
             )
             changes[change.changeId] = change
             applyAtProposal(change)
-            world.effects.catalog(world.now, c, evidence, change, store[change.objectId], "PROPOSE")
+            world.effects.catalog(world.now, c, evidence, change, existing?.def, "PROPOSE")
             change
         }
     }
@@ -296,10 +296,11 @@ internal class ChangeEngine<D>(
             requestedBy = if (on(ChangeDefect.REQUESTED_BY_IS_DECIDER)) record(c) else change.requestedBy,
         )
         changes[change.changeId] = decided
+        val before = store[change.objectId]?.def
         val applied = decision == ApprovalDecision.APPROVE || on(ChangeDefect.REJECT_APPLIES)
         if (applied) applyEffect(decided)
         val current = store[change.objectId]
-        world.effects.catalog(world.now, c, evidence, decided, current, decision.name)
+        world.effects.catalog(world.now, c, evidence, decided, before, decision.name)
         if (applied) world.effects.catalogEvent(world.now, c, evidence, decided, current)
         return decided
     }
@@ -325,7 +326,7 @@ internal class ChangeEngine<D>(
             change.copy(state = CatalogChangeState.WITHDRAWN, version = change.version + 1)
                 .also {
                     changes[changeId] = it
-                    world.effects.catalog(world.now, c, evidence, it, store[it.objectId], "WITHDRAW")
+                    world.effects.catalog(world.now, c, evidence, it, store[it.objectId]?.def, "WITHDRAW")
                 }
         }
     }

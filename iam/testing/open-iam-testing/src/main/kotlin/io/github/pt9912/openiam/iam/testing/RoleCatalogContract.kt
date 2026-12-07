@@ -40,6 +40,10 @@ internal fun roleDefinition(name: String, owners: List<Actor>) = RoleDefinition(
     name, "description", listOf("perm.a"), owners, true, OWNERS_ONE, listOf(IdentityKind.PERSON), null, emptyMap(),
 )
 
+private fun RoleChangeView.record() = ChangeRecord(
+    changeId, roleId, kind, state, version, baseVersion, requestedBy, decidedBy, decidedAt, proposed?.name,
+)
+
 private class RoleOps(private val port: RoleCatalogPort, private val cast: Cast) : ChangeOps {
     override val proposePermission = "role.change.propose"
     override val approvePermission = "role.change.approve"
@@ -48,10 +52,6 @@ private class RoleOps(private val port: RoleCatalogPort, private val cast: Cast)
 
     private fun full(name: String) = roleInput(name, owners, approvalRequired = true, stages = OWNERS_ONE,
         kinds = listOf(IdentityKind.PERSON))
-
-    private fun RoleChangeView.record() = ChangeRecord(
-        changeId, roleId, kind, state, version, baseVersion, requestedBy, decidedBy, decidedAt, proposed?.name,
-    )
 
     override fun create(c: SecurityContext, name: String, commandId: String) =
         port.propose(c, null, ChangeKind.CREATE, roleInput(name, owners), null, commandId).record()
@@ -138,7 +138,23 @@ object RoleCatalogContract {
     private fun recordsTheChanges(subject: RoleCatalogSubject) {
         subject.fixture.reset()
         val cast = Cast(subject.fixture)
-        CatalogEvidenceScenarios.check(RoleOps(subject.port, cast), cast, CatalogEvidence.ROLE)
+        val owner = cast.third.actor
+        val before = mapOf(
+            "permissions" to listOf("perm.a"),
+            "owners" to listOf(mapOf("issuer" to owner.issuer, "principalId" to owner.principalId)),
+            "approvalRequired" to true,
+            "approvalStages" to listOf(mapOf("kind" to "OWNERS", "approvals" to 1L)),
+            "identityKinds" to listOf("PERSON"),
+        )
+        val after = before + ("permissions" to listOf("perm.b"))
+        val ops = RoleOps(subject.port, cast)
+        CatalogEvidenceScenarios.check(ops, cast, CatalogEvidence.ROLE, CatalogAuditDefinitions(before, after)) {
+            context, existing ->
+            val input = roleInput(existing.name, listOf(owner), listOf("perm.b"), OWNERS_ONE,
+                listOf(IdentityKind.PERSON), approvalRequired = true)
+            subject.port.propose(context, existing.id, ChangeKind.UPDATE, input, existing.version, "evidence-update")
+                .record()
+        }
     }
 
     private fun shared(id: String, body: (ChangeScenarios) -> Unit) = ContractCase<RoleCatalogSubject>(id) {

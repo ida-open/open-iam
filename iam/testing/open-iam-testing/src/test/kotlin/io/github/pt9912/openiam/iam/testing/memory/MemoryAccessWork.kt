@@ -15,8 +15,10 @@ import java.util.UUID
 internal enum class AccessDueDefect {
     START_EARLY,
     START_LATE,
+    START_ONLY_AT_DUE,
     END_EARLY,
     END_LATE,
+    END_ONLY_AT_DUE,
     END_WRONG_REASON,
     START_WITHOUT_RELATION,
     END_KEEPS_RELATION,
@@ -78,17 +80,24 @@ internal class MemoryAccessWork(private val world: MemoryAccessWorld, private va
     private fun ends(state: AssignmentState, validTo: Instant?, now: Instant): Boolean {
         if (validTo == null) return false
         if (state == AssignmentState.ENDED && defect != AccessDueDefect.ENDED_PROCESSED_AGAIN) return false
-        return reached(validTo, now, AccessDueDefect.END_EARLY, AccessDueDefect.END_LATE)
+        return reached(validTo, now, AccessDueDefect.END_EARLY, AccessDueDefect.END_LATE, AccessDueDefect.END_ONLY_AT_DUE)
     }
 
     private fun starts(world: MemoryAccessWorld, identityId: UUID, state: AssignmentState, validFrom: Instant) =
         state == AssignmentState.SCHEDULED && reached(validFrom, world.now, AccessDueDefect.START_EARLY,
-            AccessDueDefect.START_LATE) &&
+            AccessDueDefect.START_LATE, AccessDueDefect.START_ONLY_AT_DUE) &&
             (world.identities[identityId]?.everActive == true || defect == AccessDueDefect.STARTS_BEFORE_FIRST_ACTIVATION)
 
-    private fun reached(due: Instant, now: Instant, early: AccessDueDefect, late: AccessDueDefect) = when (defect) {
+    private fun reached(
+        due: Instant,
+        now: Instant,
+        early: AccessDueDefect,
+        late: AccessDueDefect,
+        exactOnly: AccessDueDefect,
+    ) = when (defect) {
         early -> !now.plusSeconds(1).isBefore(due)
         late -> now.isAfter(due)
+        exactOnly -> now == due
         else -> !now.isBefore(due)
     }
 

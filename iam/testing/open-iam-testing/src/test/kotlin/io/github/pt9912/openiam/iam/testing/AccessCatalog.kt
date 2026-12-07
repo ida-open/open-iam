@@ -110,6 +110,7 @@ internal object AccessCatalog {
 
     private val evidenceRules = setOf(
         ChangeDefect.REJECT_APPLIES, ChangeDefect.COMMAND_NOT_REPLAYED, ChangeDefect.DECIDE_REPLAY_RECHECKS_STATE,
+        ChangeDefect.UPDATE_APPLIED_AT_PROPOSAL, ChangeDefect.UPDATE_KEEPS_VERSION,
     )
 
     /** Der Änderungsvorschlag von `role-catalog`; ein offener CREATE-Vorschlag steht in 11 für die dritte Person. */
@@ -246,6 +247,9 @@ internal object AccessCatalog {
         GrantDefect.PERMISSION_IGNORES_TARGET to listOf(3),
         GrantDefect.FOREIGN_GRANT_VISIBLE to listOf(2),
         GrantDefect.FOREIGN_GRANT_REVEALED to listOf(2),
+        GrantDefect.FOREIGN_GRANT_TEXT to listOf(2),
+        GrantDefect.DENIED_SCOPED_GRANT_REMOVES_RELATION to listOf(3),
+        GrantDefect.DENIED_SCOPED_GRANT_WRITES_OUTBOX to listOf(3),
         GrantDefect.VERSION_UNCHECKED to listOf(4),
         GrantDefect.VERSION_CONFLICT_ONLY_BELOW to listOf(4),
         GrantDefect.VERSION_BEFORE_PERMISSION to listOf(4, 5),

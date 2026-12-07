@@ -45,6 +45,10 @@ internal fun offerDefinition(name: String, relation: String) = AccessOfferDefini
     name, "description", relation, true, MANAGER_ONE, listOf(IdentityKind.PERSON), null, null, null, emptyMap(),
 )
 
+private fun AccessOfferChangeView.record() = ChangeRecord(
+    changeId, offerId, kind, state, version, baseVersion, requestedBy, decidedBy, decidedAt, proposed?.name,
+)
+
 private class OfferOps(private val port: AccessOfferPort, private val cast: Cast) : ChangeOps {
     override val proposePermission = "access.offer.change.propose"
     override val approvePermission = "access.offer.change.approve"
@@ -55,10 +59,6 @@ private class OfferOps(private val port: AccessOfferPort, private val cast: Cast
 
     private fun full(name: String, relation: String) = offerInput(name, relation, approvalRequired = true,
         kinds = listOf(IdentityKind.PERSON))
-
-    private fun AccessOfferChangeView.record() = ChangeRecord(
-        changeId, offerId, kind, state, version, baseVersion, requestedBy, decidedBy, decidedAt, proposed?.name,
-    )
 
     override fun create(c: SecurityContext, name: String, commandId: String): ChangeRecord {
         declare("rel.$name")
@@ -151,7 +151,22 @@ object AccessOfferContract {
     private fun recordsTheChanges(subject: AccessOfferSubject) {
         subject.fixture.reset()
         val cast = Cast(subject.fixture)
-        CatalogEvidenceScenarios.check(OfferOps(subject.port, cast), cast, CatalogEvidence.OFFER)
+        val relation = "rel.evidence-update"
+        val before = mapOf(
+            "relationTypeId" to relation,
+            "approvalRequired" to true,
+            "approvalStages" to listOf(mapOf("kind" to "MANAGER", "approvals" to 1L)),
+            "identityKinds" to listOf("PERSON"),
+        )
+        val after = before + ("maxAccessDays" to 14L)
+        val ops = OfferOps(subject.port, cast)
+        CatalogEvidenceScenarios.check(ops, cast, CatalogEvidence.OFFER, CatalogAuditDefinitions(before, after)) {
+            context, existing ->
+            val input = offerInput(existing.name, relation, approvalRequired = true,
+                kinds = listOf(IdentityKind.PERSON), maxDays = 14)
+            subject.port.propose(context, existing.id, ChangeKind.UPDATE, input, existing.version, "evidence-update")
+                .record()
+        }
     }
 
     private fun shared(id: String, body: (ChangeScenarios) -> Unit) = ContractCase<AccessOfferSubject>(id) {
