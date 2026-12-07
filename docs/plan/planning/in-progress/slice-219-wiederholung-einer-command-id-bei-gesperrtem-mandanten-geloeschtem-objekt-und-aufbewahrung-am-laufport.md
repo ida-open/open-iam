@@ -56,22 +56,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Beide Fixtures stellen den Mandantenzustand her (gesperrt, wieder freigegeben); die Fixture des Laufports hat
+- [x] Beide Fixtures stellen den Mandantenzustand her (gesperrt, wieder freigegeben); die Fixture des Laufports hat
       eine Uhr; die Fixture der Rückführung löscht ein Objekt.
-- [ ] Fälle: Wiederholung bei gesperrtem Mandanten an beiden Ports, bei gelöschtem Objekt an `ReidentificationPort`,
+- [x] Fälle: Wiederholung bei gesperrtem Mandanten an beiden Ports, bei gelöschtem Objekt an `ReidentificationPort`,
       Aufbewahrung davor und einen Tag nach dem Ablauf (nicht auf der Grenze, `G-167-2`) am Laufport; je rot gegen ein
       Double mit Verletzung.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -254,10 +254,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Löschen eines Objekts ist an `ReidentificationPort` nicht herstellbar und steht als Teil-Vermerk — **Ausgang:**
-  bei Closure.
+- Das Löschen eines Objekts ist an `ReidentificationPort` nicht herstellbar und steht als Teil-Vermerk —
+  **Ausgang:** entfallen. `006.22` belegt das Löschen über eine neue autorisierte Anforderung mit
+  `OBJECT_NOT_FOUND`. Die Gegenprobe lässt das Objekt bestehen. Die getrennte produktive Abnahme trägt `slice-168`.
 - Der Kern (`slice-168`) setzt Mandantenzustand, Uhr oder Löschen nicht um und die Fälle laufen dort rot —
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen. Die produktive Fixture und die Ausführung gegen den Kern trägt
+  `slice-168`. Der Registerbeleg nennt die dort zu prüfende Grenze des Testdouble-Nachweises.
 
 ## 7. Closure-Notiz
 
@@ -273,12 +275,43 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Wiederholungsfälle an Rückführungs- und Laufport decken `SUSPENDED`,
+  `DELETION_PENDING` und `DELETED` ab. Beim gelöschten Objekt prüft eine frische Anforderung die
+  Vorbedingung. Bei der Aufbewahrung unterscheidet der Fall die ältere und die jüngere Aufzeichnung
+  auch bei der Mindestfrist von einem Tag. Die öffentliche Lauf-Fixture hält den Worker im Szenario an.
+- **Was ging anders als geplant:** Eine identische Wiederholung konnte eine unzulässig aufgezeichnete
+  Abweisung verdecken. Eine fehlende Löschvorbedingung und nicht überlappende Aufzeichnungen ließen weitere
+  falsche Grüns zu. `057378a2` schärft Aufbau, Orakel und Fixture-Dokumentation und zieht die Sensorbindung
+  nach. `7de8a9de` trennt Erstaufruf und Wiederholung auch beim Konfigurationsminimum zeitlich (F-7).
+- **Belege:** `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` endeten auf
+  `7de8a9de` mit Exit 0 (22 s, 19 s und 11 s). Die Pflicht folgt aus
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+  `make gates` endete auf `7de8a9de` mit Exit 0 in 609,02 s und übernahm 35 von 44 Einheiten.
+  Architekturprüfung und SOLID meldeten keine Befunde. Das Doku-Gate prüfte 1721 Dateien ohne Befund.
+  Die Stempelprobe meldete 254 Prüfungen ohne Abweichung. Beide Testkit-Berichte waren frisch und meldeten
+  zusammen 500 Vertragsfälle `PASS` (369 BLF und 131 IAM). Die sechs erzeugten Stempel- und Berichtsdateien
+  liegen in `1537793c`.
+  Die frischen JUnit-Berichte von `PseudonymViolationTest` zeigen je 557 bestandene Fälle auf JDK 21 und 25,
+  einschließlich 33 Katalognamen und 44 portspezifischen Proben. Der unabhängige Berichtabgleich bestätigte
+  alle vier neuen Szenarien samt Teil-Vermerken, die sieben unveränderten Baseline-Zeilen und gleiche
+  Fallidentitäten im XML. Bei eintägiger Aufbewahrung bestand der positive Fall, und die Gegenprobe zur
+  Fristverlängerung schlug wie erwartet fehl.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-07-slice-219-code-review.md),
+  [Nachreview R2](../../../reviews/2026-12-07-slice-219-code-review-r2.md),
+  [Nachreview R3](../../../reviews/2026-12-07-slice-219-code-review-r3.md) und
+  [Verifikation](../../../reviews/2026-12-07-slice-219-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Ein Fall prüft nach einer
+  Abweisung den Zustand vor dem nächsten erfolgreichen Aufruf. Er verwendet dieselbe Kennung mit anderem
+  Inhalt, um eine unzulässige Aufzeichnung unabhängig von der unzulässigen Wirkung aufzudecken.
+  Fristproben prüfen überlappende Aufzeichnungen und die Wiederholung zu einem späteren Zeitpunkt.
+- **Beobachtungs-Register:** `BEO-ALL/pruefumfang-kleiner-als-die-zusage` erhält den Beleg für die
+  zunächst verdeckte Aufzeichnung und den zu engen Fristaufbau.
+  [Registerbeleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-219.md)
+- **Folge-Slices:** `slice-168` trägt die produktiven Fixtures, `G-219-1` (Leserecht nur je Objekt) und
+  `G-219-2` (keine Freigabe nach einem abgewiesenen Antrag). `slice-216` klärt die exakte Ablaufgrenze
+  `G-167-2` und ergänzt die Fälle an beiden Ports.
+- **Risiken aus §6:** Die Löschvorbedingung ist am Testdouble belegt. Die produktive Abnahme verbleibt
+  in `slice-168`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
