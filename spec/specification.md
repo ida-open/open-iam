@@ -17605,7 +17605,9 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
      die Identitäten eingebunden sind (SPEC-341 Nr. 1), und besteht die Port-Contract-Fixtures (SPEC-078).
 3. **Auflösung:** Jeder Aufruf eines Driving Ports mit Mandantenkontext (ein Sicherheitskontext mit `issuer = "system"`
    ist vorher `ACCESS_DENIED`, SPEC-382 Nr. 4) bestimmt nach SPEC-300 Nr. 3 b) und vor der Berechtigung in der
-   Transaktion der Operation die Identität:
+   Transaktion der Operation die Identität. Die Schritte a) bis d) gelten in dieser Reihenfolge. Eine von
+   der Zuordnung abweichende Identitätsangabe endet nach b), auch wenn die Identität der Zeile nach c) oder d)
+   zur Abweisung führen würde.
    - a) zuerst die Zeile mit `(issuer, principalId)`; gibt es keine und führt der Mandant Zeilen ohne Aussteller und
      Kennung, die Zeile mit dem passenden `principalKey` (je genannter `keyId`).
    - b) Nennt der Sicherheitskontext eine Identität, die nicht die der Zeile ist, auch bei einem Principal ohne Zeile,
@@ -19981,7 +19983,9 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    - b) **`execute`:** In dieser Reihenfolge Berechtigung und Leserecht (`ACCESS_DENIED`); eine unbekannte `grantId` und
      die Freigabe eines anderen als `requestedBy` ebenso `ACCESS_DENIED`, ohne zu zeigen, dass die Freigabe besteht
      (SPEC-484 Nr. 1); jeder Zustand außer `APPROVED` (`REQUESTED`, `REJECTED`, `USED`, `EXPIRED`) und der Ablauf der
-     Frist `REIDENTIFICATION_GRANT_INVALID`; zuletzt die Rückführbarkeit (a)).
+     Frist `REIDENTIFICATION_GRANT_INVALID`; zuletzt die Rückführbarkeit (a)). Provider und Tresor werden für diese
+     Auflösung erst nach den vorangehenden Prüfungen aufgerufen. Ein Ausfall bei diesem Aufruf ist
+     `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5).
 5. **Audit:** Jede Phase erzeugt in ihrer Transaktion genau ein Ereignis `REIDENTIFICATION` (SPEC-123) mit `objectRef`
    des Objekts (Anforderung, Freigabe, Ausführung) bzw. des Provisionierungsauftrags (Pfad des Auftrags) bzw. des Laufs
    (Nr. 7), `outcome`
