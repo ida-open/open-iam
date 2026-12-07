@@ -88,6 +88,23 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryBackgroundWork.kt` | update | Double setzt die Art um, Katalog der Verletzungen |
 | Signaturstand der Ports (`SPEC-532`) | update, soweit er liegt | trägt die Art mit |
 
+`ISSUER_REJECTION_SUMMARY` folgt im Enum auf `PSEUDONYMIZATION_RUN`. Der Signaturstand liegt noch nicht vor.
+Die Test-Fixture stellt fällige Zählerzeilen im Bestand der Installation bereit und beobachtet bearbeitete
+Zeilen dort getrennt von den Mandanten. Der Zusatz ist nur bei Umsetzungen nötig, die die Arbeit führen.
+Die Gruppe richtet sich nach dem konfigurierten `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420), im Double
+mit kleinem gültigem Wert. Zählererfassung, Fenstergrenzen, fachlicher Audit-Inhalt und Metrik bleiben
+den Fällen der Umsetzung zugeordnet.
+
+| Fall | Ergänztes Orakel | Eingespielte Verletzung |
+|---|---|---|
+| `BGW-SC-01` | `INSTALLATION` meldet ohne fällige Zählerzeile `WorkResult(0, false)` | Nichtleeres Ergebnis ohne Fälliges |
+| `BGW-SC-02` | Genau eine Gruppe hat keinen Rest; bei einer Zeile mehr werden erst eine volle Gruppe und danach genau die übrige Zeile bearbeitet | Zu große Gruppe, verlorene Restanzeige oder gezählte Zeilen ohne Bearbeitung |
+| `BGW-SC-05` | `TENANT` und `ALL_TENANTS` weisen die installationsweite Arbeit ab und lassen ihre fällige Zeile unangetastet; fremde Umsetzungen weisen sie bei `INSTALLATION` ab | Unzulässiger Scope oder Änderung trotz Abweisung |
+
+`BackgroundWorkOwnershipTest` führt die Sicherheitsumsetzung einschließlich der neuen Arbeit eigenständig aus.
+Die Adapter-Dokumentation und die Sensorbeschreibung nennen die Installations-Fixture und ihre Bindung.
+
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
