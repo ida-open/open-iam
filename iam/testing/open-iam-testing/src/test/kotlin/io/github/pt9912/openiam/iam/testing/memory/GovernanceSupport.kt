@@ -40,9 +40,9 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
     }
 
     /**
-     * Form, Vergleich des Inhalts, dann Berechtigung ([permit]); eine Wiederholung liefert das erste Ergebnis
-     * (SPEC-443 Nr. 4) nach [replayCheck]. Ein Aufruf ohne Wiederholung läuft [run]. [replayReruns] wertet eine
-     * Wiederholung erneut aus.
+     * Bei bekannter Kennung läuft [beforeReplayComparison] vor dem Inhaltsvergleich. Dann folgen Berechtigung
+     * ([permit]) und [replayCheck] vor dem gespeicherten Ergebnis (SPEC-443 Nr. 4). Ein neuer Aufruf läuft [run].
+     * [replayReruns] wertet eine Wiederholung erneut aus.
      */
     fun once(
         c: SecurityContext,
@@ -52,6 +52,7 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
         permit: () -> Unit,
         replayReruns: Boolean = false,
         replayCheck: () -> Unit = {},
+        beforeReplayComparison: () -> Unit = {},
         run: () -> T,
     ): T {
         if (!accepted(commandId)) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -63,6 +64,7 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
         )
         val known = seen[key]
         if (known != null && defect != CommandDefect.NOT_REPLAYED) {
+            beforeReplayComparison()
             if (known.first == content) {
                 if (defect != CommandDefect.REPLAY_SKIPS_PERMISSION) permit()
                 replayCheck()

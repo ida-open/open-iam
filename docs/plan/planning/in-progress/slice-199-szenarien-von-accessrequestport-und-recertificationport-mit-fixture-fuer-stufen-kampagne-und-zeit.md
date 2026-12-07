@@ -157,6 +157,11 @@ Duplikatschutz im offenen Zustand `APPROVED`. `ARQ-SC-08` beobachtet die Listenb
 Stufen- und Zustandswechseln.
 `REC-SC-04` liest den Rollenumfang einer nachfolgenden Kampagne. `REC-SC-06` unterscheidet Kampagne und Bericht
 für `recertification.approve` und weist Cursor ohne Fortschritt ab. Die Mutationskataloge halten die rote Fallmenge.
+Die Mandant-B-Proben geben keine Identitätsbehauptung aus A mit.
+Bei `decide` prüft die Wiederholung zugeordnete Identität und Aktivität vor dem Inhaltsvergleich. Die Bedingung für die
+entscheidende Handlung bleibt hinter dem Inhaltsvergleich und der Berechtigung. Der Bericht weist auch Positionen ab,
+die mit einem anderen Cursor wiederkehren. Die Zustimmung zu `REVOKE` behandelt `validTo = now` als Ende der
+Zuweisung, bevor die Zeitsteuerung läuft.
 
 **Szenarien — Themen je Port** (Quelle je Zeile; der Teil-Vermerk des Berichts nennt, was ein Szenario nicht prüft):
 

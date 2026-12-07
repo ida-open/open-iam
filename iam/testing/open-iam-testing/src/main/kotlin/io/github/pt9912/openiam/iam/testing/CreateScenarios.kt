@@ -56,10 +56,10 @@ internal object CreateScenarios {
             run.create(definition, ctx = run.creator.context(*others))
         }
         expectRejected("create im Mandanten B mit Rolle des Mandanten A") {
-            run.create(definition, ctx = run.creator.context(CAMPAIGN_MANAGE, tenant = TENANT_B))
+            run.create(definition, ctx = run.creator.context(CAMPAIGN_MANAGE, tenant = TENANT_B, identified = false))
         }
         expectCode(denied, "create im Mandanten B ohne Berechtigung") {
-            run.create(definition, ctx = run.creator.context(tenant = TENANT_B))
+            run.create(definition, ctx = run.creator.context(tenant = TENANT_B, identified = false))
         }
         oracle(run.create(definition).state == CampaignState.DRAFT) { "create nach den Abweisungen" }
     }

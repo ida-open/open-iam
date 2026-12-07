@@ -186,11 +186,11 @@ internal class CampaignRun(subject: RecertificationSubject) {
     /** Alle Positionen der Kampagne für den Leser mit `recertification.read`. */
     fun items(view: CampaignView): List<CampaignReportItem> {
         val all = ArrayList<CampaignReportItem>()
-        val cursors = HashSet<String>()
+        val progress = CampaignPageProgress()
         var cursor: String? = null
         do {
             val page = report(view.campaignId, reader, CAMPAIGN_READ, cursor = cursor).items
-            page.checkReportProgress(cursors)
+            progress.check(page)
             all += page.items
             cursor = page.nextCursor
         } while (cursor != null)
@@ -218,8 +218,14 @@ internal class CampaignRun(subject: RecertificationSubject) {
     }
 }
 
-/** Eine Zwischen-Seite liefert Positionen und einen Cursor, den der Aufruf noch nicht gesehen hat. */
-internal fun IamPage<CampaignReportItem>.checkReportProgress(cursors: MutableSet<String>) {
-    val next = nextCursor ?: return
-    oracle(items.isNotEmpty() && cursors.add(next)) { "report liefert eine Seite ohne Fortschritt" }
+/** Je Berichtslauf kommen jede Position und jeder Folgecursor einmal vor. */
+internal class CampaignPageProgress {
+    private val assignments = HashSet<UUID>()
+    private val cursors = HashSet<String>()
+
+    fun check(page: IamPage<CampaignReportItem>) {
+        oracle(page.items.all { assignments.add(it.assignmentId) }) { "report wiederholt eine Position" }
+        val next = page.nextCursor ?: return
+        oracle(page.items.isNotEmpty() && cursors.add(next)) { "report liefert eine Seite ohne Fortschritt" }
+    }
 }

@@ -194,10 +194,13 @@ internal object DecideScenarios {
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "approve einer unbekannten Kennung") {
             run.port.decide(granted, unknown, ApprovalDecision.APPROVE, null, null, 1L, run.cmd())
         }
-        val inB = run.approver.context(REQ_APPROVE, tenant = TENANT_B)
+        val inB = run.approver.context(REQ_APPROVE, tenant = TENANT_B, identified = false)
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "approve einer unbekannten Kennung im Mandanten B") {
+            run.port.decide(inB, unknown, ApprovalDecision.APPROVE, null, null, 1L, run.cmd())
+        }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "approve im Mandanten B") { run.decide(view, ctx = inB) }
         expectCode(denied, "approve im Mandanten B ohne access.request.approve") {
-            run.decide(view, ctx = run.approver.context(tenant = TENANT_B))
+            run.decide(view, ctx = run.approver.context(tenant = TENANT_B, identified = false))
         }
         oracle(run.peek(view) == view) { "die Abweisungen ändern die Anfrage" }
     }
@@ -264,7 +267,8 @@ internal object DecideScenarios {
     private fun rechecksTheAssignment(run: RequestRun) {
         val role = run.role(listOf(owners(2)))
         val beneficiary = run.person().identityId
-        val assignment = run.fixture.assignment(beneficiary, role)
+        val expiry = FIXED_NOW.plusSeconds(60)
+        val assignment = run.fixture.assignmentWith(beneficiary, role, validTo = expiry)
         val request = run.submit(role, identity = beneficiary, kind = AccessRequestKind.REVOKE)
         val first = run.approve(request)
         run.fixture.endAssignment(assignment)
@@ -272,6 +276,13 @@ internal object DecideScenarios {
         run.refused("zweite Zustimmung, nachdem die Zuweisung geendet hat", first) {
             run.decide(first, run.third, commandId = key)
         }
+        val expiring = run.fixture.assignmentWith(beneficiary, role, validTo = expiry)
+        run.fixture.setNow(expiry)
+        val version = run.fixture.assignmentVersion(expiring)
+        run.refused("zweite Zustimmung an validTo ohne Zeitsteuerung", first) {
+            run.decide(first, run.third, commandId = key)
+        }
+        oracle(run.fixture.assignmentVersion(expiring) == version) { "die Abweisung ändert die Zuweisung" }
         run.fixture.assignment(beneficiary, role)
         val approved = run.decide(first, run.third, commandId = key)
         oracle(approved.state == AccessRequestState.APPROVED && approved.approvals.size == 2) {

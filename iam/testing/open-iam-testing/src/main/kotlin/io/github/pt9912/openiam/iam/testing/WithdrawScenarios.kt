@@ -62,12 +62,11 @@ internal object WithdrawScenarios {
 
     /** SPEC-300 Nr. 6: ein Datensatz eines anderen Mandanten verhält sich wie nicht vorhanden. */
     private fun refusesUnknownAndForeign(run: RequestRun, view: AccessRequestView) {
-        val unknown = expectRejected("withdraw einer unbekannten Kennung") {
-            run.port.withdraw(run.requester.context(), uuid(0x777), 1L, run.cmd())
+        val inB = run.requester.context(tenant = TENANT_B, identified = false)
+        val unknown = expectRejected("withdraw einer unbekannten Kennung im Mandanten B") {
+            run.port.withdraw(inB, uuid(0x777), view.version, run.cmd())
         }
-        val foreign = expectRejected("withdraw im Mandanten B") {
-            run.withdraw(view, ctx = run.requester.context(tenant = TENANT_B))
-        }
+        val foreign = expectRejected("withdraw im Mandanten B") { run.withdraw(view, ctx = inB) }
         oracle(foreign.code == unknown.code) {
             "withdraw im Mandanten B endet mit ${foreign.code}, einer unbekannten Kennung mit ${unknown.code}"
         }

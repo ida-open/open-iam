@@ -100,13 +100,13 @@ internal object SubmitScenarios {
         run.refusedWith(ErrorCode.OBJECT_NOT_FOUND, "submit einer unbekannten Identität", null) {
             run.submit(role, identity = uuid(0x778), ctx = run.requester.context(REQ_OTHER))
         }
-        val inB = run.requester.context(REQ_SELF, REQ_OTHER, tenant = TENANT_B)
+        val inB = run.requester.context(REQ_SELF, REQ_OTHER, tenant = TENANT_B, identified = false)
         val missing = ErrorCode.OBJECT_NOT_FOUND
         run.refusedWith(missing, "submit im Mandanten B für Rolle und Identität des Mandanten A", null) {
             run.submit(role, ctx = inB)
         }
         run.refusedWith(denied, "submit im Mandanten B ohne Berechtigung", null) {
-            run.submit(role, ctx = run.requester.context(tenant = TENANT_B))
+            run.submit(role, ctx = run.requester.context(tenant = TENANT_B, identified = false))
         }
         val view = run.submit(role)
         oracle(view.state == AccessRequestState.REQUESTED) { "submit nach den Abweisungen: $view" }

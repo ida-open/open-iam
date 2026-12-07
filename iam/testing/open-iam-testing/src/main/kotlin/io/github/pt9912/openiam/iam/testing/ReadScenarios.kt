@@ -116,10 +116,13 @@ internal object ReadScenarios {
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get einer unbekannten Kennung mit access.request.read") {
             run.get(unknown, run.reader, REQ_READ)
         }
-        val inB = run.reader.context(REQ_READ, tenant = TENANT_B)
+        val inB = run.reader.context(REQ_READ, tenant = TENANT_B, identified = false)
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "get einer unbekannten Kennung im Mandanten B") {
+            run.port.get(inB, unknown)
+        }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B") { run.port.get(inB, view.requestId) }
         expectCode(denied, "get im Mandanten B ohne access.request.read") {
-            run.port.get(run.reader.context(tenant = TENANT_B), view.requestId)
+            run.port.get(run.reader.context(tenant = TENANT_B, identified = false), view.requestId)
         }
     }
 
@@ -150,13 +153,14 @@ internal object ReadScenarios {
         oracle(asSecond.containsAll(setOf(owned.requestId, foreignOwner.requestId)) && asSecond.none { it in ownIds }) {
             "list des zweiten Verantwortlichen: $asSecond"
         }
-        oracle(run.port.list(run.reader.context(REQ_READ, tenant = TENANT_B), null, null, null).items.isEmpty()) {
+        val inB = run.reader.context(REQ_READ, tenant = TENANT_B, identified = false)
+        oracle(run.port.list(inB, null, null, null).items.isEmpty()) {
             "list im Mandanten B nennt Anfragen des Mandanten A"
         }
         val schema = ErrorCode.SCHEMA_VALIDATION_FAILED
         expectCode(schema, "list ohne Erlaubnis mit limit 0") { run.page(run.person(), limit = 0) }
         expectCode(schema, "list im Mandanten B mit limit 0") {
-            run.port.list(run.reader.context(tenant = TENANT_B), null, null, 0)
+            run.port.list(run.reader.context(tenant = TENANT_B, identified = false), null, null, 0)
         }
     }
 

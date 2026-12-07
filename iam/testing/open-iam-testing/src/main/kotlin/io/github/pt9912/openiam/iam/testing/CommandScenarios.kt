@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.AccessRequestView
 import io.github.pt9912.openiam.iam.api.AccessRequestState
 import io.github.pt9912.openiam.iam.api.ApprovalDecision
 
@@ -57,12 +59,7 @@ internal object CommandScenarios {
         expectCode(conflict, "decide mit anderem Inhalt ohne access.request.approve") {
             run.decide(view, version = view.version + 7, commandId = "stop", ctx = run.approver.context())
         }
-        val approver = run.approver
-        run.fixture.identity(IdentitySeed(approver.identityId, approver.person, assignable = false))
-        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung von decide mit inaktiver Identität", done) {
-            run.decide(view, commandId = "stop")
-        }
-        run.fixture.identity(IdentitySeed(approver.identityId, approver.person))
+        checksTheReplayIdentity(run, view, done)
         run.fixture.setNow(view.dueAt.plusSeconds(1))
         oracle(run.decide(view, commandId = "stop") == done) { "Wiederholung von decide nach dueAt: neue Prüfung" }
         oracle(run.peek(done) == done) { "Wiederholung von decide ändert die Anfrage" }
@@ -79,6 +76,31 @@ internal object CommandScenarios {
         expectRejected("withdraw desselben commandId durch einen anderen Principal") {
             run.withdraw(view, run.approver, commandId = "back")
         }
+    }
+
+    private fun checksTheReplayIdentity(run: RequestRun, view: AccessRequestView, done: AccessRequestView) {
+        val approver = run.approver
+        run.fixture.identity(IdentitySeed(approver.identityId, approver.person, assignable = false))
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung von decide mit inaktiver Identität", done) {
+            run.decide(view, commandId = "stop")
+        }
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Anderer Inhalt mit inaktiver Identität", done) {
+            run.decide(view, commandId = "stop", version = view.version + 7)
+        }
+        run.fixture.identity(IdentitySeed(approver.identityId, approver.person))
+        val service = run.person(IdentityKind.SERVICE)
+        run.fixture.link(approver.actor, service.identityId)
+        run.refusedWith(ErrorCode.IDENTITY_CONTEXT_MISMATCH, "Die alte Identitätsangabe vor Inhaltsvergleich", done) {
+            run.decide(view, commandId = "stop", version = view.version + 7)
+        }
+        val context = approver.context(REQ_APPROVE).copy(identityId = service.identityId.toString())
+        run.refusedWith(conflict, "Anderer Inhalt mit aktiver Dienstidentität", done) {
+            run.decide(view, commandId = "stop", version = view.version + 7, ctx = context)
+        }
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung der entscheidenden Handlung", done) {
+            run.decide(view, commandId = "stop", ctx = context)
+        }
+        run.fixture.link(approver.actor, approver.identityId)
     }
 
     private fun checksTheForm(run: RequestRun) {

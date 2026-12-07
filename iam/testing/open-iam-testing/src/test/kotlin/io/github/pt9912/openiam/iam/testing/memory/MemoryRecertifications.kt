@@ -310,7 +310,13 @@ internal class MemoryRecertifications(
         val permitted = { if (!on(CampaignDefect.DECIDE_UNCHECKED) && DECIDE !in context.permissions) throw denied() }
         return itemCommands.once(
             context, "decide", commandId, content, permitted, on(CampaignDefect.REPLAY_RECHECKS),
-            replayCheck = { if (!on(CampaignDefect.REPLAY_SKIPS_CONDITION)) checkCondition(context) },
+            beforeReplayComparison = {
+                if (!on(CampaignDefect.REPLAY_CHECKS_IDENTITY_AFTER_CONTENT)) world.checkReplayIdentity(context)
+            },
+            replayCheck = {
+                if (on(CampaignDefect.REPLAY_CHECKS_IDENTITY_AFTER_CONTENT)) world.checkReplayIdentity(context)
+                if (!on(CampaignDefect.REPLAY_SKIPS_CONDITION)) checkCondition(world.replayContext(context))
+            },
         ) {
             val campaign = find(context, campaignId, CampaignDefect.DECIDE_FOREIGN_TENANT)
                 ?: throw rejected(ErrorCode.OBJECT_NOT_FOUND)
@@ -558,8 +564,12 @@ internal class MemoryRecertifications(
         val ordered = byId(items[campaign.id].orEmpty(), { it.assignmentId }, paging)
         val page = pageOf(ordered, { it.assignmentId.toString() }, cursor, limit, paging)
         val state = if (on(CampaignDefect.HEADER_VARIES) && cursor != null) CampaignState.CLOSED else campaign.state
-        val entries = if (cursor != null && on(CampaignDefect.REPORT_STALLS)) IamPage(emptyList(), cursor)
-        else IamPage(page.items.map(::reportItem), page.nextCursor)
+        val entries = when {
+            cursor != null && on(CampaignDefect.REPORT_STALLS) -> IamPage(emptyList(), cursor)
+            cursor != null && on(CampaignDefect.REPORT_REPEATS_ITEMS_WITH_NEW_CURSOR) ->
+                IamPage(ordered.take(1).map(::reportItem), "$cursor.next")
+            else -> IamPage(page.items.map(::reportItem), page.nextCursor)
+        }
         return CampaignReport(campaign.id, state, null, entries)
     }
 

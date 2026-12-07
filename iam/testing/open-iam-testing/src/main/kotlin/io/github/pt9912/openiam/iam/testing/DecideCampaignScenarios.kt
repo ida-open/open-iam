@@ -139,11 +139,13 @@ internal object DecideCampaignScenarios {
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "decide einer unbekannten Position") {
             run.port.decide(granted, view.campaignId, unknown, RecertificationDecision.CONFIRM, null, 1L, run.cmd())
         }
-        expectCode(ErrorCode.OBJECT_NOT_FOUND, "decide im Mandanten B") {
-            run.decide(view, item, ctx = run.reviewer.context(CAMPAIGN_DECIDE, tenant = TENANT_B))
+        val inB = run.reviewer.context(CAMPAIGN_DECIDE, tenant = TENANT_B, identified = false)
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "decide einer unbekannten Kampagne im Mandanten B") {
+            run.port.decide(inB, unknown, item.assignmentId, RecertificationDecision.CONFIRM, null, 1L, run.cmd())
         }
+        expectCode(ErrorCode.OBJECT_NOT_FOUND, "decide im Mandanten B") { run.decide(view, item, ctx = inB) }
         expectCode(denied, "decide im Mandanten B ohne recertification.decide") {
-            run.decide(view, item, ctx = run.reviewer.context(tenant = TENANT_B))
+            run.decide(view, item, ctx = run.reviewer.context(tenant = TENANT_B, identified = false))
         }
     }
 

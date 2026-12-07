@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.CampaignReportItem
 import io.github.pt9912.openiam.iam.api.CampaignDefinition
 import io.github.pt9912.openiam.iam.api.CampaignState
 import io.github.pt9912.openiam.iam.api.CampaignView
@@ -67,18 +69,39 @@ internal object CampaignCommandScenarios {
         expectCode(conflict, "decide mit anderem Inhalt ohne recertification.decide") {
             run.decide(started, item, RecertificationDecision.REVOKE, commandId = "stop", ctx = run.reviewer.context())
         }
-        val reviewer = run.reviewer
-        run.fixture.identity(IdentitySeed(reviewer.identityId, reviewer.person, assignable = false))
-        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung von decide mit inaktiver Identität", started) {
-            run.decide(started, item, commandId = "stop")
-        }
-        run.fixture.identity(IdentitySeed(reviewer.identityId, reviewer.person))
+        checksTheReplayIdentity(run, started, item)
         run.fixture.setNow(started.deadline.plusSeconds(1))
         oracle(run.decide(started, item, commandId = "stop") == done) { "Wiederholung von decide nach deadline" }
         oracle(run.item(started, item.assignmentId).status == RecertificationItemStatus.CONFIRMED) {
             "Wiederholung von decide ändert die Position"
         }
         run.fixture.setNow(FIXED_NOW)
+    }
+
+    private fun checksTheReplayIdentity(run: CampaignRun, started: CampaignView, item: CampaignReportItem) {
+        val reviewer = run.reviewer
+        run.fixture.identity(IdentitySeed(reviewer.identityId, reviewer.person, assignable = false))
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung von decide mit inaktiver Identität", started) {
+            run.decide(started, item, commandId = "stop")
+        }
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Anderer Inhalt mit inaktiver Identität", started) {
+            run.decide(started, item, commandId = "stop", decision = RecertificationDecision.REVOKE)
+        }
+        run.fixture.identity(IdentitySeed(reviewer.identityId, reviewer.person))
+        val service = run.person(IdentityKind.SERVICE)
+        run.fixture.link(reviewer.actor, service.identityId)
+        val mismatch = ErrorCode.IDENTITY_CONTEXT_MISMATCH
+        run.refusedWith(mismatch, "Die alte Identitätsangabe vor Inhaltsvergleich", started) {
+            run.decide(started, item, commandId = "stop", decision = RecertificationDecision.REVOKE)
+        }
+        val context = reviewer.context(CAMPAIGN_DECIDE).copy(identityId = service.identityId.toString())
+        run.refusedWith(conflict, "Anderer Inhalt mit aktiver Dienstidentität", started) {
+            run.decide(started, item, commandId = "stop", decision = RecertificationDecision.REVOKE, ctx = context)
+        }
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung der entscheidenden Handlung", started) {
+            run.decide(started, item, commandId = "stop", ctx = context)
+        }
+        run.fixture.link(reviewer.actor, reviewer.identityId)
     }
 
     private fun checksTheForm(run: CampaignRun, definition: CampaignDefinition) {

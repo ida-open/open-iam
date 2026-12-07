@@ -139,7 +139,8 @@ internal class MemoryAccessRequests(
 
     private fun assignmentOf(identity: UUID, role: UUID) = access.assignments.values.any {
         it.identityId == identity && it.roleId == role &&
-            (it.state == AssignmentState.ACTIVE || it.state == AssignmentState.SCHEDULED)
+            (it.state == AssignmentState.ACTIVE || it.state == AssignmentState.SCHEDULED) &&
+            (it.validTo == null || it.validTo.isAfter(world.now) || on(RequestDefect.ASSIGNMENT_EXPIRY_IGNORED))
     }
 
     private fun checkKind(request: AccessRequestSubmission, roleId: UUID) {
@@ -221,8 +222,12 @@ internal class MemoryAccessRequests(
         }
         return commands.once(
             context, "decide", commandId, content, permitted, on(RequestDefect.REPLAY_RECHECKS),
+            beforeReplayComparison = {
+                if (!on(RequestDefect.REPLAY_CHECKS_IDENTITY_AFTER_CONTENT)) world.checkReplayIdentity(context)
+            },
             replayCheck = {
-                if (!on(RequestDefect.REPLAY_SKIPS_CONDITION)) checkCondition(context)
+                if (on(RequestDefect.REPLAY_CHECKS_IDENTITY_AFTER_CONTENT)) world.checkReplayIdentity(context)
+                if (!on(RequestDefect.REPLAY_SKIPS_CONDITION)) checkCondition(world.replayContext(context))
                 if (on(RequestDefect.REPLAY_RECHECKS_DEADLINE) && known != null && !world.now.isBefore(known.dueAt)) {
                     throw rejectedByRule("ACCESS_REQUEST_STATE_INVALID")
                 }

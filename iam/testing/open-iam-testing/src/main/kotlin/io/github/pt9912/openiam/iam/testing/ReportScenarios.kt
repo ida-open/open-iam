@@ -57,13 +57,15 @@ internal object ReportScenarios {
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "report einer unbekannten Kennung") {
             run.report(unknown, run.reader, CAMPAIGN_READ)
         }
-        val inB = run.reader.context(CAMPAIGN_READ, tenant = TENANT_B)
-        expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B") { run.port.get(inB, view.campaignId) }
-        expectCode(ErrorCode.OBJECT_NOT_FOUND, "report im Mandanten B") {
-            run.port.report(inB, view.campaignId, null, null)
+        val inB = run.reader.context(CAMPAIGN_READ, tenant = TENANT_B, identified = false)
+        for (id in listOf(unknown, view.campaignId)) {
+            expectCode(ErrorCode.OBJECT_NOT_FOUND, "get im Mandanten B für $id") { run.port.get(inB, id) }
+            expectCode(ErrorCode.OBJECT_NOT_FOUND, "report im Mandanten B für $id") {
+                run.port.report(inB, id, null, null)
+            }
         }
         expectCode(denied, "get im Mandanten B ohne Erlaubnis") {
-            run.port.get(run.reader.context(tenant = TENANT_B), view.campaignId)
+            run.port.get(run.reader.context(tenant = TENANT_B, identified = false), view.campaignId)
         }
     }
 
@@ -104,11 +106,10 @@ internal object ReportScenarios {
         expectCode(schema, "report einer unbekannten Kennung mit limit 0") {
             run.report(uuid(0x777), run.reader, CAMPAIGN_READ, limit = 0)
         }
-        expectCode(schema, "report im Mandanten B mit limit 0") {
-            run.port.report(run.reader.context(CAMPAIGN_READ, tenant = TENANT_B), view.campaignId, null, 0)
-        }
+        val inB = run.reader.context(CAMPAIGN_READ, tenant = TENANT_B, identified = false)
+        expectCode(schema, "report im Mandanten B mit limit 0") { run.port.report(inB, view.campaignId, null, 0) }
         expectCode(denied, "report im Mandanten B mit limit 0 ohne Erlaubnis") {
-            run.port.report(run.reader.context(tenant = TENANT_B), view.campaignId, null, 0)
+            run.port.report(run.reader.context(tenant = TENANT_B, identified = false), view.campaignId, null, 0)
         }
         checksTheLimit("report von recertification", POSITIONS) { limit ->
             val page = run.report(view.campaignId, run.reader, CAMPAIGN_READ, limit = limit).items
@@ -120,14 +121,14 @@ internal object ReportScenarios {
         }
         val expected = run.items(view).map { it.assignmentId }
         val seen = ArrayList<UUID>()
-        val cursors = HashSet<String>()
+        val progress = CampaignPageProgress()
         var cursor: String? = null
         do {
             val report = run.report(view.campaignId, run.reader, CAMPAIGN_READ, cursor = cursor, limit = 10)
             oracle(report.state == CampaignState.RUNNING && report.autoRevokeBlocked == null) {
                 "Kopf des Berichts auf der Seite ab $cursor: ${report.state}"
             }
-            report.items.checkReportProgress(cursors)
+            progress.check(report.items)
             seen += report.items.items.map { it.assignmentId }
             cursor = report.items.nextCursor
         } while (cursor != null && seen.size <= POSITIONS)

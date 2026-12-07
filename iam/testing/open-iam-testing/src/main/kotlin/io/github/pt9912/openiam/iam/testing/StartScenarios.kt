@@ -62,10 +62,10 @@ internal object StartScenarios {
             run.port.start(run.creator.context(CAMPAIGN_MANAGE), unknown, 1L, run.cmd())
         }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "start im Mandanten B") {
-            run.start(draft, ctx = run.creator.context(CAMPAIGN_MANAGE, tenant = TENANT_B))
+            run.start(draft, ctx = run.creator.context(CAMPAIGN_MANAGE, tenant = TENANT_B, identified = false))
         }
         expectCode(denied, "start im Mandanten B ohne recertification.manage") {
-            run.start(draft, ctx = run.creator.context(tenant = TENANT_B))
+            run.start(draft, ctx = run.creator.context(tenant = TENANT_B, identified = false))
         }
     }
 

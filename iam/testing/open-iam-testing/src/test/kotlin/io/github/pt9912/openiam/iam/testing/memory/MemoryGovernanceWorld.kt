@@ -4,7 +4,9 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.iam.api.AssignmentOrigin
 import io.github.pt9912.openiam.iam.api.AssignmentOriginKind
 import io.github.pt9912.openiam.iam.api.AssignmentState
@@ -151,6 +153,22 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
     }
 
     fun identityOf(c: SecurityContext): UUID? = c.identityId?.let(UUID::fromString)
+
+    private fun linkedIdentity(c: SecurityContext): UUID? =
+        if (access.inTenantA(c)) access.links[access.actorOf(c)] else null
+
+    /** Mandant und aktuelle Zuordnung vor dem Inhaltsvergleich einer Wiederholung (SPEC-382 Nr. 2 a) bis c)). */
+    fun checkReplayIdentity(c: SecurityContext) {
+        val tenant = c.tenantId ?: throw rejected(ErrorCode.TENANT_CONTEXT_MISSING)
+        if (tenant != ContractTenants.A.value && tenant != ContractTenants.B.value) throw rejected(ErrorCode.TENANT_UNKNOWN)
+        val linked = linkedIdentity(c)
+        if (c.identityId != null && identityOf(c) != linked) throw rejected(ErrorCode.IDENTITY_CONTEXT_MISMATCH)
+        if (linked != null && access.identities[linked]?.let { it.everActive && it.assignable } != true) {
+            throw rejected(ErrorCode.ACCESS_DENIED)
+        }
+    }
+
+    fun replayContext(c: SecurityContext) = c.copy(identityId = linkedIdentity(c)?.toString())
 
     /** Die Identität der Art `PERSON` der Person, sonst die erste ihrer Identitäten. */
     fun primary(person: String): UUID {

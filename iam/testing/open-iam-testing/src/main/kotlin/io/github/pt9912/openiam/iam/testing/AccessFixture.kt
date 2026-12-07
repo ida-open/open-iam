@@ -41,7 +41,7 @@ data class GrantRecord(val state: AssignmentState, val endReason: String?, val v
 interface AccessFixture : FixtureClock {
     fun reset()
 
-    /** Legt die Identität im Mandanten A an. */
+    /** Bereitet [seed] im Mandanten A vor. Dieselbe Kennung ersetzt den vorhandenen Fixture-Eintrag direkt. */
     fun identity(seed: IdentitySeed)
 
     /** Ordnet dem Principal [actor] im Mandanten A die Identität zu (SPEC-346). */
