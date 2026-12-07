@@ -1107,9 +1107,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - b) `update` und `delete` schreiben allein bei gespeicherter `version` = `expectedVersion`, sonst `false`.
      `forUpdate` sperrt die Zeile bis zum Ende der Transaktion. Wer Relationen einer Quelle anlegt oder entfernt,
      sperrt die Quelle; mehrere Objekte werden aufsteigend nach `typeId` und Kennung gesperrt.
-   - c) Der Speicher meldet an der Operation, die sie auslöst: eine verletzte Eindeutigkeit `UNIQUENESS_VIOLATED`, das
-     Löschen eines referenzierten Objekts `OBJECT_REFERENCED`, ein fehlendes Ziel und eine zweite Relation bei `max` 1
-     `RELATION_INVALID`; ohne Werte und ohne fremde Kennungen. Alle übrigen Bedingungen prüft der Anwendungsfall.
+   - c) Der Speicher meldet an der Operation, die sie auslöst: eine verletzte Eindeutigkeit `UNIQUENESS_VIOLATED`.
+     `ObjectStore.delete` meldet `OBJECT_REFERENCED`, solange eine Relation das Objekt als Quelle oder Ziel führt.
+     `RelationStore.insert` meldet `RELATION_INVALID`, wenn die Quelle oder das Ziel im Mandanten mit dem in der
+     Relation deklarierten Typ fehlt (SPEC-256 Nr. 3), oder bei einer zweiten Relation mit `max` 1. Die Meldungen
+     enthalten keine Werte oder fremden Kennungen. Alle übrigen Bedingungen prüft der Anwendungsfall.
    - d) `eraseTenant` jedes Speichers entfernt höchstens `limit` Datensätze des Mandanten und nennt ihre Zahl; 0 heißt,
      dass keiner mehr besteht. Ihn ruft allein der Löschlauf (SPEC-301 Nr. 5 b)). Der des `ObjectStore` lässt
      Löschprotokoll und ausstehende Einträge stehen. `removeForms` entfernt höchstens
@@ -1118,19 +1120,18 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        beim `ObjectStore` ein Objekt, mit seiner Historie und seinen Gleichheitsformen als ein Stück (die Löschung eines
        Objekts nimmt sie ebenso mit, Nr. 4 a)); beim `RelationStore` eine Relation. Der Aufruf zählt Objekte, nicht
        Versionen und nicht Formen, und entfernt nie ein Objekt halb; `removeForms` zählt Formen.
-   - e) `bySource` und `byTarget` liefern aufsteigend nach `relationId`; `after` nennt die `relationId` der letzten
-     gelesenen Relation, die Seite beginnt danach. Eine Kennung ordnet als vorzeichenlose Folge ihrer 16 Bytes, ebenso
-     die Textform in Kleinbuchstaben; jeder Speicher und jedes Testdoppel hält diese Ordnung.
-     - (1) **`page` und `pageByValue`** liefern ebenso aufsteigend nach der Kennung des Objekts, höchstens `limit`;
-       `after` nennt die Kennung des letzten gelesenen Eintrags, die Seite beginnt hinter ihr und führt sie nicht. Die
-       Seite beginnt nach der Kennung, nicht nach einer Stelle: Ein `after`, das kein Objekt (mehr) trägt, beginnt
-       hinter der nächstgrößeren Kennung. Ohne `after` beginnt sie vorn; jedes Objekt erscheint über die Seiten genau
-       einmal.
+   - e) `bySource` und `byTarget` liefern aufsteigend nach `relationId`. Die Seite beginnt mit der ersten zur Auswahl
+     passenden Kennung strikt größer als `after`, auch wenn `after` in der Auswahl fehlt. Ohne `after` beginnt sie
+     mit der kleinsten passenden Kennung. Eine Kennung ordnet als vorzeichenlose Folge ihrer 16 Bytes, ebenso die
+     Textform in Kleinbuchstaben; jeder Speicher und jedes Testdoppel hält diese Ordnung.
+     - (1) **`page` und `pageByValue`** liefern ebenso aufsteigend nach der Kennung des Objekts, höchstens `limit`.
+       Die Ordnungsgrenze `after` wirkt wie bei den Relationsseiten. Bei gleichbleibender Auswahl erscheint jedes
+       Objekt über die Seiten genau einmal.
      - (2) **`versions`** liefert jede gespeicherte Version, auch die aktuelle, aufsteigend nach `version`; ein Objekt
        ohne Historie, auch ein gelöschtes oder eines anderen Typs bei dieser Kennung, liefert die leere Liste.
-     - (3) **`pendingDeletions`** ordnet nach `deletedAt`, bei Gleichstand nach `objectId` (Ordnung der Kennung nach
-       Satz 2; der Eintrag des Mandanten ohne `objectId` zuerst, wie `entry_key` in SPEC-411 Nr. 5); `limit` nennt
-       die ersten dieser Ordnung.
+     - (3) **`pendingDeletions`** ordnet nach `deletedAt`, bei Gleichstand nach `objectId` in vorzeichenloser
+       Byteordnung. Der Eintrag des Mandanten ohne `objectId` steht zuerst wie `entry_key` in SPEC-411 Nr. 5.
+       `limit` nennt die ersten dieser Ordnung.
 5. **Outbox:**
 
    ```text
@@ -1349,7 +1350,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-01` | Abbruch von `work` nach jedem Schreiben einer Mutation | Weder Objekt, Historie, Gleichheitsform, Tresor, Relation, Outbox, Auftrag, Zähler, Datensatz, Aufzeichnung noch Audit |
    | `PERS-CT-02` | Zwei Transaktionen auf denselben Zähler; wartende `ADVANCE` vor später angefordertem `SHARED`; abweichendes `expected` | Die zweite liest nach dem Commit der ersten den neuen Stand oder ist `CONFLICT`; Vorrang; `CONFLICT` |
    | `PERS-CT-03` | Fehlerinjektion beim Commit (SPEC-087) | `UNAVAILABLE` bzw. `OUTCOME_UNKNOWN`, nie Erfolg |
-   | `PERS-CT-04` | Veraltete `expectedVersion`; doppelter `@Unique`-Wert; Löschen eines referenzierten Objekts; zweite Relation bei `max` 1; fehlendes Ziel | `false`; `UNIQUENESS_VIOLATED`; `OBJECT_REFERENCED`; `RELATION_INVALID`; `RELATION_INVALID` |
+   | `PERS-CT-04` | Veraltete `expectedVersion`; doppelter `@Unique`-Wert; Löschen eines Objekts, das eine Relation als Quelle oder Ziel führt; zweite Relation bei `max` 1; fehlende Quelle und fehlendes Ziel je einzeln | `false`; `UNIQUENESS_VIOLATED`; jeweils `OBJECT_REFERENCED`; `RELATION_INVALID`; jeweils `RELATION_INVALID` |
    | `PERS-CT-05` | `markSent` zweimal; Zeile ohne gültiges `CauseSet` (der Aufrufer der Fixture stellt sie her, SPEC-299 Nr. 2 d)) | `true`, dann `false`; `sentAt` bleibt der erste; `trace` ohne `causes` |
    | `PERS-CT-06` | Zwei Transaktionen vereinigen Urheber desselben Auftrags; `update` mit veralteter `leaseVersion` | Beide Mengen erhalten; `false` |
    | `PERS-CT-07` | Zwei gleichzeitige `append`; Abbruch nach `append` | Eine Kette ohne Verzweigung; Kopf unverändert |
@@ -1365,7 +1366,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-17` | `CommandStore`: in A Aufzeichnungen von `PRINCIPAL` mit `createdAt` 09:59:59.999999 (r0), 10:00:00.000000 (r1) und 10:00:00.000001 (r2), je eine von `PROCESS` und `SOURCE_RUN` um 08:00 und in B eine von `PRINCIPAL` um 08:00; `purge` mit `createdUntil` 10:00:00.000000 und `limit` 10; dann mit `createdUntil` 10:00:00.000001; zwei weitere von `PRINCIPAL` um 09:00 und `purge` mit `createdUntil` 10:00:00.000000 und `limit` 1, dreimal; drei Aufzeichnungen mit `digest`, `macKeyId` und `subjects` [o1, o2], [o2] und [o3], `dropDigests` für o1, nochmals für o1, für o2 und in B für o1 | 1 (r0; r1 und r2 bleiben); 1 (r1; r2 bleibt); 1, 1, 0; die Aufzeichnungen von `PROCESS`, `SOURCE_RUN` und B bleiben; nach `dropDigests` für o1 fehlen `digest` und `macKeyId` der ersten, ihre `questions`, `result` und `subjects` sind unverändert, die beiden anderen unverändert; die Wiederholung wirkt nicht; nach o2 fehlen sie auch an der zweiten, die dritte ist unverändert; in B ändert sich nichts |
    | `PERS-CT-18` | Geltungsraum: in `execute(TENANT(A))` je eine Operation jedes Speichers aus Nr. 3 bis Nr. 8 und des `RecordStore` mit `tenantId` B, bei `AuditChainStore` und `AuditLog` mit `scope` `TENANT(B)`, bei `TenantRegistry` `find`, `insert` und `update` für den Satz von B und `list`; dasselbe in `execute(INSTALLATION)`; danach dieselben Aufrufe mit A in `execute(TENANT(A))` | In `TENANT(A)` jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode; ihre Meldung nennt weder B noch einen Wert aus B; nichts aus B gelesen, geändert oder gesperrt, B unverändert; in `INSTALLATION` gelingt jeder Aufruf; die Aufrufe mit A gelingen |
    | `PERS-CT-19` | Mandant im Argument: in `CommandStore` `lock` mit `tenantId` A und dem Schlüssel von B, `put` mit `tenantId` A und der Aufzeichnung von B, je in `execute(TENANT(A))` und in `execute(INSTALLATION)`; danach in `execute(INSTALLATION)` `lock` und `put` mit `tenantId` B und Schlüssel bzw. Aufzeichnung von B | In beiden Geltungsräumen jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode, ihre Meldung nennt weder B noch einen Wert aus B; nichts gelesen, geändert oder gesperrt, die Transaktion zurückgerollt; die Aufrufe mit B in `INSTALLATION` gelingen und tragen die Aufzeichnung von B |
-   | `PERS-CT-20` | `ObjectStore`: in A vier Objekte eines Typs, deren Kennungen sich im ersten Byte als `0x00`, `0x7f`, `0x80` und `0xff` unterscheiden, eingefügt in anderer Reihenfolge; `page` ohne `after` mit `limit` 3, mit `after` der dritten Kennung; `page` mit `after` einer Kennung zwischen der zweiten und dritten und mit `after` einer gelöschten Kennung; `pageByValue` mit `COLUMN`, wenn drei dieser Objekte denselben Wert tragen und das vierte einen anderen; ein Objekt mit zwei Versionen, `versions` vor und nach dem Löschen und mit dem Typ eines anderen Objekts | Aufsteigend als vorzeichenlose Folge der Bytes (`0x80` hinter `0x7f`); die Seiten führen jedes Objekt genau einmal und keine `after`-Kennung; `after` ohne Objekt beginnt hinter der nächstgrößeren; `pageByValue` führt allein die Träger des Werts; `versions` liefert beide Versionen aufsteigend nach `version`, danach die leere Liste, ebenso bei fremdem Typ |
+   | `PERS-CT-20` | `ObjectStore`: in A vier Objekte eines Typs, deren Kennungen sich im ersten Byte als `0x00`, `0x7f`, `0x80` und `0xff` unterscheiden, eingefügt in anderer Reihenfolge; `page` ohne `after` mit `limit` 3, mit `after` der dritten Kennung; `page` mit `after` einer Kennung zwischen der zweiten und dritten und mit `after` einer gelöschten Kennung; `pageByValue` mit `COLUMN`, wenn drei dieser Objekte denselben Wert tragen und das vierte einen anderen; ein Objekt mit zwei Versionen, `versions` vor und nach dem Löschen und mit dem Typ eines anderen Objekts | Aufsteigend als vorzeichenlose Folge der Bytes (`0x80` hinter `0x7f`); die Seiten führen jedes Objekt genau einmal und keine `after`-Kennung; `after` ohne Objekt beginnt mit der ersten größeren passenden Kennung; `pageByValue` führt allein die Träger des Werts; `versions` liefert beide Versionen aufsteigend nach `version`, danach die leere Liste, ebenso bei fremdem Typ |
    | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1 | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels |
    | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
@@ -3687,10 +3688,14 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      gleicher Sicht.
    - b) `HIDE` gibt es allein bei `attribute.read`. `FAILED` trägt `code` `POLICY_UNAVAILABLE` (nicht auswertbar oder
      nicht erreichbar) oder `POLICY_LIMIT_EXCEEDED` (Grenze). Eine Ausnahme des Adapters, eine Zeitüberschreitung und
-     eine unvollständige oder unbekannte Antwort gelten als `FAILED` mit `POLICY_UNAVAILABLE`. Ein Fehler der Laufzeit
-     selbst (`java.lang.Error`, etwa Speicher- oder Stapelerschöpfung) ist keine Ausnahme des Adapters: Er bricht die
-     Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer unverändert; das Log
-     nennt den Abbruch mit `correlationId`, soweit die Laufzeit es noch schreibt (SPEC-128). Die Grenzen nach SPEC-385
+     eine unvollständige oder unbekannte Antwort gelten als `FAILED` mit `POLICY_UNAVAILABLE`. Ebenso gilt ein
+     Ausfall beim Bilden der Lesesicht oder beim Lesen durch diese während der Entscheidung (SPEC-385 Nr. 6
+     und Nr. 10). Für `TransactionFailed` der umschließenden Transaktion gilt SPEC-441 Nr. 2, auch wenn
+     der Fehler während des Lesens auftritt. `ScopeViolation` bleibt der dort festgelegte Programmfehler.
+     Ein Laufzeitfehler (`java.lang.Error`, etwa Speicher- oder Stapelerschöpfung) ist keine Ausnahme des Adapters. Er
+     bricht die Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer
+     unverändert. Das Log nennt den Abbruch mit `correlationId`, soweit die Laufzeit es noch schreibt (SPEC-128).
+     Die Grenzen nach SPEC-385
      Nr. 5 und Nr. 6 halten eine Auswertung davor. `rejectedStand` setzt
      eine Umsetzung bei `FAILED`, wenn die Prüfung eines gespeicherten Stands beim Laden scheitert (SPEC-041 i)); ohne
      die Angabe entsteht dafür kein Audit-Ereignis.
@@ -9728,8 +9733,26 @@ Der Runner pollt fachliche Zustände mit monotoner Deadline (`TEST_DEADLINE_BUDG
 SPEC-175, SPEC-209) und konfigurierbarem Backoff (`TEST_POLL_BACKOFF`, SPEC-176); keine fixen `sleep()`-Wartezeiten als
 Synchronisationsmechanismus. Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung,
 während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist
-`ERROR`, nicht `PASS`. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss reproduzierbar und
-vom Test orchestriert sein.
+`ERROR`, nicht `PASS`. Ein `java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall
+macht den erwarteten Ausfall unbeobachtbar und ergibt `ERROR`. Ein Fall, der die Behandlung eines Laufzeitfehlers
+ausdrücklich prüft, wertet sein eigenes Orakel aus. Eine verletzte Testaussage bleibt `FAIL`. Diese Einstufung regelt
+den Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss
+reproduzierbar und vom Test orchestriert sein.
+
+Die folgende Zuordnung gilt für die bezeichneten Ausfallaufrufe. Ein `java.lang.Error` am Aufruf ergibt `ERROR`.
+Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapter eine `Exception` liefert.
+
+| Vertragsfall | Aufruf bei injiziertem Ausfall |
+|---|---|
+| `LKP-CT-03` | `readableKeyIds` und `mac` bei nicht erreichbarer Verwahrung |
+| `DLA-CT-02`, `DMA-CT-03` | `append` mit Schreibfehler und `list` bei nicht lesbarer Ablage |
+| `AKP-CT-03` | `keys` und `sign` bei nicht erreichbarer Schlüsselverwaltung für einen Mandanten und die Installation |
+| `PKP-CT-03` | `keys` bei nicht erreichbarer Verwahrung |
+| `SPV-CT-03` | `resolve` bei nicht erreichbarer Verwahrung |
+| `PRC-CT-06` | `wake` und `cancel` bei nicht erreichbarer Engine |
+
+Die Abweisung einer unbekannten Referenz oder eines fremden Schlüssels behält ihr fachliches Orakel. Innerhalb
+eines gemischten Vertragsfalls gilt die Ausfall-Einstufung allein für den in der Tabelle bezeichneten Aufruf.
 
 Bezug: [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen); die Crash-Fixtures dienen zugleich
 dem Nachweis von [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).

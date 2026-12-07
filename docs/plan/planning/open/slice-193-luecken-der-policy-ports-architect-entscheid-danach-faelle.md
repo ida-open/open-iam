@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 · `SPEC-385` Nr. 6 · `SPEC-387` Nr. 7 c)
+**Berührte Spec-Stellen:** `SPEC-382` Nr. 1 · `SPEC-385` Nr. 6 · `SPEC-387` Nr. 7 c) · `SPEC-087`
 
 **Verantwortlich:** —
 
@@ -125,6 +125,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der drei Lücken eine Signatur ändert und welche
 allein ein Verhalten festlegt, sagt erst sie.
+
+**G-163-2 festgelegt.** `SPEC-382` Nr. 1 b) bindet den Ausfall der Lesesicht an `POLICY_UNAVAILABLE` und belässt
+Transaktionsfehler beim Vertrag der Transaktion. `SPEC-087` bindet das Testverdikt `ERROR` für die benannten
+Ausfallaufrufe und trägt damit die Ausfallregel für `slice-215`. Der geprüfte Textstand `8c314d7d` bestand
+`make gates` mit 514 Vertragsfällen.
+[Spec-Review](../../../reviews/2026-12-07-slice-193-spec-review-g163-2.md) ·
+[Nachreview](../../../reviews/2026-12-07-slice-193-spec-review-g163-2-r2.md).
 
 ## 4. Trigger
 
