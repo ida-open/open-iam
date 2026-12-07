@@ -57,20 +57,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `SPEC-299` Nr. 2 d) (2) b) legt `FixtureReads.pendingRoleRecalculationJobs(): List<RoleRecalculationJobView>`
+- [x] `SPEC-299` Nr. 2 d) (2) b) legt `FixtureReads.pendingRoleRecalculationJobs(): List<RoleRecalculationJobView>`
       und `RoleRecalculationJobView { roleId: UUID, causes: CauseSet }` fest. Die Sicht ist lesend, mandantengebunden
       und bewahrt mehrere gleiche Einträge. `forTenant(B)` bindet sie an B.
-- [ ] Die vorgeschlagene Fixture-Entscheidung Nr. 3 verweist bei „Lesen“ auf beide getrennten Sichttypen.
+- [x] Die vorgeschlagene Fixture-Entscheidung Nr. 3 verweist bei „Lesen“ auf beide getrennten Sichttypen.
       Der Verweis führt zur Festlegung in `SPEC-299`. Die Übergabe zu `ROL-SC-15` nennt den Verbraucher.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
       Ist keine Beobachtung angefallen, steht das in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Anker, Folge-Slice und Register sind verknüpft. Die nächste Welle-Closure prüft die drei Paarungen.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Anker, Folge-Slice und Register sind verknüpft. Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -138,8 +138,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Sicht verwechselt einen BLF-Objektauftrag mit einem IAM-Rollenauftrag oder verliert gleiche Einträge —
-  **Ausgang:** bei Closure.
-- Die Lesesicht wird als Nachweis der Atomarität oder des Wiederanlaufs gelesen — **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. `SPEC-299` trennt beide Sichttypen. Die IAM-Liste bewahrt gleiche
+  Einträge. `slice-202` trägt die Umsetzung und die beobachtbare Gegenprobe.
+- Die Lesesicht wird als Nachweis der Atomarität oder des Wiederanlaufs gelesen —
+  **Ausgang:** entfallen. Die Übergabe zu `ROL-SC-15` begrenzt das Orakel auf die lesbare
+  Auftragsänderung und die reguläre Bearbeitung über den Hintergrundarbeitsport.
 
 ## 7. Closure-Notiz
 
@@ -155,12 +158,29 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** `slice-202` trägt die Umsetzung der Lesesicht und `ROL-SC-15`.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `SPEC-299` legt für die ausstehenden IAM-Rollenaufträge eine lesende,
+  mandantengebundene Sicht mit Rolle und Urhebern fest. Sie erhält die Mehrzahl gleicher Einträge.
+  [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) Nr. 3 führt
+  dieselbe Sicht und bleibt `Proposed`. Die Festlegung bleibt in Spezifikation und Planungsdokumentation.
+- **Was ging anders als geplant:** Der Verbraucherplan ging zunächst von der BLF-Sicht aus der
+  Formtabelle von `slice-183` aus. Deren Felder beschreiben eine Objektneuberechnung.
+  `slice-235` schärft die IAM-Form vor der Implementierung.
+- **Belege:** Auf `fbbb7335` endete `make gates` mit Exit 0. Der unabhängige
+  [Spec-Review](../../../reviews/2026-12-07-slice-235-spec-review.md) meldet keine Befunde. Die
+  [Verifikation](../../../reviews/2026-12-07-slice-235-verifikation.md) bestätigt die normative Lesesicht
+  und die Übergabe an `ROL-SC-15`.
+  Dieser Nachweis gilt für den Spezifikations- und Dokumentationsdiff. Die Durchstich-Ausnahme
+  folgt aus [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Bevor ein Vertragsfall
+  einen Sichttyp übernimmt, dessen Felder und Geltungsraum gegen den beobachteten fachlichen Datensatz
+  halten. Bei Hintergrundarbeit lesen Aufbau und Orakel den Zustand über die geeignete Fixture-Sicht.
+- **Beobachtungs-Register:** `BEO-ALL/spec-luecke-ohne-traeger` erhält den Beleg für die
+  vor der Implementierung geklärte IAM-Lesesicht.
+  [Registerbeleg](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-235.md)
+- **Folge-Slices:** `slice-202` übernimmt die öffentliche Fixture im Testkit, `ROL-SC-15` und die
+  Gegenproben. Grundlage ist die fachlich geprüfte Festlegung auf `main`.
+- **Risiken aus §6:** Die Ausgänge betreffen die textliche Festlegung und ihre Übergabe.
+  Ein beobachteter Lauf von `ROL-SC-15` ist Liefergegenstand von `slice-202`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
