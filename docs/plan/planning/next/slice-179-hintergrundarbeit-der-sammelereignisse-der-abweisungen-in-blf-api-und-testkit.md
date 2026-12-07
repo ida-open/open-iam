@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-486` · `SPEC-352` (Nr. 7 g)) · `SPEC-532` (Signaturstand, soweit er liegt)
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex
 
 **Autor:** Claude Code (Architect, Träger aus dem Review von `slice-175`). **Datum:** 2026-12-04.
 
