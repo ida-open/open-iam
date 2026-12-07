@@ -325,12 +325,8 @@ object ProcessExecutionContract {
     private fun unreachableEngineIsAnException(rig: Rig) {
         rig.subject.engine.setReachable(false)
         val ref = rig.newRef()
-        refuses("wake") { rig.execution.wake(ref) }
-        refuses("cancel") { rig.execution.cancel(ref) }
-    }
-
-    private fun refuses(operation: String, call: () -> Unit) {
-        oracle(runCatching(call).isFailure) { "$operation bei nicht erreichbarer Engine gelingt ohne Ausnahme" }
+        expectOutageFailure("wake bei nicht erreichbarer Engine") { rig.execution.wake(ref) }
+        expectOutageFailure("cancel bei nicht erreichbarer Engine") { rig.execution.cancel(ref) }
     }
 
     /** Der erste Schritt wartet [delay], jeder weitere endet mit `DONE`. */

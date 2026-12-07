@@ -39,6 +39,12 @@ enum class EngineDefect {
     /** `cancel` bei nicht erreichbarer Engine kehrt ohne Ausnahme zurück. */
     CANCEL_SWALLOWS_UNREACHABLE,
 
+    /** `wake` endet bei nicht erreichbarer Engine mit `Error`. */
+    WAKE_ERROR_ON_UNREACHABLE,
+
+    /** `cancel` endet bei nicht erreichbarer Engine mit `Error`. */
+    CANCEL_ERROR_ON_UNREACHABLE,
+
     /** `publish` kehrt zurück, bevor der Broker die Nachricht führt. */
     PUBLISH_BEFORE_STORED,
 

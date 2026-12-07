@@ -113,13 +113,14 @@ object DeletionLogContract {
     private fun failsWithoutShortening(subject: DeletionLogSubject) = with(subject) {
         archive.append(entry(A, 1, 0))
         faults.failWrites(true)
-        expectFailure("append bei Fehler beim Schreiben") { archive.append(entry(A, 2, 1)) }
+        val rejected = entry(A, 2, 1)
+        expectOutageFailure("append bei Fehler beim Schreiben") { archive.append(rejected) }
         faults.failWrites(false)
         oracle(list(A, epoch, 10).first == listOf(entry(A, 1, 0))) {
             "der gescheiterte append hinterlässt einen Eintrag"
         }
         faults.setReadable(false)
-        expectFailure("list bei nicht lesbarer Ablage") { archive.list(A, epoch, null, 10) }
+        expectOutageFailure("list bei nicht lesbarer Ablage") { archive.list(A, epoch, null, 10) }
     }
 
     /** Einträge nur in B und mit derselben Kennung in A und B: unter A nur A; keine Anzahl und kein Cursor verrät B. */
@@ -249,13 +250,14 @@ object MarkArchiveContract {
     private fun failsWithoutShortening(subject: MarkArchiveSubject) = with(subject) {
         archive.append(mark(A, "m1", MarkOp.SET))
         faults.failWrites(true)
-        expectFailure("append bei Fehler beim Schreiben") { archive.append(mark(A, "m2", MarkOp.SET)) }
+        val rejected = mark(A, "m2", MarkOp.SET)
+        expectOutageFailure("append bei Fehler beim Schreiben") { archive.append(rejected) }
         faults.failWrites(false)
         oracle(list(A, block, 10).first == listOf(mark(A, "m1", MarkOp.SET))) {
             "der gescheiterte append hinterlässt einen Vermerk"
         }
         faults.setReadable(false)
-        expectFailure("list bei nicht lesbarer Ablage") { archive.list(A, block, null, 10) }
+        expectOutageFailure("list bei nicht lesbarer Ablage") { archive.list(A, block, null, 10) }
     }
 
     /** Vermerke nur in B und mit derselben Kennung in A und B: unter A nur A; keine Anzahl und kein Cursor verrät B. */

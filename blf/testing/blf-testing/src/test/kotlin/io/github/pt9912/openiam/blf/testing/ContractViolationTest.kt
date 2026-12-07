@@ -19,9 +19,15 @@ import org.junit.jupiter.api.assertThrows
  * ein weiterer roter Fall nennt eine Kopplung, ein fehlender einen Fall, der die Zusage nicht prüft.
  */
 class ContractViolationTest {
-    private class Violation(val portId: String, val defect: Defect, val failing: Set<String>)
+    private class Violation(
+        val portId: String,
+        val defect: Defect,
+        val failing: Set<String>,
+        val verdict: Verdict,
+    )
 
-    private fun v(portId: String, defect: Defect, vararg failing: String) = Violation(portId, defect, failing.toSet())
+    private fun v(portId: String, defect: Defect, vararg failing: String, verdict: Verdict = Verdict.FAIL) =
+        Violation(portId, defect, failing.toSet(), verdict)
 
     private val violations = listOf(
         v("unit-of-work", Defect.ABORT_ERROR_WRAPPED, "PERS-CT-01"),
@@ -403,6 +409,7 @@ class ContractViolationTest {
         v("secret", Defect.VALUE_IN_MESSAGE, "SPV-CT-03"),
         v("secret", Defect.EMPTY_ON_UNREACHABLE, "SPV-CT-03"),
         v("secret", Defect.UNREACHABLE_VALUE_IN_MESSAGE, "SPV-CT-03"),
+        v("secret", Defect.SECRET_ERROR_ON_UNREACHABLE, "SPV-CT-03", verdict = Verdict.ERROR),
         v("clock", Defect.CLOCK_CACHED, "CLK-CT-01"),
     )
 
@@ -411,9 +418,15 @@ class ContractViolationTest {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
             val report = MemoryContracts.ports.getValue(it.portId)(it.defect, MemoryContracts.fastTiming)
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
-            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
-            val failing = report.failures.map { failure -> failure.fixtureId }.toSet()
-            assertEquals(it.failing, failing, detail)
+            val failed = (report.failures + report.errors).associate { it.fixtureId to it.verdict }
+            assertEquals(it.failing.associateWith { _ -> it.verdict }, failed, detail)
+            if (it.defect == Defect.SECRET_ERROR_ON_UNREACHABLE) {
+                val error = report.errors.single()
+                assertEquals(
+                    "ContractError: resolve bei nicht erreichbarer Verwahrung endet mit AssertionError",
+                    error.detail,
+                )
+            }
         }
     }
 

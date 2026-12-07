@@ -84,8 +84,18 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
         return shown
     }
 
+    private fun failWithError(scope: TransactionScope, tenant: AuditDefect, installation: AuditDefect) {
+        val expected = if (scope == TransactionScope.Installation) installation else tenant
+        if (!reachable && defect == expected) throw AssertionError("Schlüsselverwaltung nicht erreichbar")
+    }
+
     @Synchronized
     override fun keys(scope: TransactionScope): List<AuditSigningKey> {
+        failWithError(
+            scope,
+            AuditDefect.TENANT_KEYS_ERROR_ON_UNREACHABLE,
+            AuditDefect.INSTALLATION_KEYS_ERROR_ON_UNREACHABLE,
+        )
         if (!reachable && defect == AuditDefect.KEYS_EMPTY_ON_UNREACHABLE) return emptyList()
         check(reachable) { "Schlüsselverwaltung nicht erreichbar" }
         check(defect != AuditDefect.KEYS_THROW_WITHOUT_KEYS || slots.keys.any { it.first == scope }) {
@@ -101,6 +111,11 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
 
     @Synchronized
     override fun sign(scope: TransactionScope, keyId: String, data: ByteArray): ByteArray {
+        failWithError(
+            scope,
+            AuditDefect.TENANT_SIGN_ERROR_ON_UNREACHABLE,
+            AuditDefect.INSTALLATION_SIGN_ERROR_ON_UNREACHABLE,
+        )
         if (!reachable && defect == AuditDefect.SIGN_SILENT_ON_UNREACHABLE) return ByteArray(0)
         check(reachable) { "Schlüsselverwaltung nicht erreichbar" }
         val slot = if (defect == AuditDefect.SIGN_IGNORES_SCOPE) {

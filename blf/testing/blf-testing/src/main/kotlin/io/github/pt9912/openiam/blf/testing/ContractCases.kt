@@ -16,21 +16,25 @@ fun oracle(condition: Boolean, message: () -> String) {
 
 /**
  * Ruft [call] und liefert die Antwort oder die `Exception` des Adapters. Ein `java.lang.Error` ist weder das eine
- * noch das andere: Er endet als [ContractError] (`ERROR`, nicht `FAIL`), weil SPEC-382 Nr. 1 b) für Ports außer dem
- * `PolicyPort` offen lässt, ob er den Fall verletzt.
+ * noch das andere: Bei den festgelegten Ausfallaufrufen endet er als [ContractError] (`ERROR`, SPEC-087).
  */
 internal fun <T> attemptWithException(what: String, call: () -> T): Result<T> =
+    attemptWithException(what, includeErrorMessage = true, call = call)
+
+/** Bei den Ausfallaufrufen kann der Aufrufer die Diagnose auf die Fehlerklasse begrenzen. */
+internal fun <T> attemptWithException(what: String, includeErrorMessage: Boolean, call: () -> T): Result<T> =
     try {
         Result.success(call())
     } catch (failure: Exception) {
         Result.failure(failure)
     } catch (failure: Error) {
-        throw ContractError("$what endet mit ${failure::class.java.simpleName}: ${failure.message}", failure)
+        val detail = if (includeErrorMessage) ": ${failure.message}" else ""
+        throw ContractError("$what endet mit ${failure::class.java.simpleName}$detail", failure)
     }
 
 /**
  * Ein Fall konnte nicht beobachtet werden (SPEC-087): Eine Frist verstrich, die Infrastruktur des Adapters ist
- * nicht erreichbar, oder ein Aufruf endete mit einem `java.lang.Error`, dessen Verdikt der Fall nicht festlegt
+ * nicht erreichbar, oder ein bezeichneter Ausfallaufruf endete mit einem `java.lang.Error`
  * ([attemptWithException]). Der Fall ist `ERROR`, nicht `FAIL`, und der Lauf endet mit Exit 2 (SPEC-121 Nr. 4).
  */
 class ContractError(message: String, cause: Throwable? = null) : RuntimeException(message, cause)

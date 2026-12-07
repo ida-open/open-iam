@@ -14,15 +14,25 @@ import org.junit.jupiter.api.TestFactory
  * oder eine Signatur am Ende des Falls zeigt, dass der Aufbau noch arbeitet (`AKP-CT-02` bis `AKP-CT-04`).
  */
 class AuditViolationTest {
-    private class Violation(val portId: String, val defect: AuditDefect, val failing: Set<String>)
+    private class Violation(
+        val portId: String,
+        val defect: AuditDefect,
+        val failing: Set<String>,
+        val verdict: Verdict,
+    )
 
-    private fun key(defect: AuditDefect, vararg failing: String) = Violation("audit-key", defect, failing.toSet())
+    private fun key(defect: AuditDefect, vararg failing: String, verdict: Verdict = Verdict.FAIL) =
+        Violation("audit-key", defect, failing.toSet(), verdict)
 
     private val violations = listOf(
         key(AuditDefect.KEYS_IGNORE_SCOPE, "AKP-CT-02", "AKP-CT-03", "AKP-CT-04", "ISO-01"),
         key(AuditDefect.SIGN_IGNORES_SCOPE, "AKP-CT-02", "ISO-01"),
         key(AuditDefect.KEYS_EMPTY_ON_UNREACHABLE, "AKP-CT-03"),
         key(AuditDefect.SIGN_SILENT_ON_UNREACHABLE, "AKP-CT-03"),
+        key(AuditDefect.TENANT_KEYS_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
+        key(AuditDefect.INSTALLATION_KEYS_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
+        key(AuditDefect.TENANT_SIGN_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
+        key(AuditDefect.INSTALLATION_SIGN_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
         key(AuditDefect.SIGN_UNKNOWN_KEY_EMPTY, "AKP-CT-02"),
         key(AuditDefect.SIGN_OTHER_DATA, "AKP-CT-01", "AKP-CT-02", "AKP-CT-03", "AKP-CT-04", "ISO-01"),
         key(AuditDefect.KEYS_DROP_INACTIVE, "AKP-CT-04"),
@@ -45,8 +55,8 @@ class AuditViolationTest {
             assertTrue(it.failing.isNotEmpty(), "${it.defect} färbt keinen Fall rot")
             val report = AuditMemoryContracts.ports.getValue(it.portId)(it.defect)
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
-            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
-            assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
+            val failed = (report.failures + report.errors).associate { it.fixtureId to it.verdict }
+            assertEquals(it.failing.associateWith { _ -> it.verdict }, failed, detail)
         }
     }
 
