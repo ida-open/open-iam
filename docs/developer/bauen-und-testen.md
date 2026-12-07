@@ -164,6 +164,10 @@ Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/tes
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf
 `:blf-model-tests` ab. `:blf-model` ist das veröffentlichte Modell-Artefakt.
 
+`BGW-SC-01`, `BGW-SC-02` und `BGW-SC-05` beobachten für `ISSUER_REJECTION_SUMMARY` den leeren Bestand,
+die Gruppe mit Rest und die Scope-Abweisung. Jede Einheit ist eine fällige Zählerzeile der Installation.
+Der Testkit-Aufbau gibt die Gruppengröße für `EVENT_CAUSES_CLEANUP_BATCH_SIZE` an.
+
 Die Fälle für Rollen und Zugriffe lesen Audit und ungesendete Outbox aus `AccessFixture`. `ASG-SC-08` und
 `GRT-SC-06` führen `ASSIGNMENT_DUE` mit gesetzter Uhr aus und prüfen Zustand, Version, physische Relation und
 die Folgen der Übergänge. `GRT-SC-02` prüft den Entzug in einem zweiten Mandanten. `GRT-SC-03` prüft

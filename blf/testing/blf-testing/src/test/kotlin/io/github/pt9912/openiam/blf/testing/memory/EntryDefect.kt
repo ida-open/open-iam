@@ -10,6 +10,30 @@ enum class EntryDefect {
     /** `runDue` bearbeitet alle fälligen Einheiten, nicht eine Gruppe. */
     WORK_PROCESSES_ALL,
 
+    /** Die Sammelarbeit meldet bearbeitete Zeilen, obwohl keine fällig ist. */
+    WORK_ISSUER_EMPTY_PROCESSED,
+
+    /** Die Sammelarbeit überschreitet die Gruppengrenze der Installation. */
+    WORK_ISSUER_OVER_LIMIT,
+
+    /** Die Sammelarbeit meldet keinen Rest trotz weiterer fälliger Zeilen. */
+    WORK_ISSUER_HIDES_REST,
+
+    /** Die Sammelarbeit meldet die Gruppe, lässt deren Zeilen aber fällig. */
+    WORK_ISSUER_REPORTS_WITHOUT_PROCESSING,
+
+    /** Die Sammelarbeit akzeptiert den Geltungsraum TENANT. */
+    WORK_ISSUER_ACCEPTS_TENANT,
+
+    /** Die Sammelarbeit akzeptiert den Geltungsraum ALL_TENANTS. */
+    WORK_ISSUER_ACCEPTS_ALL_TENANTS,
+
+    /** Die Sammelarbeit bearbeitet eine Gruppe vor der Abweisung des Geltungsraums. */
+    WORK_ISSUER_REJECTS_AFTER_PROCESSING,
+
+    /** Eine fremde Umsetzung akzeptiert die Sammelarbeit im Geltungsraum INSTALLATION. */
+    WORK_ISSUER_UNOWNED_INSTALLATION,
+
     /** `runDue` bearbeitet eine Einheit weniger als die Gruppe. */
     WORK_GROUP_SHORT,
 

@@ -14,6 +14,7 @@ enum class BackgroundWork {
     PROCESS_CLEANUP,
     AUDIT_CHECKPOINT,
     PSEUDONYMIZATION_RUN,
+    ISSUER_REJECTION_SUMMARY,
 }
 
 /** Geltungsraum eines Aufrufs (SPEC-486). */

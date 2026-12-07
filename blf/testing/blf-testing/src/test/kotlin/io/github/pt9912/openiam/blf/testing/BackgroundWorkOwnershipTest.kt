@@ -11,7 +11,10 @@ import org.junit.jupiter.api.Test
 class BackgroundWorkOwnershipTest {
     private fun runFor(owned: Set<BackgroundWork>) =
         BackgroundWorkScenarios.run("memory-owned") {
-            MemoryBackgroundWork(null, owned).let { BackgroundWorkSubject(it, it) }
+            val port = MemoryBackgroundWork(null, owned)
+            val fixture = if (BackgroundWork.ISSUER_REJECTION_SUMMARY in owned) port
+            else object : BackgroundWorkFixture by port {}
+            BackgroundWorkSubject(port, fixture)
         }
 
     @Test

@@ -28,6 +28,14 @@ class EntryViolationTest {
 
     private val violations = listOf(
         work(EntryDefect.WORK_PROCESSES_ALL, "BGW-SC-02", "BGW-SC-06"),
+        work(EntryDefect.WORK_ISSUER_EMPTY_PROCESSED, "BGW-SC-01"),
+        work(EntryDefect.WORK_ISSUER_OVER_LIMIT, "BGW-SC-02"),
+        work(EntryDefect.WORK_ISSUER_HIDES_REST, "BGW-SC-02"),
+        work(EntryDefect.WORK_ISSUER_REPORTS_WITHOUT_PROCESSING, "BGW-SC-02"),
+        work(EntryDefect.WORK_ISSUER_ACCEPTS_TENANT, "BGW-SC-05"),
+        work(EntryDefect.WORK_ISSUER_ACCEPTS_ALL_TENANTS, "BGW-SC-05"),
+        work(EntryDefect.WORK_ISSUER_REJECTS_AFTER_PROCESSING, "BGW-SC-05"),
+        work(EntryDefect.WORK_ISSUER_UNOWNED_INSTALLATION, "BGW-SC-05"),
         work(EntryDefect.WORK_GROUP_SHORT, "BGW-SC-02", "BGW-SC-06"),
         work(EntryDefect.WORK_GROUP_PLUS_ONE, "BGW-SC-02", "BGW-SC-06"),
         work(EntryDefect.WORK_MORE_AT_EXACT_GROUP, "BGW-SC-02"),

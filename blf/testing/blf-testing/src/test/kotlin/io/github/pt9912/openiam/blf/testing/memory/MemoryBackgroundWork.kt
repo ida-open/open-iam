@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWork.ISSUER_REJECTION_SUMMARY
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -8,7 +9,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.blf.testing.BackgroundWorkFixture
+import io.github.pt9912.openiam.blf.testing.IssuerRejectionSummaryFixture
 import io.github.pt9912.openiam.blf.testing.ProcessedUnit
 import io.github.pt9912.openiam.blf.testing.ProcessingHold
 import java.util.concurrent.CountDownLatch
@@ -25,7 +26,8 @@ private const val HOLD_MILLIS = 20_000L
 class MemoryBackgroundWork(
     private val defect: EntryDefect?,
     override val ownedWork: Set<BackgroundWork> = KERNEL_WORK,
-) : BackgroundWorkPort, BackgroundWorkFixture {
+) : BackgroundWorkPort, IssuerRejectionSummaryFixture {
+    private val issuerSummaries = MemoryIssuerSummaries(GROUP_SIZE, defect)
     private class Hold(val work: BackgroundWork) : ProcessingHold {
         @Volatile
         override var reached = false
@@ -49,6 +51,12 @@ class MemoryBackgroundWork(
     private var numbering = 0
 
     override fun groupSize(work: BackgroundWork): Int = GROUP_SIZE
+
+    override fun makeIssuerSummariesDue(count: Int) = issuerSummaries.makeDue(count)
+
+    override fun dueIssuerSummaries() = issuerSummaries.due()
+
+    override fun processedIssuerSummaries() = issuerSummaries.processed()
 
     @Synchronized
     override fun tenant(tenantId: TenantId, state: TenantState) {
@@ -87,6 +95,7 @@ class MemoryBackgroundWork(
         if (defect == EntryDefect.WORK_READY_AFTER_WORK) checkWork(work, scope)?.let { return it }
         if (stateIsChecked && !ready) refuse(ErrorCode.NOT_INITIALIZED)
         checkWork(work, scope)?.let { return it }
+        if (work == ISSUER_REJECTION_SUMMARY) return issuerSummaries.run()
         return when (scope) {
             is WorkScope.Tenant -> tenantGroup(work, scope.tenantId)
             WorkScope.AllTenants -> allTenants(work)
@@ -95,9 +104,10 @@ class MemoryBackgroundWork(
     }
 
     private fun checkWork(work: BackgroundWork, scope: WorkScope): WorkResult? {
-        if (work !in ownedWork) {
-            if (defect == EntryDefect.WORK_FOREIGN_ACCEPTED) return WorkResult(0, false)
-            refuse(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        if (work !in ownedWork) return foreignWork(work, scope)
+        if (work == ISSUER_REJECTION_SUMMARY) {
+            checkIssuerScope(scope)
+            return null
         }
         val installationWork = work == BackgroundWork.AUDIT_CHECKPOINT
         val installationAllowed = if (defect == EntryDefect.WORK_SCOPE_UNCHECKED) true else installationWork
@@ -106,6 +116,24 @@ class MemoryBackgroundWork(
             refuse(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
         return null
+    }
+
+    private fun foreignWork(work: BackgroundWork, scope: WorkScope): WorkResult {
+        val unownedInstallation = defect == EntryDefect.WORK_ISSUER_UNOWNED_INSTALLATION &&
+            work == ISSUER_REJECTION_SUMMARY && scope == WorkScope.Installation
+        if (defect == EntryDefect.WORK_FOREIGN_ACCEPTED || unownedInstallation) return WorkResult(0, false)
+        refuse(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
+
+    private fun checkIssuerScope(scope: WorkScope) {
+        val accepted = when (scope) {
+            WorkScope.Installation -> true
+            is WorkScope.Tenant -> defect == EntryDefect.WORK_ISSUER_ACCEPTS_TENANT
+            WorkScope.AllTenants -> defect == EntryDefect.WORK_ISSUER_ACCEPTS_ALL_TENANTS
+        }
+        if (accepted) return
+        if (defect == EntryDefect.WORK_ISSUER_REJECTS_AFTER_PROCESSING) issuerSummaries.run()
+        refuse(ErrorCode.SCHEMA_VALIDATION_FAILED)
     }
 
     @Synchronized
@@ -256,7 +284,7 @@ class MemoryBackgroundWork(
         val KERNEL_WORK: Set<BackgroundWork> = setOf(
             BackgroundWork.RECALCULATION, BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.RULE_ACTIVATION,
             BackgroundWork.CLEANUP, BackgroundWork.EVENT_PROCESSING, BackgroundWork.EVENT_DELIVERY,
-            BackgroundWork.AUDIT_CHECKPOINT, BackgroundWork.PSEUDONYMIZATION_RUN,
+            BackgroundWork.AUDIT_CHECKPOINT, BackgroundWork.PSEUDONYMIZATION_RUN, ISSUER_REJECTION_SUMMARY,
         )
 
         /** Die Arbeit von `blf-process`. */
@@ -267,6 +295,6 @@ class MemoryBackgroundWork(
 
         /** Die Arbeit von `blf-security`. */
         val SECURITY_WORK: Set<BackgroundWork> =
-            setOf(BackgroundWork.AUDIT_CHECKPOINT, BackgroundWork.PSEUDONYMIZATION_RUN)
+            setOf(BackgroundWork.AUDIT_CHECKPOINT, BackgroundWork.PSEUDONYMIZATION_RUN, ISSUER_REJECTION_SUMMARY)
     }
 }

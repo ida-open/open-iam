@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWork.AUDIT_CHECKPOINT
 import io.github.pt9912.openiam.blf.api.BackgroundWork.CLEANUP
 import io.github.pt9912.openiam.blf.api.BackgroundWork.EVENT_DELIVERY
+import io.github.pt9912.openiam.blf.api.BackgroundWork.ISSUER_REJECTION_SUMMARY
 import io.github.pt9912.openiam.blf.api.BackgroundWork.PROCESS_ABORT
 import io.github.pt9912.openiam.blf.api.BackgroundWork.PROCESS_CLEANUP
 import io.github.pt9912.openiam.blf.api.BackgroundWork.PROCESS_STEP
@@ -66,6 +67,21 @@ interface BackgroundWorkFixture {
     fun setUnavailable(tenantId: TenantId, unavailable: Boolean)
 }
 
+/**
+ * Zusätzliche Mittel für eine Umsetzung, die [ISSUER_REJECTION_SUMMARY] führt. Die Zählerzeilen im Bestand der
+ * Installation sind fällig und tragen je eine eigene Kennung (SPEC-352 Nr. 7 g), SPEC-486 Nr. 1).
+ */
+interface IssuerRejectionSummaryFixture : BackgroundWorkFixture {
+    /** Bereitet [count] fällige Zeilen vor und liefert deren Kennungen. */
+    fun makeIssuerSummariesDue(count: Int): Set<String>
+
+    /** Kennungen der noch fälligen Zeilen der Installation; Lesen ändert sie nicht. */
+    fun dueIssuerSummaries(): Set<String>
+
+    /** Die Kennungen der abgearbeiteten Zählerzeilen; mehrfache Bearbeitung erscheint mehrfach. */
+    fun processedIssuerSummaries(): List<String>
+}
+
 /** Aufbau der Szenarien von `BackgroundWorkPort`: der Driving Port und die Fixture dahinter. */
 class BackgroundWorkSubject(
     val port: BackgroundWorkPort,
@@ -92,7 +108,7 @@ object BackgroundWorkScenarios {
     private val scenarios = listOf(
         ContractCase("BGW-SC-01", SEEN, ::nothingDue),
         ContractCase("BGW-SC-02", SEEN, ::oneGroupWithRest),
-        ContractCase("BGW-SC-03", SEEN, ::twoConcurrentCalls),
+        ContractCase("BGW-SC-03", "$SEEN; parallele Aufrufe werden im Mandanten geprüft", ::twoConcurrentCalls),
         ContractCase("BGW-SC-04", SEEN_SUSPENDED, ::suspendedTenant),
         ContractCase("BGW-SC-05", SEEN, ::foreignWorkAndScope),
         ContractCase("BGW-SC-06", SEEN, ::allTenants),
@@ -117,7 +133,19 @@ object BackgroundWorkScenarios {
     /** Arbeit, die im gesperrten Mandanten weiterläuft (SPEC-301 Nr. 6 a)): Zustellung, Entfernen. */
     private val continuing = setOf(EVENT_DELIVERY, CLEANUP, PROCESS_CLEANUP)
 
-    private fun BackgroundWorkSubject.owned() = fixture.ownedWork.sortedBy { it.ordinal }
+    private fun BackgroundWorkSubject.tenantWork() =
+        fixture.ownedWork.filter { it != ISSUER_REJECTION_SUMMARY }.sortedBy { it.ordinal }
+
+    private fun BackgroundWorkSubject.issuerSummaries(): IssuerRejectionSummaryFixture? {
+        if (ISSUER_REJECTION_SUMMARY !in fixture.ownedWork) return null
+        oracle(fixture is IssuerRejectionSummaryFixture) {
+            "die Fixture für fällige Zählerzeilen der Installation fehlt"
+        }
+        return fixture as IssuerRejectionSummaryFixture
+    }
+
+    private fun BackgroundWorkSubject.runIssuerSummaries() =
+        port.runDue(ISSUER_REJECTION_SUMMARY, WorkScope.Installation)
 
     private fun BackgroundWorkSubject.setUp(vararg tenants: Pair<TenantId, TenantState>) =
         tenants.forEach { (id, state) -> fixture.tenant(id, state) }
@@ -125,16 +153,25 @@ object BackgroundWorkScenarios {
     private fun BackgroundWorkSubject.tenantRun(work: BackgroundWork, tenantId: TenantId) =
         port.runDue(work, WorkScope.Tenant(tenantId))
 
-    /** Ohne Fälliges ist das Ergebnis (0, falsch), in `TENANT` und in `ALL_TENANTS`, für jede geführte Arbeit. */
+    /** Ohne Fälliges ist das Ergebnis (0, falsch), für Mandantenarbeit und für die installationsweite Sammelarbeit. */
     private fun nothingDue(subject: BackgroundWorkSubject) = with(subject) {
         setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
-        for (work in owned()) {
+        for (work in tenantWork()) {
             val single = tenantRun(work, A)
             oracle(single == nothing) { "runDue($work, TENANT) ohne Fälliges liefert $single statt (0, falsch)" }
             val all = port.runDue(work, WorkScope.AllTenants)
             oracle(all == nothing) { "runDue($work, ALL_TENANTS) ohne Fälliges liefert $all statt (0, falsch)" }
         }
-        oracle(owned().all { fixture.processed(it).isEmpty() }) { "ein Aufruf ohne Fälliges bearbeitet eine Einheit" }
+        oracle(tenantWork().all { fixture.processed(it).isEmpty() }) {
+            "ein Aufruf ohne Fälliges bearbeitet eine Einheit"
+        }
+        issuerSummaries()?.let { installation ->
+            val result = runIssuerSummaries()
+            oracle(result == nothing) { "ISSUER_REJECTION_SUMMARY ohne Fälliges liefert $result statt $nothing" }
+            oracle(installation.dueIssuerSummaries().isEmpty() && installation.processedIssuerSummaries().isEmpty()) {
+                "ohne Fälliges wurde eine Zeile angelegt oder bearbeitet"
+            }
+        }
     }
 
     /**
@@ -143,7 +180,7 @@ object BackgroundWorkScenarios {
      */
     private fun oneGroupWithRest(subject: BackgroundWorkSubject) = with(subject) {
         setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
-        for (work in owned()) {
+        for (work in tenantWork()) {
             val size = fixture.groupSize(work)
             fixture.makeDue(work, A, size)
             fixture.makeDue(work, B, 1)
@@ -160,6 +197,37 @@ object BackgroundWorkScenarios {
             oracle(rest == WorkResult(1, false)) { "runDue($work) für den Rest liefert $rest statt (1, falsch)" }
             oracle(fixture.due(work, B) == 1) { "runDue($work, TENANT(A)) bearbeitet eine Einheit des Mandanten B" }
         }
+        issuerSummaries()?.let { checkIssuerGroups(it) }
+    }
+
+    private fun BackgroundWorkSubject.checkIssuerGroups(installation: IssuerRejectionSummaryFixture) {
+        val size = installation.groupSize(ISSUER_REJECTION_SUMMARY)
+        oracle(size in 1 until Int.MAX_VALUE) { "die Fixture meldet eine ungültige Gruppengröße: $size" }
+        val exact = installation.makeIssuerSummariesDue(size)
+        val processedExact = checkIssuerGroup(installation, exact, 0, WorkResult(size, false))
+        val withRest = installation.makeIssuerSummariesDue(size + 1)
+        val first = checkIssuerGroup(installation, withRest, processedExact.size, WorkResult(size, true))
+        checkIssuerGroup(installation, withRest - first.toSet(), processedExact.size + first.size, WorkResult(1, false))
+    }
+
+    private fun BackgroundWorkSubject.checkIssuerGroup(
+        installation: IssuerRejectionSummaryFixture,
+        due: Set<String>,
+        since: Int,
+        expected: WorkResult,
+    ): List<String> {
+        oracle(due.size >= expected.processed && (due.size > expected.processed) == expected.more &&
+            installation.dueIssuerSummaries() == due) {
+            "der Aufbau meldet die fälligen Zählerzeilen der Installation nicht"
+        }
+        val result = runIssuerSummaries()
+        oracle(result == expected) { "ISSUER_REJECTION_SUMMARY liefert $result statt $expected" }
+        val processed = installation.processedIssuerSummaries().drop(since)
+        oracle(processed.size == expected.processed && processed.toSet().size == processed.size &&
+            due.containsAll(processed) && installation.dueIssuerSummaries() == due - processed.toSet()) {
+            "bearbeitete oder noch fällige Zählerzeilen passen nicht zur erwarteten Gruppe"
+        }
+        return processed
     }
 
     /**
@@ -169,7 +237,7 @@ object BackgroundWorkScenarios {
      */
     private fun twoConcurrentCalls(subject: BackgroundWorkSubject) = with(subject) {
         setUp(A to TenantState.ACTIVE)
-        for (work in owned()) {
+        for (work in tenantWork()) {
             val size = fixture.groupSize(work)
             fixture.makeDue(work, A, size)
             val hold = fixture.holdNextProcessing(work)
@@ -197,7 +265,7 @@ object BackgroundWorkScenarios {
      */
     private fun suspendedTenant(subject: BackgroundWorkSubject) = with(subject) {
         for (state in listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)) {
-            for (work in owned()) {
+            for (work in tenantWork()) {
                 fixture.tenant(A, state)
                 when (work) {
                     in resting -> restsInSuspendedTenant(work, state)
@@ -226,14 +294,15 @@ object BackgroundWorkScenarios {
 
     /** Die Arbeit der Umsetzung, die im gesperrten Mandanten ruht; jede Umsetzung führt mindestens eine. */
     private fun BackgroundWorkSubject.restingWork(): BackgroundWork {
-        val work = owned().firstOrNull { it in resting }
+        val work = tenantWork().firstOrNull { it in resting }
         oracle(work != null) { "die Umsetzung führt keine Arbeit, die im gesperrten Mandanten ruht" }
         return work!!
     }
 
     /**
      * Fremde Arbeit und fremder Geltungsraum: Arbeit, die die Umsetzung nicht führt, und `INSTALLATION` für eine Arbeit
-     * ohne diesen Geltungsraum sind `SCHEMA_VALIDATION_FAILED`; allein `AUDIT_CHECKPOINT` führt `INSTALLATION`.
+     * ohne diesen Geltungsraum sind `SCHEMA_VALIDATION_FAILED`. Die Sammelarbeit ist allein für `INSTALLATION`
+     * zulässig; ein Prüfpunkt kann auch im Mandanten entstehen.
      */
     private fun foreignWorkAndScope(subject: BackgroundWorkSubject) = with(subject) {
         setUp(A to TenantState.ACTIVE)
@@ -246,8 +315,13 @@ object BackgroundWorkScenarios {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "runDue($work, ALL_TENANTS) einer fremden Arbeit") {
                 port.runDue(work, WorkScope.AllTenants)
             }
+            if (work == ISSUER_REJECTION_SUMMARY) {
+                expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "ISSUER_REJECTION_SUMMARY einer fremden Umsetzung") {
+                    runIssuerSummaries()
+                }
+            }
         }
-        for (work in owned().filter { it != AUDIT_CHECKPOINT }) {
+        for (work in tenantWork().filter { it != AUDIT_CHECKPOINT }) {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "runDue($work, INSTALLATION)") {
                 port.runDue(work, WorkScope.Installation)
             }
@@ -256,8 +330,24 @@ object BackgroundWorkScenarios {
             val result = port.runDue(AUDIT_CHECKPOINT, WorkScope.Installation)
             oracle(result == nothing) { "runDue(AUDIT_CHECKPOINT, INSTALLATION) ohne Fälliges liefert $result" }
         }
-        oracle(BackgroundWork.entries.all { fixture.processed(it).isEmpty() }) {
+        issuerSummaries()?.let { rejectsIssuerTenantScopes(it) }
+        oracle(BackgroundWork.entries.filter { it != ISSUER_REJECTION_SUMMARY }.all {
+            fixture.processed(it).isEmpty()
+        }) {
             "ein abgewiesener Aufruf bearbeitet eine Einheit"
+        }
+    }
+
+    private fun BackgroundWorkSubject.rejectsIssuerTenantScopes(installation: IssuerRejectionSummaryFixture) {
+        val due = installation.makeIssuerSummariesDue(1)
+        oracle(due.size == 1 && installation.dueIssuerSummaries() == due) { "die Zählerzeile fehlt im Aufbau" }
+        for (scope in listOf(WorkScope.Tenant(A), WorkScope.AllTenants)) {
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "ISSUER_REJECTION_SUMMARY mit $scope") {
+                port.runDue(ISSUER_REJECTION_SUMMARY, scope)
+            }
+            oracle(installation.dueIssuerSummaries() == due && installation.processedIssuerSummaries().isEmpty()) {
+                "der abgewiesene Aufruf mit $scope verändert den Bestand der Installation"
+            }
         }
     }
 
@@ -291,7 +381,7 @@ object BackgroundWorkScenarios {
      * diesem Code (SPEC-486 Nr. 1 b)); die Einheit des ausgefallenen Mandanten bleibt.
      */
     private fun failingTenantInAllTenants(subject: BackgroundWorkSubject) = with(subject) {
-        val work = owned().first()
+        val work = tenantWork().first()
         setUp(C to TenantState.ACTIVE, B to TenantState.ACTIVE, A to TenantState.ACTIVE)
         listOf(A, B, C).forEach { fixture.makeDue(work, it, 1) }
         fixture.setUnavailable(B, true)
@@ -305,7 +395,7 @@ object BackgroundWorkScenarios {
 
     /** Vor `READY` ist jeder Aufruf `NOT_INITIALIZED`, vor Mandant und Arbeit geprüft (SPEC-428 Nr. 2). */
     private fun beforeReady(subject: BackgroundWorkSubject) = with(subject) {
-        val work = owned().first()
+        val work = tenantWork().first()
         setUp(A to TenantState.ACTIVE)
         fixture.makeDue(work, A, 1)
         fixture.setReady(false)
@@ -323,7 +413,7 @@ object BackgroundWorkScenarios {
 
     /** Ein Mandant, den das Framework nicht führt oder der `DELETED` ist, ist `TENANT_UNKNOWN`. */
     private fun unknownTenant(subject: BackgroundWorkSubject) = with(subject) {
-        val work = owned().first()
+        val work = tenantWork().first()
         setUp(C to TenantState.DELETED)
         fixture.makeDue(work, C, 1)
         expectCode(ErrorCode.TENANT_UNKNOWN, "runDue für einen unbekannten Mandanten") { tenantRun(work, unknown) }

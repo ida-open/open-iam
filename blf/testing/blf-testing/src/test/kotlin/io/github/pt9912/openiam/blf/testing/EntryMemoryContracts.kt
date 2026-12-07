@@ -12,7 +12,12 @@ internal object EntryMemoryContracts {
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
     val ports: Map<String, (EntryDefect?) -> ContractReport> = linkedMapOf(
         BackgroundWorkScenarios.PORT_ID to { defect ->
-            BackgroundWorkScenarios.run(ADAPTER) { MemoryBackgroundWork(defect).let { BackgroundWorkSubject(it, it) } }
+            val owned = if (defect == EntryDefect.WORK_ISSUER_UNOWNED_INSTALLATION) {
+                MemoryBackgroundWork.KERNEL_WORK - MemoryBackgroundWork.SECURITY_WORK
+            } else MemoryBackgroundWork.KERNEL_WORK
+            BackgroundWorkScenarios.run(ADAPTER) {
+                MemoryBackgroundWork(defect, owned).let { BackgroundWorkSubject(it, it) }
+            }
         },
         RecalculationJobScenarios.PORT_ID to { defect ->
             RecalculationJobScenarios.run(ADAPTER) {
