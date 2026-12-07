@@ -9739,6 +9739,21 @@ ausdrücklich prüft, wertet sein eigenes Orakel aus. Eine verletzte Testaussage
 den Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss
 reproduzierbar und vom Test orchestriert sein.
 
+Die folgende Zuordnung gilt für die bezeichneten Ausfallaufrufe. Ein `java.lang.Error` am Aufruf ergibt `ERROR`.
+Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapter eine `Exception` liefert.
+
+| Vertragsfall | Aufruf bei injiziertem Ausfall |
+|---|---|
+| `LKP-CT-03` | `readableKeyIds` und `mac` bei nicht erreichbarer Verwahrung |
+| `DLA-CT-02`, `DMA-CT-03` | `append` mit Schreibfehler und `list` bei nicht lesbarer Ablage |
+| `AKP-CT-03` | `keys` und `sign` bei nicht erreichbarer Schlüsselverwaltung für einen Mandanten und die Installation |
+| `PKP-CT-03` | `keys` bei nicht erreichbarer Verwahrung |
+| `SPV-CT-03` | `resolve` bei nicht erreichbarer Verwahrung |
+| `PRC-CT-06` | `wake` und `cancel` bei nicht erreichbarer Engine |
+
+Die Abweisung einer unbekannten Referenz oder eines fremden Schlüssels behält ihr fachliches Orakel. Innerhalb
+eines gemischten Vertragsfalls gilt die Ausfall-Einstufung allein für den in der Tabelle bezeichneten Aufruf.
+
 Bezug: [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen); die Crash-Fixtures dienen zugleich
 dem Nachweis von [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
 

@@ -102,10 +102,9 @@ andere Fälle), sagt erst die Lesung der Aufrufer.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Architect hat die Lesart von `SPEC-382` Nr. 1 b) für alle Driven Ports
-entschieden (`slice-193` G-163-2, einschließlich des Verdikts je Port, siehe dort §1), die Entscheidung liegt in der
-Spezifikation auf `main`, `slice-192` liegt in `done/`, und kein Slice in `in-progress/` ändert dieselben Dateien in
-`blf-testing`. Der Slice geht `slice-147` (Signaturstand) voraus.
+**Start** (`next` → `in-progress`): Die Festlegung zu G-163-2 aus `slice-193` liegt in der Spezifikation auf `main`.
+`SPEC-087` bestimmt das Verdikt für jeden in §1 betroffenen Ausfallaufruf. `slice-192` liegt in `done/`. Kein Slice in
+`in-progress/` ändert dieselben Dateien in `blf-testing`. Der Slice geht `slice-147` (Signaturstand) voraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
