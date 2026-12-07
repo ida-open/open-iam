@@ -49,7 +49,7 @@ Liste der Adapter-Ports nach `SPEC-279` Nr. 1.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - API-Deklarationen, Testkit-Einstiege und Fallausführung sind eine gemeinsame Lieferung von
-  [`slice-191`](../next/slice-191-isolationsfaelle-der-vertraege-mit-daten-nach-der-spezifikation.md).
+  [`slice-191`](../in-progress/slice-191-isolationsfaelle-der-vertraege-mit-daten-nach-der-spezifikation.md).
 - Den Signaturstand, den vollständigen Abgleich der Port- und Vertragsverzeichnisse und die Anwenderdokumentation
   je Adapter-Port liefert [`slice-147`](../open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md).
 - Produktive Umsetzungen und Verdrahtung gehören zu `wave-004-kern` und `wave-005-iam`.
