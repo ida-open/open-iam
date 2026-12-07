@@ -147,6 +147,9 @@ class MemoryReidentification(
             checkBeforeReady(context, commandId, grantId)
             if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
         }
+        if (context.tenantId == null && personDefect != ReidentificationPersonDefect.MISSING_TENANT_LATE) {
+            denied(ErrorCode.TENANT_CONTEXT_MISSING)
+        }
         val permissionFirst = personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION ||
             (personDefect != null && personDefect == permissionBeforeIdentity[operation])
         tenants.admit(context, operation, { commandId != null && isRepetition(context, operation, commandId) }) {
@@ -156,9 +159,9 @@ class MemoryReidentification(
         if (!identityFirst) resolveIdentity(context, operation, commandId, grantId)
     }
 
-    /** Die genannte Identität des Kontexts, vor der Berechtigung jeder Operation (SPEC-346 Nr. 3 b)). */
+    /** Identitätsangabe und zugeordneter Datensatz vor der Berechtigung (SPEC-346 Nr. 3 b) bis d)). */
     private fun resolveIdentity(context: SecurityContext, operation: String, commandId: String?, grantId: UUID?) =
-        people.resolve(context, operation) { mismatchEffect(context, operation, commandId, grantId) }
+        people.resolve(context, operation, defect) { mismatchEffect(context, operation, commandId, grantId) }
 
     /** Die Wirkung, die eine Verletzung der Abweisung wegen der genannten Identität der Operation gibt. */
     private fun mismatchEffect(context: SecurityContext, operation: String, commandId: String?, grantId: UUID?) {

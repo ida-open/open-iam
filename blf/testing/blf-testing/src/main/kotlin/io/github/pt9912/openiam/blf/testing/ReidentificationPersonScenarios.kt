@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.GrantDecision
 import io.github.pt9912.openiam.blf.api.GrantStatus
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.APPROVE
@@ -21,11 +22,11 @@ internal object ReidentificationPersonScenarios {
     private const val REJECT_OPEN =
         "REJECT durch dieselbe Person (Vergleich der Personen im Double wie bei APPROVE; Lesart, Frage an Architect)"
     private const val NOT_VISIBLE = "Ereignis IDENTITY_CONTEXT_REJECTED (SPEC-346 Nr. 3 e)) am Port nicht sichtbar"
-    private const val ORDER_OPEN = "Rangfolge von SPEC-346 Nr. 3 b) gegen c) und d) (Lesart, Frage an den Architect)"
+    private const val ADMINISTRATION = "echter Verwaltungskontext (SPEC-346 Nr. 3 e), wave-005-iam)"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.19", "$seen; $UNBOUND; $REJECT_OPEN", ::approvalByTheSamePerson),
-        ContractCase("PSEUDO-E2E-006.20", "$seen; $NOT_VISIBLE; $ORDER_OPEN", ::namedIdentityIsTheAssignedOne),
+        ContractCase("PSEUDO-E2E-006.20", "$seen; $NOT_VISIBLE; $ADMINISTRATION", ::namedIdentityIsTheAssignedOne),
     )
 
     /** Eine `PERSON`-Identität mit Kennung `n`: ihre eigene Person. */
@@ -170,9 +171,9 @@ internal object ReidentificationPersonScenarios {
     private fun Actors.conditionPrecedesTheComparison() {
         val responsible = person(40)
         val asker = seat("requester-g", REQUEST, IdentityAssignment.ACTIVE_SERVICE, service(40, responsible))
-        val decider = seat("approver-g", APPROVE, IdentityAssignment.INACTIVE_PERSON, responsible)
+        val decider = seat("approver-g", APPROVE, IdentityAssignment.ACTIVE_SERVICE, service(41, responsible))
         val grantId = requestAs(asker.context, "cmd-${commands++}")
-        expectCode(ErrorCode.ACCESS_DENIED, "APPROVE derselben Person mit nicht aktiver Identität") {
+        expectCode(ErrorCode.ACCESS_DENIED, "APPROVE derselben Person mit aktiver Dienstidentität") {
             decide(decider.context, grantId)
         }
         oracle(stateOf(asker.context, grantId) == GrantStatus.REQUESTED) {
@@ -196,6 +197,83 @@ internal object ReidentificationPersonScenarios {
         subject.fixture.assign(approver, IdentityAssignment.ACTIVE_PERSON, his)
         acceptsTheAssignedIdentity(mine, his)
         refusesAnotherIdentity(mine, his)
+        val other = seat("context-control", REQUEST, IdentityAssignment.ACTIVE_PERSON, person(62)).identity
+        for (assignment in listOf(IdentityAssignment.ABSENT_IN_TENANT, IdentityAssignment.INACTIVE_PERSON)) {
+            comparesBeforeCheckingAssignedIdentity(mine, his, other, assignment)
+        }
+        requiresATenant(mine, his)
+    }
+
+    private fun Actors.comparesBeforeCheckingAssignedIdentity(
+        mine: AssignedIdentity,
+        his: AssignedIdentity,
+        other: AssignedIdentity,
+        assignment: IdentityAssignment,
+    ) {
+        val fixture = subject.fixture
+        val pending = request()
+        val approved = request().also { decide(approver, it) }
+        val pendingBefore = subject.port.read(requester, pending)
+        val approvedBefore = subject.port.read(requester, approved)
+        fixture.assign(requester, assignment, mine)
+        fixture.assign(approver, assignment, his)
+        val commandId = "context-${commands++}"
+        refusesAssignedIdentity(
+            named(requester, other), named(approver, other), pending, approved, commandId,
+            ErrorCode.IDENTITY_CONTEXT_MISMATCH,
+        )
+        refusesAssignedIdentity(
+            named(requester, mine), named(approver, his), pending, approved, commandId, ErrorCode.ACCESS_DENIED,
+        )
+        refusesAssignedIdentity(requester, approver, pending, approved, commandId, ErrorCode.ACCESS_DENIED)
+        fixture.assign(requester, IdentityAssignment.ACTIVE_PERSON, mine)
+        fixture.assign(approver, IdentityAssignment.ACTIVE_PERSON, his)
+        oracle(subject.port.read(requester, pending) == pendingBefore &&
+            subject.port.read(requester, approved) == approvedBefore) { "$assignment veränderte eine Freigabe" }
+        val recovered = requestAs(named(requester, mine), commandId, listOf("phone"))
+        oracle(subject.port.read(requester, recovered).attributeIds == listOf("phone")) {
+            "$assignment hat die Befehlskennung einer abgewiesenen Anforderung belegt"
+        }
+    }
+
+    private fun Actors.refusesAssignedIdentity(
+        asking: SecurityContext,
+        deciding: SecurityContext,
+        pending: UUID,
+        approved: UUID,
+        commandId: String,
+        expected: ErrorCode,
+    ) {
+        expectCode(expected, "request bei der genannten Identität") { requestAs(asking, commandId) }
+        expectCode(expected, "read bei der genannten Identität") { subject.port.read(asking, pending) }
+        expectCode(expected, "decide bei der genannten Identität") { decide(deciding, pending) }
+        expectCode(expected, "execute bei der genannten Identität") { execute(asking, approved) }
+    }
+
+    private fun Actors.requiresATenant(mine: AssignedIdentity, his: AssignedIdentity) {
+        val pending = request()
+        val approved = request().also { decide(approver, it) }
+        val pendingBefore = subject.port.read(requester, pending)
+        val approvedBefore = subject.port.read(requester, approved)
+        val noTenant = named(requester, his).copy(tenantId = null)
+        val deniedContext = noTenant.copy(permissions = emptySet())
+        val noDecidingTenant = named(approver, mine).copy(tenantId = null)
+        val commandId = "no-tenant-${commands++}"
+        val expected = ErrorCode.TENANT_CONTEXT_MISSING
+        expectCode(expected, "request ohne Mandanten und mit fremder Identität") { requestAs(noTenant, commandId) }
+        expectCode(expected, "request ohne Mandanten und ohne Berechtigung") { requestAs(deniedContext, commandId) }
+        expectCode(expected, "request ohne Mandanten und mit leerer Befehlskennung") { requestAs(noTenant, "") }
+        expectCode(expected, "read ohne Mandanten") { subject.port.read(noTenant, pending) }
+        expectCode(expected, "decide ohne Mandanten und mit leerer Befehlskennung") {
+            subject.port.decide(noDecidingTenant, pending, GrantDecision.APPROVE, "")
+        }
+        expectCode(expected, "execute ohne Mandanten") { execute(noTenant, approved) }
+        val recovered = requestAs(named(requester, mine), commandId, listOf("phone"))
+        oracle(subject.port.read(requester, recovered).attributeIds == listOf("phone") &&
+            subject.port.read(requester, pending) == pendingBefore &&
+            subject.port.read(requester, approved) == approvedBefore) {
+            "ein Aufruf ohne Mandanten belegt die Befehlskennung in A oder verändert eine Freigabe"
+        }
     }
 
     /** Ohne eingebundene Verwaltung gibt es keine Identität: eine genannte ist `MISMATCH` (SPEC-346 Nr. 3 f). */

@@ -11,7 +11,7 @@ import java.util.UUID
 /**
  * Zuordnungen von Principals zu Identitäten und ihre Personen hinter `MemoryReidentification`: der Stand des
  * Handelnden (SPEC-348 Nr. 4), der Vergleich der Personen (Nr. 5) und die Auflösung der genannten Identität
- * (SPEC-346 Nr. 3 b), f)). Ohne [defect] gilt die Spezifikation.
+ * (SPEC-346 Nr. 3 a) bis d), f)). Ohne [defect] gilt die Spezifikation.
  */
 internal class ReidentificationPeople(private val defect: ReidentificationPersonDefect?) {
     private class Row(val assignment: IdentityAssignment, val identity: AssignedIdentity)
@@ -54,19 +54,20 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
         if (pseudonym == PseudonymDefect.REID_IDENTITY_UNCHECKED) return
         if (!bound && pseudonym != PseudonymDefect.REID_IDENTITY_CHECKED_UNBOUND) return
         val assignment = assignment(context)
-        val accepted = when (assignment) {
-            IdentityAssignment.ACTIVE_PERSON -> true
-            IdentityAssignment.NONE -> false
+        if (assignment == IdentityAssignment.ACTIVE_PERSON || acceptsByDefect(assignment, pseudonym)) return
+        val code = if (assignment == IdentityAssignment.NONE) ErrorCode.IDENTITY_CONTEXT_MISSING
+        else ErrorCode.ACCESS_DENIED
+        throw BlfException(code)
+    }
+
+    private fun acceptsByDefect(assignment: IdentityAssignment, pseudonym: PseudonymDefect?): Boolean =
+        when (assignment) {
             IdentityAssignment.INACTIVE_PERSON -> pseudonym == PseudonymDefect.REID_IDENTITY_INACTIVE_ACCEPTED
             IdentityAssignment.LEAVING_PERSON -> pseudonym == PseudonymDefect.REID_IDENTITY_LEAVING_ACCEPTED
             IdentityAssignment.ACTIVE_SERVICE -> pseudonym == PseudonymDefect.REID_IDENTITY_ANY_KIND
             IdentityAssignment.ABSENT_IN_TENANT -> pseudonym == PseudonymDefect.REID_IDENTITY_ABSENT_ACCEPTED
+            else -> false
         }
-        if (accepted) return
-        val missing = assignment == IdentityAssignment.NONE ||
-            pseudonym == PseudonymDefect.REID_IDENTITY_INACTIVE_MISSING_CODE
-        throw BlfException(if (missing) ErrorCode.IDENTITY_CONTEXT_MISSING else ErrorCode.ACCESS_DENIED)
-    }
 
     /** Der Stand des Handelnden in der Transaktion der Handlung (SPEC-348 Nr. 4). */
     fun actor(context: SecurityContext): ActorRecord {
@@ -122,21 +123,43 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
         ReidentificationPersonDefect.MISMATCH_EXECUTE_UNCHECKED to "execute",
     )
 
-    /**
-     * Löst die Identität auf, die [context] nennt (SPEC-346 Nr. 3 b), f)): Nennt er eine, die nicht die der Zuordnung
-     * ist, ruft [effect] die Wirkung der Verletzung und die Operation endet mit `IDENTITY_CONTEXT_MISMATCH`.
-     */
-    fun resolve(context: SecurityContext, operation: String, effect: () -> Unit) {
-        val named = context.identityId ?: return
-        if (context.tenantId == null || accepts(context, named, operation)) return
-        effect()
-        throw BlfException(
-            if (defect == ReidentificationPersonDefect.MISMATCH_WRONG_CODE) {
-                ErrorCode.ACCESS_DENIED
-            } else {
-                ErrorCode.IDENTITY_CONTEXT_MISMATCH
-            },
-        )
+    /** Vergleicht die genannte Identität vor der Prüfung des zugeordneten Datensatzes (SPEC-346 Nr. 3 b) bis d)). */
+    fun resolve(context: SecurityContext, operation: String, pseudonym: PseudonymDefect?, effect: () -> Unit) {
+        if (context.tenantId == null) return
+        val assignment = if (bound) assignment(context) else IdentityAssignment.NONE
+        if (defect != null && defect == statusBeforeNamed[assignment]) requireUsableAssignment(assignment, pseudonym)
+        val named = context.identityId
+        if (named != null && !accepts(context, named, operation)) {
+            effect()
+            throw BlfException(
+                if (defect == ReidentificationPersonDefect.MISMATCH_WRONG_CODE) ErrorCode.ACCESS_DENIED
+                else ErrorCode.IDENTITY_CONTEXT_MISMATCH,
+            )
+        }
+        requireUsableAssignment(assignment, pseudonym)
+    }
+
+    private val statusBeforeNamed = mapOf(
+        IdentityAssignment.ABSENT_IN_TENANT to ReidentificationPersonDefect.ABSENT_BEFORE_NAMED,
+        IdentityAssignment.INACTIVE_PERSON to ReidentificationPersonDefect.INACTIVE_BEFORE_NAMED,
+    )
+
+    private val statusUnchecked = mapOf(
+        IdentityAssignment.ABSENT_IN_TENANT to ReidentificationPersonDefect.ABSENT_STATUS_UNCHECKED,
+        IdentityAssignment.INACTIVE_PERSON to ReidentificationPersonDefect.INACTIVE_STATUS_UNCHECKED,
+    )
+
+    private val unusable = setOf(
+        IdentityAssignment.ABSENT_IN_TENANT, IdentityAssignment.INACTIVE_PERSON, IdentityAssignment.LEAVING_PERSON,
+    )
+
+    private fun requireUsableAssignment(assignment: IdentityAssignment, pseudonym: PseudonymDefect?) {
+        if (assignment !in unusable || acceptsByDefect(assignment, pseudonym)) return
+        if (defect != null && defect == statusUnchecked[assignment]) return
+        val code = if (assignment == IdentityAssignment.INACTIVE_PERSON &&
+            pseudonym == PseudonymDefect.REID_IDENTITY_INACTIVE_MISSING_CODE) ErrorCode.IDENTITY_CONTEXT_MISSING
+        else ErrorCode.ACCESS_DENIED
+        throw BlfException(code)
     }
 
     private fun accepts(context: SecurityContext, named: String, operation: String): Boolean {

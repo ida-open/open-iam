@@ -63,6 +63,17 @@ enum class ReidentificationPersonDefect {
     /** Auch die genannte, zugeordnete Identität wird abgewiesen. */
     MISMATCH_REJECTS_ASSIGNED,
 
+    /** Der fehlende bzw. inaktive Identitätsdatensatz wird vor der genannten Kennung geprüft. */
+    ABSENT_BEFORE_NAMED,
+    INACTIVE_BEFORE_NAMED,
+
+    /** Der Zustand der fehlenden bzw. inaktiven Identität wird im Autorisierungsschritt übergangen. */
+    ABSENT_STATUS_UNCHECKED,
+    INACTIVE_STATUS_UNCHECKED,
+
+    /** Die Operation erreicht Berechtigungs- und Formprüfung auch ohne Mandantenkontext. */
+    MISSING_TENANT_LATE,
+
     /** Die Abweisung endet mit `ACCESS_DENIED`. */
     MISMATCH_WRONG_CODE,
 
