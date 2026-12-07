@@ -60,25 +60,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Alle bisherigen Modelltests laufen über `make test` im Projekt `:blf-model-tests` auf beiden JDKs.
+- [x] Alle bisherigen Modelltests laufen über `make test` im Projekt `:blf-model-tests` auf beiden JDKs.
       Die normierten ausgeführten Testfälle stimmen je JDK vor und nach der Verlagerung überein. Das Modell
       behält seine bestehenden Produktionsabhängigkeiten und seine veröffentlichte API.
-- [ ] Das neue Projekt ist intern und besitzt genau die Projektabhängigkeit
+- [x] Das neue Projekt ist intern und besitzt genau die Projektabhängigkeit
       `testImplementation(project(":blf-model"))`. Kein anderes Projekt hängt von ihm ab. Ein Negativfall
       belegt, dass die Architekturprüfung eine unerlaubte Abhängigkeitsart dieser Kante abweist.
-- [ ] Teständerung und Produktions-Gegenprobe belegen getrennt die betroffenen Hashes und Testeinheiten.
+- [x] Teständerung und Produktions-Gegenprobe belegen getrennt die betroffenen Hashes und Testeinheiten.
       Die alten Modelltest-Stempel sind aus dem Bestand entfernt, die neuen entstehen allein im
       erfolgreichen Testlauf und die Berichte des bestehenden Testkits bleiben vollständig.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag oder eine Sensorbindung berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
+- [x] Doku-Update, falls ein öffentlicher Vertrag oder eine Sensorbindung berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
       Ist keine Beobachtung angefallen, steht das in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Anker, Folge-Slice und Register sind verknüpft. Die nächste Welle-Closure prüft die drei Paarungen.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Anker, Folge-Slice und Register sind verknüpft. Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -218,11 +218,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Projekttrennung verliert Testfälle oder ändert die JDK-Matrix — **Ausgang:** bei Closure.
+- Die Projekttrennung verliert Testfälle oder ändert die JDK-Matrix — **Ausgang:** entfallen. Fünf Testdateien
+  sind bytegleich verlagert. Der Verifier bestätigte auf JDK 21 und 25 je exakt dieselben 26 benannten Fälle.
 - Ein Produktionsverbraucher zieht das interne Testprojekt oder dessen Quellen in seine Hülle —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen im geprüften Gradle-Hauptbuild. Architekturprüfung und Gradle-Konfiguration
+  weisen die hinzugefügten Kanten ab. Die Teständerung ließ beide `blf-testing`-Hashes unverändert.
 - Verwaiste Stempel oder ein nicht nachvollziehbarer Wechsel der Belegkennungen verfälschen die Klassen der
-  übernommenen und gefahrenen Tests — **Ausgang:** bei Closure.
+  übernommenen und gefahrenen Tests — **Ausgang:** entfallen. Die alten Modelltest-Stempel sind entfernt.
+  Die neuen stammen aus dem erfolgreichen Lauf. Die Delta-Proben belegen die Selektion beider JDKs.
 
 ## 7. Closure-Notiz
 
@@ -238,12 +241,39 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** siehe die Reihenfolge in §4 und Welle 002.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Fünf bytegleiche Datei-Moves verlagern die Modelltests in
+  `:blf-model-tests`. Die vorhandene JDK-Matrix und die vollständige projektbezogene Stempel-Hülle aus
+  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) bleiben die Grundlage.
+  Das interne Projekt steht außerhalb des veröffentlichten Artefaktbestands.
+- **Was ging anders als geplant:** Der erste Stand erfasste Verbraucherkanten in der Build-Allowlist.
+  Der Review fand die Referenzanwendung am Rand dieser Prüfung (F-1). `a4ea3bce` weist eingehende
+  Projektabhängigkeiten im Gradle-Hauptbuild bei der Konfiguration ab. Der Sensorindex präzisiert,
+  dass bei Fehlläufen gültige Belege anderer Hashes erhalten bleiben (F-2).
+- **Belege:** `make gates` endete auf `a4ea3bce` mit Exit 0 in 71,36 s. Die drei Durchstiche nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a) endeten auf
+  demselben Stand mit Exit 0. Die erneuerten Stempel liegen in `d3096a57`. Die unabhängigen Gegenproben auf
+  `a4ea3bce` beobachteten je Make-Exit 2 für die Build-Form von `blf-testing`, die ungültige
+  Referenzkante sowie eine Ressource im Hauptquellsatz des Testprojekts.
+- **Vergleich der Eingänge:** Der unabhängige Vergleich auf `d3096a57` endete mit Exit 0. Der Warmlauf
+  übernahm 42 von 44 Einheiten in 93,87 s. Nach der Teständerung übernahm der Lauf 40 von 44 Einheiten
+  in 56,54 s. Geändert wurden allein die beiden neuen Modelltest-Stempel. Die beiden `blf-testing`-Belege
+  wurden unverändert übernommen. Das Modell-JAR behielt die SHA-256-Prüfsumme
+  `e21ad5a1c3c591c5009911b875ed3ead0f4b23fa295c3f4f039ddc6ef1f8bc92`.
+  Der Produktionslauf ab diesem Teststand übernahm 8 von 44 Einheiten in 606,48 s. Beide Modelltest-
+  und beide `blf-testing`-Einheiten fuhren mit neuen Hashes. Das Modell-JAR hatte danach die Prüfsumme
+  `25a021c48ec209e7bbab2173999b937bc228859eeea348fba08b53a6a4614e5d`.
+  Test- und Produktionslauf meldeten je 496 Vertragsfälle `PASS`.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-07-slice-228-code-review.md),
+  [Nachreview](../../../reviews/2026-12-07-slice-228-code-review-r2.md) und
+  [Verifikation](../../../reviews/2026-12-07-slice-228-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Bei einem internen
+  Testprojekt reicht eine Gegenprobe an der Build-Allowlist nur für die dort erfassten Verbraucher.
+  Eine zweite Probe prüft den Gradle-Build an einem Verbraucher außerhalb dieser Liste.
+- **Beobachtungs-Register:** `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` erhält den Beleg für F-1.
+  [Registerbeleg](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-228.md)
+- **Folge-Slices:** Für diese Projektrennung ergibt sich aus dem Review kein neuer Folgeauftrag.
+- **Risiken aus §6:** Alle drei entfallen auf dem geprüften Stand. Testparität, Projektgrenze und
+  tatsächliche Stempelentscheidungen sind durch die genannten Läufe belegt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
