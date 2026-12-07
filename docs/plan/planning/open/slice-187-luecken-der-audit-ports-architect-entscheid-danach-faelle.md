@@ -134,6 +134,12 @@ Schlüssel. Der geprüfte Textstand `75b7567c` bestand `make gates` mit 514 Vert
 [Spec-Review](../../../reviews/2026-12-07-slice-187-spec-review-routine.md) ·
 [Nachreview](../../../reviews/2026-12-07-slice-187-spec-review-routine-r2.md).
 
+**G-185-1 festgelegt.** Die 14 in `slice-185` verifizierten Driving-Fälle stehen in `SPEC-481` Nr. 7,
+`SPEC-482` Nr. 9, `SPEC-300` Nr. 2 e) und `SPEC-480` Nr. 6 f). Der geprüfte Textstand `b09b039d`
+bestand `make gates` mit 541 Vertragsfällen.
+[Spec-Review](../../../reviews/2026-12-07-slice-187-spec-review-g185-1.md) ·
+[Nachreview](../../../reviews/2026-12-07-slice-187-spec-review-g185-1-r2.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

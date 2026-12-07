@@ -2024,6 +2024,19 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
      Mandanten nennt, unterliegt ihr nicht, außer der Liste der Mandanten: Der Driving Adapter übergibt ihr als
      `permitted` die Mandanten, für die der Aussteller des Principals gilt, für einen Aussteller ohne Angabe keinen,
      und sie nennt keinen anderen (SPEC-301 Nr. 3 c)).
+
+     Die Szenarien für `IssuerRejectionPort` (`portId` `issuer-rejection`, SPEC-299 Nr. 2 b)) sind:
+     - `IRP-SC-01`: Bis zur Einzelgrenze steht je Aufruf ein `ISSUER_TENANT_REJECTED` in der Installation mit
+       Aussteller, Principal, Korrelation und `objectRef` der Art `TENANT` ohne `version`. Die Objekt-ID nennt
+       den Zielmandanten oder ist bei fehlender `tenantId` leer. Das Ereignis trägt `REJECTED` und `ACCESS_DENIED`.
+       Die Mandantenketten bleiben unverändert.
+     - `IRP-SC-02`: Je Aussteller stehen die Fälle bis zum Limit einzeln, die weiteren innerhalb des Fensters nicht.
+       Ein Aufruf am Fensterende erfasst zuerst das Sammelereignis des alten Fensters und dann die neue Einzelabweisung.
+       Teil-Vermerk: Sammelnutzlast, der gemeinsame Zählerweg der Mandantenverwaltung und Hintergrundarbeit
+       bleiben offen.
+     - `IRP-SC-03`: Fehlende Installations-ID ist `INSTALLATION_CONFIGURATION_INVALID`, ein nicht schreibbares
+       Installationsaudit bei einer Einzelabweisung `PERSISTENCE_UNAVAILABLE`. In beiden Fällen bleiben
+       Ereignisbestand und verfügbarer Platz unter dem Limit unverändert.
 3. **Prüfung am Driving Port:** Vor jedem Zugriff auf die Datenhaltung, in dieser Reihenfolge:
    - a) Der Mandantenkontext ist vorhanden und eindeutig, sonst `TENANT_CONTEXT_MISSING` bzw.
      `TENANT_CONTEXT_AMBIGUOUS`.
@@ -2981,7 +2994,17 @@ AuditEntry { event: AuditEvent, restricted }
    erfährt Kennungen, Aktionen und Principals auch zu Objekten, die er nicht lesen darf, und das Audit weist nicht aus,
    wer gelesen hat. Nicht verborgen sind Grund und Daten, soweit sie aus dem Code einer Abweisung und
    `lifecycle.trigger` folgen, auch ohne die Felder nach Nr. 4.
-7. **Nachweis:** `LIB-E2E-005` (SPEC-105), `TEN-E2E-003` (SPEC-304).
+7. **Nachweis:** `LIB-E2E-005` (SPEC-105), `TEN-E2E-003` (SPEC-304). Die Szenarien von `AuditQueryPort`
+   (`portId` `audit-query`, SPEC-299 Nr. 2 b)) sind:
+   - `AUQ-SC-01`: Archiv und Online-Speicher in Kettenfolge je Mandant, auch bei davon abweichender Reihenfolge
+     der Kennungen und Ereigniszeiten. Voreinstellung und Grenzen des Limits, Cursor nur bei Rest, leere Seite
+     nach dem letzten Eintrag. Die Ketten bleiben unverändert.
+   - `AUQ-SC-02`: Ein entfernter, fremder, zur Installation gehöriger oder nie vorhandener Cursor ist bei erlaubtem
+     Lesen `SCHEMA_VALIDATION_FAILED`. Ohne `audit.read` gilt auch für einen gültigen Cursor `ACCESS_DENIED` und
+     der Aufruf liest keine der vorbereiteten Ketten.
+   - `AUQ-SC-03`: Gründe und Datumsfelder nach Nr. 4 stehen bei Erlaubnis. `HIDE` und `DENY` kürzen die betroffene
+     Angabe mit `restricted` und lassen die übrigen Angaben und Kettenwerte stehen. `FAILED` beendet den Aufruf
+     mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED` gemäß der Policy-Antwort.
 
 ### SPEC-482 — Ports der Prüfung und Aufbewahrung des Audits
 Technische Ausführung von [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) und
@@ -3026,6 +3049,29 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
    gelöschten Mandanten auch `INSTALLATION_CONFIGURATION_INVALID` (SPEC-123 e)).
 8. **Grenze:** Eine manipulierte Kette hält den Betrieb nicht an; wer weder Bericht noch Log auswertet, bemerkt den
    Befund erst bei der nächsten Prüfung. Nachweis: E2E-028 (SPEC-085), `make audit-chain-verify`.
+9. **Szenarien der Driving Ports** in `blf-testing` (SPEC-299 Nr. 2 b)):
+   - `AuditVerifier` (`portId` `audit-verifier`):
+     - `AVR-SC-01`: Die intakten Ketten des aktiven, gesperrten und gelöschten Mandanten sowie der Installation
+       ergeben `OK` ohne Befund und mit eigenen Prüfgrenzen und erstem nicht geschützten Eintrag. Die Installation
+       hat im Ergebnis keine `tenantId`. Ein nie angelegter Mandant ist `TENANT_UNKNOWN`.
+     - `AVR-SC-02`: Signierter Prüfpunkt mit Kopfversatz ergibt `CHECKPOINT_HEAD_MISMATCH`. Die gekürzte Kette mit
+       erhaltenem älterem Prüfpunkt ergibt bei bekannter jüngster Sequenz `CHECKPOINT_NEWEST_MISSING`. Beide
+       Befunde sind `MANIPULATION` des betroffenen Mandanten.
+       Teil-Vermerk: NOTICE und weitere Befundursachen bleiben offen.
+     - `AVR-SC-03`: Nicht geladene Verifikationsschlüssel ergeben `NOT_EXECUTED` mit Mandant, ohne Prüfgrenzen und
+       mit leerer Befundmenge. Mit geladenen Schlüsseln gelingt die Prüfung.
+   - `AuditRetention` (`portId` `audit-retention`):
+     - `ART-SC-01`: Der Commit-Zeitpunkt bestimmt die Fristen für Überführung und Entfernung. Bei der Entfernung
+       bleibt ein abgelaufenes Glied hinter einem noch aufzubewahrenden erhalten. Der Prüfpunkt nennt Kennung und
+       Hash des Kopfes vor `AUDIT_CHECKPOINT` sowie den Anker des entfernten Anfangs. Der Bericht prüft den
+       festgeschriebenen Rest.
+       Teil-Vermerk: Die Zusatznutzlast von `AUDIT_RETENTION` bleibt offen.
+     - `ART-SC-02`: `CHECKPOINT_SIGNING_UNAVAILABLE` ergibt keine Entfernung und keinen Prüfpunkt. Die junge
+       Online-Zeile bleibt online. Ohne Commit fehlt `verification`.
+     - `ART-SC-03`: Die Aufbewahrung prüft Installation und gesperrten Mandanten getrennt. Bei vollständiger
+       Entfernung der gelöschten Mandantenkette entfallen Kette, Prüfpunkte und `verification`. Die Installation
+       hält `AUDIT_CHAIN_REMOVED`. Ein nie angelegter Mandant ist `TENANT_UNKNOWN`.
+       Teil-Vermerk: Die Zusatznutzlast von `AUDIT_CHAIN_REMOVED` bleibt offen.
 
 ### SPEC-124 — Prozessinstanz
 
@@ -10203,6 +10249,13 @@ Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-a
        ohne Mandanten gehalten). Er nimmt ein Token mit weniger Bit nicht an, auch wenn der Aufrufer danach einen
        Mandanten setzt und `acceptsTenant` nicht fragt. Ob der Aussteller als abweichend erfasst ist, bestimmt d)
        unverändert.
+
+     Die Szenarien für `IssuerKeyRecordPort` (`portId` `issuer-key-record`, SPEC-299 Nr. 2 b)) sind:
+     - `IKR-SC-01`: `isRecorded` bestätigt ein online oder im Archiv erfasstes `SECURITY_POLICY_RELAXED` im
+       angefragten Mandanten bei passendem `policyChange.scope` und numerischem `newValue`. Ein Eintrag der
+       Installation ersetzt keinen Mandantentreffer. Die Ketten bleiben unverändert.
+     - `IKR-SC-02`: Eine nicht lesbare Kette ergibt nach zuvor bestätigtem Treffer `PERSISTENCE_UNAVAILABLE` ohne
+       Wahrheitswert. Nach Ende der Lesestörung ist der bestehende Eintrag unverändert lesbar.
 
 ### SPEC-093 — Provisioning Port und Mapping
 
@@ -21962,3 +22015,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | `REF-CT-01`: Der Connector kennt die Matching-Rules von `cn`, `ou` und `dc` (SPEC-501 Nr. 4 c)); die Wiederholung einer Anlage mit `ALREADY_PRESENT` ist als Lesart gekennzeichnet (SPEC-450 Nr. 6 a)) |
 | 2026-12-07 | Sechs Modulverträge für Rechteprüfung, Modellprüfung, Vorschau und Zugriffsdaten mit Transaktionsbindung und Fehlerformen (SPEC-388), Personenauflösung (SPEC-348), Aufrufphasen und Aufwandsgrenze (SPEC-440, SPEC-384, SPEC-386, SPEC-387, SPEC-404); verbindliche Isolationsfälle und Prüfaufbau der Modulverträge (SPEC-304, SPEC-299, SPEC-078, SPEC-081) |
 | 2026-12-07 | Fehlgeschlagene Testläufe erhalten gültige Beleggruppen eines abweichenden Eingangs bytegleich. Die Herkunft und der Abschlussstatus bestimmen den aktuellen Vertragsbericht (SPEC-513 Anm. 6 Nr. 5 und 6, SPEC-081) |
+| 2026-12-07 | Szenarien der Driving Ports zum Lesen, Prüfen und Aufbewahren der Audit-Ketten sowie zur Erfassung von Ausstellerabweisungen und Prüfung erfasster RSA-Mindestbitzahlen (SPEC-481, SPEC-482, SPEC-300 Nr. 2 e), SPEC-480 Nr. 6 f)) |
