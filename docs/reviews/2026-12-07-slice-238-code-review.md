@@ -26,7 +26,10 @@
 - `slice-238` §1 und §3, offene Feldkombinationen bei `slice-187`, Nachschau von `slice-237`.
 - `SPEC-123` a), c) und d), `SPEC-357` Nr. 1–3 und 7, `SPEC-364` Nr. 5, `SPEC-365` Nr. 5 f), `SPEC-366` Nr. 3,
   `SPEC-382` Nr. 4, `SPEC-408` Nr. 3, 4, 7 d) und 9, `SPEC-483` Nr. 9.
-- `LH-FA-06`, `LH-QA-13`, `ADR-0023`, `ADR-0060` und `AGENTS.md` §3.
+- [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+  [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+  [ADR-0023](../plan/adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
+  [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) und `AGENTS.md` §3.
 
 ---
 

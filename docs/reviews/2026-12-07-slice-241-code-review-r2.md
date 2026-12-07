@@ -24,7 +24,9 @@
 **Eingangs-Kontext**
 
 - `slice-241` §3, F-1 der ersten Code-Prüfung.
-- `LH-FA-03`, `LH-FA-21`, `SPEC-489` Nr. 1–3, `ARC-003`, `ADR-0060` und `AGENTS.md` §3.
+- [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), `SPEC-489` Nr. 1–3, `ARC-003`,
+  [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) und `AGENTS.md` §3.
 
 ---
 

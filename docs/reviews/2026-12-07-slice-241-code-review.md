@@ -24,8 +24,11 @@
 **Eingangs-Kontext**
 
 - `slice-241` §3 und G-8 aus `slice-173`.
-- `LH-FA-03`, `LH-FA-21`, `SPEC-489` Nr. 1–3, `SPEC-288`, `SPEC-443` und `ARC-003`.
-- `ADR-0060`, `AGENTS.md` §3 und die vorigen Berichte für `slice-140` und `slice-150`.
+- [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+  `SPEC-489` Nr. 1–3, `SPEC-288`, `SPEC-443` und `ARC-003`.
+- [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md), `AGENTS.md` §3 und die vorigen Berichte für
+  `slice-140` und `slice-150`.
 
 ---
 
