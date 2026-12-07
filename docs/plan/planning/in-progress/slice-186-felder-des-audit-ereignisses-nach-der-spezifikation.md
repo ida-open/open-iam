@@ -60,20 +60,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `AuditEventDraft` und `AuditEvent` führen einen exklusiven Mandanten- oder Installationsgeltungsraum
+- [x] `AuditEventDraft` und `AuditEvent` führen einen exklusiven Mandanten- oder Installationsgeltungsraum
       und die drei Feldgruppen `lifecycle`, `policyChange` und `tenantChange` mit der Form aus §3.
-- [ ] API-Tests prüfen die Scope-Zuordnung und Geltung der drei Gruppen. Die bisherigen Mandantenereignisse
+- [x] API-Tests prüfen die Scope-Zuordnung und Geltung der drei Gruppen. Die bisherigen Mandantenereignisse
       und AuditChainStore-Vertragsfälle laufen grün. Unmittelbare Aufrufer bleiben übersetzbar.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -152,11 +152,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die ursprünglichen Audit-Feldgruppen überschreiten die Aufwandsgrenze. Die Rückführung trennt die erste
-  Familie von den Slices 236 bis 238. **Ausgang:** bei Closure.
-- Die öffentliche Scope-Form berührt bestehende Aufrufer und Lesestellen. Die Reconciliation belegt den
-  Mandantenpfad und den eigenen Installationspfad. **Ausgang:** bei Closure.
-- Nicht vollständig bestimmte Feldformen erhalten einen Träger in `slice-187`. **Ausgang:** bei Closure.
+- Ursprüngliche Audit-Feldgruppen überschreiten die Aufwandsgrenze — **Ausgang:** eingetreten.
+  Die erste Familie bleibt in 186. Die Lieferpläne 236 bis 238 tragen die übrigen Feldgruppen.
+- Scope-Form berührt bestehende Aufrufer und Lesestellen — **Ausgang:** entfallen.
+  Der bisherige öffentliche Java-Konstruktor und der Mandantenpfad sind belegt. Der Schreiber
+  prüft Zielkette und den gesamten Eingabestapel vor dem ersten Anhängen. Fixtures verwenden den Installationspfad.
+- Nicht vollständig bestimmte Feldformen — **Ausgang:** weiter offen. Die Zustandsgruppe bei
+  `TENANT_CHANGE` mit `REJECTED` im Installationsaudit trägt `slice-187`.
 
 ## 7. Closure-Notiz
 
@@ -172,12 +174,34 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `e15bc565` liefert die exklusive Kettenkennung und die aktionsgebundenen Gruppen
+  `lifecycle`, `policyChange` und `tenantChange`. Installations-Fixtures tragen eine gültige
+  Installationskennung und kanonische Audit-Werte. Der 13-parametrige öffentliche Java-Konstruktor
+  bleibt aufrufbar. Die Vorprüfung prüft Zielkette sowie alle Drafts vor dem ersten `AuditLog.append`.
+- **Was ging anders als geplant:** Die Rückführung teilte den überschrittenen Umfang in vier Lieferfamilien.
+  Die produktive Mandantenform behält die bisherigen Hash-Bytes. Der Schreiber weist neue Eingänge ohne
+  kanonische Kodierung vor dem Anhängen ab. Der
+  [Code-Review](../../../reviews/2026-12-07-slice-186-code-review.md) und die
+  [Nachprüfung](../../../reviews/2026-12-07-slice-186-code-review-r2.md) auf `e15bc565` dokumentieren
+  F-1 bis F-3 und ihre Auflösung: Zielkette, Java-Konstruktor und Installations-Fixture.
+- **Belege:** Auf `e15bc565` endete `make gates` mit 504 Fällen `PASS` und Exit 0. Die erzeugten Laufbelege
+  stehen in `da82fa97`. JDK 21 und 25 führten je sechs API-, 16 Sicherheits- und acht BLF-Gate-Tests frisch aus.
+  Der integrierte Stand `5e7d80d6` bestand `make gates` mit 514 Vertragsfällen (369 BLF, 145 IAM) und
+  frischen IAM-Berichten auf beiden JDKs. Die erzeugten Laufbelege stehen in `0ada3cf5`. `make durchstich`,
+  `make durchstich-keycloak` und `make durchstich-ganzer-weg` endeten dort mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-186-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Bei einer
+  gemeinsamen Audit-Struktur Feldformen vor der Umsetzung nach Fachfamilien inventarisieren.
+  Beim Erweitern einer öffentlichen versiegelten Form auch Java-Aufruf und Ablehnung vor dem ersten
+  Schreibzugriff gegenprüfen.
+- **Beobachtungs-Register:** Kein zusätzlicher Eintrag. Der Umfangsschnitt steht im Roadmap-Drift-Log,
+  die offene Form hat einen konkreten Träger.
+- **Folge-Slices:** 236 bis 238 liefern die restlichen Feldfamilien vor `slice-147`. `slice-185`
+  nutzt Geltungsraum, `lifecycle` und `policyChange`. `slice-187` trägt die Feldentscheidung
+  zur abgewiesenen Installationsaktion. `wave-004-kern` übernimmt Produktionsschreiber und kanonische
+  Kodierung für die neuen Hash-Eingänge. [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+- **Risiken aus §6:** Der Umfangsschnitt ist eingetreten. Die Kompatibilität ist im integrierten Stand belegt.
+  Die offene Installationsfeldform ist `slice-187` zugeordnet.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
