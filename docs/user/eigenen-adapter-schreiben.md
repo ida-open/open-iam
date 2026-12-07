@@ -219,6 +219,10 @@ Mandantenereignisse können außerdem Organisations-, Zeitzonen- und Principal-A
 Pseudonymisierungslauf, rechterelevante Kennungen und Verweisentfernung typisiert führen. Die Verweisentfernung
 erwartet die vom Aufrufer gebildeten Suchwerte. Beim Start zählt sie die genannten, beim Abschluss die entfernten
 Referenzen. Technische Rückführungen nennen den Provisionierungsworker oder den Migrationslauf als Systemakteur.
+Quellen- und Zielfelder ergänzen Änderungen aus Quellenläufen, Laufzustände, Bestandsaufnahme,
+Zieleinstellungen und ihre Änderungen, Betreiberbindungen und Kontofreigaben. Die Bestandsaufnahme übernimmt
+die 32 Bytes eines abgeleiteten Suchwerts für ein Konto. Den Suchwert bildet der Produzent. Bindungsänderungen
+nennen die Kennungen und Eindeutigkeitserklärungen.
 Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen Mandantenereignisse. Installationsereignisse
 und Feldgruppen ohne kanonische Kodierung weist er vor dem Hashen und vor dem ersten Anhängen eines Stapels ab.
 

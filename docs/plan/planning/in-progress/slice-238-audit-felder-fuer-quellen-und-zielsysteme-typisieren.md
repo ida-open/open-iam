@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-366` · `SPEC-408` · `SPEC-483`
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-364` · `SPEC-365` · `SPEC-366` · `SPEC-382` · `SPEC-408` · `SPEC-483`
 
 **Verantwortlich:** Codex (Zweig `slice-238`)
 
@@ -76,9 +76,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main`, `Audit.kt` und gegebenenfalls Datei der Feldfamilie | Update / neu | Öffentliche Feldtypen und Aktionsbindung |
+| `blf/ports/blf-api/src/main` | Update / neu | Audit-Entwurf, Feldtypen und Aktionsbindung |
 | `blf/ports/blf-api/src/test` | Update | Gültige Gruppe, falsche Aktion, vorhandene Aufrufe |
-| Direktverbraucher des Audit-Typs | Update bei Bedarf | Bestehende Kotlin- und Java-Aufrufpfade erhalten |
+| `blf/core/blf-security/src/main`, `blf/core/blf-security/src/test` | Update | Hash und Stapel vor dem ersten Append prüfen |
+| `harness/README.md`, `docs/user/eigenen-adapter-schreiben.md` | Update | Sensorbindung und öffentlicher Audit-Umfang |
 
 Die sieben optionalen Gruppen stehen in der Mandantenkette (`SPEC-123` a), `SPEC-300` Nr. 4, `SPEC-352`).
 Der Entwurf behält die bisherigen Konstruktoren und Default-Aufrufe. Die Prüfung umfasst die JVM-Aufrufpfade.
@@ -90,23 +91,45 @@ Der Entwurf behält die bisherigen Konstruktoren und Default-Aufrufe. Die Prüfu
   und Zahlen gibt die Berichtsform in `SPEC-359` Nr. 10 den Anhaltspunkt. `SPEC-360` Nr. 4 bindet die vier Gründe.
   Gegenproben verwenden eine fachfremde Aktion oder Referenz.
 - `inventory` trägt codierten Übergang, Ziel und gegebenenfalls Identität, Ausnahme und Suchwert. `INVENTORY_RUN`
-  bezeichnet den Lauf, `INVENTORY_ACTION` eine Identität oder Ausnahme (`SPEC-366` Nr. 3, `SPEC-364` Nr. 5).
-  Gegenproben verwenden den falschen Bezug und abweichende bekannte Kennungen.
+  bezeichnet den Lauf, `INVENTORY_ACTION` eine Identität oder Ausnahme (`SPEC-366` Nr. 3). Der skalare Suchwert
+  hält eine eigene Kopie von 32 Bytes aus HMAC-SHA-256 nach `SPEC-364` Nr. 5. Seine Herkunft prüft der Produzent.
+  `REPLACED` nennt die Identität, den Suchwert des bisherigen Kontos und den bestätigenden Principal
+  (`SPEC-365` Nr. 5 f)). Gegenproben prüfen Länge, Stabilität bei Pufferänderung, Bezug und Akteur einzeln.
 - `targetSetting` trägt `enabled` nur bei `TARGET_SETTING_CHANGE` am Ziel. `targetChange` bindet Felder an
   `MAPPING_CHANGE` oder `TARGET_SETTING_CHANGE`. Freigegebene Felder tragen nur `sourceTypeId` und `field`.
-  Gegenproben verwenden die falsche Aktion, den falschen Bezug und eine unzulässige Form nach `SPEC-408` Nr. 9.
+  Der Abbildungsbezug nennt bei ausgeführter Aktion die wirksame Version. `TARGET_REMOVED` kann die Abbildung
+  oder die offene Änderung der Erstübernahme betreffen (`SPEC-408` Nr. 8 und 9).
+  Ein ausgeführter Übergang mit dem Code `APPROVE` führt `derivationId` (`SPEC-408` Nr. 4 und 9).
+  `DERIVATION_FAILED` nennt die Neuableitung und das Subjekt des gescheiterten Paars, `RESUMED` die Neuableitung
+  (`SPEC-408` Nr. 7 d) und 9). Gegenproben ändern Aktion, Bezug oder jeweils eine Angabe des belegten Übergangs.
 - `bindingChange` trägt Listen der hinzugefügten, entfernten und geänderten Bindungskennungen. `singleHolder`
   trägt Klasse und Änderung und gegebenenfalls den Verweis auf die Begründung. Kontext und Referenz folgen
   `SPEC-357` Nr. 3 und 7 und `SPEC-366` Nr. 3. Gegenproben prüfen falsche Referenz und Verweis bei `WITHDRAWN`.
 - `accountRelease` trägt `targetIds` nur bei `ACCOUNT_RELEASE` an der Identität. Ein ausgeführter Vorgang nennt
-  mindestens ein freigegebenes Ziel. Die Abweisung trägt ihren Fehlercode (`SPEC-483` Nr. 9).
+  mindestens ein freigegebenes Ziel und einen fachlichen Principal. Die Abweisung trägt ihren Fehlercode
+  und kann einen abgewiesenen Systemaufruf erfassen (`SPEC-382` Nr. 4, `SPEC-483` Nr. 9).
+
+Bei den gewöhnlichen Quellen-, Bestands- und Zielaktionen ist das Ergebnis `EXECUTED` oder `REJECTED` mit Grund.
+Die Neuableitung verwendet in den genannten Übergängen `QUARANTINED` oder `RESUMED` (`SPEC-123` d),
+`SPEC-366` Nr. 3 c), `SPEC-408` Nr. 7 d) und 9). Gegenproben halten die gültige Aktion jeweils fest und ändern
+allein das Ergebnis. `source` bezeichnet die Herkunft eines anderen fachlichen Ereignisses.
 
 Die Prüfungen des Writers weisen jede noch nicht kanonisch kodierte Feldgruppe vor dem Hashen und vor dem
 ersten Append eines Stapels ab. Die sieben Gruppen umfassen mit Anhaltegrund, freigegebenem Feld und
 Eindeutigkeitserklärung insgesamt zehn Datensatzformen.
 
-Vor Code benennt `slice-187` die offenen Festlegungen zur Audit-Form von `releasedBy`, zu Übergangscodes und
-optionalen Gruppen für Quellen und Bestandsaufnahme sowie zur vollständigen Feldmatrix von `targetChange`.
+[Slice 187](../open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) trägt die offenen
+Audit-Formen und Übergangsmatrizen. Der Draft führt `releasedBy` als Principal-Paar. Freie Übergangscodes
+und optionale Zahlen übernehmen die belegten Felder der Berichtsform als Eingabe für den Port.
+Die bestehende Kettenkodierung erhält keine neue Darstellung dieser Felder.
+
+Die ausgehenden Felder enthalten Kennungen, Codes und Zählwerte nach `SPEC-366` Nr. 3 b). Typen und
+Gegenproben prüfen die vorhandenen Typ-, Längen- und Aktionsgrenzen. Der Produzent setzt gültige Werte für
+noch offene Textcodes und bildet Suchwerte aus zulässigen Quellen. Er entscheidet auch, ob ein Entwurf zu
+seinem Lauf gehört, welche Konten die Sollmenge bilden und welche Kennungen er offenlegt. Die kanonische
+Kodierung trägt `wave-003-persistenz`.
+Gelesen wurden auch `SPEC-356` Nr. 1, `SPEC-357` Nr. 2, 3 und 7, `SPEC-359` Nr. 1 und 10, `SPEC-360` Nr. 4 und 7
+und `SPEC-363` Nr. 1.
 
 ## 4. Trigger
 
@@ -179,4 +202,8 @@ nicht mehr.
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/spec-luecke-ohne-traeger` betrifft nur
 tatsächlich offene Feldformen. Beim Planungszuschnitt ist kein weiterer passender Registerfund angefallen.
 
-**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF. Feld-, Kotlin-Default- und JVM-
+Konstruktorkonventionen sind durch die vorhandenen Audit-Gruppen dicht belegt. Die benannten Formen sind
+für die Port-API reif. Falsche Bezüge oder eine still verlorene Gruppe gefährden Audit-Inhalt und Ketten-Hash.
+Gezielte Typ- und Preflight-Proben prüfen die betroffenen Stellen. Produktive Kodierung und offene fachliche
+Matrizen haben eigene Träger, der Abgleich umfasst hier API, Schreiber-Vorprüfung und Dokumentation.
