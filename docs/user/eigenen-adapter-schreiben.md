@@ -217,9 +217,10 @@ Auswertungen und Entscheidungskennungen. `allowlistChange`, `ruleApproval`, `arc
 `chainMaintenance`, `rejectionSummary` und `confirmation` tragen die Angaben ihrer jeweiligen Audit-Aktion.
 Mandantenereignisse können außerdem Organisations-, Zeitzonen- und Principal-Angaben, Rückführung,
 Pseudonymisierungslauf, rechterelevante Kennungen und Verweisentfernung typisiert führen. Die Verweisentfernung
-erwartet die vom Aufrufer gebildeten Suchwerte. Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen
-Mandantenereignisse. Installationsereignisse und Feldgruppen ohne kanonische Kodierung weist er vor dem Hashen
-und vor dem ersten Anhängen eines Stapels ab.
+erwartet die vom Aufrufer gebildeten Suchwerte. Beim Start zählt sie die genannten, beim Abschluss die entfernten
+Referenzen. Technische Rückführungen nennen den Provisionierungsworker oder den Migrationslauf als Systemakteur.
+Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen Mandantenereignisse. Installationsereignisse
+und Feldgruppen ohne kanonische Kodierung weist er vor dem Hashen und vor dem ersten Anhängen eines Stapels ab.
 
 ### Hintergrundarbeit der Installation nachweisen
 

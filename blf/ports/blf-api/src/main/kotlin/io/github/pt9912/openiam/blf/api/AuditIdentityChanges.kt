@@ -22,7 +22,7 @@ data class AuditOrganisationChange(
     val relationTypeId: String? = null,
     val linkSourceId: UUID? = null,
     val linkTargetId: UUID? = null,
-    val sourceId: String? = null,
+    val sourceId: UUID? = null,
 )
 
 /** Erfasster Wechsel der Zeitzone eines Mandanten (SPEC-339 Nr. 2, SPEC-341 Nr. 3). */
@@ -97,6 +97,10 @@ data class AuditReidentification(
             else -> purpose != AuditReidentificationPurpose.TARGET_APPLY && purpose != AuditReidentificationPurpose.MIGRATION
         }
         require(purposeMatches) { "Der Zweck muss zur Phase der Rückführung passen" }
+        require(
+            grantId == null ||
+                (phase != AuditReidentificationPhase.TARGET_APPLY && phase != AuditReidentificationPhase.MIGRATION),
+        ) { "Eine Freigabekennung gehört zu einer fachlichen Rückführungsphase" }
         require(objectCount == null || (phase == AuditReidentificationPhase.MIGRATION && objectCount >= 0)) {
             "objectCount ist eine Objektzahl der Migration"
         }
@@ -140,6 +144,15 @@ data class AuditReferenceRemoval(
         require(references.orEmpty().all { (it.outcome != null) == (phase == AuditReferenceRemovalPhase.COMPLETED) }) {
             "Referenzeinträge tragen ihr Ergebnis in COMPLETED"
         }
+        when (phase) {
+            AuditReferenceRemovalPhase.STARTED -> require(count == references.orEmpty().size.toLong()) {
+                "STARTED zählt die genannten Referenzen"
+            }
+            AuditReferenceRemovalPhase.COMPLETED -> require(
+                count == references.orEmpty().count { it.outcome == AuditReferenceRemovalOutcome.REMOVED }.toLong(),
+            ) { "COMPLETED zählt die entfernten Referenzen" }
+            null -> Unit
+        }
         require(keyId != null || (accountRef == null && references.isNullOrEmpty())) {
             "Suchwerte nennen ihre Schlüsselkennung"
         }
@@ -174,15 +187,15 @@ private fun AuditEventDraft.checkPrincipalLink(change: AuditPrincipalLink) {
     when (change) {
         is AuditPrincipalLink.ContextRejected -> require(
             action == "IDENTITY_CONTEXT_REJECTED" && hasRef("TENANT", tenantId?.value) &&
-                outcome == "REJECTED" && reasonCode in CONTEXT_REJECTION_CODES,
-        ) { "Eine Identitätskontextabweisung nennt den Mandanten und ihren Grund" }
+                outcome == "REJECTED" && reasonCode in CONTEXT_REJECTION_CODES && actor.issuer != "system",
+        ) { "Eine Identitätskontextabweisung nennt den Principal, den Mandanten und ihren Grund" }
 
         is AuditPrincipalLink.Change -> {
             require(action == "PRINCIPAL_LINK_CHANGE" && hasPrincipalLinkRef(change)) {
                 "Eine Zuordnungsänderung nennt ihre Zuordnung, Anforderung oder den Mandanten"
             }
-            require(outcome != "REJECTED" || reasonCode != null) {
-                "Eine abgewiesene Zuordnungsänderung nennt ihren Grund"
+            require(outcome == "EXECUTED" || (outcome == "REJECTED" && reasonCode != null)) {
+                "Eine Zuordnungsänderung wird ausgeführt oder mit Grund abgewiesen"
             }
             if (change.transition in SCHEDULED_LINK_CHANGES) {
                 require(actor == Actor("system", "principal-link-scheduler")) {
@@ -202,6 +215,9 @@ private fun AuditEventDraft.checkPrincipalOpening(opening: AuditPrincipalOpening
     require(action == "PRINCIPAL_BOOTSTRAP_OPENING" && hasRef("PRINCIPAL_BOOTSTRAP", tenantId?.value)) {
         "principalOpening nennt die Bootstrap-Öffnung des Mandanten"
     }
+    require(outcome == "EXECUTED" || outcome == "REJECTED") {
+        "Ein Wechsel der Bootstrap-Öffnung wird ausgeführt oder abgewiesen"
+    }
     require(actor == Actor("system", "operator") ||
         (opening.transition == AuditPrincipalOpeningTransition.CLOSED && actor == Actor("system", "restore"))) {
         "Die Öffnung nennt den Betreiber oder bei Restore-Schließung den Restore als Auslöser"
@@ -214,6 +230,9 @@ private fun AuditEventDraft.checkDataProtectionChanges() {
         require(action == "PSEUDONYMIZATION_RUN" && hasRef("PSEUDONYMIZATION_RUN", run.runId.toString())) {
             "pseudonymizationRun gehört zum bezeichneten Pseudonymisierungslauf"
         }
+        require(outcome in RUN_OUTCOMES && (outcome != "REJECTED" || reasonCode != null)) {
+            "Ein Pseudonymisierungslauf trägt ein Laufergebnis oder eine Abweisung mit Grund"
+        }
     }
     referenceRemoval?.let { change ->
         require(action == "REFERENCE_REMOVAL" && hasRef("TARGET_REFERENCE", change.targetId)) {
@@ -221,11 +240,11 @@ private fun AuditEventDraft.checkDataProtectionChanges() {
         }
         val valid = when (outcome) {
             "REJECTED" -> change.phase == null && reasonCode != null
-            "EXECUTED" -> change.phase != null
+            "EXECUTED" -> change.phase != null && actor.issuer != "system"
             else -> false
         }
         require(valid) {
-            "referenceRemoval erfasst einen Start, einen Abschluss oder eine Abweisung mit Grund"
+            "referenceRemoval erfasst den Start oder Abschluss eines Principals oder eine Abweisung mit Grund"
         }
     }
 }
@@ -242,8 +261,14 @@ private fun AuditEventDraft.checkReidentification(change: AuditReidentification)
     require(outcome == "EXECUTED" || (outcome == "REJECTED" && reasonCode != null)) {
         "Eine abgewiesene Rückführung nennt ihren Fehlercode"
     }
-    require(change.phase != AuditReidentificationPhase.MIGRATION || (outcome == "EXECUTED" && change.objectCount != null)) {
-        "Das Ende eines Migrationslaufs nennt die Objektzahl"
+    when (change.phase) {
+        AuditReidentificationPhase.TARGET_APPLY -> require(actor == Actor("system", "provisioning-worker")) {
+            "Die Rückführung für den Zielaufruf nennt den Provisionierungsworker"
+        }
+        AuditReidentificationPhase.MIGRATION -> require(
+            actor == Actor("system", "pseudonymization-run") && outcome == "EXECUTED" && change.objectCount != null,
+        ) { "Das Ende eines Migrationslaufs nennt den Systemakteur und die Objektzahl" }
+        else -> Unit
     }
 }
 
@@ -254,4 +279,7 @@ private val ORGANISATION_ACTIONS = setOf(
 )
 private val CONTEXT_REJECTION_CODES = setOf("IDENTITY_CONTEXT_MISMATCH", "ACCESS_DENIED")
 private val SCHEDULED_LINK_CHANGES = setOf(AuditPrincipalLinkTransition.EXPIRED, AuditPrincipalLinkTransition.LAPSED)
-private val NON_MUTATION_ACTIONS = setOf("AUDIT_CHECKPOINT", "AUDIT_RETENTION", "AUDIT_CHAIN_REMOVED", "PSEUDONYM_QUERY")
+private val RUN_OUTCOMES = setOf("EXECUTED", "RESUMED", "REJECTED", "QUARANTINED")
+private val NON_MUTATION_ACTIONS = setOf(
+    "AUDIT_CHECKPOINT", "AUDIT_RETENTION", "AUDIT_CHAIN_REMOVED", "AUDIT_RESTORE", "PSEUDONYM_QUERY",
+)

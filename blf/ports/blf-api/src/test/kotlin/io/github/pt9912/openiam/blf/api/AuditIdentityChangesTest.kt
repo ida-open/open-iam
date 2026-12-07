@@ -17,7 +17,8 @@ class AuditIdentityChangesTest {
     private val baseline = AuditEventDraft(
         tenant, id, actor, "OBJECT_UPDATE", objectRef, Instant.EPOCH, "corr", "EXECUTED",
     )
-    private val organisation = AuditOrganisationChange("fixture-code", identityId = id)
+    private val sourceId = UUID(0, 2)
+    private val organisation = AuditOrganisationChange("fixture-code", identityId = id, sourceId = sourceId)
     private val zone = AuditZoneChange(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC"))
     private val opening = AuditPrincipalOpening(AuditPrincipalOpeningTransition.OPENED, "opening", Instant.EPOCH)
     private val link = AuditPrincipalLink.Change(AuditPrincipalLinkTransition.LINKED, linkId = id)
@@ -61,6 +62,7 @@ class AuditIdentityChangesTest {
         for (action in listOf("ORGANISATION_CHANGE", "RESPONSIBLE_CHANGE", "RESPONSIBLE_LOST", "DORMANT_LINK_CHANGE")) {
             val draft = baseline.copy(action = action, organisation = organisation)
             assertEquals(id, draft.organisation?.identityId)
+            assertEquals(sourceId, draft.organisation?.sourceId)
             assertThrows<IllegalArgumentException> { draft.copy(objectRef = ref("TENANT", tenant.value)) }
         }
         val zoneDraft = baseline.copy(action = "LIFECYCLE_TIME_ZONE_CHANGE", objectRef = ref("LIFECYCLE_SETTING", "time-zone"),
@@ -79,6 +81,7 @@ class AuditIdentityChangesTest {
         val context = denied.copy(action = "IDENTITY_CONTEXT_REJECTED", principalLink = AuditPrincipalLink.ContextRejected(id))
         assertEquals(id, (context.principalLink as AuditPrincipalLink.ContextRejected).identityId)
         assertThrows<IllegalArgumentException> { context.copy(reasonCode = "PRINCIPAL_LINK_INVALID") }
+        assertThrows<IllegalArgumentException> { context.copy(actor = Actor("system", "worker")) }
         assertThrows<IllegalArgumentException> { context.copy(principalLink = denied.principalLink) }
     }
 
@@ -95,6 +98,7 @@ class AuditIdentityChangesTest {
             actor = Actor("system", "principal-link-scheduler"),
         )
         assertThrows<IllegalArgumentException> { scheduled.copy(actor = actor) }
+        assertThrows<IllegalArgumentException> { scheduled.copy(outcome = "VERIFIED") }
     }
 
     @Test
@@ -105,6 +109,7 @@ class AuditIdentityChangesTest {
         val closed = denied.copy(outcome = "EXECUTED", actor = Actor("system", "restore"),
             principalOpening = opening.copy(transition = AuditPrincipalOpeningTransition.CLOSED))
         assertThrows<IllegalArgumentException> { closed.copy(principalOpening = opening) }
+        assertThrows<IllegalArgumentException> { closed.copy(outcome = "VERIFIED") }
         assertThrows<IllegalArgumentException> { denied.copy(objectRef = ref("PRINCIPAL_BOOTSTRAP", "other")) }
     }
 
@@ -112,14 +117,28 @@ class AuditIdentityChangesTest {
     fun `Rückführung bindet Zweck und Bezug an die Phase und zählt Objekte allein bei Migration`() {
         val rejectedGrant = baseline.copy(action = "REIDENTIFICATION",
             reidentification = reidentification.copy(phase = AuditReidentificationPhase.REJECTED))
-        val target = rejectedGrant.copy(objectRef = ref("PROVISIONING_ORDER"), reidentification = reidentification.copy(
-            phase = AuditReidentificationPhase.TARGET_APPLY, purpose = AuditReidentificationPurpose.TARGET_APPLY,
-        ))
-        val migration = rejectedGrant.copy(objectRef = ref("PSEUDONYMIZATION_RUN"),
-            reidentification = reidentification.copy(phase = AuditReidentificationPhase.MIGRATION,
-                purpose = AuditReidentificationPurpose.MIGRATION, objectCount = 0))
+        val target = rejectedGrant.copy(
+            objectRef = ref("PROVISIONING_ORDER"), actor = Actor("system", "provisioning-worker"),
+            reidentification = reidentification.copy(
+                phase = AuditReidentificationPhase.TARGET_APPLY, purpose = AuditReidentificationPurpose.TARGET_APPLY,
+            ),
+        )
+        val migration = rejectedGrant.copy(
+            objectRef = ref("PSEUDONYMIZATION_RUN"), actor = Actor("system", "pseudonymization-run"),
+            reidentification = reidentification.copy(
+                phase = AuditReidentificationPhase.MIGRATION, purpose = AuditReidentificationPurpose.MIGRATION,
+                objectCount = 0,
+            ),
+        )
         assertThrows<IllegalArgumentException> { rejectedGrant.copy(outcome = "REJECTED") }
         assertThrows<IllegalArgumentException> { target.copy(objectRef = objectRef) }
+        assertThrows<IllegalArgumentException> { target.copy(actor = actor) }
+        assertThrows<IllegalArgumentException> { migration.copy(actor = actor) }
+        listOf(target, migration).forEach { technical ->
+            val change = requireNotNull(technical.reidentification)
+            assertThrows<IllegalArgumentException> { change.copy(grantId = id) }
+        }
+        assertEquals(id, reidentification.copy(grantId = id).grantId)
         assertThrows<IllegalArgumentException> { reidentification.copy(purpose = AuditReidentificationPurpose.MIGRATION) }
         assertThrows<IllegalArgumentException> { reidentification.copy(objectCount = 1) }
         assertEquals(0L, migration.reidentification?.objectCount)
@@ -132,8 +151,13 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> {
             running.copy(pseudonymizationRun = AuditPseudonymizationRun(UUID(0, 2), 0, 1))
         }
+        assertThrows<IllegalArgumentException> { running.copy(outcome = "VERIFIED") }
+        assertThrows<IllegalArgumentException> { running.copy(outcome = "PERMANENT_FAILURE") }
+        assertThrows<IllegalArgumentException> { running.copy(outcome = "DISCARDED") }
         val denied = running.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", pseudonymizationRun = null)
         assertNull(denied.pseudonymizationRun)
+        val denialWithProgress = denied.copy(pseudonymizationRun = running.pseudonymizationRun)
+        assertThrows<IllegalArgumentException> { denialWithProgress.copy(reasonCode = null) }
     }
 
     @Test
@@ -143,12 +167,30 @@ class AuditIdentityChangesTest {
         val completed = removal.copy(phase = AuditReferenceRemovalPhase.COMPLETED,
             references = listOf(removalEntry.copy(attribute = "member", outcome = AuditReferenceRemovalOutcome.REMOVED)))
         assertEquals(completed, start.copy(referenceRemoval = completed).referenceRemoval)
+        val system = Actor("system", "worker")
+        assertThrows<IllegalArgumentException> { start.copy(actor = system) }
+        assertThrows<IllegalArgumentException> { removal.copy(count = 0) }
+        assertThrows<IllegalArgumentException> { completed.copy(count = 0) }
+        val notRemoved = removalEntry.copy(outcome = AuditReferenceRemovalOutcome.NOT_FOUND)
+        assertEquals(0L, completed.copy(count = 0, references = listOf(notRemoved)).count)
         assertThrows<IllegalArgumentException> { removal.copy(phase = AuditReferenceRemovalPhase.COMPLETED) }
         assertThrows<IllegalArgumentException> { removal.copy(keyId = null) }
         assertThrows<IllegalArgumentException> { start.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED") }
-        val denied = start.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", objectRef = ref("TARGET_REFERENCE", "-"),
-            referenceRemoval = AuditReferenceRemoval("-", 1, false))
+        val denied = start.copy(
+            outcome = "REJECTED", reasonCode = "ACCESS_DENIED", actor = system, objectRef = ref("TARGET_REFERENCE", "-"),
+            referenceRemoval = AuditReferenceRemoval("-", 1, false),
+        )
         assertNull(denied.referenceRemoval?.references)
+    }
+
+    @Test
+    fun `Restore-Marker trägt keine Rechteänderung`() {
+        val restore = baseline.copy(
+            action = "AUDIT_RESTORE", objectRef = ref("AUDIT_CHAIN", tenant.value),
+            chainMaintenance = AuditChainMaintenance(restoreId = "restore", gap = AuditGap(1, 2, Instant.EPOCH, Instant.EPOCH)),
+        )
+        val rightsChange = AuditRightsChange(listOf("department"), emptyList())
+        assertThrows<IllegalArgumentException> { restore.copy(rightsChange = rightsChange) }
     }
 
     @Test

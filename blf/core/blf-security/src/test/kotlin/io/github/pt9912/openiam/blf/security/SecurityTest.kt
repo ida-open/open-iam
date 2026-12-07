@@ -313,14 +313,18 @@ class SecurityTest {
                 objectRef = ObjectRef("LIFECYCLE_SETTING", null, "time-zone", null),
                 zoneChange = AuditZoneChange(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC"))),
             existing.copy(action = "IDENTITY_CONTEXT_REJECTED", outcome = "REJECTED", reasonCode = "ACCESS_DENIED",
-                objectRef = ObjectRef("TENANT", null, tenantId, null),
+                actor = Actor("issuer", "principal"), objectRef = ObjectRef("TENANT", null, tenantId, null),
                 principalLink = AuditPrincipalLink.ContextRejected()),
             existing.copy(action = "PRINCIPAL_BOOTSTRAP_OPENING", actor = Actor("system", "operator"),
                 objectRef = ObjectRef("PRINCIPAL_BOOTSTRAP", null, tenantId, null),
                 principalOpening = AuditPrincipalOpening(AuditPrincipalOpeningTransition.OPENED, "opening", Instant.EPOCH)),
-            existing.copy(action = "REIDENTIFICATION", objectRef = objectRef, reidentification = AuditReidentification(
-                AuditReidentificationPhase.REQUESTED, AuditReidentificationPurpose.SECURITY_INCIDENT, listOf("protected"),
-            )),
+            existing.copy(
+                action = "REIDENTIFICATION", actor = Actor("system", "provisioning-worker"),
+                objectRef = ObjectRef("PROVISIONING_ORDER", null, runId.toString(), null),
+                reidentification = AuditReidentification(
+                    AuditReidentificationPhase.TARGET_APPLY, AuditReidentificationPurpose.TARGET_APPLY, listOf("protected"),
+                ),
+            ),
             existing.copy(action = "PSEUDONYMIZATION_RUN",
                 objectRef = ObjectRef("PSEUDONYMIZATION_RUN", null, runId.toString(), null),
                 pseudonymizationRun = AuditPseudonymizationRun(runId, 0, 1)),
