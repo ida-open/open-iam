@@ -293,6 +293,7 @@ class PseudonymViolationTest {
             "PSEUDO-E2E-006.6", "PSEUDO-E2E-006.7", "PSEUDO-E2E-006.9", "PSEUDO-E2E-006.10", "PSEUDO-E2E-006.11",
             "PSEUDO-E2E-006.12", "PSEUDO-E2E-006.13", "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.16",
             "PSEUDO-E2E-006.17", "PSEUDO-E2E-006.18", "PSEUDO-E2E-006.20", "PSEUDO-E2E-006.21", "PSEUDO-E2E-006.22",
+            "PSEUDO-E2E-006.23", "PSEUDO-E2E-006.24",
         ),
         v("reidentification", PseudonymDefect.REID_IDENTITY_ON_REJECT, "PSEUDO-E2E-006.15"),
         v(
