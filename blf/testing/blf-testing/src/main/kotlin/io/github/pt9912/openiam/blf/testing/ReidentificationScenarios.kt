@@ -59,7 +59,7 @@ interface ReidentificationFixture : TenantStateFixture {
      */
     fun deleteObject(objectRef: GrantObject)
 
-    /** Stellt die Uhr um [by] vor. */
+    /** Verschiebt die Uhr um [by]. Eine negative Dauer stellt sie zurück. */
     fun advance(by: Duration)
 
     /** Stellt die Initialisierung auf `READY` (wahr) oder davor (falsch); ein frischer Aufbau ist `READY`. */
@@ -151,7 +151,10 @@ object ReidentificationScenarios {
         ContractCase("PSEUDO-E2E-006.12", SEEN, ::executeChecksInTheSpecifiedOrder),
         ContractCase("PSEUDO-E2E-006.13", SEEN, ::notReidentifiableIsFoundByExecute),
     ) + ReidentificationCodeScenarios.cases(SEEN) + ReidentificationPersonScenarios.cases(SEEN) +
-        ReidentificationRepetitionScenarios.cases(SEEN)
+        ReidentificationRepetitionScenarios.cases(SEEN) + listOf(
+        ContractCase("PSEUDO-E2E-006.23", SEEN, ::denialDoesNotObserveExpiry),
+        ContractCase("PSEUDO-E2E-006.24", SEEN, ::observedExpiryStaysFinal),
+    )
 
     internal class Actors(val subject: ReidentificationSubject, val tenantId: TenantId = A) {
         val requester = subject.fixture.principal(tenantId, "requester", setOf(REQUEST))
@@ -259,6 +262,58 @@ object ReidentificationScenarios {
         decide(approver, rejectBefore, GrantDecision.REJECT)
         oracle(status(rejectBefore) == GrantStatus.REJECTED) {
             "REJECT eine Millisekunde vor expiresAt ist nicht gelungen, die Freigabe ist ${status(rejectBefore)}"
+        }
+    }
+
+    /** SPEC-239 Nr. 3 g) und Nr. 4: Eine Abweisung vor der Fristprüfung verändert den Datensatz nicht. */
+    private fun denialDoesNotObserveExpiry(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val requested = request()
+        val approved = request().also { decide(approver, it) }
+        val outsider = subject.fixture.principal(tenantId, "outsider", emptySet())
+        val otherRequester = subject.fixture.principal(tenantId, "other", setOf(REQUEST))
+        val blind = subject.fixture.principal(tenantId, requester.principalId, setOf(REQUEST), canRead = false)
+        for (grant in listOf(requested, approved)) {
+            denialPreservesGrant(grant, "read ohne Berechtigung") { subject.port.read(outsider, grant) }
+            denialPreservesGrant(grant, "read durch anderen Principal") { subject.port.read(otherRequester, grant) }
+        }
+        for (decision in GrantDecision.entries) {
+            denialPreservesGrant(requested, "$decision ohne Berechtigung") { decide(outsider, requested, decision) }
+        }
+        denialPreservesGrant(approved, "execute ohne Berechtigung") { execute(outsider, approved) }
+        denialPreservesGrant(approved, "execute ohne Leserecht") { execute(blind, approved) }
+        denialPreservesGrant(approved, "execute durch anderen Principal") { execute(otherRequester, approved) }
+    }
+
+    private fun Actors.denialPreservesGrant(grant: UUID, what: String, call: () -> Any?) {
+        val before = subject.port.read(requester, grant)
+        val ttl = subject.fixture.grantTtl
+        subject.fixture.advance(ttl)
+        expectDenied(ErrorCode.ACCESS_DENIED, "$what bei expiresAt", call)
+        subject.fixture.advance(ttl.negated())
+        oracle(subject.port.read(requester, grant) == before) { "$what hat den Ablauf vor der Berechtigung ausgelöst" }
+    }
+
+    /** SPEC-239 Nr. 3 g): Ein berechtigtes Lesen stellt den Ablauf fest. Danach bleibt die Freigabe endgültig. */
+    private fun observedExpiryStaysFinal(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val requested = request()
+        val approved = request().also { decide(approver, it) }
+        val ttl = subject.fixture.grantTtl
+        subject.fixture.advance(ttl)
+        val expiredRequest = subject.port.read(approver, requested)
+        val expiredApproval = subject.port.read(requester, approved)
+        oracle(expiredRequest.status == GrantStatus.EXPIRED && expiredApproval.status == GrantStatus.EXPIRED) {
+            "berechtigtes read muss beide Übergänge nach EXPIRED auf der Grenze liefern"
+        }
+        subject.fixture.advance(ttl.negated())
+        oracle(subject.port.read(requester, requested) == expiredRequest &&
+            subject.port.read(approver, approved) == expiredApproval) { "EXPIRED bleibt beim Zurückstellen bestehen" }
+        for (decision in GrantDecision.entries) {
+            expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "$decision nach beobachtetem Ablauf") {
+                decide(approver, requested, decision)
+            }
+        }
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute nach beobachtetem Ablauf") {
+            execute(requester, approved)
         }
     }
 

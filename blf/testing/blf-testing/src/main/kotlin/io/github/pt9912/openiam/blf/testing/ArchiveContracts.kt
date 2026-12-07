@@ -98,6 +98,9 @@ object DeletionLogContract {
         oracle(list(A, epoch, expected.size) == expected to 1) {
             "list mit limit gleich der Zahl der Einträge bildet nicht genau eine Seite"
         }
+        oracle(list(A, epoch, 1) == expected to expected.size) {
+            "der Cursor hält die Ordnung bei Einzelseiten nicht"
+        }
         oracle(list(A, e3.deletedAt, 10).first == expected.drop(2)) {
             "list ab dem Zeitpunkt von e3 nennt nicht e3 und danach"
         }
@@ -209,6 +212,24 @@ object MarkArchiveContract {
         oracle(all.none { it.tenantId != A || it.category != block }) {
             "list nennt einen fremden Mandanten oder eine Kategorie"
         }
+        verifyPortableOrder()
+    }
+
+    /** SPEC-411 Nr. 5: dieselbe UTF-8-Ordnung vom ersten Abruf bis zum letzten Cursor. */
+    private fun MarkArchiveSubject.verifyPortableOrder() {
+        val category = MarkCategory.ACCOUNT_EXEMPTION
+        val decomposed = mark(A, "e\u0301", MarkOp.CLEAR, category = category)
+        val composed = mark(A, "\u00e9", MarkOp.CLEAR, category = category)
+        val bmp = "\ue000"
+        val clear = mark(A, bmp, MarkOp.CLEAR, category = category)
+        val setA = mark(A, bmp, MarkOp.SET, "{\"p\":\"a\"}", category)
+        val setB = mark(A, bmp, MarkOp.SET, "{\"p\":\"b\"}", category)
+        val supplementary = mark(A, "\ud800\udc00", MarkOp.CLEAR, category = category)
+        listOf(supplementary, setA, setB, clear, composed, decomposed).forEach(archive::append)
+        // SHA-256 beginnt für die Nutzlast von setB mit 42 und für die von setA mit 96.
+        val expected = listOf(decomposed, composed, clear, setB, setA, supplementary)
+        oracle(list(A, category, expected.size) == expected to 1) { "die Text- oder Digestordnung weicht ab" }
+        oracle(list(A, category, 1) == expected to expected.size) { "der Cursor ändert die Text- oder Digestordnung" }
     }
 
     /** `purge` zweimal: die Vermerke des Mandanten fehlen in jeder Kategorie, die anderer bleiben. */

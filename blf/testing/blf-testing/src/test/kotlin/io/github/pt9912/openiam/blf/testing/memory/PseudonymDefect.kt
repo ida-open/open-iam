@@ -204,6 +204,20 @@ enum class PseudonymDefect {
     /** `list` der Vermerke nennt `SET` vor `CLEAR`. */
     ARCHIVE_SET_BEFORE_CLEAR,
 
+    /** Ab der Folgeseite gilt die vorzeichenbehaftete UUID-Ordnung. */
+    ARCHIVE_DELETION_CURSOR_SIGNED_UUID,
+
+    /** Vermerke werden nach UTF-16-Einheiten, vorzeichenbehafteten Bytes oder normalisiertem Text geordnet. */
+    ARCHIVE_MARK_UTF16_ORDER,
+    ARCHIVE_MARK_SIGNED_BYTES,
+    ARCHIVE_MARK_NORMALIZED,
+
+    /** Der Cursor verwendet UTF-16, der erste Abruf UTF-8. */
+    ARCHIVE_MARK_CURSOR_UTF16,
+
+    /** Vermerke eines Schlüssels und einer Operation bleiben in Einfügereihenfolge. */
+    ARCHIVE_MARK_IGNORES_DIGEST_ORDER,
+
     /** `list` nennt einen `nextCursor`, auch wenn keine weitere Seite folgt. */
     ARCHIVE_CURSOR_ALWAYS,
 
@@ -239,6 +253,15 @@ enum class PseudonymDefect {
 
     /** Eine abgelaufene Freigabe wird nicht als `EXPIRED` geführt. */
     REID_EXPIRED_NOT_MARKED,
+
+    /** `EXPIRED` wird als Rückgabesicht berechnet; der Datensatz bleibt offen. */
+    REID_EXPIRED_VIEW_ONLY,
+
+    /** Der Ablauf wird vor der jeweiligen Prüfung festgestellt, auch wenn sie abweist. */
+    REID_READ_OBSERVES_EXPIRY_BEFORE_PERMISSION,
+    REID_DECIDE_OBSERVES_EXPIRY_BEFORE_PERMISSION,
+    REID_EXECUTE_OBSERVES_EXPIRY_BEFORE_PERMISSION,
+    REID_EXECUTE_OBSERVES_EXPIRY_BEFORE_OWNER,
 
     /** Die Frist wird bei der Ausführung nicht geprüft. */
     REID_EXECUTE_IGNORES_EXPIRY,

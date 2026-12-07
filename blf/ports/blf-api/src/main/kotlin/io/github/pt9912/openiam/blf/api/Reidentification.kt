@@ -44,7 +44,9 @@ data class ReidentifiedValues(val values: Map<String, ClearValue>)
 
 /**
  * Driving Port der Rückführung (SPEC-484); Umsetzung in `blf-security`. Der Mandant ist der des Sicherheitskontexts.
- * Eine Abweisung lässt Freigabe und Zustand unverändert, außer dem Zustand `EXPIRED` (SPEC-239 Nr. 4).
+ * `read`, `decide` und `execute` prüfen die Frist nach ihren Berechtigungsprüfungen, `execute` auch nach der
+ * Prüfung auf den Anfordernden. Eine Abweisung vor der Fristprüfung ändert den Zustand nicht. Ein festgestellter
+ * Ablauf bleibt bei zurückgestellter Uhr `EXPIRED` (SPEC-239 Nr. 3 g) und Nr. 4).
  */
 interface ReidentificationPort {
     /**
@@ -61,11 +63,13 @@ interface ReidentificationPort {
         commandId: String,
     ): UUID
 
+    /** Berechtigtes Lesen liefert ab `expiresAt` für eine offene Freigabe `EXPIRED` (SPEC-239 Nr. 3 a) und g)). */
     fun read(context: SecurityContext, grantId: UUID): ReidentificationGrant
 
     /**
-     * `APPROVE` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt`; von `expiresAt` an ist die Freigabe
-     * `EXPIRED` und die Entscheidung `REIDENTIFICATION_GRANT_INVALID` (SPEC-239 Nr. 3 g)).
+     * `APPROVE` und `REJECT` verlangen `REQUESTED` vor `expiresAt`. Ist eine offene Freigabe nach Prüfung der
+     * Berechtigung fällig, wird sie `EXPIRED` und die Entscheidung ist `REIDENTIFICATION_GRANT_INVALID`
+     * (SPEC-239 Nr. 3 g)).
      */
     fun decide(context: SecurityContext, grantId: UUID, decision: GrantDecision, commandId: String)
 

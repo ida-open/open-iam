@@ -344,7 +344,9 @@ class MemoryReidentification(
     private fun current(grant: ReidentificationGrant, atLimitValid: Boolean = false): ReidentificationGrant {
         if (!lapsed(grant, atLimitValid)) return grant
         if (defect == PseudonymDefect.REID_EXPIRED_NOT_MARKED) return grant
-        return grant.copy(status = GrantStatus.EXPIRED).also { grants[it.grantId] = it }
+        return grant.copy(status = GrantStatus.EXPIRED).also {
+            if (defect != PseudonymDefect.REID_EXPIRED_VIEW_ONLY) grants[it.grantId] = it
+        }
     }
 
     private fun afterDelete(wanted: RepetitionDefect, gone: () -> Boolean) = repetitionDefect == wanted && gone()
@@ -412,12 +414,13 @@ class MemoryReidentification(
     @Synchronized
     override fun read(context: SecurityContext, grantId: UUID): ReidentificationGrant {
         admit(context, "read", grantId = grantId)
-        val grant = current(grantOf(context, grantId))
+        val grant = grantOf(context, grantId)
+        if (defect == PseudonymDefect.REID_READ_OBSERVES_EXPIRY_BEFORE_PERMISSION) current(grant)
         val ownRequest = REQUEST in context.permissions && isRequester(grant, context)
         if (!ownRequest && APPROVE !in context.permissions && defect != PseudonymDefect.REID_READ_WITHOUT_PERMISSION) {
             denied(ErrorCode.ACCESS_DENIED)
         }
-        return grant
+        return current(grant)
     }
 
     @Synchronized
@@ -477,6 +480,7 @@ class MemoryReidentification(
             if (step == at && demandsIdentity) requireIdentity(context)
         }
         identity(IdentityStep.BEFORE_PERMISSION)
+        if (defect == PseudonymDefect.REID_DECIDE_OBSERVES_EXPIRY_BEFORE_PERMISSION) current(grantOf(context, grantId))
         if (defect != PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION) require(context, APPROVE)
         val state = current(grantOf(context, grantId), atLimitValid(approving))
         identity(IdentityStep.BEFORE_STATE)
@@ -512,6 +516,7 @@ class MemoryReidentification(
         }
 
         fun owner() {
+            if (defect == PseudonymDefect.REID_EXECUTE_OBSERVES_EXPIRY_BEFORE_OWNER) current(found)
             val anyone = defect == PseudonymDefect.REID_EXECUTE_BY_ANY_PRINCIPAL
             if (isRequester(found, context) || anyone) return
             denied(
@@ -594,7 +599,9 @@ class MemoryReidentification(
         admit(context, "execute", grantId = grantId)
         val anyTenant = defect == PseudonymDefect.REID_IGNORES_TENANT ||
             defect == PseudonymDefect.REID_EXECUTE_IGNORES_TENANT
-        val execution = Execution(context, grantOf(context, grantId, anyTenant))
+        val grant = grantOf(context, grantId, anyTenant)
+        if (defect == PseudonymDefect.REID_EXECUTE_OBSERVES_EXPIRY_BEFORE_PERMISSION) current(grant)
+        val execution = Execution(context, grant)
         execution.steps().forEach { it() }
         if (defect != PseudonymDefect.REID_EXECUTE_REPEATABLE) execution.markUsed()
         val values = execution.state.attributeIds.filter { it !in execution.target.lost }
