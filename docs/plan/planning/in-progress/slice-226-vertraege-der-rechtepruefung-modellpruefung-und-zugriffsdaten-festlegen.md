@@ -61,18 +61,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `SPEC-388` Nr. 1 legt Operationen, Parameter, Ergebnis- und Fehlertypen, Geltungsraum und Lebensdauer
+- [x] `SPEC-388` Nr. 1 legt Operationen, Parameter, Ergebnis- und Fehlertypen, Geltungsraum und Lebensdauer
       für alle sechs Verträge fest. Die fachlichen Querverweise halten dieselben Aufrufphasen und Eingaben fest.
-- [ ] `SPEC-304` Nr. 1 hält die anwendbaren Fälle mit Orakeln und Gegenproben je Vertrag. `SPEC-299` Nr. 2
+- [x] `SPEC-304` Nr. 1 hält die anwendbaren Fälle mit Orakeln und Gegenproben je Vertrag. `SPEC-299` Nr. 2
       und `SPEC-078` halten Registrierung und Berichtskennung der Modulverträge fest.
-- [ ] `make gates` grün.
-- [ ] Fachlicher Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Fachlicher Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
       Ist keine Beobachtung angefallen, steht das in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Anker, Folge-Slice und Register sind verknüpft. Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
@@ -130,9 +130,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Änderungsprojektion, Akteursauflösung oder Aufwandsbudget lassen sich am Verbraucherpfad nicht eindeutig
-  ablesen — **Ausgang:** bei Closure.
+  ablesen — **Ausgang:** entfallen. `SPEC-388` Nr. 1 a), b) und d) sowie `SPEC-348`, `SPEC-386` und
+  `SPEC-404` legen Projektionen, prüfbare Urhebereinträge und das gemeinsame Budget fest. Die fachliche
+  [Verifikation](../../../reviews/2026-12-07-slice-226-verifikation.md#dod-konformität) belegt die Kopplungen.
 - Die Registrierung der Modulverträge lässt die Vollständigkeit des Adapter-Port-Katalogs mehrdeutig werden —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. `SPEC-388` Nr. 1 f) und `SPEC-299` Nr. 2 binden getrennte Verzeichnisse und Exit `2`.
+  Die [Nachschau](../../../reviews/2026-12-07-slice-226-review-r2.md#negativbefunde) belegt die Zuordnung im
+  Bericht. Die Implementierung des vollständigen Verzeichnisabgleichs liegt bei `slice-147`.
 
 ## 7. Closure-Notiz
 
@@ -148,12 +152,34 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** `slice-191` für die API und ihre Vertragsfälle, `slice-147` für den vollständigen Abgleich.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Spezifikation bindet die sechs Verträge an die Aufrufphasen ihrer Verbraucher.
+  Die Fallzuordnung hält `ISO-01` je Modulvertrag, `CVP-CT-01` für die Schreibfreiheit der Vorschau und
+  `ISO-10` beim `PolicyQueryPort`. ARC-083 und ARC-085 zeigen die Komponenten und Aufrufphasen.
+- **Was ging anders als geplant:** Der Erstreview fand fehlenden Prüfstatus je Urhebereintrag, unvollständige
+  Scope-Gegenproben und eine mehrdeutige Berichtskennung. Der Spec-Commit `04e3b926` schließt F-1 bis F-3.
+  Die unabhängige Nachschau nennt ihn, und der Verifier-Nachtrag schließt V-1 nach Workflow-Stand `39d98b65`.
+- **Beleg:** `make gates` Exit 0 auf dem verifizierten Spec-Commit `04e3b926` mit Vorgänger `0be9abda`
+  und nach Integration auf `main` `536010c8`. Die Vertragsprüfung auf dem Spec-Stand übernahm vorhandene
+  Berichte aus Stempeln. Die neuen Fälle führt `slice-191` aus.
+  Für den Spezifikations- und Dokumentationsdiff gilt die Ausnahme nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+  Eine Endnutzer-Validierung einer ausführbaren Implementierung ist für die Spec-Lieferung nicht anwendbar.
+- **Berichte:** [Erstreview](../../../reviews/2026-12-07-slice-226-review.md),
+  [Nachschau](../../../reviews/2026-12-07-slice-226-review-r2.md),
+  [Verifikation](../../../reviews/2026-12-07-slice-226-verifikation.md) und
+  [Verifikation, Nachtrag](../../../reviews/2026-12-07-slice-226-verifikation-r2.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Wo ein Vertrag einen
+  widersprüchlichen Transaktions- und Mandantenkontext vor dem ersten Datenzugriff abweist, hält sein Pflichtfall
+  beide Angaben bewusst gegeneinander. Das Orakel hält Fehlertyp, Abweisung ohne Kennungen und den
+  ausbleibenden Datenzugriff.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` führt den Beleg zu F-2.
+  F-1 und F-3 sind als behobene Einzelfunde in Review und Nachschau belegt.
+  [Registerbeleg](../observations/BEO-ALL/pflichtfall-widerspricht-der-zusage/evidence/slice-226.md)
+- **Folge-Slices:** `slice-191` liefert die API, Fixtures und Vertragsfälle. `slice-147` liefert den vollständigen
+  Verzeichnisabgleich und den Signaturstand. Die ersten produktiven Anschlüsse behalten ihre Träger in
+  `wave-004-kern` und `wave-005-iam`.
+- **Risiken aus §6:** Beide entfallen auf der Ebene des Spezifikationsvertrags. Die zugehörigen ausführbaren
+  Nachweise tragen die genannten Folge-Slices.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
