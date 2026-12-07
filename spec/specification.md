@@ -2031,7 +2031,7 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
        den Zielmandanten oder ist bei fehlender `tenantId` leer. Das Ereignis trägt `REJECTED` und `ACCESS_DENIED`.
        Die Mandantenketten bleiben unverändert.
      - `IRP-SC-02`: Je Aussteller stehen die Fälle bis zum Limit einzeln, die weiteren innerhalb des Fensters nicht.
-       Am Zeitpunkt des Fensterendes kommt das Sammelereignis des alten Fensters vor der neuen Einzelabweisung.
+       Ein Aufruf am Fensterende erfasst zuerst das Sammelereignis des alten Fensters und dann die neue Einzelabweisung.
        Teil-Vermerk: Sammelnutzlast, der gemeinsame Zählerweg der Mandantenverwaltung und Hintergrundarbeit
        bleiben offen.
      - `IRP-SC-03`: Fehlende Installations-ID ist `INSTALLATION_CONFIGURATION_INVALID`, ein nicht schreibbares
@@ -3061,9 +3061,10 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
      - `AVR-SC-03`: Nicht geladene Verifikationsschlüssel ergeben `NOT_EXECUTED` mit Mandant, ohne Prüfgrenzen und
        mit leerer Befundmenge. Mit geladenen Schlüsseln gelingt die Prüfung.
    - `AuditRetention` (`portId` `audit-retention`):
-     - `ART-SC-01`: Commit-Zeitpunkt und Kettenposition bestimmen Überführung und Entfernung. Ein abgelaufenes
-       Glied hinter einem noch aufzubewahrenden bleibt erhalten. Der Prüfpunkt nennt Kennung und Hash des Kopfes
-       vor `AUDIT_CHECKPOINT` sowie den Anker des entfernten Anfangs. Der Bericht prüft den festgeschriebenen Rest.
+     - `ART-SC-01`: Der Commit-Zeitpunkt bestimmt die Fristen für Überführung und Entfernung. Bei der Entfernung
+       bleibt ein abgelaufenes Glied hinter einem noch aufzubewahrenden erhalten. Der Prüfpunkt nennt Kennung und
+       Hash des Kopfes vor `AUDIT_CHECKPOINT` sowie den Anker des entfernten Anfangs. Der Bericht prüft den
+       festgeschriebenen Rest.
        Teil-Vermerk: Die Zusatznutzlast von `AUDIT_RETENTION` bleibt offen.
      - `ART-SC-02`: `CHECKPOINT_SIGNING_UNAVAILABLE` ergibt keine Entfernung und keinen Prüfpunkt. Die junge
        Online-Zeile bleibt online. Ohne Commit fehlt `verification`.
