@@ -13,7 +13,8 @@
 # jeden Befund, sonst FAIL bei einem Befund mit ergebnis FAIL, sonst PASS. Ein Modul ohne Fall ist darum kein Fehler,
 # solange das andere Faelle traegt. Ein Test des Testkits, der einen Fall unter eingespielter Verletzung nicht rot
 # sieht, ist ein Befund.
-# Ein aktueller laufstatus 1 ergibt Exit 1 ohne Summenbericht. Ein fehlender oder ungueltiger Status ergibt Exit 2.
+# Ein aktueller laufstatus 1 ergibt Exit 1 ohne Summenbericht. Ein offener Belegentzug oder ein fehlender oder
+# ungueltiger Status ergibt Exit 2.
 # Exit 0: laufstatus 0, Bericht PASS und das Ergebnis jeder Einheit PASS. Exit 1: ein Fall FAIL, oder eine Einheit nicht PASS bei
 # Bericht PASS. Exit 2: der Bericht oder die Zeile in herkunft eines Moduls fehlt, ein Hash passt nicht zum Stempel
 # (bei einem Ergebnis nicht PASS einer Einheit gilt Exit 1), ein Bericht traegt keinen Status PASS, FAIL oder ERROR,
@@ -31,6 +32,11 @@ xml="$bericht/contract-test.xml"
 module=(blf-testing open-iam-testing)
 
 rm -f "$json" "$xml"
+entzug="$root/build/stempel/entzug"
+if [ -e "$entzug" ] || [ -L "$entzug" ]; then
+	echo "contract-test: offener Belegentzug — make test" >&2
+	exit 2
+fi
 laufstatus="$bericht/laufstatus"
 if ! [ -f "$laufstatus" ] || [ -L "$laufstatus" ]; then
 	echo "contract-test: $laufstatus fehlt oder ist ungueltig — make test" >&2

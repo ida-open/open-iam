@@ -402,6 +402,12 @@ case "${PROBE_FEHLER:-bericht}:$1" in
 		grep -Fxq "hash $PROBE_HASH" "$PROBE_ERSTE" && printf 'ja\n' >"$PROBE_PFAD"
 		exit 49
 		;;
+	freigabe:*/build/stempel/entzug)
+		if grep -Fxq "hash $PROBE_HASH" "$PROBE_ERSTE" && grep -Fxq 0 "$PROBE_STATUS"; then
+			printf 'ja\n' >"$PROBE_PFAD"
+		fi
+		exit 49
+		;;
 esac
 exec "$PROBE_MV" "$@"
 PROBE_MV
@@ -423,7 +429,7 @@ abschluss 0
 ist "Wiederholung trotz liegengebliebener Vorbereitung: Exit" "$RC" 0
 ist "liegengebliebene Vorbereitung faellt nicht in die Stempelpruefung" 	"$(bash "$t/tools/repo/stempel.sh" check)" "stempel-check: Selbstprobe und Stempel gueltig"
 
-for fehlerstelle in gruppe status; do
+zwei_gruppen() {
 	anderer_eingang
 	frisch "$json_b" PASS
 	iam=test-open-iam-testing-jdk21
@@ -436,8 +442,13 @@ for fehlerstelle in gruppe status; do
 	alt="$t/stempel/test-unbeteiligt-jdk21"
 	printf 'format 1\neinheit test-unbeteiligt-jdk21\nhash %s\nergebnis PASS\n' "$h" >"$alt"
 	cp "$alt" "$l/unbeteiligt"
+}
+
+for fehlerstelle in gruppe status freigabe; do
+	zwei_gruppen
 	zweite_zeile="$iam_zeile" PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_FEHLER="$fehlerstelle" \
-		PROBE_ERSTE="$t/stempel/$kennung" PROBE_HASH="$neu" PROBE_PFAD="$l/begonnen" abschluss 0
+		PROBE_ERSTE="$t/stempel/$kennung" PROBE_HASH="$neu" PROBE_PFAD="$l/begonnen" \
+		PROBE_STATUS="$t/$aktuell/laufstatus" abschluss 0
 	ist "Ablagefehler $fehlerstelle: Exit" "$RC" 2
 	ist "Ablagefehler $fehlerstelle: erste Gruppe zuvor veroeffentlicht" "$(cat "$l/begonnen" 2>/dev/null || true)" ja
 	for einheit in "$kennung" "$iam"; do
@@ -450,6 +461,73 @@ for fehlerstelle in gruppe status; do
 		"$(cmp -s "$alt" "$l/unbeteiligt" && echo ja || echo nein)" ja
 	plan_fall "Ablagefehler $fehlerstelle: H1 faehrt erneut" gelaufen
 done
+
+# Der erste Beleg ist veröffentlicht, wenn die nächste Gruppe scheitert. rm kann seinen Entzug erst später ausführen.
+rm_befehl="$(command -v rm)"
+cat >"$tmp/verschiebefehler/rm" <<'PROBE_RM'
+#!/usr/bin/env bash
+if [ -n "${PROBE_RM_SPERRE:-}" ] && grep -Fxq "hash $PROBE_HASH" "$PROBE_RM_SPERRE"; then
+	for datei in "$@"; do
+		case "$datei" in "$PROBE_RM_SPERRE"|"$PROBE_RM_SPERRE".bericht.*) exit 48 ;; esac
+	done
+fi
+exec "$PROBE_RM" "$@"
+PROBE_RM
+chmod +x "$tmp/verschiebefehler/rm"
+
+zwei_gruppen
+entzug=build/stempel/entzug
+zweite_zeile="$iam_zeile" PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_FEHLER=gruppe \
+	PROBE_ERSTE="$t/stempel/$kennung" PROBE_HASH="$neu" PROBE_PFAD="$l/begonnen" \
+	PROBE_RM="$rm_befehl" PROBE_RM_SPERRE="$t/stempel/$kennung" abschluss 0
+ist "Ablage und Entzug blockiert: Exit" "$RC" 2
+ist "Ablage und Entzug blockiert: erste Gruppe zuvor veroeffentlicht" "$(cat "$l/begonnen")" ja
+ist "Ablage und Entzug blockiert: Vormerkung gemeldet" "$(grep -c 'offener Belegentzug bleibt vorgemerkt' <<<"$AUS")" 1
+for endung in "" .bericht.json .bericht.xml; do
+	vorhanden "blockierter Entzug: erste Gruppe$endung liegt noch" "stempel/$kennung$endung" ja
+	vorhanden "moeglicher Entzug: zweite Gruppe$endung fehlt" "stempel/$iam$endung" nein
+done
+vorhanden "blockierter Entzug: Vormerkung der ersten Gruppe" "$entzug/$kennung" ja
+vorhanden "blockierter Entzug: unbeteiligte Einheit ohne Vormerkung" "$entzug/test-unbeteiligt-jdk21" nein
+vorhanden "blockierter Entzug: kein laufstatus" "$aktuell/laufstatus" nein
+
+rm "$l/plan"
+RC=0
+AUS="$(PATH="$tmp/verschiebefehler:$PATH" PROBE_RM="$rm_befehl" PROBE_HASH="$neu" \
+	PROBE_RM_SPERRE="$t/stempel/$kennung" bash "$t/tools/repo/stempel.sh" plan "$l" 2>&1)" || RC=$?
+ist "Entzug weiter blockiert: Plan-Exit" "$RC" 2
+ist "Entzug weiter blockiert: Diagnose" "$(grep -c 'offener Belegentzug konnte nicht abgeschlossen werden' <<<"$AUS")" 1
+ist "Entzug weiter blockiert: kein Plan" "$([ ! -e "$l/plan" ] && echo ja || echo nein)" ja
+vorhanden "Entzug weiter blockiert: Vormerkung bleibt" "$entzug/$kennung" ja
+plan_fall "Entzug wieder moeglich: Einheit faehrt" gelaufen
+gruppe_fehlt "Entzug wieder moeglich"
+vorhanden "Entzug wieder moeglich: Vormerkung erledigt" "$entzug" nein
+ist "Entzug wieder moeglich: unbeteiligter Altbeleg bytegleich" \
+	"$(cmp -s "$alt" "$l/unbeteiligt" && echo ja || echo nein)" ja
+
+# Ein Hindernis am Journalpfad blockiert die Veröffentlichung vor der ersten Änderung des Altbelegs.
+mkdir_befehl="$(command -v mkdir)"
+mkdir -p "$tmp/vormerkfehler"
+cat >"$tmp/vormerkfehler/mkdir" <<'PROBE_MKDIR'
+#!/usr/bin/env bash
+"$PROBE_MKDIR" "$@" || exit $?
+case "$1" in
+	*/build/stempel/entzug) "$PROBE_MKDIR" "$1/$PROBE_KENNUNG" ;;
+esac
+PROBE_MKDIR
+chmod +x "$tmp/vormerkfehler/mkdir"
+
+anderer_eingang
+frisch "$json_b" PASS
+PATH="$tmp/vormerkfehler:$PATH" PROBE_MKDIR="$mkdir_befehl" PROBE_KENNUNG="$kennung" abschluss 0
+ist "Vormerkung kann nicht geschrieben werden: Exit" "$RC" 2
+ist "Vormerkung kann nicht geschrieben werden: Ablagefehler gemeldet" \
+	"$(grep -c 'Beleggruppe oder Abschlussstatus konnte nicht abgelegt werden' <<<"$AUS")" 1
+for endung in "" .bericht.json .bericht.xml; do
+	ist "Vormerkung kann nicht geschrieben werden: Altbeleg$endung bytegleich" \
+		"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
+done
+vorhanden "Vormerkung kann nicht geschrieben werden: kein laufstatus" "$aktuell/laufstatus" nein
 
 baum
 stempel_hash "$h"

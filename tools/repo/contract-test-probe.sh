@@ -92,6 +92,10 @@ fall() {
 	if [ "${LAUFSTATUS:-0}" != fehlt ]; then
 		printf '%s\n' "${LAUFSTATUS:-0}" >"$tmp/build/reports/contract-test/laufstatus"
 	fi
+	if [ "${ENTZUG_OFFEN:-0}" = 1 ]; then
+		mkdir -p "$tmp/build/stempel/entzug"
+		: >"$tmp/build/stempel/entzug/test-blf-testing-jdk21"
+	fi
 	[ -z "${OHNE_DATEI:-}" ] || rm -f "$tmp/build/reports/contract-test/$OHNE_DATEI"
 	for m in blf-testing:$hash_blf open-iam-testing:$hash_iam; do
 		case " ${OHNE_STEMPEL:-} " in *" ${m%%:*} "*) continue ;; esac
@@ -114,7 +118,8 @@ fall() {
 			fehler=$((fehler + 1))
 		fi
 	fi
-	if [ "${LAUFSTATUS:-0}" != 0 ] && { [ -e "$xml" ] || [ -e "${xml%.xml}.json" ]; }; then
+	if { [ "${LAUFSTATUS:-0}" != 0 ] || [ "${ENTZUG_OFFEN:-0}" = 1 ]; } &&
+		{ [ -e "$xml" ] || [ -e "${xml%.xml}.json" ]; }; then
 		echo "contract-test-probe: $name: Summenbericht ohne erfolgreichen Testabschluss" >&2
 		fehler=$((fehler + 1))
 	fi
@@ -169,6 +174,10 @@ ALT="$(kopf PASS "$pass")" ALTXML='<testsuite name="contract-test" tests="1" fai
 LAUFSTATUS=1 E_BLF="uebernommen PASS" E_IAM="uebernommen PASS" ALT="$(kopf PASS "$pass")" ALTXML='<testsuite/>' 	fall "roter Testabschluss mit zwei übernommenen PASS" 1 "aktueller Testabschluss ist fehlgeschlagen" 	"$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
 LAUFSTATUS=fehlt ALT="$(kopf PASS "$pass")" ALTXML='<testsuite/>' 	fall "vorhandene Berichte ohne laufstatus" 2 "laufstatus fehlt" "" ""
 LAUFSTATUS=2 fall "ungültiger laufstatus" 2 "laufstatus ist ungueltig" "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
+
+ENTZUG_OFFEN=1 ALT="$(kopf PASS "$pass")" ALTXML='<testsuite/>' \
+	fall "offener Belegentzug mit vorhandenem PASS" 2 "offener Belegentzug" \
+	"$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
 
 echo "contract-test-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

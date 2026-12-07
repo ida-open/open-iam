@@ -7403,9 +7403,13 @@ Anm. 6: Stempel je Prüfeinheit.
    ist und sein Hash vom Hash im Plan abweicht. Bei Testkit-Einheiten gehören dazu beide regulären, nichtleeren
    Berichtsdateien ohne symbolische Links mit `PASS` im JSON-Kopf. Andernfalls entfernt der Abschluss Stempel und
    zugehörige Berichtsdateien. Der Abschluss wertet alle Planeinheiten aus und vollzieht fällige Entwertungen vor der
-   Berichtsablage. Bei einem gemeldeten Ablagefehler entzieht der Abschluss die in diesem Lauf zur Veröffentlichung
-   begonnenen Beleggruppen und endet mit Exit 2 ohne Abschlussstatus. Ohne abgeschlossenen Plan endet er mit Exit 2
-   und lässt vorhandene Beleggruppen stehen.
+   Berichtsablage. Vor der ersten Änderung einer Beleggruppe vermerkt der Abschluss ihre Kennung unter
+   `build/stempel/entzug/`. Die Freigabe endet mit dem atomaren Verschieben der Vormerkungen, nachdem die Gruppen
+   und der Abschlussstatus abgelegt sind. Bei einem gemeldeten Ablagefehler endet der Abschluss mit Exit 2 und
+   entzieht Status und vorgemerkte Gruppen, soweit das Dateisystem die Löschung zulässt. Ein offener Entzug sperrt
+   die Berichtsfreigabe und wird vor der nächsten Planauswahl im selben Arbeitsbaum erneut versucht. Scheitert
+   der Entzug weiter, endet die Planung mit Exit 2. Ohne abgeschlossenen Plan endet der Abschluss mit Exit 2 und
+   lässt die übrigen Beleggruppen stehen.
 6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt ihr Lauf ihr Ergebnis;
    jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
    Stichprobe, gewählt unter allen Einheiten samt Fixture-Sätzen. Die Wahl trifft `make test`; das Target eines
@@ -8191,7 +8195,8 @@ Eine gefahrene Einheit liefert im Bericht ihre frischen Dateien. Bei Übernahme 
 passenden Beleg. Eine bei einem Fehllauf erhaltene Beleggruppe eines anderen Hashs liefert keinen aktuellen Bericht.
 Der Test-Einstieg entzieht den vorigen Nachweis. Nach abgeschlossenem Testlauf nennt `laufstatus` im
 Berichtsverzeichnis den Exit des Abschlusses (`0` oder `1`). Bei `1` endet das Zusammenführen mit Exit 1, bei
-fehlendem oder ungültigem Nachweis mit Exit 2. In beiden Fällen gibt es keinen Summenbericht. Bei `0` gilt die
+fehlendem oder ungültigem Nachweis oder offenem Belegentzug mit Exit 2. In diesen Fällen gibt es keinen
+Summenbericht. Bei `0` ohne offenen Entzug gilt die
 Prüfung der Berichtsdateien und Herkunft. Ein Ergebnis der Einheit außer `PASS` ergibt Exit 1 auch bei einem
 Bericht `PASS`. Der zusammengeführte `status` ist `ERROR`, wenn ein Fall nicht beobachtbar war oder die Summe keinen
 Befund hat, sonst `FAIL`, wenn ein Befund `FAIL` trägt, sonst `PASS`. Ein Befund im Quelltext (`make

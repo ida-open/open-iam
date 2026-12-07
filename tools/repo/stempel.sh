@@ -36,6 +36,7 @@
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+ENTZUG="$root/build/stempel/entzug"
 FORMAT=1
 # Eingangsliste des Rahmens (Pathspecs relativ zur Wurzel); die Hash-Funktion selbst steht darin.
 RAHMEN=(build-logic settings.gradle.kts build.gradle.kts gradle.properties gradle gradlew tools/repo/tool-pins.txt
@@ -341,6 +342,7 @@ werte() {
 # `-`) und <lauf>/stichprobe.art (fest oder rotiert).
 plan() {
 	local lauf="$1" datei art a b projekt kennung task verz q os arch zeile
+	beleggruppen_entziehen || die "offener Belegentzug konnte nicht abgeschlossen werden"
 	[ -d "$lauf/huelle" ] || die "$lauf/huelle fehlt"
 	[ -f "$lauf/werte" ] || die "$lauf/werte fehlt — stempel.sh werte"
 	declare -A VERZ=() AUSSEN=() NUTZT=() EINHEIT_TASK=() EINHEIT_PROJEKT=()
@@ -471,6 +473,30 @@ loeschen() {
 	[ "$vorhanden" -eq 0 ] || echo "stempel: $was $4; Stempel $stempel geloescht" >&2
 }
 
+# Ein offen vorgemerkter Entzug sperrt die Übernahme und die Berichtsfreigabe in diesem Arbeitsbaum.
+entzug_offen() {
+	[ -e "$ENTZUG" ] || [ -L "$ENTZUG" ]
+}
+
+# Die Vormerkung bleibt erhalten, bis der laufstatus und alle begonnenen Gruppen entzogen sind.
+beleggruppen_entziehen() {
+	local eintrag kennung fehler=0
+	entzug_offen || return 0
+	[ -d "$ENTZUG" ] && [ ! -L "$ENTZUG" ] || return 1
+	rm -f "$root/build/reports/contract-test/laufstatus" || fehler=1
+	for eintrag in "$ENTZUG"/* "$ENTZUG"/.[!.]*; do
+		[ -e "$eintrag" ] || [ -L "$eintrag" ] || continue
+		kennung="${eintrag##*/}"
+		if [[ "$kennung" =~ ^test-[a-zA-Z0-9._-]+-jdk[0-9]+$ ]] && [ -f "$eintrag" ] && [ ! -L "$eintrag" ]; then
+			loeschen "$kennung" gelaufen - "offener Belegentzug" || fehler=1
+		else
+			fehler=1
+		fi
+	done
+	[ "$fehler" -eq 0 ] || return 1
+	rm -rf "$ENTZUG"
+}
+
 # bericht_status <status> <frisch>: <status> der Testkit-Einheit; ein PASS ohne beide frische Berichtsdateien oder mit
 # einem Kopf ohne PASS ist ERROR.
 bericht_status() {
@@ -499,21 +525,16 @@ fehlabschluss() {
 
 # stempel_ablage <ziel> [<kennung> <hash> <frischer-bericht-oder-leer>]...: publiziert Gruppen und Abschlussstatus.
 # Beim Ersetzen einer Gruppe ist der Stempel abwesend, bis beide neuen Berichte vollständig abgelegt sind.
-# Ein gemeldeter Ablagefehler entzieht alle in diesem Aufruf begonnenen Gruppen.
+# Vor der ersten Änderung einer Gruppe steht ihre Kennung im Entzug. Die Freigabe endet mit dem atomaren Verschieben
+# der Vormerkungen in die Ablage auf demselben Dateisystem. Ohne diese Freigabe entzieht der nächste Plan die Gruppen.
 stempel_ablage() (
-	local ziel="$1" kennung hash frisch gruppe ablage rc
-	local -a begonnen=()
+	local ziel="$1" kennung hash frisch gruppe ablage rc entzug_angelegt=0
 	shift
 	ablage="$(mktemp -d "$root/build/stempel/.abschluss.XXXXXX")" || die "mktemp fuer die Beleggruppen scheitert"
 	trap '
 		rc=$?
-		if [ "$rc" -ne 0 ]; then
-			rm -f "$ziel/laufstatus" || echo "stempel: Abschlussstatus konnte nicht entzogen werden" >&2
-			for kennung in "${begonnen[@]}"; do
-				rm -f "$root/stempel/$kennung" "$root/stempel/$kennung.bericht.json" \
-					"$root/stempel/$kennung.bericht.xml" ||
-					echo "stempel: Beleggruppe $kennung konnte nicht entzogen werden" >&2
-			done
+		if [ "$rc" -ne 0 ] && [ "$entzug_angelegt" -eq 1 ]; then
+			beleggruppen_entziehen || echo "stempel: offener Belegentzug bleibt vorgemerkt" >&2
 		fi
 		rm -rf "$ablage" || echo "stempel: Ablage konnte nicht entfernt werden" >&2
 	' EXIT
@@ -530,11 +551,13 @@ stempel_ablage() (
 		fi
 		printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$gruppe/stempel"
 	done
+	mkdir "$ENTZUG"
+	entzug_angelegt=1
 	for gruppe in "$ablage"/*; do
 		[ -d "$gruppe" ] || continue
 		kennung="${gruppe##*/}"
+		: >"$ENTZUG/$kennung"
 		rm -f "$root/stempel/$kennung"
-		begonnen+=("$kennung")
 		if [ -f "$gruppe/bericht.json" ]; then
 			rm -f "$root/stempel/$kennung.bericht.json" "$root/stempel/$kennung.bericht.xml"
 			mv "$gruppe/bericht.json" "$root/stempel/$kennung.bericht.json"
@@ -544,6 +567,7 @@ stempel_ablage() (
 	done
 	[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
 	mv "$ziel/laufstatus.neu" "$ziel/laufstatus"
+	mv "$ENTZUG" "$ablage/abgeschlossen"
 )
 
 # berichte_ablage <ziel> [<modul> <herkunft-zeile> <status> <json-quelle> <xml-quelle>]...
@@ -582,6 +606,7 @@ abschluss() {
 	rm -f "$ziel/laufstatus" || ausgabefehler=1
 	rm -rf "$ziel" || ausgabefehler=1
 	[ -f "$lauf/plan" ] || die "kein Plan — die Hash-Funktion oder der Gradle-Lauf davor scheiterte (Gradle-Exit $rc)"
+	if entzug_offen; then die "offener Belegentzug — make test"; fi
 	bericht_init
 	while IFS=$'\t' read -r kennung task verz entscheidung hash grund; do
 		einheiten+="$kennung"$'\n'
@@ -712,6 +737,7 @@ satz() {
 check() {
 	local datei kennung k befund=0 gut
 	local liste="$root/build/stempel/einheiten"
+	if entzug_offen; then die "offener Belegentzug — make test"; fi
 	selbstprobe
 	bericht_init
 	[ -f "$liste" ] || die "$liste fehlt — make test"
