@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.iam.api.DirectoryReason
 import java.time.Instant
 import java.util.UUID
 
@@ -52,3 +53,18 @@ interface GovernanceFixture : AccessFixture {
      */
     fun sodRule(rule: SodRuleSeed)
 }
+
+/** Auslöser im Mandanten A (SPEC-299 Nr. 2 d) (2) e)), jeweils bis zum Commit der ausgelösten Änderung. */
+interface GovernanceTriggers {
+    /** Löst `DEACTIVATE` am Lebenszyklus der Identität aus. */
+    fun deactivate(identityId: UUID, reason: DirectoryReason)
+
+    /** Stellt die Rückkehr einer ausgetretenen oder die Reaktivierung einer gesperrten Identität her. */
+    fun returnToActive(identityId: UUID)
+
+    /** Ändert die wirksame Vorgesetzte über den Weg der Identitätsverwaltung (SPEC-337 Nr. 5). */
+    fun changeManager(identityId: UUID, managerId: UUID)
+}
+
+/** Mittel für Governance-Fälle, die einen Anlass der Identitätsverwaltung auslösen (SPEC-299 Nr. 2 d)). */
+interface GovernanceChangeFixture : GovernanceFixture, GovernanceTriggers

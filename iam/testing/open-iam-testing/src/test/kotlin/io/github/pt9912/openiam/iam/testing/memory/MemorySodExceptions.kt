@@ -1,8 +1,12 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Governance
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.iam.api.AssignmentState
 import io.github.pt9912.openiam.iam.api.IamPage
@@ -20,6 +24,21 @@ import java.util.UUID
 
 /** Eingespielte Verletzung von `SodExceptionPort` (SPEC-311, SPEC-314 Nr. 2); ohne sie gilt der Vertrag. */
 enum class SodDefect {
+    EXPIRES_EARLY,
+    SKIPS_EXPIRATION,
+    NO_EXPIRATION_NOTICE,
+    EXPIRATION_NOTICE_WITHOUT_CONFLICT,
+    EXPIRATION_OMITS_CAUSE,
+    EXPIRATION_OMITS_PERSON,
+    EXPIRATION_EVENT_OMITS_CAUSE,
+    EXPIRATION_ENDS_ASSIGNMENTS,
+    EXPIRATION_REMOVES_ASSIGNMENT_RELATION,
+    CONFLICT_AUDIT_MISSING,
+    CONFLICT_EVENT_MISSING,
+    EXCEPTION_AUDIT_MISSING,
+    EXCEPTION_AUDIT_WRONG_OUTCOME,
+    EXCEPTION_IGNORES_DEPARTURE,
+    DEPARTURE_STORES_EXPIRED,
     APPROVE_UNCHECKED,
     EXISTENCE_BEFORE_PERMISSION,
     NO_IDENTITY_ACCEPTED,
@@ -143,6 +162,7 @@ class MemorySodExceptions(
             if (on(SodDefect.STATE_NOT_ACTIVE)) SodExceptionState.EXPIRED else SodExceptionState.ACTIVE, 1L,
         )
         world.exceptions[entry.id] = entry
+        evidence(entry, "APPROVE", c)
         return entry.view()
     }
 
@@ -285,11 +305,91 @@ class MemorySodExceptions(
         return SodConflictView(
             notice.identityId, identities, notice.packageId, notice.sodRuleId,
             rule.roleIds.takeUnless { on(SodDefect.CONFLICT_ROLE_IDS_EMPTY) } ?: emptyList(),
-            SodConflictCause.RULE_ACTIVATION,
+            notice.cause,
             if (on(SodDefect.CAUSE_REF_IS_PACKAGE)) notice.packageId else notice.causeRef,
             notice.detectedAt.takeUnless { on(SodDefect.DETECTED_AT_EPOCH) } ?: Instant.EPOCH,
-            CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+            notice.causes,
             listed.sortedBy { it.id }.map { SodConflictException(it.id, it.state, it.validUntil) },
         )
+    }
+
+    internal fun expireDue(): Int {
+        val due = world.exceptions.values.filter {
+            it.state == SodExceptionState.ACTIVE &&
+                it.validUntil <= if (on(SodDefect.EXPIRES_EARLY)) world.now.plusSeconds(1) else world.now
+        }
+        if (on(SodDefect.SKIPS_EXPIRATION)) return 0
+        due.forEach(::expire)
+        return due.size
+    }
+
+    private fun expire(entry: ExceptionEntry) {
+        entry.state = SodExceptionState.EXPIRED
+        entry.version++
+        evidence(entry, "EXPIRE", null)
+        val rule = ruleOf(entry.packageId, entry.sodRuleId)?.takeIf { it.active } ?: return
+        val person = world.person(entry.identityId) ?: return
+        val affected = conflictOf(person, rule)
+            ?: listOf(entry.identityId).takeIf { on(SodDefect.EXPIRATION_NOTICE_WITHOUT_CONFLICT) } ?: return
+        val identity = world.primary(person)
+        if (!on(SodDefect.NO_EXPIRATION_NOTICE)) {
+            val actor = when {
+                on(SodDefect.EXPIRATION_OMITS_CAUSE) -> ActorRecord("system", "governance-scheduler")
+                on(SodDefect.EXPIRATION_OMITS_PERSON) -> entry.grantedBy.copy(personId = null)
+                else -> entry.grantedBy
+            }
+            val causes = CauseSet.of(setOf(CauseOrigin.SCHEDULE), setOf(actor))
+            val notice = ConflictNotice(identity, rule.packageId, rule.sodRuleId, entry.id.toString(),
+                world.now, SodConflictCause.EXCEPTION_EXPIRED, causes)
+            world.notices += notice
+            conflictEvidence(notice, rule)
+        }
+        if (on(SodDefect.EXPIRATION_ENDS_ASSIGNMENTS) || on(SodDefect.EXPIRATION_REMOVES_ASSIGNMENT_RELATION)) {
+            world.access.assignments.values.filter { it.identityId in affected }.forEach {
+                if (on(SodDefect.EXPIRATION_ENDS_ASSIGNMENTS)) world.endAssignment(it.id)
+                else it.relationPresent = false
+            }
+        }
+    }
+
+    internal fun departed(identity: UUID) {
+        if (on(SodDefect.EXCEPTION_IGNORES_DEPARTURE)) return
+        world.exceptions.values.filter {
+            it.state == SodExceptionState.ACTIVE && (it.identityId == identity || it.personId == world.person(identity)
+                ?.let(world::personId) && world.primary(requireNotNull(world.person(identity))) == identity)
+        }.forEach {
+            it.state = if (on(SodDefect.DEPARTURE_STORES_EXPIRED)) SodExceptionState.EXPIRED else SodExceptionState.ENDED
+            it.version++
+            evidence(it, "END", null, SodExceptionState.ENDED)
+        }
+    }
+
+    private fun evidence(
+        entry: ExceptionEntry,
+        transition: String,
+        context: SecurityContext?,
+        reportedState: SodExceptionState = entry.state,
+    ) {
+        if (on(SodDefect.EXCEPTION_AUDIT_MISSING)) return
+        world.access.effects.audit(world.now, context, "SOD_EXCEPTION_CHANGE",
+            ObjectRef("SOD_EXCEPTION", null, entry.id.toString(), entry.version),
+            Governance(transition, toState = reportedState.name, identityId = entry.identityId.toString(),
+                packageId = entry.packageId, sodRuleId = entry.sodRuleId),
+            outcome = if (on(SodDefect.EXCEPTION_AUDIT_WRONG_OUTCOME)) "SUCCESS" else "EXECUTED")
+    }
+
+    private fun conflictEvidence(notice: ConflictNotice, rule: SodRuleSeed) {
+        val id = notice.identityId.toString()
+        if (!on(SodDefect.CONFLICT_AUDIT_MISSING)) {
+            world.access.effects.audit(world.now, null, "SOD_CONFLICT_DETECTED", ObjectRef("OBJECT", "identity", id, null),
+                Governance("DETECT", identityId = id, packageId = notice.packageId, sodRuleId = notice.sodRuleId),
+                outcome = "EXECUTED")
+        }
+        if (!on(SodDefect.CONFLICT_EVENT_MISSING)) {
+            world.access.effects.event(world.now, null, "SodConflictDetected.v1", notice.identityId, notice.identityId, 1,
+                mapOf("identityId" to id, "packageId" to notice.packageId, "sodRuleId" to notice.sodRuleId,
+                    "roleIds" to rule.roleIds.map(UUID::toString), "detectedAt" to AuditJson.timestamp(notice.detectedAt)),
+                eventCauses = notice.causes.takeUnless { on(SodDefect.EXPIRATION_EVENT_OMITS_CAUSE) })
+        }
     }
 }

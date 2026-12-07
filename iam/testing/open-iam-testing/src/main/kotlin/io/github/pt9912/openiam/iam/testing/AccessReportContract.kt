@@ -13,11 +13,28 @@ import io.github.pt9912.openiam.iam.api.AssignmentState
 import io.github.pt9912.openiam.iam.api.IamPage
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.ReportEntryKind
+import io.github.pt9912.openiam.iam.api.ReportException
+import io.github.pt9912.openiam.iam.api.SodExceptionView
 import io.github.pt9912.openiam.iam.api.ReportOriginKind
+import java.time.Instant
 import java.util.UUID
 
 /** Aufbau der Szenarien von `AccessReportPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
-class AccessReportSubject(val port: AccessReportPort, val fixture: GovernanceFixture)
+class AccessReportSubject(val port: AccessReportPort, val fixture: AccessReportFixture)
+
+/** Voraussetzungen für die Berichtsfelder aus SPEC-313 Nr. 2, im Mandanten A. */
+interface AccessReportFixture : GovernanceFixture {
+    /** Legt eine bestehende Angebotsbeziehung über den Relationsport an, ohne einen Zugriff zu erzeugen. */
+    fun existingRelation(relation: ResourceRef.Relation)
+
+    /** Genehmigt die Ausnahme über den Ausnahmeport mit dem Sicherheitskontext des Aufrufers. */
+    fun reportException(
+        context: SecurityContext,
+        identityId: UUID,
+        rule: SodRuleSeed,
+        validUntil: Instant,
+    ): SodExceptionView
+}
 
 private const val READ = "access.report.read"
 
@@ -46,10 +63,15 @@ object AccessReportContract {
             ContractCase("RPT-SC-08", ::carriesTheVersion).partial(
                 "ohne die version eines Zugriffs gegen anderes als den Anfangswert",
             ),
+            ContractCase("RPT-SC-09", ::carriesOriginsAndExceptions).partial(
+                "ohne origin RULE und REQUEST, identityAttributes, responsible, lastRecertification " +
+                    "und Ausnahme aus origin",
+            ),
+            ContractCase("RPT-SC-10", ::carriesGrantValidity),
         ),
     )
 
-    private class Run(subject: AccessReportSubject) {
+    private class Run(subject: AccessReportSubject, aliasesShareIdentity: Boolean = false) {
         val fixture = subject.fixture
         val port = subject.port
         val cast: Cast
@@ -57,7 +79,7 @@ object AccessReportContract {
 
         init {
             fixture.reset()
-            cast = Cast(fixture)
+            cast = Cast(fixture, aliasesShareIdentity)
             fixture.declareRelation(AccessRelation("rel.a", "document"))
             fixture.declareRelation(AccessRelation("rel.b", "document"))
         }
@@ -425,4 +447,68 @@ object AccessReportContract {
         }
         oracle(run.byRole(run.roles[1]).items.single().version == 12L) { "version in byRole" }
     }
+    private fun carriesOriginsAndExceptions(subject: AccessReportSubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val roles = run.roles.take(2)
+        val rule = SodRuleSeed("report-package", "report-rule", roles, "v1")
+        run.fixture.sodRule(rule)
+        val until = FIXED_NOW.plusSeconds(60)
+        val officer = run.cast.approver.context("sod.exception.approve")
+        val exception = run.fixture.reportException(officer, run.subject, rule, until)
+        val relation = ResourceRef.Relation(run.subject, "rel.a", run.target(1))
+        run.fixture.existingRelation(relation)
+        oracle(run.fixture.relationExists(relation)) { "die bestehende Relation fehlt im Aufbau" }
+        roles.forEach { run.fixture.assignment(run.subject, it) }
+        val reportException = ReportException(exception.exceptionId, rule.packageId, rule.sodRuleId, until)
+        checkReportEntries(run, roles, relation, listOf(reportException))
+        run.fixture.setNow(until)
+        checkReportEntries(run, roles, relation, emptyList())
+        oracle(run.fixture.relationExists(relation)) { "der Bericht hat die bestehende Relation gelöscht" }
+    }
+
+    private fun checkReportEntries(
+        run: Run,
+        roles: List<UUID>,
+        relation: ResourceRef.Relation,
+        exceptions: List<ReportException>,
+    ) {
+        val identityEntries = run.byIdentity().items
+        val roleEntries = roles.map { run.byRole(it).items.single() }
+        val access = run.byOffer(run.offerA.offerId).items.single()
+        oracle(identityEntries == roleEntries.sortedWith(compareBy(UNSIGNED_ID_ORDER) { requireNotNull(it.roleId) }) +
+            access) { "die Sichten enthalten nicht dieselben Einträge in der Reihenfolge ROLE, ACCESS" }
+        val filter = AccessReportFilter(run.subject, null, null)
+        oracle(run.port.export(run.ctx, filter).entries == identityEntries) { "der Export weicht von der Sicht ab" }
+        oracle(roleEntries.all { it.exceptions == exceptions }) { "die Rollen zeigen unpassende SoD-Ausnahmen" }
+        oracle(access.origin.kind == ReportOriginKind.PREEXISTING && access.version == null &&
+            access.validFrom == null && access.validTo == null && access.exceptions.isEmpty() &&
+            access.state == AssignmentState.ACTIVE && access.targetId == relation.targetId &&
+            access.relationTypeId == relation.relationTypeId) { "die bestehende Relation ist kein PREEXISTING-Zugriff" }
+    }
+
+    private fun carriesGrantValidity(subject: AccessReportSubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val from = FIXED_NOW.minusSeconds(30)
+        val to = FIXED_NOW.plusSeconds(60)
+        val grant = run.fixture.grant(run.subject, "rel.a", run.target(1), from, to)
+        val relation = ResourceRef.Relation(run.subject, "rel.a", run.target(1))
+        val original = run.fixture.grantRecord(grant)
+        oracle(original?.state == AssignmentState.ACTIVE && run.fixture.relationExists(relation)) {
+            "der Aufbau enthält einen laufenden Zugriff und seine Relation"
+        }
+        run.fixture.setNow(to.minusSeconds(1))
+        val before = run.byOffer(run.offerA.offerId).items.single()
+        oracle(before.assignmentId == grant && before.validFrom == from && before.validTo == to &&
+            before.state == AssignmentState.ACTIVE) { "Berichtsfelder des laufenden Zugriffs" }
+        run.fixture.setNow(to)
+        oracle(run.byIdentity().items.isEmpty() && run.byOffer(run.offerA.offerId).items.isEmpty()) {
+            "der abgelaufene Zugriff steht auf der Grenze im Bericht"
+        }
+        val filter = AccessReportFilter(null, null, run.offerA.offerId)
+        oracle(run.port.export(run.ctx, filter).entries.isEmpty()) { "der Export nennt den abgelaufenen Zugriff" }
+        oracle(run.fixture.grantRecord(grant) == original && run.fixture.relationExists(relation)) {
+            "der Bericht hat den Datensatz oder die Relation geändert"
+        }
+    }
+
 }

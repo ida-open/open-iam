@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReleaseDefect
 import io.github.pt9912.openiam.iam.testing.memory.CommandDefect
 import io.github.pt9912.openiam.iam.testing.memory.DeputyDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessReportFixture
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessReports
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessRequests
 import io.github.pt9912.openiam.iam.testing.memory.CampaignDefect
@@ -28,6 +29,7 @@ import io.github.pt9912.openiam.iam.testing.memory.MemoryDeputies
 import io.github.pt9912.openiam.iam.testing.memory.MemorySodExceptions
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceTransitions
 import io.github.pt9912.openiam.iam.testing.memory.MemoryGovernanceWorld
 import io.github.pt9912.openiam.iam.testing.memory.MemoryOrderWorld
 import io.github.pt9912.openiam.iam.testing.memory.MemoryProvisioningOrders
@@ -149,7 +151,9 @@ internal object MemoryContracts {
         paging: PageDefect? = null,
     ): ContractReport = DeputyContract.run(ADAPTER_ID) {
         val world = MemoryGovernanceWorld()
-        DeputySubject(MemoryDeputies(world, defect, command, paging), world)
+        val deputies = MemoryDeputies(world, defect, command, paging)
+        val transitions = MemoryGovernanceTransitions(world, deputies, MemorySodExceptions(world))
+        DeputySubject(deputies, transitions, transitions)
     }
 
     fun sodException(
@@ -158,13 +162,16 @@ internal object MemoryContracts {
         paging: PageDefect? = null,
     ): ContractReport = SodExceptionContract.run(ADAPTER_ID) {
         val world = MemoryGovernanceWorld()
-        SodExceptionSubject(MemorySodExceptions(world, defect, command, paging), world)
+        val exceptions = MemorySodExceptions(world, defect, command, paging)
+        val transitions = MemoryGovernanceTransitions(world, MemoryDeputies(world), exceptions)
+        SodExceptionSubject(exceptions, transitions, transitions)
     }
 
     fun accessReport(defect: ReportDefect? = null, paging: PageDefect? = null): ContractReport =
         AccessReportContract.run(ADAPTER_ID) {
             val world = MemoryGovernanceWorld()
-            AccessReportSubject(MemoryAccessReports(world, defect, paging), world)
+            val fixture = MemoryAccessReportFixture(world)
+            AccessReportSubject(MemoryAccessReports(world, defect, paging), fixture)
         }
 
     fun accessRequest(

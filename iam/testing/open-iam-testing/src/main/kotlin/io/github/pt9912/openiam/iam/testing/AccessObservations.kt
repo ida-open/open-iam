@@ -32,10 +32,16 @@ internal class AccessObservations(private val reads: FixtureReads) {
     }
 }
 
-internal fun AuditEventDraft.checkAccessAudit(action: String, kind: String, id: UUID, actor: Actor) {
+internal fun AuditEventDraft.checkAccessAudit(
+    action: String,
+    kind: String,
+    id: UUID,
+    actor: Actor,
+    outcome: String = "SUCCESS",
+) {
     oracle(tenantId == ContractTenants.A && this.action == action && objectRef.kind == kind &&
-        objectRef.id == id.toString() && this.actor == actor && outcome == "SUCCESS" && governance != null) {
-        "Audit zu $action: ${this.action}, ${objectRef.kind}, ${objectRef.id}, $outcome"
+        objectRef.id == id.toString() && this.actor == actor && this.outcome == outcome && governance != null) {
+        "Audit zu $action: ${this.action}, ${objectRef.kind}, ${objectRef.id}, ${this.outcome}"
     }
 }
 

@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-239` · `SPEC-362` · `SPEC-411` · `SPEC-441`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-176`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -105,6 +105,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der zwei Lücken eine Signatur ändert und welche
 allein ein Verhalten festlegt, sagt erst sie.
+
+
+**G-166-1 und G-166-2 festgelegt.** Die Byteordnung mit derselben Ordnung am Seitenübergang steht in
+`SPEC-411` Nr. 5. `SPEC-239` Nr. 3 g) und Nr. 4 regeln die Autorisierung vor der Fristprüfung, den
+endgültigen Status `EXPIRED` und die bestehenden Auditphasen. `make gates` endete auf dem geprüften
+Textstand `d4df5e9a` mit Exit 0.
+[Spec-Review](../../../reviews/2026-12-07-slice-176-spec-review.md) ·
+[Nachreview](../../../reviews/2026-12-07-slice-176-spec-review-r2.md).
 
 ## 4. Trigger
 

@@ -3243,7 +3243,9 @@ dauerhaften Vermerke (SPEC-362).
    beim Löschprotokoll mit `deleted_at` ab `since`, und höchstens `limit` Einträge je Seite mit `nextCursor`, solange
    weitere folgen. Das Löschprotokoll ist nach `(deleted_at, entry_key)` geordnet (Index `[tenant_id, deleted_at,
    entry_key]`), die Vermerke nach `(mark_id, op, payload_digest)`, sodass je `markId` `CLEAR` vor `SET` kommt; darüber
-   hinaus hängt ihre Auswertung nicht an der Reihenfolge (SPEC-362 Nr. 5).
+   hinaus hängt ihre Auswertung nicht an der Reihenfolge (SPEC-362 Nr. 5). Textbestandteile der Sortierschlüssel
+   werden aufsteigend lexikografisch nach ihrer vorzeichenlosen UTF-8-Bytefolge verglichen, unabhängig von
+   Spracheinstellungen und ohne Normalisierung. Dieselbe Ordnung gilt am Seitenübergang.
 6. **Rechte und Löschen eines Mandanten:** Die Ablage ist nur anhängend: Der Adapter setzt weder `UPDATE` noch
    `TRUNCATE` noch DDL ab. Er verbindet sich mit zwei Rollen, die der Betreiber anlegt, ohne Eigentum an den Tabellen:
    Die schreibende Rolle hat allein `SELECT` und `INSERT` auf beiden Tabellen, die löschende allein `SELECT` und
@@ -19885,11 +19887,18 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      `approvedBy`, `approvedAt` und `usedAt` fehlen. Von dort gelten die Übergänge nach a).
    - g) **Zeitgrenze:** Die Frist ist verstrichen, sobald die Uhr (`Clock`) `expiresAt` erreicht; zum Zeitpunkt
      `expiresAt` selbst gilt die Freigabe nicht mehr. `execute` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt`
-     (SPEC-484 Nr. 1), von `expiresAt` an gilt der Übergang nach `EXPIRED` (a)).
+     (SPEC-484 Nr. 1), von `expiresAt` an gilt der Übergang nach `EXPIRED` (a)). Bei `read`, `decide` und `execute`
+     wird die Frist erst nach den für die Operation geltenden Berechtigungsprüfungen (SPEC-484 Nr. 1), bei `execute`
+     auch nach der Prüfung auf `requestedBy` (Nr. 4 b)), geprüft. Ein berechtigtes `read` liefert nach der Fristprüfung
+     `EXPIRED` für eine solche Freigabe. Ist ihr Ablauf festgestellt, bleibt `EXPIRED` auch bei einem späteren
+     Uhrstand vor `expiresAt` bestehen. Die Umsetzung wählt die Speicherung, die dieses Verhalten sicherstellt.
+     Der Ablauf fügt dem Audit nach Nr. 5 keine eigene Phase hinzu.
 4. **Abweisungen:** Ohne Berechtigung `ACCESS_DENIED` (SPEC-126, Existenzaussagen: für ein nicht lesbares Objekt
    `ACCESS_DENIED`); ein stabiles Attribut, ein vernichteter Schlüssel oder ein fehlender Tresoreintrag
    `REIDENTIFICATION_NOT_POSSIBLE`; ein Attribut außerhalb der Freigabe oder eine Freigabe für ein anderes Objekt
-   `REIDENTIFICATION_DENIED`. Jede Abweisung lässt Zustand und Freigabe unverändert, außer der Zustand `EXPIRED`.
+   `REIDENTIFICATION_DENIED`. Jede Abweisung lässt die Freigabe unverändert, mit Ausnahme eines nach Nr. 3 g)
+   festgestellten Ablaufs. Scheitert zuvor eine Berechtigungsprüfung oder bei `execute` die Prüfung auf
+   `requestedBy`, erreicht der Aufruf die Fristprüfung nicht und ändert den Status der Freigabe nicht.
    - a) **Stabiles Attribut:** `request` weist ein Attribut mit `DETERMINISTIC` mit `REIDENTIFICATION_NOT_POSSIBLE` ab;
      es entsteht keine Freigabe. Einen vernichteten Schlüssel und einen fehlenden Tresoreintrag erkennt erst
      `execute` und weist mit dem Code ab; `decide` weist deswegen nicht ab.

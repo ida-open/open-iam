@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.iam.api.DeputyshipEndReason
 import io.github.pt9912.openiam.iam.api.DeputyshipState
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.SodExceptionState
+import io.github.pt9912.openiam.iam.api.SodConflictCause
 import io.github.pt9912.openiam.iam.testing.AccessFixture
 import io.github.pt9912.openiam.iam.testing.GovernanceFixture
 import io.github.pt9912.openiam.iam.testing.IdentitySeed
@@ -56,13 +57,15 @@ class ExceptionEntry(
     var version: Long,
 )
 
-/** Die Meldung eines Konflikts nach `RULE_ACTIVATION` (SPEC-311 Nr. 6): `causeRef` ist die Paketversion. */
+/** Die Meldung eines Konflikts (SPEC-311 Nr. 6), mit Paketversion oder Ausnahmekennung als Auslöser. */
 class ConflictNotice(
     val identityId: UUID,
     val packageId: String,
     val sodRuleId: String,
     val causeRef: String,
     val detectedAt: Instant,
+    val cause: SodConflictCause = SodConflictCause.RULE_ACTIVATION,
+    val causes: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
 )
 
 /**
@@ -141,8 +144,12 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
     /** Die Person der Identität (SPEC-348 Nr. 5); `null` bei einer unbekannten. */
     fun person(identityId: UUID): String? = access.identities[identityId]?.person
 
-    /** Die Kennung der Person in `personId` eines `ActorRecord`: gleich für alle Identitäten derselben Person. */
-    fun personId(person: String): UUID = UUID.nameUUIDFromBytes("person/$person".toByteArray())
+    /** Die PERSON-Identität belegt `personId`. Mehrdeutige Alt-Fixtures behalten ihre gemeinsame Kennung. */
+    fun personId(person: String): UUID {
+        val identities = access.identities.values.filter { it.person == person }
+        return identities.singleOrNull { it.kind == IdentityKind.PERSON }?.identityId
+            ?: identities.singleOrNull()?.identityId ?: UUID.nameUUIDFromBytes("person/$person".toByteArray())
+    }
 
     fun actorRecord(c: SecurityContext): ActorRecord {
         val identity = c.identityId?.let(UUID::fromString)
