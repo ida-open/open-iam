@@ -94,7 +94,8 @@ internal class MemoryRecertifications(
         e.id, if (on(CampaignDefect.ROLE_IDS_DROPPED)) null else e.roleIds,
         if (on(CampaignDefect.OFFER_IDS_DROPPED)) null else e.offerIds,
         if (on(CampaignDefect.IDENTITY_IDS_DROPPED)) null else e.identityIds,
-        if (on(CampaignDefect.REVIEWERS_DROPPED)) e.reviewers.take(1) else e.reviewers,
+        if (on(CampaignDefect.REVIEWERS_DROPPED)) e.reviewers.take(1)
+        else e.reviewers.sortedWith(compareBy(Actor::issuer, Actor::principalId)),
         if (on(CampaignDefect.DEADLINE_SHIFTED)) e.deadline.plusSeconds(1) else e.deadline,
         e.autoRevoke && !on(CampaignDefect.AUTO_REVOKE_DROPPED),
         if (on(CampaignDefect.CREATED_BY_WITHOUT_IDENTITY)) ActorRecord(e.createdBy.issuer, e.createdBy.principalId)

@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.CampaignDefinition
 import io.github.pt9912.openiam.iam.api.CampaignState
+import io.github.pt9912.openiam.iam.api.CampaignView
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import java.util.UUID
 
@@ -17,12 +18,12 @@ internal object CreateScenarios {
         val run = CampaignRun(subject)
         val role = run.role()
         val deadline = FIXED_NOW.plus(days(30))
-        val reviewers = listOf(run.reviewer, run.second)
+        val reviewers = listOf(run.second, run.reviewer)
         val definition = run.preparedDefinition(roleIds = listOf(role), reviewers = reviewers, deadline = deadline)
         val view = run.create(definition)
         oracle(view.state == CampaignState.DRAFT && view.roleIds == listOf(role) && view.offerIds == null &&
             view.identityIds == null) { "create mit roleIds: $view" }
-        oracle(view.reviewers == reviewers.map { it.actor } && view.deadline == deadline && !view.autoRevoke) {
+        oracle(view.reviewers.sameReviewers(definition.reviewers) && view.deadline == deadline && !view.autoRevoke) {
             "reviewers, deadline und autoRevoke: $view"
         }
         oracle(view.startedBy == null && view.approvedBy == null && view.startedAt == null && view.closedAt == null &&
@@ -30,7 +31,7 @@ internal object CreateScenarios {
         val by = view.createdBy
         oracle(by.issuer == ISSUER && by.principalId == run.creator.name && by.identityId == run.creator.identityId &&
             by.personId != null) { "createdBy: $by" }
-        oracle(run.get(view.campaignId, run.creator, CAMPAIGN_READ) == view) { "get nach create" }
+        oracle(run.get(view.campaignId, run.creator, CAMPAIGN_READ).sameCampaign(view)) { "get nach create" }
         createsForOffersAndIdentities(run, role)
         checksThePermission(run, role)
     }
@@ -124,12 +125,12 @@ internal object CreateScenarios {
         val reviewer = run.person()
         val second = run.person()
         val other = run.person()
-        val first = valid.copy(reviewers = listOf(reviewer.actor, second.actor))
-        val allowed = run.proposal(second, reviewer)
+        val first = valid.copy(reviewers = listOf(second.actor, reviewer.actor))
+        val allowed = run.proposal(reviewer, second)
         run.fixture.allow(reviewer.actor, CAMPAIGN_DECIDE, allowed)
         run.fixture.allow(second.actor, CAMPAIGN_DECIDE, allowed)
         val saved = run.create(first)
-        oracle(saved.reviewers == first.reviewers) { "create mit Erlaubnis für den Vorschlag" }
+        oracle(saved.reviewers.sameReviewers(first.reviewers)) { "create mit Erlaubnis für den Vorschlag" }
 
         val different = valid.copy(reviewers = listOf(reviewer.actor, other.actor))
         run.fixture.allow(other.actor, CAMPAIGN_DECIDE, run.proposal(reviewer, other))
@@ -145,9 +146,9 @@ internal object CreateScenarios {
         )
         run.fixture.allow(reviewer.actor, CAMPAIGN_DECIDE, dormant)
         expectRejected("create mit Erlaubnis für einen anderen Ruhezustand") { run.create(different) }
-        oracle(run.peek(saved) == saved) { "abgewiesene Vorschläge ändern die angelegte Kampagne" }
+        oracle(run.peek(saved).sameCampaign(saved)) { "abgewiesene Vorschläge ändern die angelegte Kampagne" }
         val retry = run.create(first.copy(deadline = first.deadline.plusSeconds(1)), commandId = refusedKey)
-        oracle(retry.campaignId != saved.campaignId && retry.reviewers == first.reviewers) {
+        oracle(retry.campaignId != saved.campaignId && retry.reviewers.sameReviewers(first.reviewers)) {
             "create mit wiederverwendeter Kennung der Abweisung: $retry"
         }
     }
@@ -178,4 +179,10 @@ internal object CreateScenarios {
         }
         oracle(failure.code != denied) { "create mit abgelaufener deadline endet mit ACCESS_DENIED: a) geht voraus" }
     }
+
+    private fun List<Actor>.sameReviewers(expected: List<Actor>) =
+        groupingBy { it }.eachCount() == expected.groupingBy { it }.eachCount()
+
+    private fun CampaignView.sameCampaign(expected: CampaignView) =
+        reviewers.sameReviewers(expected.reviewers) && copy(reviewers = expected.reviewers) == expected
 }
