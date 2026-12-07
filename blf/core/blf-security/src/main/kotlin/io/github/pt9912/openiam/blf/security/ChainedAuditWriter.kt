@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.AuditJson
@@ -16,13 +17,14 @@ import io.github.pt9912.openiam.blf.model.Sha256
 /**
  * `AuditWriter` mit Kette nach `AUDIT_CHAIN_HASH` (SPEC-249): `eventHash` ist SHA-256 über das kanonische JSON
  * (RFC 8785) des Ereignisses einschließlich `previousHash`; die Wurzel ist SHA-256 der Mandantenkennung. Den Kopf
- * sperrt [AuditLog].
+ * sperrt [AuditLog]. Die Kodierung trägt die bisherige Mandantenform mit `governance` und `drift`.
  */
 class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : AuditWriter {
     override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+        events.forEach { tenantForEncoding(it) }
         events.forEach { draft ->
             log.append(tx, scope) { head ->
-                val previousHash = head.eventHash ?: Sha256.hex(draft.tenantId.value)
+                val previousHash = head.eventHash ?: Sha256.hex(requireNotNull(draft.tenantId).value)
                 AuditRecord(AuditEvent(draft, previousHash, eventHash(draft, previousHash)), clock.now())
             }
         }
@@ -35,7 +37,7 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
          * und `drift` gehen ein, wo das Ereignis sie führt, `rulePackageId` und `rulePackageVersion` gemeinsam.
          */
         fun content(draft: AuditEventDraft, previousHash: String): Map<String, Any> = buildMap {
-            put("tenantId", draft.tenantId.value)
+            put("tenantId", tenantForEncoding(draft).value)
             put("auditId", draft.auditId.toString())
             put("actor", mapOf("issuer" to draft.actor.issuer, "principalId" to draft.actor.principalId))
             put("action", draft.action)
@@ -51,6 +53,14 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
             }
             draft.governance?.let { put("governance", AuditJson.governance(it)) }
             draft.drift?.let { put("drift", AuditJson.drift(it)) }
+        }
+
+        private fun tenantForEncoding(draft: AuditEventDraft): TenantId {
+            val tenant = requireNotNull(draft.tenantId) { "Der Schreiber kodiert die Kette eines Mandanten" }
+            require(draft.lifecycle == null && draft.policyChange == null && draft.tenantChange == null) {
+                "Die Feldgruppe hat in diesem Schreiber keine kanonische Kodierung"
+            }
+            return tenant
         }
 
         private fun objectRef(ref: ObjectRef): Map<String, Any> = buildMap {

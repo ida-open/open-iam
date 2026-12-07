@@ -156,14 +156,17 @@ class ContractGateTest {
         checked.assertPassed()
     }
 
-    /** `append` weist ein Ereignis ab, dessen `tenantId` nicht der Mandant des Geltungsraums ist (SPEC-123 a)). */
+    /** `append` verlangt die Kettenkennung des passenden Geltungsraums (SPEC-123 a)). */
     private class TenantChecking(private val delegate: AuditLog) : AuditLog {
         override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
             delegate.append(tx, scope) { head ->
                 seal(head).also { record ->
-                    check(scope !is TransactionScope.Tenant || record.event.draft.tenantId == scope.tenantId) {
-                        "tenantId des Ereignisses weicht vom Geltungsraum ab"
+                    val draft = record.event.draft
+                    val matches = when (scope) {
+                        is TransactionScope.Tenant -> draft.tenantId == scope.tenantId
+                        TransactionScope.Installation -> draft.installationId != null
                     }
+                    check(matches) { "Die Kettenkennung des Ereignisses weicht vom Geltungsraum ab" }
                 }
             }
     }
