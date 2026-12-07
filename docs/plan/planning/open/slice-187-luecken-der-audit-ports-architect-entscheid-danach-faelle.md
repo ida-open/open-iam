@@ -72,6 +72,15 @@ fest:
   etwaigen `reasonCode` festzulegen (SPEC-241 Nr. 2 c), SPEC-123 d), SPEC-484 Nr. 4). SPEC-239 Nr. 7 b)
   bindet `EXECUTED` für das gesonderte Migrationsende in `REIDENTIFICATION`.
 
+- **Rest aus `slice-238`:** Für `source.releasedBy` bleibt die Audit-Serialisierung des Principal-Paars oder
+  zusätzlicher Identitätsfelder festzulegen (SPEC-366 Nr. 3 a), SPEC-360 Nr. 7). Für die Optionals von
+  `sourceRun` und `inventory` sind Codekatalog, Feldkombinationen je Übergang und `sourceRun` bei
+  `SOURCE_VALUES_READ` offen. Festzulegen sind die Audit-Teilmenge von `holdReasons` und `counts` aus dem
+  Quellenbericht, `windowStart` sowie Darstellung und Präsenz des kontobezogenen Suchwerts
+  (SPEC-366 Nr. 3 b), SPEC-359 Nr. 10, SPEC-364 Nr. 5). Für `targetChange` fehlen vollständige Übergangscodes,
+  die Herkunft von `state` und die Feldkombinationen je Aktion und Ergebnis, insbesondere bei Abweisung und
+  Restore (SPEC-408 Nr. 9). Vorläufige Audit-Kodierungen sind bei `slice-238` ausgeschlossen.
+
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
 Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt
 `AuditSigningKey`, `ChainVerification.result` oder `AuditChainStore.records` als Gegenstand einer Lücke. G-1 und G-7

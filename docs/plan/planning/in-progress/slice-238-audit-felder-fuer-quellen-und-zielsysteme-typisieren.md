@@ -76,9 +76,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main`, `Audit.kt` und gegebenenfalls Datei der Feldfamilie | Update / neu | Öffentliche Feldtypen und Aktionsbindung |
+| `blf/ports/blf-api/src/main` | Update / neu | Audit-Entwurf, Feldtypen und Aktionsbindung |
 | `blf/ports/blf-api/src/test` | Update | Gültige Gruppe, falsche Aktion, vorhandene Aufrufe |
-| Direktverbraucher des Audit-Typs | Update bei Bedarf | Bestehende Kotlin- und Java-Aufrufpfade erhalten |
+| `blf/core/blf-security/src/main`, `blf/core/blf-security/src/test` | Update | Hash und Stapel vor dem ersten Append prüfen |
+| `harness/README.md`, `docs/user/eigenen-adapter-schreiben.md` | Update | Sensorbindung und öffentlicher Audit-Umfang |
 
 Die sieben optionalen Gruppen stehen in der Mandantenkette (`SPEC-123` a), `SPEC-300` Nr. 4, `SPEC-352`).
 Der Entwurf behält die bisherigen Konstruktoren und Default-Aufrufe. Die Prüfung umfasst die JVM-Aufrufpfade.
@@ -105,8 +106,17 @@ Die Prüfungen des Writers weisen jede noch nicht kanonisch kodierte Feldgruppe 
 ersten Append eines Stapels ab. Die sieben Gruppen umfassen mit Anhaltegrund, freigegebenem Feld und
 Eindeutigkeitserklärung insgesamt zehn Datensatzformen.
 
-Vor Code benennt `slice-187` die offenen Festlegungen zur Audit-Form von `releasedBy`, zu Übergangscodes und
-optionalen Gruppen für Quellen und Bestandsaufnahme sowie zur vollständigen Feldmatrix von `targetChange`.
+[Slice 187](../open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) trägt die offenen
+Audit-Formen und Übergangsmatrizen. Der Draft führt `releasedBy` als Principal-Paar. Freie Übergangscodes
+und optionale Zahlen übernehmen die belegten Felder der Berichtsform als Eingabe für den Port.
+Die bestehende Kettenkodierung erhält keine neue Darstellung dieser Felder.
+
+Die ausgehenden Felder enthalten Kennungen, Codes und Zählwerte nach `SPEC-366` Nr. 3 b). Typen und
+isolierte Gegenproben halten diese Grenze und die Bindung an die jeweilige Aktion. Ob ein Entwurf zu einem
+tatsächlichen Lauf gehört, welche Konten zur Sollmenge gehören und welche Kennungen ein Aufrufer offenlegen
+darf, entscheidet der Produzent. Seine kanonische Kodierung trägt `wave-003-persistenz`.
+Gelesen wurden auch `SPEC-356` Nr. 1, `SPEC-357` Nr. 2, 3 und 7, `SPEC-359` Nr. 1 und 10, `SPEC-360` Nr. 4 und 7
+und `SPEC-364` Nr. 5.
 
 ## 4. Trigger
 
@@ -179,4 +189,8 @@ nicht mehr.
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/spec-luecke-ohne-traeger` betrifft nur
 tatsächlich offene Feldformen. Beim Planungszuschnitt ist kein weiterer passender Registerfund angefallen.
 
-**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF. Feld-, Kotlin-Default- und JVM-
+Konstruktorkonventionen sind durch die vorhandenen Audit-Gruppen dicht belegt. Die benannten Formen sind
+für die Port-API reif. Falsche Bezüge oder eine still verlorene Gruppe gefährden Audit-Inhalt und Ketten-Hash.
+Gezielte Typ- und Preflight-Proben prüfen die betroffenen Stellen. Produktive Kodierung und offene fachliche
+Matrizen haben eigene Träger, der Abgleich umfasst hier API, Schreiber-Vorprüfung und Dokumentation.
