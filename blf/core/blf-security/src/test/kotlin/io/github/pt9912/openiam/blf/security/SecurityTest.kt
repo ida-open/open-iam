@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.security
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.Approver
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLifecycleState
@@ -260,6 +261,8 @@ class SecurityTest {
             existing.copy(action = "TENANT_CHANGE", tenantChange = TenantChange(
                 TenantChangeTransition.CREATE, TenantState.ACTIVE,
             )),
+            existing.copy(decisionId = UUID(0, 2)),
+            existing.copy(evaluations = listOf(AuditEvaluation("policy", "1.0", matchedRuleIds = emptyList()))),
         )
         var appends = 0
         val log = object : AuditLog {

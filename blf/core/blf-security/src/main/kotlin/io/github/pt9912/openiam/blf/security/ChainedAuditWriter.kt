@@ -62,9 +62,12 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
 
         private fun tenantForEncoding(draft: AuditEventDraft): TenantId {
             val tenant = requireNotNull(draft.tenantId) { "Der Schreiber kodiert die Kette eines Mandanten" }
-            require(draft.lifecycle == null && draft.policyChange == null && draft.tenantChange == null) {
-                "Die Feldgruppe hat in diesem Schreiber keine kanonische Kodierung"
-            }
+            require(listOf(
+                draft.lifecycle, draft.policyChange, draft.tenantChange,
+                draft.evaluations, draft.decisionId, draft.allowlistChange, draft.ruleApproval,
+                draft.archiveChange, draft.messagingChange, draft.chainMaintenance, draft.rejectionSummary,
+                draft.confirmation,
+            ).all { it == null }) { "Die Feldgruppe hat in diesem Schreiber keine kanonische Kodierung" }
             return tenant
         }
 
