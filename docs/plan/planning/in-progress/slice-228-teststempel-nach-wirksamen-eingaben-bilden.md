@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-513` Nr. 3, 4 und 6 · `SPEC-024`
 
-**Verantwortlich:** Codex (Architect und Implementer), Zweig slice-228
+**Verantwortlich:** —
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-07.
 
@@ -132,6 +132,39 @@ eine Minute sinken. Ist dieses Signal vorhanden, prüft ein zweites Paar die Wie
 Reihenfolge. Eine relevante Änderung einer Produktionsdatei und die Gegenproben oben prüfen den Rückfall.
 Die Versuchsauswahl wird ausschließlich in der Wegwerfkopie verwendet.
 
+### Pilotbeleg
+
+Beide Arme liefen auf `dcb198a4a60a4db847528dd0a019a9866ab771a2` unter Linux x86-64 mit der gepinnten Toolchain.
+Die Läufe waren sequenziell. Gemessen wurde die verstrichene Zeit von
+`make gates STICHPROBE=test-blf-api-jdk21,test-blf-api-jdk25`. Die Änderung betrifft allein die Meldung
+einer bestehenden Gleichheitsprüfung in `JsonReaderTest`. Der Versuchsarm ließ die fünf festgelegten regulären
+Kotlin-Testquellen dieser Kante ausschließlich bei unverändertem Paarstand oder der exakt festgelegten
+Diagnoseänderung aus. Er prüfte zuvor die üblichen Ausschlussgründe der vollständigen Hülle und die frisch
+aufgelösten Klassenpfade. Nach der Werkzeugänderung erzeugte ein Anfangslauf alle 44 Belege in 623,46 s.
+Der unveränderte Kontrolllauf des Versuchsarms übernahm 42 Belege in 55,66 s. Der Referenzarm übernahm beim
+Aufwärmen ebenfalls 42 Belege, in 96,98 s einschließlich des erstmaligen Kompilierens im Arbeitsbaum.
+
+| Paar und Reihenfolge | Volle Hülle | Versuchsarm | Ersparnis | Übernommen von 44, Referenz / Versuch |
+|---|---:|---:|---:|---:|
+| 1, Referenz vor Versuch | 609,48 s | 126,01 s | 483,47 s | 8 / 10 |
+| 2, Versuch vor Referenz | 608,68 s | 125,47 s | 483,21 s | 8 / 10 |
+
+In beiden Paaren liefen die Modelltests in beiden Armen auf beiden JDKs. Der unabhängige Abgleich bestätigte,
+dass sich nur die beiden `blf-testing`-Einheiten in der Auswahl unterschieden. Alle vier Gates meldeten
+496 Vertragsfälle mit `PASS`. Der Zeitgewinn erreichte in beiden Paaren die vorab festgelegte Schwelle.
+Die beobachteten Klassenpfadlisten des Versuchsarms blieben für beide Paare bytegleich. Sie enthielten bei
+`blf-testing` die Produktionsklassen von `blf-model` zur Übersetzung und sein Produktions-JAR zur Laufzeit
+auf beiden JDKs. Das Modell-JAR beider Bäume hatte die SHA-256-Prüfsumme
+`e21ad5a1c3c591c5009911b875ed3ead0f4b23fa295c3f4f039ddc6ef1f8bc92`. Direkte Dateizugriffe und geteilte
+Seiteneffekte beliebiger künftiger Änderungen sind damit noch offen.
+
+Für die Produktions-Gegenprobe änderte der Versuchsarm den Meldungspräfix im privaten Parser von `JsonReader.kt`.
+Die öffentliche Signatur blieb gleich. Das Modell-JAR wechselte auf die SHA-256-Prüfsumme
+`25a021c48ec209e7bbab2173999b937bc228859eeea348fba08b53a6a4614e5d`. Die vollständige Hülle ergab für beide
+`blf-testing`-Einheiten neue Hashes. Beide Tasks liefen und meldeten `PASS`. Die Klassenpfadprüfung allein meldete
+weiterhin Produktionspfade. Der zusätzliche Vergleich mit dem Pilotbasisstand erzwang den Rückfall.
+Der Gate-Lauf der Gegenprobe endete mit Exit 0 und 496 erfolgreichen Vertragsfällen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -150,6 +183,13 @@ Die Pilot-Ergebnisse bleiben Grundlage für den Folgeschnitt.
 - `in-progress` → `open` (blockiert): Die Eingangsmenge lässt sich für die vorgesehenen Fälle nicht vollständig
   nachweisen
 oder der gemessene Aufwand zehrt den Nutzen auf. Die bisherige Hülle entscheidet weiter über Übernahmen.
+
+**Grund der Rückführung (2026-12-07):** Der Nutzen ist für die aufgezeichnete Diagnoseänderung belegt. Die
+vollständige Eingangsgrenze für beliebige Änderungen der betrachteten Testquellen ist offen. Es fehlen insbesondere
+die Nachweise für direkte Lesezugriffe der Verbraucher und für Seiteneffekte der Modelltests auf deren Eingänge.
+
+**Wiederantritt:** Der Architect legt eine nachweisbare Eingangsgrenze mit konservativem Rückfall für die
+vorgesehenen Testeinheiten vor. Der Auftrag ist priorisiert und der WIP-Platz frei.
 
 ## 5. Closure-Trigger
 
