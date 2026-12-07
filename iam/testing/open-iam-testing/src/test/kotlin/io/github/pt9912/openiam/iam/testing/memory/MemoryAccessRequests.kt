@@ -174,7 +174,8 @@ internal class MemoryAccessRequests(
         if (on(RequestDefect.DUPLICATE_ACCEPTED)) return
         val requester = world.actorRecord(c)
         val duplicate = requests.values.any {
-            (it.open || on(RequestDefect.DUPLICATE_COUNTS_CLOSED)) &&
+            (it.state == AccessRequestState.REQUESTED ||
+                it.open && !on(RequestDefect.DUPLICATE_IGNORES_APPROVED) || on(RequestDefect.DUPLICATE_COUNTS_CLOSED)) &&
                 (it.identityId == request.identityId || on(RequestDefect.DUPLICATE_IGNORES_IDENTITY)) &&
                 (it.roleId == roleId || on(RequestDefect.DUPLICATE_IGNORES_ROLE)) &&
                 (it.kind == request.kind || on(RequestDefect.DUPLICATE_IGNORES_KIND)) &&
@@ -218,7 +219,15 @@ internal class MemoryAccessRequests(
                 throw rejected(ErrorCode.ACCESS_DENIED)
             }
         }
-        return commands.once(context, "decide", commandId, content, permitted, on(RequestDefect.REPLAY_RECHECKS)) {
+        return commands.once(
+            context, "decide", commandId, content, permitted, on(RequestDefect.REPLAY_RECHECKS),
+            replayCheck = {
+                if (!on(RequestDefect.REPLAY_SKIPS_CONDITION)) checkCondition(context)
+                if (on(RequestDefect.REPLAY_RECHECKS_DEADLINE) && known != null && !world.now.isBefore(known.dueAt)) {
+                    throw rejectedByRule("ACCESS_REQUEST_STATE_INVALID")
+                }
+            },
+        ) {
             val entry = find(context, requestId, RequestDefect.DECIDE_FOREIGN_TENANT)
                 ?: throw rejected(ErrorCode.OBJECT_NOT_FOUND)
             decideNow(context, entry, decision, reason, representedIdentityId, expectedVersion)
@@ -319,7 +328,8 @@ internal class MemoryAccessRequests(
     private fun checkFourEyes(c: SecurityContext, e: RequestEntry, rejecting: Boolean) {
         if (on(RequestDefect.FOUR_EYES_UNCHECKED)) return
         val person = personOf(c)
-        val earlier = !rejecting && !on(RequestDefect.EARLIER_UNCHECKED) && approvedBefore(c, e, person)
+        val checksEarlier = !rejecting || on(RequestDefect.REJECT_CHECKS_EARLIER_APPROVER)
+        val earlier = checksEarlier && !on(RequestDefect.EARLIER_UNCHECKED) && approvedBefore(c, e, person)
         if (isRequester(c, e, person) || isBeneficiary(c, e, person) || earlier) {
             throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
         }
@@ -352,6 +362,14 @@ internal class MemoryAccessRequests(
     }
 
     private fun approve(c: SecurityContext, e: RequestEntry): AccessRequestView {
+        if (e.kind == AccessRequestKind.REVOKE && !on(RequestDefect.APPROVE_SKIPS_CURRENT_ASSIGNMENT) &&
+            !assignmentOf(e.identityId, e.roleId)
+        ) {
+            throw rejectedByRule("ROLE_NOT_ASSIGNED")
+        }
+        if (e.kind == AccessRequestKind.ASSIGN && assignmentOf(e.identityId, e.roleId)) {
+            throw rejectedByRule("ASSIGNMENT_ALREADY_EXISTS")
+        }
         val number = stageNumber(e)
         val approval = approvalOf(c, e, number)
         e.approvals = if (on(RequestDefect.APPROVE_DROPS_EARLIER)) listOf(approval) else e.approvals + approval
@@ -459,13 +477,13 @@ internal class MemoryAccessRequests(
         return view(e)
     }
 
-    private fun readable(c: SecurityContext, e: RequestEntry): Boolean {
+    private fun readable(c: SecurityContext, e: RequestEntry, listing: Boolean = false): Boolean {
         if (on(RequestDefect.GET_UNCHECKED)) return true
         val identity = world.identityOf(c)
         val beneficiary = on(RequestDefect.GET_BENEFICIARY_MAY_READ) && identity == e.identityId
         val reader = READ in c.permissions && !on(RequestDefect.GET_READ_PERMISSION_IGNORED)
         return readsAsRequester(c, e) || beneficiary || reader ||
-            readsAsOwner(c, e) || readsAsManager(c, e) || (!on(RequestDefect.GET_NAMED_NEVER) && mayDecide(c, e))
+            readsAsOwner(c, e) || readsAsManager(c, e) || (!on(RequestDefect.GET_NAMED_NEVER) && mayDecide(c, e, listing))
     }
 
     private fun readsAsRequester(c: SecurityContext, e: RequestEntry): Boolean {
@@ -490,14 +508,20 @@ internal class MemoryAccessRequests(
             (APPROVE in c.permissions || on(RequestDefect.GET_MANAGER_WITHOUT_PERMISSION))
     }
 
+    private fun namedReaderFault(shared: RequestDefect, listOnly: RequestDefect, listing: Boolean) =
+        on(shared) || (listing && on(listOnly))
+
     /** SPEC-310 Nr. 7 d): wer die Anfrage jetzt entscheiden dürfte (Nr. 4 a) bis c)). */
-    private fun mayDecide(c: SecurityContext, e: RequestEntry): Boolean {
+    private fun mayDecide(c: SecurityContext, e: RequestEntry, listing: Boolean): Boolean {
         val permitted = APPROVE in c.permissions || on(RequestDefect.GET_NAMED_WITHOUT_PERMISSION)
-        val running = e.state == AccessRequestState.REQUESTED || on(RequestDefect.GET_NAMED_AFTER_END)
-        val inTime = world.now.isBefore(e.dueAt) || on(RequestDefect.GET_NAMED_AFTER_DUE)
-        val any = on(RequestDefect.GET_NAMED_ANY_STAGE) && stages(e).indices.any { designatedFor(c, e, it + 1) }
-        val stage = designatedFor(c, e, stageNumber(e)) || any
-        val eyes = on(RequestDefect.GET_NAMED_AFTER_APPROVAL) || runCatching { checkFourEyes(c, e, false) }.isSuccess
+        val running = e.state == AccessRequestState.REQUESTED ||
+            namedReaderFault(RequestDefect.GET_NAMED_AFTER_END, RequestDefect.LIST_NAMED_AFTER_END, listing)
+        val inTime = world.now.isBefore(e.dueAt) ||
+            namedReaderFault(RequestDefect.GET_NAMED_AFTER_DUE, RequestDefect.LIST_NAMED_AFTER_DUE, listing)
+        val anyStage = namedReaderFault(RequestDefect.GET_NAMED_ANY_STAGE, RequestDefect.LIST_NAMED_ANY_STAGE, listing)
+        val stage = designatedFor(c, e, stageNumber(e)) || anyStage && stages(e).indices.any { designatedFor(c, e, it + 1) }
+        val eyes = namedReaderFault(RequestDefect.GET_NAMED_AFTER_APPROVAL, RequestDefect.LIST_NAMED_AFTER_APPROVAL, listing) ||
+            runCatching { checkFourEyes(c, e, false) }.isSuccess
         return permitted && running && inTime && stage && runCatching { checkCondition(c) }.isSuccess && eyes
     }
 
@@ -520,7 +544,7 @@ internal class MemoryAccessRequests(
         if (on(RequestDefect.LIST_ONLY_OWN)) {
             readsAsRequester(c, e)
         } else {
-            readable(c, e) || on(RequestDefect.LIST_UNCHECKED)
+            readable(c, e, listing = true) || on(RequestDefect.LIST_UNCHECKED)
         }
 
     override fun catalog(

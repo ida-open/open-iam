@@ -54,6 +54,7 @@ internal object CampaignCommandScenarios {
 
     private fun repeatsDecide(run: CampaignRun, started: CampaignView) {
         val item = run.items(started)[0]
+        run.fixture.setNow(started.deadline.minusSeconds(1))
         val done = run.decide(started, item, commandId = "stop")
         oracle(done.status == RecertificationItemStatus.CONFIRMED) { "decide: $done" }
         oracle(run.decide(started, item, commandId = "stop") == done) { "Wiederholung von decide" }
@@ -66,6 +67,12 @@ internal object CampaignCommandScenarios {
         expectCode(conflict, "decide mit anderem Inhalt ohne recertification.decide") {
             run.decide(started, item, RecertificationDecision.REVOKE, commandId = "stop", ctx = run.reviewer.context())
         }
+        val reviewer = run.reviewer
+        run.fixture.identity(IdentitySeed(reviewer.identityId, reviewer.person, assignable = false))
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung von decide mit inaktiver Identität", started) {
+            run.decide(started, item, commandId = "stop")
+        }
+        run.fixture.identity(IdentitySeed(reviewer.identityId, reviewer.person))
         run.fixture.setNow(started.deadline.plusSeconds(1))
         oracle(run.decide(started, item, commandId = "stop") == done) { "Wiederholung von decide nach deadline" }
         oracle(run.item(started, item.assignmentId).status == RecertificationItemStatus.CONFIRMED) {

@@ -20,15 +20,15 @@ internal object CommandScenarios {
 
     private fun repeatsSubmit(run: RequestRun) {
         val role = run.role()
-        val first = run.submit(role, commandId = "dup")
-        oracle(run.submit(role, commandId = "dup") == first) { "Wiederholung von submit" }
+        val first = run.submit(role, justification = "Aa", commandId = "dup")
+        oracle(run.submit(role, justification = "Aa", commandId = "dup") == first) { "Wiederholung von submit" }
         oracle(run.all().size == 1) { "Wiederholung von submit legt eine zweite Anfrage an" }
-        expectCode(conflict, "submit mit anderem Inhalt") {
-            run.submit(role, justification = "andere", commandId = "dup")
+        expectCode(conflict, "submit mit einem anderen Text trotz gleichem JVM-Hash") {
+            run.submit(role, justification = "BB", commandId = "dup")
         }
         val without = run.requester.context()
         expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von submit ohne Berechtigung") {
-            run.submit(role, commandId = "dup", ctx = without)
+            run.submit(role, justification = "Aa", commandId = "dup", ctx = without)
         }
         expectCode(conflict, "submit mit anderem Inhalt ohne Berechtigung") {
             run.submit(role, justification = "andere", commandId = "dup", ctx = without)
@@ -41,6 +41,7 @@ internal object CommandScenarios {
 
     private fun repeatsDecide(run: RequestRun) {
         val view = run.submit(run.role())
+        run.fixture.setNow(view.dueAt.minusSeconds(2))
         val done = run.decide(view, commandId = "stop")
         oracle(done.state == AccessRequestState.APPROVED) { "decide: $done" }
         oracle(run.decide(view, commandId = "stop") == done) { "Wiederholung von decide" }
@@ -56,6 +57,12 @@ internal object CommandScenarios {
         expectCode(conflict, "decide mit anderem Inhalt ohne access.request.approve") {
             run.decide(view, version = view.version + 7, commandId = "stop", ctx = run.approver.context())
         }
+        val approver = run.approver
+        run.fixture.identity(IdentitySeed(approver.identityId, approver.person, assignable = false))
+        run.refusedWith(ErrorCode.ACCESS_DENIED, "Wiederholung von decide mit inaktiver Identität", done) {
+            run.decide(view, commandId = "stop")
+        }
+        run.fixture.identity(IdentitySeed(approver.identityId, approver.person))
         run.fixture.setNow(view.dueAt.plusSeconds(1))
         oracle(run.decide(view, commandId = "stop") == done) { "Wiederholung von decide nach dueAt: neue Prüfung" }
         oracle(run.peek(done) == done) { "Wiederholung von decide ändert die Anfrage" }

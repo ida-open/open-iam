@@ -15,6 +15,7 @@ internal object FourEyesScenarios {
         refusesTheBeneficiary(run)
         refusesEarlierApprovers(run)
         refusesOnePersonInTwoStages(run)
+        rejectsAfterAnEarlierApproval(run)
     }
 
     /** Derselbe Principal und dieselbe Person wie der Antragsteller; derselbe `principalId` eines anderen `issuer`. */
@@ -75,6 +76,16 @@ internal object FourEyesScenarios {
         }
         val done = run.approve(first, run.third)
         oracle(done.state == AccessRequestState.APPROVED) { "approve durch eine dritte Person: $done" }
+    }
+
+    /** Die frühere Zustimmung schließt `REJECT` durch die offene Stufe nicht aus (SPEC-310 Nr. 4 c), d)). */
+    private fun rejectsAfterAnEarlierApproval(run: RequestRun) {
+        val stages = listOf(owners(1), named(1, run.approver.actor))
+        val first = run.approve(run.submit(run.role(stages)))
+        val rejected = run.reject(first)
+        oracle(rejected.state == AccessRequestState.REJECTED && run.peek(first) == rejected) {
+            "reject des Zustimmenden der ersten Stufe in der offenen zweiten Stufe: $rejected"
+        }
     }
 
     /** Wer zwei Stufen erfüllt, zählt in einer; sein zweites `APPROVE` ist `FOUR_EYES_VIOLATION`. */

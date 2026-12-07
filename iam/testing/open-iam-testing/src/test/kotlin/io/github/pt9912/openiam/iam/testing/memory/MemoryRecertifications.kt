@@ -308,7 +308,10 @@ internal class MemoryRecertifications(
         }
         val content = listOf(campaignId, assignmentId, decision, representedIdentityId, expectedVersion)
         val permitted = { if (!on(CampaignDefect.DECIDE_UNCHECKED) && DECIDE !in context.permissions) throw denied() }
-        return itemCommands.once(context, "decide", commandId, content, permitted, on(CampaignDefect.REPLAY_RECHECKS)) {
+        return itemCommands.once(
+            context, "decide", commandId, content, permitted, on(CampaignDefect.REPLAY_RECHECKS),
+            replayCheck = { if (!on(CampaignDefect.REPLAY_SKIPS_CONDITION)) checkCondition(context) },
+        ) {
             val campaign = find(context, campaignId, CampaignDefect.DECIDE_FOREIGN_TENANT)
                 ?: throw rejected(ErrorCode.OBJECT_NOT_FOUND)
             val item = items[campaign.id].orEmpty().firstOrNull { it.assignmentId == assignmentId }
@@ -438,7 +441,13 @@ internal class MemoryRecertifications(
         } else {
             on(CampaignDefect.CONFIRM_ENDS_ASSIGNMENT)
         }
-        if (endAssignment) endAssignment(item.assignmentId)
+        if (endAssignment) {
+            if (revoke && on(CampaignDefect.REVOKE_ONLY_BUMPS_ASSIGNMENT_VERSION)) {
+                access.assignments[item.assignmentId]?.let { it.version++ }
+            } else {
+                endAssignment(item.assignmentId)
+            }
+        }
         if (revoke && item.grant && !on(CampaignDefect.REVOKE_KEEPS_ACCESS)) endGrants(item)
     }
 
@@ -496,11 +505,14 @@ internal class MemoryRecertifications(
         closeIfDone(campaign)
     }
 
+    private fun approveOnlyCanReport(c: SecurityContext) =
+        on(CampaignDefect.APPROVE_CAN_REPORT) && "recertification.approve" in c.permissions
+
     private fun readable(c: SecurityContext, campaign: CampaignEntry): Boolean {
         if (on(CampaignDefect.GET_UNCHECKED) || on(CampaignDefect.REPORT_UNCHECKED)) return true
         val reviewer = Actor(c.issuer, c.principalId) in campaign.reviewers
         val perms = c.permissions
-        return (READ in perms && !on(CampaignDefect.READ_PERMISSION_IGNORED)) ||
+        return approveOnlyCanReport(c) || (READ in perms && !on(CampaignDefect.READ_PERMISSION_IGNORED)) ||
             (DECIDE in perms && (reviewer || on(CampaignDefect.DECIDE_PERMISSION_READS))) ||
             (reviewer && on(CampaignDefect.REVIEWER_WITHOUT_PERMISSION_READS)) ||
             (ESCALATION in perms && !on(CampaignDefect.ESCALATION_CANNOT_READ)) ||
@@ -508,7 +520,7 @@ internal class MemoryRecertifications(
     }
 
     private fun mayRead(c: SecurityContext) =
-        listOf(READ, DECIDE, ESCALATION).any { it in c.permissions } ||
+        approveOnlyCanReport(c) || listOf(READ, DECIDE, ESCALATION).any { it in c.permissions } ||
             (on(CampaignDefect.MANAGE_CAN_READ) && MANAGE in c.permissions)
 
     override fun get(context: SecurityContext, campaignId: UUID): CampaignView {
@@ -517,9 +529,10 @@ internal class MemoryRecertifications(
             throw rejected(ErrorCode.OBJECT_NOT_FOUND)
         }
         val unchecked = on(CampaignDefect.GET_UNCHECKED) || on(CampaignDefect.REVIEWER_WITHOUT_PERMISSION_READS)
-        if (!mayRead(context) && !unchecked) throw denied()
+        val canApprove = "recertification.approve" in context.permissions && !on(CampaignDefect.APPROVE_CANNOT_GET)
+        if (!mayRead(context) && !canApprove && !unchecked) throw denied()
         if (campaign == null) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        if (!readable(context, campaign)) throw denied()
+        if (!canApprove && !readable(context, campaign)) throw denied()
         refresh(campaign)
         return view(campaign)
     }
@@ -545,7 +558,9 @@ internal class MemoryRecertifications(
         val ordered = byId(items[campaign.id].orEmpty(), { it.assignmentId }, paging)
         val page = pageOf(ordered, { it.assignmentId.toString() }, cursor, limit, paging)
         val state = if (on(CampaignDefect.HEADER_VARIES) && cursor != null) CampaignState.CLOSED else campaign.state
-        return CampaignReport(campaign.id, state, null, IamPage(page.items.map(::reportItem), page.nextCursor))
+        val entries = if (cursor != null && on(CampaignDefect.REPORT_STALLS)) IamPage(emptyList(), cursor)
+        else IamPage(page.items.map(::reportItem), page.nextCursor)
+        return CampaignReport(campaign.id, state, null, entries)
     }
 
     private fun reportItem(i: ItemEntry): CampaignReportItem {

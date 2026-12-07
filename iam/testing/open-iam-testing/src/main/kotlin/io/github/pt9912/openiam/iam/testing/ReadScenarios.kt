@@ -57,16 +57,20 @@ internal object ReadScenarios {
         expectCode(denied, "get durch einen benannten Genehmigenden der zweiten Stufe in der ersten") {
             get(run, view, named, REQ_APPROVE)
         }
+        listsNamed(run, view, named, false)
         val first = run.approve(view)
         oracle(get(run, first, run.approver, REQ_APPROVE) == first) { "get durch den Verantwortlichen nach Zustimmung" }
         expectCode(denied, "get durch einen benannten Genehmigenden der zweiten Stufe ohne access.request.approve") {
             get(run, first, named)
         }
         oracle(get(run, first, named, REQ_APPROVE) == first) { "get durch den Genehmigenden der offenen Stufe" }
+        listsNamed(run, first, named, true)
         run.fixture.setNow(first.dueAt.minusSeconds(1))
         oracle(get(run, first, named, REQ_APPROVE) == first) { "get eine Sekunde vor dueAt" }
+        listsNamed(run, first, named, true)
         run.fixture.setNow(first.dueAt)
         expectCode(denied, "get durch den benannten Genehmigenden ab dueAt") { get(run, first, named, REQ_APPROVE) }
+        listsNamed(run, first, named, false)
         run.fixture.setNow(FIXED_NOW)
         val middle = run.approve(first, named)
         oracle(middle.state == AccessRequestState.REQUESTED) { "approve der ersten von zwei Zustimmungen: $middle" }
@@ -74,12 +78,20 @@ internal object ReadScenarios {
             get(run, middle, named, REQ_APPROVE)
         }
         oracle(get(run, middle, second, REQ_APPROVE) == middle) { "get durch den zweiten benannten Genehmigenden" }
+        listsNamed(run, middle, named, false)
+        listsNamed(run, middle, second, true)
         val stages = listOf(owners(1), named(1, named.actor))
         val ended = run.reject(run.approve(run.submit(run.role(stages))), named)
         expectCode(denied, "get durch den benannten Genehmigenden nach dem Ende der Anfrage") {
             get(run, ended, named, REQ_APPROVE)
         }
+        listsNamed(run, ended, named, false)
         oracle(get(run, ended, run.requester) == ended) { "get des Antragstellers nach dem Ende der Anfrage" }
+    }
+
+    private fun listsNamed(run: RequestRun, view: AccessRequestView, who: Member, expected: Boolean) {
+        val listed = run.page(who, REQ_APPROVE).items.any { it.requestId == view.requestId }
+        oracle(listed == expected) { "list für ${who.name}: Antrag ${view.requestId}, Sichtbarkeit erwartet $expected" }
     }
 
     /** SPEC-310 Nr. 7 b): die wirksame Vorgesetzte des Begünstigten mit `access.request.approve`. */

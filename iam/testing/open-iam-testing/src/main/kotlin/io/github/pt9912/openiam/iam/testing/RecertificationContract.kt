@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.iam.api.CampaignReport
 import io.github.pt9912.openiam.iam.api.CampaignReportItem
 import io.github.pt9912.openiam.iam.api.CampaignView
 import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.IamPage
 import io.github.pt9912.openiam.iam.api.RecertificationDecision
 import io.github.pt9912.openiam.iam.api.RecertificationPort
 import io.github.pt9912.openiam.iam.api.RoleDefinition
@@ -60,7 +61,7 @@ object RecertificationContract {
             ContractCase("REC-SC-04", DecideCampaignScenarios::decides).partial(
                 "ohne die Entscheidung in Vertretung mit wirksamer Vertretung (SPEC-412 Nr. 6 b) bis g)), ohne " +
                     "Funktionstrennung bei CONFIRM (SPEC-311), Audit und Ereignis; ohne den Grund der Beendigung " +
-                    "RECERTIFICATION einer Zuweisung (nur ihre version wird gelesen)",
+                    "RECERTIFICATION einer Rollenzuweisung",
             ),
             ContractCase("REC-SC-05", DecideCampaignScenarios::checksTheOrder).partial(
                 "$NO_CAMPAIGN_CODE; ohne die Zeitsteuerung (OVERDUE, ESCALATED, recertification.escalation.decide), " +
@@ -69,7 +70,7 @@ object RecertificationContract {
             ),
             ContractCase("REC-SC-06", ReportScenarios::reads).partial(
                 "ohne Dienstidentitäten (responsible), Attribute der Identität und autoRevokeBlocked (SPEC-312 Nr. " +
-                    "8), ohne Leser mit recertification.approve (Architect-Frage 5)",
+                    "8)",
             ),
             ContractCase("REC-SC-07", CampaignCommandScenarios::repeatsByCommandId),
         ),
@@ -185,9 +186,11 @@ internal class CampaignRun(subject: RecertificationSubject) {
     /** Alle Positionen der Kampagne für den Leser mit `recertification.read`. */
     fun items(view: CampaignView): List<CampaignReportItem> {
         val all = ArrayList<CampaignReportItem>()
+        val cursors = HashSet<String>()
         var cursor: String? = null
         do {
             val page = report(view.campaignId, reader, CAMPAIGN_READ, cursor = cursor).items
+            page.checkReportProgress(cursors)
             all += page.items
             cursor = page.nextCursor
         } while (cursor != null)
@@ -213,4 +216,10 @@ internal class CampaignRun(subject: RecertificationSubject) {
         val failure = refused(what, view, call)
         oracle(failure.code == code) { "$what endet mit ${failure.code}, erwartet $code" }
     }
+}
+
+/** Eine Zwischen-Seite liefert Positionen und einen Cursor, den der Aufruf noch nicht gesehen hat. */
+internal fun IamPage<CampaignReportItem>.checkReportProgress(cursors: MutableSet<String>) {
+    val next = nextCursor ?: return
+    oracle(items.isNotEmpty() && cursors.add(next)) { "report liefert eine Seite ohne Fortschritt" }
 }

@@ -42,6 +42,12 @@ internal object ReportScenarios {
             expectCode(denied, "get durch $label") { run.get(view.campaignId, who, *permissions.toTypedArray()) }
             expectCode(denied, "report durch $label") { run.report(view.campaignId, who, *permissions.toTypedArray()) }
         }
+        oracle(run.get(view.campaignId, stranger, CAMPAIGN_APPROVE) == view) {
+            "get allein mit recertification.approve"
+        }
+        expectCode(denied, "report allein mit recertification.approve") {
+            run.report(view.campaignId, stranger, CAMPAIGN_APPROVE)
+        }
         val unknown = uuid(0x777)
         expectCode(denied, "get einer unbekannten Kennung ohne Erlaubnis") { run.get(unknown, stranger) }
         expectCode(denied, "report einer unbekannten Kennung ohne Erlaubnis") { run.report(unknown, stranger) }
@@ -114,12 +120,14 @@ internal object ReportScenarios {
         }
         val expected = run.items(view).map { it.assignmentId }
         val seen = ArrayList<UUID>()
+        val cursors = HashSet<String>()
         var cursor: String? = null
         do {
             val report = run.report(view.campaignId, run.reader, CAMPAIGN_READ, cursor = cursor, limit = 10)
             oracle(report.state == CampaignState.RUNNING && report.autoRevokeBlocked == null) {
                 "Kopf des Berichts auf der Seite ab $cursor: ${report.state}"
             }
+            report.items.checkReportProgress(cursors)
             seen += report.items.items.map { it.assignmentId }
             cursor = report.items.nextCursor
         } while (cursor != null && seen.size <= POSITIONS)

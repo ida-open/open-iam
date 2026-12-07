@@ -149,6 +149,15 @@ Zustand der Doubles. Alle Szenarien ziehen die Hilfen von `slice-178` und `slice
 (`ACCESS_REQUEST_PERIOD`, 14 Tage), `SPEC-181` (Breite einer Schnittstelle),
 [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md).
 
+**Review-Nacharbeit.** Die Wiederholungen von `decide` zeichnen wenige Sekunden vor der jeweiligen Frist auf.
+Damit bleibt der Aufruf nach Fristablauf innerhalb der zulässigen Mindestaufbewahrung von einem Tag. Für `REC-SC-07`
+und `ARQ-SC-09` kommt die erneute Bedingung für die entscheidende Handlung hinzu. `ARQ-SC-04` prüft die Zustimmung
+nach dem Ende der zu entziehenden Rollenzuweisung und liest den unveränderten Antrag. Der Fall prüft außerdem den
+Duplikatschutz im offenen Zustand `APPROVED`. `ARQ-SC-08` beobachtet die Listenberechtigung benannter Genehmigender bei
+Stufen- und Zustandswechseln.
+`REC-SC-04` liest den Rollenumfang einer nachfolgenden Kampagne. `REC-SC-06` unterscheidet Kampagne und Bericht
+für `recertification.approve` und weist Cursor ohne Fortschritt ab. Die Mutationskataloge halten die rote Fallmenge.
+
 **Szenarien — Themen je Port** (Quelle je Zeile; der Teil-Vermerk des Berichts nennt, was ein Szenario nicht prüft):
 
 | Fall | Thema | Quelle |
@@ -217,16 +226,14 @@ Existenz), je Operation ein Fall mit Kontext des Mandanten B, je Zustand (`REQUE
    Szenarien stellen sie so, dass alle übrigen Prüfungen bestehen.
 3. `SPEC-310` Nr. 3 a): Reihenfolge von „Eingaben“ und „Existenz von Identität und Rolle“.
 4. `SPEC-310` Nr. 5: Prüfreihenfolge der Rücknahme (Existenz, Version, Zustand, Antragsteller); Nr. 5 nennt keine.
-5. `SPEC-312` Nr. 6: „wer `recertification.approve` hat, liest allein die Kampagne ohne Positionen und Bericht“ — liest
-   er `get`, `report` oder keines von beiden?
+5. `SPEC-312` Nr. 6 und 9: `recertification.approve` allein gestattet `get` der Kampagne. `report` bleibt untersagt.
 6. `SPEC-312` Nr. 2: Prüfreihenfolge von `create` (Berechtigung, Eingaben nach a), Selbstbenennung, Dienstidentität,
    Policy) ist nur ab a) festgelegt; die Reihenfolge von `recertification.manage` zu a) und von `start` (Version,
    Zustand,   `deadline`) nennt die Spezifikation nicht, ebenso nicht den Code von `start` bei verstrichener `deadline`.
-7. `SPEC-310` Nr. 4 d): Wo `REJECT` ohne `reason` (`ACCESS_REQUEST_INVALID`) in der Prüfreihenfolge steht; und ob die
-   Regel der früheren Zustimmenden (Nr. 4 c)) auch für `REJECT` gilt („bei einer weiteren Zustimmung“); die Szenarien
-   prüfen sie nur für `APPROVE`.
-8. `SPEC-310` Nr. 4: Der Code einer abgewiesenen erwarteten Version bei `decide` und `withdraw` ist nicht genannt; die
-   Szenarien nehmen den allgemeinen `OBJECT_VERSION_CONFLICT` (SPEC-312 Nr. 3 a) nennt ihn für Positionen).
+7. `SPEC-310` Nr. 4 d): Wo `REJECT` ohne `reason` (`ACCESS_REQUEST_INVALID`) in der Prüfreihenfolge steht, bleibt offen.
+   Nr. 4 c) beschränkt die Regel früherer Zustimmender auf weitere Zustimmungen. `ARQ-SC-06` prüft die Ablehnung.
+8. Der allgemeine Code `OBJECT_VERSION_CONFLICT` nach `SPEC-009` gilt auch für `decide` und `withdraw`. Die
+   übrige Prüfreihenfolge von `withdraw` bleibt Gegenstand von Nr. 4.
 
 **Mutationsprobe** (Wegwerf-Kopie des committeten Stands als eigener Arbeitsbaum, je Mutation ein Lauf von
 `:open-iam-testing:test`, danach zurückgesetzt): Grenze der Begründung im Szenario von 2000 auf 1999 — rot:
@@ -240,8 +247,7 @@ des Codevergleichs „Mandant B wie unbekannt“ aus `ARQ-SC-07`, weil der Vergl
 Verletzung (`WITHDRAW_FOREIGN_TENANT`) färbt; der Codevergleich allein hat keine eigene Verletzung.
 
 **Restrisiken:** Die Doubles tragen die Zusagen nur, soweit ein Szenario sie prüft; die Orakel setzen die Lesarten aus
-den Architect-Fragen 2 bis 8 voraus, wo sie sie nicht umgehen (Version und Frist an `decide`, Lesen unbekannter
-Kennungen nach `SPEC-126`).
+den jeweiligen Spezifikationsabschnitten voraus. Die offenen Prüfreihenfolgen bleiben bei den Fragen 2, 3, 4, 6 und 7.
 [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) steht auf `Proposed`;
 fällt sie, ist die Form der Fixture nachzuziehen (§6).
 

@@ -60,11 +60,12 @@ object AccessRequestContract {
                 "ohne Audit und Ereignis der Zustimmung, ohne die Ausführung nach APPROVED (SPEC-310 Nr. 6), ohne " +
                     "den Entfall von Zustimmungen (Nr. 9), die Änderung der Rolle während der Anfrage und die " +
                     "Entscheidung in Vertretung mit wirksamer Vertretung (SPEC-412 Nr. 6 b) bis g)); die Stellung " +
-                    "der Bestimmung in der Prüfreihenfolge ist offen (Architect-Frage 2)",
+                    "der Bestimmung in der Prüfreihenfolge ist offen (Architect-Frage 2); " +
+                    "ohne die weiteren Sachprüfungen nach SPEC-310 Nr. 4 e) außer dem Bestand der Zuweisung bei REVOKE",
             ),
             ContractCase("ARQ-SC-05", DecideScenarios::checksTheOrder).partial(
                 "$NO_REQUEST_CODE; ohne die Zeitsteuerung, die eine Anfrage nach dueAt EXPIRED setzt (SPEC-315 " +
-                    "Nr. 4), und ohne Bedingung bei der Wiederholung (SPEC-443 Nr. 4)",
+                    "Nr. 4)",
             ),
             ContractCase("ARQ-SC-06", FourEyesScenarios::checksTheFourEyesRule).partial(
                 "ohne REVOKE (SPEC-310 Nr. 4 g), OWN_ADVANTAGE_REJECTED), ohne Anträge der Verarbeitung, ohne die " +

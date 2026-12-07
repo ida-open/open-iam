@@ -28,7 +28,7 @@ private val COMMAND_FORM = Regex("[A-Za-z0-9_.:-]{1,128}")
 
 /** Form, Wiederholung und Berechtigung der `commandId` einer schreibenden Operation, Ergebnis vom Typ [T]. */
 internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
-    private val seen = HashMap<List<Any?>, Pair<Int, T>>()
+    private val seen = HashMap<List<Any?>, Pair<Any?, T>>()
 
     private fun accepted(commandId: String): Boolean {
         val tooShort = defect == CommandDefect.MAXIMUM_TOO_SHORT && commandId.length >= 128
@@ -41,7 +41,8 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
 
     /**
      * Form, Vergleich des Inhalts, dann Berechtigung ([permit]); eine Wiederholung liefert das erste Ergebnis
-     * (SPEC-443 Nr. 4), ein Aufruf ohne Wiederholung läuft [run]. [replayReruns] wertet eine Wiederholung erneut aus.
+     * (SPEC-443 Nr. 4) nach [replayCheck]. Ein Aufruf ohne Wiederholung läuft [run]. [replayReruns] wertet eine
+     * Wiederholung erneut aus.
      */
     fun once(
         c: SecurityContext,
@@ -50,6 +51,7 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
         content: Any?,
         permit: () -> Unit,
         replayReruns: Boolean = false,
+        replayCheck: () -> Unit = {},
         run: () -> T,
     ): T {
         if (!accepted(commandId)) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -59,17 +61,17 @@ internal class CommandGuard<T : Any>(private val defect: CommandDefect?) {
             c.tenantId, if (shared) "" else c.issuer, if (shared) "" else c.principalId,
             if (defect == CommandDefect.SHARED_BETWEEN_OPERATIONS) "" else op, commandId,
         )
-        val hash = content.hashCode()
         val known = seen[key]
         if (known != null && defect != CommandDefect.NOT_REPLAYED) {
-            if (known.first == hash) {
+            if (known.first == content) {
                 if (defect != CommandDefect.REPLAY_SKIPS_PERMISSION) permit()
+                replayCheck()
                 return if (replayReruns) run() else known.second
             }
             if (defect != CommandDefect.CONFLICT_UNCHECKED) throw rejected(ErrorCode.COMMAND_ID_CONFLICT)
         }
         permit()
-        return run().also { seen[key] = hash to it }
+        return run().also { seen[key] = content to it }
     }
 }
 

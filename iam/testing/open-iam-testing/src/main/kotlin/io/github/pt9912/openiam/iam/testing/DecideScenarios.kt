@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.iam.testing
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.AccessRejection
+import io.github.pt9912.openiam.iam.api.AccessRequestKind
 import io.github.pt9912.openiam.iam.api.AccessRequestState
 import io.github.pt9912.openiam.iam.api.AccessRequestView
 import io.github.pt9912.openiam.iam.api.ApprovalCapacity
@@ -24,7 +25,7 @@ internal object DecideScenarios {
         val approverPerson = run.submit(run.role(), who = run.approver).requester.personId
         refusesTheWrongStage(run, view)
         val first = approvesTheFirstStage(run, view, approverPerson)
-        run.fixture.setNow(FIXED_NOW.plus(days(1)))
+        run.fixture.setNow(first.dueAt.minusSeconds(2))
         val middle = approvesTheSecondStage(run, first)
         val done = run.approve(middle, second)
         oracle(done.state == AccessRequestState.APPROVED && done.version > middle.version) {
@@ -37,9 +38,11 @@ internal object DecideScenarios {
         oracle(done.approvals.all { it.represented == null && it.deputyshipId == null && it.appointedBy == null }) {
             "Zustimmung ohne Vertretung nennt Vertretung: ${done.approvals}"
         }
+        run.refused("zweiter submit während APPROVED", done) { run.submit(role) }
         run.fixture.setNow(FIXED_NOW)
         decidesWithOwnersAndManagers(run)
         rejectsInEveryStage(run, approverPerson)
+        rechecksTheAssignment(run)
     }
 
     /** Wer allein für eine spätere Stufe bestimmt ist oder keine Stellung hat, wird abgewiesen, auch mit `REJECT`. */
@@ -89,7 +92,7 @@ internal object DecideScenarios {
         oracle(middle.approvals[0] == first.approvals[0]) { "approve ändert die frühere Zustimmung: $middle" }
         val named = middle.approvals[1]
         oracle(named.stage == 2 && named.sequence == 2 && named.capacities == listOf(ApprovalCapacity.NAMED) &&
-            named.decidedAt == FIXED_NOW.plus(days(1))) { "Zustimmung der zweiten Stufe: $named" }
+            named.decidedAt == first.dueAt.minusSeconds(2)) { "Zustimmung der zweiten Stufe: $named" }
         run.refusedWith(fourEyes, "zweites approve desselben benannten Genehmigenden", middle) {
             run.approve(middle, run.reader)
         }
@@ -252,9 +255,28 @@ internal object DecideScenarios {
         }
         run.fixture.setNow(FIXED_NOW)
         val view = run.submit(run.role())
-        run.fixture.setNow(view.dueAt.minus(days(3)))
-        oracle(run.approve(view).state == AccessRequestState.APPROVED) { "approve drei Tage vor dueAt" }
+        run.fixture.setNow(view.dueAt.minusSeconds(2))
+        oracle(run.approve(view).state == AccessRequestState.APPROVED) { "approve zwei Sekunden vor dueAt" }
         run.fixture.setNow(FIXED_NOW)
+    }
+
+    /** Die Zustimmung zu `REVOKE` prüft, ob die Rolle noch zugewiesen ist (SPEC-310 Nr. 4 e) und Nr. 3 b)). */
+    private fun rechecksTheAssignment(run: RequestRun) {
+        val role = run.role(listOf(owners(2)))
+        val beneficiary = run.person().identityId
+        val assignment = run.fixture.assignment(beneficiary, role)
+        val request = run.submit(role, identity = beneficiary, kind = AccessRequestKind.REVOKE)
+        val first = run.approve(request)
+        run.fixture.endAssignment(assignment)
+        val key = run.cmd()
+        run.refused("zweite Zustimmung, nachdem die Zuweisung geendet hat", first) {
+            run.decide(first, run.third, commandId = key)
+        }
+        run.fixture.assignment(beneficiary, role)
+        val approved = run.decide(first, run.third, commandId = key)
+        oracle(approved.state == AccessRequestState.APPROVED && approved.approvals.size == 2) {
+            "Zustimmung nach Wiederherstellung der Zuweisung: $approved"
+        }
     }
 
     /** SPEC-348 Nr. 2: ohne Identität `IDENTITY_CONTEXT_MISSING`, sonst `ACCESS_DENIED`; vor der Vier-Augen-Regel. */

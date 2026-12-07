@@ -164,6 +164,11 @@ Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/tes
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf
 `:blf-model-tests` ab. `:blf-model` ist das veröffentlichte Modell-Artefakt.
 
+Die Fälle `ARQ-SC` und `REC-SC` im Bericht von `make contract-test` nutzen `GovernanceFixture`. Der frische Aufbau
+verwendet 14 Tage für `ACCESS_REQUEST_PERIOD` und hält die Zeitsteuerung und den Ausführungs-Worker während der Fälle
+an. `setNow` steuert die Port-Prüfung. Bei Rezertifizierung darf ein Principal allein mit `recertification.approve`
+die Kampagne über `get` lesen. Der Zugriff auf den Bericht erfordert eine dafür geltende Berechtigung.
+
 Die Wiederholungsfälle im Bericht von `make contract-test` prüfen `commandId` an `ReidentificationPort` und
 `PseudonymizationRunPort` bei gesperrtem Mandanten, an der Rückführung nach dem Löschen des Objekts und am Laufport vor
 und nach Ablauf der Aufbewahrung. Beide Testkit-Fixtures in `blf-testing` erweitern `TenantStateFixture`. Der Adapter

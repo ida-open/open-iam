@@ -42,6 +42,10 @@ internal object DecideCampaignScenarios {
         oracle(closed.state == CampaignState.CLOSED && closed.closedAt == FIXED_NOW && closed.version > view.version) {
             "Kampagne nach der letzten Entscheidung: $closed"
         }
+        val remaining = run.items(run.started(listOf(role))).map { it.assignmentId }.toSet()
+        oracle(remaining == setOf(twin.second, pair.second)) {
+            "Rollenzuweisungen im Umfang nach REVOKE: $remaining"
+        }
         revokesAnAccess(run)
     }
 
