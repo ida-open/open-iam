@@ -19476,7 +19476,6 @@ Technische Ausführung der gemeinsamen Regeln von
     nicht Operation, Parameter und Ergebnis; sie folgen dem, was SPEC-365 Nr. 4 c) bis e) für den `MutationGuard` der
     Identitäten braucht.
 
-### SPEC-367
 ### SPEC-367 — Quellen und Bestandsaufnahme: E2E-Szenarien und Gates
 Technische Ausführung von
 [LH-QA-38](lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten)
