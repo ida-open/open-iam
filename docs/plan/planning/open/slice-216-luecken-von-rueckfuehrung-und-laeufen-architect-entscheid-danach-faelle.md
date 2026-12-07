@@ -48,7 +48,8 @@ stehen fest und sind an Rückführung und Wiederaufnahme von Läufen belegt.
 
 - `G-167-3`, `G-167-4` sowie die Punkte 6 und 7 folgen in
   [Slice 240](./slice-240-freigabe-und-ausfuehrung-der-rueckfuehrung-pruefen.md).
-- `G-217-1` und `G-217-4` — [Slice 239](./slice-239-identitaetskontext-der-rueckfuehrung-pruefen.md).
+- `G-217-1` und `G-217-4` folgen in
+  [Slice 239](../in-progress/slice-239-identitaetskontext-der-rueckfuehrung-pruefen.md).
 - Der Spezifikationstext entsteht vor dem Build. Der Slice liefert die Fälle und keine produktiven Adapter.
 
 ## 2. Definition of Done
