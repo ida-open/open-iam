@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test
 /**
  * Ordnung einer Kennung (SPEC-441 Nr. 4 e), SPEC-484 Nr. 3): die vorzeichenlose Folge der 16 Bytes, ebenso die
  * Textform in Kleinbuchstaben. Der Test vergleicht die Bytefolge mit der Ordnung der Java-Textform nach
- * UTF-16-Einheiten (`String.compareTo`), nicht mit der Sortierfolge einer Datenbank.
+ * UTF-16-Einheiten (`String.compareTo`). Bei UUID-Text ist die Reihenfolge dieselbe wie bei UTF-8. Freien Text und
+ * Seitenübergänge prüfen die Archiv-Portfälle nach SPEC-411 Nr. 5. Die PostgreSQL-Collation liegt außerhalb des Tests.
  */
 class KennungOrderTest {
     private fun bytes(id: UUID): ByteArray =

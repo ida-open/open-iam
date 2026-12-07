@@ -101,11 +101,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main` (`Reidentification.kt`, `Archives.kt`) | update | KDoc und, soweit die Festlegung es verlangt, Form von `execute` und `list` nach G-166-1 und G-166-2 |
 | `blf/testing/blf-testing/src/main` (`ReidentificationScenarios.kt`, `ArchiveContracts.kt`) | update | Fälle zur Sortierfolge und zum Übergang nach `EXPIRED`, soweit am Port sichtbar |
 | `blf/testing/blf-testing/src/test` (`MemoryReidentification.kt`, `MemoryArchives.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`, `KennungOrderTest.kt`) | update | Doubles folgen der Festlegung; Katalog `PseudonymDefect`: je Festlegung ein Einbau |
+| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Umfang der öffentlichen Vertragsfälle im Sensor |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der zwei Lücken eine Signatur ändert und welche
-allein ein Verhalten festlegt, sagt erst sie.
+| Fall | Beobachtung und Gegenprobe |
+|---|---|
+| `DLA-CT-01` | `entry_key` leer und UUID-Text am Seitenübergang bei gleichem Zeitpunkt. Vorzeichenbehaftete UUID-Ordnung und geänderte Ordnung nach dem ersten Cursor färben den Fall rot. |
+| `DMA-CT-01` | Zwei `markId` mit unterschiedlicher UTF-8- und UTF-16-Ordnung, zwei kanonisch äquivalente Schreibungen, `CLEAR` vor `SET` und SHA-256-Digest zweier Nutzlasten über Seitengrenzen. Falsche Vergleichsregeln färben den Fall rot. |
+| `PSEUDO-E2E-006.23` | Abgewiesene Lese-, Entscheidungs- und Ausführungsversuche am Fristende materialisieren den Ablauf nicht. Zurückgestellte Uhr und erlaubtes Lesen beobachten den unveränderten Datensatz. |
+| `PSEUDO-E2E-006.24` | Berechtigtes Lesen, Entscheiden und Ausführen stellen je an einer eigenen Freigabe auf der Grenze `EXPIRED` fest. Nach Zurückstellen der Uhr bleibt der Endzustand sichtbar. Ein nur berechneter Ablauf je Eingang färbt den Fall rot. |
 
+Die drei Portsignaturen bleiben gleich. KDoc nennt Autorisierung, endgültigen Ablauf, Sortierschlüssel und
+Cursor-Ordnung. Das konkrete Speichermodell des Ablaufs und die Collation des PostgreSQL-Adapters sind
+keine Port-Orakel. Die Datenbank-Prüfung trägt `wave-003-persistenz`.
 
 **G-166-1 und G-166-2 festgelegt.** Die Byteordnung mit derselben Ordnung am Seitenübergang steht in
 `SPEC-411` Nr. 5. `SPEC-239` Nr. 3 g) und Nr. 4 regeln die Autorisierung vor der Fristprüfung, den

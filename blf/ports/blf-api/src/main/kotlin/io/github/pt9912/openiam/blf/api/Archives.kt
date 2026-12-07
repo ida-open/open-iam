@@ -30,7 +30,8 @@ data class MarkEntry(
  * Ablage erfolgreich und fügt allein ein: Trifft die Einfügung den Schlüssel `(tenantId, objectId)`, ist sie ohne
  * Wirkung erfolgreich, und der zuerst geschriebene Eintrag bleibt. `list` liefert allein Einträge des Mandanten mit
  * `deletedAt` ab [since], nach `(deletedAt, Textform der Kennung)` geordnet; der Eintrag des Mandanten ohne Kennung
- * steht vor den Einträgen gleichen Zeitpunkts mit Kennung (SPEC-411 Nr. 5).
+ * hat einen leeren Schlüssel. Die Textfolge ist aufsteigend nach vorzeichenlosen UTF-8-Bytes und gilt auch am
+ * Seitenübergang (SPEC-411 Nr. 5).
  */
 interface DeletionLogArchive {
     fun append(entry: DeletionEntry)
@@ -40,8 +41,10 @@ interface DeletionLogArchive {
 
 /**
  * Driven Port der dauerhaften Vermerke außerhalb der Datenhaltung (SPEC-411 Nr. 1). `append` ist idempotent je
- * `(tenantId, category, markId, op, payload)`; `list` liefert allein den Mandanten und die Kategorie, nach `markId`
- * geordnet, je `markId` `CLEAR` vor `SET`. `purge` entfernt alle Vermerke des Mandanten und ist idempotent.
+ * `(tenantId, category, markId, op, payloadDigest)`; der Digest ist SHA-256 über das kanonische JSON, ohne Nutzlast
+ * über die leere Bytefolge. `list` liefert allein den Mandanten und die Kategorie, nach `(markId, op, payloadDigest)`
+ * geordnet, je `markId` `CLEAR` vor `SET`. Text folgt aufsteigend der vorzeichenlosen UTF-8-Bytefolge ohne
+ * Normalisierung, auch am Seitenübergang (SPEC-411 Nr. 5). `purge` entfernt alle Vermerke des Mandanten idempotent.
  */
 interface DurableMarkArchive {
     fun append(entry: MarkEntry)

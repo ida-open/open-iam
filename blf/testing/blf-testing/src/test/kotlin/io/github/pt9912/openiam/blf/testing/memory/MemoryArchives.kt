@@ -10,7 +10,9 @@ import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.ArchiveFaults
 import java.security.MessageDigest
+import java.text.Normalizer
 import java.time.Instant
+import java.util.Arrays
 import java.util.UUID
 
 /** Fehler der Ablage im Speicher: Schreiben oder Lesen scheitert (SPEC-087). */
@@ -52,6 +54,11 @@ open class MemoryArchive(private val defect: PseudonymDefect?) : ArchiveFaults {
     }
 
     protected fun failedWrite(): Nothing = throw MemoryArchiveUnavailable("schreiben")
+}
+
+/** Aufsteigende vorzeichenlose UTF-8-Byteordnung ohne Normalisierung (SPEC-411 Nr. 5). */
+private val archiveTextOrder = Comparator<String> { left, right ->
+    Arrays.compareUnsigned(left.toByteArray(Charsets.UTF_8), right.toByteArray(Charsets.UTF_8))
 }
 
 /** Eine Kennung ohne Wert zuerst; der erste Long vorzeichenlos, der zweite vorzeichenbehaftet (die Verletzung). */
@@ -101,7 +108,9 @@ class MemoryDeletionLog(private val defect: PseudonymDefect?) : MemoryArchive(de
                 inRange.sortedWith(byTime.then(compareBy(unsignedFirstSignedSecond) { it.second.objectId }))
             PseudonymDefect.ARCHIVE_TIE_BY_INSERTION -> inRange.sortedWith(byTime)
             PseudonymDefect.ARCHIVE_TIE_BY_SIGNED_UUID -> inRange.sortedWith(byTime.then(signed))
-            else -> inRange.sortedWith(byTime.thenBy { it.first })
+            PseudonymDefect.ARCHIVE_DELETION_CURSOR_SIGNED_UUID ->
+                inRange.sortedWith(if (cursor == null) byTime.thenBy(archiveTextOrder) { it.first } else byTime.then(signed))
+            else -> inRange.sortedWith(byTime.thenBy(archiveTextOrder) { it.first })
         }
         return page(ordered.map { it.second }, cursor, limit)
     }
@@ -150,9 +159,24 @@ class MemoryMarkArchive(private val defect: PseudonymDefect?) : MemoryArchive(de
         }
         val byName = MarkOp.entries.sortedBy { it.name }
         val clearFirst = if (defect == PseudonymDefect.ARCHIVE_SET_BEFORE_CLEAR) byName.reversed() else byName
-        val order = compareBy<Pair<String, MarkEntry>> { it.second.markId }
-            .thenBy { clearFirst.indexOf(it.second.op) }.thenBy { it.first }
+        val byKey = compareBy<Pair<String, MarkEntry>, String>(markOrder(cursor)) { it.second.markId }
+        val order = byKey.thenBy { clearFirst.indexOf(it.second.op) }.let {
+            if (defect == PseudonymDefect.ARCHIVE_MARK_IGNORES_DIGEST_ORDER) it
+            else it.thenBy(archiveTextOrder) { row -> row.first }
+        }
         return page(rows.sortedWith(order).map { it.second }, cursor, limit)
+    }
+
+    private fun markOrder(cursor: String?): Comparator<String> = when (defect) {
+        PseudonymDefect.ARCHIVE_MARK_UTF16_ORDER -> naturalOrder()
+        PseudonymDefect.ARCHIVE_MARK_CURSOR_UTF16 -> if (cursor == null) archiveTextOrder else naturalOrder()
+        PseudonymDefect.ARCHIVE_MARK_SIGNED_BYTES -> Comparator { left, right ->
+            Arrays.compare(left.toByteArray(Charsets.UTF_8), right.toByteArray(Charsets.UTF_8))
+        }
+        PseudonymDefect.ARCHIVE_MARK_NORMALIZED -> compareBy(archiveTextOrder) {
+            Normalizer.normalize(it, Normalizer.Form.NFC)
+        }
+        else -> archiveTextOrder
     }
 
     @Synchronized

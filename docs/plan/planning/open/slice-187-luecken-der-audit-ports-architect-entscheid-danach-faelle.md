@@ -127,6 +127,13 @@ bildet die Ausnahme auf `SCHEMA_VALIDATION_FAILED` ab. `318755f4` ist der geprü
 [Spec-Review](../../../reviews/2026-12-07-slice-187-spec-review-g10.md) ·
 [Nachreview](../../../reviews/2026-12-07-slice-187-spec-review-g10-r2.md).
 
+**G-8, G-9 und G-11 festgelegt.** `SPEC-458` und `SPEC-304` führen die Schlüsselzustände und den Isolationsfall.
+`SPEC-482` Nr. 5 ordnet Restore-Befunde nach der UTF-8-Bytefolge der Mandantenkennungen; die Installation folgt.
+`SPEC-458` Nr. 3 und der Fall `AKP-CT-02` verlangen eine identische neutrale Abweisung für fremde und unbekannte
+Schlüssel. Der geprüfte Textstand `75b7567c` bestand `make gates` mit 514 Vertragsfällen.
+[Spec-Review](../../../reviews/2026-12-07-slice-187-spec-review-routine.md) ·
+[Nachreview](../../../reviews/2026-12-07-slice-187-spec-review-routine-r2.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
