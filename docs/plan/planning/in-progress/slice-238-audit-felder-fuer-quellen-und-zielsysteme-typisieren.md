@@ -55,17 +55,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die in §1 genannten Felder stehen entsprechend §3 im öffentlichen Audit-Typ. Jede optionale
+- [x] Die in §1 genannten Felder stehen entsprechend §3 im öffentlichen Audit-Typ. Jede optionale
       Gruppe bleibt für alte Aufrufe abwesend. Die gewählte Form wahrt ihre bestehende Aufrufsemantik.
-- [ ] Typ- und Formtests prüfen die gültige Bindung und die Abweisung einer unzulässigen Aktion je Gruppe.
+- [x] Typ- und Formtests prüfen die gültige Bindung und die Abweisung einer unzulässigen Aktion je Gruppe.
       Die vorhandenen Vertragsszenarien laufen grün.
-- [ ] `make gates` und die nach der Repo-Regel erforderlichen drei Durchstiche grün.
-- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
-- [ ] Doku aktualisiert, soweit ein öffentlicher Vertrag oder seine Bedienung sich ändert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
-- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
-- [ ] Die drei Paarungen prüft die nächste Welle-Closure.
+- [x] `make gates` und die nach der Repo-Regel erforderlichen drei Durchstiche grün.
+- [x] Unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
+- [x] Doku aktualisiert, soweit ein öffentlicher Vertrag oder seine Bedienung sich ändert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [x] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [x] Die drei Paarungen prüft die nächste Welle-Closure.
 
 ## 3. Plan (vor Code)
 
@@ -163,9 +163,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Optionale Feldgruppen verändern bestehende Konstruktoren oder ihre Verbraucher.
-  **Ausgang:** bei Closure anhand des geprüften Kotlin-/Java-Aufrufpfads.
+  **Ausgang:** eingetreten für die generierten JVM-Kopiermethoden. Die bestehenden Konstruktoren sind belegt.
 - Eine Feldform ist auch mit ihrer Querverweisquelle unbestimmt.
-  **Ausgang:** bei Closure mit der genauen Begründung und gegebenenfalls Träger `slice-187`.
+  **Ausgang:** weiter offen für die in §3 benannten Audit-Formen und Übergangsmatrizen. Träger ist `slice-187`.
 
 ## 7. Closure-Notiz
 
@@ -181,12 +181,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Sieben optionale Audit-Gruppen typisieren Quellen, Bestandsaufnahme und Ziele.
+  Die Formtests prüfen Aktionen, Bezugsobjekte und belegte Akteure. Der Writer prüft jede nicht kodierte Gruppe
+  vor dem Hashen und vor dem ersten Append eines Stapels. Die bisherigen JVM-Konstruktoren und Default-Aufrufe
+  bestehen auf beiden JDKs.
+- **Was ging anders als geplant:** Die Nachschau ergänzte die Kennung der Neuableitung bei ausgeführtem `APPROVE`
+  und den unveränderlichen 32-Byte-Suchwert. `copy` und `copy$default` führen auf der JVM die erweiterten
+  Parameter. `slice-147` erfasst erstmals den öffentlichen Signaturstand.
+- **Belege:** Auf `b5a14e8b` endete `make gates` mit Exit 0 und 541 bestandenen Vertragsfällen.
+  Die beobachteten Prüfbelege stehen in `39c08d30`. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` endeten auf `b5a14e8b` mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-238-verifikation.md).
+- **Steering-Loop-Eintrag:** Die Prüfung eines Suchwerts hält auch nach Änderungen des Eingabe- und Ausgabepuffers.
+  Wertgleichheit und Testfälle zum Nachladen belegen die Form über den Konstruktor hinaus.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall` trägt den Nachweis der dauerhaften Suchwertform.
+- **Folge-Slices:** `slice-187` trägt zusätzliche Audit-Übergänge, optionale Feldmatrizen und Formate.
+  Der produktive Schreiber kodiert die Felder in `wave-003-persistenz`.
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+- **Risiken aus §6:** Der Verifikationsbericht belegt die bisherigen Aufrufe und die lokale Kopierform.
+  Die offenen Feldformen stehen in `slice-187`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

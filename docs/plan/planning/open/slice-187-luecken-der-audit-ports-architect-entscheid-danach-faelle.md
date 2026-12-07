@@ -106,8 +106,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Lücken G-2, G-3, G-6, G-8, G-9, G-10, G-11 und G-185-1 stehen in der Spezifikation fest
-      (Entscheid des Architect). Die Reste zur Installationsabweisung, Organisationsgruppe und
-      zum Laufende in Quarantäne aus §1 stehen fest.
+      (Entscheid des Architect). Die in §1 übernommenen Audit-Fragen zur Installationsabweisung, Organisation,
+      zum Laufende in Quarantäne sowie zu Quellen, Bestandsaufnahme und Zieländerung sind entschieden.
       Typen, Doubles und Fälle folgen den Festlegungen; was am Port nicht sichtbar ist, steht als
       Teil-Vermerk.
 - [ ] Je Festlegung ein Fall mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen
@@ -168,9 +168,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-2, G-3, G-6, G-8, G-9, G-10,
-G-11 und G-185-1, `slice-136` liegt in `done/`, und kein Slice, der dieselben Dateien in `blf-api` oder `blf-testing`
-ändert, liegt in `in-progress/`. Der Slice geht `slice-147` voraus, damit der Signaturstand keine ungeklärte Form
-ablegt, und gibt `slice-185` den Entscheid zu G-10.
+G-11, G-185-1 und die aus den Audit-Feldgruppen in §1 übernommenen Fragen. `slice-136` liegt in `done/`, und kein
+Slice, der dieselben Dateien in `blf-api` oder `blf-testing` ändert, liegt in `in-progress/`. Der Slice geht
+`slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
