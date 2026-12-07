@@ -68,7 +68,8 @@ trägt `slice-185` bzw. `slice-186`; G-4 und G-5 sind keine Lücke bzw. folgenlo
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
-- Die Szenarien der fünf Driving Ports — `slice-185`; die Felder von `AuditEvent` — `slice-186`.
+- Die Szenarien der fünf Driving Ports — `slice-185`; die Felder von `AuditEvent` — `slice-186`
+  und `slice-236` bis `slice-238`.
 - Umsetzung in `blf-security` und Prüfoperation — `wave-004-kern`.
 
 ## 2. Definition of Done

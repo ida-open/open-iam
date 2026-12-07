@@ -64,7 +64,8 @@ einen der fünf Ports als Gegenstand von Szenarien.
   Mandantenverwaltung.
 - Die Nachweise `LIB-E2E-005`, `TEN-E2E-003` (`SPEC-481` Nr. 7) und `E2E-028`, `make audit-chain-verify` (`SPEC-482`
   Nr. 8) — sie brauchen die Umsetzung, `wave-004-kern`.
-- Die Felder von `AuditEvent` nach `SPEC-123` — `slice-186`; ohne sie lässt sich kein Fall von `IssuerKeyRecordPort`
+- Den Geltungsraum sowie `lifecycle` und `policyChange` nach `SPEC-123` trägt `slice-186`;
+  ohne sie lässt sich kein Fall von `IssuerKeyRecordPort`
   (`policyChange`) und keiner der geschützten Angaben von `AuditQueryPort` bilden, deshalb folgt dieser Slice ihm.
 - Die Entscheide G-2, G-3, G-6, G-8, G-9, G-10 und G-11 aus `slice-136` — `slice-187`; der Slice fragt nicht ab, was
   die Spezifikation dort offen lässt.
