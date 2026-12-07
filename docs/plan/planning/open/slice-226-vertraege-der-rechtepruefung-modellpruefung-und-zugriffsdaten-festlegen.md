@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-387` Nr. 9 · `SPEC-341` Nr. 1 h) · `SPEC-348` Nr. 7 · `SPEC-304` Nr. 1 · `SPEC-299` Nr. 2 ·
 `SPEC-078` · `ARC-083` · `ARC-085`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect), Zweig slice-226
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-07.
 
