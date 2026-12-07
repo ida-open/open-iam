@@ -126,10 +126,30 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/testing/open-iam-testing/src/main` | update | Aufbau (`AccessFixture`) mit Mitteln, den Zustand zu lesen, verstellbarer Uhr und `IamBackgroundWorkPort`; Szenarien zu Neuberechnung, Audit, Ereignissen, Zeitsteuerung, `access-grant` und `GRT-SC-03` |
 | `iam/testing/open-iam-testing/src/test` | update | Doubles, Katalog der Verletzungen je Szenario, Mengengleichheit in den `ViolationTests` |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
+| `docs/user/eigenen-adapter-schreiben.md` | update | öffentliche Aufbauten und Mittel je betroffenem Port |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Welche Datei ein Szenario berührt, ergänzt der Implementer nach dem Entscheid zu Lücke 5 von `slice-183`; die Form
-der Mittel des Aufrufers bestimmt sie.
+Die Aufbauten der vier Ports verwenden die bestehenden Mittel von `AccessFixture`, `FixtureClock` und `FixtureRights`.
+Hinzu kommen getrennte Lesemittel für Datensatz, Relation, Audit und ungesendete Outbox, sowie der Aufbau im zweiten
+Mandanten über `forTenant`. Die Szenarien der Hintergrundarbeit erhalten den Port desselben Adapters im Subject. Die
+Fixture-Uhr läuft nur mit `setNow`. Die Worker laufen in diesen Fällen über den Aufruf von `work.runDue`.
+
+| Fall | Geprüfte Wirkung | Gegenprobe im Double |
+|---|---|---|
+| `ROL-SC-15` | Rollenänderung mit Audit und `RoleChanged.v1`; Änderung der Berechtigungen legt den Auftrag nach SPEC-308 Nr. 5 b) an; `ROLE_RECALCULATION` bearbeitet ihn, der Wiederaufruf hat keine Wirkung | Audit oder Outbox fehlt; falscher Gegenstand; Auftrag fehlt, falsche Auslösung, Wiederholung arbeitet erneut |
+| `OFR-SC-13` | Angebotsänderung mit Audit und `AccessOfferChanged.v1`; Vorschlag und tatsächliche Freigabe sind unterscheidbar | Audit oder Outbox fehlt, falscher Gegenstand oder Ausgabe schon beim Vorschlag |
+| `ASG-SC-08` | Zuweisung und Zeitsteuerung mit Zustand, Relation, Version, Audit und `RoleAssignmentChanged.v1`; vor und auf den Grenzen | Beginn oder Ende verfrüht, verspätet oder wiederholt; Relation oder Nachweis fehlt |
+| `GRT-SC-06` | Vorgemerkter Zugriff und Zeitsteuerung mit Zustand, Relation, Version, Audit und `AccessGrantChanged.v1`; physischer Stand am erreichten Ende vor dem Worker | Beginn oder Ende verfrüht, verspätet oder wiederholt; Relation oder Nachweis fehlt |
+| `GRT-SC-02` | Mandant B kann seinen eigenen Zugriff beenden; fremde und unbekannte Kennung ergeben dieselbe Abweisung, ohne Wirkung in A oder B | Fremde Kennung wird verarbeitet oder anders beantwortet |
+| `GRT-SC-03` | Ohne `relation.delete` im Kontext zählt die konkrete `ResourceRef.Relation`; drei Negativkontrollen unterscheiden allein Quellobjekt, allein Art oder allein Ziel | Je eine Gegenprobe ignoriert eines der drei Felder; die exakte Erlaubnis ist die Positivkontrolle |
+
+Die vorhandenen Fallkennungen und ihre Orakel bleiben erhalten. `ACCESS_NOT_GRANTED` bleibt im Teil-Vermerk, solange
+`ErrorCode` den Code nicht führt. Die Adapter-Dokumentation nennt je Einstieg die Pflicht-Mittel, den gesteuerten
+Uhrstand und die Herkunft der Diagnose. Die übrigen Wege der Zugriffsschranke und die vorhandenen Teil-Vermerke
+zu fremden Governance-Ports behalten ihre Träger. Die gezeigten Worker-Aufrufe prüfen die genannten Lebenszyklen,
+keinen vollständigen Arbeitskatalog anderer IAM-Module. Bei der Lesesicht eines Rollenauftrags sind die Pflichtfelder
+von `RecalculationJobView` (BLF-Objektauftrag) mit SPEC-308 Nr. 5 b) abzugleichen; kein Test setzt einen erfundenen
+Regelpaketstand voraus.
 
 ## 4. Trigger
 
