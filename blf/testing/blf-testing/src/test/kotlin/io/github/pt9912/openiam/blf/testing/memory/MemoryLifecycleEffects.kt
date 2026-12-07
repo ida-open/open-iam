@@ -21,7 +21,8 @@ internal class MemoryLifecycleEffects {
     private val issuerAudit = mutableListOf<LifecycleParticipationObservation.IssuerDeviationAudited>()
 
     fun snapshot() = LifecycleParticipationEffects(
-        restoreIds.toSet(), replayedDeletionLogs.toSet(), issuerDeviations.values.toList(), issuerAudit.toList(),
+        restoreIds.toSet(), replayedDeletionLogs.toSet(), issuerDeviations.values.toList(),
+        issuerAudit.sortedBy { it.tenantId?.value },
     )
 
     fun registerTypes() = observe(Phase.TYPES_REGISTERED)

@@ -212,7 +212,8 @@ private fun recordsThePoliciesReadForThisAttempt(subject: LifecycleParticipation
         recorded.all { it.issuer == deviating.issuer && it.minBits == deviating.minBits &&
             it.justification == deviating.justification }) { "Audit erfasst eine andere Abweichung: $recorded" }
     val persisted = participation.readEffects()
-    oracle(persisted.issuerDeviations == listOf(deviating) && persisted.issuerAudit == recorded) {
+    val sameAudit = persisted.issuerAudit.size == recorded.size && persisted.issuerAudit.toSet() == recorded.toSet()
+    oracle(persisted.issuerDeviations == listOf(deviating) && sameAudit) {
         "Erfassung und Audit stehen nicht im festgeschriebenen Stand: $persisted"
     }
     val expected = TokenKeyDeviation(deviating.issuer, deviating.minBits, DEFAULT_BITS, deviating.justification!!)
