@@ -141,7 +141,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Dateien in `open-iam-testing` ändert (`slice-195`, `slice-199`, `slice-200`), liegt in `in-progress/`. Der Slice geht
 `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt.
 
-Für `ROL-SC-15` liegt die Lesesicht aus [slice-235](../in-progress/slice-235-lesesicht-fuer-iam-rollen-neuberechnungsauftraege-festlegen.md)
+Für `ROL-SC-15` liegt die Lesesicht aus
+[slice-235](../in-progress/slice-235-lesesicht-fuer-iam-rollen-neuberechnungsauftraege-festlegen.md)
 in `done/` und die Festlegung auf `main`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
