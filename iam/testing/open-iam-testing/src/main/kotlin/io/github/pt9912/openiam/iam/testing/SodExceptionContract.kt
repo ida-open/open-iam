@@ -22,9 +22,8 @@ import java.util.UUID
 /** Aufbau der Szenarien von `SodExceptionPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
 class SodExceptionSubject(
     val port: SodExceptionPort,
-    val fixture: GovernanceFixture,
+    val fixture: GovernanceChangeFixture,
     val work: IamBackgroundWorkPort,
-    val triggers: GovernanceTriggers,
 )
 
 private const val APPROVE = "sod.exception.approve"
@@ -68,6 +67,7 @@ object SodExceptionContract {
             ContractCase("SOD-SC-06", ::expires).partial("ohne Mehrdeutigkeit der PERSON und Gruppengröße"),
             ContractCase("SOD-SC-07", ::recordsException).partial("ohne abgewiesene Genehmigung"),
             ContractCase("SOD-SC-08", ::endsOnDeparture).partial("ohne Löschen und Wechsel der Verantwortlichen"),
+            ContractCase("SOD-SC-09", ::expiresWithoutConflict),
         ),
     )
 
@@ -401,7 +401,9 @@ object SodExceptionContract {
         val until = FIXED_NOW.plusSeconds(60)
         val exception = run.approve(on = person.identityId, until = until)
         val assignments = roleIds.map { run.fixture.assignment(person.identityId, it) }
-        val before = assignments.map(run.fixture::assignmentRecord)
+        val before = assignments.map { requireNotNull(run.fixture.assignmentRecord(it)) }
+        val relations = roleIds.map { ResourceRef.Relation(it, "role_assignment", person.identityId) }
+        oracle(relations.all(run.fixture::relationExists)) { "die Zuweisungsrelationen fehlen im Aufbau" }
         val start = AccessObservations(run.fixture)
         run.fixture.setNow(until.minusSeconds(1))
         subject.work.governanceDue(0)
@@ -415,11 +417,15 @@ object SodExceptionContract {
             notice.packageId == PACKAGE && notice.sodRuleId == RULE &&
             notice.cause == SodConflictCause.EXCEPTION_EXPIRED && notice.causeRef == exception.exceptionId.toString() &&
             notice.roleIds.toSet() == roleIds.toSet() && notice.detectedAt == until) { "Meldung nach Ausnahmeablauf" }
-        oracle(notice.exceptions == listOf(SodConflictException(exception.exceptionId, SodExceptionState.EXPIRED, until))) { "die Ausnahme steht nicht auf EXPIRED" }
-        oracle(assignments.map(run.fixture::assignmentRecord) == before) { "der Ablauf entzog eine Zuweisung" }
+        val expired = SodConflictException(exception.exceptionId, SodExceptionState.EXPIRED, until)
+        oracle(notice.exceptions == listOf(expired)) { "die Ausnahme steht nicht auf EXPIRED" }
+        oracle(assignments.map(run.fixture::assignmentRecord) == before &&
+            relations.all(run.fixture::relationExists)) { "der Ablauf entzog eine Zuweisung oder ihre Relation" }
         subject.work.governanceDue(0)
         oracle(run.conflicts().items == listOf(notice)) { "die Meldung wurde wiederholt" }
-        oracle(CauseOrigin.SCHEDULE in notice.causes.origins) { "die Meldung nennt den Worker als Auslöser" }
+        oracle(CauseOrigin.SCHEDULE in notice.causes.origins && notice.causes.containsMember(run.officer)) {
+            "die Meldung nennt Ursprung oder Genehmigenden der Ausnahme nicht"
+        }
         val audit = start.newAudit().filter { it.action == "SOD_CONFLICT_DETECTED" }
         oracle(audit.size == 1) { "genau ein Audit zur Meldung" }
         audit.single().checksSystemAudit("SOD_CONFLICT_DETECTED", "OBJECT", person.identityId)
@@ -433,6 +439,10 @@ object SodExceptionContract {
         events.checkAccessEvent("SodConflictDetected.v1", person.identityId, "identityId",
             person.identityId, 1, mapOf("packageId" to PACKAGE, "sodRuleId" to RULE,
                 "roleIds" to requireNotNull(outboxRoleIds), "detectedAt" to AuditJson.timestamp(until)))
+        val causes = events.single { it.type == "SodConflictDetected.v1" }.causes
+        oracle(CauseOrigin.SCHEDULE in causes.origins && causes.containsMember(run.officer)) {
+            "das Ereignis nennt Ursprung oder Genehmigenden der Ausnahme nicht"
+        }
     }
 
     private fun recordsException(subject: SodExceptionSubject) {
@@ -457,15 +467,40 @@ object SodExceptionContract {
         run.rule(RULE, "v1", run.roles[0], run.roles[1])
         val exception = run.approve(on = person.identityId)
         val start = AccessObservations(run.fixture)
-        subject.triggers.deactivate(person.identityId, DirectoryReason.LEFT)
+        subject.fixture.deactivate(person.identityId, DirectoryReason.LEFT)
         val audit = start.newAudit().filter { it.action == "SOD_EXCEPTION_CHANGE" }
         oracle(audit.size == 1 && audit.single().governance?.toState == "ENDED") { "Austritt beendet die Ausnahme" }
         audit.single().checksSystemAudit("SOD_EXCEPTION_CHANGE", "SOD_EXCEPTION", exception.exceptionId)
-        subject.triggers.returnToActive(person.identityId)
+        subject.fixture.returnToActive(person.identityId)
+        val roles = run.roles.take(2).toTypedArray()
+        run.rule(RULE, "v2", *roles, active = false)
+        roles.forEach { run.fixture.assignment(person.identityId, it) }
+        run.rule(RULE, "v2", *roles)
+        val notices = run.conflicts().items
+        oracle(notices.size == 1 && notices.single().exceptions ==
+            listOf(SodConflictException(exception.exceptionId, SodExceptionState.ENDED, exception.validUntil))) {
+            "die Rückkehr muss die Ausnahme im Konfliktbericht als ENDED zeigen"
+        }
         run.fixture.setNow(exception.validUntil)
         subject.work.governanceDue(0)
         oracle(start.newAudit().count { it.action == "SOD_EXCEPTION_CHANGE" } == 1) {
             "die Ausnahme lebt bei Rückkehr wieder auf"
+        }
+    }
+
+    private fun expiresWithoutConflict(subject: SodExceptionSubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val person = run.fresh()
+        val roleIds = run.roles.take(2)
+        run.rule(RULE, "v1", *roleIds.toTypedArray())
+        val until = FIXED_NOW.plusSeconds(60)
+        run.approve(on = person.identityId, until = until)
+        val start = AccessObservations(run.fixture)
+        run.fixture.setNow(until)
+        subject.work.governanceDue(1)
+        oracle(run.conflicts().items.isEmpty() && start.newAudit().none { it.action == "SOD_CONFLICT_DETECTED" } &&
+            start.newOutbox().none { it.type == "SodConflictDetected.v1" }) {
+            "ein Ablauf ohne Konflikt erzeugt eine Konfliktmeldung"
         }
     }
 

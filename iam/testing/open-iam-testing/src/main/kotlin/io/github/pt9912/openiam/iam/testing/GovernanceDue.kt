@@ -2,7 +2,9 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.oracle
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
@@ -14,7 +16,10 @@ internal fun IamBackgroundWorkPort.governanceDue(processed: Int) {
     oracle(result == WorkResult(processed, false)) { "GOVERNANCE_DUE meldet $result statt ($processed, false)" }
 }
 
-internal fun AuditEventDraft.checksSystemAudit(action: String, kind: String, id: UUID) {
-    oracle(actor.issuer == "system") { "das Audit nennt keinen Systemauslöser" }
-    checkAccessAudit(action, kind, id, actor)
-}
+internal val GOVERNANCE_SCHEDULER = Actor("system", "governance-scheduler")
+
+internal fun AuditEventDraft.checksSystemAudit(action: String, kind: String, id: UUID) =
+    checkAccessAudit(action, kind, id, GOVERNANCE_SCHEDULER)
+
+internal fun CauseSet.containsMember(member: Member): Boolean =
+    actors.any { it.issuer == member.issuer && it.principalId == member.name && it.identityId == member.identityId }

@@ -100,6 +100,7 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
     val roles = LinkedHashMap<UUID, Stored<RoleDefinition>>()
     val offers = LinkedHashMap<UUID, Stored<AccessOfferDefinition>>()
     val relations = LinkedHashMap<String, AccessRelation>()
+    internal val existingRelations = LinkedHashMap<ResourceRef.Relation, UUID>()
     val grants = LinkedHashMap<UUID, GrantEntry>()
     val assignments = LinkedHashMap<UUID, AssignmentEntry>()
     private var sequence = 0L
@@ -126,6 +127,7 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
         roles.clear()
         offers.clear()
         relations.clear()
+        existingRelations.clear()
         grants.clear()
         assignments.clear()
         rights.clear()
@@ -150,6 +152,11 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
 
     override fun declareRelation(relation: AccessRelation) {
         relations[relation.relationTypeId] = relation
+    }
+
+    fun addExistingRelation(relation: ResourceRef.Relation) {
+        require(relation.sourceId in identities && relation.relationTypeId in relations)
+        existingRelations.getOrPut(relation, ::nextId)
     }
 
     override fun offer(definition: AccessOfferDefinition): AccessOfferView {
@@ -203,7 +210,7 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
     }
 
     override fun relationExists(relation: ResourceRef.Relation): Boolean =
-        if (relation.relationTypeId == "role_assignment") {
+        relation in existingRelations || if (relation.relationTypeId == "role_assignment") {
             assignments.values.any {
                 it.roleId == relation.sourceId && it.identityId == relation.targetId && it.relationPresent
             }

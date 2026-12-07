@@ -20,7 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`).
 
-**Berührte Spec-Stellen:** `SPEC-315` · `SPEC-412` · `SPEC-311` · `SPEC-314` · `SPEC-313` · `SPEC-299` · `SPEC-531`
+**Berührte Spec-Stellen:** `SPEC-315` · `SPEC-412` · `SPEC-311` · `SPEC-314` · `SPEC-313` · `SPEC-299`
+· `SPEC-531` · `SPEC-402`
 
 **Verantwortlich:** Codex (Zweig `slice-201`)
 
@@ -121,10 +122,11 @@ Aussagen-Berührung steht hier gar nicht.
 | DEP-SC-10 / `deputy` | `GOVERNANCE_DUE` lässt die Vertretung bis eine Sekunde vor `validTo` unverändert, setzt sie auf der Grenze auf `EXPIRED` und wiederholt den Übergang nicht (SPEC-412 Nr. 4 c), SPEC-315 Nr. 4, 5 und 7, SPEC-531). | Wirksamkeit bei der Entscheidung liegt bei den entscheidenden Ports. |
 | DEP-SC-11 / `deputy` | Austritt beider beteiligten Identitäten und Sicherheitssperre der festlegenden Person beenden die Vertretung. Rückkehr und Aufhebung reaktivieren sie nicht (SPEC-412 Nr. 4 b), e)). | Löschung, andere Zugangswege zum Anlass und Nebenläufigkeit bleiben benannt. |
 | DEP-SC-12 / `deputy` | Wechsel der Vorgesetzten beendet ihre Vertretung, lässt eine selbst festgelegte bestehen. Wiederherstellung der Beziehung reaktiviert sie nicht (SPEC-412 Nr. 4 d)). | Weitere Wege zum Wechsel bleiben benannt. |
-| DEP-SC-13 / `deputy` | Audit und Outbox bei Festlegung, Beendigung und Ablauf (SPEC-412 Nr. 7, SPEC-314 Nr. 4 und 5). | Vollständige Ablehnungsformen, `assignmentRevision` und Transaktionsfehler bleiben benannt. |
+| DEP-SC-13 / `deputy` | Audit und Outbox bei Festlegung, Beendigung und Ablauf mit Urhebern (SPEC-412 Nr. 7, SPEC-314 Nr. 4 und 5, SPEC-402 Nr. 2). | Vollständige Ablehnungsformen, `assignmentRevision` und Transaktionsfehler bleiben benannt. |
 | SOD-SC-06 / `sod-exception` | Ablauf an `validUntil`, eine Meldung mit Audit und Ereignis für einen bestehenden Konflikt einer einzelnen PERSON, kein Entzug, keine Wiederholung (SPEC-311 Nr. 4 c) und Nr. 6, SPEC-315 Nr. 4 und 5, SPEC-531). | Mehrdeutige Personenauflösung bleibt bei slice-200. |
 | SOD-SC-07 / `sod-exception` | Audit bei Genehmigung und Ablauf der Ausnahme, Begründung bleibt aus dem Audit (SPEC-314 Nr. 4 und 5). | Weitere Ablehnungsformen und Transaktionsfehler bleiben benannt. |
 | SOD-SC-08 / `sod-exception` | Austritt beendet eine Ausnahme in derselben Änderung. Die Rückkehr lässt sie beendet (SPEC-311 Nr. 4 e)). | Löschung und Wechsel der Verantwortlichen bleiben benannt. |
+| SOD-SC-09 / `sod-exception` | Ablauf ohne Konflikt erzeugt keine Konfliktmeldung (SPEC-311 Nr. 6). | |
 | RPT-SC-09 / `access-report` | Berichtsfelder an einer gültigen Ausnahme, an einer Beziehung ohne Datensatz sowie an ihren passenden Sichten (SPEC-313 Nr. 2 bis 5). | JSON-Transport, konsistenter Lesestand unter Gleichzeitigkeit und weitere Herkunftsarten bleiben benannt. |
 | RPT-SC-10 / `access-report` | Gültigkeitsfelder eines Zugriffs vor dem Ende, an der Grenze in Abruf und Export ausgeblendet, physisch unverändert (SPEC-313 Nr. 2, 4 und 5, SPEC-315 Nr. 6). | Die Zeitsteuerung des Zugriffs trägt der Zugriffsport. |
 

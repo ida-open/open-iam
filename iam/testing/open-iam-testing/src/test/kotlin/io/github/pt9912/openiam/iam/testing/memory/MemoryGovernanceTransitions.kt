@@ -6,7 +6,8 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
-import io.github.pt9912.openiam.iam.testing.GovernanceTriggers
+import io.github.pt9912.openiam.iam.testing.GovernanceChangeFixture
+import io.github.pt9912.openiam.iam.testing.GovernanceFixture
 import java.util.UUID
 
 /** Auslöser des Nebenmoduls und eigener Einstieg für die Hintergrundarbeit des Speicherdoubles. */
@@ -14,7 +15,7 @@ internal class MemoryGovernanceTransitions(
     private val world: MemoryGovernanceWorld,
     private val deputies: MemoryDeputies,
     private val exceptions: MemorySodExceptions,
-) : IamBackgroundWorkPort, GovernanceTriggers {
+) : IamBackgroundWorkPort, GovernanceChangeFixture, GovernanceFixture by world {
     override fun runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult {
         require(work == IamBackgroundWork.GOVERNANCE_DUE)
         val count = if (scope == WorkScope.Tenant(ContractTenants.A) || scope == WorkScope.AllTenants) {

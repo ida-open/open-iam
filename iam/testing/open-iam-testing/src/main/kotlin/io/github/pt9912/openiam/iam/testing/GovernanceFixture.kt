@@ -65,3 +65,6 @@ interface GovernanceTriggers {
     /** Ändert die wirksame Vorgesetzte über den Weg der Identitätsverwaltung (SPEC-337 Nr. 5). */
     fun changeManager(identityId: UUID, managerId: UUID)
 }
+
+/** Mittel für Governance-Fälle, die einen Anlass der Identitätsverwaltung auslösen (SPEC-299 Nr. 2 d)). */
+interface GovernanceChangeFixture : GovernanceFixture, GovernanceTriggers

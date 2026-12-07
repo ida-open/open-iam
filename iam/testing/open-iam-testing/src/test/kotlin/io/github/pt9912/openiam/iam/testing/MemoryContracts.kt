@@ -153,7 +153,7 @@ internal object MemoryContracts {
         val world = MemoryGovernanceWorld()
         val deputies = MemoryDeputies(world, defect, command, paging)
         val transitions = MemoryGovernanceTransitions(world, deputies, MemorySodExceptions(world))
-        DeputySubject(deputies, world, transitions, transitions)
+        DeputySubject(deputies, transitions, transitions)
     }
 
     fun sodException(
@@ -164,14 +164,14 @@ internal object MemoryContracts {
         val world = MemoryGovernanceWorld()
         val exceptions = MemorySodExceptions(world, defect, command, paging)
         val transitions = MemoryGovernanceTransitions(world, MemoryDeputies(world), exceptions)
-        SodExceptionSubject(exceptions, world, transitions, transitions)
+        SodExceptionSubject(exceptions, transitions, transitions)
     }
 
     fun accessReport(defect: ReportDefect? = null, paging: PageDefect? = null): ContractReport =
         AccessReportContract.run(ADAPTER_ID) {
             val world = MemoryGovernanceWorld()
             val fixture = MemoryAccessReportFixture(world)
-            AccessReportSubject(MemoryAccessReports(world, defect, paging, fixture.existingRelations), fixture)
+            AccessReportSubject(MemoryAccessReports(world, defect, paging), fixture)
         }
 
     fun accessRequest(

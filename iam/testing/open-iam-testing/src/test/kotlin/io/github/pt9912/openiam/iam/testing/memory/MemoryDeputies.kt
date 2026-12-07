@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -23,7 +26,9 @@ enum class DeputyDefect {
     DEPUTY_IGNORES_MANAGER_CHANGE,
     MANAGER_CHANGE_ENDS_SELF,
     DEPUTY_AUDIT_MISSING,
+    DEPUTY_AUDIT_WRONG_SYSTEM_ACTOR,
     DEPUTY_EVENT_MISSING,
+    DEPUTY_EVENT_OMITS_SCHEDULED_CAUSE,
     APPOINT_UNCHECKED,
     CONDITION_BEFORE_PERMISSION,
     APPOINT_EXISTENCE_BEFORE_PERMISSION,
@@ -341,19 +346,24 @@ class MemoryDeputies(
         val represented = entry.represented.toString()
         val deputy = entry.deputy.toString()
         if (!on(DeputyDefect.DEPUTY_AUDIT_MISSING)) {
+            val actor = context?.let { Actor(it.issuer, it.principalId) }
+                ?: Actor("system", if (on(DeputyDefect.DEPUTY_AUDIT_WRONG_SYSTEM_ACTOR)) "other" else "governance-scheduler")
             world.access.effects.audit(world.now, context, "DEPUTYSHIP_CHANGE",
                 ObjectRef("DEPUTYSHIP", null, id, entry.version),
                 Governance(transition, toState = entry.state.name, identityId = represented,
                     deputyIdentityId = deputy, validFrom = entry.validFrom, validTo = entry.validTo,
-                    endReason = entry.endReason?.name))
+                    endReason = entry.endReason?.name), auditActor = actor)
         }
         if (!on(DeputyDefect.DEPUTY_EVENT_MISSING)) {
+            val causes = if (context == null && on(DeputyDefect.DEPUTY_EVENT_OMITS_SCHEDULED_CAUSE)) null
+            else if (context == null) CauseSet.of(setOf(CauseOrigin.SCHEDULE), setOf(entry.appointedBy))
+            else CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(world.actorRecord(context)))
             world.access.effects.event(world.now, context, "DeputyshipChanged.v1",
                 entry.id, entry.represented, entry.version, mapOf(
                     "deputyshipId" to id, "representedIdentityId" to represented, "deputyIdentityId" to deputy,
                     "state" to entry.state.name, "validFrom" to entry.validFrom.toString(),
                     "validTo" to entry.validTo.toString(),
-                ))
+                ), eventCauses = causes)
         }
     }
 

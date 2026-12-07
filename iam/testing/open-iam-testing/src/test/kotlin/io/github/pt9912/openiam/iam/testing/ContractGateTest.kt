@@ -31,7 +31,7 @@ class ContractGateTest {
             "access-offer" to (1..13).map { "OFR-SC-%02d".format(it) },
             "access-grant" to (1..6).map { "GRT-SC-%02d".format(it) },
             "deputy" to (1..13).map { "DEP-SC-%02d".format(it) },
-            "sod-exception" to (1..8).map { "SOD-SC-%02d".format(it) },
+            "sod-exception" to (1..9).map { "SOD-SC-%02d".format(it) },
             "access-report" to (1..10).map { "RPT-SC-%02d".format(it) },
             "access-request" to (1..9).map { "ARQ-SC-%02d".format(it) },
             "recertification" to (1..7).map { "REC-SC-%02d".format(it) },

@@ -65,6 +65,7 @@ class ConflictNotice(
     val causeRef: String,
     val detectedAt: Instant,
     val cause: SodConflictCause = SodConflictCause.RULE_ACTIVATION,
+    val causes: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
 )
 
 /**

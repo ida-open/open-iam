@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.ReportEntryKind
 import io.github.pt9912.openiam.iam.api.ReportException
 import io.github.pt9912.openiam.iam.api.SodExceptionState
-import io.github.pt9912.openiam.iam.testing.ResourceRef
 import io.github.pt9912.openiam.iam.api.ReportOrigin
 import io.github.pt9912.openiam.iam.api.ReportOriginKind
 import io.github.pt9912.openiam.iam.testing.TENANT_A
@@ -26,6 +25,7 @@ import java.util.UUID
 enum class ReportDefect {
     GRANT_VALIDITY_DROPPED,
     EXPIRED_GRANT_SHOWN,
+    REPORT_REMOVES_EXPIRED_RELATION,
     PREEXISTING_MISSING,
     PREEXISTING_HAS_VERSION,
     REPORT_EXCEPTIONS_MISSING,
@@ -80,7 +80,6 @@ class MemoryAccessReports(
     private val world: MemoryGovernanceWorld,
     private val defect: ReportDefect? = null,
     private val paging: PageDefect? = null,
-    private val existingRelations: Map<ResourceRef.Relation, UUID> = emptyMap(),
 ) : AccessReportPort {
     private fun on(x: ReportDefect) = defect == x
 
@@ -230,8 +229,10 @@ class MemoryAccessReports(
     private fun grantEntries() = recordedGrants() + preexistingGrants()
 
     private fun recordedGrants(): List<AccessReportEntry> = world.access.grants.values.filter {
+        val expired = it.validTo?.let { to -> to <= world.now } == true
+        if (expired && on(ReportDefect.REPORT_REMOVES_EXPIRED_RELATION)) it.relationPresent = false
         (it.state != AssignmentState.ENDED || on(ReportDefect.ENDED_SHOWN)) &&
-            (it.validTo == null || it.validTo > world.now || on(ReportDefect.EXPIRED_GRANT_SHOWN))
+            (!expired || on(ReportDefect.EXPIRED_GRANT_SHOWN))
     }.map { grant ->
         val offer = world.access.offers.entries.firstOrNull { it.value.def.relationTypeId == grant.relationTypeId }
         val seed = world.access.identities[grant.identityId]
@@ -251,7 +252,7 @@ class MemoryAccessReports(
     }
     private fun preexistingGrants(): List<AccessReportEntry> {
         if (on(ReportDefect.PREEXISTING_MISSING)) return emptyList()
-        return existingRelations.mapNotNull { (relation, id) ->
+        return world.access.existingRelations.mapNotNull { (relation, id) ->
             val offer = world.access.offers.entries.firstOrNull { it.value.def.relationTypeId == relation.relationTypeId }
                 ?: return@mapNotNull null
             val seed = world.access.identities.getValue(relation.sourceId)

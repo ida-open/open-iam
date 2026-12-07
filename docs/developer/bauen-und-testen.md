@@ -178,6 +178,12 @@ Er vergleicht die Urheber einer freigegebenen Berechtigungsänderung, beobachtet
 und prüft `ROLE_RECALCULATION` im richtigen Mandanten samt Wiederaufruf. Gleiche Auftragssichten bleiben als
 einzelne Listeneinträge lesbar.
 
+Die Fälle `DEP-SC` und `SOD-SC` erhalten je Fall den Adapter-Port, eine zusammengesetzte
+`GovernanceChangeFixture` und den `IamBackgroundWorkPort` desselben Aufbaus. `setNow` stellt nur die Uhr.
+Der Fall ruft `GOVERNANCE_DUE` selbst auf. Die Fixture löst Lebenszyklus und Vorgesetztenwechsel über
+die Identitätsverwaltung aus und liest Audit, Outbox und Datenstand. `AccessReportFixture` erstellt eine
+bestehende Angebotsbeziehung über den Relationsport und genehmigt die Ausnahme für den Aufbau des Berichts.
+
 Die Fälle `ARQ-SC` und `REC-SC` im Bericht von `make contract-test` nutzen `GovernanceFixture`. Der frische Aufbau
 verwendet 14 Tage für `ACCESS_REQUEST_PERIOD` und hält die Zeitsteuerung und den Ausführungs-Worker während der Fälle
 an. `setNow` steuert die Port-Prüfung. Bei Rezertifizierung darf ein Principal allein mit `recertification.approve`

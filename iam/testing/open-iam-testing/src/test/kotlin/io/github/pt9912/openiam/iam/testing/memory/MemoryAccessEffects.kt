@@ -185,10 +185,11 @@ internal class MemoryAccessEffects(private val tenant: TenantId) {
         action: String,
         reference: ObjectRef,
         governance: Governance,
+        auditActor: Actor = actor(context),
     ) {
         if (defect == AccessEvidenceDefect.AUDIT_MISSING) return
         val ref = if (defect == AccessEvidenceDefect.AUDIT_WRONG_OBJECT) reference.copy(id = "other") else reference
-        audit += AuditEventDraft(tenant, nextId(), actor(context), action, ref, now,
+        audit += AuditEventDraft(tenant, nextId(), auditActor, action, ref, now,
             context?.correlationId ?: "governance-scheduler", "SUCCESS", governance = governance)
     }
 
@@ -200,6 +201,7 @@ internal class MemoryAccessEffects(private val tenant: TenantId) {
         key: UUID,
         version: Long,
         fields: Map<String, Any>,
+        eventCauses: CauseSet? = null,
     ) {
         if (defect == AccessEvidenceDefect.OUTBOX_MISSING) return
         val bodyTenant = if (defect == AccessEvidenceDefect.OUTBOX_WRONG_TENANT) "other" else tenant.value
@@ -218,7 +220,7 @@ internal class MemoryAccessEffects(private val tenant: TenantId) {
         ))
         val actor = actor(context)
         val origin = if (context == null) CauseOrigin.SCHEDULE else CauseOrigin.COMMAND
-        val causes = CauseSet.of(setOf(origin), setOf(ActorRecord(actor.issuer, actor.principalId)))
+        val causes = eventCauses ?: CauseSet.of(setOf(origin), setOf(ActorRecord(actor.issuer, actor.principalId)))
         outbox += OutboxEntry(eventId, aggregate, now, type, key.toString(), mapOf("tenantId" to tenant.value), null,
             body, Sha256.hex(body), causes)
     }

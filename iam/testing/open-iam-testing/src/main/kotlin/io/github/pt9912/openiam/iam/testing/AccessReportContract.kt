@@ -64,7 +64,8 @@ object AccessReportContract {
                 "ohne die version eines Zugriffs gegen anderes als den Anfangswert",
             ),
             ContractCase("RPT-SC-09", ::carriesOriginsAndExceptions).partial(
-                "ohne origin RULE und REQUEST, identityAttributes, responsible, lastRecertification und Ausnahme aus origin",
+                "ohne origin RULE und REQUEST, identityAttributes, responsible, lastRecertification " +
+                    "und Ausnahme aus origin",
             ),
             ContractCase("RPT-SC-10", ::carriesGrantValidity),
         ),
@@ -456,11 +457,13 @@ object AccessReportContract {
         val exception = run.fixture.reportException(officer, run.subject, rule, until)
         val relation = ResourceRef.Relation(run.subject, "rel.a", run.target(1))
         run.fixture.existingRelation(relation)
+        oracle(run.fixture.relationExists(relation)) { "die bestehende Relation fehlt im Aufbau" }
         roles.forEach { run.fixture.assignment(run.subject, it) }
         val reportException = ReportException(exception.exceptionId, rule.packageId, rule.sodRuleId, until)
         checkReportEntries(run, roles, relation, listOf(reportException))
         run.fixture.setNow(until)
         checkReportEntries(run, roles, relation, emptyList())
+        oracle(run.fixture.relationExists(relation)) { "der Bericht hat die bestehende Relation gelöscht" }
     }
 
     private fun checkReportEntries(
@@ -488,6 +491,11 @@ object AccessReportContract {
         val from = FIXED_NOW.minusSeconds(30)
         val to = FIXED_NOW.plusSeconds(60)
         val grant = run.fixture.grant(run.subject, "rel.a", run.target(1), from, to)
+        val relation = ResourceRef.Relation(run.subject, "rel.a", run.target(1))
+        val original = run.fixture.grantRecord(grant)
+        oracle(original?.state == AssignmentState.ACTIVE && run.fixture.relationExists(relation)) {
+            "der Aufbau enthält einen laufenden Zugriff und seine Relation"
+        }
         run.fixture.setNow(to.minusSeconds(1))
         val before = run.byOffer(run.offerA.offerId).items.single()
         oracle(before.assignmentId == grant && before.validFrom == from && before.validTo == to &&
@@ -498,8 +506,8 @@ object AccessReportContract {
         }
         val filter = AccessReportFilter(null, null, run.offerA.offerId)
         oracle(run.port.export(run.ctx, filter).entries.isEmpty()) { "der Export nennt den abgelaufenen Zugriff" }
-        oracle(run.fixture.grantRecord(grant)?.state == AssignmentState.ACTIVE) {
-            "der Bericht hat den Datensatz physisch beendet"
+        oracle(run.fixture.grantRecord(grant) == original && run.fixture.relationExists(relation)) {
+            "der Bericht hat den Datensatz oder die Relation geändert"
         }
     }
 
