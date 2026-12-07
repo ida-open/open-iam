@@ -497,14 +497,27 @@ fehlabschluss() {
 	fi
 }
 
-# stempel_ablage [<kennung> <hash> <frischer-bericht-oder-leer>]...: bereitet alle Beleggruppen unter build/stempel vor.
+# stempel_ablage <ziel> [<kennung> <hash> <frischer-bericht-oder-leer>]...: publiziert Gruppen und Abschlussstatus.
 # Beim Ersetzen einer Gruppe ist der Stempel abwesend, bis beide neuen Berichte vollständig abgelegt sind.
+# Ein gemeldeter Ablagefehler entzieht alle in diesem Aufruf begonnenen Gruppen.
 stempel_ablage() (
-	[ "$#" -gt 0 ] || return 0
-	local kennung hash frisch gruppe
+	local ziel="$1" kennung hash frisch gruppe ablage rc
+	local -a begonnen=()
+	shift
 	ablage="$(mktemp -d "$root/build/stempel/.abschluss.XXXXXX")" || die "mktemp fuer die Beleggruppen scheitert"
-	trap 'rm -rf "$ablage"' EXIT
-	trap 'die "Beleggruppe ${kennung:-?} konnte nicht abgelegt werden"' ERR
+	trap '
+		rc=$?
+		if [ "$rc" -ne 0 ]; then
+			rm -f "$ziel/laufstatus" || echo "stempel: Abschlussstatus konnte nicht entzogen werden" >&2
+			for kennung in "${begonnen[@]}"; do
+				rm -f "$root/stempel/$kennung" "$root/stempel/$kennung.bericht.json" \
+					"$root/stempel/$kennung.bericht.xml" ||
+					echo "stempel: Beleggruppe $kennung konnte nicht entzogen werden" >&2
+			done
+		fi
+		rm -rf "$ablage" || echo "stempel: Ablage konnte nicht entfernt werden" >&2
+	' EXIT
+	trap 'die "Beleggruppe oder Abschlussstatus konnte nicht abgelegt werden"' ERR
 	while [ "$#" -gt 0 ]; do
 		kennung="$1" hash="$2" frisch="$3"
 		shift 3
@@ -518,8 +531,10 @@ stempel_ablage() (
 		printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$gruppe/stempel"
 	done
 	for gruppe in "$ablage"/*; do
+		[ -d "$gruppe" ] || continue
 		kennung="${gruppe##*/}"
 		rm -f "$root/stempel/$kennung"
+		begonnen+=("$kennung")
 		if [ -f "$gruppe/bericht.json" ]; then
 			rm -f "$root/stempel/$kennung.bericht.json" "$root/stempel/$kennung.bericht.xml"
 			mv "$gruppe/bericht.json" "$root/stempel/$kennung.bericht.json"
@@ -527,6 +542,8 @@ stempel_ablage() (
 		fi
 		mv "$gruppe/stempel" "$root/stempel/$kennung"
 	done
+	[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
+	mv "$ziel/laufstatus.neu" "$ziel/laufstatus"
 )
 
 # berichte_ablage <ziel> [<modul> <herkunft-zeile> <status> <json-quelle> <xml-quelle>]...
@@ -630,9 +647,13 @@ abschluss() {
 	fi
 	echo "stempel: $uebernommen von $stempelbar stempelbaren Einheiten uebernommen"
 	[ "$rc" -eq 0 ] || rot=1
-	printf '%s\n' "$rot" >"$ziel/laufstatus.neu"
-	if [ "$rot" -eq 0 ]; then stempel_ablage "${neu[@]}"; fi
-	mv "$ziel/laufstatus.neu" "$ziel/laufstatus"
+	printf '%s\n' "$rot" >"$ziel/laufstatus.neu" || die "Abschlussstatus konnte nicht vorbereitet werden"
+	if [ "$rot" -eq 0 ]; then
+		stempel_ablage "$ziel" "${neu[@]}"
+	else
+		[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
+		mv "$ziel/laufstatus.neu" "$ziel/laufstatus" || die "Abschlussstatus konnte nicht abgelegt werden"
+	fi
 	return "$rot"
 }
 

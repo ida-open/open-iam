@@ -392,10 +392,14 @@ mv_befehl="$(command -v mv)"
 mkdir -p "$tmp/verschiebefehler"
 cat >"$tmp/verschiebefehler/mv" <<'PROBE_MV'
 #!/usr/bin/env bash
-case "$1" in
-	*/.abschluss.*/bericht.xml)
+case "${PROBE_FEHLER:-bericht}:$1" in
+	bericht:*/.abschluss.*/bericht.xml)
 		printf '%s\n' "$1" >"$PROBE_PFAD"
 		cp -R "${1%/*}" "${1%/*/*}.unterbrochen"
+		exit 49
+		;;
+	gruppe:*/test-open-iam-testing-jdk21/bericht.xml|status:*/laufstatus.neu)
+		grep -Fxq "hash $PROBE_HASH" "$PROBE_ERSTE" && printf 'ja\n' >"$PROBE_PFAD"
 		exit 49
 		;;
 esac
@@ -410,7 +414,7 @@ PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_PFAD="$l/ablagepf
 ist "unterbrochene Veroeffentlichung: Exit" "$RC" 2
 ist "Vorbereitung liegt im ignorierten build/stempel" 	"$(grep -cF "$t/build/stempel/.abschluss." "$l/ablagepfad")" 1
 vorhanden "unterbrochene Veroeffentlichung: bisheriger Stempel entzogen" "stempel/$kennung" nein
-vorhanden "unterbrochene Veroeffentlichung: erster Bericht abgelegt" "stempel/$kennung.bericht.json" ja
+vorhanden "unterbrochene Veroeffentlichung: erster Bericht zurueckgenommen" "stempel/$kennung.bericht.json" nein
 vorhanden "unterbrochene Veroeffentlichung: zweiter Bericht fehlt" "stempel/$kennung.bericht.xml" nein
 vorhanden "unterbrochene Veroeffentlichung: kein laufstatus" "$aktuell/laufstatus" nein
 plan_fall "unterbrochene Veroeffentlichung: Einheit faehrt erneut" gelaufen
@@ -418,6 +422,34 @@ frisch "$json_b" PASS
 abschluss 0
 ist "Wiederholung trotz liegengebliebener Vorbereitung: Exit" "$RC" 0
 ist "liegengebliebene Vorbereitung faellt nicht in die Stempelpruefung" 	"$(bash "$t/tools/repo/stempel.sh" check)" "stempel-check: Selbstprobe und Stempel gueltig"
+
+for fehlerstelle in gruppe status; do
+	anderer_eingang
+	frisch "$json_b" PASS
+	iam=test-open-iam-testing-jdk21
+	iam_frisch="$l/arbeit/open-iam-testing-test/bericht/open-iam-testing"
+	mkdir -p "$iam_frisch" "$t/open-iam-testing/build/test-results/test"
+	printf '%s\n' "$json_b" >"$iam_frisch/contract-test.json"
+	printf '%s\n' "$xml" >"$iam_frisch/contract-test.xml"
+	printf '%s\n' "$xml" >"$t/open-iam-testing/build/test-results/test/TEST-iam.xml"
+	iam_zeile="$iam"$'\t:open-iam-testing:test\topen-iam-testing\tgelaufen\t'"$neu"$'\t-'
+	alt="$t/stempel/test-unbeteiligt-jdk21"
+	printf 'format 1\neinheit test-unbeteiligt-jdk21\nhash %s\nergebnis PASS\n' "$h" >"$alt"
+	cp "$alt" "$l/unbeteiligt"
+	zweite_zeile="$iam_zeile" PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_FEHLER="$fehlerstelle" \
+		PROBE_ERSTE="$t/stempel/$kennung" PROBE_HASH="$neu" PROBE_PFAD="$l/begonnen" abschluss 0
+	ist "Ablagefehler $fehlerstelle: Exit" "$RC" 2
+	ist "Ablagefehler $fehlerstelle: erste Gruppe zuvor veroeffentlicht" "$(cat "$l/begonnen" 2>/dev/null || true)" ja
+	for einheit in "$kennung" "$iam"; do
+		for endung in "" .bericht.json .bericht.xml; do
+			vorhanden "Ablagefehler $fehlerstelle: $einheit$endung entzogen" "stempel/$einheit$endung" nein
+		done
+	done
+	vorhanden "Ablagefehler $fehlerstelle: kein laufstatus" "$aktuell/laufstatus" nein
+	ist "Ablagefehler $fehlerstelle: unbeteiligter Altbeleg bytegleich" \
+		"$(cmp -s "$alt" "$l/unbeteiligt" && echo ja || echo nein)" ja
+	plan_fall "Ablagefehler $fehlerstelle: H1 faehrt erneut" gelaufen
+done
 
 baum
 stempel_hash "$h"
