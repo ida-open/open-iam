@@ -136,10 +136,9 @@ bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
 - Weitere Hinnahmen von `Throwable` bei Ausfall, gleicher Form: `expectFailure` in `ContractExpect.kt`
   (`LKP-CT-03`, `DLA-CT-02`, `DMA-CT-03`, Schlüssel von Audit und Pseudonym), `SecretProviderContract.refuses`
   (`SPV-CT-03`) und `ProcessExecutionContract.refuses`. Träger ist
-  [`slice-215`](../in-progress/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md): je
-  Stelle entscheiden, weil `expectFailure` auch Fälle ohne Ausfall trägt; Start nach der Antwort des Architect zur
-    Lesart
-  oben. Die DoD dieses Slice sagt dazu nichts zu.
+  [Slice 215](../in-progress/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md).
+  Dort gilt je Ausfallaufruf die Festlegung aus `SPEC-087`. `expectFailure` trägt auch Fälle ohne Ausfall.
+  Die DoD dieses Slice sagt dazu nichts zu.
 
 ## 4. Trigger
 

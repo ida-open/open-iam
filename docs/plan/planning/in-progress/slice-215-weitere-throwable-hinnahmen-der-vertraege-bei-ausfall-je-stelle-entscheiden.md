@@ -32,13 +32,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Für jede Stelle, an der ein Vertrag bei Ausfall des Adapters jedes `Throwable` hinnimmt, steht fest, ob ein
-`java.lang.Error` den Fall bestehen lässt, `ERROR` meldet oder `FAIL` — nach der Entscheidung des Architect zur Lesart
-von
-`SPEC-382` Nr. 1 b) (Träger [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md)
-G-163-2) und dem Muster, das [`slice-192`](../done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
-für `SRP-CT-03` und `CKP-CT-03` setzt (`attemptWithException`: `Exception` bleibt grün, `Error` ist `ERROR`). Die
-Stellen, je einzeln zu entscheiden, weil `expectFailure` auch Fälle ohne Ausfall trägt:
+**Ziel:** Die Fallläufe melden `ERROR`, wenn einer der in `SPEC-087` benannten Ausfallaufrufe einen Laufzeitfehler
+(`java.lang.Error`) wirft. Die Festlegung zu G-163-2 steht in
+[`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md).
+[`slice-192`](../done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md) setzt mit
+`attemptWithException` das Muster für `SRP-CT-03` und `CKP-CT-03`. Die folgenden Ausfallaufrufe sind betroffen:
 
 - `expectFailure` in `ContractExpect.kt`: `LKP-CT-03` (`LookupKeyContract`), `DLA-CT-02` und `DMA-CT-03`
   (`ArchiveContracts`), die Schlüssel von Audit und Pseudonymisierung;
