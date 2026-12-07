@@ -91,14 +91,15 @@ Der Entwurf behält die bisherigen Konstruktoren und Default-Aufrufe. Die Prüfu
   und Zahlen gibt die Berichtsform in `SPEC-359` Nr. 10 den Anhaltspunkt. `SPEC-360` Nr. 4 bindet die vier Gründe.
   Gegenproben verwenden eine fachfremde Aktion oder Referenz.
 - `inventory` trägt codierten Übergang, Ziel und gegebenenfalls Identität, Ausnahme und Suchwert. `INVENTORY_RUN`
-  bezeichnet den Lauf, `INVENTORY_ACTION` eine Identität oder Ausnahme (`SPEC-366` Nr. 3). Der Suchwert umfasst
-  32 Bytes aus HMAC-SHA-256 nach `SPEC-364` Nr. 5. Seine Herkunft prüft der Produzent. `REPLACED` nennt die
-  Identität, den Suchwert des bisherigen Kontos und den bestätigenden Principal (`SPEC-365` Nr. 5 f)).
-  Gegenproben prüfen die Suchwertlänge sowie Bezug, vorhandenen Suchwert und Akteur einzeln.
+  bezeichnet den Lauf, `INVENTORY_ACTION` eine Identität oder Ausnahme (`SPEC-366` Nr. 3). Der skalare Suchwert
+  hält eine eigene Kopie von 32 Bytes aus HMAC-SHA-256 nach `SPEC-364` Nr. 5. Seine Herkunft prüft der Produzent.
+  `REPLACED` nennt die Identität, den Suchwert des bisherigen Kontos und den bestätigenden Principal
+  (`SPEC-365` Nr. 5 f)). Gegenproben prüfen Länge, Stabilität bei Pufferänderung, Bezug und Akteur einzeln.
 - `targetSetting` trägt `enabled` nur bei `TARGET_SETTING_CHANGE` am Ziel. `targetChange` bindet Felder an
   `MAPPING_CHANGE` oder `TARGET_SETTING_CHANGE`. Freigegebene Felder tragen nur `sourceTypeId` und `field`.
   Der Abbildungsbezug nennt bei ausgeführter Aktion die wirksame Version. `TARGET_REMOVED` kann die Abbildung
   oder die offene Änderung der Erstübernahme betreffen (`SPEC-408` Nr. 8 und 9).
+  Ein ausgeführter Übergang mit dem Code `APPROVE` führt `derivationId` (`SPEC-408` Nr. 4 und 9).
   `DERIVATION_FAILED` nennt die Neuableitung und das Subjekt des gescheiterten Paars, `RESUMED` die Neuableitung
   (`SPEC-408` Nr. 7 d) und 9). Gegenproben ändern Aktion, Bezug oder jeweils eine Angabe des belegten Übergangs.
 - `bindingChange` trägt Listen der hinzugefügten, entfernten und geänderten Bindungskennungen. `singleHolder`
