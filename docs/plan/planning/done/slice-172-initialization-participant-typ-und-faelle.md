@@ -61,22 +61,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `InitializationParticipant` ist in `blf-api` mit den Operationen und Typen der Festlegung deklariert; jede
+- [x] `InitializationParticipant` ist in `blf-api` mit den Operationen und Typen der Festlegung deklariert; jede
       Stelle, die ihn nach der Festlegung nennt (Bericht und Verbraucher von `InitializationReport`), ist nachgezogen,
       `make durchstich` grün.
-- [ ] Die Szenarien der Teilnahme (je Aufgabe nach `SPEC-428` Nr. 1 ein Szenario, soweit sie am Port sichtbar ist)
+- [x] Die Szenarien der Teilnahme (je Aufgabe nach `SPEC-428` Nr. 1 ein Szenario, soweit sie am Port sichtbar ist)
       laufen im Gerüst von `slice-134` grün gegen ein vertragskonformes Testdouble und rot gegen eines mit
       Verletzung; eine Aufgabe, die die Festlegung hinter den Port legt, steht mit dieser Angabe in §7.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -143,9 +143,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Festlegung ändert die Signatur von `InitializationReport`, nachdem `slice-147` den Signaturstand abgelegt hat —
-  **Ausgang:** bei Closure.
-- Eine Aufgabe des Teilnehmers ist am Port nicht beobachtbar; ein Fall wäre nicht herstellbar — **Ausgang:** bei
-  Closure.
+  **Ausgang:** entfallen.
+- Eine Aufgabe des Teilnehmers ist am Port nicht beobachtbar; ein Fall wäre nicht herstellbar — **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -161,12 +160,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Zehn SPI-Methoden und die `IssuerKeyPolicy` stehen im API-Modul. Die Fälle
+  `FLC-SC-13` bis `FLC-SC-23` prüfen Teilnehmer über `FrameworkLifecycle`. Der Fall der Ausstellerdaten liest
+  die festgeschriebenen Audit-Ereignisse über die getrennten Ketten ohne gemeinsame Ordnungsannahme.
+- **Was ging anders als geplant:** Die erste Matrix entdeckte zusätzliche Effekte bestehender Mutationen. Das
+  Nachreview verlangte unabhängig beobachtbare Anschlusswirkungen, einen Gegenfall zum verspäteten Start und die
+  Prüfung der Schlüsselrichtlinie vor Typ- und Verbindungszugriff. Die Korrekturen sind im Testkit belegt.
+- **Belege:** Auf `6a1596cb` endete `make gates` mit Exit 0 und 541 bestandenen Vertragsfällen.
+  Die beobachteten Prüfbelege stehen in `69cedfe9`. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` endeten auf `6a1596cb` mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-172-verifikation.md).
+- **Steering-Loop-Eintrag:** Der Nachweis eines Lifecycle-Schritts liest die Wirkung an dem beteiligten Anschluss.
+  Ein beobachteter Rückruf zeigt den Ablauf. Erst separat gelesene Daten zeigen, ob die Wirkung bestehen blieb.
+- **Beobachtungs-Register:** Kein zusätzlicher Eintrag. Der Lauf deckt vorhandene Vorgaben zu unabhängiger
+  Beobachtung und Gegenproben ab.
+- **Folge-Slices:** `slice-173` führt die übrigen Initialisierungsfehler und `slice-147` den Signaturstand.
+  Die produktiven Teilnehmer und Worker folgen in `wave-004-kern`, `wave-005-iam` und `wave-006-adapter`.
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+- **Risiken aus §6:** `InitializationReport` hat die bisherige Signatur. Die Teilnehmerwirkungen sind im Testkit
+  an den beobachtbaren Anschlüssen und den festgeschriebenen Zuständen belegt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

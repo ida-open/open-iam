@@ -136,7 +136,7 @@ bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
 - Weitere Hinnahmen von `Throwable` bei Ausfall, gleicher Form: `expectFailure` in `ContractExpect.kt`
   (`LKP-CT-03`, `DLA-CT-02`, `DMA-CT-03`, Schlüssel von Audit und Pseudonym), `SecretProviderContract.refuses`
   (`SPV-CT-03`) und `ProcessExecutionContract.refuses`. Träger ist
-  [Slice 215](../in-progress/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md).
+  [Slice 215](../done/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md).
   Dort gilt je Ausfallaufruf die Festlegung aus `SPEC-087`. `expectFailure` trägt auch Fälle ohne Ausfall.
   Die DoD dieses Slice sagt dazu nichts zu.
 
@@ -179,7 +179,7 @@ dasteht.
   sonst ändert `slice-193` oder `slice-215` das Verdikt oder nimmt den Fall für den betroffenen Provider zurück.
 - Das Verdikt eines `Error` ist je Port uneinheitlich (Verifikation V-3): `PolicyPort` `FAIL`, `SRP-CT-03` und
   `CKP-CT-03` `ERROR`, übrige Stellen bestanden. **Ausgang:** eingetreten; Träger: `slice-193` (Frage) und
-  [`slice-215`](../in-progress/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
+  [`slice-215`](../done/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
   (übrige Stellen).
 - Die Nacharbeit zu Option C (`fabef55c`) hat keinen zweiten Review-Lauf (Verifikation V-1). **Ausgang:** eingetreten;
   der Planner verzichtet auf einen Lauf `-r2`, Begründung in §7; die Verifikation las und fuhr die Nacharbeit.
@@ -231,7 +231,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine neue Zeile über 120 Zeichen),
   `BEO-ALL/kommentar-beschreibt-nicht-den-code` (V-5: das KDoc war unvollständig, nicht falsch).
 - **Folge-Slices:** Angelegt in `open/`, beide in `wave-002-ports` und vor `slice-147`:
-  [`slice-215`](../in-progress/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
+  [`slice-215`](../done/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
   (weitere `Throwable`-Hinnahmen bei Ausfall: `expectFailure`, `SPV-CT-03`, `ProcessExecutionContract.refuses`; je
   Stelle entscheiden, Start nach der Antwort des Architect zu G-163-2). `slice-193` trägt jetzt eine DoD-Zeile zu
     `ISO-01`

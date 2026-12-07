@@ -78,21 +78,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Port ein Satz Szenarien mit Fixture-Kennung und `portId`, im Gerüst von `slice-134` grün gegen ein
+- [x] Je Port ein Satz Szenarien mit Fixture-Kennung und `portId`, im Gerüst von `slice-134` grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine, die es und nur die
       Szenarien färbt, die dieselbe Zusage prüfen); ein Teil, den die Szenarien nicht prüfen, steht als Teil-Vermerk.
-- [ ] Der unbekannte Cursor von `AuditQueryPort` und `headAuditId`/`AuditHead` haben je einen Fall; die Prüfung der
+- [x] Der unbekannte Cursor von `AuditQueryPort` und `headAuditId`/`AuditHead` haben je einen Fall; die Prüfung der
       Zusagen von `SPEC-481` Nr. 4 (geschützte Angaben) läuft gegen ein Double mit den Feldern aus `slice-186`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -179,12 +179,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Grenze von drei Liefer-Punkten, weil fünf Ports zusammenkommen — **Ausgang:** bei Closure.
+- Der Slice wächst an der Grenze von drei Liefer-Punkten, weil fünf Ports zusammenkommen — **Ausgang:** entfallen.
 - Ein Abschnitt nennt zu wenig Wirkung, um ein Szenario abzuleiten (`SPEC-480` Nr. 6 f) nennt keines); das Szenario
-  wäre eine Erfindung — **Ausgang:** bei Closure (benannte Spec-Lücke statt Szenario).
+  wäre eine Erfindung — **Ausgang:** entfallen.
 - [ADR-0087](../../adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md) steht auf
   `Proposed`; die Szenarien von `IssuerKeyRecordPort` und `IssuerRejectionPort` stehen auf ihr
-  (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** bei Closure.
+  (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -200,12 +200,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die fünf Driving Ports tragen 14 Fälle für Lesen, Prüfen und Aufbewahren sowie
+  Aussteller. Ein Fall vergleicht Feldmaskierung innerhalb eines Ereignisses. Die Aufbewahrungsfälle lesen
+  Online-Speicher, Archiv, Prüfpunkte und Kettenkopf getrennt.
+- **Was ging anders als geplant:** Die Nachschauen schärften die Auslöser und Orakel. Der Cursor-Fall sieht
+  auch vorzeitige Zugriffe auf andere Ketten. Der Kürzungsfall liest alle verbleibenden Prüfpunkte zurück.
+- **Belege:** Auf `6a1596cb` endete `make gates` mit Exit 0 und 541 bestandenen Vertragsfällen.
+  Die beobachteten Prüfbelege stehen in `69cedfe9`. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` endeten auf `6a1596cb` mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-185-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Abweisung vor der Datenabfrage ist an den gelesenen Ketten beobachtbar.
+  Bei Aufbewahrung unterscheiden sich Kette, Archiv und Prüfpunkte als unabhängige Wirkungen.
+- **Beobachtungs-Register:** Kein zusätzlicher Eintrag. Die neuen Fälle benennen ihre Grenzen im Vertragsbericht.
+- **Folge-Slices:** `slice-187` trägt die formale Aufnahme der Fixture-Kennungen, den Driven-Cursor-Fehler und
+  die offene Ergebnisform bei reinen `NOTICE`-Befunden. Die übrigen Datenformen und Produktadapter folgen in den
+  `slice-236` bis `slice-238` und `wave-003-persistenz`. [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+- **Risiken aus §6:** Drei Lieferpunkte reichen aus. Die Aussteller-Orakel kommen aus `SPEC-300` und `SPEC-480`.
+  Der Vertrag trägt die Szenarien unabhängig vom Entscheid zu der noch offenen ADR.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

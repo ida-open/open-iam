@@ -62,21 +62,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Stelle aus §1 steht das Verdikt eines `Error` des Aufrufs nach der Entscheidung des Architect fest (bestanden,
+- [x] Je Stelle aus §1 steht das Verdikt eines `Error` des Aufrufs nach der Entscheidung des Architect fest (bestanden,
       `ERROR` oder `FAIL`, begründet je Stelle) und der Vertrag folgt ihm; ein Double mit `Error` bei Ausfall färbt den
       Fall nach dem Verdikt, ein Double mit `Exception` bleibt grün (je ein Eintrag im Katalog der Verletzungen des
       jeweiligen Vertrags).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -156,9 +156,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - `expectFailure` trägt auch Fälle ohne Ausfall; eine Einengung dort färbt Fälle, die keinen Ausfall prüfen —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen.
 - Der Architect entscheidet je Port verschieden (V-3 aus `slice-192`); die Stellen folgen dann verschiedenen Verdikten —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -174,12 +174,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Sieben bestehende Vertragsfälle erfassen die 14 bezeichneten Ausfallaufrufe. Die
+  Gegenproben vergleichen Fallkennung und `ERROR`. Erwartete Ausnahmen und fachliche Abweisungen sind durch die
+  vorhandenen Orakel belegt. Die Diagnose eines Laufzeitfehlers beim Secret-Adapter enthält keinen Rohtext.
+- **Was ging anders als geplant:** Der gemeinsame Compilerlauf fand eine weitere Konstruktorstelle im
+  Mutationskatalog. Ihre bisherige Festlegung auf `FAIL` steht jetzt ausdrücklich dort.
+- **Belege:** Auf `6a1596cb` endete `make gates` mit Exit 0 und 541 bestandenen Vertragsfällen.
+  Die beobachteten Prüfbelege stehen in `69cedfe9`. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` endeten auf `6a1596cb` mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-215-verifikation.md).
+- **Steering-Loop-Eintrag:** Wenn ein Fall mehrere Ausfallaufrufe führt, erreicht jede Gegenprobe ihre ausgewählte
+  Stelle mit regulären Antworten oder erwarteten Ausnahmen an den früheren Stellen. Das Verdikt gehört zur
+  Fallkennung und prüft das beobachtete Ergebnis mit.
+- **Beobachtungs-Register:** Kein zusätzlicher Eintrag. Gezielte Gegenproben und die unveränderten fachlichen
+  Orakel sind im Katalog belegt.
+- **Folge-Slices:** `slice-147` integriert den unveränderten Bestand öffentlicher Portsignaturen von `slice-215`.
+- **Risiken aus §6:** Die vorhandenen Abweisungen behalten ihre Orakel. `SPEC-087` bindet alle bezeichneten
+  Ausfallaufrufe an `ERROR` für einen Laufzeitfehler.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
