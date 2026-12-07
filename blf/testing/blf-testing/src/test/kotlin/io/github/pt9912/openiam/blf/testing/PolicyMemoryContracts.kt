@@ -1,9 +1,13 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicySystem
+import io.github.pt9912.openiam.blf.testing.memory.ModuleScopeFault
 import io.github.pt9912.openiam.blf.testing.memory.PolicyDefect
 
-/** Die Einstiege der Policy-Ports und der Systemrollen gegen Testdoubles im Speicher, mit einer [PolicyDefect]. */
+/**
+ * Die Einstiege der Policy-Ports, der Systemrollen und der Verträge nach SPEC-388 Nr. 1 mit Daten gegen Testdoubles im
+ * Speicher, mit einer [PolicyDefect].
+ */
 internal object PolicyMemoryContracts {
     const val ADAPTER = "memory"
 
@@ -23,5 +27,39 @@ internal object PolicyMemoryContracts {
         },
     )
 
-    fun runAll(): ContractReport = ports.values.map { it(null) }.reduce(ContractReport::plus)
+    /** Technische portId und ausführbarer Fallkatalog im Verzeichnis der Modulverträge (SPEC-388 Nr. 1 f)). */
+    val modules = registerModules(
+        RightsChangeGuardContract.PORT_ID to { defect, scopeFault ->
+            RightsChangeGuardContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).rightsGuard() }
+        },
+        PolicyModelCompilerContract.PORT_ID to { defect, scopeFault ->
+            PolicyModelCompilerContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).modelCompiler() }
+        },
+        CalculatedValuePreviewContract.PORT_ID to { defect, scopeFault ->
+            CalculatedValuePreviewContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).preview() }
+        },
+        EffectiveRoleSourceContract.PORT_ID to { defect, scopeFault ->
+            EffectiveRoleSourceContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).effectiveRoles() }
+        },
+        PlannedRelationSourceContract.PORT_ID to { defect, scopeFault ->
+            PlannedRelationSourceContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).plannedRelations() }
+        },
+        ResponsibilitySourceContract.PORT_ID to { defect, scopeFault ->
+            ResponsibilitySourceContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).responsibilities() }
+        },
+    )
+
+    fun registerModules(
+        vararg entries: Pair<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport>,
+    ): Map<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport> = buildMap {
+        for ((id, run) in entries) {
+            check(!containsKey(id)) { "doppelte Modulvertragskennung $id" }
+            put(id, run)
+        }
+    }
+
+    val all: Map<String, (PolicyDefect?) -> ContractReport> =
+        ports + modules.mapValues { (_, run) -> { defect: PolicyDefect? -> run(defect, null) } }
+
+    fun runAll(): ContractReport = all.values.map { it(null) }.reduce(ContractReport::plus)
 }
