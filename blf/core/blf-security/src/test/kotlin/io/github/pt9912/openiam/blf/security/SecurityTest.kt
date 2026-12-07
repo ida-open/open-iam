@@ -1,9 +1,12 @@
 package io.github.pt9912.openiam.blf.security
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AllowlistChange
 import io.github.pt9912.openiam.blf.api.Approver
+import io.github.pt9912.openiam.blf.api.AuditChainMaintenance
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLifecycleState
 import io.github.pt9912.openiam.blf.api.AuditLifecycleTransition
@@ -11,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.AuditLifecycleTrigger
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CalculationConfirmation
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -33,6 +37,8 @@ import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -263,6 +269,13 @@ class SecurityTest {
             )),
             existing.copy(decisionId = UUID(0, 2)),
             existing.copy(evaluations = listOf(AuditEvaluation("policy", "1.0", matchedRuleIds = emptyList()))),
+            existing.copy(action = "ALLOWLIST_CHANGE", allowlistChange =
+                AllowlistChange(listOf("added"), emptyList(), emptyList())),
+            existing.copy(action = "RULE_PACKAGE_CHANGE", ruleApproval =
+                RuleApprovalChange(RuleApprovalTransition.RECEIVED, "1.0", "sha256:" + "a".repeat(64))),
+            existing.copy(action = "AUDIT_RESTORE", chainMaintenance =
+                AuditChainMaintenance(restoreId = "restore-1", gap = AuditGap(1, 2, Instant.EPOCH, Instant.EPOCH))),
+            existing.copy(action = "CALCULATION_CONFIRMATION", confirmation = CalculationConfirmation("risk")),
         )
         var appends = 0
         val log = object : AuditLog {

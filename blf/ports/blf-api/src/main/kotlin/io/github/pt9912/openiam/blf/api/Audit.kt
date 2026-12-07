@@ -190,9 +190,12 @@ data class AuditEventDraft(
             require(ruleApproval.transition != RuleApprovalTransition.LOADED || outcome == "REJECTED") {
                 "LOADED erfasst ein fehlgeschlagenes Laden"
             }
+            require(outcome != "REJECTED" || reasonCode != null) {
+                "Eine abgewiesene Regelpaketoperation trägt reasonCode"
+            }
         }
-        require(confirmation == null || action == "CALCULATION_CONFIRMATION") {
-            "confirmation gehört zu CALCULATION_CONFIRMATION"
+        require(confirmation == null || (action == "CALCULATION_CONFIRMATION" && tenantId != null)) {
+            "confirmation gehört zu CALCULATION_CONFIRMATION im Mandanten"
         }
         chainMaintenance?.let(::checkChainMaintenance)
         checkInstallationChanges()

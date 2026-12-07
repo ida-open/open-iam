@@ -227,6 +227,8 @@ class AuditEventDraftTest {
         assertEquals(loaded, rejected.ruleApproval)
         assertThrows<IllegalArgumentException> { tenantDraft.copy(ruleApproval = approval) }
         assertThrows<IllegalArgumentException> { received.copy(ruleApproval = loaded) }
+        assertThrows<IllegalArgumentException> { received.copy(outcome = "REJECTED") }
+        assertThrows<IllegalArgumentException> { rejected.copy(reasonCode = null) }
         assertThrows<IllegalArgumentException> { loaded.copy(author = author) }
         assertThrows<IllegalArgumentException> { loaded.copy(approver = approver) }
     }
@@ -303,5 +305,7 @@ class AuditEventDraftTest {
         val confirmed = tenantDraft.copy(action = "CALCULATION_CONFIRMATION", confirmation = confirmation)
         assertEquals("risk", confirmed.confirmation?.attributeId)
         assertThrows<IllegalArgumentException> { tenantDraft.copy(confirmation = confirmation) }
+        assertThrows<IllegalArgumentException> { confirmed.copy(tenantId = null, installationId = "installation") }
+        assertNull(confirmed.copy(tenantId = null, installationId = "installation", confirmation = null).confirmation)
     }
 }
