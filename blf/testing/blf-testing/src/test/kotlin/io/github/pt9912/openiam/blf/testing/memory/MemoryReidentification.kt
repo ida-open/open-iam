@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.testing.AssignedIdentity
 import io.github.pt9912.openiam.blf.testing.IdentityAssignment
 import io.github.pt9912.openiam.blf.testing.ReidentificationFixture
+import io.github.pt9912.openiam.blf.testing.ReidentificationIdentityObservations
 import io.github.pt9912.openiam.blf.testing.ResolutionOutage
 import java.time.Duration
 import java.time.Instant
@@ -37,7 +38,7 @@ class MemoryReidentification(
     override val commandIdRetention: Duration = Duration.ofDays(7),
     private val personDefect: ReidentificationPersonDefect? = null,
     private val repetitionDefect: RepetitionDefect? = null,
-) : ReidentificationPort, ReidentificationFixture {
+) : ReidentificationPort, ReidentificationFixture, ReidentificationIdentityObservations {
     private var now = Instant.parse("2030-06-01T00:00:00Z")
     private var ready = true
     private var outage: ResolutionOutage? = null
@@ -118,6 +119,9 @@ class MemoryReidentification(
         this.outage = outage
     }
 
+    @Synchronized
+    override fun identityLookupCount() = people.lookupCount
+
     private val readyUnchecked = mapOf(
         "request" to PseudonymDefect.REID_REQUEST_READY_UNCHECKED,
         "read" to PseudonymDefect.REID_READ_READY_UNCHECKED,
@@ -147,6 +151,12 @@ class MemoryReidentification(
             checkBeforeReady(context, commandId, grantId)
             if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
         }
+        if (context.tenantId == null && personDefect != ReidentificationPersonDefect.MISSING_TENANT_LATE) {
+            if (personDefect == ReidentificationPersonDefect.LOOKUP_BEFORE_MISSING_TENANT) {
+                people.lookupBeforeTenant(context)
+            }
+            denied(ErrorCode.TENANT_CONTEXT_MISSING)
+        }
         val permissionFirst = personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION ||
             (personDefect != null && personDefect == permissionBeforeIdentity[operation])
         tenants.admit(context, operation, { commandId != null && isRepetition(context, operation, commandId) }) {
@@ -156,9 +166,9 @@ class MemoryReidentification(
         if (!identityFirst) resolveIdentity(context, operation, commandId, grantId)
     }
 
-    /** Die genannte Identität des Kontexts, vor der Berechtigung jeder Operation (SPEC-346 Nr. 3 b)). */
+    /** Identitätsangabe und zugeordneter Datensatz vor der Berechtigung (SPEC-346 Nr. 3 b) bis d)). */
     private fun resolveIdentity(context: SecurityContext, operation: String, commandId: String?, grantId: UUID?) =
-        people.resolve(context, operation) { mismatchEffect(context, operation, commandId, grantId) }
+        people.resolve(context, operation, defect) { mismatchEffect(context, operation, commandId, grantId) }
 
     /** Die Wirkung, die eine Verletzung der Abweisung wegen der genannten Identität der Operation gibt. */
     private fun mismatchEffect(context: SecurityContext, operation: String, commandId: String?, grantId: UUID?) {

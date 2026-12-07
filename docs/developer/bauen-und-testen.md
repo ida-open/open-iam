@@ -218,6 +218,15 @@ Die Rückführungsfälle stellen die Uhr mit `ReidentificationFixture.advance` a
 vor der Fristprüfung abgewiesene Aufrufe den Ablauf nicht feststellen. Ein berechtigt festgestelltes
 `EXPIRED` bleibt beim Zurückstellen der Uhr bestehen.
 
+Der Rückführungsfall `PSEUDO-E2E-006.20` prüft den fehlenden Mandanten im READY-Zustand vor den weiteren
+Prüfungen. Die optionale Fixture-Lesesicht zählt auch erfolglose Zugriffe auf Principal-Zuordnungen.
+Der Zähler bleibt bei fehlendem Mandanten unverändert und steigt beim berechtigten Kontrollaufruf.
+Der Fall prüft die Fehlercodes und Freigaben auch ohne Lesesicht. Der Bericht weist dann die
+fehlende Beobachtung der Zugriffe aus. Bei einer vorhandenen
+Principal-Zeile geht die Prüfung der genannten Identität dem Zustand des zugeordneten Datensatzes voraus.
+Passende und fehlende Angaben werden auch mit einer fehlenden oder inaktiven zugeordneten Identität geprüft.
+Der echte Verwaltungspfad gehört zur Mandantenverwaltung.
+
 Die Wiederholungsfälle im Bericht von `make contract-test` prüfen `commandId` an `ReidentificationPort` und
 `PseudonymizationRunPort` bei gesperrtem Mandanten, an der Rückführung nach dem Löschen des Objekts und am Laufport vor
 und nach Ablauf der Aufbewahrung. Beide Testkit-Fixtures in `blf-testing` erweitern `TenantStateFixture`. Der Adapter

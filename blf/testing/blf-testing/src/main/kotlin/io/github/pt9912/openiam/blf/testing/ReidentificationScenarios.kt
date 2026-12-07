@@ -15,6 +15,15 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.time.Duration
 import java.util.UUID
 
+/** Optionale Lesesicht der Rückführungs-Fixture auf SPEC-300 Nr. 3 a) bis d). */
+interface ReidentificationIdentityObservations {
+    /**
+     * Anzahl der Zugriffe auf Principal-Zuordnungen seit Aufbau der Fixture, einschließlich erfolgloser Zugriffe.
+     * Das Lesen des Zählers greift auf keine Zuordnung zu.
+     */
+    fun identityLookupCount(): Long
+}
+
 /**
  * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Objekte mit pseudonymisierten Attributen,
  * Principals mit Berechtigungen und die gesteuerte Uhr (SPEC-242: Port `Clock` ohne reale Wartezeit).

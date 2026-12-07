@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryReidentification
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
@@ -129,6 +130,24 @@ class ContractGateTest {
         assertTrue(persistence.none { it to "PERS-CT-18" in partial }, "$partial")
         assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
         assertTrue(report.toJson().contains("\"teil\":\"ohne den Typ uuid"), report.toJson())
+    }
+
+    @Test
+    fun `die Rückführung führt die Kontextfälle auch mit der bisherigen Fixture aus`() {
+        val portId = ReidentificationScenarios.PORT_ID
+        val fixtureId = "PSEUDO-E2E-006.20"
+        val limitation = ReidentificationPersonScenarios.NO_LOOKUP_OBSERVATION
+        val withObservations = report.cases.single { it.portId == portId && it.fixtureId == fixtureId }
+        assertTrue(limitation !in withObservations.partial.orEmpty())
+
+        val legacyReport = ReidentificationScenarios.run("memory-legacy-fixture") {
+            val memory = MemoryReidentification(null)
+            val legacy = object : ReidentificationFixture by memory {}
+            ReidentificationSubject(memory, legacy)
+        }
+        legacyReport.assertPassed()
+        val withoutObservations = legacyReport.cases.single { it.fixtureId == fixtureId }
+        assertTrue(limitation in withoutObservations.partial.orEmpty())
     }
 
     @Test
