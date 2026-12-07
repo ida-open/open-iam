@@ -44,7 +44,7 @@ unpassender Stempel die Einheit laufen lässt. Der Architect prüft diese Präzi
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Engere Eingänge für den Hash sind Gegenstand von
-  [`slice-228`](../open/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md).
+  [`slice-228`](../next/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md).
 - Schreiben bei Gradle-Exit ungleich null bleibt ausgeschlossen. Ein Task-Bericht mit `PASS` allein ist
   in dieser Betriebsart keine neue verlässliche Grundlage für die Übernahme.
 
@@ -206,7 +206,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall` erhält den Beleg für die Ablagefehler
   und den zuvor ungeprüften Wiederanlauf.
   [Registerbeleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-227.md)
-- **Folge-Slices:** [`slice-228`](../open/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md) prüft
+- **Folge-Slices:** [`slice-228`](../next/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md) prüft
   die Eingänge der Hash-Berechnung und misst den Nutzen vor der Entscheidung über eine feinere Hülle.
 - **Risiken aus §6:** Beide entfallen auf der Ebene des Status- und Abschlussverhaltens.
 
