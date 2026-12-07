@@ -16,13 +16,13 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /** Kontrollierte Aufbewahrungsfristen und Fehler des Signaturwegs (SPEC-123, SPEC-222). */
-interface AuditRetentionFixture : AuditCheckpointFixture {
+interface FixtureAuditRetention : AuditCheckpointFixture {
     fun retention(now: Instant, onlineMonths: Int, archiveMonths: Int?)
 
     fun setSigningAvailable(scope: TransactionScope, available: Boolean)
 }
 
-class AuditRetentionSubject(val port: AuditRetention, val fixture: AuditRetentionFixture)
+class AuditRetentionSubject(val port: AuditRetention, val fixture: FixtureAuditRetention)
 
 /** Aufbewahrung und Prüfung nach Commit an den Betreiber-Eingängen (SPEC-482). */
 object AuditRetentionContract {
@@ -39,7 +39,7 @@ object AuditRetentionContract {
 
     private fun monthsAgo(months: Int) = auditTime.atOffset(ZoneOffset.UTC).minusMonths(months.toLong()).toInstant()
 
-    private fun AuditRetentionFixture.start() {
+    private fun FixtureAuditRetention.start() {
         activeTenants()
         retention(auditTime, ONLINE_MONTHS, ARCHIVE_MONTHS)
     }
