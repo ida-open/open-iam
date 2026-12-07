@@ -221,7 +221,8 @@ erwartet die vom Aufrufer gebildeten Suchwerte. Beim Start zählt sie die genann
 Referenzen. Technische Rückführungen nennen den Provisionierungsworker oder den Migrationslauf als Systemakteur.
 Quellen- und Zielfelder ergänzen Änderungen aus Quellenläufen, Laufzustände, Bestandsaufnahme,
 Zieleinstellungen und ihre Änderungen, Betreiberbindungen und Kontofreigaben. Die Bestandsaufnahme übernimmt
-abgeleitete Suchwerte für Konten. Bindungsänderungen nennen die Kennungen und Eindeutigkeitserklärungen.
+die 32 Bytes eines abgeleiteten Suchwerts für ein Konto. Den Suchwert bildet der Produzent. Bindungsänderungen
+nennen die Kennungen und Eindeutigkeitserklärungen.
 Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen Mandantenereignisse. Installationsereignisse
 und Feldgruppen ohne kanonische Kodierung weist er vor dem Hashen und vor dem ersten Anhängen eines Stapels ab.
 

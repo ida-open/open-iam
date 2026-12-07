@@ -39,16 +39,19 @@ data class AuditSourceRun(
     }
 }
 
-/** Bestandsaufnahme oder Kontomaßnahme; [accountRef] ist der Suchwert des Kontos (SPEC-366 Nr. 3 b)). */
+/** Bestandsaufnahme oder Kontomaßnahme; [accountRef] trägt 32 Bytes des Suchwerts (SPEC-364 Nr. 5). */
 data class AuditInventory(
     val transition: String,
     val targetId: String,
     val identityId: UUID? = null,
     val exemptionId: UUID? = null,
-    val accountRef: String? = null,
+    val accountRef: List<Byte>? = null,
 ) {
     init {
         require(transition.isNotBlank()) { "inventory trägt einen Übergangscode" }
+        require(accountRef == null || accountRef.size == ACCOUNT_SEARCH_VALUE_BYTES) {
+            "Der Suchwert eines Kontos trägt 32 Bytes"
+        }
     }
 }
 
@@ -139,7 +142,7 @@ private fun AuditEventDraft.checkSourceRun() {
     require(action == "SOURCE_RUN_CHANGE" && objectRef.kind == "SOURCE_RUN" && objectRef.id.isUuidText()) {
         "sourceRun bezeichnet die Änderung des Quellenlaufs"
     }
-    requireRejectedReason()
+    checkOrdinaryOutcome()
 }
 
 private fun AuditEventDraft.checkInventory(change: AuditInventory) {
@@ -153,7 +156,16 @@ private fun AuditEventDraft.checkInventory(change: AuditInventory) {
     }
     checkInventoryReference("OBJECT", change.identityId)
     checkInventoryReference("ACCOUNT_EXEMPTION", change.exemptionId)
-    requireRejectedReason()
+    checkOrdinaryOutcome()
+    if (change.transition == "REPLACED" && outcome == "EXECUTED") checkReplacedAccount(change)
+}
+
+private fun AuditEventDraft.checkReplacedAccount(change: AuditInventory) {
+    require(action == "INVENTORY_ACTION" && objectRef.kind == "OBJECT") {
+        "Das Ablösen eines Kontos bezeichnet dessen Identität"
+    }
+    require(change.accountRef != null) { "Die Ablösung nennt den Suchwert des bisherigen Kontos" }
+    require(actor.issuer != "system") { "Die Ablösung nennt den bestätigenden Principal" }
 }
 
 private fun AuditEventDraft.checkInventoryReference(kind: String, id: UUID?) {
@@ -166,7 +178,7 @@ private fun AuditEventDraft.checkTargetSetting() {
     require(action == "TARGET_SETTING_CHANGE" && objectRef.kind == "TARGET_SETTING") {
         "targetSetting gehört zur Einstellung der Erstübernahme am Ziel"
     }
-    requireRejectedReason()
+    if (targetChange == null) checkOrdinaryOutcome()
 }
 
 private fun AuditEventDraft.checkTargetChange(change: AuditTargetChange) {
@@ -176,34 +188,43 @@ private fun AuditEventDraft.checkTargetChange(change: AuditTargetChange) {
     require(action == "MAPPING_CHANGE" || change.releasedFields == null) {
         "Freigeschaltete Felder gehören zur Abbildung"
     }
-    requireRejectedReason()
-    checkDerivation(change)
-}
-
-private fun AuditEventDraft.checkDerivation(change: AuditTargetChange) {
+    require(action != "MAPPING_CHANGE" || outcome == "REJECTED" || objectRef.version != null) {
+        "Das ausgeführte Ereignis der Abbildung nennt ihre wirksame Version"
+    }
     when (change.transition) {
-        "DERIVATION_FAILED" -> require(change.derivationId != null && outcome == "QUARANTINED") {
-            "Ein Fehleintrag der Neuableitung nennt ihre Kennung und die Quarantäne"
+        "DERIVATION_FAILED" -> {
+            require(change.derivationId != null && change.subjectId != null) {
+                "Ein Fehleintrag nennt die Neuableitung und das Subjekt des Paars"
+            }
+            require(outcome == "QUARANTINED") { "Der Fehleintrag wird bei Quarantäne erfasst" }
         }
         "RESUMED" -> require(change.derivationId != null && outcome == "RESUMED") {
             "Die Wiederaufnahme nennt die Kennung der Neuableitung"
         }
-        "TARGET_REMOVED" -> require(action == "MAPPING_CHANGE") { "TARGET_REMOVED bezeichnet die entfernte Abbildung" }
+        else -> checkOrdinaryOutcome()
     }
 }
 
 private fun AuditEventDraft.checkBindingChange() {
     require(action == "OPERATOR_BINDING_CHANGE" && objectRef.kind == "OPERATOR_BINDING" &&
         objectRef.id == tenantId?.value) { "bindingChange bezeichnet die Bindungen des Mandanten" }
-    requireRejectedReason()
+    checkOrdinaryOutcome()
 }
 
 private fun AuditEventDraft.checkAccountRelease(change: AuditAccountRelease) {
     require(action == "ACCOUNT_RELEASE" && objectRef.kind == "OBJECT" && objectRef.id.isUuidText()) {
         "accountRelease bezeichnet die Identität"
     }
-    require(outcome == "REJECTED" || (outcome == "EXECUTED" && change.targetIds.isNotEmpty())) {
-        "Eine ausgeführte Kontofreigabe nennt die freigegebenen Ziele"
+    checkOrdinaryOutcome()
+    if (outcome == "EXECUTED") {
+        require(change.targetIds.isNotEmpty()) { "Eine ausgeführte Kontofreigabe nennt die freigegebenen Ziele" }
+        require(actor.issuer != "system") { "Die ausgeführte Kontofreigabe nennt den bestätigenden Principal" }
+    }
+}
+
+private fun AuditEventDraft.checkOrdinaryOutcome() {
+    require(outcome == "EXECUTED" || outcome == "REJECTED") {
+        "Das Ereignis erfasst die ausgeführte oder abgewiesene Aktion"
     }
     requireRejectedReason()
 }
@@ -213,6 +234,8 @@ private fun AuditEventDraft.requireRejectedReason() {
 }
 
 private fun String.isUuidText() = UUID_TEXT.matches(this)
+
+private const val ACCOUNT_SEARCH_VALUE_BYTES = 32
 
 private val BINDING_ID = Regex("[A-Za-z0-9_-]{1,64}")
 private val JUSTIFICATION = Regex("[A-Za-z0-9._:/-]{1,128}")

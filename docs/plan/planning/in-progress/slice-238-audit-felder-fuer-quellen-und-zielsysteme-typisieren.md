@@ -123,9 +123,10 @@ und optionale Zahlen übernehmen die belegten Felder der Berichtsform als Eingab
 Die bestehende Kettenkodierung erhält keine neue Darstellung dieser Felder.
 
 Die ausgehenden Felder enthalten Kennungen, Codes und Zählwerte nach `SPEC-366` Nr. 3 b). Typen und
-isolierte Gegenproben halten diese Grenze und die Bindung an die jeweilige Aktion. Ob ein Entwurf zu einem
-tatsächlichen Lauf gehört, welche Konten zur Sollmenge gehören und welche Kennungen ein Aufrufer offenlegen
-darf, entscheidet der Produzent. Seine kanonische Kodierung trägt `wave-003-persistenz`.
+Gegenproben prüfen die vorhandenen Typ-, Längen- und Aktionsgrenzen. Der Produzent setzt gültige Werte für
+noch offene Textcodes und bildet Suchwerte aus zulässigen Quellen. Er entscheidet auch, ob ein Entwurf zu
+seinem Lauf gehört, welche Konten die Sollmenge bilden und welche Kennungen er offenlegt. Die kanonische
+Kodierung trägt `wave-003-persistenz`.
 Gelesen wurden auch `SPEC-356` Nr. 1, `SPEC-357` Nr. 2, 3 und 7, `SPEC-359` Nr. 1 und 10, `SPEC-360` Nr. 4 und 7
 und `SPEC-363` Nr. 1.
 
