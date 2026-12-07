@@ -100,15 +100,20 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
     private fun tenantOf(context: SecurityContext) =
         TenantId(context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING))
 
-    private fun allowed(context: SecurityContext, objectId: UUID, forList: Boolean = false): Boolean {
+    private fun allowed(
+        context: SecurityContext,
+        objectId: UUID,
+        forList: Boolean = false,
+        activeDefect: EntryDefect? = defect,
+    ): Boolean {
         val resume = "$RESUME:$objectId" in context.permissions ||
-            (!forList && defect == EntryDefect.JOB_ACT_RIGHT_AT_ANY_OBJECT && context.permissions.any { RESUME in it })
+            (!forList && activeDefect == EntryDefect.JOB_ACT_RIGHT_AT_ANY_OBJECT && context.permissions.any { RESUME in it })
         val read = "$READ:$objectId" in context.permissions ||
-            (!forList && defect == EntryDefect.JOB_ACT_RIGHT_AT_ANY_OBJECT && context.permissions.any { READ in it })
-        val onlyResume = if (forList) defect == EntryDefect.JOB_LIST_RESUME_RIGHT_ONLY
-        else defect == EntryDefect.JOB_ACT_RESUME_RIGHT_ONLY
-        val onlyRead = if (forList) defect == EntryDefect.JOB_LIST_READ_RIGHT_ONLY
-        else defect == EntryDefect.JOB_ACT_READ_RIGHT_ONLY
+            (!forList && activeDefect == EntryDefect.JOB_ACT_RIGHT_AT_ANY_OBJECT && context.permissions.any { READ in it })
+        val onlyResume = if (forList) activeDefect == EntryDefect.JOB_LIST_RESUME_RIGHT_ONLY
+        else activeDefect == EntryDefect.JOB_ACT_RESUME_RIGHT_ONLY
+        val onlyRead = if (forList) activeDefect == EntryDefect.JOB_LIST_READ_RIGHT_ONLY
+        else activeDefect == EntryDefect.JOB_ACT_READ_RIGHT_ONLY
         return when {
             onlyResume -> resume
             onlyRead -> read
@@ -135,7 +140,8 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         if (size !in limitRange() && defect != EntryDefect.JOB_LIST_LIMIT_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
-        val visible = matchingJobs(tenantId, filter)
+        val listDefect = listDefect(filter)
+        val visible = matchingJobs(tenantId, filter, listDefect)
         val sorted = if (defect == EntryDefect.JOB_LIST_UNSORTED) visible else visible.sortedWith { left, right ->
             jobOrder.compare(left.jobId, right.jobId)
         }
@@ -144,7 +150,8 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         val rest = if (after == null) sorted else sorted.filter {
             jobOrder.compare(it.jobId, after).let { order -> if (inclusive) order >= 0 else order > 0 }
         }
-        val result = page(context, rest, if (defect == EntryDefect.JOB_LIST_IGNORES_LIMIT) rest.size else size)
+        val pageSize = if (defect == EntryDefect.JOB_LIST_IGNORES_LIMIT) rest.size else size
+        val result = page(context, rest, pageSize, listDefect)
         if (staleListRows.isEmpty()) return result
         val stale = result.items.map { view ->
             if (view in staleListRows) view.copy(status = RecalculationStatus.QUARANTINED) else view
@@ -152,13 +159,27 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         return result.copy(items = stale)
     }
 
-    private fun matchingJobs(tenantId: TenantId, filter: RecalculationJobFilter): List<RecalculationJobView> {
+    private fun listDefect(filter: RecalculationJobFilter): EntryDefect? {
+        if (filter.status != RecalculationStatus.DISCARDED) return defect
+        return when (defect) {
+            EntryDefect.JOB_LIST_DISCARDED_IGNORES_TENANT -> EntryDefect.JOB_LIST_IGNORES_TENANT
+            EntryDefect.JOB_LIST_DISCARDED_RESUME_RIGHT_ONLY -> EntryDefect.JOB_LIST_RESUME_RIGHT_ONLY
+            EntryDefect.JOB_LIST_DISCARDED_READ_RIGHT_ONLY -> EntryDefect.JOB_LIST_READ_RIGHT_ONLY
+            else -> defect
+        }
+    }
+
+    private fun matchingJobs(
+        tenantId: TenantId,
+        filter: RecalculationJobFilter,
+        listDefect: EntryDefect?,
+    ): List<RecalculationJobView> {
         val omitDiscarded = when (defect) {
             EntryDefect.JOB_LIST_OMITS_DISCARDED_WITHOUT_STATUS -> filter.status == null
             EntryDefect.JOB_LIST_OMITS_DISCARDED_WITH_STATUS -> filter.status == RecalculationStatus.DISCARDED
             else -> false
         }
-        return jobs.filter { defect == EntryDefect.JOB_LIST_IGNORES_TENANT || it.tenantId == tenantId }
+        return jobs.filter { listDefect == EntryDefect.JOB_LIST_IGNORES_TENANT || it.tenantId == tenantId }
             .map { it.view }.filter { !omitDiscarded || it.status != RecalculationStatus.DISCARDED }
             .filter { matches(filter, it) }
     }
@@ -173,9 +194,15 @@ class MemoryRecalculationJobs(private val defect: EntryDefect?) : RecalculationJ
         return if (defect == EntryDefect.JOB_LIST_FILTER_EITHER && either) true else byStatus && byObject
     }
 
-    private fun page(context: SecurityContext, rest: List<RecalculationJobView>, size: Int): RecalculationJobPage {
-        val shown = defect == EntryDefect.JOB_LIST_SHOWS_FORBIDDEN
-        fun visible(view: RecalculationJobView) = shown || allowed(context, view.objectId, forList = true)
+    private fun page(
+        context: SecurityContext,
+        rest: List<RecalculationJobView>,
+        size: Int,
+        listDefect: EntryDefect?,
+    ): RecalculationJobPage {
+        val shown = listDefect == EntryDefect.JOB_LIST_SHOWS_FORBIDDEN
+        fun visible(view: RecalculationJobView) =
+            shown || allowed(context, view.objectId, forList = true, activeDefect = listDefect)
         val items = ArrayList<RecalculationJobView>()
         var traversed = 0
         var skipped = false

@@ -139,6 +139,15 @@ enum class EntryDefect {
     /** `list` zeigt den alten Status nach einem im Speicher ausgeführten `discard`. */
     JOB_LIST_RETURNS_OLD_DISCARDED_STATUS,
 
+    /** `list` nennt beim expliziten Statusfilter `DISCARDED` Aufträge aller Mandanten. */
+    JOB_LIST_DISCARDED_IGNORES_TENANT,
+
+    /** `list` verlangt beim expliziten Statusfilter `DISCARDED` allein `recalculation.resume`. */
+    JOB_LIST_DISCARDED_RESUME_RIGHT_ONLY,
+
+    /** `list` verlangt beim expliziten Statusfilter `DISCARDED` allein `object.read`. */
+    JOB_LIST_DISCARDED_READ_RIGHT_ONLY,
+
     /** `list` nennt die Aufträge aller Mandanten. */
     JOB_LIST_IGNORES_TENANT,
 

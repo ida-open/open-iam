@@ -187,6 +187,41 @@ object RecalculationJobScenarios {
         oracle(ids(RecalculationJobFilter(status = RecalculationStatus.COMPLETED)).isEmpty()) {
             "Filter ohne Treffer nennt einen Auftrag"
         }
+        appliesTenantAndRightsToDiscarded(discarded, discardedHere, discardedElsewhere)
+    }
+
+    /** Der explizite Statusfilter hält die Mandantengrenze und beide Rechte auch im kombinierten Filter. */
+    private fun RecalculationJobSubject.appliesTenantAndRightsToDiscarded(
+        filter: RecalculationJobFilter,
+        allowed: RecalculationJobView,
+        conditional: RecalculationJobView,
+    ) {
+        val foreign = job(7, 1, D)
+        seed(B, foreign)
+        val bothObjects = setOf(allowed.objectId, conditional.objectId)
+        val firstObject = setOf(allowed.objectId)
+        val contexts = listOf(
+            fixture.principal(A, "resume-only-at-second", bothObjects, firstObject),
+            fixture.principal(A, "read-only-at-second", firstObject, bothObjects),
+        )
+        for (context in contexts) {
+            val all = port.list(context, filter, null, null)
+            oracle(all.items == listOf(allowed) && all.restrictedToReadable) {
+                "Filter DISCARDED lässt bei ${context.principalId} einen fremden oder nicht erlaubten Auftrag durch"
+            }
+            val own = port.list(context, filter.copy(objectId = allowed.objectId), null, null)
+            oracle(own.items == listOf(allowed) && !own.restrictedToReadable) {
+                "Filter DISCARDED und erlaubte objectId nennt nicht genau den zugehörigen Auftrag des Mandanten"
+            }
+            val denied = port.list(context, filter.copy(objectId = conditional.objectId), null, null)
+            oracle(denied.items.isEmpty() && denied.restrictedToReadable) {
+                "Filter DISCARDED und objectId lässt bei ${context.principalId} einen nicht erlaubten Auftrag durch"
+            }
+        }
+        val inB = port.list(full(B), filter.copy(objectId = foreign.objectId), null, null)
+        oracle(inB.items == listOf(foreign) && !inB.restrictedToReadable) {
+            "Filter DISCARDED und objectId im anderen Mandanten findet dessen Auftrag nicht eindeutig"
+        }
     }
 
     /**
