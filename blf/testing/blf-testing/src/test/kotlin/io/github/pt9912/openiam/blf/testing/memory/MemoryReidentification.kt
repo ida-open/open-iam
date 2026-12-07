@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.testing.AssignedIdentity
 import io.github.pt9912.openiam.blf.testing.IdentityAssignment
 import io.github.pt9912.openiam.blf.testing.ReidentificationFixture
+import io.github.pt9912.openiam.blf.testing.ReidentificationIdentityObservations
 import io.github.pt9912.openiam.blf.testing.ResolutionOutage
 import java.time.Duration
 import java.time.Instant
@@ -37,7 +38,7 @@ class MemoryReidentification(
     override val commandIdRetention: Duration = Duration.ofDays(7),
     private val personDefect: ReidentificationPersonDefect? = null,
     private val repetitionDefect: RepetitionDefect? = null,
-) : ReidentificationPort, ReidentificationFixture {
+) : ReidentificationPort, ReidentificationFixture, ReidentificationIdentityObservations {
     private var now = Instant.parse("2030-06-01T00:00:00Z")
     private var ready = true
     private var outage: ResolutionOutage? = null

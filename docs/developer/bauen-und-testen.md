@@ -219,8 +219,10 @@ vor der Fristprüfung abgewiesene Aufrufe den Ablauf nicht feststellen. Ein bere
 `EXPIRED` bleibt beim Zurückstellen der Uhr bestehen.
 
 Der Rückführungsfall `PSEUDO-E2E-006.20` prüft den fehlenden Mandanten im READY-Zustand vor den weiteren
-Prüfungen. Der Fixture-Zähler beobachtet auch erfolglose Zugriffe auf Principal-Zuordnungen. Er bleibt
-bei fehlendem Mandanten unverändert und steigt beim berechtigten Kontrollaufruf. Bei einer vorhandenen
+Prüfungen. Die optionale Fixture-Lesesicht zählt auch erfolglose Zugriffe auf Principal-Zuordnungen.
+Der Zähler bleibt bei fehlendem Mandanten unverändert und steigt beim berechtigten Kontrollaufruf.
+Der Fall prüft die Fehlercodes und Freigaben auch ohne Lesesicht. Der Bericht weist dann die
+fehlende Beobachtung der Zugriffe aus. Bei einer vorhandenen
 Principal-Zeile geht die Prüfung der genannten Identität dem Zustand des zugeordneten Datensatzes voraus.
 Passende und fehlende Angaben werden auch mit einer fehlenden oder inaktiven zugeordneten Identität geprüft.
 Der echte Verwaltungspfad gehört zur Mandantenverwaltung.

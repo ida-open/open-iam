@@ -23,10 +23,18 @@ internal object ReidentificationPersonScenarios {
         "REJECT durch dieselbe Person (Vergleich der Personen im Double wie bei APPROVE; Lesart, Frage an Architect)"
     private const val NOT_VISIBLE = "Ereignis IDENTITY_CONTEXT_REJECTED (SPEC-346 Nr. 3 e)) am Port nicht sichtbar"
     private const val ADMINISTRATION = "echter Verwaltungskontext (SPEC-346 Nr. 3 e), wave-005-iam)"
+    internal const val NO_LOOKUP_OBSERVATION = "Zugriffe auf Principal-Zuordnungen bei fehlendem Mandanten"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.19", "$seen; $UNBOUND; $REJECT_OPEN", ::approvalByTheSamePerson),
-        ContractCase("PSEUDO-E2E-006.20", "$seen; $NOT_VISIBLE; $ADMINISTRATION", ::namedIdentityIsTheAssignedOne),
+        ContractCase(
+            "PSEUDO-E2E-006.20",
+            partialWhen = { subject ->
+                val remark = "$seen; $NOT_VISIBLE; $ADMINISTRATION"
+                if (subject.fixture is ReidentificationIdentityObservations) remark else "$remark; $NO_LOOKUP_OBSERVATION"
+            },
+            body = ::namedIdentityIsTheAssignedOne,
+        ),
     )
 
     /** Eine `PERSON`-Identität mit Kennung `n`: ihre eigene Person. */
@@ -260,7 +268,8 @@ internal object ReidentificationPersonScenarios {
         val noDecidingTenant = named(approver, mine).copy(tenantId = null)
         val commandId = "no-tenant-${commands++}"
         val expected = ErrorCode.TENANT_CONTEXT_MISSING
-        val lookups = subject.fixture.identityLookupCount()
+        val observations = subject.fixture as? ReidentificationIdentityObservations
+        val lookups = observations?.identityLookupCount()
         expectCode(expected, "request ohne Mandanten und mit fremder Identität") { requestAs(noTenant, commandId) }
         expectCode(expected, "request ohne Mandanten und ohne Berechtigung") { requestAs(deniedContext, commandId) }
         expectCode(expected, "request ohne Mandanten und mit leerer Befehlskennung") { requestAs(noTenant, "") }
@@ -269,12 +278,14 @@ internal object ReidentificationPersonScenarios {
             subject.port.decide(noDecidingTenant, pending, GrantDecision.APPROVE, "")
         }
         expectCode(expected, "execute ohne Mandanten") { execute(noTenant, approved) }
-        oracle(subject.fixture.identityLookupCount() == lookups) {
+        oracle(observations?.identityLookupCount() == lookups) {
             "ein Aufruf ohne Mandanten hat eine Principal-Zuordnung gelesen"
         }
         val recovered = requestAs(named(requester, mine), commandId, listOf("phone"))
-        oracle(subject.fixture.identityLookupCount() > lookups) {
-            "der gültige Kontrollaufruf hat keine beobachtbare Zuordnung gelesen"
+        if (observations != null && lookups != null) {
+            oracle(observations.identityLookupCount() > lookups) {
+                "der gültige Kontrollaufruf hat keine beobachtbare Zuordnung gelesen"
+            }
         }
         oracle(subject.port.read(requester, recovered).attributeIds == listOf("phone") &&
             subject.port.read(requester, pending) == pendingBefore &&
