@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="369" failures="0" errors="0">
+<testsuite name="contract-test" tests="371" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -157,6 +157,8 @@
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.20 (Teil)"/>
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.21 (Teil)"/>
   <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.22 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.23 (Teil)"/>
+  <testcase classname="memory.reidentification" name="PSEUDO-E2E-006.24 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.1 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.2 (Teil)"/>
   <testcase classname="memory.pseudonymization-run" name="PSEUDO-E2E-009.3 (Teil)"/>
