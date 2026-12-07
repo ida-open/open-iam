@@ -88,6 +88,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main` (`Audit.kt`, ggf. neue Datei je Gruppe) | update, neu | öffentliche Scope-Form und drei typisierte Gruppen |
 | `blf/ports/blf-api/src/test` | neu | Form: Gruppe nur zur zugehörigen Aktion, Mandant oder Installation |
 | `blf/testing/blf-testing` | update, falls nötig | Scope und Ereignisform in bestehender Audit-Fixture |
+| `blf/core/blf-security`, bestehender Durchstich mit Kettenprüfung | update | vorhandener Writer und Prüfer lesen die Mandantenkennung explizit; neue Hash-Eingänge werden nicht still verworfen |
+| `docs/user/eigenen-adapter-schreiben.md`, `harness/README.md` | update | öffentliche Repräsentation und Bindung der Audit-Contract-Fälle |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 | Feld | Aktion oder Geltung | Kanonische Quelle |
@@ -97,9 +99,27 @@ Aussagen-Berührung steht hier gar nicht.
 | `policyChange` | `SECURITY_POLICY_RELAXED` | `SPEC-267` Nr. 11 und `SPEC-480` Nr. 6 |
 | `tenantChange` | `TENANT_CHANGE`; Form nach Anlass und Ergebnis | `SPEC-301` Nr. 4 |
 
-Der Plan hält je Feld die im Quelltext verkörperten Typen fest. Bestehende Mandantenfälle behalten ihre Form und
-Hash-Eingaben. Ein vorhandener Schreiber übernimmt keine Felder in eine Kette, deren kanonischer Hash sie noch
-nicht abbildet. Die Ausführung mit den neuen Feldern trägt `wave-004-kern`.
+Die Kettenkennung ist `tenantId: TenantId?` oder `installationId: String?`. Die Konstruktion prüft genau eine
+vorhandene Kennung und die Form nach SPEC-354. Der Mandantenkonstruktor behält die bisherigen Parameter in ihrer
+Reihenfolge. Die neuen Werte haben Vorgaben, und `AuditLog`- und `AuditChainStore`-Fixturen verwenden eine echte
+Installationskennung. Der bisherige Schreiber erhält die kanonischen Bytes bestehender Mandantenereignisse und
+weist neue, noch nicht kodierte Eingänge vor dem Anhängen ab. Deren kanonische Ausgabe trägt `wave-004-kern`.
+
+- `LifecycleChange` verwendet geschlossene Mengen für Übergang, Zustand, Grund und Auslöser nach SPEC-224/227.
+  `fromState` fehlt bei CREATE. Die vier unabhängig geschützten Kalendertage verwenden `LocalDate`, Gründe und Tage
+  sind einzeln optional. `deleteSkippedTargets` und `sourceId` tragen Zielkennungen bzw. eine Quellenkennung.
+- `PolicyChange` verwendet die vier Parameternamen aus SPEC-267 Nr. 11 und SPEC-480 Nr. 6. Die Werteform gehört
+  zum Parameter: RSA-Mindestbitzahl als Ganzzahl, PKCS1 und Rückrufprüfung als getrennte codierte Mengen.
+  Geltungsbereich und Begründungsverweis bleiben Zeichenketten.
+- `TenantChange` verwendet die geschlossenen Übergänge und den bestehenden `TenantState` aus SPEC-301.
+  Bei einem Ereignis für den vorhandenen Mandanten trägt die Gruppe den beschriebenen Zustandsstand.
+  `TENANT_CHANGE` mit `REJECTED` im Installationsaudit lässt sich ohne die Zustandsgruppe ausdrücken.
+  [Slice 187](../open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) trägt die offene
+  Feldform dieser Installationsabweisung. Kein Typ setzt dafür einen Zustand voraus.
+
+Die API-Tests prüfen die Scope-Alternative, die unveränderte Mandanten-Aufrufform sowie Pflicht und Ausschluss
+der Gruppen je zugehöriger Aktion. Ein Vergleich fester Hash-Vektoren und die bestehenden Audit-Vertragsfälle
+schützen die Mandantenkette. Ein Schreibertest beobachtet die Abweisung der unkodierten Eingänge vor dem Anhängen.
 
 ## 4. Trigger
 
