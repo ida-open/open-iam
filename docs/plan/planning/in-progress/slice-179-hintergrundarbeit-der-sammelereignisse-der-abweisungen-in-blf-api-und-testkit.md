@@ -56,22 +56,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `BackgroundWork.ISSUER_REJECTION_SUMMARY` steht in `Work.kt` von `blf-api`; der Signaturstand führt sie, soweit
+- [x] `BackgroundWork.ISSUER_REJECTION_SUMMARY` steht in `Work.kt` von `blf-api`; der Signaturstand führt sie, soweit
       er liegt (`SPEC-532`).
-- [ ] Das Testkit führt die Arbeit: `BackgroundWorkScenarios` prüft ohne Fälliges `processed` 0, die Gruppe mit Rest
+- [x] Das Testkit führt die Arbeit: `BackgroundWorkScenarios` prüft ohne Fälliges `processed` 0, die Gruppe mit Rest
       (`more`), `INSTALLATION` als einzigen Geltungsraum und `SCHEMA_VALIDATION_FAILED` für `TENANT` und
       `ALL_TENANTS`; `MemoryBackgroundWork` setzt sie um, und das Szenario wird unter eingespielter Verletzung rot.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -134,8 +134,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Szenario „fremder Geltungsraum“ nimmt allein `AUDIT_CHECKPOINT` aus; es muss die zweite Art mitführen, sonst
-  bliebe es grün gegen ein Double, das `INSTALLATION` für die neue Art abweist — **Ausgang:** bei Closure.
+- Installationsgeltung der zweiten Arbeitsart — **Ausgang:** entfallen. Die Sicherheitsumsetzung wird für beide
+  Arten mit Installationsgeltung geprüft. `BGW-SC-05` hält die Abweisung der unzulässigen Geltungsräume
+  und den unveränderten fälligen Zustand. Die Annahme der neuen Art in `INSTALLATION` steht in den
+  Positivpfaden `BGW-SC-01` und `BGW-SC-02`.
 
 ## 7. Closure-Notiz
 
@@ -151,12 +153,34 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `BackgroundWork.ISSUER_REJECTION_SUMMARY` ergänzt die öffentliche Arbeitsliste.
+  `BGW-SC-01`, `BGW-SC-02` und `BGW-SC-05` beobachten den leeren Lauf, die konfigurierte Gruppengrenze
+  mit und ohne Rest sowie `SCHEMA_VALIDATION_FAILED` für `TENANT` und `ALL_TENANTS`. Die Abweisungen
+  lassen fällige Installationseinheiten stehen. Fremde Umsetzungen weisen die Arbeit auch in `INSTALLATION` ab.
+  Neun gezielte Gegenproben belegen die Zusagen am Double. `BGW-SC-03` prüft weiterhin parallele Aufrufe
+  im Mandantengeltungsraum.
+- **Was ging anders als geplant:** Der [Code-Review](../../../reviews/2026-12-07-slice-179-code-review.md)
+  zeigte, dass vorbereitete Mandanten eine falsche Abhängigkeit bei `INSTALLATION` verdecken konnten.
+  Das [Nachreview](../../../reviews/2026-12-07-slice-179-code-review-r2.md) bestätigt den Lauf vor der
+  Mandantenanlage und die zusätzliche Gegenprobe.
+- **Belege:** Auf `d7d4295d` endete `make gates` in 10 min 44,759 s mit Exit 0. Die erzeugten Laufbelege stehen
+  in `99b5cfce`. Der Vertragsbericht meldet 504 Fälle `PASS` (369 BLF, 135 IAM). Das BLF-Testkit bestand
+  auf JDK 21 und 25 mit je 3.656 JUnit-Tests, darunter 384 `EntryViolationTest`-Ausführungen.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` endeten dort mit Exit 0.
+  Die [unabhängige Verifikation](../../../reviews/2026-12-07-slice-179-verifikation.md) belegt die Fallmengen.
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Beim Erweitern einer
+  geschlossenen Liste von Arbeitsarten je neue Art Annahme im eigenen Geltungsraum und Abweisung in den
+  fremden Geltungsräumen prüfen. Bei gruppierter Arbeit genau eine Gruppe und eine Gruppe mit Rest prüfen.
+- **Beobachtungs-Register:** `BEO-ALL/abschliessende-liste-unvollstaendig` hält die Lücke im Enum.
+  [Registerbeleg](../observations/BEO-ALL/abschliessende-liste-unvollstaendig/evidence/slice-179.md)
+- **Folge-Slices:** [Slice 147](../open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)
+  nimmt die öffentliche Arbeitsart in den Signaturstand nach `SPEC-532` auf. Die Umsetzung in `blf-security`
+  trägt `wave-004-kern`. Ihr gehören Zähler und Schema, Fensterverarbeitung, Audit, Metrik und Werte der
+  Obergrenze. `wave-005-iam` bindet die Mandantenverwaltung an den Zähler. `wave-006-adapter` trägt den
+  Aufruf von `IssuerRejectionPort` aus dem OIDC-Adapter. Die Produktionsfälle `SEC-112` bis `SEC-114`
+  und `E2E-056` bleiben der Umsetzung zugeordnet. [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+- **Risiken aus §6:** Die Fälle belegen die Installationsgeltung und die Abweisungen der Mandanten-Scopes.
+  `wave-004-kern` trägt den Nachweis der parallelen produktiven Verarbeitung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
