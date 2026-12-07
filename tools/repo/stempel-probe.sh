@@ -340,6 +340,85 @@ ist "Gradle erfolgreich, Abschluss rot: laufstatus" "$(cat "$t/$aktuell/laufstat
 gruppe_fehlt "Gradle erfolgreich, Abschluss rot"
 vorhanden "roter Abschluss schreibt keine frische PASS-Gruppe" "stempel/test-blf-api-jdk21" nein
 
+# Eine blockierte Ausgabedatei im ersten Modul darf die Entwertung der zweiten Stichprobe nicht überspringen.
+cp_befehl="$(command -v cp)"
+mkdir -p "$tmp/kopierfehler"
+cat >"$tmp/kopierfehler/cp" <<'PROBE_CP'
+#!/usr/bin/env bash
+case "${*: -1}" in
+	*/build/reports/contract-test/blf-testing/contract-test.xml)
+		mkdir -p "${*: -1}/contract-test.xml"
+		printf 'blockiert\n' >"${*: -1}/contract-test.xml/eintrag"
+		;;
+	*/build/reports/contract-test/blf-testing/)
+		mkdir -p "${*: -1}contract-test.xml"
+		printf 'blockiert\n' >"${*: -1}contract-test.xml/eintrag"
+		;;
+esac
+exec "$PROBE_CP" "$@"
+PROBE_CP
+chmod +x "$tmp/kopierfehler/cp"
+
+for gradle_exit in 0 17; do
+	anderer_eingang
+	frisch "$json_b" PASS
+	iam=test-open-iam-testing-jdk21
+	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$iam" "$h" >"$t/stempel/$iam"
+	printf '%s\n' "$json_a" >"$t/stempel/$iam.bericht.json"
+	printf '%s\n' "$xml" >"$t/stempel/$iam.bericht.xml"
+	mkdir -p "$t/open-iam-testing/build/test-results/test" "$l/arbeit/open-iam-testing-test/bericht/open-iam-testing"
+	printf '<testsuite name="iam" failures="0" errors="0"/>\n' >"$t/open-iam-testing/build/test-results/test/TEST-iam.xml"
+	iam_bericht="$json_b"
+	[ "$gradle_exit" -eq 0 ] || iam_bericht="$json_a"
+	printf '%s\n' "$iam_bericht" >"$l/arbeit/open-iam-testing-test/bericht/open-iam-testing/contract-test.json"
+	printf '%s\n' "$xml" >"$l/arbeit/open-iam-testing-test/bericht/open-iam-testing/contract-test.xml"
+	iam_zeile="$iam"$'\t:open-iam-testing:test\topen-iam-testing\tstichprobe\t'"$h"$'\t-'
+	printf '%s\t:blf-testing:test\tblf-testing\tgelaufen\t%s\t-\n%s\n' "$kennung" "$neu" "$iam_zeile" >"$l/plan"
+	RC=0
+	AUS="$(PATH="$tmp/kopierfehler:$PATH" PROBE_CP="$cp_befehl" bash "$t/tools/repo/stempel.sh" abschluss "$l" "$gradle_exit" 2>&1)" || RC=$?
+	ist "Kopierfehler bei Gradle-Exit $gradle_exit vor roter Stichprobe: Exit" "$RC" 2
+	ist "Kopierfehler bei Gradle-Exit $gradle_exit: Werkzeugdiagnose" "$(grep -c 'Vertragsberichte konnten nicht abgelegt werden' <<<"$AUS")" 1
+	for endung in "" .bericht.json .bericht.xml; do
+		vorhanden "Kopierfehler bei Gradle-Exit $gradle_exit: spaetere Stichprobe entwertet ($endung)" "stempel/$iam$endung" nein
+		ist "Kopierfehler bei Gradle-Exit $gradle_exit: verschiedener Altbeleg bytegleich ($endung)" \
+			"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
+	done
+	vorhanden "Kopierfehler bei Gradle-Exit $gradle_exit: noch kopierbare Diagnose geschrieben" "$aktuell/open-iam-testing/contract-test.xml" ja
+	vorhanden "Kopierfehler bei Gradle-Exit $gradle_exit: kein laufstatus" "$aktuell/laufstatus" nein
+done
+
+# Ein blockierter Bericht während der Veröffentlichung hinterlässt keine übernehmbare Teilgruppe.
+mv_befehl="$(command -v mv)"
+mkdir -p "$tmp/verschiebefehler"
+cat >"$tmp/verschiebefehler/mv" <<'PROBE_MV'
+#!/usr/bin/env bash
+case "$1" in
+	*/.abschluss.*/bericht.xml)
+		printf '%s\n' "$1" >"$PROBE_PFAD"
+		cp -R "${1%/*}" "${1%/*/*}.unterbrochen"
+		exit 49
+		;;
+esac
+exec "$PROBE_MV" "$@"
+PROBE_MV
+chmod +x "$tmp/verschiebefehler/mv"
+
+anderer_eingang
+frisch "$json_b" PASS
+printf '%s\n' "$xml_neu" >"$l/arbeit/$frischer.xml"
+PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_PFAD="$l/ablagepfad" abschluss 0
+ist "unterbrochene Veroeffentlichung: Exit" "$RC" 2
+ist "Vorbereitung liegt im ignorierten build/stempel" 	"$(grep -cF "$t/build/stempel/.abschluss." "$l/ablagepfad")" 1
+vorhanden "unterbrochene Veroeffentlichung: bisheriger Stempel entzogen" "stempel/$kennung" nein
+vorhanden "unterbrochene Veroeffentlichung: erster Bericht abgelegt" "stempel/$kennung.bericht.json" ja
+vorhanden "unterbrochene Veroeffentlichung: zweiter Bericht fehlt" "stempel/$kennung.bericht.xml" nein
+vorhanden "unterbrochene Veroeffentlichung: kein laufstatus" "$aktuell/laufstatus" nein
+plan_fall "unterbrochene Veroeffentlichung: Einheit faehrt erneut" gelaufen
+frisch "$json_b" PASS
+abschluss 0
+ist "Wiederholung trotz liegengebliebener Vorbereitung: Exit" "$RC" 0
+ist "liegengebliebene Vorbereitung faellt nicht in die Stempelpruefung" 	"$(bash "$t/tools/repo/stempel.sh" check)" "stempel-check: Selbstprobe und Stempel gueltig"
+
 baum
 stempel_hash "$h"
 berichte "$json_a"

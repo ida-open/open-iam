@@ -89,7 +89,9 @@ Aussagen-Berührung steht hier gar nicht.
 **Fachliche Festlegung:** Die Übernahme bleibt an Kennung, Hash und vollständigen PASS-Beleg gebunden.
 Der Abschluss erhält die gültige Gruppe für H0 bei fehlgeschlagenem Gradle-Lauf für H1, sofern sich die
 beiden Hashes unterscheiden. Erst nach bestandener Abschlussprüfung bereitet der Abschluss neue Gruppen vollständig
-vor. Beim Ersetzen entzieht er den alten Stempel und veröffentlicht den neuen Stempel nach beiden Berichtsdateien.
+vor. Die Vorbereitung liegt unter `build/stempel/`. Beim Ersetzen entzieht der Abschluss den alten Stempel und
+veröffentlicht den neuen Stempel nach beiden Berichtsdateien. Die Entwertung aller Planeinheiten geht der
+Berichtsablage voraus.
 Der Test-Einstieg entzieht den vorigen Status. Der Abschluss veröffentlicht `laufstatus` im aktuellen
 Berichtsverzeichnis mit Exit 0 oder 1. Ohne Plan bleiben die aktuellen Berichte und der Status entzogen (Exit 2).
 Übernahme und Stichprobe folgen weiter [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).
@@ -101,6 +103,7 @@ Berichtsverzeichnis mit Exit 0 oder 1. Ohne Plan bleiben die aktuellen Berichte 
 | Stichprobe mit demselben Hash und `FAIL`, `ERROR`, fehlendem oder abweichendem Bericht. Außerdem Gesamtabbruch mit ausgewählter Stichprobe und ohne erfolgreichen Gesamtnachweis. | Stempel und vorhandene Berichtsdateien werden entfernt. Der Lauf bleibt rot. Ein Beibehalten des passenden Stempels oder einzelner Berichtsdateien wird erkannt. |
 | H1 ohne Altbeleg, Gesamtlauf rot, eigener Task meldet `PASS`. Daneben bereits übernommene gültige Einheit oder separat ausgeführter Fixture-Satz. | Keine neue Beleggruppe für H1. Die schon übernommene Einheit und der unabhängige Fixture-Lauf behalten ihr eigenes Ergebnis. |
 | Gradle-Exit 0 mit roter Stichprobe und frischem PASS einer anderen Einheit | Die Stichprobe verliert ihren Beleg. Die andere Einheit erhält keine neue Gruppe. |
+| Blockierte Berichtsausgabe oder unterbrochene Ablage | Auch spätere Stichproben werden entwertet. Eine unterbrochene Teilgruppe bleibt ohne Stempel. Zurückgebliebene Arbeitsdateien blockieren den Wiederholungslauf und die Stempelprüfung nicht. |
 | Erfolgreicher Gesamtlauf mit neuem Hash und frischen vollständigen Testkit-Berichten. | Der Lauf ersetzt den Altbeleg als Gruppe aus Stempel, JSON und XML. Eine Wiederaufnahme nach einem Fehllauf verwendet den aktuellen Bericht ohne Rückfall auf H0. |
 | Kaputter oder unvollständiger Altbestand, fehlender Hash oder nicht stempelbare Einheit. | Die bestehende Prüfform erkennt ungültige Gruppen weiterhin. Ein vorübergehend nicht stempelbarer Eingang begründet keine Übernahme. Falls kein verlässlicher Hashvergleich möglich ist, entsteht daraus keine Zusage für Beibehalten oder Übernehmen eines passenden Stempels. |
 

@@ -7402,7 +7402,9 @@ Anm. 6: Stempel je Prüfeinheit.
    Test-Einheit erhält er die alte Beleggruppe bytegleich, wenn beide Eingangs-Hashes feststehen, der Stempel gültig
    ist und sein Hash vom Hash im Plan abweicht. Bei Testkit-Einheiten gehören dazu beide regulären, nichtleeren
    Berichtsdateien ohne symbolische Links mit `PASS` im JSON-Kopf. Andernfalls entfernt der Abschluss Stempel und
-   zugehörige Berichtsdateien. Ohne abgeschlossenen Plan endet er mit Exit 2 und lässt vorhandene Beleggruppen stehen.
+   zugehörige Berichtsdateien. Der Abschluss wertet alle Planeinheiten aus und vollzieht fällige Entwertungen vor der
+   Berichtsablage. Scheitert die Ablage, endet er mit Exit 2 ohne Abschlussstatus. Ohne abgeschlossenen Plan endet er
+   mit Exit 2 und lässt vorhandene Beleggruppen stehen.
 6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt ihr Lauf ihr Ergebnis;
    jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
    Stichprobe, gewählt unter allen Einheiten samt Fixture-Sätzen. Die Wahl trifft `make test`; das Target eines
