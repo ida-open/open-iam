@@ -1,4 +1,4 @@
-# Slice slice-237: Audit-Felder für Identitäten, Datenschutz und Rechte typisieren
+# Slice slice-238: Audit-Felder für Quellen und Zielsysteme typisieren
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -17,10 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-341` · `SPEC-349` · `SPEC-239` · `SPEC-241` · `SPEC-388` ·
-`SPEC-501`
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-366` · `SPEC-408` · `SPEC-483`
 
-**Verantwortlich:** Codex (Zweig `slice-237`)
+**Verantwortlich:** Codex (Zweig `slice-238`)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-07.
 
@@ -35,9 +34,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der öffentliche Audit-Typ in `blf-api` führt die Feldgruppen organisation, zoneChange,
-principalLink, principalOpening, reidentification, pseudonymizationRun, rightsChange und referenceRemoval
-mit der festgelegten Form und der Aktionsbindung aus der Spezifikation.
+**Ziel:** Der öffentliche Audit-Typ in `blf-api` führt die Feldgruppen source, sourceRun, inventory,
+targetSetting, targetChange, bindingChange und accountRelease mit der festgelegten Form und der
+Aktionsbindung aus der Spezifikation.
 
 **Übernimmt:** Teil der Lücke G-7 aus `slice-136`, ausgegliedert aus `slice-186` nach dessen §4.
 
@@ -81,11 +80,33 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/test` | Update | Gültige Gruppe, falsche Aktion, vorhandene Aufrufe |
 | Direktverbraucher des Audit-Typs | Update bei Bedarf | Bestehende Kotlin- und Java-Aufrufpfade erhalten |
 
-Feldmatrix vor Code. Quellen: SPEC-123 a), SPEC-341 Nr. 3, SPEC-349 Nr. 3, SPEC-239 Nr. 5, SPEC-241 Nr. 2
-c), SPEC-388 Nr. 3, SPEC-501 Nr. 7. Der Implementer ordnet jeder Gruppe ihre Felder, zulässigen Aktionen und
-Gegenproben zu.
-Die Auslöser von `organisation` und `principalLink` decken je mehrere Aktionen ab. Jede durch die
-Spezifikation bestimmte Variante erhält einen Fall.
+Die sieben optionalen Gruppen stehen in der Mandantenkette (`SPEC-123` a), `SPEC-300` Nr. 4, `SPEC-352`).
+Der Entwurf behält die bisherigen Konstruktoren und Default-Aufrufe. Die Prüfung umfasst die JVM-Aufrufpfade.
+
+- `source` trägt `sourceId`, `runId` und optional den freigebenden Principal bei einer Änderung aus einem Quellenlauf.
+  Tragen Lebenszyklus oder Organisation ebenfalls eine Quellenkennung, muss sie übereinstimmen (`SPEC-366` Nr. 3 a)).
+  Gegenproben verwenden abweichende Kennungen und eine fachfremde Aktion.
+- `sourceRun` trägt codierten Übergang und Laufzustand bei `SOURCE_RUN_CHANGE` am `SOURCE_RUN`. Für Anhaltegründe
+  und Zahlen gibt die Berichtsform in `SPEC-359` Nr. 10 den Anhaltspunkt. `SPEC-360` Nr. 4 bindet die vier Gründe.
+  Gegenproben verwenden eine fachfremde Aktion oder Referenz.
+- `inventory` trägt codierten Übergang, Ziel und gegebenenfalls Identität, Ausnahme und Suchwert. `INVENTORY_RUN`
+  bezeichnet den Lauf, `INVENTORY_ACTION` eine Identität oder Ausnahme (`SPEC-366` Nr. 3, `SPEC-364` Nr. 5).
+  Gegenproben verwenden den falschen Bezug und abweichende bekannte Kennungen.
+- `targetSetting` trägt `enabled` nur bei `TARGET_SETTING_CHANGE` am Ziel. `targetChange` bindet Felder an
+  `MAPPING_CHANGE` oder `TARGET_SETTING_CHANGE`. Freigegebene Felder tragen nur `sourceTypeId` und `field`.
+  Gegenproben verwenden die falsche Aktion, den falschen Bezug und eine unzulässige Form nach `SPEC-408` Nr. 9.
+- `bindingChange` trägt Listen der hinzugefügten, entfernten und geänderten Bindungskennungen. `singleHolder`
+  trägt Klasse und Änderung und gegebenenfalls den Verweis auf die Begründung. Kontext und Referenz folgen
+  `SPEC-357` Nr. 3 und 7 und `SPEC-366` Nr. 3. Gegenproben prüfen falsche Referenz und Verweis bei `WITHDRAWN`.
+- `accountRelease` trägt `targetIds` nur bei `ACCOUNT_RELEASE` an der Identität. Ein ausgeführter Vorgang nennt
+  mindestens ein freigegebenes Ziel. Die Abweisung trägt ihren Fehlercode (`SPEC-483` Nr. 9).
+
+Die Prüfungen des Writers weisen jede noch nicht kanonisch kodierte Feldgruppe vor dem Hashen und vor dem
+ersten Append eines Stapels ab. Die sieben Gruppen umfassen mit Anhaltegrund, freigegebenem Feld und
+Eindeutigkeitserklärung insgesamt zehn Datensatzformen.
+
+Vor Code benennt `slice-187` die offenen Festlegungen zur Audit-Form von `releasedBy`, zu Übergangscodes und
+optionalen Gruppen für Quellen und Bestandsaufnahme sowie zur vollständigen Feldmatrix von `targetChange`.
 
 ## 4. Trigger
 

@@ -48,8 +48,8 @@ explizite Typen und sind an die zugehörigen fachlichen Aktionen gebunden. `Audi
 - Szenarien der Driving Ports, die die Felder lesen — `slice-185`.
 - Die übrigen Audit-Feldgruppen tragen nach der Rückführung gemäß §4 die drei Folgepläne:
   [`slice-236`](../done/slice-236-feldgruppen-des-kernaudits-typisieren.md),
-  [`slice-237`](../in-progress/slice-237-audit-felder-fuer-identitaeten-datenschutz-und-rechte-typisieren.md),
-  [`slice-238`](../open/slice-238-audit-felder-fuer-quellen-und-zielsysteme-typisieren.md).
+  [`slice-237`](../done/slice-237-audit-felder-fuer-identitaeten-datenschutz-und-rechte-typisieren.md),
+  [`slice-238`](../in-progress/slice-238-audit-felder-fuer-quellen-und-zielsysteme-typisieren.md).
 - Eine nach Prüfung offene Form oder Regel legt der Architect mit Träger `slice-187` fest. Die vorhandenen
   Typen für `action` und `outcome` folgen weiterhin dem öffentlichen Vertrag. Dieser Slice typisiert neue Feldgruppen.
 

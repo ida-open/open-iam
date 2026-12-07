@@ -105,6 +105,14 @@ data class AuditEventDraft(
     val chainMaintenance: AuditChainMaintenance? = null,
     val rejectionSummary: IssuerRejectionSummary? = null,
     val confirmation: CalculationConfirmation? = null,
+    val organisation: AuditOrganisationChange? = null,
+    val zoneChange: AuditZoneChange? = null,
+    val principalLink: AuditPrincipalLink? = null,
+    val principalOpening: AuditPrincipalOpening? = null,
+    val reidentification: AuditReidentification? = null,
+    val pseudonymizationRun: AuditPseudonymizationRun? = null,
+    val rightsChange: AuditRightsChange? = null,
+    val referenceRemoval: AuditReferenceRemoval? = null,
 ) {
     init {
         require((tenantId == null) != (installationId == null)) {
@@ -124,6 +132,7 @@ data class AuditEventDraft(
         }
         checkTenantChange()
         checkCoreChanges()
+        checkIdentityChanges()
         require((rulePackageId == null) == (rulePackageVersion == null)) {
             "rulePackageId und rulePackageVersion stehen nur gemeinsam (SPEC-123 a))"
         }
@@ -172,6 +181,41 @@ data class AuditEventDraft(
         tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome,
         reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId, lifecycle,
         policyChange, tenantChange, evaluations = null,
+    )
+
+    /** JVM-Konstruktor der bisherigen Audit-Feldgruppen samt deren Standardwerten. */
+    constructor(
+        tenantId: TenantId?,
+        auditId: UUID,
+        actor: Actor,
+        action: String,
+        objectRef: ObjectRef,
+        occurredAt: Instant,
+        correlationId: String,
+        outcome: String,
+        reasonCode: String? = null,
+        rulePackageId: String? = null,
+        rulePackageVersion: String? = null,
+        governance: Governance? = null,
+        drift: Drift? = null,
+        installationId: String? = null,
+        lifecycle: LifecycleChange? = null,
+        policyChange: PolicyChange? = null,
+        tenantChange: TenantChange? = null,
+        evaluations: List<AuditEvaluation>? = null,
+        decisionId: UUID? = null,
+        allowlistChange: AllowlistChange? = null,
+        ruleApproval: RuleApprovalChange? = null,
+        archiveChange: AuditDecisionJustification? = null,
+        messagingChange: AuditDecisionJustification? = null,
+        chainMaintenance: AuditChainMaintenance? = null,
+        rejectionSummary: IssuerRejectionSummary? = null,
+        confirmation: CalculationConfirmation? = null,
+    ) : this(
+        tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome,
+        reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId, lifecycle, policyChange,
+        tenantChange, evaluations, decisionId, allowlistChange, ruleApproval, archiveChange, messagingChange,
+        chainMaintenance, rejectionSummary, confirmation, organisation = null,
     )
 
     private fun checkCoreChanges() {

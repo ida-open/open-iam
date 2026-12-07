@@ -19732,13 +19732,14 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      erfasst (`objectRef { kind = PSEUDONYM_KEY, id = keyId }`, `outcome = EXECUTED`, `reasonCode` = die Art der
      Änderung `INTRODUCED`, `RETIRED`, `REVOKED`, `COMPROMISED` oder `DESTROYED`, SPEC-123); die Aktivierung allein ist
      kein Ereignis. Es trägt nie Schlüsselmaterial.
-5. **Verfügbarkeit:** Ist `activeKeyId` nicht bestimmbar (auch wenn der Provider einen Schlüssel mit `revokedAt`,
-   `compromisedFrom`, `destroyedAt` oder zu kurzer Länge als aktiv nennt), fehlt einer Operation, die Formen oder
-   Suchschlüssel bildet, in `keys` ein Schlüssel, den das Framework als gebraucht führt (ohne `destroyedAt`, mit
-   `activatedAt`, `retiredAt`, `revokedAt` oder `compromisedFrom`, Nr. 4), ist ein Aufruf des Providers oder des Tresors
-   fehlgeschlagen oder die Siegelungsgrenze nach SPEC-246 erreicht, endet die Operation mit
+5. **Verfügbarkeit:** Ist `activeKeyId` nicht bestimmbar (auch wenn der Provider einen Schlüssel mit `retiredAt`,
+   `revokedAt`, `compromisedFrom`, `destroyedAt` oder zu kurzer Länge als aktiv nennt), fehlt einer Operation, die
+   Formen oder Suchschlüssel bildet, in `keys` ein Schlüssel, den das Framework als gebraucht führt (ohne `destroyedAt`,
+   mit `activatedAt`, `retiredAt`, `revokedAt` oder `compromisedFrom`, Nr. 4), ist ein Aufruf des Providers oder des
+   Tresors fehlgeschlagen oder die Siegelungsgrenze nach SPEC-246 erreicht, endet die Operation mit
    `PSEUDONYMIZATION_UNAVAILABLE`; die Mutation scheitert vollständig (SPEC-235 Nr. 4). Der Provider und der
-   Tresor-Adapter bestehen die Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle.
+   Tresor-Adapter bestehen die Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle. Bei der Prüfung
+   des von `activeKeyId` genannten Schlüssels stammt `retiredAt` aus derselben Provider-Sicht wie `activeKeyId`.
 6. **Konfiguration:** Ein Wert von `REIDENTIFICATION_GRANT_TTL` außerhalb von 1 Minute bis 24 Stunden oder von
    `PSEUDONYM_KEY_CHECK_INTERVAL` außerhalb von 1 s bis 300 s (SPEC-495) wird bei der Konfigurationsprüfung mit
    `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen, und die bisherige Konfiguration bleibt wirksam.

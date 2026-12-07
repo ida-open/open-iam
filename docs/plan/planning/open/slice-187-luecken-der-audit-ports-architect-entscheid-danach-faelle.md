@@ -64,6 +64,14 @@ fest:
   Gruppe fehlt oder welche Angaben ohne Mandantensatz stehen. Die Feldform für Ereignisse eines vorhandenen
   Mandanten bleibt beschrieben. Die API von `slice-186` kann die Installationsabweisung ohne Zustandsgruppe tragen.
 
+- **Rest aus `slice-237`** (SPEC-341 Nr. 3, SPEC-340 Nr. 2): exakte `organisation.transition`-Codes und
+  Feldkombinationen für die vier Organisationsaktionen. Die Festlegung ordnet `linkRef` der Relation oder einer
+  der vier Stellungen zu, nennt das Bezugsobjekt je Ruheeintrag und die zulässigen Angaben bei Abweisung
+  verwalteter Schreibversuche. Die Audit-Feldform darf keine Namen, Begründungen oder Quelleninhalte führen.
+  Für `PSEUDONYMIZATION_RUN` ist außerdem der genaue `outcome` beim Ende in Quarantäne mit der Form eines
+  etwaigen `reasonCode` festzulegen (SPEC-241 Nr. 2 c), SPEC-123 d), SPEC-484 Nr. 4). SPEC-239 Nr. 7 b)
+  bindet `EXECUTED` für das gesonderte Migrationsende in `REIDENTIFICATION`.
+
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
 Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt
 `AuditSigningKey`, `ChainVerification.result` oder `AuditChainStore.records` als Gegenstand einer Lücke. G-1 und G-7
@@ -85,7 +93,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Lücken G-2, G-3, G-6, G-8, G-9, G-10, G-11 und G-185-1 stehen in der Spezifikation fest
-      (Entscheid des Architect). Die Feldform der Installationsabweisung aus `slice-186` steht fest.
+      (Entscheid des Architect). Die Reste zur Installationsabweisung, Organisationsgruppe und
+      zum Laufende in Quarantäne aus §1 stehen fest.
       Typen, Doubles und Fälle folgen den Festlegungen; was am Port nicht sichtbar ist, steht als
       Teil-Vermerk.
 - [ ] Je Festlegung ein Fall mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen
