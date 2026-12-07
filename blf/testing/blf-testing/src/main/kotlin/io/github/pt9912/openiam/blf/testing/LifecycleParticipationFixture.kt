@@ -26,9 +26,17 @@ sealed interface LifecycleParticipationObservation {
     ) : LifecycleParticipationObservation
 }
 
+/** Festgeschriebene Effekte hinter den beobachteten Anschlüssen. */
+data class LifecycleParticipationEffects(
+    val auditRestoreIds: Set<String>,
+    val replayedDeletionLogs: Set<TenantId>,
+    val issuerDeviations: List<IssuerKeyPolicy>,
+    val issuerAudit: List<LifecycleParticipationObservation.IssuerDeviationAudited>,
+)
+
 /** Mittel für die Teilnahmeszenarien am Driving Port (SPEC-428 Nr. 1 und 3 bis 7). */
 interface LifecycleParticipationFixture {
-    /** Bindet die Teilnehmer ausdrücklich in der angegebenen Reihenfolge und stellt die benannten Ports bereit. */
+    /** Bindet in der angegebenen Reihenfolge und stellt die benannten Ports zusätzlich zum Grundaufbau bereit. */
     fun bind(participants: List<InitializationParticipant>, availablePorts: Set<String>)
 
     /** Stellt die Mandanten und eine gültig konfigurierte, ein- oder ausgeschaltete Ablage bereit. */
@@ -36,6 +44,9 @@ interface LifecycleParticipationFixture {
 
     /** Beobachtet die Anschlüsse ab der Bindung über die gebundenen Verträge. */
     fun observe(listener: (LifecycleParticipationObservation) -> Unit)
+
+    /** Liest den festgeschriebenen Stand an Audit, Ablage und dem Speicher der Ausstellerabweichungen. */
+    fun readEffects(): LifecycleParticipationEffects
 
     /** Lässt den nächsten Audit-Schreibschritt einer Ausstellerabweichung mit `PERSISTENCE_UNAVAILABLE` enden. */
     fun failNextIssuerAudit()

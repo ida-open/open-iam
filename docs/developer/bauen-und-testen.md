@@ -208,7 +208,8 @@ nach `resume` lesbar bleibt.
 Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem
 `FrameworkLifecycle`, der Basis-Fixture und einer `LifecycleParticipationFixture`. Deren `bind` übergibt die
 Teilnehmer ausdrücklich an die Testkomposition. Die Fixture stellt Mandanten und Ablage bereit, beobachtet die
-gebundenen Verträge und kontrolliert Haltepunkte vor Start- und Stoppsignal. Der bisherige Einstieg
+gebundenen Verträge, liest die festgeschriebenen Effekte über `readEffects` und kontrolliert Haltepunkte vor
+Start- und Stoppsignal. Der bisherige Einstieg
 `LifecycleScenarios.run` führt die Basisszenarien aus. `make contract-test` erfasst den vollständigen Katalog.
 
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.

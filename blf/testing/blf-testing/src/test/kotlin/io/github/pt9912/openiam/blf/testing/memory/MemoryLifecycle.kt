@@ -216,7 +216,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
             deliveryReturn = request.deliveryReturn?.let { DeliveryReturnReport.Returned(it.justification) },
             brokerConsumers = consumers,
             restoreId = restoreId,
-            auditVerification = verifications(request),
+            auditVerification = participation.verifyAudit { verifications(request) },
         )
     }
 

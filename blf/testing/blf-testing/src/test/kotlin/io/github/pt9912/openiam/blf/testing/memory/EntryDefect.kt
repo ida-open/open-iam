@@ -436,4 +436,25 @@ enum class EntryDefect {
     /** Der Lebenszyklus übermittelt kein Stoppsignal. */
     LIFE_PARTICIPANT_OMITS_STOP,
 
+    /** Die Initialisierung überspringt den Audit-Restore. */
+    LIFE_PARTICIPANT_SKIPS_AUDIT_RESTORE,
+
+    /** Archivierte Vermerke werden ohne vorherige Wiedergabe des Löschprotokolls angewendet. */
+    LIFE_PARTICIPANT_SKIPS_DELETION_REPLAY,
+
+    /** Die Aussteller-Einstellungen werden nicht festgeschrieben. */
+    LIFE_PARTICIPANT_SKIPS_ISSUER_SETTINGS,
+
+    /** Die Abweichung wird ohne Audit als erfasst behandelt. */
+    LIFE_PARTICIPANT_SKIPS_ISSUER_AUDIT,
+
+    /** Die einzige Aussteller-Lesung findet erst in der Erfassungsphase statt. */
+    LIFE_PARTICIPANT_READS_POLICIES_LATE,
+
+    /** Unzulässige Ausstellerwerte erreichen die nachfolgenden Phasen. */
+    LIFE_PARTICIPANT_SKIPS_ISSUER_VALIDATION,
+
+    /** Ein ausstehendes Startsignal wird trotz gesperrter Aufnahme übermittelt. */
+    LIFE_PARTICIPANT_DELIVERS_LATE_START,
+
 }

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ArchiveReport
+import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InitializationParticipant
@@ -13,7 +14,6 @@ import io.github.pt9912.openiam.blf.api.TokenKeyDeviation
 import io.github.pt9912.openiam.blf.testing.InitializationHold
 import io.github.pt9912.openiam.blf.testing.LifecycleParticipationFixture
 import io.github.pt9912.openiam.blf.testing.LifecycleParticipationObservation
-import io.github.pt9912.openiam.blf.testing.LifecycleParticipationObservation.Phase
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -42,8 +42,7 @@ internal class MemoryLifecycleParticipation(
     private var available = emptySet<String>()
     private var archiveEnabled = true
     private var tenants = emptyList<TenantId>()
-    private var notify: (LifecycleParticipationObservation) -> Unit = {}
-    private var nextAuditFails = false
+    private val effects = MemoryLifecycleEffects()
     private var beforeStart: LifecycleHold? = null
     private var beforeStop: LifecycleHold? = null
     private var released = false
@@ -61,11 +60,13 @@ internal class MemoryLifecycleParticipation(
     }
 
     override fun observe(listener: (LifecycleParticipationObservation) -> Unit) {
-        notify = listener
+        effects.observe = listener
     }
 
+    override fun readEffects() = synchronized(lifecycle) { effects.snapshot() }
+
     override fun failNextIssuerAudit() {
-        nextAuditFails = true
+        effects.nextIssuerAuditFails = true
     }
 
     override fun holdBeforeStartSignal(): InitializationHold = LifecycleHold().also { beforeStart = it }
@@ -93,22 +94,26 @@ internal class MemoryLifecycleParticipation(
         if (archiveEnabled) ArchiveReport.Enabled(false) else ArchiveReport.Disabled("fixture-archive-disabled")
 
     fun prepare(request: InitializationRequest): List<ReadPolicies> {
-        val read = validate()
+        validateConfiguration()
+        val policies = if (defect == EntryDefect.LIFE_PARTICIPANT_READS_POLICIES_LATE) null else readPolicies()
         if (defect == EntryDefect.LIFE_PARTICIPANT_STORED_EARLY) participants.forEach { it.checkStoredConfiguration() }
-        notify(Phase.TYPES_REGISTERED)
-        notify(Phase.PERSISTENCE_CHECKED)
-        if (archiveEnabled) notify(Phase.ARCHIVE_CHECKED)
+        effects.registerTypes()
+        effects.checkPersistence()
+        if (archiveEnabled) effects.checkArchive()
         if (defect != EntryDefect.LIFE_PARTICIPANT_STORED_EARLY) participants.forEach { it.checkStoredConfiguration() }
         applyRestore(request)
+        val read = policies ?: readPolicies()
         participants.forEach { it.recordInstallationSettings() }
         recordIssuerPolicies(read)
         applyArchive()
-        if (request.restore != null) notify(Phase.AUDIT_VERIFIED)
         return read
     }
 
-    private fun validate(): List<ReadPolicies> {
-        val ordered = if (defect == EntryDefect.LIFE_PARTICIPANT_REVERSES_BINDINGS) participants.reversed() else participants
+    private fun inConfigurationOrder(): List<InitializationParticipant> =
+        if (defect == EntryDefect.LIFE_PARTICIPANT_REVERSES_BINDINGS) participants.reversed() else participants
+
+    private fun validateConfiguration() {
+        val ordered = inConfigurationOrder()
         ordered.forEach { participant ->
             val missing = participant.requiredPorts().firstOrNull { it !in available }
             if (missing != null && defect != EntryDefect.LIFE_PARTICIPANT_IGNORES_REQUIRED) {
@@ -117,15 +122,31 @@ internal class MemoryLifecycleParticipation(
             }
         }
         ordered.forEach { it.validateConfiguration() }
-        return ordered.map { ReadPolicies(it, it.issuerKeyPolicies().toList()) }
+    }
+
+    private fun readPolicies(): List<ReadPolicies> = inConfigurationOrder().map { participant ->
+        val policies = participant.issuerKeyPolicies().toList()
+        if (defect != EntryDefect.LIFE_PARTICIPANT_SKIPS_ISSUER_VALIDATION) policies.forEach(::validatePolicy)
+        ReadPolicies(participant, policies)
+    }
+
+    private fun validatePolicy(policy: IssuerKeyPolicy) {
+        val parameter = when {
+            policy.minBits !in MIN_RSA_BITS..MAX_RSA_BITS -> "rsaMinBits"
+            policy.minBits == DEFAULT_RSA_BITS && policy.justification != null -> "rsaMinBitsJustification"
+            policy.minBits != DEFAULT_RSA_BITS &&
+                policy.justification?.matches(JUSTIFICATION) != true -> "rsaMinBitsJustification"
+            else -> return
+        }
+        throw InitializationFailed(ErrorCode.OIDC_CONFIGURATION_INVALID, parameter = parameter)
     }
 
     private fun applyRestore(request: InitializationRequest) {
         val notice = request.restore ?: return
         val early = defect == EntryDefect.LIFE_PARTICIPANT_RESTORES_BEFORE_AUDIT
-        if (!early) notify(Phase.AUDIT_RESTORE_COMMITTED)
+        if (!early && defect != EntryDefect.LIFE_PARTICIPANT_SKIPS_AUDIT_RESTORE) effects.restoreAudit(notice)
         participants.forEach { it.applyRestore(notice) }
-        if (early) notify(Phase.AUDIT_RESTORE_COMMITTED)
+        if (early) effects.restoreAudit(notice)
     }
 
     private fun applyArchive() {
@@ -133,19 +154,17 @@ internal class MemoryLifecycleParticipation(
         val selected = if (defect == EntryDefect.LIFE_PARTICIPANT_MARKS_FIRST_TENANT) tenants.take(1) else tenants
         for (tenantId in selected) {
             val early = defect == EntryDefect.LIFE_PARTICIPANT_MARKS_BEFORE_DELETION
-            if (!early) notify(LifecycleParticipationObservation.DeletionApplied(tenantId))
+            if (!early && defect != EntryDefect.LIFE_PARTICIPANT_SKIPS_DELETION_REPLAY) {
+                effects.replayDeletionLog(tenantId)
+            }
             participants.forEach { participant ->
-                if (defect == EntryDefect.LIFE_PARTICIPANT_IGNORES_MARK_ERROR) {
-                    try {
-                        participant.applyArchivedMarks(tenantId)
-                    } catch (_: InitializationFailed) {
-                        Unit
-                    }
-                } else {
+                try {
                     participant.applyArchivedMarks(tenantId)
+                } catch (failure: InitializationFailed) {
+                    if (defect != EntryDefect.LIFE_PARTICIPANT_IGNORES_MARK_ERROR) throw failure
                 }
             }
-            if (early) notify(LifecycleParticipationObservation.DeletionApplied(tenantId))
+            if (early) effects.replayDeletionLog(tenantId)
         }
     }
 
@@ -156,33 +175,32 @@ internal class MemoryLifecycleParticipation(
             read.flatMap { it.policies }
         }
         if (policies.isEmpty()) return
-        notify(LifecycleParticipationObservation.IssuerSettingsCommitted(policies))
+        if (defect != EntryDefect.LIFE_PARTICIPANT_SKIPS_ISSUER_SETTINGS) effects.commitIssuerPolicies(policies)
         if (defect == EntryDefect.LIFE_PARTICIPANT_ACKNOWLEDGES_EARLY) acknowledge(read)
-        for (policy in policies.filter { it.minBits != DEFAULT_BITS }) {
-            if (nextAuditFails) {
-                nextAuditFails = false
-                throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE)
-            }
-            val scope = when (val permitted = policy.tenants) {
-                PermittedTenants.All -> tenants
-                is PermittedTenants.Only -> tenants.filter { it in permitted.tenantIds }
-            }
-            (scope + listOf(null)).forEach {
-                notify(LifecycleParticipationObservation.IssuerDeviationAudited(
-                    it, policy.issuer, policy.minBits, requireNotNull(policy.justification),
-                ))
-            }
+        if (defect != EntryDefect.LIFE_PARTICIPANT_SKIPS_ISSUER_AUDIT) {
+            policies.filter { it.minBits != DEFAULT_RSA_BITS }.forEach(::appendIssuerAudit)
         }
     }
 
+    private fun appendIssuerAudit(policy: IssuerKeyPolicy) {
+        val scope = when (val permitted = policy.tenants) {
+            PermittedTenants.All -> tenants
+            is PermittedTenants.Only -> tenants.filter { it in permitted.tenantIds }
+        }
+        (scope + listOf(null)).forEach { effects.appendIssuerAudit(it, policy) }
+    }
+
+    fun verifyAudit(verification: () -> List<ChainVerification>?): List<ChainVerification>? =
+        effects.verifyAudit(verification)
+
     fun deviations(read: List<ReadPolicies>): List<TokenKeyDeviation> = read.flatMap { group ->
-        group.policies.filter { it.minBits != DEFAULT_BITS }.map {
-            TokenKeyDeviation(it.issuer, it.minBits, DEFAULT_BITS, requireNotNull(it.justification))
+        group.policies.filter { it.minBits != DEFAULT_RSA_BITS }.map {
+            TokenKeyDeviation(it.issuer, it.minBits, DEFAULT_RSA_BITS, requireNotNull(it.justification))
         }
     }
 
     fun acknowledge(read: List<ReadPolicies>) {
-        read.filter { group -> group.policies.any { it.minBits != DEFAULT_BITS } }
+        read.filter { group -> group.policies.any { it.minBits != DEFAULT_RSA_BITS } }
             .forEach { it.participant.issuerKeyPoliciesRecorded() }
     }
 
@@ -192,7 +210,8 @@ internal class MemoryLifecycleParticipation(
                 participants.forEach { it.startWorkers() }
                 released = true
             }
-            defect == EntryDefect.LIFE_PARTICIPANT_STARTS_EARLY -> participants.forEach { it.startWorkers() }
+            defect == EntryDefect.LIFE_PARTICIPANT_STARTS_EARLY ||
+                defect == EntryDefect.LIFE_PARTICIPANT_DELIVERS_LATE_START -> participants.forEach { it.startWorkers() }
             defect == EntryDefect.LIFE_PARTICIPANT_LATE_START -> lateRelease = true
         }
     }
@@ -206,6 +225,8 @@ internal class MemoryLifecycleParticipation(
     data class ReadPolicies(val participant: InitializationParticipant, val policies: List<IssuerKeyPolicy>)
 
     private companion object {
-        const val DEFAULT_BITS = 3000
+        const val MIN_RSA_BITS = 2048
+        const val MAX_RSA_BITS = 4096
+        val JUSTIFICATION = Regex("[A-Za-z0-9._:/-]{1,128}")
     }
 }

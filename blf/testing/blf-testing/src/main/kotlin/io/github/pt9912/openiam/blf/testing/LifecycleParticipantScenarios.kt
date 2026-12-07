@@ -28,14 +28,17 @@ internal val lifecycleParticipantCases = listOf(
     ContractCase("FLC-SC-20", ::preventsLateWorkerStart),
     ContractCase("FLC-SC-21", ::acceptsNeutralParticipant),
     ContractCase("FLC-SC-22", ::closesAdmissionForStartedWorkers),
+    ContractCase("FLC-SC-23", ::rejectsInvalidPoliciesDuringConfiguration),
 )
 
 private val initial = InitializationRequest()
 private val restore = RestoreNotice("participant-restore", Instant.parse("2030-01-01T00:00:00Z"), mapOf(A.value to 4L))
 private const val REQUIRED_PORT = "ParticipantStore"
 private const val DEFAULT_BITS = 3000
-private val deviating = IssuerKeyPolicy("issuer-a", 3072, "DEC-2030-01", PermittedTenants.Only(setOf(A)))
-private val standard = IssuerKeyPolicy("issuer-b", DEFAULT_BITS, null, PermittedTenants.All)
+private val deviating = IssuerKeyPolicy(
+    "https://issuer-a.example", 3072, "DEC-2030-01", PermittedTenants.Only(setOf(A)),
+)
+private val standard = IssuerKeyPolicy("https://issuer-b.example", DEFAULT_BITS, null, PermittedTenants.All)
 
 private enum class Action { REQUIRED, VALIDATE, POLICIES, STORED, RESTORE, RECORD, MARKS, ACKNOWLEDGE, START, STOP }
 
@@ -101,6 +104,7 @@ private class Participation(
 
 private fun bindsAndChecksConfiguration(subject: LifecycleParticipationSubject) = with(subject) {
     val trace = Participation(this)
+    participation.configureArchive(true, listOf(A, B))
     participation.bind(
         listOf(trace.participant("first", setOf(REQUIRED_PORT)), trace.participant("second")), setOf(REQUIRED_PORT),
     )
@@ -149,6 +153,9 @@ private fun appliesRestoreAfterAudit(subject: LifecycleParticipationSubject) = w
     trace.precedes(stored.last(), Phase.AUDIT_RESTORE_COMMITTED)
     trace.precedes(Phase.AUDIT_RESTORE_COMMITTED, restored.first())
     trace.precedes(restored.last(), settings.first())
+    oracle(participation.readEffects().auditRestoreIds == setOf(restore.restoreId)) {
+        "die Audit-Erfassung trägt die Restore-Kennung nicht"
+    }
 }
 
 private fun appliesArchiveWithoutRestore(subject: LifecycleParticipationSubject) = with(subject) {
@@ -161,6 +168,9 @@ private fun appliesArchiveWithoutRestore(subject: LifecycleParticipationSubject)
         "Vermerke ohne Restore kamen nicht für beide Mandanten: $marks"
     }
     marks.forEach { trace.precedes(LifecycleParticipationObservation.DeletionApplied(it.tenantId!!), it) }
+    oracle(participation.readEffects().replayedDeletionLogs == setOf(A, B)) {
+        "der festgeschriebene Stand enthält die Wiedergabe für A und B nicht vollständig"
+    }
 }
 
 private fun stopsAtArchiveFailure(subject: LifecycleParticipationSubject) = with(subject) {
@@ -193,12 +203,18 @@ private fun recordsThePoliciesReadForThisAttempt(subject: LifecycleParticipation
     oracle(trace.calls(Action.POLICIES).map { it.participant } == listOf("deviation", "standard")) {
         "Aussteller werden je Versuch nicht genau einmal gelesen: ${trace.events}"
     }
+    trace.precedes(trace.calls(Action.POLICIES).last(), Phase.TYPES_REGISTERED)
+    trace.precedes(trace.calls(Action.POLICIES).last(), Phase.PERSISTENCE_CHECKED)
     oracle(trace.calls(Action.MARKS).isEmpty()) { "bei abgeschalteter Ablage wurden Vermerke gelesen" }
     val settings = LifecycleParticipationObservation.IssuerSettingsCommitted(listOf(deviating, standard))
     val recorded = trace.events.filterIsInstance<LifecycleParticipationObservation.IssuerDeviationAudited>()
     oracle(recorded.size == 2 && recorded.map { it.tenantId }.toSet() == setOf(A, null) &&
         recorded.all { it.issuer == deviating.issuer && it.minBits == deviating.minBits &&
             it.justification == deviating.justification }) { "Audit erfasst eine andere Abweichung: $recorded" }
+    val persisted = participation.readEffects()
+    oracle(persisted.issuerDeviations == listOf(deviating) && persisted.issuerAudit == recorded) {
+        "Erfassung und Audit stehen nicht im festgeschriebenen Stand: $persisted"
+    }
     val expected = TokenKeyDeviation(deviating.issuer, deviating.minBits, DEFAULT_BITS, deviating.justification!!)
     oracle(report.tokenKeyDeviations == listOf(expected)) { "Bericht erfasst eine andere Abweichung: $report" }
     val acknowledged = trace.calls(Action.ACKNOWLEDGE)
@@ -245,6 +261,7 @@ private fun preventsLateWorkerStart(subject: LifecycleParticipationSubject) = wi
         }
         start.release()
         initializing.result()
+        oracle(trace.calls(Action.START).isEmpty()) { "nach SHUTTING_DOWN wurde das Startsignal übermittelt" }
         oracle(!participation.tryTakeWork()) { "ein ausstehendes Startsignal öffnet die gesperrte Aufnahme erneut" }
         stop.release()
         oracle(shutting.result().unfinished == 2 && port.state() == LifecycleState.CLOSED) {
@@ -290,6 +307,32 @@ private fun closesAdmissionForStartedWorkers(subject: LifecycleParticipationSubj
         hold.release()
     }
     oracle(shutting.result().unfinished == 1) { "die zuvor übernommene Arbeit fehlt im Abschlussbericht" }
+}
+
+private fun rejectsInvalidPoliciesDuringConfiguration(subject: LifecycleParticipationSubject) = with(subject) {
+    val trace = Participation(this)
+    val invalidSize = deviating.copy(minBits = 2047)
+    val missingReason = deviating.copy(justification = null)
+    var configuration = invalidSize
+    participation.bind(listOf(trace.participant("issuer", policies = { listOf(configuration) })), emptySet())
+    val configurationActions = setOf(Action.REQUIRED, Action.VALIDATE, Action.POLICIES)
+    for ((invalid, parameter) in listOf(invalidSize to "rsaMinBits", missingReason to "rsaMinBitsJustification")) {
+        configuration = invalid
+        val error = initializationFailure(this, initial, ErrorCode.OIDC_CONFIGURATION_INVALID)
+        oracle(error.parameter == parameter && trace.calls(Action.POLICIES).size == 1) {
+            "ungültige Ausstellerangaben: erwartet $parameter nach einmaligem Lesen, bekam ${error.parameter}"
+        }
+        oracle(trace.events.all { it is Call && it.action in configurationActions }) {
+            "ungültige Ausstellerangaben erreichen eine spätere Phase: ${trace.events}"
+        }
+        trace.events.clear()
+    }
+    configuration = deviating
+    val report = port.initialize(initial)
+    oracle(port.state() == LifecycleState.READY && trace.calls(Action.POLICIES).size == 1 &&
+        report.tokenKeyDeviations.singleOrNull()?.value == configuration.minBits) {
+        "der neue Versuch verwendet die korrigierten Ausstellerangaben nicht: $report"
+    }
 }
 
 private fun initializationFailure(
