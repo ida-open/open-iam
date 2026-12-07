@@ -3588,9 +3588,13 @@ Policy.
      einem Driving Port bzw. der Beteiligten eines Laufs (SPEC-361 Nr. 1), wenn der Eintrag eine Identität trägt, die
      Transaktion eine Eingabe eines berechneten Attributs oder nach SPEC-404 Nr. 1 ändert und die Prüfung auf eigene
      Vorteile für diesen Eintrag in ihr tatsächlich gelaufen ist und bestanden hat: nach SPEC-386 Nr. 4 f) und, ist
-     `account` registriert, nach SPEC-404 Nr. 3. Es entsteht nicht mit eigener Policy, ohne aktives Modell, in einem
-     Systemkontext, ohne Principal, bei einer gescheiterten Regel, bei einer Änderung, deren Prüfung die Grenze
-     überschreitet oder sich nicht bestimmen lässt, und nie an einem Eintrag einer Zustimmung oder Entscheidung.
+     `account` registriert, nach SPEC-404 Nr. 3. Für die Rechteprüfung hält der Anwendungsfall die tatsächlich
+     geprüften Einträge über ihre Position im Aufruf von `RightsChangeGuard.check` fest (SPEC-388 Nr. 1 a)).
+     Er setzt `checked` am zugehörigen Urhebereintrag allein nach den Bedingungen dieses Absatzes, einschließlich
+     der Prüfung nach SPEC-404 Nr. 3 bei registriertem `account`. Es entsteht nicht mit eigener Policy, ohne
+     aktives Modell, im Systemkontext, ohne Principal, bei einer gescheiterten Regel, bei einer Änderung,
+     deren Prüfung die Grenze überschreitet oder sich nicht bestimmen lässt, und nie an einem Eintrag einer
+     Zustimmung oder Entscheidung.
    - d) `onlyBy` und `checked` wandern mit jeder Weitergabe. Beim Zuweisen, Beenden, Verkürzen und Entziehen einer
      Zuweisung oder eines Zugriffs und deren Folgen entfällt `checked`, beim Beenden, Verkürzen und Entziehen auch
      `OWN_ASSIGNMENT`.
@@ -4606,7 +4610,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
        open(tx, tenantId): RightsChangeHandle
        check(tx, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>): RightsCheck
      }
-     RightsCheck = Allow | Reject(code: ErrorCode)
+     RightsCheck = Allow(evaluatedActorIndexes: Set<Int>) | Reject(code: ErrorCode)
      ```
 
      Der Aufrufer öffnet nach Erwerb des Rechtezählers und vor dem ersten Lesen von Objekten und Relationen
@@ -4618,7 +4622,13 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      der Guard vor dem Datenzugriff mit `IllegalArgumentException` ohne Kennungen ab.
      Ein erneuter Versuch der Transaktion eröffnet erneut. Der Guard entscheidet nach SPEC-386 Nr. 5 mit
      `Allow` oder `Reject` mit einem der Codes `OWN_ADVANTAGE_REJECTED`, `POLICY_LIMIT_EXCEEDED` und
-     `POLICY_UNAVAILABLE`. Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der
+     `POLICY_UNAVAILABLE`. `evaluatedActorIndexes` enthält genau die nullbasierten Positionen in `actors`, für
+     deren Einträge die Rechteprüfung nach SPEC-386 Nr. 4 f) in dieser Transaktion tatsächlich lief und bestand.
+     Eine vollständig ausgeführte Vorprüfung für einen berücksichtigten Eintrag zählt auch, wenn sie alle Regeln
+     ausschließt. Eintrag und Position bleiben auch bei gleicher Person oder gleichem `ActorRecord` unterscheidbar.
+     Ohne aktives Modell ist die Menge leer. Eine gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für
+     den betroffenen Eintrag nicht als bestandene Prüfung. Der Anwendungsfall verwendet die Positionen nach
+     SPEC-402 Nr. 9 c). Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der
      Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist gleich für eine überall
      unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port trifft seine
      Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). `open` und `check`
@@ -8102,7 +8112,8 @@ Aufbau eines Falls. Ein Fall darf als Code vorliegen, der den Zustand herstellt,
 Orakel prüft (SPEC-299 Nr. 2 d)). Aufbau und Orakel bestimmen die Vertragsabschnitte und SPEC-304 Nr. 1.
 Dieselbe Form führt die Fälle der Modulverträge nach SPEC-388 Nr. 1 a) bis f). Ihr technisches Feld `portId`
 trägt die Kennung aus dem Vertragsverzeichnis und `adapterId` die Kennung der geprüften Umsetzung. Der Bericht
-nennt je Fall Fixture-Kennung, Umsetzung und Ergebnis (SPEC-299 Nr. 2 c), SPEC-081).
+nennt je Fall Port- bzw. Modulvertragskennung, Fixture-Kennung, Umsetzung und Ergebnis
+(SPEC-299 Nr. 2 c), SPEC-081).
 
 Bezug: [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) (Adapter-Vertragskonformität
 und ABI-Stabilität): den ABI-Vergleich regelt SPEC-079, die isolierten Consumer-Tests SPEC-064.
@@ -8159,8 +8170,11 @@ abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082) an `solid-check`.
 deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML sowie einen maschinenlesbaren
 JSON-Report mit `gate`, `status` (`PASS|FAIL|ERROR`) und `befunde[]`, je Befund `ruleId`, `modul`, `ergebnis`
 (`PASS|FAIL`) und `exceptionId` (`null` ohne Ausnahme). `ruleId` ist die Regel-ID, bei `make contract-test` die
-Fixture-ID des Falls. Bei `make contract-test` trägt `modul` die `adapterId` der geprüften Umsetzung
-nach SPEC-299 Nr. 2. In den übrigen Berichten bezeichnet `modul` die betroffene Komponente.
+Fixture-ID des Falls. Bei `make contract-test` trägt `modul` die `adapterId` der geprüften Umsetzung. Der
+JSON-Befund führt zusätzlich `portId` mit der Port- bzw. Modulvertragskennung nach SPEC-078 und SPEC-299 Nr. 2.
+In JUnit XML enthält `classname` die Kombination `<adapterId>.<portId>` und `name` die Fixture-ID, bei
+einem Teilfall mit dem Zusatz ` (Teil)`. Die drei Kennungen ordnen den Fall derselben Umsetzung und demselben
+Vertrag in beiden Formaten zu. In den übrigen Berichten bezeichnet `modul` die betroffene Komponente.
 Der Bericht von `make contract-test` ist die Summe
 der Berichte beider Testkit-Module (SPEC-299 Nr. 2), je Modul der Bericht seiner Einheit nach SPEC-513 Anm. 6 Satz 2,
 aus einem Lauf oder aus dem Stempel; die Datei `herkunft` neben dem Bericht nennt je Modul Einheit, Entscheidung
@@ -9594,9 +9608,26 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    Jeder Fall läuft am Einstieg seines Vertrages mit einem frischen Aufbau. Jede in der Spalte Gegenprobe
    genannte Vertragsverletzung lässt den betroffenen Fall fehlschlagen.
 
+   `ISO-01` umfasst je Modulvertrag auch die Bindung an die Transaktion nach SPEC-388 Nr. 1. Der Fall ruft
+   jede Operation mit ausdrücklicher Mandantenkennung mit `tx` aus A und einer sonst gültigen Angabe für B
+   auf. Bei beiden Compiler-Operationen prüft er `tx` aus A mit dem Geltungsraum von B und mit
+   `INSTALLATION` sowie `tx` aus der Installation mit dem Geltungsraum von A. Bei `check` des Guards und
+   bei der Vorschau enthält eine ansonsten gültige Änderung unter A eine Objektinstanz mit `tenantId` B.
+   Der Fall übergibt dem Guard außerdem ein Handle einer anderen Instanz in derselben Transaktion sowie
+   ein Handle, das nach einem abgeschlossenen Vergleich erneut in derselben Transaktion verwendet wird.
+   Die Zeile des Guards prüft daneben die Nutzung in einer anderen Transaktion desselben und eines anderen
+   Geltungsraums.
+
+   Orakel dieser Teilproben ist `ScopeViolation` bei abweichendem Geltungsraum oder fremder Instanz im
+   Änderungsargument. Ein Guard-Handle einer anderen Guard-Instanz oder Transaktion desselben Geltungsraums
+   und ein verbrauchtes Handle ergeben genau den Typ `IllegalArgumentException`. Alle Abweisungen erfolgen
+   ohne Kennungen und ohne einen Datenzugriff der geprüften Operation. Das Testmittel beobachtet die Zugriffe
+   ab ihrem Aufruf. Die Gegenproben lassen die falsche Bindung passieren oder greifen vor der Abweisung auf
+   Daten zu.
+
    | Vertrag und Fall | Aufbau | Orakel | Gegenprobe |
    |---|---|---|---|
-   | `RightsChangeGuard`, `ISO-01` | Objekte und Identitäten mit denselben Kennungen in A und B, dieselbe vorgesehene Änderung mit verschiedenen Modellentscheidungen. Getrennte Transaktionen in A und B. Zusätzlich unter A eine Änderung mit erforderlicher bestehender Referenz allein in B und dieselbe Art Änderung mit unbekannter Referenz. | Der Guard antwortet nach dem Modell und Datenstand der Transaktion. Beide unter A fehlenden Referenzen ergeben `Reject(POLICY_UNAVAILABLE)`. Ein Handle einer beendeten Transaktion führt im selben Geltungsraum zu `IllegalArgumentException`, im anderen zu `ScopeViolation`. | Guard nimmt Modell oder Daten des anderen Mandanten oder benutzt das alte Handle erneut, oder behandelt eine bekannte fremde Referenz anders als eine unbekannte. |
+   | `RightsChangeGuard`, `ISO-01` | Objekte und Identitäten mit denselben Kennungen in A und B, dieselbe vorgesehene Änderung mit verschiedenen Modellentscheidungen. Getrennte Transaktionen in A und B. Zusätzlich unter A eine Änderung mit erforderlicher bestehender Referenz allein in B und dieselbe Art Änderung mit unbekannter Referenz. Ein erlaubter Vergleich führt je einen geprüften und ungeprüften Eintrag in `actors`. Eine weitere erlaubte Prüfung läuft ohne aktiven Modellstand. | Der Guard antwortet nach dem Modell und Datenstand der Transaktion. `Allow` nennt genau die Position des geprüften Eintrags, ohne aktiven Modellstand ist die Menge leer. Beide unter A fehlenden Referenzen ergeben `Reject(POLICY_UNAVAILABLE)`. Ein Handle einer beendeten Transaktion führt im selben Geltungsraum zu `IllegalArgumentException`, im anderen zu `ScopeViolation`. | Guard nimmt Modell oder Daten des anderen Mandanten, benutzt das alte Handle erneut, behandelt eine bekannte fremde Referenz anders als eine unbekannte oder meldet die falsche Menge geprüfter Akteurseinträge. |
    | `PolicyModelCompiler`, `ISO-01` | Gleiches Paket und gleiche Version mit verschiedenem Digest und Prüfergebnis in A und B. Weiterer Stand allein in B, unbekannte Version oder unbekannter Digest, Paket ohne Modell in A und eigener Modellstand in der Installation. Auch ein geprüfter Kandidat im Geltungsraum der Installation liegt vor seiner Entgegennahme vor. | `check` liefert je Bericht im eigenen Geltungsraum, einschließlich des Stands der Installation im Installationskontext. Jede dort fehlende vollständige Modellreferenz und das Paket ohne Modell ergeben `null`. `checkCandidate` liefert den Bericht für den Kandidaten im Installationskontext. Erst die Entgegennahme macht ihn unter seiner Referenz für `check` auffindbar. Die Operationen in der Installation finden keinen der Mandantenstände. Aufrufe in A finden keinen Installationsstand. | Compiler nimmt den Digest des anderen Mandanten an, weicht auf fremde oder Installationsstände aus, oder benötigt einen bereits entgegengenommenen Kandidaten. |
    | `CalculatedValuePreview`, `ISO-01` | Objekte mit denselben Kennungen und verschiedenen aktiven Regelständen in A und B. Je ein verschiedener Zustand ausstehender Neuberechnung. Zusätzlich unter A eine erforderliche Referenz allein in B und eine unbekannte Referenz. | Werte beider Sichten und `pending` folgen allein dem Stand des Mandanten. Beide unter A fehlenden Referenzen ergeben `MissingInput`. | Vorschau mischt Werte, Regelstand oder `pending` der Mandanten oder unterscheidet fremde und unbekannte Kennung. |
    | `EffectiveRoleSource`, `ISO-01` | Dieselben Identitäts- und Rollenkennungen in A und B mit verschiedenen Rollenberechtigungen, Zuweisungen und offenen `ASSIGN`-Anfragen. Identität allein in B und unbekannte Identität. | `effective` und `unended` liefern je die Einträge des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle mischt Rollen, Zeiträume oder Anfragen der Mandanten oder liefert Einträge zur allein fremden Identität. |
@@ -21079,8 +21110,9 @@ Anforderung hinzu.
      besteht sie, wenn seine Aufrufe des Driving Ports die erwarteten Ergebnisse liefern; nimmt er einen Mandanten nicht
      aus einem verifizierten Claim, gehört `ISO-08` dazu; nimmt er Principals eines Ausstellers an, auch `ISO-09`
      (SPEC-304 Nr. 1).
-   - c) Ein Fall besteht bei Erfüllung des Vertrags und schlägt bei einer Verletzung fehl; der Bericht nennt je Fall
-     Fixture-Kennung, Adapter und Ergebnis (SPEC-081). Prüft ein Fall nur einen Teil seiner Zeile, weil der Adapter
+   - c) Ein Fall besteht bei Erfüllung des Vertrags und schlägt bei einer Verletzung fehl. Der Bericht nennt je Fall
+     Port- bzw. Modulvertragskennung, Fixture-Kennung, geprüfte Umsetzung und Ergebnis (SPEC-081).
+     Prüft ein Fall nur einen Teil seiner Zeile, weil der Adapter
      den Rest nicht trägt oder die Zeile ihn nicht bestimmt, nennt der Bericht den Teil, den er nicht prüft, als
      `teil`; der Fall besteht, wenn der geprüfte Teil besteht, und `teil` ersetzt keinen Fall.
    - d) **Aufruf:** Das Testkit bietet je Port in seiner öffentlichen API einen Einstieg, der die Fälle des Ports gegen
