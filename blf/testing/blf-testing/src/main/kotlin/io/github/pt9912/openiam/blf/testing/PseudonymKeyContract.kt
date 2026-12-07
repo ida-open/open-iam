@@ -131,7 +131,7 @@ object PseudonymKeyContract {
         provision(A, "mac-a", "vault-a")
         oracle(byId(A).keys == setOf("mac-a", "vault-a")) { "keys nennt vor dem Ausfall nicht beide Schlüssel" }
         custody.setReachable(false)
-        expectFailure("keys bei nicht erreichbarer Verwahrung") { provider.keys(A) }
+        expectOutageFailure("keys bei nicht erreichbarer Verwahrung") { provider.keys(A) }
     }
 
     private fun destroysOneTenantOnly(subject: PseudonymKeySubject) = with(subject) {

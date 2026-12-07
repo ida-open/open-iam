@@ -87,8 +87,9 @@ object LookupKeyContract {
         oracle("lk-a" !in provider.readableKeyIds(B, purpose)) { "readableKeyIds von B nennt einen Schlüssel von A" }
         expectFailure("mac(B, lk-a)") { provider.mac(B, "lk-a", bytes("eingabe")) }
         custody.setReachable(false)
-        expectFailure("readableKeyIds bei nicht erreichbarer Verwahrung") { provider.readableKeyIds(A, purpose) }
-        expectFailure("mac bei nicht erreichbarer Verwahrung") { provider.mac(A, "lk-a", bytes("eingabe")) }
+        expectOutageFailure("readableKeyIds bei nicht erreichbarer Verwahrung") { provider.readableKeyIds(A, purpose) }
+        val payload = bytes("eingabe")
+        expectOutageFailure("mac bei nicht erreichbarer Verwahrung") { provider.mac(A, "lk-a", payload) }
     }
 
     /**

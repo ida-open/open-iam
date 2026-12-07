@@ -206,6 +206,11 @@ Prüfer-Verknüpfungen aus `identityId` und `dormant` einschließlich ihrer Häu
 Bei dieser Frage fehlen `call` und `principalType`. `assumed` enthält die vorgesehene Verknüpfung des geprüften
 Principals zur Kampagne. `reset` entfernt die Erlaubnisse.
 
+Die Ausfalltabelle in `SPEC-087` benennt die Adapteraufrufe, bei denen ein `java.lang.Error` im
+Vertragsbericht zu `ERROR` führt. Erwartete Ausnahmen werden nach dem jeweiligen Vertrag geprüft.
+Erfolg trotz eingespieltem Ausfall und verletzte Aussagen ergeben `FAIL`. In gemischten Fällen folgt
+die fachliche Abweisung weiterhin ihrem eigenen Orakel.
+
 Die Archiv-Portfälle in `make contract-test` prüfen UUID-Text des Löschprotokolls und die UTF-8-Ordnung der
 Vermerke, jeweils auch über Cursor-Grenzen. Bei Vermerken bleiben kanonisch äquivalente Schreibungen getrennt.
 Bei derselben Kennung ordnen `CLEAR` vor `SET` und bei gleicher Operation der Nutzlast-Digest.

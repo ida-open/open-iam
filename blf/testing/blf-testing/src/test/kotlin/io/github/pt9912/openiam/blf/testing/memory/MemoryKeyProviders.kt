@@ -92,6 +92,9 @@ class MemoryPseudonymKeys(
 
     @Synchronized
     override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
+        if (!reachable && defect == PseudonymDefect.KEYS_ERROR_ON_UNREACHABLE) {
+            throw AssertionError("keys bei ausgefallener Verwahrung")
+        }
         if (!reachable && defect == PseudonymDefect.KEYS_EMPTY_ON_UNREACHABLE) return emptyList()
         requireReachable()
         val own = slots.filterKeys { defect == PseudonymDefect.KEYS_IGNORE_TENANT || it.first == tenantId.value }
@@ -224,6 +227,9 @@ class MemoryLookupKeys(private val defect: PseudonymDefect?) : LookupKeyProvider
 
     @Synchronized
     override fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String> {
+        if (!reachable && defect == PseudonymDefect.LOOKUP_LIST_ERROR_ON_UNREACHABLE) {
+            throw AssertionError("readableKeyIds bei ausgefallener Verwahrung")
+        }
         if (!reachable && defect == PseudonymDefect.LOOKUP_EMPTY_ON_UNREACHABLE) return emptyList()
         requireReachable()
         val readable = visible(tenantId, purpose)
@@ -232,6 +238,9 @@ class MemoryLookupKeys(private val defect: PseudonymDefect?) : LookupKeyProvider
 
     @Synchronized
     override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+        if (!reachable && defect == PseudonymDefect.LOOKUP_MAC_ERROR_ON_UNREACHABLE) {
+            throw AssertionError("mac bei ausgefallener Verwahrung")
+        }
         if (defect != PseudonymDefect.LOOKUP_MAC_WORKS_UNREACHABLE) requireReachable()
         val known = LookupPurpose.entries.any { keyId in visible(tenantId, it) }
         if (!known) throw NoSuchElementException("Schlüssel nicht lesbar")

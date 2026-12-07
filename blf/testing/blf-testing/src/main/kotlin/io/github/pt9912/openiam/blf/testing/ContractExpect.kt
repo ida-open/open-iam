@@ -13,6 +13,12 @@ internal fun expectFailure(what: String, call: () -> Any?) {
     oracle(attempt.isFailure) { "$what liefert ${attempt.getOrNull()} statt einer Ausnahme" }
 }
 
+/** Der Ausfallaufruf endet mit einer `Exception`; ein Rückgabewert verletzt die Zusage (SPEC-087). */
+internal fun expectOutageFailure(what: String, call: () -> Any?) {
+    val attempt = attemptWithException(what, includeErrorMessage = false, call = call)
+    oracle(attempt.isFailure) { "$what liefert ${attempt.getOrNull()} statt einer Ausnahme" }
+}
+
 /** Der Aufruf liefert nichts oder endet mit einer Ausnahme, nie einen Wert ([what] nennt den Aufruf). */
 internal fun expectNotFound(what: String, call: () -> Any?) {
     val attempt = runCatching(call)
