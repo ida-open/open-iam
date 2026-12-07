@@ -3688,10 +3688,14 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      gleicher Sicht.
    - b) `HIDE` gibt es allein bei `attribute.read`. `FAILED` trägt `code` `POLICY_UNAVAILABLE` (nicht auswertbar oder
      nicht erreichbar) oder `POLICY_LIMIT_EXCEEDED` (Grenze). Eine Ausnahme des Adapters, eine Zeitüberschreitung und
-     eine unvollständige oder unbekannte Antwort gelten als `FAILED` mit `POLICY_UNAVAILABLE`. Ein Fehler der Laufzeit
-     selbst (`java.lang.Error`, etwa Speicher- oder Stapelerschöpfung) ist keine Ausnahme des Adapters: Er bricht die
-     Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer unverändert; das Log
-     nennt den Abbruch mit `correlationId`, soweit die Laufzeit es noch schreibt (SPEC-128). Die Grenzen nach SPEC-385
+     eine unvollständige oder unbekannte Antwort gelten als `FAILED` mit `POLICY_UNAVAILABLE`. Ebenso gilt ein
+     Ausfall beim Bilden der Lesesicht oder beim Lesen durch diese während der Entscheidung (SPEC-385 Nr. 6
+     und Nr. 10). Für `TransactionFailed` der umschließenden Transaktion gilt SPEC-441 Nr. 2, auch wenn
+     der Fehler während des Lesens auftritt. `ScopeViolation` bleibt der dort festgelegte Programmfehler.
+     Ein Laufzeitfehler (`java.lang.Error`, etwa Speicher- oder Stapelerschöpfung) ist keine Ausnahme des Adapters. Er
+     bricht die Operation samt Transaktion ohne Wirkung und ohne Audit-Ereignis ab und erreicht den Aufrufer
+     unverändert. Das Log nennt den Abbruch mit `correlationId`, soweit die Laufzeit es noch schreibt (SPEC-128).
+     Die Grenzen nach SPEC-385
      Nr. 5 und Nr. 6 halten eine Auswertung davor. `rejectedStand` setzt
      eine Umsetzung bei `FAILED`, wenn die Prüfung eines gespeicherten Stands beim Laden scheitert (SPEC-041 i)); ohne
      die Angabe entsteht dafür kein Audit-Ereignis.
@@ -9729,8 +9733,11 @@ Der Runner pollt fachliche Zustände mit monotoner Deadline (`TEST_DEADLINE_BUDG
 SPEC-175, SPEC-209) und konfigurierbarem Backoff (`TEST_POLL_BACKOFF`, SPEC-176); keine fixen `sleep()`-Wartezeiten als
 Synchronisationsmechanismus. Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung,
 während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist
-`ERROR`, nicht `PASS`. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss reproduzierbar und
-vom Test orchestriert sein.
+`ERROR`, nicht `PASS`. Ein `java.lang.Error` am Adapteraufruf in einem Vertragsfall zum gewöhnlichen Ausfall
+macht den erwarteten Ausfall unbeobachtbar und ergibt `ERROR`. Ein Fall, der die Behandlung eines Laufzeitfehlers
+ausdrücklich prüft, wertet sein eigenes Orakel aus. Eine verletzte Testaussage bleibt `FAIL`. Diese Einstufung regelt
+den Bericht des Testkits. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss
+reproduzierbar und vom Test orchestriert sein.
 
 Bezug: [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen); die Crash-Fixtures dienen zugleich
 dem Nachweis von [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
