@@ -155,9 +155,13 @@ jeder aufgeführten JDK ab diesem Ziel getestet (`test`, `testJdk<n>`).
 
 ## Tests
 
-Tests liegen unter `src/test/kotlin` des Artefakts und laufen mit JUnit. Berichte stehen nach einem Lauf unter
-`build/reports/tests/` des Artefakts. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
+Tests liegen unter `src/test/kotlin` ihres Gradle-Projekts und laufen mit JUnit. Berichte stehen nach einem Lauf im
+Projekt unter `build/reports/tests/`. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
 für welche Version übersetzt ist.
+
+Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
+`make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
+Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz. `:blf-model` ist das veröffentlichte Modell-Artefakt.
 
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
 `make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem

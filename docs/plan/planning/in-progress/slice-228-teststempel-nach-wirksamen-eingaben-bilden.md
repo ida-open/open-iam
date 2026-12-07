@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` | update | Eigenes internes Gradle-Projekt in Einbindung und Sollform |
-| `blf/domain/blf-model/src/test/`, `blf/testing/blf-model-tests/` | Move / neu | Unveränderte Tests im eigenen Projekt, das Modell behält seine Produktionsquellen |
+| Testquellsatz von `blf/domain/blf-model/`, `blf/testing/blf-model-tests/` | Move / neu | Unveränderte Tests im eigenen Projekt, das Modell behält seine Produktionsquellen |
 | `.a-check.yml` | update / ergänzen | Exakte Build-Form und verbotene Verbraucherkante prüfen |
 | Gradle-Testprojekt oder zugehörige Build-Konvention | neu / update | Quell- und Ressourcendateien im Hauptquellsatz abweisen |
 | `stempel/` | Lauf / entfallene Einheiten | Neue Nachweise aus dem Testlauf und zwei verwaiste Modelltest-Stempel entfernen |
@@ -122,9 +122,10 @@ Aussagen-Berührung steht hier gar nicht.
   Als Negativprobe in einer Wegwerfkopie eine zusätzliche produktive Kante von `blf-testing` zu
   `:blf-model-tests` eintragen. `make architecture-check` muss sie als nicht erlaubte Build-Form abweisen.
   Die Sensor-Zeilen im Harness beschreiben die Build-Form und die Gradle-Prüfung.
-- Eine explizite Gradle-Prüfung im Pfad von `jvmMatrixTest` weist Dateien im Hauptquellsatz des Testprojekts
-  ab. Die Prüfung umfasst die deklarierten Quell- und Ressourcenverzeichnisse und greift auch bei einzeln
-  hinzugefügten Dateien. Eine Probe mit einer Datei im Hauptquellsatz beobachtet den Fehlschlag.
+- Eine explizite Prüfung in der Gradle-Konfiguration weist Dateien im Hauptquellsatz des Testprojekts ab,
+  bevor `jvmMatrixTest` oder ein einzelner Test-Task startet. Die Prüfung umfasst die deklarierten Quell- und
+  Ressourcenverzeichnisse und greift auch bei einzeln hinzugefügten Dateien. Eine Probe mit einer Datei im
+  Hauptquellsatz beobachtet den Fehlschlag.
 - Die Gradle-Hülle ergibt sich aus dem aufgelösten Graphen. `blf-model-tests` umfasst sein eigenes Verzeichnis
   und das Produktionsprojekt. Das Testprojekt erscheint weder im Produktionsgraphen noch in der Hülle von
   `blf-testing`. Der Übergang ändert den gemeinsamen Rahmen durch `settings.gradle.kts`. Beim ersten
