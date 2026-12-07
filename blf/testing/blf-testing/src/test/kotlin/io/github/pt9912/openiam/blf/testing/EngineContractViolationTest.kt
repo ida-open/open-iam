@@ -12,10 +12,15 @@ import org.junit.jupiter.api.TestFactory
  * Fälle, die rot werden müssen. Die Menge ist gleich, nicht Teilmenge.
  */
 class EngineContractViolationTest {
-    private class Violation(val portId: String, val defect: EngineDefect, val failing: Set<String>)
+    private class Violation(
+        val portId: String,
+        val defect: EngineDefect,
+        val failing: Set<String>,
+        val verdict: Verdict,
+    )
 
-    private fun v(portId: String, defect: EngineDefect, vararg failing: String) =
-        Violation(portId, defect, failing.toSet())
+    private fun v(portId: String, defect: EngineDefect, vararg failing: String, verdict: Verdict = Verdict.FAIL) =
+        Violation(portId, defect, failing.toSet(), verdict)
 
     private val violations = listOf(
         v("process-execution", EngineDefect.CALLS_AFTER_DONE, "PRC-CT-01", "PRC-CT-03"),
@@ -29,6 +34,8 @@ class EngineContractViolationTest {
         v("process-execution", EngineDefect.CANCEL_UNKNOWN_FAILS, "PRC-CT-05"),
         v("process-execution", EngineDefect.WAKE_SWALLOWS_UNREACHABLE, "PRC-CT-06"),
         v("process-execution", EngineDefect.CANCEL_SWALLOWS_UNREACHABLE, "PRC-CT-06"),
+        v("process-execution", EngineDefect.WAKE_ERROR_ON_UNREACHABLE, "PRC-CT-06", verdict = Verdict.ERROR),
+        v("process-execution", EngineDefect.CANCEL_ERROR_ON_UNREACHABLE, "PRC-CT-06", verdict = Verdict.ERROR),
         v("messaging", EngineDefect.PUBLISH_BEFORE_STORED, "MSG-CT-01"),
         v("messaging", EngineDefect.PUBLISH_OK_WHEN_FULL, "MSG-CT-02"),
         v("messaging", EngineDefect.PUBLISH_OK_WHEN_UNREACHABLE, "MSG-CT-02"),
@@ -78,9 +85,8 @@ class EngineContractViolationTest {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
             val report = MemoryEngineContracts.ports.getValue(it.portId)(it.defect, MemoryEngineContracts.fastTiming)
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
-            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
-            val failing = report.failures.map { failure -> failure.fixtureId }.toSet()
-            assertEquals(it.failing, failing, detail)
+            val failed = (report.failures + report.errors).associate { it.fixtureId to it.verdict }
+            assertEquals(it.failing.associateWith { _ -> it.verdict }, failed, detail)
         }
     }
 

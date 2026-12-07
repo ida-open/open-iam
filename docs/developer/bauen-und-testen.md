@@ -168,6 +168,17 @@ Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projekta
 die Gruppe mit Rest und die Scope-Abweisung. Jede Einheit ist eine fällige Zählerzeile der Installation.
 Der Testkit-Aufbau gibt die Gruppengröße für `EVENT_CAUSES_CLEANUP_BATCH_SIZE` an.
 
+Die Audit-Szenarien in `blf-testing` registrieren `audit-query` (`AUQ-SC`), `audit-verifier` (`AVR-SC`),
+`audit-retention` (`ART-SC`), `issuer-rejection` (`IRP-SC`) und `issuer-key-record` (`IKR-SC`). Der Adapter verbindet
+pro Szenario den jeweiligen öffentlichen Driving Port mit `AuditQueryFixture`, `FixtureAuditVerifier`,
+`FixtureAuditRetention`, `IssuerRejectionFixture` oder `IssuerKeyRecordFixture`. Die Fixtures richten Policy,
+Prüfdaten, Zeit und Fehler für die beteiligten Pfade ein und lesen die gespeicherte Kette unabhängig vom Driving Port.
+`AuditRecordFixture` hält hierfür Archivlage und Commit-Zeitpunkt getrennt vom Zeitpunkt des Audit-Ereignisses.
+`AuditQueryFixture.queryReadCount` zählt Zugriffe des Ports auf die Kette unabhängig von der Fixture-Einrichtung.
+Für den Feldschutz gibt die Fixture den Policy-Ausfall mit `FAILED_UNAVAILABLE` oder `FAILED_LIMIT_EXCEEDED` vor.
+Bei Aufbewahrung und Abweisungsstatistik weisen Teil-Vermerke die noch nicht geprüften Zusatznutzlasten aus.
+
+
 Die Fälle für Rollen und Zugriffe lesen Audit und ungesendete Outbox aus `AccessFixture`. `ASG-SC-08` und
 `GRT-SC-06` führen `ASSIGNMENT_DUE` mit gesetzter Uhr aus und prüfen Zustand, Version, physische Relation und
 die Folgen der Übergänge. `GRT-SC-02` prüft den Entzug in einem zweiten Mandanten. `GRT-SC-03` prüft
@@ -195,6 +206,11 @@ Prüfer-Verknüpfungen aus `identityId` und `dormant` einschließlich ihrer Häu
 Bei dieser Frage fehlen `call` und `principalType`. `assumed` enthält die vorgesehene Verknüpfung des geprüften
 Principals zur Kampagne. `reset` entfernt die Erlaubnisse.
 
+Die Ausfalltabelle in `SPEC-087` benennt die Adapteraufrufe, bei denen ein `java.lang.Error` im
+Vertragsbericht zu `ERROR` führt. Erwartete Ausnahmen werden nach dem jeweiligen Vertrag geprüft.
+Erfolg trotz eingespieltem Ausfall und verletzte Aussagen ergeben `FAIL`. In gemischten Fällen folgt
+die fachliche Abweisung weiterhin ihrem eigenen Orakel.
+
 Die Archiv-Portfälle in `make contract-test` prüfen UUID-Text des Löschprotokolls und die UTF-8-Ordnung der
 Vermerke, jeweils auch über Cursor-Grenzen. Bei Vermerken bleiben kanonisch äquivalente Schreibungen getrennt.
 Bei derselben Kennung ordnen `CLEAR` vor `SET` und bei gleicher Operation der Nutzlast-Digest.
@@ -210,6 +226,14 @@ stellt mit `setTenantState` den Mandanten auf `ACTIVE`, `SUSPENDED`, `DELETION_P
 mit `advance` vor und liefert die konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. Die Szenarien erhalten
 jeweils einen frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING`
 nach `resume` lesbar bleibt.
+
+`LifecycleScenarios.runWithParticipants(adapterId) { ... }` führt unter `framework-lifecycle` die Basis- und
+Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem
+`FrameworkLifecycle`, der Basis-Fixture und einer `LifecycleParticipationFixture`. Deren `bind` übergibt die
+Teilnehmer ausdrücklich an die Testkomposition. Die Fixture stellt Mandanten und Ablage bereit, beobachtet die
+gebundenen Verträge, liest die festgeschriebenen Effekte über `readEffects` und kontrolliert Haltepunkte vor
+Start- und Stoppsignal. Der bisherige Einstieg
+`LifecycleScenarios.run` führt die Basisszenarien aus. `make contract-test` erfasst den vollständigen Katalog.
 
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
 `make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem

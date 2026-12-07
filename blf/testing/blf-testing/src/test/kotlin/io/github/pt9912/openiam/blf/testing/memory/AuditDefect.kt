@@ -18,6 +18,18 @@ enum class AuditDefect {
     /** `sign` liefert bei nicht erreichbarer Schlüsselverwaltung eine leere Signatur. */
     SIGN_SILENT_ON_UNREACHABLE,
 
+    /** `keys` des Mandanten endet bei ausgefallener Verwahrung mit `Error`. */
+    TENANT_KEYS_ERROR_ON_UNREACHABLE,
+
+    /** `keys` der Installation endet bei ausgefallener Verwahrung mit `Error`. */
+    INSTALLATION_KEYS_ERROR_ON_UNREACHABLE,
+
+    /** `sign` des Mandanten endet bei ausgefallener Verwahrung mit `Error`. */
+    TENANT_SIGN_ERROR_ON_UNREACHABLE,
+
+    /** `sign` der Installation endet bei ausgefallener Verwahrung mit `Error`. */
+    INSTALLATION_SIGN_ERROR_ON_UNREACHABLE,
+
     /** `sign` liefert für einen unbekannten Schlüssel eine leere Signatur. */
     SIGN_UNKNOWN_KEY_EMPTY,
 

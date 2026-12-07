@@ -42,6 +42,9 @@ open class MemoryArchive(private val defect: PseudonymDefect?) : ArchiveFaults {
 
     protected fun requireReadable(): Boolean {
         if (readable) return true
+        if (defect == PseudonymDefect.ARCHIVE_LIST_ERROR_ON_UNREADABLE) {
+            throw AssertionError("list bei nicht lesbarer Ablage")
+        }
         if (defect == PseudonymDefect.ARCHIVE_EMPTY_ON_UNREADABLE) return false
         throw MemoryArchiveUnavailable("lesen")
     }
@@ -53,7 +56,12 @@ open class MemoryArchive(private val defect: PseudonymDefect?) : ArchiveFaults {
         return ArchivePage(all.subList(minOf(start, all.size), end), if (more) end.toString() else null)
     }
 
-    protected fun failedWrite(): Nothing = throw MemoryArchiveUnavailable("schreiben")
+    protected fun failedWrite(): Nothing {
+        if (defect == PseudonymDefect.ARCHIVE_APPEND_ERROR_ON_FAILURE) {
+            throw AssertionError("append bei Schreibfehler")
+        }
+        throw MemoryArchiveUnavailable("schreiben")
+    }
 }
 
 /** Aufsteigende vorzeichenlose UTF-8-Byteordnung ohne Normalisierung (SPEC-411 Nr. 5). */

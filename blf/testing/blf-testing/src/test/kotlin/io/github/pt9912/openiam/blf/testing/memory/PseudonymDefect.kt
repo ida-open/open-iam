@@ -27,6 +27,9 @@ enum class PseudonymDefect {
     /** `keys` liefert bei nicht erreichbarer Verwahrung eine leere Liste. */
     KEYS_EMPTY_ON_UNREACHABLE,
 
+    /** `keys` endet bei ausgefallener Verwahrung mit `Error`. */
+    KEYS_ERROR_ON_UNREACHABLE,
+
     /** `destroyKeys` liefert `DESTROYED` ohne Bestätigung des Betreibers. */
     DESTROY_IGNORES_CONFIRMATION,
 
@@ -186,6 +189,12 @@ enum class PseudonymDefect {
     /** `mac` arbeitet bei nicht erreichbarer Verwahrung weiter. */
     LOOKUP_MAC_WORKS_UNREACHABLE,
 
+    /** `readableKeyIds` endet bei ausgefallener Verwahrung mit `Error`. */
+    LOOKUP_LIST_ERROR_ON_UNREACHABLE,
+
+    /** `mac` endet bei ausgefallener Verwahrung mit `Error`. */
+    LOOKUP_MAC_ERROR_ON_UNREACHABLE,
+
     /** Ein zweites `append` desselben Schlüssels der Ablage ersetzt den ersten Eintrag. */
     ARCHIVE_LAST_WINS,
 
@@ -235,6 +244,12 @@ enum class PseudonymDefect {
 
     /** `list` liefert bei nicht lesbarer Ablage eine leere Seite. */
     ARCHIVE_EMPTY_ON_UNREADABLE,
+
+    /** `append` endet beim eingespielten Schreibfehler mit `Error`. */
+    ARCHIVE_APPEND_ERROR_ON_FAILURE,
+
+    /** `list` endet bei nicht lesbarer Ablage mit `Error`. */
+    ARCHIVE_LIST_ERROR_ON_UNREADABLE,
 
     /** `purge` entfernt die Vermerke aller Mandanten. */
     ARCHIVE_PURGE_ALL_TENANTS,

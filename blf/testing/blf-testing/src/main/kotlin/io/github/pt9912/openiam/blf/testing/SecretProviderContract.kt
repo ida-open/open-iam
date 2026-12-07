@@ -84,15 +84,18 @@ object SecretProviderContract {
     private fun refusesWithoutLeaking(subject: SecretProviderSubject) = with(subject) {
         values.forEach { (ref, value) -> vault.put(ref, value) }
         val secrets = listOf("pw-1-0f3a9c", "pw-2-71be4d", "tok-8c21d0", "cid-5e07aa", "csec-39b1f6")
-        refuses(SecretRef("contract-scope-1", "unknown"), "die unbekannte Referenz", secrets)
+        val unknown = SecretRef("contract-scope-1", "unknown")
+        refuses(runCatching { provider.resolve(unknown) }, "die unbekannte Referenz", secrets)
         val unread = SecretRef("contract-scope-3", "never-read")
         vault.put(unread, SecretValue.Password("pw-3-aa6d08"))
         vault.setReachable(false)
-        refuses(unread, "die Referenz bei nicht erreichbarer Verwahrung", secrets + "pw-3-aa6d08")
+        val attempt = attemptWithException("resolve bei nicht erreichbarer Verwahrung", includeErrorMessage = false) {
+            provider.resolve(unread)
+        }
+        refuses(attempt, "die Referenz bei nicht erreichbarer Verwahrung", secrets + "pw-3-aa6d08")
     }
 
-    private fun SecretProviderSubject.refuses(ref: SecretRef, what: String, secrets: List<String>) {
-        val attempt = runCatching { provider.resolve(ref) }
+    private fun refuses(attempt: Result<SecretValue>, what: String, secrets: List<String>) {
         val failure = attempt.exceptionOrNull()
             ?: throw ContractViolation("$what liefert ${attempt.getOrNull()} statt einer Ausnahme")
         val messages = generateSequence<Throwable>(failure) { it.cause }.mapNotNull { it.message }.toList()

@@ -19,10 +19,15 @@ import java.time.Duration
  * Zusage nicht prüft.
  */
 class PseudonymViolationTest {
-    private class Violation(val portId: String, val defect: Enum<*>, val failing: Set<String>)
+    private class Violation(
+        val portId: String,
+        val defect: Enum<*>,
+        val failing: Set<String>,
+        val verdict: Verdict,
+    )
 
-    private fun v(portId: String, defect: Enum<*>, vararg failing: String) =
-        Violation(portId, defect, failing.toSet())
+    private fun v(portId: String, defect: Enum<*>, vararg failing: String, verdict: Verdict = Verdict.FAIL) =
+        Violation(portId, defect, failing.toSet(), verdict)
 
     private val violations: List<Violation> by lazy {
         catalog + codeViolations + personViolations + repetitionViolations
@@ -135,6 +140,21 @@ class PseudonymViolationTest {
         v("durable-mark-archive", PseudonymDefect.ARCHIVE_WRITES_ON_FAILURE, "DMA-CT-03"),
         v("deletion-log-archive", PseudonymDefect.ARCHIVE_EMPTY_ON_UNREADABLE, "DLA-CT-02"),
         v("durable-mark-archive", PseudonymDefect.ARCHIVE_EMPTY_ON_UNREADABLE, "DMA-CT-03"),
+        v("pseudonym-key", PseudonymDefect.KEYS_ERROR_ON_UNREACHABLE, "PKP-CT-03", verdict = Verdict.ERROR),
+        v("lookup-key", PseudonymDefect.LOOKUP_LIST_ERROR_ON_UNREACHABLE, "LKP-CT-03", verdict = Verdict.ERROR),
+        v("lookup-key", PseudonymDefect.LOOKUP_MAC_ERROR_ON_UNREACHABLE, "LKP-CT-03", verdict = Verdict.ERROR),
+        v(
+            "deletion-log-archive", PseudonymDefect.ARCHIVE_APPEND_ERROR_ON_FAILURE, "DLA-CT-02", verdict = Verdict.ERROR,
+        ),
+        v(
+            "deletion-log-archive", PseudonymDefect.ARCHIVE_LIST_ERROR_ON_UNREADABLE, "DLA-CT-02", verdict = Verdict.ERROR,
+        ),
+        v(
+            "durable-mark-archive", PseudonymDefect.ARCHIVE_APPEND_ERROR_ON_FAILURE, "DMA-CT-03", verdict = Verdict.ERROR,
+        ),
+        v(
+            "durable-mark-archive", PseudonymDefect.ARCHIVE_LIST_ERROR_ON_UNREADABLE, "DMA-CT-03", verdict = Verdict.ERROR,
+        ),
         v("durable-mark-archive", PseudonymDefect.ARCHIVE_PURGE_ALL_TENANTS, "DMA-CT-02", "ISO-03"),
         v("durable-mark-archive", PseudonymDefect.ARCHIVE_PURGE_ONE_CATEGORY, "DMA-CT-02"),
         v("durable-mark-archive", PseudonymDefect.ARCHIVE_PURGE_NOT_IDEMPOTENT, "DMA-CT-02"),
@@ -410,7 +430,7 @@ class PseudonymViolationTest {
 
     /** Die Zusagen zur Wiederholung bei Mandantenzustand, gelöschtem Objekt, Aufbewahrung (`RepetitionViolations`). */
     private val repetitionViolations = RepetitionViolations.all.map { (portId, defect, failing) ->
-        Violation(portId, defect, failing)
+        Violation(portId, defect, failing, Verdict.FAIL)
     }
 
     @TestFactory
@@ -418,8 +438,8 @@ class PseudonymViolationTest {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
             val report = PseudonymContracts.run(it.portId, it.defect, MemoryContracts.fastTiming)
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
-            assertEquals(emptyList<String>(), report.errors.map { f -> f.fixtureId }, "nicht beobachtbar: $detail")
-            assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
+            val failed = (report.failures + report.errors).associate { it.fixtureId to it.verdict }
+            assertEquals(it.failing.associateWith { _ -> it.verdict }, failed, detail)
         }
     }
 

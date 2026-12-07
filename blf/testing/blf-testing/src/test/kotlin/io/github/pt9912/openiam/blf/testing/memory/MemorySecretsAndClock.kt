@@ -37,6 +37,7 @@ class MemorySecrets(private val defect: Defect?) : SecretVault {
     private fun resolveValue(ref: SecretRef): SecretValue {
         if (defect == Defect.VALUE_CACHED) cache[ref]?.let { return it }
         if (!reachable) {
+            if (defect == Defect.SECRET_ERROR_ON_UNREACHABLE) throw AssertionError(describe(stored[ref]))
             if (defect == Defect.EMPTY_ON_UNREACHABLE) return SecretValue.Password("")
             val detail = if (defect == Defect.UNREACHABLE_VALUE_IN_MESSAGE) ": ${describe(stored[ref])}" else ""
             throw IllegalStateException("Verwahrung nicht erreichbar$detail")

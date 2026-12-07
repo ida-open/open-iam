@@ -48,6 +48,9 @@ class MemoryProcessEngine(
 
     @Synchronized
     override fun wake(execution: ProcessExecutionRef) {
+        if (!reachable && defect == EngineDefect.WAKE_ERROR_ON_UNREACHABLE) {
+            throw AssertionError("wake bei nicht erreichbarer Engine")
+        }
         if (unreachable(EngineDefect.WAKE_SWALLOWS_UNREACHABLE)) return
         val existing = accepted[execution.instanceId]
         val waiting = existing != null && existing.dueAtMillis > now()
@@ -59,6 +62,9 @@ class MemoryProcessEngine(
 
     @Synchronized
     override fun cancel(execution: ProcessExecutionRef) {
+        if (!reachable && defect == EngineDefect.CANCEL_ERROR_ON_UNREACHABLE) {
+            throw AssertionError("cancel bei nicht erreichbarer Engine")
+        }
         if (unreachable(EngineDefect.CANCEL_SWALLOWS_UNREACHABLE)) return
         val known = accepted[execution.instanceId] != null
         check(known || defect != EngineDefect.CANCEL_UNKNOWN_FAILS) { "Ausführung unbekannt" }

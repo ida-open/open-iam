@@ -133,12 +133,14 @@ object AuditKeyContract {
             "keys nennt vor dem Ausfall nicht die angelegten Schlüssel"
         }
         custody.setReachable(false)
-        expectFailure("keys($scopeA) bei nicht erreichbarer Schlüsselverwaltung") { provider.keys(scopeA) }
-        expectFailure("keys(Installation) bei nicht erreichbarer Schlüsselverwaltung") { provider.keys(installation) }
-        expectFailure("sign($scopeA) bei nicht erreichbarer Schlüsselverwaltung") {
+        expectOutageFailure("keys($scopeA) bei nicht erreichbarer Schlüsselverwaltung") { provider.keys(scopeA) }
+        expectOutageFailure("keys(Installation) bei nicht erreichbarer Schlüsselverwaltung") {
+            provider.keys(installation)
+        }
+        expectOutageFailure("sign($scopeA) bei nicht erreichbarer Schlüsselverwaltung") {
             provider.sign(scopeA, "key-a", payload)
         }
-        expectFailure("sign(Installation) bei nicht erreichbarer Schlüsselverwaltung") {
+        expectOutageFailure("sign(Installation) bei nicht erreichbarer Schlüsselverwaltung") {
             provider.sign(installation, "key-i", payload)
         }
         custody.setReachable(true)

@@ -88,12 +88,41 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` (`ContractExpect`, `SecretProviderContract`, `ProcessExecutionContract`, `ContractCases`) | update | je Stelle die Hinnahme nach dem Verdikt; `attemptWithException` aus `slice-192` ist das Muster |
-| `blf/testing/blf-testing/src/test` (Kataloge der Verletzungen der betroffenen Verträge) | update | je Stelle eine Verletzung „`Error` bei Ausfall“ |
-| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| `blf/testing/blf-testing/src/main`, `ContractCases.kt` und `ContractExpect.kt` | update | vorhandene Ausfallhülle, erwartete Ausnahme und vertrauliche Diagnose |
+| `LookupKeyContract.kt`, `ArchiveContracts.kt`, `AuditKeyContract.kt`, `PseudonymKeyContract.kt`, `SecretProviderContract.kt`, `ProcessExecutionContract.kt` | update | Tabellenaufrufe der sieben Ausfallfälle |
+| `blf/testing/blf-testing/src/test`, vorhandene Doubles und Verletzungskataloge | update | gezielte Gegenproben mit exaktem Verdikt je Aufruf |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Ausfallverdikt und unveränderter Fixture-Katalog |
+| `stempel/` | update | schreibt allein der Lauf der betroffenen Einheit |
 
-Der Implementer ergänzt die Zeilen, sobald die Entscheidung steht: Welche Stellen `expectFailure` trennt (Ausfall gegen
-andere Fälle), sagt erst die Lesung der Aufrufer.
+**Lieferpunkte**
+
+1. Die sieben Fälle nutzen für die ausgewiesenen Adapteraufrufe `attemptWithException` nach `SPEC-087`.
+   Eine `Exception` bleibt Gegenstand des bisherigen Orakels, ein `Error` meldet `ERROR`, Erfolg trotz
+   Ausfall meldet `FAIL`. Die Hülle umfasst den Adapteraufruf. Aufbau, Überprüfungen und fachliche
+   Abweisungen bleiben eigenständig.
+2. Bestehende Doubles injizieren `Error` einzeln an jeder Stelle der Tabelle. Jeder Lauf erhält
+   die bisherige Menge der Fixture-Kennungen. Die Gegenproben verlangen den exakten `ERROR`-Fall und
+   ausschließlich `PASS` in den übrigen Fällen des Ports. Vorhandene Fehler- und Erfolgsproben bleiben aktiv.
+3. Sensor und Entwickleranleitung führen die gezielte Ausfall-Einstufung. Der Bericht des Secret-Falls
+   enthält bei `Error` keine Adaptermeldung mit möglichen Geheimnissen. Die Meldungen erwarteter
+   Ausnahmen und ihrer Ursachen bleiben Gegenstand des bisherigen Geheimnis-Orakels.
+
+| Vertragsfall | Getrennt eingespielte Ausfallaufrufe | Abgrenzung |
+|---|---|---|
+| `LKP-CT-03` | `readableKeyIds`, `mac` | Der fremde Schlüssel vor dem Ausfall behält sein fachliches Orakel. |
+| `DLA-CT-02` | `append` mit Schreibfehler, `list` ohne Lesezugriff | Einträge nach misslungenem Schreiben weiterhin lesen. |
+| `DMA-CT-03` | `append` mit Schreibfehler, `list` ohne Lesezugriff | Vermerke nach misslungenem Schreiben weiterhin lesen. |
+| `AKP-CT-03` | `keys` und `sign` je für Mandant und Installation | Vorzustand und Signatur nach Wiedererreichbarkeit bleiben im Fall. |
+| `PKP-CT-03` | `keys` bei ausgefallener Verwahrung | Schlüsselstatus und andere Schlüsseloperationen bleiben beim bestehenden Orakel. |
+| `SPV-CT-03` | `resolve` bei ausgefallener Verwahrung | Die unbekannte Referenz behält ihr fachliches Orakel. |
+| `PRC-CT-06` | `wake`, `cancel` bei ausgefallener Engine | Beide Aufrufe separat erreichen. |
+
+**Benannt statt gebaut:** Laufzeitfehler außerhalb der Ausfalltabelle, `PolicyPort`, `SRP-CT-03`,
+`CKP-CT-03` und rein fachliche Abweisungen folgen ihren vorhandenen Orakeln. Produktionsports
+und globale Berichts-Einstufung bleiben außerhalb des Slice.
+
+**Gelesen wurden:** `SPEC-087`, `SPEC-382` Nr. 1 b), `SPEC-411`, `SPEC-454`, `SPEC-458`,
+`SPEC-500` sowie der Abschluss von `slice-192`.
 
 ## 4. Trigger
 
@@ -165,6 +194,6 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): jede DoD-Zeile gegen die
 Liste „Ausdrücklich NICHT“ lesen; `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): zu jeder Sicherung ein Fall, der
-unter ihrem Bruch rot wird.
+unter ihrem Bruch rot wird. Die Ausfallgegenproben verlangen `ERROR` statt nur einen roten Fall.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

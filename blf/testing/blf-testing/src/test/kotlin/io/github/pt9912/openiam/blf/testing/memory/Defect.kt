@@ -374,6 +374,9 @@ enum class Defect {
     /** Die Meldung bei nicht erreichbarer Verwahrung nennt den Wert der Referenz. */
     UNREACHABLE_VALUE_IN_MESSAGE,
 
+    /** `resolve` wirft bei Ausfall einen `Error`, dessen Meldung den Wert enthält. */
+    SECRET_ERROR_ON_UNREACHABLE,
+
     /** Die Uhr liefert den zuerst gelesenen Zeitpunkt weiter. */
     CLOCK_CACHED,
 

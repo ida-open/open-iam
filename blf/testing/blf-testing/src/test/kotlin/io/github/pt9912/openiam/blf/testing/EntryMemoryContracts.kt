@@ -25,7 +25,9 @@ internal object EntryMemoryContracts {
             }
         },
         LifecycleScenarios.PORT_ID to { defect ->
-            LifecycleScenarios.run(ADAPTER) { MemoryLifecycle(defect).let { LifecycleSubject(it, it) } }
+            LifecycleScenarios.runWithParticipants(ADAPTER) {
+                MemoryLifecycle(defect).let { LifecycleParticipationSubject(it, it, it.participation) }
+            }
         },
     )
 
@@ -35,6 +37,6 @@ internal object EntryMemoryContracts {
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         BackgroundWorkScenarios.PORT_ID to (1..9).map { "BGW-SC-%02d".format(it) },
         RecalculationJobScenarios.PORT_ID to (1..11).map { "RJP-SC-%02d".format(it) },
-        LifecycleScenarios.PORT_ID to (1..12).map { "FLC-SC-%02d".format(it) },
+        LifecycleScenarios.PORT_ID to (1..23).map { "FLC-SC-%02d".format(it) },
     )
 }
