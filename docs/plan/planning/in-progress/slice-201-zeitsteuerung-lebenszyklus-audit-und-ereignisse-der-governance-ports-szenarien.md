@@ -130,7 +130,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Benannt statt gebaut:** Die Fragen 2, 8 und 9 sowie die mehrdeutige Zuordnung mehrerer PERSON-Identitäten
 liegen bei slice-200. Die Trennung von Anfrage, direkter Zuweisung und Benennung bleibt als
-portübergreifende Prüfung offen (SPEC-311 Nr. 5). Die Berichtsfelder `identityAttributes`, `responsible`, `lastRecertification` sowie
+portübergreifende Prüfung offen (SPEC-311 Nr. 5).
+Die Berichtsfelder `identityAttributes`, `responsible`, `lastRecertification` sowie
 `origin` mit `RULE` und `REQUEST` brauchen gesonderte Aufbauten. Die Teil-Vermerke benennen diese Grenzen.
 Der Testkit-Aufbau nutzt `FixtureReads`, `FixtureClock` und echte Auslöser einer Zustandsänderung. `work` läuft
 als separater Port desselben Aufbaus (SPEC-299 Nr. 2 d) (1), (2) b) bis e)).
