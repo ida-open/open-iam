@@ -21158,8 +21158,12 @@ Anforderung hinzu.
          der Funktionstrennung), im Mandanten A; `forTenant(B)` liefert dieselben Mittel für den Mandanten B.
        - b) *Lesen* des Zustands nach dem Aufruf als Sicht, die allein trägt, was das Orakel prüft: der Datensatz einer
          Zuweisung oder eines Zugriffs, die Audit-Ereignisse eines Mandanten (`AuditEventDraft`, in der Reihenfolge der
-         Kette), die ungesendeten Zeilen seiner Outbox (`OutboxEntry`) und seine Neuberechnungsaufträge
-         (`RecalculationJobView`). Lesen ändert nichts.
+         Kette), die ungesendeten Zeilen seiner Outbox (`OutboxEntry`) und die Aufträge der BLF-Neuberechnung
+         für berechnete Attribute (`RecalculationJobView`, SPEC-489). Für die Neuberechnung einer Rolle liefert
+         `FixtureReads.pendingRoleRecalculationJobs(): List<RoleRecalculationJobView>` die noch zu bearbeitenden
+         Aufträge des Mandanten der Fixture. `RoleRecalculationJobView` führt die Rollenkennung `roleId: UUID`
+         und `causes: CauseSet` (SPEC-308 Nr. 5 b), SPEC-402). Gleiche Sichten stehen so oft in der Liste, wie
+         Aufträge mit diesen Angaben vorhanden sind. Lesen ändert nichts.
        - c) *Uhr:* `setNow(at)` stellt die Uhr, die der Adapter als `Clock` liest (SPEC-315 Nr. 7), auf einen Zeitpunkt,
          auch auf einen früheren. Sie läuft nie von selbst; ein Fall prüft eine Frist auf der Grenze und eine Sekunde
          daneben.
