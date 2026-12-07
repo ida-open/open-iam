@@ -1,24 +1,24 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
-import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.ModelTestResult
 import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.PathDirection
 import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
 import io.github.pt9912.openiam.blf.api.RightsRelevant
 import io.github.pt9912.openiam.blf.api.RuleEffect
 import io.github.pt9912.openiam.blf.api.TestOutcome
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.testing.ModelSeed
+import io.github.pt9912.openiam.blf.testing.CompilerModelSeed
 import io.github.pt9912.openiam.blf.testing.ModelStands
 import io.github.pt9912.openiam.blf.testing.PreparedModelStand
 import java.security.MessageDigest
 
-/** Übersetzt die Modell-Falldaten und verwaltet vorbereitete und entgegengenommene Stände getrennt. */
+/** Wertet die Regeln auf dem eingebetteten Prüffall aus und hält Entwürfe getrennt von entgegengenommenen Ständen. */
 internal class MemoryModelCompiler(private val defect: PolicyDefect?, private val accesses: ModuleMemoryAccess) :
     ModelStands, PolicyModelCompiler {
-    private data class Stand(val scope: TransactionScope, val prepared: PreparedModelStand, val seed: ModelSeed?)
+    private data class Stand(val scope: TransactionScope, val prepared: PreparedModelStand, val seed: CompilerModelSeed?)
 
     private val prepared = HashMap<String, Stand>()
     private val received = ArrayList<Stand>()
@@ -27,7 +27,7 @@ internal class MemoryModelCompiler(private val defect: PolicyDefect?, private va
         scope: TransactionScope,
         packageId: String,
         version: String,
-        model: ModelSeed?,
+        model: CompilerModelSeed?,
     ): PreparedModelStand {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest("$scope:$packageId:$version:$model".toByteArray(Charsets.UTF_8))
@@ -80,21 +80,24 @@ internal class MemoryModelCompiler(private val defect: PolicyDefect?, private va
         return sameScope && actual.packageId == ref.packageId && actual.version == ref.version && sameDigest
     }
 
-    private fun report(stand: Stand, seed: ModelSeed): ModelCheckReport {
-        val contentErrors = seed.faults.map { ModelContentError(it.code, it.ruleId, it.fieldPath) }
-        val testResults = if (contentErrors.isEmpty()) results(seed) else emptyList()
-        return ModelCheckReport(contentErrors, testResults, rights(stand, seed))
-    }
+    private fun report(stand: Stand, seed: CompilerModelSeed): ModelCheckReport =
+        ModelCheckReport(emptyList(), listOf(result(seed)), rights(stand, seed))
 
-    private fun results(seed: ModelSeed) = seed.testCases.map { case ->
-        val matching = seed.rules.filter { it.action == case.action && it.typeId == case.typeId }
+    private fun result(seed: CompilerModelSeed): ModelTestResult {
+        val case = seed.test
+        val matching = seed.rules.filter { rule ->
+            val step = rule.path?.single()
+            val pathMatches = step == null ||
+                (step.direction == PathDirection.FORWARD && step.relationId == seed.relation?.relationTypeId)
+            rule.action == case.action && rule.typeId == case.typeId && pathMatches
+        }
         val allowed = matching.any { it.effect == RuleEffect.ALLOWANCE } &&
             matching.none { it.effect == RuleEffect.PROHIBITION }
         val actual = if (allowed) TestOutcome.ALLOW else TestOutcome.DENY
-        ModelTestResult(case.caseId, case.expected, actual, actual.name == case.expected.name)
+        return ModelTestResult(case.caseId, case.expected, actual, actual.name == case.expected.name)
     }
 
-    private fun rights(stand: Stand, seed: ModelSeed): RightsRelevant {
+    private fun rights(stand: Stand, seed: CompilerModelSeed): RightsRelevant {
         val seeds = if (defect == PolicyDefect.COMPILER_RIGHTS_FROM_OTHER_TENANT) {
             received.filter { it.prepared.ref.packageId == stand.prepared.ref.packageId }.mapNotNull { it.seed }
         } else {
@@ -103,7 +106,7 @@ internal class MemoryModelCompiler(private val defect: PolicyDefect?, private va
         val rules = seeds.flatMap { it.rules }
         return RightsRelevant(
             rules.flatMap { it.attributeIds }.distinct().sorted(),
-            rules.flatMap { it.relationTypeIds }.distinct().sorted(),
+            rules.flatMap { rule -> rule.path.orEmpty().map { it.relationId } }.distinct().sorted(),
             rules.mapNotNull { it.permission }.distinct().sorted(),
         )
     }

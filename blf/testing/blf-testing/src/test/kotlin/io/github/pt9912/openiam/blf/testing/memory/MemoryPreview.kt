@@ -52,8 +52,11 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
         val id = instance.id
         objects[tenantId to id] = Entry(instance, pending)
         if (pending) addJob(tenantId, id)
-        addEvent(tenantId, id)
-        addAudit(tenantId, id)
+    }
+
+    override fun addHistory(tenantId: TenantId, objectId: UUID) {
+        addEvent(tenantId, objectId)
+        addAudit(tenantId, objectId)
     }
 
     override fun addTarget(tenantId: TenantId, identityId: UUID) {
@@ -182,6 +185,7 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
                     e.copy(instance = e.instance.copy(version = e.instance.version + 1))
                 }
                 PolicyDefect.PREVIEW_CREATES_JOB -> addJob(tenantId, id)
+                PolicyDefect.PREVIEW_REMOVES_JOBS_IN_OWN_TENANT -> jobs.remove(tenantId)
                 PolicyDefect.PREVIEW_CREATES_EVENT -> addEvent(tenantId, id)
                 PolicyDefect.PREVIEW_CREATES_AUDIT -> addAudit(tenantId, id)
                 else -> Unit

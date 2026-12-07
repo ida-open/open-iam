@@ -28,7 +28,7 @@ internal object PolicyMemoryContracts {
     )
 
     /** Technische portId und ausführbarer Fallkatalog im Verzeichnis der Modulverträge (SPEC-388 Nr. 1 f)). */
-    val modules: Map<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport> = linkedMapOf(
+    val modules = registerModules(
         RightsChangeGuardContract.PORT_ID to { defect, scopeFault ->
             RightsChangeGuardContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).rightsGuard() }
         },
@@ -48,6 +48,15 @@ internal object PolicyMemoryContracts {
             ResponsibilitySourceContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).responsibilities() }
         },
     )
+
+    fun registerModules(
+        vararg entries: Pair<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport>,
+    ): Map<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport> = buildMap {
+        for ((id, run) in entries) {
+            check(!containsKey(id)) { "doppelte Modulvertragskennung $id" }
+            put(id, run)
+        }
+    }
 
     val all: Map<String, (PolicyDefect?) -> ContractReport> =
         ports + modules.mapValues { (_, run) -> { defect: PolicyDefect? -> run(defect, null) } }

@@ -114,16 +114,16 @@ Die Spalte „Umsetzung“ in `SPEC-388` Nr. 1 ordnet die späteren produktiven 
 |---|---|
 | Alle sechs, `ISO-01` | Gültige Daten in A und B, dann Transaktion A mit dem Argument B für jede explizite Mandantenangabe. Das Testmittel beobachtet ab dem geprüften Aufruf. Es prüft Ausnahmetyp, Meldung ohne Kennungen und ausbleibende Datenzugriffe. |
 | Guard | Gleiches Delta in A und B mit unterschiedlichen Modellantworten, fremde und unbekannte bestehende Referenz, ein geprüfter Eintrag und ein Eintrag ohne Person sowie ein Vergleich ohne aktives Modell. Die Proben prüfen fremde Objektinstanz, andere Guard-Instanz, verbrauchtes Handle und beendete Transaktion im selben und anderen Geltungsraum. |
-| Compiler | Berichte für denselben Paketnamen und dieselbe Version mit unterschiedlichen Digests, fehlende vollständige Referenzen und Paket ohne Modell, eigener Installationsstand sowie Kandidat vor und nach Entgegennahme. Beide Operationen prüfen A gegen B und Installation sowie Installation gegen A. |
-| Vorschau | Eigene Werte und `pending` je Mandant, beide Sichten, fremde und unbekannte bestehende Referenz, fremde Objektinstanz und Aufwandsgrenze. `CVP-CT-01` vergleicht Werte, Versionen, Aufträge, Ereignisse und Audit in A und B vor der Vorschau und nach bestätigtem Commit. |
+| Compiler | Berichte für denselben Paketnamen und dieselbe Version mit unterschiedlichen Digests, fehlende vollständige Referenzen und Paket ohne Modell, eigener Installationsstand sowie Kandidat vor und nach Entgegennahme. Die Mandantenprüffälle betten den Principal, seine aktive Identität und ein Objekt mit einem wirksamen Pfad ein. Beide Operationen prüfen A gegen B und Installation sowie Installation gegen A. |
+| Vorschau | Eigene Werte und `pending` je Mandant, beide Sichten, fremde und unbekannte bestehende Referenz, fremde Objektinstanz und Aufwandsgrenze. `CVP-CT-01` vergleicht Werte, Versionen und die jeweils belegten Auftrags-, Ereignis- und Auditbestände in A und B vor der Vorschau und nach bestätigtem Commit. |
 | Wirksame Rollen | Rollenberechtigungen, Zuweisungsintervalle und offene Anfragen pro Mandant prüfen. `effective` am Beginn und Ende des Intervalls prüfen. Beide Operationen liefern für fremde und unbekannte Identitäten leere Listen. |
 | Vorgemerkte Beziehungen | Vormerkungen und offene Anfragen der jeweiligen Mandanten prüfen. Gleiche Anfragekennung in A und B mit unterschiedlichen Tripeln, Ausschluss nur des lokalen Beitrags und Vereinigen gleicher Tripel nach dem Ausschluss. |
 | Verantwortlichkeiten | Beide Richtungen, Einträge und Anzahl einschließlich ruhender Paare prüfen. Mehrere Stellungen derselben Identität prüfen das Ruhekennzeichen. Für fremde und unbekannte Kennungen ist die Liste leer und die Anzahl 0. |
 
 `ContractEntries` prüft vollständige Mengen und doppelte Einträge, wo der Vertrag keine Ordnung festlegt.
 `PolicyViolationTest` prüft den betroffenen Pflichtfall für die jeweiligen simulierten Vertragsverletzungen.
-Die Registrierung ordnet den sechs Vertragskennungen eine eigene Gruppe im Testkit zu. `ContractGateTest` vergleicht
-die berichteten Fälle mit der Soll-Liste.
+Die Registrierung ordnet den sechs Vertragskennungen eine eigene Gruppe im Testkit zu und weist doppelte Kennungen
+beim Aufbau ab. `ContractGateTest` vergleicht die berichteten Fälle mit der Soll-Liste.
 
 **Benannt statt gebaut:** Den vollständigen Abgleich beider Verzeichnisse und den Signaturstand liefert `slice-147`.
 Produktive Komponenten und die Durchsetzung ihrer Kompositionspflichten liegen bei den in §1 genannten Folgewellen.

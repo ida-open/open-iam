@@ -28,7 +28,7 @@ interface PreviewWorld {
      */
     fun activateStand(tenantId: TenantId, factor: Long)
 
-    /** Legt den Objektstand an und stellt bei [pending] eine offene Neuberechnung dafür her. */
+    /** Legt den Objektstand an und stellt bei [pending] einen offenen Neuberechnungsauftrag dafür her. */
     fun addObject(instance: ObjectInstance, pending: Boolean)
 
     /** Legt eine Identität mit einem Eingabewert für die Regel an. */
@@ -36,6 +36,9 @@ interface PreviewWorld {
 
     /** Stellt die bestehende Beziehung zur Identität her, gegebenenfalls mit Ruheeintrag. */
     fun link(tenantId: TenantId, sourceId: UUID, identityId: UUID, dormant: Boolean)
+
+    /** Stellt ein bestehendes Domain Event und einen Audit-Eintrag für [objectId] her. */
+    fun addHistory(tenantId: TenantId, objectId: UUID)
 }
 
 /** Vergleichssicht auf die dauerhaft vorhandenen Objekte, Aufträge, Ereignisse und die Audit-Kette. */
@@ -209,7 +212,13 @@ object CalculatedValuePreviewContract {
 
     private fun noWrites(subject: PreviewSubject) = with(subject) {
         populate()
-        val before = listOf(A, B).associateWith(state::snapshot)
+        val pendingInA = contractId(8)
+        world.addObject(instance(A, pendingInA, INPUT * FACTOR_A), true)
+        val tenants = listOf(A, B)
+        tenants.forEach { world.addHistory(it, changed) }
+        val before = tenants.associateWith { tenantId ->
+            state.snapshot(tenantId).also { requireInventory(tenantId, it) }
+        }
         val result = ask(A, update(inA))
         values(result, "preview vor bestätigtem Commit", expectedA)
         for ((tenant, snapshot) in before) {
@@ -218,6 +227,12 @@ object CalculatedValuePreviewContract {
             oracle(after.jobs == snapshot.jobs) { "nach Vorschau sind Aufträge in $tenant geändert" }
             oracle(after.eventDigests == snapshot.eventDigests) { "nach Vorschau sind Ereignisse in $tenant geändert" }
             oracle(after.audit == snapshot.audit) { "nach Vorschau ist Audit in $tenant geändert" }
+        }
+    }
+
+    private fun requireInventory(tenantId: TenantId, snapshot: PreviewState) {
+        if (snapshot.jobs.isEmpty() || snapshot.eventDigests.isEmpty() || snapshot.audit.isEmpty()) {
+            throw ContractError("Aufbau CVP-CT-01: Aufträge, Ereignisse und Audit müssen in $tenantId vorhanden sein")
         }
     }
 }

@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -99,6 +100,16 @@ class ContractGateTest {
         assertEquals(expectedModuleFixtures.keys, PolicyMemoryContracts.modules.keys)
         assertTrue(expectedModuleFixtures.keys.intersect(PolicyMemoryContracts.ports.keys).isEmpty())
         assertTrue(report.cases.none { it.portId in expectedModuleFixtures && it.partial != null })
+    }
+
+    @Test
+    fun `eine doppelte Modulvertragskennung scheitert beim Registrieren`() {
+        val id = RightsChangeGuardContract.PORT_ID
+        val entry = id to PolicyMemoryContracts.modules.getValue(id)
+        val failure = assertThrows(IllegalStateException::class.java) {
+            PolicyMemoryContracts.registerModules(entry, entry)
+        }
+        assertEquals("doppelte Modulvertragskennung $id", failure.message)
     }
 
     @Test

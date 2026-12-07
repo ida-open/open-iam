@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
 import io.github.pt9912.openiam.blf.api.ModelTestResult
 import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.api.PathDirection
 import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
+import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RightsRelevant
 import io.github.pt9912.openiam.blf.api.RuleEffect
 import io.github.pt9912.openiam.blf.api.TestExpectation
@@ -15,10 +17,31 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 /** Geprüfte Referenz und kanonischer Inhalt vor der Entgegennahme (SPEC-388 Nr. 1 c)). */
 data class PreparedModelStand(val ref: PackageRef, val canonicalContent: String)
 
+/**
+ * Eingebetteter Modellprüffall (SPEC-384 Nr. 4). [principal] stellt die Anfrage ohne Rollen und Systemrollen.
+ * Bei [relation] ist die Quelle das abgefragte Objekt vom Typ [PolicyQueryFixtures.TYPE], das Ziel die aktive
+ * PERSON-Identität des Principals. Der Prüffall führt diese Objekte und die eine wirksame Relation in seinem
+ * Anfangszustand. Ohne [relation] ist die Ressource TENANT und der Principal hat keine Identität.
+ */
+data class CompilerModelSeed(
+    val rules: List<RuleSeed>,
+    val test: TestCaseSeed,
+    val principal: Actor,
+    val relation: RelationRef?,
+)
+
 /** Mittel des Aufrufers zur Vorbereitung und Entgegennahme von Regelpaketen. */
 interface ModelStands {
-    /** Bereitet die kanonische Form für [scope] vor. Ohne [model] ist es ein Regelpaket ohne Modell. */
-    fun prepare(scope: TransactionScope, packageId: String, version: String, model: ModelSeed?): PreparedModelStand
+    /**
+     * Bereitet die kanonische Form mit dem eingebetteten Prüffall und dessen Ausgangslage vor. Der Typsnapshot
+     * kennt die in einem Mandantenmodell verwendeten Objekt- und Relationsarten. Ohne [model] ist es ein Regelpaket.
+     */
+    fun prepare(
+        scope: TransactionScope,
+        packageId: String,
+        version: String,
+        model: CompilerModelSeed?,
+    ): PreparedModelStand
 
     /** Legt den bestätigten Stand im Geltungsraum ab, ohne ihn zu aktivieren. */
     fun receive(scope: TransactionScope, stand: PreparedModelStand)
@@ -39,23 +62,30 @@ object PolicyModelCompilerContract {
     private val b = tenantScope(ContractTenants.B)
     private val installation = TransactionScope.Installation
     private const val READ = "object.read"
+    private val principal = Actor("contract-issuer", "contract-principal")
 
     fun run(adapterId: String, factory: () -> PolicyModelCompilerSubject): ContractReport =
         runCases(PORT_ID, adapterId, factory, listOf(ContractCase("ISO-01", ::isolation)))
 
-    private fun model(relation: String, effect: RuleEffect) = ModelSeed(
-        rules = listOf(
-            RuleSeed(
-                "contract-rule", effect, READ, relationTypeIds = setOf(relation),
-                path = listOf(StepSeed(relation, PathDirection.FORWARD)),
-            ),
-        ),
-        testCases = listOf(TestCaseSeed("contract-case", READ, TestExpectation.ALLOW)),
-    )
+    private fun model(relation: String, effect: RuleEffect): CompilerModelSeed {
+        val rules = buildList {
+            if (effect == RuleEffect.PROHIBITION) add(RuleSeed("contract-base", RuleEffect.ALLOWANCE, READ))
+            val path = listOf(StepSeed(relation, PathDirection.FORWARD))
+            add(RuleSeed("contract-rule", effect, READ, path = path))
+        }
+        return CompilerModelSeed(
+            rules = rules,
+            test = TestCaseSeed("contract-case", READ, TestExpectation.ALLOW),
+            principal = principal,
+            relation = RelationRef(relation, contractId(1), contractId(2)),
+        )
+    }
 
-    private fun installationModel(caseId: String, action: String) = ModelSeed(
+    private fun installationModel(caseId: String, action: String) = CompilerModelSeed(
         rules = listOf(RuleSeed("contract-rule", RuleEffect.ALLOWANCE, action, typeId = null)),
-        testCases = listOf(TestCaseSeed(caseId, action, TestExpectation.ALLOW, typeId = null)),
+        test = TestCaseSeed(caseId, action, TestExpectation.ALLOW, typeId = null),
+        principal = principal,
+        relation = null,
     )
 
     private fun report(caseId: String, outcome: TestOutcome, vararg relations: String) = ModelCheckReport(
@@ -64,7 +94,7 @@ object PolicyModelCompilerContract {
         RightsRelevant(emptyList(), relations.toList(), emptyList()),
     )
 
-    private fun ModelStands.receive(scope: TransactionScope, id: String, model: ModelSeed?) =
+    private fun ModelStands.receive(scope: TransactionScope, id: String, model: CompilerModelSeed?) =
         prepare(scope, id, "1", model).also { receive(scope, it) }
 
     private fun PolicyModelCompilerSubject.expectReport(

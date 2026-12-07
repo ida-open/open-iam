@@ -243,6 +243,10 @@ class PolicyViolationTest {
             "Werte oder Versionen in contract-a", "CVP-CT-01",
         ),
         m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_JOB, "Aufträge in contract-a", "CVP-CT-01"),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_REMOVES_JOBS_IN_OWN_TENANT,
+            "Aufträge in contract-a", "CVP-CT-01",
+        ),
         m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_EVENT, "Ereignisse in contract-a", "CVP-CT-01"),
         m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_AUDIT, "Audit in contract-a", "CVP-CT-01"),
     )
