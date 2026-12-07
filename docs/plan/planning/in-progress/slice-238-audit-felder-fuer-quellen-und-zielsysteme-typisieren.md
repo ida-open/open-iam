@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-366` · `SPEC-408` · `SPEC-483`
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-364` · `SPEC-365` · `SPEC-366` · `SPEC-382` · `SPEC-408` · `SPEC-483`
 
 **Verantwortlich:** Codex (Zweig `slice-238`)
 
@@ -91,18 +91,22 @@ Der Entwurf behält die bisherigen Konstruktoren und Default-Aufrufe. Die Prüfu
   und Zahlen gibt die Berichtsform in `SPEC-359` Nr. 10 den Anhaltspunkt. `SPEC-360` Nr. 4 bindet die vier Gründe.
   Gegenproben verwenden eine fachfremde Aktion oder Referenz.
 - `inventory` trägt codierten Übergang, Ziel und gegebenenfalls Identität, Ausnahme und Suchwert. `INVENTORY_RUN`
-  bezeichnet den Lauf, `INVENTORY_ACTION` eine Identität oder Ausnahme (`SPEC-366` Nr. 3, `SPEC-364` Nr. 5).
-  Gegenproben verwenden den falschen Bezug und abweichende bekannte Kennungen.
+  bezeichnet den Lauf, `INVENTORY_ACTION` eine Identität oder Ausnahme (`SPEC-366` Nr. 3). Der Suchwert umfasst
+  32 Bytes aus HMAC-SHA-256 nach `SPEC-364` Nr. 5. Seine Herkunft prüft der Produzent. `REPLACED` nennt die
+  Identität, den Suchwert des bisherigen Kontos und den bestätigenden Principal (`SPEC-365` Nr. 5 f)).
+  Gegenproben prüfen die Suchwertlänge sowie Bezug, vorhandenen Suchwert und Akteur einzeln.
 - `targetSetting` trägt `enabled` nur bei `TARGET_SETTING_CHANGE` am Ziel. `targetChange` bindet Felder an
   `MAPPING_CHANGE` oder `TARGET_SETTING_CHANGE`. Freigegebene Felder tragen nur `sourceTypeId` und `field`.
-  `TARGET_REMOVED` kann die Abbildung oder die offene Änderung der Erstübernahme betreffen (`SPEC-408` Nr. 8).
+  Der Abbildungsbezug nennt bei ausgeführter Aktion die wirksame Version. `TARGET_REMOVED` kann die Abbildung
+  oder die offene Änderung der Erstübernahme betreffen (`SPEC-408` Nr. 8 und 9).
   `DERIVATION_FAILED` nennt die Neuableitung und das Subjekt des gescheiterten Paars, `RESUMED` die Neuableitung
   (`SPEC-408` Nr. 7 d) und 9). Gegenproben ändern Aktion, Bezug oder jeweils eine Angabe des belegten Übergangs.
 - `bindingChange` trägt Listen der hinzugefügten, entfernten und geänderten Bindungskennungen. `singleHolder`
   trägt Klasse und Änderung und gegebenenfalls den Verweis auf die Begründung. Kontext und Referenz folgen
   `SPEC-357` Nr. 3 und 7 und `SPEC-366` Nr. 3. Gegenproben prüfen falsche Referenz und Verweis bei `WITHDRAWN`.
 - `accountRelease` trägt `targetIds` nur bei `ACCOUNT_RELEASE` an der Identität. Ein ausgeführter Vorgang nennt
-  mindestens ein freigegebenes Ziel. Die Abweisung trägt ihren Fehlercode (`SPEC-483` Nr. 9).
+  mindestens ein freigegebenes Ziel und einen fachlichen Principal. Die Abweisung trägt ihren Fehlercode
+  und kann einen abgewiesenen Systemaufruf erfassen (`SPEC-382` Nr. 4, `SPEC-483` Nr. 9).
 
 Bei den gewöhnlichen Quellen-, Bestands- und Zielaktionen ist das Ergebnis `EXECUTED` oder `REJECTED` mit Grund.
 Die Neuableitung verwendet in den genannten Übergängen `QUARANTINED` oder `RESUMED` (`SPEC-123` d),
@@ -123,7 +127,7 @@ isolierte Gegenproben halten diese Grenze und die Bindung an die jeweilige Aktio
 tatsächlichen Lauf gehört, welche Konten zur Sollmenge gehören und welche Kennungen ein Aufrufer offenlegen
 darf, entscheidet der Produzent. Seine kanonische Kodierung trägt `wave-003-persistenz`.
 Gelesen wurden auch `SPEC-356` Nr. 1, `SPEC-357` Nr. 2, 3 und 7, `SPEC-359` Nr. 1 und 10, `SPEC-360` Nr. 4 und 7
-und `SPEC-364` Nr. 5.
+und `SPEC-363` Nr. 1.
 
 ## 4. Trigger
 
