@@ -17,7 +17,7 @@ internal object StartScenarios {
         val role = run.role()
         val held = listOf(run.holder(role), run.holder(role), run.holder(role, validFrom = FIXED_NOW.plus(days(5))))
         run.fixture.endAssignment(run.holder(role).second)
-        val draft = run.create(run.definition(roleIds = listOf(role)))
+        val draft = run.create(run.preparedDefinition(roleIds = listOf(role)))
         checksPermissionAndExistence(run, draft)
         run.refused("start mit falscher version", draft) { run.start(draft, version = draft.version + 1) }
         val started = run.start(draft)
@@ -71,12 +71,12 @@ internal object StartScenarios {
 
     /** Ohne Position ist die Kampagne `CLOSED`; `start` verlangt eine `deadline` in der Zukunft. */
     private fun startsEmptyAndLate(run: CampaignRun, role: UUID) {
-        val empty = run.start(run.create(run.definition(roleIds = listOf(run.role()))))
+        val empty = run.start(run.create(run.preparedDefinition(roleIds = listOf(run.role()))))
         oracle(empty.state == CampaignState.CLOSED && empty.closedAt == FIXED_NOW && run.items(empty).isEmpty()) {
             "start ohne Position: $empty"
         }
         val deadline = FIXED_NOW.plus(days(10))
-        val late = run.create(run.definition(roleIds = listOf(role), deadline = deadline))
+        val late = run.create(run.preparedDefinition(roleIds = listOf(role), deadline = deadline))
         run.fixture.setNow(deadline)
         run.refused("start ab deadline", late) { run.start(late) }
         run.fixture.setNow(deadline.minusSeconds(1))
@@ -91,7 +91,7 @@ internal object StartScenarios {
         val (identity, a1) = run.holder(first)
         val a2 = run.fixture.assignment(identity, second)
         run.fixture.endAssignment(run.fixture.assignment(identity, run.role()))
-        val byIdentity = run.start(run.create(run.definition(identityIds = listOf(identity))))
+        val byIdentity = run.start(run.create(run.preparedDefinition(identityIds = listOf(identity))))
         val items = run.items(byIdentity)
         oracle(items.map { it.assignmentId }.toSet() == setOf(a1, a2) && items.all { it.identityId == identity }) {
             "Positionen der Kampagne mit identityIds: $items"
@@ -107,7 +107,7 @@ internal object StartScenarios {
         val g2 = run.fixture.grant(grantee, "rel.offer", uuid(0x501))
         run.fixture.grant(grantee, "rel.other", uuid(0x502))
         run.fixture.endGrant(run.fixture.grant(grantee, "rel.offer", uuid(0x503)))
-        val byOffer = run.start(run.create(run.definition(offerIds = listOf(offer))))
+        val byOffer = run.start(run.create(run.preparedDefinition(offerIds = listOf(offer))))
         val grants = run.items(byOffer)
         oracle(grants.map { it.assignmentId }.toSet() == setOf(g1, g2)) { "Positionen mit offerIds: $grants" }
         oracle(grants.all { it.offerId == offer && it.roleId == null && it.identityId == grantee }) {

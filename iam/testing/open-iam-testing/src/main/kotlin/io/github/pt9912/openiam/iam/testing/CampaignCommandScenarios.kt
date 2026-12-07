@@ -18,7 +18,7 @@ internal object CampaignCommandScenarios {
         val run = CampaignRun(subject)
         val role = run.role()
         repeat(2) { run.holder(role) }
-        val definition = run.definition(roleIds = listOf(role))
+        val definition = run.preparedDefinition(roleIds = listOf(role))
         val draft = repeatsCreate(run, definition)
         val started = repeatsStart(run, draft)
         repeatsDecide(run, started)

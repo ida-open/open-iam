@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.iam.api.SodExceptionState
 import io.github.pt9912.openiam.iam.testing.AccessFixture
 import io.github.pt9912.openiam.iam.testing.GovernanceFixture
 import io.github.pt9912.openiam.iam.testing.IdentitySeed
+import io.github.pt9912.openiam.iam.testing.ResourceRef
 import io.github.pt9912.openiam.iam.testing.SodRuleSeed
 import java.time.Instant
 import java.util.UUID
@@ -76,7 +77,7 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
     val rules = ArrayList<SodRuleSeed>()
     val exceptions = LinkedHashMap<UUID, ExceptionEntry>()
     val notices = ArrayList<ConflictNotice>()
-    private val allowed = HashSet<Pair<Actor, String>>()
+    internal val campaignPolicy = MemoryCampaignPolicy(access)
     val now: Instant get() = access.now
 
     override fun reset() {
@@ -87,15 +88,10 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
         rules.clear()
         exceptions.clear()
         notices.clear()
-        allowed.clear()
+        campaignPolicy.reset()
     }
 
-    override fun allow(actor: Actor, action: String) {
-        allowed += actor to action
-    }
-
-    /** Wahr, wenn die Policy dem Principal die Aktion nach [allow] erlaubt. */
-    fun allows(actor: Actor, action: String): Boolean = actor to action in allowed
+    override fun allow(actor: Actor, action: String, on: ResourceRef) = campaignPolicy.allow(actor, action, on)
 
     override fun manager(identityId: UUID, managerId: UUID) {
         managers[identityId]?.let { formerManagers += identityId to it }

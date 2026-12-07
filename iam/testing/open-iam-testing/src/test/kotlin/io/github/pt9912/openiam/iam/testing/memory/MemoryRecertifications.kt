@@ -124,10 +124,11 @@ internal class MemoryRecertifications(
             checkSelfAppointment(c, d)
             checkServiceReviewers(c, d)
         }
-        checkPolicy(d)
+        val id = access.nextId()
+        if (!world.campaignPolicy.permitsCreate(c, d, id, defect)) invalid()
         val deadline = d.deadline
         val entry = CampaignEntry(
-            access.nextId(), d.roleIds, d.offerIds, d.identityIds, d.reviewers, deadline, d.autoRevoke,
+            id, d.roleIds, d.offerIds, d.identityIds, d.reviewers, deadline, d.autoRevoke,
             world.actorRecord(c),
         )
         campaigns[entry.id] = entry
@@ -188,18 +189,6 @@ internal class MemoryRecertifications(
         if (!service) return
         throw if (on(CampaignDefect.SERVICE_CODE_INVALID)) rejectedByRule("CAMPAIGN_INVALID") else denied()
     }
-
-    private fun checkPolicy(d: CampaignDefinition) {
-        if (on(CampaignDefect.REVIEWER_WITHOUT_POLICY_ACCEPTED)) return
-        val checked = if (on(CampaignDefect.ONLY_FIRST_REVIEWER_CHECKED)) d.reviewers.take(1) else d.reviewers
-        val allowed = checked.all {
-            world.allows(it, DECIDE) || (on(CampaignDefect.REVIEWER_ANY_ACTION_ACCEPTED) && anyAction(it))
-        }
-        if (!allowed) invalid()
-    }
-
-    private fun anyAction(actor: Actor) =
-        listOf("recertification.approve", MANAGE, READ).any { world.allows(actor, it) }
 
     override fun start(context: SecurityContext, campaignId: UUID, expectedVersion: Long, commandId: String):
         CampaignView {

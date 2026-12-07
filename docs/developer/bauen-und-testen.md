@@ -169,6 +169,12 @@ verwendet 14 Tage für `ACCESS_REQUEST_PERIOD` und hält die Zeitsteuerung und d
 an. `setNow` steuert die Port-Prüfung. Bei Rezertifizierung darf ein Principal allein mit `recertification.approve`
 die Kampagne über `get` lesen. Der Zugriff auf den Bericht erfordert eine dafür geltende Berechtigung.
 
+`FixtureRights.allow(actor, action, on)` bindet die Erlaubnis an `ResourceRef.Object`, `ResourceRef.Relation` oder
+`ResourceRef.CampaignProposal`. `REC-SC-02` verwendet den Vorschlag. Die Fixture vergleicht alle vorgeschlagenen
+Prüfer-Verknüpfungen aus `identityId` und `dormant` einschließlich ihrer Häufigkeiten, unabhängig von der Reihenfolge.
+Bei dieser Frage fehlen `call` und `principalType`. `assumed` enthält die vorgesehene Verknüpfung des geprüften
+Principals zur Kampagne. `reset` entfernt die Erlaubnisse.
+
 Die Wiederholungsfälle im Bericht von `make contract-test` prüfen `commandId` an `ReidentificationPort` und
 `PseudonymizationRunPort` bei gesperrtem Mandanten, an der Rückführung nach dem Löschen des Objekts und am Laufport vor
 und nach Ablauf der Aufbewahrung. Beide Testkit-Fixtures in `blf-testing` erweitern `TenantStateFixture`. Der Adapter

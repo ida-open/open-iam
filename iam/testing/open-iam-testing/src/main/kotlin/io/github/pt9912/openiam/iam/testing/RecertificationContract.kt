@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.iam.testing
 
-import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -50,9 +49,9 @@ object RecertificationContract {
                     "absoluten Wert von version und ohne createdBy einer Dienstidentität",
             ),
             ContractCase("REC-SC-02", CreateScenarios::checksTheInput).partial(
-                "$NO_CAMPAIGN_CODE; ohne die Prüfung der Policy mit den Rollen und Systemrollen des Prüfenden, " +
+                "$NO_CAMPAIGN_CODE; mit Erlaubnis am Kampagnenvorschlag, ohne Rollen und Systemrollen des Prüfenden, " +
                     "ohne ruhende Benennung und ohne die Reihenfolge von recertification.manage zu den Eingaben " +
-                    "(Architect-Frage 6)",
+                    "(Architect-Frage 6); ohne Bestandszählung nach abgewiesener Anlage",
             ),
             ContractCase("REC-SC-03", StartScenarios::starts).partial(
                 "$NO_CAMPAIGN_CODE; ohne autoRevoke (Zustand PENDING, SPEC-312 Nr. 7), ohne die Zugriffe aus " +
@@ -97,13 +96,11 @@ internal class CampaignRun(subject: RecertificationSubject) {
     val second = cast.third
     val reader = cast.other
 
-    init {
-        allow(reviewer, second)
-    }
-
     fun cmd() = "cmd-${++counter}"
 
-    fun allow(vararg members: Member) = members.forEach { fixture.allow(it.actor, CAMPAIGN_DECIDE) }
+    fun proposal(vararg members: Member) = ResourceRef.CampaignProposal(
+        members.map { CampaignReviewerRef(it.identityId, dormant = false) },
+    )
 
     fun person(kind: IdentityKind = IdentityKind.PERSON): Member {
         val n = ++fresh
@@ -133,14 +130,19 @@ internal class CampaignRun(subject: RecertificationSubject) {
         return fixture.offer(definition).offerId
     }
 
-    fun definition(
+    /** Die Definition mit den Erlaubnissen ihrer vorgesehenen Prüfenden für genau diesen Vorschlag. */
+    fun preparedDefinition(
         roleIds: List<UUID>? = null,
         offerIds: List<UUID>? = null,
         identityIds: List<UUID>? = null,
-        reviewers: List<Actor> = listOf(reviewer.actor),
+        reviewers: List<Member> = listOf(reviewer),
         deadline: Instant = FIXED_NOW.plus(days(30)),
         autoRevoke: Boolean = false,
-    ) = CampaignDefinition(roleIds, offerIds, identityIds, reviewers, deadline, autoRevoke)
+    ): CampaignDefinition {
+        val proposed = proposal(*reviewers.toTypedArray())
+        reviewers.forEach { fixture.allow(it.actor, CAMPAIGN_DECIDE, proposed) }
+        return CampaignDefinition(roleIds, offerIds, identityIds, reviewers.map { it.actor }, deadline, autoRevoke)
+    }
 
     fun create(
         definition: CampaignDefinition,
@@ -158,8 +160,8 @@ internal class CampaignRun(subject: RecertificationSubject) {
     ): CampaignView = port.start(ctx, view.campaignId, version, commandId)
 
     /** Legt eine Kampagne für [roleIds] an und startet sie. */
-    fun started(roleIds: List<UUID>, reviewers: List<Actor> = listOf(reviewer.actor)): CampaignView =
-        start(create(definition(roleIds = roleIds, reviewers = reviewers)))
+    fun started(roleIds: List<UUID>, reviewers: List<Member> = listOf(reviewer)): CampaignView =
+        start(create(preparedDefinition(roleIds = roleIds, reviewers = reviewers)))
 
     fun decide(
         view: CampaignView,

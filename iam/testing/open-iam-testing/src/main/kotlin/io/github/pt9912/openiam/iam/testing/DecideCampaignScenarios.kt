@@ -22,7 +22,7 @@ internal object DecideCampaignScenarios {
         val twin = run.holder(role, person = "person-pair")
         val pair = run.holder(role, person = "person-pair")
         val single = run.holder(role)
-        val view = run.started(listOf(role), listOf(run.reviewer.actor, run.second.actor))
+        val view = run.started(listOf(role), listOf(run.reviewer, run.second))
         val items = run.items(view)
         val first = items.first { it.assignmentId == twin.second }
         refusesWhoMayNotDecide(run, view, first)
@@ -93,7 +93,7 @@ internal object DecideCampaignScenarios {
         val grantee = run.person().identityId
         val kept = run.fixture.grant(grantee, "rel.offer", uuid(0x500))
         val ended = run.fixture.grant(grantee, "rel.offer", uuid(0x501))
-        val view = run.start(run.create(run.definition(offerIds = listOf(offer))))
+        val view = run.start(run.create(run.preparedDefinition(offerIds = listOf(offer))))
         val items = run.items(view)
         oracle(items.size == 2) { "Positionen der Kampagne mit offerIds: $items" }
         run.decide(view, items.first { it.assignmentId == kept })
@@ -189,11 +189,10 @@ internal object DecideCampaignScenarios {
     /** SPEC-348 Nr. 2: ohne Identität `IDENTITY_CONTEXT_MISSING`, sonst `ACCESS_DENIED`; nach dem Status. */
     private fun checksTheCondition(run: CampaignRun) {
         val left = run.person()
-        run.allow(left)
         val role = run.role()
         repeat(3) { run.holder(role) }
         val leftAssignment = run.fixture.assignment(left.identityId, role)
-        val view = run.started(listOf(role), listOf(run.reviewer.actor, left.actor))
+        val view = run.started(listOf(role), listOf(run.reviewer, left))
         val items = run.items(view)
         val missing = ErrorCode.IDENTITY_CONTEXT_MISSING
         val unidentified = run.reviewer.context(CAMPAIGN_DECIDE, identified = false)
@@ -225,7 +224,7 @@ internal object DecideCampaignScenarios {
         val own = run.fixture.assignment(run.reviewer.identityId, role)
         val twin = run.fixture.assignment(run.cast.sameAsApprover.identityId, role)
         val foreign = run.holder(role).second
-        val view = run.started(listOf(role), listOf(run.reviewer.actor, run.second.actor))
+        val view = run.started(listOf(role), listOf(run.reviewer, run.second))
         val fourEyes = ErrorCode.FOUR_EYES_VIOLATION
         run.refusedWith(fourEyes, "decide über die eigene Zuweisung", view) { run.decide(view, run.item(view, own)) }
         run.refusedWith(fourEyes, "decide über die Zuweisung einer zweiten Identität der eigenen Person", view) {

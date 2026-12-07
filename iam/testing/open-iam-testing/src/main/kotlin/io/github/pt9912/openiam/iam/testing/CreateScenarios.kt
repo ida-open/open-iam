@@ -17,11 +17,12 @@ internal object CreateScenarios {
         val run = CampaignRun(subject)
         val role = run.role()
         val deadline = FIXED_NOW.plus(days(30))
-        val reviewers = listOf(run.reviewer.actor, run.second.actor)
-        val view = run.create(run.definition(roleIds = listOf(role), reviewers = reviewers, deadline = deadline))
+        val reviewers = listOf(run.reviewer, run.second)
+        val definition = run.preparedDefinition(roleIds = listOf(role), reviewers = reviewers, deadline = deadline)
+        val view = run.create(definition)
         oracle(view.state == CampaignState.DRAFT && view.roleIds == listOf(role) && view.offerIds == null &&
             view.identityIds == null) { "create mit roleIds: $view" }
-        oracle(view.reviewers == reviewers && view.deadline == deadline && !view.autoRevoke) {
+        oracle(view.reviewers == reviewers.map { it.actor } && view.deadline == deadline && !view.autoRevoke) {
             "reviewers, deadline und autoRevoke: $view"
         }
         oracle(view.startedBy == null && view.approvedBy == null && view.startedAt == null && view.closedAt == null &&
@@ -36,20 +37,20 @@ internal object CreateScenarios {
 
     private fun createsForOffersAndIdentities(run: CampaignRun, role: UUID) {
         val offer = run.offer("rel.a")
-        val byOffer = run.create(run.definition(offerIds = listOf(offer), autoRevoke = true))
+        val byOffer = run.create(run.preparedDefinition(offerIds = listOf(offer), autoRevoke = true))
         oracle(byOffer.offerIds == listOf(offer) && byOffer.roleIds == null && byOffer.identityIds == null) {
             "create mit offerIds: $byOffer"
         }
         oracle(byOffer.autoRevoke && byOffer.state == CampaignState.DRAFT) { "create mit autoRevoke: $byOffer" }
         val identity = run.holder(role).first
-        val byIdentity = run.create(run.definition(identityIds = listOf(identity)))
+        val byIdentity = run.create(run.preparedDefinition(identityIds = listOf(identity)))
         oracle(byIdentity.identityIds == listOf(identity) && byIdentity.roleIds == null) {
             "create mit identityIds: $byIdentity"
         }
     }
 
     private fun checksThePermission(run: CampaignRun, role: UUID) {
-        val definition = run.definition(roleIds = listOf(role))
+        val definition = run.preparedDefinition(roleIds = listOf(role))
         expectCode(denied, "create ohne Berechtigung") { run.create(definition, ctx = run.creator.context()) }
         val others = arrayOf(CAMPAIGN_READ, CAMPAIGN_DECIDE, CAMPAIGN_APPROVE)
         expectCode(denied, "create mit recertification.read, .decide und .approve allein") {
@@ -72,14 +73,15 @@ internal object CreateScenarios {
         fun refuses(label: String, definition: CampaignDefinition) {
             expectRejected("create $label") { run.create(definition) }
         }
-        refuses("ohne Liste", run.definition())
-        refuses("mit zwei Listen", run.definition(roleIds = listOf(role), identityIds = listOf(holder)))
-        refuses("mit leerer Liste", run.definition(roleIds = emptyList()))
-        refuses("mit unbekannter Rolle", run.definition(roleIds = listOf(uuid(0x777))))
-        refuses("mit unbekanntem Angebot", run.definition(offerIds = listOf(uuid(0x777))))
-        refuses("mit unbekannter Identität", run.definition(identityIds = listOf(uuid(0x777))))
-        val valid = run.definition(roleIds = listOf(role))
+        refuses("ohne Liste", run.preparedDefinition())
+        refuses("mit zwei Listen", run.preparedDefinition(roleIds = listOf(role), identityIds = listOf(holder)))
+        refuses("mit leerer Liste", run.preparedDefinition(roleIds = emptyList()))
+        refuses("mit unbekannter Rolle", run.preparedDefinition(roleIds = listOf(uuid(0x777))))
+        refuses("mit unbekanntem Angebot", run.preparedDefinition(offerIds = listOf(uuid(0x777))))
+        refuses("mit unbekannter Identität", run.preparedDefinition(identityIds = listOf(uuid(0x777))))
+        val valid = run.preparedDefinition(roleIds = listOf(role))
         checksTheReviewers(run, valid)
+        bindsPermissionToProposal(run, valid)
         checksTheDeadline(run, valid)
         checksTheOrderOfTheChecks(run, valid)
         oracle(run.create(valid).state == CampaignState.DRAFT) { "create nach den Abweisungen" }
@@ -90,14 +92,17 @@ internal object CreateScenarios {
             expectRejected("create $label") { run.create(valid.copy(reviewers = reviewers.toList())) }
         }
         refuses("ohne Prüfende")
-        refuses("mit doppeltem Prüfenden", run.reviewer.actor, run.reviewer.actor)
-        run.fixture.allow(run.cast.stranger.actor, CAMPAIGN_DECIDE)
-        refuses("mit einem Prüfenden ohne zugeordnete Identität", run.cast.stranger.actor)
+        val reviewer = run.reviewer
+        run.fixture.allow(reviewer.actor, CAMPAIGN_DECIDE, run.proposal(reviewer, reviewer))
+        refuses("mit doppeltem Prüfenden", reviewer.actor, reviewer.actor)
+        refuses("mit einem Prüfenden ohne zugeordnete Identität", reviewer.actor, run.cast.stranger.actor)
         refuses("mit einem Prüfenden ohne Erlaubnis der Policy", run.reader.actor)
-        run.fixture.allow(run.reader.actor, CAMPAIGN_APPROVE)
+        run.fixture.allow(run.reader.actor, CAMPAIGN_APPROVE, run.proposal(run.reader))
         refuses("mit einem Prüfenden, dem die Policy allein eine andere Aktion erlaubt", run.reader.actor)
-        refuses("mit einem Prüfenden und einem ohne Erlaubnis", run.reviewer.actor, run.reader.actor)
-        run.allow(run.creator, run.cast.sameAsProposer)
+        run.fixture.allow(reviewer.actor, CAMPAIGN_DECIDE, run.proposal(reviewer, run.reader))
+        refuses("mit einem Prüfenden und einem ohne Erlaubnis", reviewer.actor, run.reader.actor)
+        run.fixture.allow(run.creator.actor, CAMPAIGN_DECIDE, run.proposal(run.creator))
+        run.fixture.allow(run.cast.sameAsProposer.actor, CAMPAIGN_DECIDE, run.proposal(run.cast.sameAsProposer))
         refuses("mit der Anlegenden als Prüfende", run.creator.actor)
         expectRejected("create mit der Anlegenden als Prüfende ohne Identität im Kontext") {
             val anonymous = run.creator.context(CAMPAIGN_MANAGE, identified = false)
@@ -108,9 +113,42 @@ internal object CreateScenarios {
         expectCode(denied, "create mit einem Prüfenden einer Dienstidentität ohne Erlaubnis der Policy") {
             run.create(valid.copy(reviewers = listOf(service.actor)))
         }
-        run.allow(service)
+        run.fixture.allow(service.actor, CAMPAIGN_DECIDE, run.proposal(service))
         expectCode(denied, "create mit einem Prüfenden einer Dienstidentität mit Erlaubnis der Policy") {
             run.create(valid.copy(reviewers = listOf(service.actor)))
+        }
+    }
+
+    /** Der geprüfte Principal erhält dieselbe Aktion für einen bestimmten Kampagnenvorschlag. */
+    private fun bindsPermissionToProposal(run: CampaignRun, valid: CampaignDefinition) {
+        val reviewer = run.person()
+        val second = run.person()
+        val other = run.person()
+        val first = valid.copy(reviewers = listOf(reviewer.actor, second.actor))
+        val allowed = run.proposal(second, reviewer)
+        run.fixture.allow(reviewer.actor, CAMPAIGN_DECIDE, allowed)
+        run.fixture.allow(second.actor, CAMPAIGN_DECIDE, allowed)
+        val saved = run.create(first)
+        oracle(saved.reviewers == first.reviewers) { "create mit Erlaubnis für den Vorschlag" }
+
+        val different = valid.copy(reviewers = listOf(reviewer.actor, other.actor))
+        run.fixture.allow(other.actor, CAMPAIGN_DECIDE, run.proposal(reviewer, other))
+        val refusedKey = run.cmd()
+        expectRejected("create mit anderer Prüfer-Verknüpfung") { run.create(different, commandId = refusedKey) }
+
+        val excess = run.proposal(reviewer, other, other)
+        run.fixture.allow(reviewer.actor, CAMPAIGN_DECIDE, excess)
+        expectRejected("create mit Erlaubnis für eine andere Häufigkeit") { run.create(different) }
+
+        val dormant = ResourceRef.CampaignProposal(
+            listOf(CampaignReviewerRef(reviewer.identityId, false), CampaignReviewerRef(other.identityId, true)),
+        )
+        run.fixture.allow(reviewer.actor, CAMPAIGN_DECIDE, dormant)
+        expectRejected("create mit Erlaubnis für einen anderen Ruhezustand") { run.create(different) }
+        oracle(run.peek(saved) == saved) { "abgewiesene Vorschläge ändern die angelegte Kampagne" }
+        val retry = run.create(first.copy(deadline = first.deadline.plusSeconds(1)), commandId = refusedKey)
+        oracle(retry.campaignId != saved.campaignId && retry.reviewers == first.reviewers) {
+            "create mit wiederverwendeter Kennung der Abweisung: $retry"
         }
     }
 

@@ -21,7 +21,7 @@ data class SodRuleSeed(
  * [reset] nimmt auch diesen Zustand zurück. Der frische Aufbau verwendet `ACCESS_REQUEST_PERIOD` mit dem Standard
  * von 14 Tagen (SPEC-323). Zeitsteuerung und Ausführungs-Worker bleiben während der Szenarien angehalten. Die Uhr
  * bestimmt den Zeitpunkt am Port, ohne Hintergrundarbeit zu starten (SPEC-310 Nr. 4 und 6, SPEC-315 Nr. 5 und 6).
- * [FixtureRights.allow] erlaubt einem Prüfenden die Aktion der Policy.
+ * [FixtureRights.allow] bindet die Erlaubnis eines Prüfenden an den Kampagnenvorschlag.
  */
 interface GovernanceFixture : AccessFixture, FixtureRights {
     /** Setzt [managerId] als wirksame Vorgesetzte von [identityId] im Mandanten A (SPEC-337 Nr. 5). */
