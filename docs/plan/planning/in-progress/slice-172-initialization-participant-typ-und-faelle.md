@@ -51,6 +51,8 @@ vorhandenen Phasen zu. Die Schnittstelle verwendet die bereits in `SPEC-480` Nr.
 - Umsetzung der Teilnahme in `blf-engine`, `blf-security` und den IAM-Modulen — `wave-004-kern` bzw. `wave-005-iam`.
 - Der OIDC-Adapter, der `issuerKeyPolicies()` bereitstellt — `wave-006-adapter`.
 - Die übrigen Lücken von `FrameworkLifecycle` (Elementtypen, Codes, Art der Ausnahme) — `slice-173`.
+  Der Teilnehmerfall zur Ausstellerprüfung verwendet allein `OIDC_CONFIGURATION_INVALID`, das SPEC-480 Nr. 1 b)
+  und SPEC-120 bereits festlegen.
 
 ## 2. Definition of Done
 
@@ -86,12 +88,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`Lifecycle.kt`) | update | Typ `InitializationParticipant` nach der Festlegung |
-| `blf/testing/blf-testing` | update | Szenarien der Teilnahme, Double, Katalog der Verletzungen |
-| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| `blf/ports/blf-api` · `Lifecycle.kt` | update | Kompositionsvertrag mit Standardverhalten und `IssuerKeyPolicy` nach SPEC-428 Nr. 1 und SPEC-480 Nr. 6 a) |
+| `blf/ports/blf-api` · `Errors.kt` | additiv | `OIDC_CONFIGURATION_INVALID` für den typisierten Teilnehmerfall nach SPEC-480 Nr. 1 b) und SPEC-120 |
+| `blf/testing/blf-testing` · `LifecycleScenarios` und Teilnehmer-Fixture | additiv | Historischer Basiseinstieg und erweiterter öffentlicher Einstieg für die definierte Teilnahme unter derselben Port-Kennung |
+| `blf/testing/blf-testing` · `MemoryLifecycle`, Einstieg und Verletzungskatalog | update | Beobachtbare Anschlüsse des Doubles, vorhandene Gate-Registrierung und erwartete rote Fallmengen |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Sensorbindung, Zusammensetzung und Aufruf des erweiterten Testkit-Einstiegs |
+| `stempel/` | update | Schreibt allein der Lauf (AGENTS.md §3.8) |
 
-Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche Aufgaben am Port sichtbar sind, sagt erst
-sie.
+| Prüfung am Driving Port | Orakel und Gegenprobe |
+|---|---|
+| Bindung und Konfiguration | Keine Aufrufe bei der Komposition. Bindungsreihenfolge und Portprüfung vor Zugriffen. Fehlender Pflichtvertrag endet mit `InitializationFailed.port` und `CREATED`. |
+| Bestand, Restore und Einstellungen | Verbindungen vor Bestandsprüfung, Audit-Restore vor Teilnehmer-Restore, Einstellungen danach. Erneuter Aufruf nach Fehler bleibt möglich. In `READY` wiederholt dieselbe Anfrage keine Teilnahme. |
+| Ablage | Teilnehmer je Mandant nach dem Löschprotokoll, auch ohne Restore. Abschaltung überspringt den Schritt. Fehler stoppt den Ablauf vor Prüfung der Audit-Ketten und Freigabe. |
+| Aussteller | Der Versuch liest und prüft die Angaben einmal je Teilnehmer vor Typen und Verbindungen. Erfassung, Audit-Beleg und Bericht tragen denselben Wert. Die lokale Quittierung folgt erst auf erfolgreiche Erfassung und `READY`. |
+| Start, Stopp und Aufnahme | Arbeitsaufnahme setzt wirksame Freigabe und `READY` voraus. Ein Haltepunkt vor ausstehendem Startsignal prüft die Sperre während des Abschaltens. Bereits aufgenommene Arbeit bleibt in der Zählung. |
+| Standardverhalten | Ein neutraler Teilnehmer liefert leere Angaben und seine übrigen Methoden kehren wirkungslos zurück. |
+
+Der vollständige Gate-Einstieg verwendet die erweiterte Teilnehmer-Fixture. Die bisherigen Szenarien bleiben über
+ihren bestehenden Einstieg aufrufbar. Die Fixture beobachtet Teilnehmeraufrufe und Anschlüsse des Lebenszyklus.
+Die dauerhaften Restore-Schritte je Geltungsraum, die Verarbeitung archivierter Vermerke und die Tokenannahme
+tragen ihre jeweiligen Produktionsmodule.
 
 ## 4. Trigger
 
@@ -168,3 +184,11 @@ nicht mehr.
 `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Festlegung ein Fall mit Einbau im Katalog.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+
+
+| Kriterium | Begründung |
+|---|---|
+| Konventionen-Dichte | Die Spezifikation bindet Signaturen, Phasen und Fehler. Die Testkit-Konventionen binden Szenarien, Aufbau und Ergebnisbericht. |
+| Phase-Reife | Phase 4 für den Lieferzuschnitt mit verbindlicher Spezifikation, vorhandenem Slice und angebundenem Contract-Gate. |
+| Evidenz- und Diskrepanz-Risiko | Testdouble und Szenarien müssen die Abschaltgrenze und die Quittierung getrennt beobachten. Die Gegenproben halten die in den offenen Beobachtungen benannte Fallbindung. |
+| Reconciliation-Aufwand | Der Vertragsstand führt in GF. Der Signaturabgleich folgt mit slice-147, die Produktionseinbindung mit den in §1 genannten Wellen. |

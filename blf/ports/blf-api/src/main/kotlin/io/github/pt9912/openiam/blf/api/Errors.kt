@@ -95,6 +95,9 @@ enum class ErrorCode {
 
     /** Der Sicherheitskontext nennt eine Identität, die nicht die zugeordnete ist, auch ohne Zuordnung. */
     IDENTITY_CONTEXT_MISMATCH,
+
+    /** Ungültige OIDC-Konfiguration bei der Initialisierung (SPEC-480 Nr. 1 b), SPEC-120). */
+    OIDC_CONFIGURATION_INVALID,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

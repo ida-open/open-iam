@@ -211,6 +211,14 @@ mit `advance` vor und liefert die konfigurierte Aufbewahrungsdauer mit `commandI
 jeweils einen frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING`
 nach `resume` lesbar bleibt.
 
+`LifecycleScenarios.runWithParticipants(adapterId) { ... }` führt unter `framework-lifecycle` die Basis- und
+Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem
+`FrameworkLifecycle`, der Basis-Fixture und einer `LifecycleParticipationFixture`. Deren `bind` übergibt die
+Teilnehmer ausdrücklich an die Testkomposition. Die Fixture stellt Mandanten und Ablage bereit, beobachtet die
+gebundenen Verträge, liest die festgeschriebenen Effekte über `readEffects` und kontrolliert Haltepunkte vor
+Start- und Stoppsignal. Der bisherige Einstieg
+`LifecycleScenarios.run` führt die Basisszenarien aus. `make contract-test` erfasst den vollständigen Katalog.
+
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
 `make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
 vom Host vergebenen Port an `127.0.0.1`, fährt den Test und entfernt die Umgebung danach. Das Image holt Docker beim

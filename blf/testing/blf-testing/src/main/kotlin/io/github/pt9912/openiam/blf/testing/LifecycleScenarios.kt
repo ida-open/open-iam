@@ -79,9 +79,13 @@ object LifecycleScenarios {
     private val initial = InitializationRequest()
     private val other = InitializationRequest(deliveryReturn = DeliveryReturn("DEC-2030-01"))
 
-    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    /** Führt die Basisszenarien gegen [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> LifecycleSubject): ContractReport =
         runCases(PORT_ID, adapterId, factory, scenarios)
+
+    /** Führt den vollständigen Katalog gegen [adapterId] aus, je Fall mit einem frischen Aufbau aus [factory]. */
+    fun runWithParticipants(adapterId: String, factory: () -> LifecycleParticipationSubject): ContractReport =
+        run(adapterId) { factory().baseline() } + runCases(PORT_ID, adapterId, factory, lifecycleParticipantCases)
 
     private val scenarios = listOf(
         ContractCase("FLC-SC-01", SEEN, ::refusesBeforeInitialize),

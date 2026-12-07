@@ -387,4 +387,74 @@ enum class EntryDefect {
 
     /** `NOT_EXECUTED` einer Kette lässt `initialize` mit `InitializationFailed` enden. */
     LIFE_NOT_EXECUTED_FAILS_INITIALIZATION,
+
+    /** Die Bindung ruft schon die Konfigurationsprüfung auf. */
+    LIFE_PARTICIPANT_BINDS_EAGERLY,
+
+    /** Die Konfigurationsaufrufe laufen in umgekehrter Bindungsreihenfolge. */
+    LIFE_PARTICIPANT_REVERSES_BINDINGS,
+
+    /** Die Initialisierung lässt einen verlangten ungebundenen Vertrag zu. */
+    LIFE_PARTICIPANT_IGNORES_REQUIRED,
+
+    /** Der Fehler eines fehlenden Vertrags enthält dessen Namen nicht. */
+    LIFE_PARTICIPANT_WRONG_REQUIRED_NAME,
+
+    /** Der Teilnehmer liest den Bestand vor der Verbindungsprüfung. */
+    LIFE_PARTICIPANT_STORED_EARLY,
+
+    /** Der Teilnehmer wendet Restore vor der Audit-Erfassung an. */
+    LIFE_PARTICIPANT_RESTORES_BEFORE_AUDIT,
+
+    /** Nur der erste Mandant erhält die archivierten Vermerke. */
+    LIFE_PARTICIPANT_MARKS_FIRST_TENANT,
+
+    /** Die Vermerke werden vor dem Löschprotokoll angewendet. */
+    LIFE_PARTICIPANT_MARKS_BEFORE_DELETION,
+
+    /** Vermerke werden auch bei abgeschalteter Ablage angewendet. */
+    LIFE_PARTICIPANT_MARKS_WHEN_DISABLED,
+
+    /** Die Initialisierung setzt ihren Ablauf nach dem Ablage-Lesefehler fort. */
+    LIFE_PARTICIPANT_IGNORES_MARK_ERROR,
+
+    /** Die Erfassung liest die Ausstellerangaben erneut. */
+    LIFE_PARTICIPANT_READS_POLICIES_AGAIN,
+
+    /** Die Quittierung kommt vor der Audit-Erfassung und READY. */
+    LIFE_PARTICIPANT_ACKNOWLEDGES_EARLY,
+
+    /** Das Startsignal wird vor READY übermittelt. */
+    LIFE_PARTICIPANT_STARTS_EARLY,
+
+    /** Ein ausstehendes Startsignal lässt in SHUTTING_DOWN neue Arbeit zu. */
+    LIFE_PARTICIPANT_LATE_START,
+
+    /** Ein gestarteter Worker übernimmt Arbeit zwischen Zustandswechsel und Stopp. */
+    LIFE_PARTICIPANT_ADMISSION_UNTIL_STOP,
+
+    /** Der Lebenszyklus übermittelt kein Stoppsignal. */
+    LIFE_PARTICIPANT_OMITS_STOP,
+
+    /** Die Initialisierung überspringt den Audit-Restore. */
+    LIFE_PARTICIPANT_SKIPS_AUDIT_RESTORE,
+
+    /** Archivierte Vermerke werden ohne vorherige Wiedergabe des Löschprotokolls angewendet. */
+    LIFE_PARTICIPANT_SKIPS_DELETION_REPLAY,
+
+    /** Die Aussteller-Einstellungen werden nicht festgeschrieben. */
+    LIFE_PARTICIPANT_SKIPS_ISSUER_SETTINGS,
+
+    /** Die Abweichung wird ohne Audit als erfasst behandelt. */
+    LIFE_PARTICIPANT_SKIPS_ISSUER_AUDIT,
+
+    /** Die einzige Aussteller-Lesung findet erst in der Erfassungsphase statt. */
+    LIFE_PARTICIPANT_READS_POLICIES_LATE,
+
+    /** Unzulässige Ausstellerwerte erreichen die nachfolgenden Phasen. */
+    LIFE_PARTICIPANT_SKIPS_ISSUER_VALIDATION,
+
+    /** Ein ausstehendes Startsignal wird trotz gesperrter Aufnahme übermittelt. */
+    LIFE_PARTICIPANT_DELIVERS_LATE_START,
+
 }

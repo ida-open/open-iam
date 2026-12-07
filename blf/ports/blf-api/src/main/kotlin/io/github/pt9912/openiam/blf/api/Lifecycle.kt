@@ -112,7 +112,7 @@ class InitializationFailed(
  * `CLOSED` oder nach `READY` mit anderer Anfrage ist eine [BlfException] mit `INITIALIZATION_STATE_INVALID`; [state]
  * bleibt, wie er ist (SPEC-428 Nr. 5).
  *
- * Grenze: Der Vertrag `InitializationParticipant` (SPEC-428 Nr. 1) ist nicht deklariert.
+ * Die Komposition bindet [InitializationParticipant] ausdrücklich und übergibt den Teilnehmern ihre Abhängigkeiten.
  */
 interface FrameworkLifecycle {
     fun initialize(request: InitializationRequest): InitializationReport
@@ -121,4 +121,49 @@ interface FrameworkLifecycle {
     fun shutdown(timeout: Duration? = null): ShutdownReport
 
     fun state(): LifecycleState
+}
+
+/** Die bei der Initialisierung zu prüfende Schlüsselkonfiguration eines Ausstellers (SPEC-480 Nr. 6 a)). */
+data class IssuerKeyPolicy(
+    val issuer: String,
+    val minBits: Int,
+    val justification: String?,
+    val tenants: PermittedTenants,
+)
+
+/**
+ * Vertrag der Komposition (SPEC-428 Nr. 1). Der Lebenszyklus bestimmt die Phasen und die Aufrufreihenfolge.
+ * Fachliche Fehler eines Schritts melden [InitializationFailed]. Die drei lokalen Signale kehren ohne
+ * Verbindungsversuch, Warten auf Arbeit oder Ausnahme zurück.
+ */
+interface InitializationParticipant {
+    /** Namen der von diesem Teilnehmer verlangten Ports und Verträge aus der gebundenen Konfiguration. */
+    fun requiredPorts(): Set<String> = emptySet()
+
+    /** Prüft die gebundene Konfiguration nach der Portprüfung und vor Verbindungsversuchen. */
+    fun validateConfiguration() = Unit
+
+    /** Liest den fachlich festgelegten Bestand nach der Prüfung von Datenhaltung und Ablage. */
+    fun checkStoredConfiguration() = Unit
+
+    /** Wendet die zugewiesenen Schritte für [restore] nach der Audit-Restore-Erfassung an. */
+    fun applyRestore(restore: RestoreNotice) = Unit
+
+    /** Erfasst die dem Teilnehmer zugewiesenen Einstellungen der Installation. */
+    fun recordInstallationSettings() = Unit
+
+    /** Wendet die eigenen archivierten Vermerke nach dem Löschprotokoll des Mandanten an. */
+    fun applyArchivedMarks(tenantId: TenantId) = Unit
+
+    /** Liefert die zu Beginn eines Versuchs für Erfassung und Bericht gelesenen Ausstellerangaben. */
+    fun issuerKeyPolicies(): List<IssuerKeyPolicy> = emptyList()
+
+    /** Quittiert die Erfassung einer Abweichung beim Übergang nach `READY`. */
+    fun issuerKeyPoliciesRecorded() = Unit
+
+    /** Signalisiert nach `READY` die lokale Freigabe zur Arbeitsaufnahme. */
+    fun startWorkers() = Unit
+
+    /** Übermittelt die beim Übergang nach `SHUTTING_DOWN` wirksame Sperre an die lokalen Worker. */
+    fun stopWorkers() = Unit
 }

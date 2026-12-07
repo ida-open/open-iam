@@ -45,7 +45,9 @@ fest:
 - **G-4** `InitializationReport`: Elementtypen von `unreachable[]` (`List<String>`, Namen der Ports), `value` und
   `defaultValue` von `tlsDeviations` und `scope` (`String`), `pendingArchiveEntries` (`Long`), `Endpoint.port` (`Int`)
   und `ShutdownReport.unfinished` (`Int`).
-- **G-5** `InitializationFailed.code`: die Codes `…_CONFIGURATION_INVALID` nennt `SPEC-428` Nr. 3 a) offen.
+- **G-5** `InitializationFailed.code`: die übrigen Codes `…_CONFIGURATION_INVALID` nennt `SPEC-428` Nr. 3 a)
+  offen. `OIDC_CONFIGURATION_INVALID` ist durch SPEC-480 Nr. 1 b) und SPEC-120 bestimmt und gehört zum
+  Teilnehmerfall in `slice-172`.
 - **G-6** `OperatorBinding`: Elementtypen von `technicalAccounts[]` und `workloadIdentity` (`String`), Verhältnis von
   `apply(tenantId, …)` zu `OperatorBinding.tenantId` (Abweisung bei Abweichung ohne Code), Elementform von `secretRefs`
   (`SecretRef`).
