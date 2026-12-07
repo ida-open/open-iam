@@ -114,7 +114,7 @@ Lastenheft, die Spezifikation präzisiert es, erweitert es nicht):
 | `spec/architecture.md` (`ARC-008`, `ARC-101`) | update | Sicht der Hintergrundarbeit führt die Art und den Bereich `INSTALLATION` der Technik (Review F-2) | gebaut |
 | `docs/plan/adr/0093-…` und `docs/plan/adr/README.md` | neu | Obergrenze: gewählter Weg, Verlust, Hinnahmen, Trigger | gebaut |
 | `docs/user/komposition.md`, `docs/user/mandanten-verwalten.md` | update | Zusage der Doku gleich der Spezifikation | gebaut |
-| `BackgroundWork.ISSUER_REJECTION_SUMMARY`, Signaturstand, Szenarien in `blf-api` und `blf-testing` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger [`slice-179`](../in-progress/slice-179-hintergrundarbeit-der-sammelereignisse-der-abweisungen-in-blf-api-und-testkit.md) (`wave-002-ports`) |
+| `BackgroundWork.ISSUER_REJECTION_SUMMARY`, Signaturstand, Szenarien in `blf-api` und `blf-testing` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger [`slice-179`](../done/slice-179-hintergrundarbeit-der-sammelereignisse-der-abweisungen-in-blf-api-und-testkit.md) (`wave-002-ports`) |
 | Zählerdatensatz, Sammelereignis, Hintergrundarbeit, Metrik in `blf-security`; Erfassung in der Mandantenverwaltung; `SEC-112` bis `SEC-114`, `E2E-056` | — | Code, nicht dieser Slice | benannt statt gebaut, Träger die Zeilen von `wave-004-kern` und `wave-005-iam` in der Roadmap (je mit Trigger, „liest vor dem Bauen“) |
 
 **Lesarten der Spezifikation** (im Text als „Lesart der Spezifikation“ gekennzeichnet; das Lastenheft sagt es nicht):
