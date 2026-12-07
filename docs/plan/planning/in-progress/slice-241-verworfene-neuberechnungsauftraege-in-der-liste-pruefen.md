@@ -54,18 +54,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die bestehenden Listen- und Übergangsfälle belegen `DISCARDED` in der unbeschränkten
+- [x] Die bestehenden Listen- und Übergangsfälle belegen `DISCARDED` in der unbeschränkten
       Liste, mit ausdrücklich gesetztem Statusfilter und nach einem erfolgreichen `discard`.
       Berechtigung, Mandant, Sortierung und kombinierte Filter gelten auch für verworfene Aufträge.
-- [ ] Fixture, Testdouble und einzeln beobachtbare Gegenproben belegen die Zusagen. Das Testdouble
+- [x] Fixture, Testdouble und einzeln beobachtbare Gegenproben belegen die Zusagen. Das Testdouble
       hält genau einen Zustand je Auftrag. Die vorhandenen Fixture-Kennungen bleiben erhalten.
-- [ ] `make gates` und die nach der Repo-Regel erforderlichen drei Durchstiche grün.
-- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
-- [ ] Sensor- und Entwicklerdoku sowie KDoc und Teil-Vermerke stimmen mit dem Nachweis überein.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
-- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
-- [ ] Die drei Paarungen prüft die nächste Welle-Closure.
+- [x] `make gates` und die nach der Repo-Regel erforderlichen drei Durchstiche grün.
+- [x] Unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
+- [x] Sensor- und Entwicklerdoku sowie KDoc und Teil-Vermerke stimmen mit dem Nachweis überein.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [x] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [x] Die drei Paarungen prüft die nächste Welle-Closure.
 
 ## 3. Plan (vor Code)
 
@@ -123,7 +123,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der sichtbare Status und der interne Zustand laufen auseinander.
-  **Ausgang:** bei Closure anhand der Port-Gegenprobe nach dem Übergang.
+  **Ausgang:** entfallen. Die Gegenprobe liefert nach `discard` einen veralteten Status über den Port.
 
 ## 7. Closure-Notiz
 
@@ -139,12 +139,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Listenfälle zeigen verworfene Aufträge ohne Statusfilter, mit `DISCARDED` und
+  mit kombiniertem Objektfilter. Ein eigener Aufruf liest den Status nach `discard` über den Port. Das Double
+  hält einen Status je Auftrag. Die vorhandenen Vertragsfallkennungen bleiben erhalten.
+- **Was ging anders als geplant:** Die Nachschau ergänzte Fälle für die Mandantentrennung und beide Objektrechte
+  im expliziten Statusfilter. Gezielt fehlerhafte Listenpfade belegen, dass die Fälle jede dieser Lücken erkennen.
+- **Belege:** Auf `b5a14e8b` endete `make gates` mit Exit 0 und 541 bestandenen Vertragsfällen.
+  Die beobachteten Prüfbelege stehen in `39c08d30`. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` endeten auf `b5a14e8b` mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-241-verifikation.md).
+- **Steering-Loop-Eintrag:** Wenn ein Filter einen eigenen Listenpfad auslösen kann, prüft dieselbe Abfrage
+  auch Mandantentrennung und beide Einzelrechte. Den nach einer Mutation sichtbaren Zustand liest der Fall am Port.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall` trägt den Nachweis für den Statusfilter.
+- **Folge-Slices:** `slice-173` trägt die übrigen Festlegungen der Einstiegs-Ports, `slice-147` den Signaturstand.
+  Die produktive Ausführung und ihre Audit- und Metrikbelege gehören zu `wave-004-kern`.
+- **Risiken aus §6:** Die Gegenprobe verändert allein die Portprojektion eines erfolgreich verworfenen Auftrags.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
