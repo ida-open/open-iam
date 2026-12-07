@@ -1,4 +1,4 @@
-# Slice slice-186: Felder des Audit-Ereignisses nach der Spezifikation (`lifecycle`, `policyChange` u. a.)
+# Slice slice-186: Geltungsraum und Lebenszyklus-, Policy- und Mandantenfelder des Audits
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -35,18 +35,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `AuditEvent` und `AuditEventDraft` in `blf-api` führen die Felder, die `SPEC-123` nach `eventHash` benennt
-und `slice-135` nicht gebaut hat (Lücke G-7 aus `slice-136`): `lifecycle`, `policyChange`, `tenantChange` und die
-übrigen optionalen Gruppen der Spezifikation, soweit ihr Typ in der Spezifikation steht; und die Ereignisse der
-Installation, die statt `tenantId` die `installationId` tragen (`SPEC-123` a), `SPEC-352`) — heute ist
-`AuditEventDraft.tenantId` nicht nullbar, ein Ereignis der Installation ist nicht ausdrückbar.
-
-`AuditEntry` (`slice-136`) trägt den Typ unverändert; ohne die Felder sind die geschützten Angaben nach `SPEC-481` Nr.
-4 darin nicht ausdrückbar und kein Fall von `IssuerKeyRecordPort` (`policyChange` bei `SECURITY_POLICY_RELAXED`)
-bildbar. Der Slice ist die Voraussetzung von `slice-185`.
-
-Steht der Typ einer Gruppe nur in Prosa oder in einer fremden `SPEC-*`, deren Abschnitt ihn nicht festlegt, baut der
-Slice sie nicht, sondern nennt eine Lücke (Träger: `slice-187`); erfunden wird kein Typ.
+**Ziel:** `AuditEventDraft` und das darauf aufbauende `AuditEvent` unterscheiden Mandantenereignisse von
+Installationsereignissen nach `SPEC-123` a). Die Feldgruppen `lifecycle`, `policyChange` und `tenantChange` haben
+explizite Typen und sind an die zugehörigen fachlichen Aktionen gebunden. `AuditEntry` trägt das Ereignis. Für
+`slice-185` liefert dieser Slice die geschützten Lebenszyklusangaben, die Policy-Änderung und die Installationsform.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -54,8 +46,12 @@ Slice sie nicht, sondern nennt eine Lücke (Träger: `slice-187`); erfunden wird
   Hash-Berechnung in der Umsetzung — `wave-004-kern`; hier allein der Typ, ein Vorgabewert hält jeden Aufrufer
   übersetzbar.
 - Szenarien der Driving Ports, die die Felder lesen — `slice-185`.
-- Änderung der Spezifikation (`SPEC-123`) — sie ist fortschreibbar und gehört dem Architect; der Slice ändert keine
-  Stelle von `spec/`.
+- Die übrigen Audit-Feldgruppen tragen nach der Rückführung gemäß §4 die drei Folgepläne:
+  [`slice-236`](../open/slice-236-feldgruppen-des-kernaudits-typisieren.md),
+  [`slice-237`](../open/slice-237-audit-felder-fuer-identitaeten-datenschutz-und-rechte-typisieren.md),
+  [`slice-238`](../open/slice-238-audit-felder-fuer-quellen-und-zielsysteme-typisieren.md).
+- Eine nach Prüfung offene Form oder Regel legt der Architect mit Träger `slice-187` fest. Die vorhandenen
+  Typen für `action` und `outcome` folgen weiterhin dem öffentlichen Vertrag. Dieser Slice typisiert neue Feldgruppen.
 
 ## 2. Definition of Done
 
@@ -64,11 +60,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `AuditEvent` bzw. `AuditEventDraft` führen die Felder von `SPEC-123` mit den Typen, die sie festlegt;
-      `tenantId` ist für ein Ereignis der Installation ersetzt durch `installationId`; eine Form, die die Spezifikation
-      offen lässt, steht als benannte Lücke.
-- [ ] Die Form der Felder ist in `blf-api/src/test` geprüft (Pflichtgruppe zur Aktion, nur ein Mandant oder die
-      Installation); `make contract-test` und die vorhandenen Fälle von `AuditChainStore` laufen unverändert grün.
+- [ ] `AuditEventDraft` und `AuditEvent` führen einen exklusiven Mandanten- oder Installationsgeltungsraum
+      und die drei Feldgruppen `lifecycle`, `policyChange` und `tenantChange` mit der Form aus §3.
+- [ ] API-Tests prüfen die Scope-Zuordnung und Geltung der drei Gruppen. Die bisherigen Mandantenereignisse
+      und AuditChainStore-Vertragsfälle laufen grün. Unmittelbare Aufrufer bleiben übersetzbar.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -90,13 +85,21 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`Audit.kt`, ggf. neue Datei je Gruppe) | update, neu | optionale Felder und ihre Typen; `installationId` für Ereignisse der Installation |
+| `blf/ports/blf-api/src/main` (`Audit.kt`, ggf. neue Datei je Gruppe) | update, neu | öffentliche Scope-Form und drei typisierte Gruppen |
 | `blf/ports/blf-api/src/test` | neu | Form: Gruppe nur zur zugehörigen Aktion, Mandant oder Installation |
-| `blf/testing/blf-testing` | update, falls nötig | Doubles und Fabrik des Ereignisses, soweit sie den Konstruktor aufrufen |
+| `blf/testing/blf-testing` | update, falls nötig | Scope und Ereignisform in bestehender Audit-Fixture |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Tabelle der Felder (Feld, Aktion, Typ, Quelle) nach seiner Lesung von `SPEC-123`,
-`SPEC-227`, `SPEC-267`, `SPEC-301` Nr. 4, `SPEC-352`, `SPEC-480` Nr. 6; was dort keinen Typ hat, steht als Lücke.
+| Feld | Aktion oder Geltung | Kanonische Quelle |
+|---|---|---|
+| `tenantId`, `installationId` | genau eine Kette je Ereignis | `SPEC-123` a), `SPEC-352` und `SPEC-354` |
+| `lifecycle` | `LIFECYCLE_CHANGE`; einzeln schützbare Gründe und vier Datumsangaben | `SPEC-227` und `SPEC-481` Nr. 4 |
+| `policyChange` | `SECURITY_POLICY_RELAXED` | `SPEC-267` Nr. 11 und `SPEC-480` Nr. 6 |
+| `tenantChange` | `TENANT_CHANGE`; Form nach Anlass und Ergebnis | `SPEC-301` Nr. 4 |
+
+Der Plan hält je Feld die im Quelltext verkörperten Typen fest. Bestehende Mandantenfälle behalten ihre Form und
+Hash-Eingaben. Ein vorhandener Schreiber übernimmt keine Felder in eine Kette, deren kanonischer Hash sie noch
+nicht abbildet. Die Ausführung mit den neuen Feldern trägt `wave-004-kern`.
 
 ## 4. Trigger
 
@@ -129,11 +132,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Slice wächst an der Aufwandsgrenze, weil `SPEC-123` mehr als dreißig optionale Gruppen nennt; erreicht
-  `BEO-ALL/grosse-aenderung-an-der-aufwandsgrenze` mit ihm 3×, ist sie eine Lücke und braucht einen eigenen Slice —
-  **Ausgang:** bei Closure.
-- Ein Typ steht in der Spezifikation nur in Prosa; er wird als Lücke benannt, nicht erfunden — **Ausgang:** bei
-  Closure.
+- Die ursprünglichen Audit-Feldgruppen überschreiten die Aufwandsgrenze. Die Rückführung trennt die erste
+  Familie von den Slices 236 bis 238. **Ausgang:** bei Closure.
+- Die öffentliche Scope-Form berührt bestehende Aufrufer und Lesestellen. Die Reconciliation belegt den
+  Mandantenpfad und den eigenen Installationspfad. **Ausgang:** bei Closure.
+- Nicht vollständig bestimmte Feldformen erhalten einen Träger in `slice-187`. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
