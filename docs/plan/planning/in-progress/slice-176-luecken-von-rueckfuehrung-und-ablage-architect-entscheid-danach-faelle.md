@@ -69,24 +69,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] KDoc und Signaturen von `ReidentificationPort`, `DeletionLogArchive` und `DurableMarkArchive` entsprechen der
+- [x] KDoc und Signaturen von `ReidentificationPort`, `DeletionLogArchive` und `DurableMarkArchive` entsprechen der
       Festlegung zu G-166-1 und G-166-2; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist
       belegt (Kennung der Stelle im Bericht).
-- [ ] Die Szenarien `PSEUDO-E2E-006` und die Fälle `DLA-CT` und `DMA-CT` führen je Festlegung, die am Port sichtbar ist,
+- [x] Die Szenarien `PSEUDO-E2E-006` und die Fälle `DLA-CT` und `DMA-CT` führen je Festlegung, die am Port sichtbar ist,
       einen Fall, grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog
       `PseudonymDefect`); `KennungOrderTest` nennt die Grenze der Aussage nach der Festlegung. Eine Festlegung, die der
       Architect hinter den Port legt, steht mit dieser Angabe in §7.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -155,9 +155,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Signaturstand abgelegt hat —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -173,12 +173,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Port-Signaturen bleiben unverändert. Archivfälle prüfen Byteordnung, Normalisierung,
+  Operation und Digest über die Seitengrenze. Fälle der Rückführung beobachten den endgültigen Status nach einer
+  Uhrkorrektur und den ausbleibenden Übergang, wenn der Aufruf bereits an der Berechtigung scheitert.
+- **Was ging anders als geplant:** Der erste integrierte Lauf fand zwei zusätzliche rote Fälle bei der vorhandenen
+  Mutation der Identitätsbindung. Der Katalog führt beide Fälle mit ihrer tatsächlich beobachteten Abhängigkeit.
+- **Belege:** Auf `a5c21e61` endete `make gates` mit Exit 0 und 516 bestandenen Vertragsfällen. Die beobachteten
+  Prüfbelege stehen in `cbf4640e`. `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+  endeten auf `019514b6` mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-176-verifikation.md).
+- **Steering-Loop-Eintrag:** Ein Archivfall prüft den zweiten Seitenaufruf mit genau dessen Cursor. Für einen
+  endgültigen Ablauf beobachtet ein berechtigter Aufruf die Grenze, bevor der Fall die Uhr zurücksetzt. Der
+  Folgezustand bleibt dadurch von einer erst im Leseaufruf berechneten Antwort unterscheidbar.
+- **Beobachtungs-Register:** Kein zusätzlicher Eintrag. Der Testkatalog führt die Gegenproben und die betroffenen
+  Fälle. Die bestehenden Regeln zu tragenden Stellen und Randwerten sind in §8 verankert.
+- **Folge-Slices:** `slice-147` übernimmt die unveränderten Signaturen. `wave-003-persistenz` trägt die Sortierung
+  des PostgreSQL-Archivs und den Nachweis der physischen Speicherung des Ablaufs. Auslöser ist der Bau des
+  jeweiligen Adapters. [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+- **Risiken aus §6:** Die Signaturen bleiben gleich und `slice-147` ist offen. Die drei Portverträge sind mit
+  Positiv- und Gegenproben belegt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
