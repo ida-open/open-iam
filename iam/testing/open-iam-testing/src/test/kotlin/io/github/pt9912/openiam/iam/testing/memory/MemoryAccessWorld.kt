@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.iam.api.AssignmentEndReason
 import io.github.pt9912.openiam.iam.api.AssignmentOrigin
 import io.github.pt9912.openiam.iam.api.AssignmentOriginKind
 import io.github.pt9912.openiam.iam.api.AssignmentState
+import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.RoleDefinition
 import io.github.pt9912.openiam.iam.api.RoleView
 import io.github.pt9912.openiam.iam.testing.AccessFixture
@@ -221,6 +222,13 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
     fun personOf(actor: Actor): String? = links[actor]?.let { identities[it]?.person }
 
     fun actorOf(context: SecurityContext) = Actor(context.issuer, context.principalId)
+
+    /** Hält bei einer PERSON-Identität den Principal und die Identität als ihre eigene Person fest (SPEC-348). */
+    fun actorRecord(context: SecurityContext): ActorRecord {
+        val identityId = context.identityId?.let(UUID::fromString)
+        val personId = identityId?.takeIf { identities[it]?.kind == IdentityKind.PERSON }
+        return ActorRecord(context.issuer, context.principalId, identityId, personId)
+    }
 
     /** Die Person des Aufrufers nach seiner Identität im Kontext (SPEC-348 Nr. 5). */
     fun personOf(context: SecurityContext): String? =

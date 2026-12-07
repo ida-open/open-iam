@@ -54,7 +54,7 @@ internal class ChangeEngine<D>(
         if (!on(unchecked) && permission !in c.permissions) throw rejected(ErrorCode.ACCESS_DENIED)
     }
 
-    private fun record(c: SecurityContext) = ActorRecord(c.issuer, c.principalId, c.identityId?.let(UUID::fromString))
+    private fun record(c: SecurityContext) = world.actorRecord(c)
 
     private fun formAccepted(commandId: String): Boolean {
         val tooShort = on(ChangeDefect.COMMAND_MAXIMUM_TOO_SHORT) && commandId.length >= 128

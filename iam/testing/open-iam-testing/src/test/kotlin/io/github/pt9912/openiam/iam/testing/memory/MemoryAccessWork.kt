@@ -30,7 +30,7 @@ internal enum class AccessDueDefect {
     STARTS_BEFORE_FIRST_ACTIVATION,
 }
 
-/** Expliziter Aufruf der Zeitsteuerung im Testdouble (SPEC-315 Nr. 4–7, SPEC-531). */
+/** Zeitsteuerung und Rollen-Neuberechnung im Testdouble (SPEC-315 Nr. 4–7, SPEC-531). */
 internal class MemoryAccessWork(private val world: MemoryAccessWorld, private val defect: AccessDueDefect? = null) :
     IamBackgroundWorkPort {
     private class Due(val id: UUID, val at: Instant, val ending: Boolean, val apply: () -> Unit)

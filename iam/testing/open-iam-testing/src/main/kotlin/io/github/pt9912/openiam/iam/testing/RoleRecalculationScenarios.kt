@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -35,15 +36,14 @@ internal object RoleRecalculationScenarios {
 
         val changed = approveUpdate(subject, cast, role, role.definition.name, "perm.b", "role-job-permissions")
         checkPending(fixture, cast, role.roleId, 1)
-        val other = fixture.role(roleDefinition("role-job-control", listOf(cast.third.actor)))
-        approveUpdate(subject, cast, other, "role-job-control-renamed", "perm.a", "role-job-metadata")
+        val renamed = approveUpdate(subject, cast, changed, "role-job-renamed", "perm.b", "role-job-metadata")
         checkPending(fixture, cast, role.roleId, 1)
         checksWorkerScope(subject, cast, role.roleId)
         oracle(fixture.assignmentRecord(assignment) == before && fixture.relationExists(relation)) {
             "die Neuberechnung verändert die unverändert wirksame Zuweisung"
         }
 
-        val revised = approveUpdate(subject, cast, changed, changed.definition.name, "perm.a", "role-job-repeat-a")
+        val revised = approveUpdate(subject, cast, renamed, renamed.definition.name, "perm.a", "role-job-repeat-a")
         approveUpdate(subject, cast, revised, revised.definition.name, "perm.b", "role-job-repeat-b")
         checkEqualPending(fixture, cast, role.roleId)
         checkEqualPending(fixture, cast, role.roleId)
@@ -111,13 +111,11 @@ internal object RoleRecalculationScenarios {
             "Rollenaufträge für $roleId in falscher Zahl oder zur falschen Rolle"
         }
         val expected = listOf(cast.proposer, cast.approver).map {
-            Triple(it.actor.issuer, it.actor.principalId, it.identityId)
+            ActorRecord(it.actor.issuer, it.actor.principalId, identityId = it.identityId, personId = it.identityId)
         }.toSet()
         jobs.forEach { job ->
             val causes = job.causes
-            val actors = causes.actors.map { Triple(it.issuer, it.principalId, it.identityId) }
-            oracle(causes.origins == setOf(CauseOrigin.APPROVAL) && !causes.unknown &&
-                actors.size == expected.size && actors.toSet() == expected) {
+            oracle(causes.origins == setOf(CauseOrigin.APPROVAL) && !causes.unknown && causes.actors == expected) {
                 "der Rollenauftrag trägt nicht die Urheber seiner Freigabe"
             }
         }

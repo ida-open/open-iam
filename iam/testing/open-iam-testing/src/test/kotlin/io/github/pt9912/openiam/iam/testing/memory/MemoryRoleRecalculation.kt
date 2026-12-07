@@ -19,6 +19,8 @@ internal enum class RoleRecalculationDefect {
     WRONG_ROLE,
     WRONG_ORIGIN,
     MISSING_ACTOR,
+    MISSING_PERSON,
+    WRONG_PERSON,
     READS_FOREIGN_QUEUE,
     WORKS_FOREIGN_QUEUE,
     RETAINS_JOB,
@@ -50,13 +52,26 @@ internal class MemoryRoleRecalculation(private val world: MemoryAccessWorld) {
         if (change.state != CatalogChangeState.APPLIED && !queuesOnProposal) return
 
         val changed = before?.permissions.orEmpty().toSet() != after?.permissions.orEmpty().toSet()
-        if (!changed && defect != RoleRecalculationDefect.METADATA_JOB) return
+        val queuesOnMetadata = defect == RoleRecalculationDefect.METADATA_JOB &&
+            effectiveAssignments(change.objectId).any()
+        if (!changed && !queuesOnMetadata) return
         val roleId = if (defect == RoleRecalculationDefect.WRONG_ROLE) UUID(0, 0) else change.objectId
-        val approver = ActorRecord(context.issuer, context.principalId, context.identityId?.let(UUID::fromString))
-        val actors = if (defect == RoleRecalculationDefect.MISSING_ACTOR) setOf(approver)
-        else setOf(change.requestedBy, approver)
+        val approver = change.decidedBy ?: world.actorRecord(context)
+        val actors = records(change.requestedBy, approver)
         val origin = if (defect == RoleRecalculationDefect.WRONG_ORIGIN) CauseOrigin.COMMAND else CauseOrigin.APPROVAL
         queue.addLast(Pending(RoleRecalculationJobView(roleId, CauseSet.of(setOf(origin), actors))))
+    }
+
+    private fun records(proposer: ActorRecord, approver: ActorRecord): Set<ActorRecord> = when (defect) {
+        RoleRecalculationDefect.MISSING_ACTOR -> setOf(approver)
+        RoleRecalculationDefect.MISSING_PERSON -> setOf(proposer.copy(personId = null), approver)
+        RoleRecalculationDefect.WRONG_PERSON -> setOf(proposer.copy(personId = approver.personId), approver)
+        else -> setOf(proposer, approver)
+    }
+
+    private fun effectiveAssignments(roleId: UUID) = world.assignments.values.asSequence().filter {
+        it.roleId == roleId && it.state == AssignmentState.ACTIVE &&
+            !it.validFrom.isAfter(world.now) && (it.validTo == null || it.validTo.isAfter(world.now))
     }
 
     fun run(): WorkResult {
@@ -64,10 +79,8 @@ internal class MemoryRoleRecalculation(private val world: MemoryAccessWorld) {
             lastResult
         } else WorkResult(0, false)
         val past = job.through
-        val candidates = world.assignments.values.asSequence().filter {
-            it.roleId == job.view.roleId && it.state == AssignmentState.ACTIVE &&
-                !it.validFrom.isAfter(world.now) && (it.validTo == null || it.validTo.isAfter(world.now))
-        }.map { it.identityId }.filter { past == null || UNSIGNED_ID_ORDER.compare(it, past) > 0 }
+        val candidates = effectiveAssignments(job.view.roleId).map { it.identityId }
+            .filter { past == null || UNSIGNED_ID_ORDER.compare(it, past) > 0 }
             .distinct().sortedWith(UNSIGNED_ID_ORDER).take(GOVERNANCE_DUE_BATCH_SIZE + 1).toList()
 
         val group = candidates.take(GOVERNANCE_DUE_BATCH_SIZE)
