@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-299` Nr. 2 d) (2) b) · Bezug zu `SPEC-308` Nr. 5 b), `SPEC-402` Nr. 1, 2 und 7,
 `SPEC-489` und `SPEC-531`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-07.
 
