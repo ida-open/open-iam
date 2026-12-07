@@ -34,18 +34,21 @@ class ContractGateTest {
                 AuditMemoryContracts.runAll()
         }
 
+        val expectedModuleFixtures = linkedMapOf(
+            "rights-change-guard" to listOf("ISO-01"),
+            "policy-model-compiler" to listOf("ISO-01"),
+            "calculated-value-preview" to listOf("ISO-01", "CVP-CT-01"),
+            "effective-role-source" to listOf("ISO-01"),
+            "planned-relation-source" to listOf("ISO-01"),
+            "responsibility-source" to listOf("ISO-01"),
+        )
+
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
         val expectedFixtures: Map<String, List<String>> = linkedMapOf(
             "policy" to (1..19).filter { it != 6 }.map { "POL-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
             "policy-data-source" to (1..5).map { "PDS-CT-%02d".format(it) } + "ISO-01",
             "system-role" to (1..3).map { "SRP-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
             "cursor-key" to (1..3).map { "CKP-CT-%02d".format(it) } + listOf("ISO-01", "ISO-03"),
-            "rights-change-guard" to listOf("ISO-01"),
-            "policy-model-compiler" to listOf("ISO-01"),
-            "calculated-value-preview" to listOf("ISO-01", "ISO-03"),
-            "effective-role-source" to listOf("ISO-01"),
-            "planned-relation-source" to listOf("ISO-01"),
-            "responsibility-source" to listOf("ISO-01"),
             "unit-of-work" to listOf("PERS-CT-01", "PERS-CT-03", "ISO-07"),
             "object-store" to listOf(
                 "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "PERS-CT-20", "PERS-CT-21", "PERS-CT-22",
@@ -88,7 +91,14 @@ class ContractGateTest {
     @Test
     fun `der Bericht fuehrt je Port genau die Fixture-Kennungen der Liste des Testkits`() {
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
-        assertEquals(expectedFixtures + MemoryEngineContracts.expectedFixtures, byPort)
+        assertEquals(expectedFixtures + MemoryEngineContracts.expectedFixtures + expectedModuleFixtures, byPort)
+    }
+
+    @Test
+    fun `die vorgesehenen Modulvertraege stehen in ihrem eigenen Katalog`() {
+        assertEquals(expectedModuleFixtures.keys, PolicyMemoryContracts.modules.keys)
+        assertTrue(expectedModuleFixtures.keys.intersect(PolicyMemoryContracts.ports.keys).isEmpty())
+        assertTrue(report.cases.none { it.portId in expectedModuleFixtures && it.partial != null })
     }
 
     @Test

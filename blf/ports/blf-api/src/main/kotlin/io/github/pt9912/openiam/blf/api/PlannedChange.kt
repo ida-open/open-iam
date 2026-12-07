@@ -1,12 +1,65 @@
 package io.github.pt9912.openiam.blf.api
 
-/**
- * Vorgesehene Änderung, die `RightsChangeGuard` und `CalculatedValuePreview` vor dem Commit bekommen: die geänderten
- * Objekte und die hinzukommenden und entfallenden Beziehungen eines Befehls. Ein Objekt ohne `before` ist neu. Die
- * Form ist eine Lesart von SPEC-388 Nr. 1, die Zeilen nennen `change` ohne Aufbau.
- */
+import java.time.Instant
+import java.util.UUID
+
+/** Objekt- und Beziehungsdelta über der Lesesicht des Aufrufers (SPEC-388 Nr. 1 b)). */
 data class PlannedChange(
-    val objects: List<ObjectChange> = emptyList(),
-    val addedRelations: List<RelationInstance> = emptyList(),
-    val removedRelations: List<RelationInstance> = emptyList(),
+    val objects: List<PlannedObjectChange>,
+    val relations: List<PlannedRelationChange>,
 )
+
+/** Anlage bei fehlendem Vorherstand, Wegfall bei fehlendem Nachherstand. Mandant, Typ und Kennung bleiben gleich. */
+data class PlannedObjectChange(val before: ObjectInstance?, val after: ObjectInstance?)
+
+/** Zustandsänderung am fachlichen Tripel, einschließlich Anlage, Wegfall oder Wechsel des Ruhens. */
+data class PlannedRelationChange(val relation: RelationRef, val before: RelationState?, val after: RelationState?)
+
+data class RelationState(val dormant: Boolean)
+
+/** Vorgesehene Änderung samt Prüfkontext und Deltas für den Rechtevergleich (SPEC-388 Nr. 1 b)). */
+data class RightsChange(
+    val at: Instant,
+    val context: RightsCheckContext,
+    val planned: PlannedChange,
+    val roles: List<PlannedRoleChange>,
+    val assignments: List<PlannedAssignmentChange>,
+    val records: List<PlannedRecordChange>,
+    val identityMembership: IdentityMembershipChange,
+    val excludedRequestId: String?,
+    val accessException: RightsAccessException?,
+)
+
+enum class RightsCheckContext {
+    COMMAND,
+    PROCESSING,
+    RECALCULATION_WRITE,
+    PROCESS_REQUEST_DECISION,
+    CONFIRM_UNDETERMINED,
+}
+
+data class PlannedRoleChange(val roleId: String, val before: RoleState?, val after: RoleState?)
+
+data class RoleState(val permissions: Set<String>, val owners: List<Responsible>)
+
+data class PlannedAssignmentChange(val assignmentId: String, val before: AssignmentState?, val after: AssignmentState?)
+
+data class AssignmentState(
+    val identityId: UUID,
+    val roleId: String,
+    val validFrom: Instant,
+    val validTo: Instant?,
+    val ended: Boolean,
+)
+
+data class PlannedRecordChange(
+    val kind: RecordKind,
+    val recordId: String,
+    val before: RecordState?,
+    val after: RecordState?,
+)
+
+data class RecordState(val fields: Map<String, String>, val links: RecordLinks)
+
+/** Begrenzte Ausnahme für Zustimmende und Vertretene bei Zugriffen (SPEC-425 Nr. 3 f), g)). */
+data class RightsAccessException(val beneficiaryId: UUID, val relation: RelationRef, val exemptPersonIds: Set<UUID>)

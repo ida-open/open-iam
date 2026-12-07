@@ -203,6 +203,28 @@ Isolations-Fall ist ein Fehler Ihres Prüfaufbaus. Der mitgelieferte Adapter bes
 **Wenn es scheitert:** Der Bericht nennt Fall, Adapter und Ergebnis. Beheben Sie und wiederholen Sie. Erst dann kommt
 der Adapter in eine Komposition.
 
+### Modulverträge der Rechteprüfung prüfen
+
+Die öffentlichen Modulverträge stehen in `blf-api`. In `blf-testing` rufen Sie beim jeweiligen Einstieg
+`run(adapterId, factory)` auf. Die Fabrik liefert für jeden Fall einen frischen Aufbau mit den Mandanten
+`ContractTenants.A` und `ContractTenants.B`, der Umsetzung, ihrer `UnitOfWork` und den Mitteln für den Fallaufbau.
+Der Bericht nennt Ihre Umsetzung als `adapterId`. Rufen Sie `assertPassed()` auf, damit ein fehlgeschlagener Fall
+den Testlauf fehlschlagen lässt.
+
+| Modulvertrag | Einstieg in `blf-testing` | Kennung im Bericht | Fälle |
+|---|---|---|---|
+| RightsChangeGuard | `RightsChangeGuardContract` | `rights-change-guard` | `ISO-01` |
+| PolicyModelCompiler | `PolicyModelCompilerContract` | `policy-model-compiler` | `ISO-01` |
+| CalculatedValuePreview | `CalculatedValuePreviewContract` | `calculated-value-preview` | `ISO-01`, `CVP-CT-01` |
+| EffectiveRoleSource | `EffectiveRoleSourceContract` | `effective-role-source` | `ISO-01` |
+| PlannedRelationSource | `PlannedRelationSourceContract` | `planned-relation-source` | `ISO-01` |
+| ResponsibilitySource | `ResponsibilitySourceContract` | `responsibility-source` | `ISO-01` |
+
+Schließen Sie die Zugriffszählung `ModuleContractAccess` an die Zugriffe der geprüften Umsetzung an. Der Fall liest
+den Zähler unmittelbar vor dem Aufruf und nach der Abweisung. Erfassen Sie auch Sperr- und Schreibzugriffe.
+Für die Vorschau liest `PreviewStateReader` unabhängige Snapshots der festgeschriebenen Bestände vor dem Aufruf und
+nach dem Commit. Halten Sie Werte und Versionen, Aufträge, Ereignisse und Audit je Mandant in diesen Snapshots fest.
+
 ## Den Adapter einbinden
 
 1. Binden Sie ihn dort an seinen Port, wo Ihre Komposition die [Ports verdrahtet](komposition.md#ports-verdrahten).

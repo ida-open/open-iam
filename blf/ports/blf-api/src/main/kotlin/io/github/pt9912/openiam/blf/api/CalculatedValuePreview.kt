@@ -2,26 +2,46 @@ package io.github.pt9912.openiam.blf.api
 
 import java.util.UUID
 
-/**
- * Wert eines berechneten Attributs vor und nach einer vorgesehenen Änderung nach den aktiven Regelständen (SPEC-388
- * Nr. 1). [before] fehlt bei einem Objekt, das die Änderung anlegt; [pending] ist wahr, wenn für den Wert eine
- * Neuberechnung aussteht: Dann bestimmt die Vorschau [before] aus den gespeicherten Eingaben statt aus dem
- * gespeicherten Wert (SPEC-386 Nr. 4 g)).
- */
+/** Zu prüfende Definitionen, gelesene Kandidaten für Neuberechnung und übriger Aufwand (SPEC-388 Nr. 1 d)). */
+data class PreviewSelection(
+    val affectedAttributes: Set<CalculatedAttributeRef>,
+    val pendingCandidates: Set<CalculatedObjectAttributeRef>,
+    val remainingEffort: Long,
+)
+
+data class CalculatedAttributeRef(val typeId: String, val attributeId: String)
+
+data class CalculatedObjectAttributeRef(val typeId: String, val objectId: UUID, val attributeId: String)
+
+sealed interface PreviewResult {
+    /** Je Wert ein Eintrag ohne festgelegte Reihenfolge; der Aufwand liegt in 0..remainingEffort. */
+    data class Values(val entries: List<PreviewedValue>, val effort: Long) : PreviewResult
+
+    /** Eine erforderliche bestehende Referenz fehlt im Mandanten. */
+    data object MissingInput : PreviewResult
+
+    /** Der erste Schritt über der Aufwandsgrenze beendet die Vorschau. */
+    data object LimitExceeded : PreviewResult
+}
+
+/** Werte mit und ohne ruhende Beziehungen; [pending] beschreibt den Vorherstand. */
 data class PreviewedValue(
-    val typeId: String,
-    val objectId: UUID,
-    val attributeId: String,
-    val before: TypedValue?,
-    val after: TypedValue?,
+    val ref: CalculatedObjectAttributeRef,
+    val all: PreviewValues,
+    val withoutDormant: PreviewValues,
     val pending: Boolean,
 )
 
-/**
- * Vertrag der Vorschau berechneter Attribute (SPEC-388 Nr. 1), Umsetzung `blf-engine`; sie schreibt nichts. Die
- * Signatur ist eine Lesart von SPEC-388 Nr. 1: Die Zeile nennt Inhalt, keine Form.
- */
+/** `null` bedeutet abwesender Wert. Ein unbestimmter Wert bleibt unbestimmt. */
+data class PreviewValues(val before: TypedValue?, val after: TypedValue?)
+
+/** Berechnet die Vorschau im Lesestand des Aufrufers (SPEC-388 Nr. 1 d)). */
 interface CalculatedValuePreview {
-    /** Die betroffenen Objekte berechneter Attribute von [tenantId] mit ihren Werten vor und nach [change]. */
-    fun preview(tx: Transaction, tenantId: TenantId, change: PlannedChange): List<PreviewedValue>
+    /** Beobachtet die aktiven Regelstände und schreibt weder Werte, Versionen, Aufträge, Ereignisse noch Audit. */
+    fun preview(
+        tx: Transaction,
+        tenantId: TenantId,
+        change: PlannedChange,
+        selection: PreviewSelection,
+    ): PreviewResult
 }

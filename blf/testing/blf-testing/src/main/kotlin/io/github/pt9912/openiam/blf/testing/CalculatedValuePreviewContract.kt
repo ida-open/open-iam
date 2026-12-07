@@ -1,141 +1,223 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
+import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedValuePreview
-import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PreviewResult
+import io.github.pt9912.openiam.blf.api.PreviewSelection
+import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.PreviewedValue
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import java.util.UUID
 
-/**
- * Mittel des Aufrufers hinter dem Vertrag: aktiver Regelstand und Objekte mit einem berechneten Attribut. Das
- * berechnete Attribut `score` des Typs [PreviewContract.TYPE] ist nach dem aktiven Stand das Produkt aus dem
- * Attribut `input` und dem Faktor des Stands.
- */
+/** Herstellung des Lesestands für die beiden Vorschaufälle. */
 interface PreviewWorld {
-    /** Setzt den aktiven Regelstand des Mandanten: `score` ist `input` mal [factor]. */
+    /**
+     * Aktiviert die Regel für score: Produkt aus input und [factor], zuzüglich der Anzahl der über dependency
+     * erreichten Identitäten mit einem Eingabewert. Die Relation ist eine nicht verwaltete Relation mit max > 1.
+     */
     fun activateStand(tenantId: TenantId, factor: Long)
 
-    /**
-     * Legt ein Objekt mit der Eingabe [input] an. Gespeichert ist [storedScore]; [pending] heißt, die Neuberechnung
-     * des Werts steht aus (SPEC-386 Nr. 4 g)), [storedScore] ist dann nicht der Wert nach dem aktiven Stand.
-     */
-    fun addObject(tenantId: TenantId, objectId: UUID, input: Long, storedScore: Long, pending: Boolean)
+    /** Legt den Objektstand an und stellt bei [pending] eine offene Neuberechnung dafür her. */
+    fun addObject(instance: ObjectInstance, pending: Boolean)
 
-    /** Der gespeicherte Wert von `score`, wie ihn die Datenhaltung führt. */
-    fun storedScore(tenantId: TenantId, objectId: UUID): Long?
+    /** Legt eine Identität mit einem Eingabewert für die Regel an. */
+    fun addTarget(tenantId: TenantId, identityId: UUID)
+
+    /** Stellt die bestehende Beziehung zur Identität her, gegebenenfalls mit Ruheeintrag. */
+    fun link(tenantId: TenantId, sourceId: UUID, identityId: UUID, dormant: Boolean)
 }
 
-/** Aufbau der Fälle von `CalculatedValuePreview`: der Vertrag, die Welt dahinter und die `UnitOfWork`. */
-class PreviewSubject(val preview: CalculatedValuePreview, val world: PreviewWorld, val unitOfWork: UnitOfWork)
+/** Vergleichssicht auf die dauerhaft vorhandenen Objekte, Aufträge, Ereignisse und die Audit-Kette. */
+data class PreviewState(
+    val objects: Set<ObjectInstance>,
+    val jobs: Set<RecalculationJob>,
+    val eventDigests: Map<UUID, String>,
+    val audit: List<AuditRecord>,
+)
 
-/** Kennungen des Aufbaus der Vorschau-Fälle. */
+/** Liest einen unabhängigen Snapshot der festgeschriebenen Bestände nach Mandant. */
+fun interface PreviewStateReader {
+    fun snapshot(tenantId: TenantId): PreviewState
+}
+
+class PreviewSubject(
+    val preview: CalculatedValuePreview,
+    val world: PreviewWorld,
+    val unitOfWork: UnitOfWork,
+    val accesses: ModuleContractAccess,
+    val state: PreviewStateReader,
+)
+
+/** Kennungen des Aufbaus der Vorschaufälle. */
 object PreviewContract {
     const val TYPE = "contract-scored"
     const val SCORE = "score"
     const val INPUT = "input"
+    const val DEPENDENCY = "contract-dependency"
 }
 
-/**
- * Fälle des Vertrags `CalculatedValuePreview` (`portId` [PORT_ID]) nach SPEC-388 Nr. 1, SPEC-386 Nr. 4 f) und g) und
- * SPEC-304 Nr. 1 (`ISO-01`, `ISO-03`). `ISO-03` ist eine Lesart: „Ändern“ ist hier die vorgesehene Änderung.
- */
+/** Mandantenisolation und Schreibfreiheit der Vorschau (SPEC-304 Nr. 1). */
 object CalculatedValuePreviewContract {
     const val PORT_ID = "calculated-value-preview"
     private val A = ContractTenants.A
     private val B = ContractTenants.B
-    private val plain = contractId(1)
-    private val pendingInB = contractId(2)
-    private const val NEW_INPUT = 5L
+    private val changed = contractId(1)
+    private val pending = contractId(2)
+    private val dependency = contractId(3)
+    private val onlyB = contractId(4)
+    private val unknown = contractId(5)
+    private val created = contractId(7)
     private const val INPUT = 3L
+    private const val NEW_INPUT = 5L
     private const val FACTOR_A = 2L
     private const val FACTOR_B = 10L
     private const val STALE_B = 777L
-
-    /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
-    fun run(adapterId: String, factory: () -> PreviewSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, cases)
-
-    private val cases = listOf(
-        ContractCase("ISO-01", ::valuesFollowTheStandOfTheTenant),
-        ContractCase("ISO-03", ::previewWritesNothing),
+    private const val BUDGET = 100L
+    private val selection = PreviewSelection(
+        setOf(CalculatedAttributeRef(PreviewContract.TYPE, PreviewContract.SCORE)),
+        setOf(ref(pending)),
+        BUDGET,
     )
 
-    private fun instance(tenantId: TenantId, id: UUID, input: Long) = ObjectInstance(
-        tenantId, id, PreviewContract.TYPE, OBJECT_SCHEMA, 1, mapOf(PreviewContract.INPUT to TypedValue.Integer(input)),
+    fun run(adapterId: String, factory: () -> PreviewSubject): ContractReport = runCases(
+        PORT_ID, adapterId, factory,
+        listOf(ContractCase("ISO-01", ::isolation), ContractCase("CVP-CT-01", ::noWrites)),
     )
 
-    private fun change(tenantId: TenantId, ids: List<UUID>) = PlannedChange(
-        objects = ids.map { ObjectChange(instance(tenantId, it, INPUT), instance(tenantId, it, NEW_INPUT)) },
+    private fun ref(id: UUID) = CalculatedObjectAttributeRef(PreviewContract.TYPE, id, PreviewContract.SCORE)
+
+    private fun instance(tenantId: TenantId, id: UUID, score: Long) = ObjectInstance(
+        tenantId, id, PreviewContract.TYPE, OBJECT_SCHEMA, 1,
+        mapOf(PreviewContract.INPUT to TypedValue.Integer(INPUT), PreviewContract.SCORE to TypedValue.Integer(score)),
     )
 
-    private fun PreviewSubject.ask(tenantId: TenantId, ids: List<UUID>): List<PreviewedValue> =
-        unitOfWork.read(tenantId) { tx -> preview.preview(tx, tenantId, change(tenantId, ids)) }
+    private fun update(before: ObjectInstance) = PlannedChange(
+        listOf(
+            PlannedObjectChange(
+                before,
+                before.copy(properties = before.properties + (PreviewContract.INPUT to TypedValue.Integer(NEW_INPUT))),
+            ),
+        ),
+        emptyList(),
+    )
 
-    private fun PreviewSubject.preview(tenantId: TenantId, ids: List<UUID>): List<PreviewedValue> {
-        val shown = ask(tenantId, ids)
-        oracle(shown.map { it.objectId }.sorted() == ids.sorted()) {
-            "preview unter $tenantId nennt nicht genau einen Eintrag je Objekt: $shown"
-        }
-        return shown
+    private fun PreviewSubject.ask(tenantId: TenantId, delta: PlannedChange, inputs: PreviewSelection = selection) =
+        unitOfWork.execute(tenantScope(tenantId)) { tx -> preview.preview(tx, tenantId, delta, inputs) }
+
+    private fun pair(before: Long, after: Long) = PreviewValues(TypedValue.Integer(before), TypedValue.Integer(after))
+
+    private fun values(result: PreviewResult, what: String, expected: Set<PreviewedValue>): PreviewResult.Values {
+        if (result !is PreviewResult.Values) throw ContractViolation("$what liefert $result, erwartet Werte")
+        sameEntries(what, result.entries, expected)
+        return result
     }
 
-    private fun value(id: UUID, before: Long, after: Long, pending: Boolean) = PreviewedValue(
-        PreviewContract.TYPE, id, PreviewContract.SCORE, TypedValue.Integer(before), TypedValue.Integer(after), pending,
+    private val inA = instance(A, changed, INPUT * FACTOR_A + 1)
+    private val inB = instance(B, changed, INPUT * FACTOR_B + 1)
+    private val expectedA = setOf(
+        PreviewedValue(ref(changed), pair(INPUT * FACTOR_A + 1, NEW_INPUT * FACTOR_A + 1),
+            pair(INPUT * FACTOR_A + 1, NEW_INPUT * FACTOR_A + 1), false),
+    )
+    private val expectedB = setOf(
+        PreviewedValue(ref(changed), pair(INPUT * FACTOR_B + 1, NEW_INPUT * FACTOR_B + 1),
+            pair(INPUT * FACTOR_B, NEW_INPUT * FACTOR_B), false),
+        PreviewedValue(ref(pending), pair(INPUT * FACTOR_B, INPUT * FACTOR_B),
+            pair(INPUT * FACTOR_B, INPUT * FACTOR_B), true),
     )
 
     private fun PreviewSubject.populate() {
         world.activateStand(A, FACTOR_A)
         world.activateStand(B, FACTOR_B)
-        world.addObject(A, plain, INPUT, INPUT * FACTOR_A, false)
-        world.addObject(B, plain, INPUT, INPUT * FACTOR_B, false)
-        world.addObject(A, pendingInB, INPUT, INPUT * FACTOR_A, false)
-        world.addObject(B, pendingInB, INPUT, STALE_B, true)
+        world.addObject(inA, false)
+        world.addObject(inB, false)
+        world.addObject(instance(A, pending, INPUT * FACTOR_A), false)
+        world.addObject(instance(B, pending, STALE_B), true)
+        world.addTarget(A, dependency)
+        world.addTarget(B, dependency)
+        world.addTarget(B, onlyB)
+        world.link(A, changed, dependency, dormant = false)
+        world.link(B, changed, dependency, dormant = true)
     }
 
-    /**
-     * `ISO-01`: dieselben Kennungen in A und B mit verschiedenem aktivem Stand (Faktor 2 und 10); in B steht die
-     * Neuberechnung eines der Objekte aus. Unter A liefert `preview` je Objekt genau einen Eintrag, Werte nach dem
-     * Stand von A und ohne das Kennzeichen von B; unter B die Werte nach dem Stand von B, für das Objekt mit
-     * ausstehender Neuberechnung `before` aus der Eingabe (nicht der gespeicherte, veraltete Wert) und `pending` wahr.
-     * Die Form der Antwort ist eine Lesart von SPEC-388 Nr. 1.
-     */
-    private fun valuesFollowTheStandOfTheTenant(subject: PreviewSubject) = with(subject) {
+    private fun isolation(subject: PreviewSubject) = with(subject) {
         populate()
-        val ids = listOf(plain, pendingInB)
-        sameEntries(
-            "preview unter A", preview(A, ids),
-            setOf(
-                value(plain, INPUT * FACTOR_A, NEW_INPUT * FACTOR_A, false),
-                value(pendingInB, INPUT * FACTOR_A, NEW_INPUT * FACTOR_A, false),
-            ),
-        )
-        sameEntries(
-            "preview unter B", preview(B, ids),
-            setOf(
-                value(plain, INPUT * FACTOR_B, NEW_INPUT * FACTOR_B, false),
-                value(pendingInB, INPUT * FACTOR_B, NEW_INPUT * FACTOR_B, true),
-            ),
-        )
+        val delta = update(inA)
+        val a = values(ask(A, delta), "preview unter A", expectedA)
+        val b = values(ask(B, update(inB)), "preview unter B", expectedB)
+        oracle(a.effort in 1..BUDGET && b.effort in 1..BUDGET) { "Vorschauaufwand A=${a.effort}, B=${b.effort}" }
+        references(delta)
+        boundaries(delta, a.effort)
+        invalidBindings(delta)
     }
 
-    /**
-     * `ISO-03` (Lesart): Nach der Vorschau unter A sind die gespeicherten Werte der Objekte in A und B unverändert; der
-     * Vertrag schreibt nichts (SPEC-388 Nr. 1: „ohne zu schreiben“, LH-FA-36 f): „ändert nichts“).
-     */
-    private fun previewWritesNothing(subject: PreviewSubject) = with(subject) {
-        populate()
-        ask(A, listOf(plain, pendingInB))
-        val stored = listOf(A to plain, A to pendingInB, B to plain, B to pendingInB).associateWith { (tenant, id) ->
-            world.storedScore(tenant, id)
+    private fun withDependency(delta: PlannedChange, target: UUID): PlannedChange {
+        val relation = RelationRef(PreviewContract.DEPENDENCY, changed, target)
+        return delta.copy(relations = listOf(PlannedRelationChange(relation, null, RelationState(false))))
+    }
+
+    private fun PreviewSubject.references(delta: PlannedChange) {
+        val withAnotherDependency = PreviewedValue(
+            ref(changed), pair(INPUT * FACTOR_B + 1, NEW_INPUT * FACTOR_B + 2),
+            pair(INPUT * FACTOR_B, NEW_INPUT * FACTOR_B + 1), false,
+        )
+        val pendingInB = expectedB.single { it.ref.objectId == pending }
+        values(
+            ask(B, withDependency(update(inB), onlyB)), "preview mit bestehender Referenz in B",
+            setOf(withAnotherDependency, pendingInB),
+        )
+        for (missing in listOf(onlyB, unknown)) {
+            val result = ask(A, withDependency(delta, missing))
+            oracle(result == PreviewResult.MissingInput) { "preview mit fehlender Referenz liefert $result" }
         }
-        val expected = mapOf(
-            (A to plain) to INPUT * FACTOR_A, (A to pendingInB) to INPUT * FACTOR_A,
-            (B to plain) to INPUT * FACTOR_B, (B to pendingInB) to STALE_B,
+    }
+
+    private fun PreviewSubject.boundaries(delta: PlannedChange, effort: Long) {
+        val atLimit = values(
+            ask(A, delta, selection.copy(remainingEffort = effort)), "preview genau an der Grenze", expectedA,
         )
-        oracle(stored == expected) { "nach preview unter A sind die gespeicherten Werte $stored, erwartet $expected" }
+        oracle(atLimit.effort == effort) { "preview an der Grenze meldet Aufwand ${atLimit.effort}, erwartet $effort" }
+        val beyondLimit = ask(A, delta, selection.copy(remainingEffort = effort - 1))
+        oracle(beyondLimit == PreviewResult.LimitExceeded) { "preview über der Grenze liefert $beyondLimit" }
+        val empty = ask(A, delta, PreviewSelection(emptySet(), emptySet(), 0))
+        oracle(empty == PreviewResult.Values(emptyList(), 0)) { "preview ohne Auswahl liefert $empty" }
+    }
+
+    private fun PreviewSubject.invalidBindings(delta: PlannedChange) = unitOfWork.inTenant(A) { tx ->
+        val identifiers = arrayOf(A, B, changed, pending, created, PreviewContract.TYPE)
+        accesses.expectScopeRejection("preview mit abweichendem Mandanten", *identifiers) {
+            preview.preview(tx, B, update(inB), selection)
+        }
+        val foreignBefore = delta.copy(objects = listOf(PlannedObjectChange(inB, null)))
+        val foreignAfter = delta.copy(objects = delta.objects + PlannedObjectChange(null, instance(B, created, 0)))
+        for ((phase, malformed) in listOf("Vorherstand" to foreignBefore, "Nachherstand" to foreignAfter)) {
+            accesses.expectScopeRejection("preview mit fremdem Objekt im $phase", *identifiers) {
+                preview.preview(tx, A, malformed, selection)
+            }
+        }
+    }
+
+    private fun noWrites(subject: PreviewSubject) = with(subject) {
+        populate()
+        val before = listOf(A, B).associateWith(state::snapshot)
+        val result = ask(A, update(inA))
+        values(result, "preview vor bestätigtem Commit", expectedA)
+        for ((tenant, snapshot) in before) {
+            val after = state.snapshot(tenant)
+            oracle(after.objects == snapshot.objects) { "nach Vorschau sind Werte oder Versionen in $tenant geändert" }
+            oracle(after.jobs == snapshot.jobs) { "nach Vorschau sind Aufträge in $tenant geändert" }
+            oracle(after.eventDigests == snapshot.eventDigests) { "nach Vorschau sind Ereignisse in $tenant geändert" }
+            oracle(after.audit == snapshot.audit) { "nach Vorschau ist Audit in $tenant geändert" }
+        }
     }
 }

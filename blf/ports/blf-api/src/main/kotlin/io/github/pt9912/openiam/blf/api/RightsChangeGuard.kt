@@ -1,34 +1,35 @@
 package io.github.pt9912.openiam.blf.api
 
-import java.util.UUID
+/** Undurchsichtiger Bezug für genau einen Vergleich in der Guard-Instanz und Transaktion, die ihn geöffnet haben. */
+interface RightsChangeHandle
 
-/**
- * Änderung rechterelevanter Werte und Beziehungen, die [RightsChangeGuard.open] bekommt (SPEC-388 Nr. 1): die
- * vorgesehene Änderung und, bei Antrag und Zustimmung zu einem Zugriff, die ausgenommenen Personen (SPEC-425 Nr. 3 f)).
- */
-data class RightsChange(val change: PlannedChange, val exemptPersonIds: Set<UUID> = emptySet())
-
-/** Undurchsichtiger Griff, den [RightsChangeGuard.open] liefert; er gehört dem Mandanten, in dem er geöffnet wurde. */
-interface RightsChangeHandle {
-    val tenantId: TenantId
-}
-
-/** Ergebnis von [RightsChangeGuard.check]: `ALLOW` oder `REJECT(code)` (SPEC-386 Nr. 5). */
+/** Ergebnis der Prüfung auf eigene Vorteile (SPEC-388 Nr. 1 a), SPEC-386 Nr. 5). */
 sealed interface RightsCheck {
-    data object Allow : RightsCheck
+    /** Nullbasierte Positionen der tatsächlich geprüften und bestandenen Akteurseinträge. */
+    data class Allow(val evaluatedActorIndexes: Set<Int>) : RightsCheck
 
+    /** Ablehnung mit OWN_ADVANTAGE_REJECTED, POLICY_LIMIT_EXCEEDED oder POLICY_UNAVAILABLE. */
     data class Reject(val code: ErrorCode) : RightsCheck
 }
 
-/**
- * Vertrag der Prüfung auf eigene Vorteile (SPEC-388 Nr. 1, SPEC-386), Umsetzung `blf-policy`; jede Operation läuft in
- * der Transaktion [Transaction] des Aufrufers und gilt allein für Modell, Objekte und Beziehungen des Mandanten
- * `tenantId` (SPEC-388 Nr. 4). Die Signaturen sind eine Lesart von SPEC-388 Nr. 1: Die Zeile nennt Inhalt, keine Form.
- */
+/** Lesender Vertrag der Prüfung auf eigene Vorteile in der Transaktion des Aufrufers (SPEC-388 Nr. 1 a), b)). */
 interface RightsChangeGuard {
-    /** Öffnet die Prüfung der Änderung vor dem ersten Lesen von Objekten und Relationen. */
-    fun open(tx: Transaction, tenantId: TenantId, change: RightsChange): RightsChangeHandle
+    /** Bindet die Sicht nach Erwerb des Rechtezählers und vor dem ersten Lesen von Objekten und Relationen. */
+    fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle
 
-    /** Entscheidet vor dem Commit, ob die Änderung für die [actors] zu Gunsten wirkt. */
-    fun check(tx: Transaction, handle: RightsChangeHandle, actors: List<ActorRecord>): RightsCheck
+    /**
+     * Prüft [change] und verbraucht [handle] vor dem Schreiben. Die Reihenfolge von [actors] bestimmt die Positionen
+     * in [RightsCheck.Allow]. Ohne aktives Modell ist die Menge leer. Eine erforderliche fehlende Referenz ergibt
+     * POLICY_UNAVAILABLE unabhängig davon, ob ein anderer Mandant sie führt.
+     *
+     * Bei abweichendem Geltungsraum oder einer fremden Objektinstanz gilt [ScopeViolation]. Eine andere Instanz,
+     * eine andere Transaktion desselben Geltungsraums oder Wiederverwendung des Handles ergibt
+     * [IllegalArgumentException]. Die Abweisungen erfolgen ohne Kennungen vor dem Datenzugriff.
+     */
+    fun check(
+        tx: Transaction,
+        handle: RightsChangeHandle,
+        change: RightsChange,
+        actors: List<ActorRecord>,
+    ): RightsCheck
 }

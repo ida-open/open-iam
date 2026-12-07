@@ -1,106 +1,161 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
-import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.ModelTestResult
 import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.PathDirection
 import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
+import io.github.pt9912.openiam.blf.api.RightsRelevant
 import io.github.pt9912.openiam.blf.api.RuleEffect
-import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TestOutcome
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 
-/** Mittel des Aufrufers hinter dem Vertrag: Modellstände im Geltungsraum eines Mandanten ablegen. */
-fun interface ModelStands {
-    /** Legt einen Stand mit Modell unter [packageId] und [version] im Mandanten ab; sein `digest` folgt dem Inhalt. */
-    fun submit(tenantId: TenantId, model: ModelSeed, packageId: String, version: String): PackageRef
+/** Geprüfte Referenz und kanonischer Inhalt vor der Entgegennahme (SPEC-388 Nr. 1 c)). */
+data class PreparedModelStand(val ref: PackageRef, val canonicalContent: String)
+
+/** Mittel des Aufrufers zur Vorbereitung und Entgegennahme von Regelpaketen. */
+interface ModelStands {
+    /** Bereitet die kanonische Form für [scope] vor. Ohne [model] ist es ein Regelpaket ohne Modell. */
+    fun prepare(scope: TransactionScope, packageId: String, version: String, model: ModelSeed?): PreparedModelStand
+
+    /** Legt den bestätigten Stand im Geltungsraum ab, ohne ihn zu aktivieren. */
+    fun receive(scope: TransactionScope, stand: PreparedModelStand)
 }
 
-/** Aufbau der Fälle von `PolicyModelCompiler`: der Vertrag, die Ablage der Stände und die `UnitOfWork`. */
+/** Frischer Aufbau für die Compiler-Fälle, auch mit einem Katalog der Installation. */
 class PolicyModelCompilerSubject(
     val compiler: PolicyModelCompiler,
     val stands: ModelStands,
     val unitOfWork: UnitOfWork,
+    val accesses: ModuleContractAccess,
 )
 
-/**
- * Fälle des Vertrags `PolicyModelCompiler` (`portId` [PORT_ID]) nach SPEC-388 Nr. 1, SPEC-384 Nr. 3 bis Nr. 5 und
- * SPEC-304 Nr. 1 (`ISO-01`). `ISO-03` gilt nicht: Der Vertrag schreibt nichts.
- */
+/** Isolationsfall des PolicyModelCompiler aus SPEC-304 Nr. 1. */
 object PolicyModelCompilerContract {
     const val PORT_ID = "policy-model-compiler"
-    private val A = ContractTenants.A
-    private val B = ContractTenants.B
+    private val a = tenantScope(ContractTenants.A)
+    private val b = tenantScope(ContractTenants.B)
+    private val installation = TransactionScope.Installation
     private const val READ = "object.read"
-    private const val FIELD = "rules[0].actions[0]"
-    private val inA = ModelSeed(
-        rules = listOf(RuleSeed("rule-a", RuleEffect.ALLOWANCE, READ, relationTypeIds = setOf("relation-a"))),
-        testCases = listOf(TestCaseSeed("case-1", READ, TestExpectation.ALLOW)),
-    )
-    private val inB = ModelSeed(
-        rules = listOf(RuleSeed("rule-b", RuleEffect.PROHIBITION, READ, relationTypeIds = setOf("relation-b"))),
-        testCases = listOf(TestCaseSeed("case-1", READ, TestExpectation.ALLOW)),
-    )
-    private val faultyInB = ModelSeed(
-        rules = listOf(RuleSeed("rule-q", RuleEffect.ALLOWANCE, READ)),
-        faults = listOf(FaultSeed(ErrorCode.RULE_PACKAGE_REJECTED, "rule-q", FIELD, "contract-secret")),
-    )
 
-    /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> PolicyModelCompilerSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, cases)
+        runCases(PORT_ID, adapterId, factory, listOf(ContractCase("ISO-01", ::isolation)))
 
-    private val cases = listOf(ContractCase("ISO-01", ::resolvesStandsPerTenant))
+    private fun model(relation: String, effect: RuleEffect) = ModelSeed(
+        rules = listOf(
+            RuleSeed(
+                "contract-rule", effect, READ, relationTypeIds = setOf(relation),
+                path = listOf(StepSeed(relation, PathDirection.FORWARD)),
+            ),
+        ),
+        testCases = listOf(TestCaseSeed("contract-case", READ, TestExpectation.ALLOW)),
+    )
 
-    private fun result(actual: TestOutcome, passed: Boolean) =
-        ModelTestResult("case-1", TestExpectation.ALLOW, actual, passed)
+    private fun installationModel(caseId: String, action: String) = ModelSeed(
+        rules = listOf(RuleSeed("contract-rule", RuleEffect.ALLOWANCE, action, typeId = null)),
+        testCases = listOf(TestCaseSeed(caseId, action, TestExpectation.ALLOW, typeId = null)),
+    )
 
-    private fun PolicyModelCompilerSubject.check(tenantId: TenantId, ref: PackageRef): ModelCheckReport? =
-        unitOfWork.read(tenantId) { tx -> compiler.check(tx, tenantId, ref) }
+    private fun report(caseId: String, outcome: TestOutcome, vararg relations: String) = ModelCheckReport(
+        emptyList(),
+        listOf(ModelTestResult(caseId, TestExpectation.ALLOW, outcome, outcome == TestOutcome.ALLOW)),
+        RightsRelevant(emptyList(), relations.toList(), emptyList()),
+    )
 
-    private fun PolicyModelCompilerSubject.expectNone(what: String, tenantId: TenantId, ref: PackageRef) {
-        val report = check(tenantId, ref)
-        oracle(report == null) { "check unter $tenantId mit $what liefert einen Bericht, erwartet keinen: $report" }
+    private fun ModelStands.receive(scope: TransactionScope, id: String, model: ModelSeed?) =
+        prepare(scope, id, "1", model).also { receive(scope, it) }
+
+    private fun PolicyModelCompilerSubject.expectReport(
+        what: String,
+        scope: TransactionScope,
+        ref: PackageRef,
+        expected: ModelCheckReport?,
+    ) {
+        val actual = unitOfWork.execute(scope) { tx -> compiler.check(tx, scope, ref) }
+        oracle(actual == expected) { "check $what liefert $actual, erwartet $expected" }
     }
 
-    private fun PolicyModelCompilerSubject.expectReport(what: String, tenantId: TenantId, ref: PackageRef) =
-        check(tenantId, ref) ?: throw ContractViolation("check unter $tenantId mit $what liefert keinen Bericht")
+    private fun isolation(subject: PolicyModelCompilerSubject) = with(subject) {
+        val standA = stands.receive(a, "contract-shared", model("relation-a", RuleEffect.ALLOWANCE))
+        val standB = stands.receive(b, "contract-shared", model("relation-b", RuleEffect.PROHIBITION))
+        val onlyB = stands.receive(b, "contract-only-b", model("relation-b", RuleEffect.ALLOWANCE))
+        val noModel = stands.receive(a, "contract-rules-only", null)
+        val installed = stands.receive(
+            installation, "contract-installation", installationModel("contract-established", "tenant.manage"),
+        )
+        oracle(standA.ref.digest != standB.ref.digest) { "die Stände von A und B haben denselben Digest" }
+        expectReport("unter A", a, standA.ref, report("contract-case", TestOutcome.ALLOW, "relation-a"))
+        expectReport("unter B", b, standB.ref, report("contract-case", TestOutcome.DENY, "relation-b"))
+        expectReport(
+            "mit einem weiteren Stand unter B", b, onlyB.ref, report("contract-case", TestOutcome.ALLOW, "relation-b"),
+        )
+        expectReport(
+            "in der Installation", installation, installed.ref, report("contract-established", TestOutcome.ALLOW),
+        )
+        missingReferences(standA.ref, standB.ref, onlyB.ref, noModel.ref, installed.ref)
+        val candidate = stands.prepare(
+            installation, "contract-candidate", "1",
+            installationModel("contract-proposed", "policy.model.simulate"),
+        )
+        checkCandidate(candidate)
+        invalidBindings(standA, standB, candidate)
+    }
 
-    /**
-     * `ISO-01`: derselbe `packageId` und dieselbe Version mit verschiedenem Inhalt und `digest` in A und B (A: der
-     * Prüffall besteht, B: er scheitert), dazu ein Stand `q`/1 mit einem Inhaltsfehler allein in B. Unter A liefert
-     * `check` den Bericht von A, mit den rechterelevanten Kennungen von A; der Stand `q`/1 von B, `p`/1 mit dem
-     * `digest` von B, eine unbekannte Version und ein Stand, der nur in A besteht, unter B sind wie nicht vorhanden
-     * (derselbe Weg wie bei `checkModel` in `ISO-10`, SPEC-304 Nr. 1). Die Signatur ist eine Lesart von SPEC-388 Nr. 1.
-     */
-    private fun resolvesStandsPerTenant(subject: PolicyModelCompilerSubject) = with(subject) {
-        val refA = stands.submit(A, inA, "p", "1")
-        val refB = stands.submit(B, inB, "p", "1")
-        val refFaulty = stands.submit(B, faultyInB, "q", "1")
-        oracle(refA.digest != refB.digest) { "Aufbau: die Stände von A und B tragen denselben digest ${refA.digest}" }
-        val reportA = expectReport("dem Stand von A", A, refA)
-        oracle(reportA.contentErrors.isEmpty() && reportA.rightsRelevant.relationTypeIds == listOf("relation-a")) {
-            "check unter A liefert nicht den Inhalt von A (ohne Inhaltsfehler, Relationsart relation-a): $reportA"
+    private fun PolicyModelCompilerSubject.missingReferences(
+        refA: PackageRef,
+        refB: PackageRef,
+        onlyB: PackageRef,
+        noModel: PackageRef,
+        installed: PackageRef,
+    ) {
+        expectReport("unter A mit Stand allein in B", a, onlyB, null)
+        expectReport("unter A mit fremdem Digest", a, refB, null)
+        expectReport("unter A mit unbekanntem Digest", a, refA.copy(digest = "f".repeat(64)), null)
+        expectReport("unter A mit unbekannter Version", a, refA.copy(version = "2"), null)
+        expectReport("unter A mit unbekanntem Paket", a, refA.copy(packageId = "contract-absent"), null)
+        expectReport("unter A mit Paket ohne Modell", a, noModel, null)
+        expectReport("unter A mit Installationsstand", a, installed, null)
+        expectReport("unter B mit Digest von A", b, refA, null)
+        listOf(refA, refB, onlyB).forEach {
+            expectReport("in der Installation mit Mandantenstand", installation, it, null)
         }
-        oracle(reportA.testResults == listOf(result(TestOutcome.ALLOW, true))) {
-            "check unter A liefert für den Prüffall von A ${reportA.testResults}"
+    }
+
+    private fun PolicyModelCompilerSubject.checkCandidate(candidate: PreparedModelStand) {
+        val expected = report("contract-proposed", TestOutcome.ALLOW)
+        expectReport("vor der Entgegennahme", installation, candidate.ref, null)
+        val actual = unitOfWork.execute(installation) { tx ->
+            compiler.checkCandidate(tx, installation, candidate.ref, candidate.canonicalContent)
         }
-        expectNone("dem Stand q/1 von B", A, refFaulty)
-        expectNone("p/1 mit dem digest von B", A, refB)
-        expectNone("p/2", A, refA.copy(version = "2"))
-        expectNone("dem Stand von A", B, refA)
-        val reportB = expectReport("dem Stand von B", B, refB)
-        oracle(reportB.rightsRelevant.relationTypeIds == listOf("relation-b") && reportB.contentErrors.isEmpty()) {
-            "check unter B liefert nicht den Inhalt von B (ohne Inhaltsfehler, Relationsart relation-b): $reportB"
+        oracle(actual == expected) { "checkCandidate liefert $actual, erwartet $expected" }
+        expectReport("nach Kandidatenprüfung, vor der Entgegennahme", installation, candidate.ref, null)
+        stands.receive(installation, candidate)
+        expectReport("nach Entgegennahme", installation, candidate.ref, expected)
+    }
+
+    private fun PolicyModelCompilerSubject.invalidBindings(
+        standA: PreparedModelStand,
+        standB: PreparedModelStand,
+        installed: PreparedModelStand,
+    ) {
+        checkMismatch(a, b, standB)
+        checkMismatch(a, installation, installed)
+        checkMismatch(installation, a, standA)
+    }
+
+    private fun PolicyModelCompilerSubject.checkMismatch(
+        transactionScope: TransactionScope,
+        scope: TransactionScope,
+        stand: PreparedModelStand,
+    ) = unitOfWork.execute(transactionScope) { tx ->
+        val identifiers = arrayOf(ContractTenants.A, ContractTenants.B, stand.ref.packageId, stand.ref.digest)
+        accesses.expectScopeRejection("check mit abweichendem Geltungsraum $scope", *identifiers) {
+            compiler.check(tx, scope, stand.ref)
         }
-        oracle(reportB.testResults == listOf(result(TestOutcome.DENY, false))) {
-            "check unter B liefert für den Prüffall von B ${reportB.testResults}"
-        }
-        val errors = expectReport("dem Stand q/1 von B", B, refFaulty).contentErrors
-        oracle(errors == listOf(ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, "rule-q", FIELD))) {
-            "check unter B liefert für q/1 die Inhaltsfehler $errors"
+        accesses.expectScopeRejection("checkCandidate mit abweichendem Geltungsraum $scope", *identifiers) {
+            compiler.checkCandidate(tx, scope, stand.ref, stand.canonicalContent)
         }
     }
 }

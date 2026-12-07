@@ -7,51 +7,83 @@ import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
 import io.github.pt9912.openiam.blf.api.RightsRelevant
 import io.github.pt9912.openiam.blf.api.RuleEffect
-import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TestOutcome
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ModelSeed
 import io.github.pt9912.openiam.blf.testing.ModelStands
+import io.github.pt9912.openiam.blf.testing.PreparedModelStand
 import java.security.MessageDigest
 
-/**
- * Modellstände je Mandant und ihre Prüfung im Speicher: Der Bericht folgt den Verstößen, Regeln und Prüffällen des
- * Stands; ein Prüffall ist `ALLOW`, wenn eine Erlaubnis und kein Verbot für Aktion und Typ besteht, sonst `DENY`.
- * [defect] spielt eine Verletzung ein.
- */
-class MemoryModelCompiler(private val defect: PolicyDefect?) : ModelStands, PolicyModelCompiler {
-    private class Stand(val tenantId: TenantId, val ref: PackageRef, val seed: ModelSeed)
+/** Übersetzt die Modell-Falldaten und verwaltet vorbereitete und entgegengenommene Stände getrennt. */
+internal class MemoryModelCompiler(private val defect: PolicyDefect?, private val accesses: ModuleMemoryAccess) :
+    ModelStands, PolicyModelCompiler {
+    private data class Stand(val scope: TransactionScope, val prepared: PreparedModelStand, val seed: ModelSeed?)
 
-    private val stands = ArrayList<Stand>()
+    private val prepared = HashMap<String, Stand>()
+    private val received = ArrayList<Stand>()
 
-    @Synchronized
-    override fun submit(tenantId: TenantId, model: ModelSeed, packageId: String, version: String): PackageRef {
-        val digest = MessageDigest.getInstance("SHA-256").digest(model.toString().toByteArray())
+    override fun prepare(
+        scope: TransactionScope,
+        packageId: String,
+        version: String,
+        model: ModelSeed?,
+    ): PreparedModelStand {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("$scope:$packageId:$version:$model".toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
-        return PackageRef(packageId, version, digest).also { stands += Stand(tenantId, it, model) }
+        val content = """{"fixture":"$digest"}"""
+        return PreparedModelStand(PackageRef(packageId, version, digest), content).also {
+            prepared[content] = Stand(scope, it, model)
+        }
     }
 
-    @Synchronized
-    override fun check(tx: Transaction, tenantId: TenantId, packageRef: PackageRef): ModelCheckReport? {
-        val found = stands.firstOrNull { matches(it, tenantId, packageRef) }
+    override fun receive(scope: TransactionScope, stand: PreparedModelStand) {
+        received += prepared.getValue(stand.canonicalContent)
+    }
+
+    override fun check(tx: Transaction, scope: TransactionScope, packageRef: PackageRef): ModelCheckReport? {
+        accesses.requireScope("compiler.check", tx, scope)
+        accesses.touch()
+        val found = received.firstOrNull { matches(it, scope, packageRef) }
         if (found == null) {
-            val foreign = stands.any { it.tenantId != tenantId && it.ref == packageRef }
+            val foreign = received.any { it.scope != scope && it.prepared.ref == packageRef }
             check(!(foreign && defect == PolicyDefect.COMPILER_FOREIGN_STAND_REJECTED)) {
                 "Stand gehört einem anderen Mandanten"
             }
             return null
         }
-        val seed = found.seed
-        val contentErrors = seed.faults.map { ModelContentError(it.code, it.ruleId, it.fieldPath) }
-        val testResults = if (contentErrors.isEmpty()) results(seed) else emptyList()
-        return ModelCheckReport(contentErrors, testResults, rights(found))
+        return found.seed?.let { report(found, it) }
     }
 
-    private fun matches(stand: Stand, tenantId: TenantId, ref: PackageRef): Boolean {
-        val sameTenant = stand.tenantId == tenantId || defect == PolicyDefect.COMPILER_IGNORES_SCOPE
-        val sameDigest = stand.ref.digest == ref.digest || defect == PolicyDefect.COMPILER_IGNORES_DIGEST
-        return sameTenant && stand.ref.packageId == ref.packageId && stand.ref.version == ref.version && sameDigest
+    override fun checkCandidate(
+        tx: Transaction,
+        scope: TransactionScope,
+        packageRef: PackageRef,
+        canonicalContent: String,
+    ): ModelCheckReport {
+        accesses.requireScope("compiler.checkCandidate", tx, scope)
+        accesses.touch()
+        val stand = if (defect == PolicyDefect.COMPILER_REQUIRES_RECEIPT) {
+            received.first { it.scope == scope && it.prepared.ref == packageRef }
+        } else {
+            prepared.getValue(canonicalContent)
+        }
+        if (defect == PolicyDefect.COMPILER_PERSISTS_CANDIDATE) received += stand
+        return report(stand, requireNotNull(stand.seed))
+    }
+
+    private fun matches(stand: Stand, scope: TransactionScope, ref: PackageRef): Boolean {
+        val actual = stand.prepared.ref
+        val sameScope = stand.scope == scope || defect == PolicyDefect.COMPILER_IGNORES_SCOPE
+        val sameDigest = actual.digest == ref.digest || defect == PolicyDefect.COMPILER_IGNORES_DIGEST
+        return sameScope && actual.packageId == ref.packageId && actual.version == ref.version && sameDigest
+    }
+
+    private fun report(stand: Stand, seed: ModelSeed): ModelCheckReport {
+        val contentErrors = seed.faults.map { ModelContentError(it.code, it.ruleId, it.fieldPath) }
+        val testResults = if (contentErrors.isEmpty()) results(seed) else emptyList()
+        return ModelCheckReport(contentErrors, testResults, rights(stand, seed))
     }
 
     private fun results(seed: ModelSeed) = seed.testCases.map { case ->
@@ -62,11 +94,11 @@ class MemoryModelCompiler(private val defect: PolicyDefect?) : ModelStands, Poli
         ModelTestResult(case.caseId, case.expected, actual, actual.name == case.expected.name)
     }
 
-    private fun rights(stand: Stand): RightsRelevant {
+    private fun rights(stand: Stand, seed: ModelSeed): RightsRelevant {
         val seeds = if (defect == PolicyDefect.COMPILER_RIGHTS_FROM_OTHER_TENANT) {
-            stands.filter { it.ref.packageId == stand.ref.packageId }.map { it.seed }
+            received.filter { it.prepared.ref.packageId == stand.prepared.ref.packageId }.mapNotNull { it.seed }
         } else {
-            listOf(stand.seed)
+            listOf(seed)
         }
         val rules = seeds.flatMap { it.rules }
         return RightsRelevant(
