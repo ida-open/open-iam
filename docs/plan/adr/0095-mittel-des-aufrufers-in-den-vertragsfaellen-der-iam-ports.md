@@ -62,8 +62,10 @@ und einem Ersatz des `IssuerRejectionPort` aus dem Testkit; die Hilfen der Fäll
    Ports (`SPEC-441` Nr. 10), lockert nichts und braucht keine Ausnahme nach `SPEC-080`. Der Aufrufer setzt die
    Vereinigung um.
 3. **Sechs Arten von Mitteln**, geschlossen: Herstellen (im Mandanten A, `forTenant(B)` für B), Lesen (Sichten mit
-   Typen aus `blf-api` und `blf-model`: `AuditEventDraft`, `OutboxEntry`, `RecalculationJobView`; Datensatz-Sichten
-   des Testkits), Uhr (`setNow(at)`; `reset` stellt `FIXED_NOW`), Hintergrundarbeit (allein über `work`), Auslösen (über
+   Typen aus `blf-api` und `blf-model`: `AuditEventDraft`, `OutboxEntry`, `RecalculationJobView` für die
+   BLF-Neuberechnung; Datensatz-Sichten des Testkits und die öffentliche `RoleRecalculationJobView` in
+   `open-iam-testing` für Rollenaufträge nach SPEC-299 Nr. 2 d) (2) b)), Uhr (`setNow(at)`; `reset` stellt
+   `FIXED_NOW`), Hintergrundarbeit (allein über `work`), Auslösen (über
    den Weg des Frameworks, nie das Ergebnis schreiben), Berechtigung (`permissions` bei Aufrufen mit Kontext
    mandantenweit, `allow(actor, action, on)` an einer Ressource). `FixtureRights` nimmt als `on` ein `ResourceRef`.
    `Object(id)` und `Relation(sourceId, relationTypeId, targetId)` adressieren Objekt und Relation.
