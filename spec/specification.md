@@ -831,7 +831,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - b) Mandantensatz mit Zustand und Identität des Principals (SPEC-382 Nr. 2 a) bis c)),
    - c) `commandId` (SPEC-443); eine Wiederholung endet hier,
    - d) die übrigen Sperren in der Reihenfolge nach SPEC-386 Nr. 6, darunter `MutationParticipant.lock` (SPEC-341
-     Nr. 1 c)) und `RightsChangeGuard.open` (SPEC-388 Nr. 1) vor dem ersten Lesen von Objekten und Relationen,
+     Nr. 1 c)) und `RightsChangeGuard.open` (SPEC-388 Nr. 1 a)) vor dem ersten Lesen von Objekten und Relationen,
    - e) alle Fragen an den Autorisierungsschritt (SPEC-382 Nr. 2 d) bis f)), je Relation nach Existenz und Lesbarkeit
      des Ziels (`RELATION_INVALID`, SPEC-383 Nr. 3),
    - f) verwalteter Typ bzw. verwaltete Relation (`MANAGED_TYPE_WRITE_REJECTED`),
@@ -839,7 +839,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - h) Schema am Klartext, Kardinalität und beim Löschen eingehende Referenzen (SPEC-125 c)),
    - i) `MutationGuard` (SPEC-366 Nr. 1 a), SPEC-424 Nr. 2),
    - j) Pseudonymisierung, Eindeutigkeit, synchrone Regeln (SPEC-235 Nr. 4),
-   - k) berechnete Werte und Prüfungen auf eigene Vorteile (SPEC-386 Nr. 4 f), SPEC-404),
+   - k) berechnete Werte und Prüfungen auf eigene Vorteile, für die Rechte über `RightsChangeGuard.check`
+     mit dem Handle aus d) und der inzwischen bestimmten Änderung (SPEC-388 Nr. 1 a) bis d),
+     SPEC-386 Nr. 4 f), SPEC-404),
    - l) Schreiben von Objekt, Relationen, Aufträgen und offenen Urhebern, der Ereignisse über `EventWriter` samt
      Anlage der Instanzen (Nr. 6 h)), `MutationParticipant.apply`,
    - m) Aufzeichnung der `commandId`,
@@ -3994,9 +3996,11 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    scheiternden wird nicht aktiviert (`POLICY_MODEL_TESTS_FAILED` mit den `caseId`).
 5. **Aktivierung:** `activate` (SPEC-041 g)) prüft Unterschriften (SPEC-041 c) und d)), Reihenfolge (SPEC-041 f)),
    Inhalt (Nr. 3) und Prüffälle (Nr. 4) und setzt den aktiven Stand mit Audit in einer Transaktion unter dem
-   Rechtezähler (SPEC-386 Nr. 6). Jede Abweisung ist auditiert und lässt den aktiven Stand unverändert. Die
-   Inhaltsprüfung und die Prüffälle führt `blf-policy` über den Vertrag `PolicyModelCompiler` aus (SPEC-388); ist er
-   nicht angebunden, ist die Übergabe eines Modells `PORT_NOT_CONFIGURED`.
+   Rechtezähler (SPEC-386 Nr. 6). Jede Abweisung ist auditiert und lässt den aktiven Stand unverändert.
+   Der Anwendungsfall verwendet für die Inhaltsprüfung und die Prüffälle `PolicyModelCompiler.check` beim
+   entgegengenommenen Stand und `checkCandidate` bei der Entgegennahme vor der Speicherung (SPEC-388 Nr. 1 c)).
+   Bei der Aktivierung ist ein fehlender Stand der Integritätsfehler nach SPEC-041 e). Ist der Compiler nicht
+   angebunden, ist die Übergabe eines Modells `PORT_NOT_CONFIGURED`.
 6. **Berechtigung:**
    - a) `activate` eines Modells fragt nie den Port. Ebenso die Übergabe eines Stands mit beiden Unterschriften.
    - b) Die Übergabe nur mit der Unterschrift des Erstellers verlangt `rulepackage.submit`, `checkModel` und `simulate`
@@ -4149,7 +4153,8 @@ jeder.
    - f) **Berechnete Attribute im Befehl:** Jeder Befehl mit Handelnden, auch der eines Prozesses und jede Änderung
      eines Laufs, bestimmt in seiner Transaktion vor dem Schreiben die von ihm betroffenen berechneten Attribute im
      Speicher, nach den aktiven Regelständen für die Objekte nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2
-     (`CalculatedValuePreview`, SPEC-388), und prüft die Änderung samt diesen Werten. Zuvor prüft das Framework je Regel
+     (`CalculatedValuePreview`, SPEC-388 Nr. 1 d)), und prüft die Änderung samt diesen Werten. Der Vorfilter, die
+     Vorschau und der Vergleich derselben Prüfung teilen die Grenze nach Nr. 5. Zuvor prüft das Framework je Regel
      ohne Objektsuche, ob irgendeine Identität aus `P` betroffen sein kann: ob sie die `permission` hält, die Teile über
      `subject.*` nicht vor und nach der Änderung falsch sind und sie, wenn der Weg Schritte verlangt, vor oder nach der
      Änderung mindestens eine Beziehung trägt, an der er enden kann. Für die Rechte bestimmt werden die Werte, die eine
@@ -4384,7 +4389,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
    - a) `PackageRef` nennt einen Stand nach SPEC-041: `packageId` und `version` entsprechen
      `[A-Za-z0-9._-]{1,64}`, `digest` ist der des Stands. Der Geltungsraum ist der des Sicherheitskontexts (Mandant
      bzw. Installation, Nr. 8). Ein Stand, den es dort nicht gibt oder der kein Modell trägt (SPEC-384 Nr. 1), ist
-     `SCHEMA_VALIDATION_FAILED`.
+     `SCHEMA_VALIDATION_FAILED`. `checkModel` verwendet im Geltungsraum des Sicherheitskontexts den Bericht von
+     `PolicyModelCompiler.check` (SPEC-388 Nr. 1 c)) und bildet dessen `null` auf diesen Fehlercode ab. Die
+     Reihenfolge nach Nr. 10 a) und die Fehler beim Laden nach SPEC-041 bleiben maßgeblich.
    - b) `contentErrors` nennt je Verstoß nach SPEC-384 Nr. 3 den `code` (`RULE_PACKAGE_REJECTED` oder
      `POLICY_RELATION_TARGET_MISSING`), die `ruleId` und den Feldpfad, ohne Wert. `testResults` führt je Prüffall nach
      SPEC-384 Nr. 4 in der Reihenfolge der Fälle `passed` genau dann, wenn `actual` gleich `expected` ist (`FAILED`
@@ -4562,24 +4569,232 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
 [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen),
 [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) und
 [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten).
-1. **Verträge** in `blf-api`, jede Operation mit `tenantId` und in der Transaktion bzw. Lesesicht des Aufrufers:
+1. **Verträge** in `blf-api` in der Transaktion bzw. Lesesicht des Aufrufers. Der Geltungsraum einer Operation
+   folgt ihrer Mandantenkennung, ihrer Lesesicht oder dem ausdrücklich übergebenen `scope`.
 
    | Vertrag | Umsetzung | Pflicht | Inhalt |
    |---|---|---|---|
    | `PolicyDataSource` | Persistenzadapter | mit `blf-policy` | `PolicyReadView` (Nr. 7, SPEC-385 Nr. 10): Objekt nach Kennung, Objekte eines Typs ab einer Kennung, Zahl und Beziehungen eines Knotens je Art und Richtung mit dem Kennzeichen ruhend, unbestimmte Werte (SPEC-340 Nr. 7) |
-   | `RightsChangeGuard` | `blf-policy` | mit `blf-policy` | `open(tenantId, change)` vor dem ersten Lesen, `check(handle, actors): ALLOW \| REJECT(code)` vor dem Commit (SPEC-386); `actors` führen `exemptAt`, bei Antrag und Zustimmung zu einem Zugriff nennt `change` die ausgenommenen Personen (SPEC-425 Nr. 3 f)) |
-   | `PolicyModelCompiler` | `blf-policy` | mit `blf-policy` | Inhaltsprüfung und Prüffälle (SPEC-384 Nr. 3 bis Nr. 5) |
-   | `CalculatedValuePreview` | `blf-engine` | mit `blf-policy` oder registriertem `account` | betroffene Objekte berechneter Attribute und deren Werte vor und nach einer vorgesehenen Änderung nach den aktiven Regelständen, ebenso die Werte mit ausstehender Neuberechnung, ohne zu schreiben (SPEC-386 Nr. 4 f) und g), SPEC-404 Nr. 3) |
+   | `RightsChangeGuard` | `blf-policy` | mit `blf-policy` | Prüfung auf eigene Vorteile nach a) und b) |
+   | `PolicyModelCompiler` | `blf-policy` | mit `blf-policy` | Inhaltsprüfung und Prüffälle nach c) |
+   | `CalculatedValuePreview` | `blf-engine` | mit `blf-policy` oder registriertem `account` | Berechnete Werte vor und nach einer vorgesehenen Änderung nach d) |
    | `CursorKeyProvider` | Schlüsselverwaltung | mit `blf-policy` | SPEC-387 Nr. 7 c) |
-   | `EffectiveRoleSource` | `open-iam-access` | mit `blf-policy` und `open-iam-access` | wirksame Rollen einer Identität zu einem Zeitpunkt (SPEC-382 Nr. 1 c)), für die Prüfung nach SPEC-386 Nr. 4 c) alle nicht beendeten Zuweisungen und offenen Anfragen `ASSIGN`; ohne `open-iam-access` keine |
-   | `PlannedRelationSource` | `open-iam-access` | mit `open-iam-access` und `blf-policy` oder registriertem `account` | je Identität die Beziehungen aus vorgemerkten Zugriffen und offenen Anfragen `ASSIGN` auf Zugriffe (SPEC-386 Nr. 4 c), SPEC-404 Nr. 3 a)) |
-   | `ResponsibilitySource` | `open-iam-access` | mit `blf-policy` und `open-iam-access` | Identitäten zu den `owners` einer Rolle und Rollen zu einer Identität, je mit Zahl und dem Kennzeichen ruhend |
+   | `EffectiveRoleSource` | `open-iam-access` | mit `blf-policy` und `open-iam-access` | Wirksame Rollen, nicht beendete Zuweisungen und offene Anfragen nach e) |
+   | `PlannedRelationSource` | `open-iam-access` | mit `open-iam-access` und (`blf-policy` oder registriertem `account`) | Beziehungen aus vorgemerkten Zugriffen und offenen Anfragen nach e) |
+   | `ResponsibilitySource` | `open-iam-access` | mit `blf-policy` und `open-iam-access` | Verantwortlichkeiten an Rollen in beiden Richtungen nach e) |
    | `SystemRoleProvider` | Anbindung der Zuteilung | nein | SPEC-382 Nr. 3 |
 
-   Fehlt ein nach dieser Spalte nötiger Vertrag, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-101); so
-   ist keine Prüfung durch Weglassen abschaltbar. Prüfende, Begünstigte und Rolle eines Datensatzes übergibt der Use
-   Case in `links` (SPEC-383 Nr. 2). `blf-policy` hängt von keinem IAM-Modul und keinem Adapter ab. Die Verträge mit
-   Daten bestehen die Isolationsfälle (SPEC-304 Nr. 1).
+   Fehlt ein nach dieser Spalte nötiger Vertrag, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-101).
+   Ohne `open-iam-access` verwendet der Aufrufer leere Zugriffsdaten. Prüfende, Begünstigte und Rolle eines
+   Datensatzes übergibt der Use Case in `links` (SPEC-383 Nr. 2). `blf-policy` hängt von keinem IAM-Modul und
+   keinem Adapter ab. Die sechs Verträge nach a) bis e) verbinden Module des Hexagons. Ihre Instanzen werden in
+   der Komposition gebunden. Die gültigen Adapter-Ports stehen in SPEC-279 Nr. 1. Die Verträge mit Daten bestehen
+   die Isolationsfälle nach SPEC-304 Nr. 1.
+
+   Für alle Signaturen nach a) bis e) gilt `tx: Transaction` (SPEC-441 Nr. 2 b)) und, wo genannt, `tenantId:
+   TenantId`. Der Compiler arbeitet im ausdrücklich genannten `TransactionScope`. Bei den anderen fünf Verträgen
+   gehört `tx` zu genau dem Mandanten der Operation. Eine abweichende Mandantenkennung in einer übergebenen
+   Instanz oder ein Widerspruch zwischen Geltungsraum und Operation wirft `ScopeViolation` vor Datenzugriff ohne
+   Kennungen. Diese Ausnahme beschreibt einen Fehler des Aufrufers. Die fachliche Abwesenheit eines Datensatzes
+   folgt den Regeln der jeweiligen Operation. Listen sind vollständig, soweit die Operation keine Grenze nennt.
+   `TransactionFailed` erreicht den Aufrufer nach SPEC-441 Nr. 2. `?` kennzeichnet eine nullbare Angabe.
+
+   - a) **Guard und Aufrufphasen.**
+
+     ```text
+     RightsChangeGuard {
+       open(tx, tenantId): RightsChangeHandle
+       check(tx, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>): RightsCheck
+     }
+     RightsCheck = Allow | Reject(code: ErrorCode)
+     ```
+
+     Der Aufrufer öffnet nach Erwerb des Rechtezählers und vor dem ersten Lesen von Objekten und Relationen
+     (SPEC-440 Nr. 5 d), SPEC-386 Nr. 6). `open` bindet die Mandantensicht für den späteren Vergleich.
+     `RightsChangeHandle` ist undurchsichtig und gilt für genau eine Prüfung in derselben Guard-Instanz und
+     derselben Transaktion. `check` bindet den Mandanten aus dem Handle, prüft die in b) übergebene Änderung vor
+     dem Schreiben und verbraucht dabei das Handle. Bei abweichendem Geltungsraum gilt `ScopeViolation`. Ein
+     Handle aus einer anderen Instanz oder Transaktion desselben Geltungsraums oder eine erneute Nutzung weist
+     der Guard vor dem Datenzugriff mit `IllegalArgumentException` ohne Kennungen ab.
+     Ein erneuter Versuch der Transaktion eröffnet erneut. Der Guard entscheidet nach SPEC-386 Nr. 5 mit
+     `Allow` oder `Reject` mit einem der Codes `OWN_ADVANTAGE_REJECTED`, `POLICY_LIMIT_EXCEEDED` und
+     `POLICY_UNAVAILABLE`. Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der
+     Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist gleich für eine überall
+     unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port trifft seine
+     Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). `open` und `check`
+     schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
+   - b) **Vorgesehene Änderung.**
+
+     ```text
+     PlannedChange {
+       objects: List<PlannedObjectChange>, relations: List<PlannedRelationChange>
+     }
+     PlannedObjectChange { before: ObjectInstance?, after: ObjectInstance? }
+     PlannedRelationChange { relation: RelationRef, before: RelationState?, after: RelationState? }
+     RelationRef { relationTypeId: String, sourceId: UUID, targetId: UUID }
+     RelationState { dormant: Boolean }
+     RightsChange {
+       at: Instant, context: RightsCheckContext, planned: PlannedChange, roles: List<PlannedRoleChange>,
+       assignments: List<PlannedAssignmentChange>, records: List<PlannedRecordChange>,
+       identityMembership: IdentityMembershipChange, excludedRequestId: String?, accessException: RightsAccessException?
+     }
+     RightsCheckContext = COMMAND | PROCESSING | RECALCULATION_WRITE
+                          | PROCESS_REQUEST_DECISION | CONFIRM_UNDETERMINED
+     PlannedRoleChange { roleId: String, before: RoleState?, after: RoleState? }
+     RoleState { permissions: Set<String>, owners: List<Responsible> }
+     PlannedAssignmentChange { assignmentId: String, before: AssignmentState?, after: AssignmentState? }
+     AssignmentState { identityId: UUID, roleId: String, validFrom: Instant, validTo: Instant?, ended: Boolean }
+     PlannedRecordChange { kind: RecordKind, recordId: String, before: RecordState?, after: RecordState? }
+     RecordState { fields: Map<String, String>, links: RecordLinks }
+     RightsAccessException { beneficiaryId: UUID, relation: RelationRef, exemptPersonIds: Set<UUID> }
+     ```
+
+     Die Änderung ist eine Überlagerung der Lesesicht des Aufrufers. Jede Objekt-, Beziehungs-, Rollen-,
+     Zuweisungs- und Datensatzkennung steht höchstens einmal. Wo ein vorheriger oder nachfolgender Eintrag fehlt,
+     bedeutet das Anlage bzw. Wegfall. Pro Änderung ist wenigstens eine Seite vorhanden. Vorher und Nachher eines
+     Objekts behalten Mandant, Typ und Kennung, wenn beide vorhanden sind. `RelationRef` bezeichnet das Tripel
+     aus Relationsart, Quelle und Ziel. So sind auch vorgemerkte Beziehungen ohne Instanzkennung und
+     Änderungen allein des Ruhens darstellbar. Unveränderte Einträge werden aus der Lesesicht gelesen. Der
+     Anwendungsfall liefert den vollständigen Delta-Ausschnitt für die in SPEC-386 Nr. 2 und 4 genannten
+     Attribute, Beziehungen und Datensätze. Rollenberechtigungen und Zuweisungszeiträume halten zusätzlich
+     SPEC-386 Nr. 7. Datensatzfelder und Verknüpfungen folgen SPEC-383 Nr. 2. Bei einem Zugriffsantrag oder einer
+     Zustimmung gehört das geplante Beziehungstripel in `planned`. Im Vorher-/Nachher-Vergleich wird die eigene
+     Anfrage nach SPEC-425 Nr. 3 d) mit `excludedRequestId` aus der Quelle der vorgemerkten Beziehungen
+     herausgehalten. Außerhalb dieses Vergleichs fehlt die Angabe. `at` ist der Prüfzeitpunkt aus `Clock`
+     (SPEC-226 Nr. 4).
+
+     `actors` führt die im Anwendungsfall zählenden Handelnden und bei der Verarbeitung die einzelnen
+     Urhebereinträge (SPEC-386 Nr. 2–3 und 8, SPEC-402 Nr. 9). `ActorRecord` führt dabei auch `exemptAt` nach
+     SPEC-402 Nr. 9 j). Der Guard bezieht die Personen und ihre Identitäten je Eintrag vor und nach der Änderung
+     von `PrincipalIdentity.identitiesOfActors` (SPEC-348 Nr. 7). Er erhält damit auch die vom Anwendungsfall
+     vorgesehenen neuen Identitäten. Ohne Identitätsverwaltung gibt es keine Personen aus einer Zuordnung.
+     `context` unterscheidet den unmittelbaren Befehl, die Verarbeitung, das Zurückschreiben berechneter Werte,
+     die Entscheidung über eine Anfrage der Verarbeitung und das Bestätigen eines unbestimmten Werts. Der Guard
+     wendet den jeweils einschlägigen Zweig aus SPEC-402 Nr. 9 an. Die Vorgabe für fehlende Urheber nach SPEC-402
+     Nr. 8 hält der Anwendungsfall. Ein Use Case setzt
+     `accessException` ausschließlich nach SPEC-425 Nr. 3 f), g) für die Personen der Zustimmenden und ihrer
+     Vertretenen. Die Ausnahme begrenzt sich auf die dort bezeichneten neu hinzukommenden Erlaubnisse an der
+     begünstigten Identität bzw. am genauen Beziehungstripel. Für die spätere Verarbeitung gilt `exemptAt` je
+     Urhebereintrag nach SPEC-402 Nr. 9 j). Konten und Zuordnungen folgen SPEC-404.
+   - c) **Modellprüfung.**
+
+     ```text
+     PolicyModelCompiler {
+       check(tx, scope: TransactionScope, packageRef: PackageRef): ModelCheckReport?
+       checkCandidate(tx, scope: TransactionScope, packageRef: PackageRef, canonicalContent: String): ModelCheckReport
+     }
+     ```
+
+     `check` löst einen entgegengenommenen Stand mit vollständigem `PackageRef` (SPEC-387 Nr. 9) allein im
+     angegebenen Geltungsraum auf. Auch ein entgegengenommener, noch nie aktivierter Stand ist prüfbar. Gibt es
+     dort keinen Modellstand unter der vollständigen Referenz, liefert die Operation `null`. Das gilt bei
+     unbekannter Kennung, anderer Version, anderem Digest, einem Paket ohne Modell und einem Stand allein in
+     einem anderen Mandanten oder der Installation. Ein geladener Stand, dessen Integritätsprüfung scheitert,
+     folgt SPEC-041 d), e), i) und wird mit dem dort bestimmten Fehler abgewiesen. Der Aufrufer hält dessen Audit.
+
+     Die Entgegennahme verwendet `checkCandidate` vor der Speicherung für den von ihr nach SPEC-041 d), g)
+     und SPEC-463 geprüften Kandidaten. `canonicalContent` ist dessen kanonische UTF-8-Form als Text
+     (SPEC-463 Nr. 3). `scope` und `packageRef` sind die dabei bestätigten Angaben. Inhaltsverstöße nach
+     SPEC-384 Nr. 3 und die Ergebnisse der Prüffälle nach Nr. 4 liefert der Compiler als `ModelCheckReport` nach
+     SPEC-387 Nr. 9 b). Beide Operationen sind lesend. Prüfung der Berechtigung und Signaturen, Entgegennahme,
+     Aktivierung, Fehlerabbildung und Audit gehören dem jeweiligen Anwendungsfall.
+   - d) **Vorschau.**
+
+     ```text
+     CalculatedValuePreview {
+       preview(tx, tenantId, change: PlannedChange, selection: PreviewSelection): PreviewResult
+     }
+     PreviewSelection {
+       affectedAttributes: Set<CalculatedAttributeRef>, pendingCandidates: Set<CalculatedObjectAttributeRef>,
+       remainingEffort: Long
+     }
+     CalculatedAttributeRef { typeId: String, attributeId: String }
+     CalculatedObjectAttributeRef { typeId: String, objectId: UUID, attributeId: String }
+     PreviewResult = Values(entries: List<PreviewedValue>, effort: Long) | MissingInput | LimitExceeded
+     PreviewedValue {
+       ref: CalculatedObjectAttributeRef, all: PreviewValues, withoutDormant: PreviewValues, pending: Boolean
+     }
+     PreviewValues { before: TypedValue?, after: TypedValue? }
+     ```
+
+     Der Aufrufer wählt die nach SPEC-386 Nr. 4 f) und SPEC-404 Nr. 3–4 zu prüfenden Attributdefinitionen und
+     die im Vergleich gelesenen Kandidaten für ausstehende Neuberechnung (SPEC-386 Nr. 4 g)). Die Vorschau
+     liefert je ausgewählter Definition die von der Änderung betroffenen Werte nach den aktiven Regelständen,
+     zusätzlich die benannten Kandidaten mit ausstehender Neuberechnung. Je Schlüssel steht ein Eintrag.
+     Die Antwort legt keine Reihenfolge fest.
+     `pending` gilt nach SPEC-386 Nr. 4 g) im Vorherstand. `all` und `withoutDormant` sind die Vorher-/
+     Nachher-Werte der beiden Sichten nach SPEC-386 Nr. 4 a) und SPEC-340 Nr. 3 d). Ohne erreichte ruhende
+     Beziehung sind beide Paare gleich. `null` bedeutet abwesender Wert, etwa vorher bei Anlage, nachher bei
+     Löschung. Ein unbestimmter Wert bleibt `UndeterminedValue`. Ein blockierter Wert verwendet als Vorherwert
+     die `baseline` nach SPEC-386 Nr. 9. Scheitert eine Regel im Speicher, gilt der bisherige Wert nach
+     SPEC-386 Nr. 4 f).
+
+     `remainingEffort` ist der unverbrauchte, nichtnegative Teil der Grenze der aufrufenden Prüfung nach
+     SPEC-386 Nr. 5 bzw. SPEC-404 Nr. 4. Für den Vorschauanteil zählt jede geprüfte Beziehung und jeder
+     ausgewertete Ausdrucksknoten nach SPEC-172. Verbrauch über mehrere Vorschauaufrufe und der übrige Aufwand
+     der Prüfung werden vom Aufrufer addiert. `effort` zählt den Vorschauanteil und liegt zwischen null und
+     `remainingEffort` einschließlich. Wird bei der ersten Auswertung eine ruhende Beziehung erreicht, zählt
+     auch die zweite Auswertung ohne die ruhenden Beziehungen. Andernfalls zählen die gleichen Werte einmal.
+     Die Vorschau bricht beim ersten Schritt über der Grenze mit `LimitExceeded` ab. Der Aufrufer meldet
+     `POLICY_LIMIT_EXCEEDED`. Gibt es eine erforderliche Referenz auf ein bestehendes Objekt oder eine
+     bestehende Beziehung nicht in der Mandantensicht, ist das Ergebnis `MissingInput`, auch wenn ein anderer
+     Mandant diese Kennung führt. Eine ausdrücklich geplante Anlage hat einen abwesenden Vorherstand. Bei
+     `MissingInput` endet die Vorteileprüfung mit `POLICY_UNAVAILABLE`, soweit der Anwendungsfall die fehlende
+     Referenz nicht schon zuvor abgewiesen hat. Die Vorschau schreibt weder Werte noch Versionen und erzeugt
+     weder Aufträge, Ereignisse noch Audit.
+   - e) **Zugriffsdaten.**
+
+     ```text
+     EffectiveRoleSource {
+       effective(tx, tenantId, identityId: UUID, at: Instant): List<RoleGrant>
+       unended(tx, tenantId, identityId: UUID): List<RoleAssignmentCandidate>
+     }
+     RoleAssignmentCandidate =
+       Assignment(assignmentId: String, roleId: String, permissions: Set<String>, validFrom: Instant, validTo: Instant?)
+       | OpenAssignRequest(requestId: String, roleId: String, permissions: Set<String>,
+                           validFrom: Instant?, validTo: Instant?)
+     PlannedRelationSource {
+       planned(tx, tenantId, identityId: UUID, excludedRequestId: String?): List<RelationRef>
+     }
+     ResponsibilitySource {
+       ownersOf(tx, tenantId, roleId: String): OwnersOfRole
+       rolesOf(tx, tenantId, identityId: UUID): RolesOfIdentity
+     }
+     OwnersOfRole { count: Long, owners: List<Responsible> }
+     Responsible { identityId: UUID, dormant: Boolean }
+     RolesOfIdentity { count: Long, roles: List<ResponsibleRole> }
+     ResponsibleRole { roleId: String, dormant: Boolean }
+     ```
+
+     (1) `effective` liefert die nicht beendeten Zuweisungen nach SPEC-382 Nr. 1 c) als `RoleGrant` in der
+     Form von `Subject.roles`. `at` liegt im Intervall ab `validFrom` bis vor `validTo`, bei unbefristeter
+     Zuweisung ohne obere Grenze (SPEC-315 Nr. 1). Der Bearbeitungszeitpunkt des Workers ändert die Antwort nicht.
+     `unended` liefert jede nicht beendete Zuweisung einschließlich der künftigen und jede offene Anfrage
+     `ASSIGN` auf eine Rolle in `REQUESTED` oder `APPROVED` (SPEC-310 Nr. 2). Die Quelle liefert
+     Rollenberechtigungen des Lesestands. Fehlt bei der Anfrage ein beantragter Zeitpunkt, bleibt das Feld
+     null. Der Prüfer bestimmt das Intervall für die offene Anfrage am Prüfzeitpunkt und hält die gesonderten
+     Regeln für Verlängerung und für Hinzukommen bzw. Entfallen nach SPEC-315 Nr. 3 und SPEC-386 Nr. 7.
+
+     (2) `planned` liefert je fachlichem Tripel einmal die Beziehungen aus vorgemerkten Zugriffen und offenen
+     Anfragen `ASSIGN` auf einen Zugriff (SPEC-386 Nr. 4 c), SPEC-404 Nr. 3 a)). Ein übergebenes
+     `excludedRequestId` entfernt allein diese Anfrage aus dem Vorhervergleich nach SPEC-425 Nr. 3 d), vor der
+     Vereinigung gleicher Tripel. Ruhende bestehende Beziehungen bleiben Gegenstand der Lesesicht nach Nr. 7
+     und SPEC-340 Nr. 3.
+
+     (3) `ownersOf` liefert die im Mandanten den `owners`-Principals der Rolle zugeordneten Identitäten.
+     `rolesOf` liefert die entsprechenden Rollen derselben Zuordnung. Ein Paar aus Rolle und Identität steht je
+     Antwort einmal. Die Stellung eines Principals ruht nach SPEC-340 Nr. 3 c), auch nach Zuordnungswechsel.
+     Tragen mehrere Owner-Principals ein Paar, ist dessen Kennzeichen `dormant` genau dann wahr, wenn alle
+     beitragenden Stellungen ruhen. `count` ist die Gesamtzahl der Paare der Antwort, einschließlich der ruhenden.
+
+     (4) Die drei Quellen liefern für eine im eigenen Mandanten unbekannte Identität bzw. Rolle leere Einträge,
+     bei `ResponsibilitySource` mit `count = 0`. Dasselbe gilt, wenn die Kennung allein in einem anderen
+     Mandanten vorkommt. Die Antwort legt keine Reihenfolge und keine Seitenbildung fest. Ein Ausfall der
+     Datenhaltung bleibt ein Fehler (SPEC-441) und darf keine leere Fachdatenantwort ergeben.
+   - f) **Vertragsverzeichnis für die Isolationsfälle** (SPEC-299 Nr. 2, SPEC-304 Nr. 1). Die Kennungen lauten
+     `rights-change-guard`, `policy-model-compiler`, `calculated-value-preview`, `effective-role-source`,
+     `planned-relation-source` und `responsibility-source`, in derselben Reihenfolge wie die sechs
+     Modulverträge in der Tabelle. Sie bezeichnen ausschließlich deren Fallkataloge in `blf-testing`.
 2. **Datensätze:** Modelle sind Regelpakete (SPEC-041 g)); `blf_policy_revision` (eine Zeile je Mandant),
    `blf_recalculation_block` (SPEC-386 Nr. 9 a)) und `blf_open_input_cause` (Nr. 8 e)) liegen im Grundschema des
    Adapters, die `causes` an den Trägern nach SPEC-402 Nr. 2. `PolicyDataSource` braucht je Relationstabelle Indizes auf
@@ -4715,7 +4930,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    Urheber) und je Ziel der Sollzustand vor und nach der Änderung, im Speicher. Vorab bestimmt das Framework dafür in
    der Transaktion des Commands jeden berechneten Wert, der nach Nr. 1 Eingabe ist, direkt oder transitiv, auch den
    eines in der Änderung angelegten Objekts und jeden gelesenen mit ausstehender Neuberechnung (SPEC-386 Nr. 4 g),
-   `CalculatedValuePreview`), mit dem Filter nach Nr. 4, bei jeder Policy und auch ohne aktives Berechtigungsmodell;
+   `CalculatedValuePreview`, SPEC-388 Nr. 1 d)), mit dem Filter und der gemeinsamen Aufwandsgrenze nach Nr. 4,
+   bei jeder Policy und auch ohne aktives Berechtigungsmodell;
    geschrieben werden diese Werte erst von der Neuberechnung. Verglichen wird:
    - a) bei Attributen, Beziehungen und Rollendefinitionen so, als wäre `i` `ACTIVE`, mit allen nicht beendeten
      Zuweisungen und den offenen Anfragen der Art `ASSIGN` für `i` wie mit Zuweisungen, ebenso mit vorgemerkten
@@ -7881,11 +8097,12 @@ PortContractFixture {
 
 Für identische fachliche Eingaben gelten identische Invarianten; Unterschiede bei technischen IDs/Uhrzeiten werden
 kanonisiert. `tenantId` nennt den Mandanten, in dem das Fixture läuft; für jeden Port mit mandantengebundenen Daten
-gehören die Isolationsfälle `ISO-01` bis `ISO-07` dazu (SPEC-304 Nr. 1). Die Felder nennen, woraus ein Fall besteht,
-nicht die Form, in der er vorliegt: Ein Fall darf als Code vorliegen, der den Zustand herstellt, den Aufruf ausführt und
-das Orakel prüft (SPEC-299 Nr. 2 d)); er muss kein Datensatz dieser Felder sein. Aufbau und Orakel eines Falls
-bestimmen die Tabellen der Abschnitte der Ports und SPEC-304 Nr. 1; der Bericht nennt je Fall Fixture-Kennung, Adapter
-und Ergebnis (SPEC-299 Nr. 2 c), SPEC-081).
+gehören die anwendbaren Isolationsfälle `ISO-01` bis `ISO-07` nach SPEC-304 Nr. 1 dazu. Die Felder beschreiben den
+Aufbau eines Falls. Ein Fall darf als Code vorliegen, der den Zustand herstellt, den Aufruf ausführt und das
+Orakel prüft (SPEC-299 Nr. 2 d)). Aufbau und Orakel bestimmen die Vertragsabschnitte und SPEC-304 Nr. 1.
+Dieselbe Form führt die Fälle der Modulverträge nach SPEC-388 Nr. 1 a) bis f). Ihr technisches Feld `portId`
+trägt die Kennung aus dem Vertragsverzeichnis und `adapterId` die Kennung der geprüften Umsetzung. Der Bericht
+nennt je Fall Fixture-Kennung, Umsetzung und Ergebnis (SPEC-299 Nr. 2 c), SPEC-081).
 
 Bezug: [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) (Adapter-Vertragskonformität
 und ABI-Stabilität): den ABI-Vergleich regelt SPEC-079, die isolierten Consumer-Tests SPEC-064.
@@ -7942,8 +8159,9 @@ abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082) an `solid-check`.
 deterministische Exit-Codes (SPEC-121 Nr. 4). Die drei letzten liefern JUnit XML sowie einen maschinenlesbaren
 JSON-Report mit `gate`, `status` (`PASS|FAIL|ERROR`) und `befunde[]`, je Befund `ruleId`, `modul`, `ergebnis`
 (`PASS|FAIL`) und `exceptionId` (`null` ohne Ausnahme). `ruleId` ist die Regel-ID, bei `make contract-test` die
-Fixture-ID des Falls; `modul` ist die betroffene Komponente, bei `make contract-test` die `adapterId` des Adapters,
-den der Fall prüft, nicht das Testkit-Modul, das den Fall führt. Der Bericht von `make contract-test` ist die Summe
+Fixture-ID des Falls. Bei `make contract-test` trägt `modul` die `adapterId` der geprüften Umsetzung
+nach SPEC-299 Nr. 2. In den übrigen Berichten bezeichnet `modul` die betroffene Komponente.
+Der Bericht von `make contract-test` ist die Summe
 der Berichte beider Testkit-Module (SPEC-299 Nr. 2), je Modul der Bericht seiner Einheit nach SPEC-513 Anm. 6 Satz 2,
 aus einem Lauf oder aus dem Stempel; die Datei `herkunft` neben dem Bericht nennt je Modul Einheit, Entscheidung
 (`gelaufen`, `stichprobe`, `uebernommen`, `nicht-stempelbar`), Hash und Ergebnis der Einheit, und ein Ergebnis der
@@ -9343,13 +9561,14 @@ Technische Ausführung des Nachweises zu SPEC-456, SPEC-457 und SPEC-460 bis SPE
 Technische Ausführung des Nachweises von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
 [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung) und [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)
 für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hinzu.
-1. **Isolationsfälle der Port-Contract-Fixtures:** Für jeden Driven Port mit mandantengebundenen Daten (Objekt- und
-   Relationsspeicher, Outbox, Auftragsspeicher, Zähler, Aufzeichnungen der `commandId`, Audit mit Kette und Prüfpunkten
-   (SPEC-441), `RecordStore` (SPEC-446), `DeletionLogArchive`, `DurableMarkArchive`, `PseudonymVault`,
-   `PseudonymKeyProvider`, `LookupKeyProvider`, `IdentitySource`, Regelkatalog, Policy-Port und die Verträge nach
-   SPEC-388 Nr. 1; zur Persistenz zählen auch die Datensätze der IAM-Module ohne Typbezug nach SPEC-316, SPEC-341 Nr. 5,
-   SPEC-349 Nr. 4 und SPEC-366 Nr. 5) führt das Testkit (SPEC-299 Nr. 2) die Fälle der Tabelle in zwei Mandanten A und B
-   mit gleichen Kennungen und gleichen Eindeutigkeitswerten aus; `ISO-07` gilt der `UnitOfWork` und dem Port
+1. **Isolationsfälle der Port-Contract-Fixtures:** Das Testkit (SPEC-299 Nr. 2) führt für jeden Driven Port mit
+   mandantengebundenen Daten die anwendbaren Fälle der Tabelle in A und B mit gleichen Kennungen und gleichen
+   Eindeutigkeitswerten aus. Dazu gehören die Objekt- und Relationsspeicher, Outbox, Auftragsspeicher, Zähler,
+   Aufzeichnungen der `commandId`, Audit mit Kette und Prüfpunkten (SPEC-441), `RecordStore` (SPEC-446),
+   `DeletionLogArchive`, `DurableMarkArchive`, `PseudonymVault`, `PseudonymKeyProvider`, `LookupKeyProvider`,
+   `IdentitySource`, Regelkatalog, Policy-Port und die Adapter-Ports nach SPEC-388 Nr. 1. Zur Persistenz zählen
+   auch die Datensätze der IAM-Module ohne Typbezug nach SPEC-316, SPEC-341 Nr. 5, SPEC-349 Nr. 4 und SPEC-366
+   Nr. 5. `ISO-07` gilt der `UnitOfWork` und dem Port
    `TenantRegistry`, `ISO-08` jedem Driving Adapter, der einen Mandanten nicht aus einem verifizierten Claim nimmt
    (SPEC-300 Nr. 2 c)), `ISO-09` jedem Driving Adapter, der Principals eines Ausstellers annimmt (SPEC-300 Nr. 2 e)),
    `ISO-10` dem Driving Port `PolicyQueryPort` (SPEC-387 Nr. 11 j)). Jeder eigene Adapter besteht sie (SPEC-300 Nr. 5
@@ -9368,6 +9587,22 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `ISO-08` | Driving Adapter, der den Mandanten aus Pfad, Header oder Parameter nimmt: Principal, den die verifizierten Angaben der Authentisierung allein für A ausweisen, mit `permissions`, die auch in B reichen würden; Aufruf für A und für B, lesend und schreibend | Für A wie vorgesehen; für B `ACCESS_DENIED`, ohne Aufruf eines Driven Ports mit der `tenantId` B |
    | `ISO-09` | Driving Adapter mit zwei Ausstellern, der erste allein für A, der zweite für alle: Principal des ersten mit dem Mandanten B (Claim, Pfad oder Header, wie der Adapter ihn nimmt) und mit `permissions`, die in B reichen würden, lesend, schreibend und als Aktion der Mandantenverwaltung an B; derselbe für A, ein Principal des zweiten für B; beide rufen die Liste der Mandanten ab; Konfiguration ohne Angabe, mit beiden Angaben, mit leerer Liste und mit alle bei leerer und bei nur aus Leerraum bestehender Begründung | Für B `ACCESS_DENIED` ohne Aufruf eines Driven Ports mit der `tenantId` B; für A und für den zweiten wie vorgesehen; die Liste des ersten nennt allein A, die des zweiten A und B; jede Konfiguration ohne Angabe, mit beiden Angaben, mit leerer Liste und mit alle bei leerer oder nur aus Leerraum bestehender Begründung (Lesart nach SPEC-300 Nr. 2 e)) wird abgewiesen; jede Abweisung am Aussteller ruft `IssuerRejectionPort.record`, je Aufruf einmal und mit dem `issuer` und der `principalId` des Principals, der `tenantId` B und der `correlationId` des Aufrufs (SPEC-299 Nr. 2 d) (4)); unterhalb von `ISSUER_REJECTION_LIMIT` je Aussteller und Fenster steht sie als `ISSUER_TENANT_REJECTED` im Audit der Installation, ob eine weitere einzeln steht oder in das Sammelereignis eingeht, entscheidet der Kern (SPEC-352 Nr. 7) |
    | `ISO-10` | Mandanten A, B und C und die Installation; die Identität `i` des Aufrufers und das Objekt `o` mit gleicher Kennung in A, B und C; in A ist der Stand `p`/1 mit dem `digest` `dA` aktiv und erlaubt allen Identitäten `object.read`, `policy.query`, `object.update` an `o` und `policy.model.simulate`; in B ist der Stand `p`/1 mit dem `digest` `dB` aktiv, der `object.read` und `policy.query` erlaubt, `object.update` verbietet und `policy.model.simulate` nicht erlaubt; C hat keinen aktiven Stand und den übergebenen, nicht aktiven Stand `c`/1; die Installation hat den übergebenen, nicht aktiven Stand `q`/1; ein Objekt `ob` und eine Identität `ib` bestehen allein in B; ein `digest` `dX` trägt kein Stand; jede der sechs Operationen unter A, B und C mit dem Principal der Identität `i`: `check` und `explain` (`SELF`, `object.update` an `o`), `objects` (`SELF`, `object.read`, Typ von `o`), `identities` (`object.read` an `o`), `checkModel` und `simulate` (ein Eintrag `SELF`, `object.update` an `o`) mit dem Stand des Mandanten; dazu unter A mit `p`/1/`dB`, `p`/1/`dX` und `q`/1 und unter C mit `p`/1/`dA`; im Verwaltungskontext `checkModel` mit `q`/1 und mit `p`/1/`dA` | Unter A: `check` ist `ALLOW` mit `model` `p`/1/`dA`, `explain` nennt in `matched` die Erlaubnis von A, `objects` führt `o` und nicht `ob`, `identities` führt `i` und nicht `ib`, `checkModel` und `simulate` gelingen und `simulate` nennt `active.model` `p`/1/`dA`; mit `p`/1/`dB`, `p`/1/`dX` und `q`/1 sind beide `SCHEMA_VALIDATION_FAILED`. Unter B: `check` und `explain` sind `DENY` mit `model` `p`/1/`dB`, `objects` führt `o` und `ob`, `identities` führt `i` und `ib`, `checkModel` und `simulate` sind `ACCESS_DENIED`, weil der Stand von B `policy.model.simulate` nicht erlaubt. Unter C: `check` und `explain` sind `DENY` ohne `model`, `objects` über `SELF` ist leer ohne `model`, `identities` und `simulate` sind `ACCESS_DENIED`, `checkModel` mit `c`/1 gelingt ohne Erlaubnis und mit `p`/1/`dA` ist `SCHEMA_VALIDATION_FAILED`. Im Verwaltungskontext gelingt `checkModel` mit `q`/1 und ist mit `p`/1/`dA` `SCHEMA_VALIDATION_FAILED`. Die Orakel unter B und C folgen aus SPEC-387 Nr. 8, Nr. 9 f) (1), Nr. 10 a) und Nr. 11 g) und j) (Lesart der Spezifikation). Gegenprobe: Ein Double, das in einem Mandanten ohne aktiven Stand bei einer der sechs Operationen auf den Stand von A, B oder der Installation zurückfällt oder einen Stand nach `packageId` und Version ohne `digest` auflöst, färbt den Fall rot |
+
+   **Modulverträge nach SPEC-388 Nr. 1 a) bis e).** Für jeden Vertrag wird `ISO-01` mit der folgenden
+   Konkretisierung ausgeführt. `ISO-02` bis `ISO-10` betreffen die in der allgemeinen Tabelle genannten
+   Abfragen, Schreibvorgänge, Bestände oder Ports. Die Vorschau hat zusätzlich den eigenen Fall `CVP-CT-01`.
+   Jeder Fall läuft am Einstieg seines Vertrages mit einem frischen Aufbau. Jede in der Spalte Gegenprobe
+   genannte Vertragsverletzung lässt den betroffenen Fall fehlschlagen.
+
+   | Vertrag und Fall | Aufbau | Orakel | Gegenprobe |
+   |---|---|---|---|
+   | `RightsChangeGuard`, `ISO-01` | Objekte und Identitäten mit denselben Kennungen in A und B, dieselbe vorgesehene Änderung mit verschiedenen Modellentscheidungen. Getrennte Transaktionen in A und B. Zusätzlich unter A eine Änderung mit erforderlicher bestehender Referenz allein in B und dieselbe Art Änderung mit unbekannter Referenz. | Der Guard antwortet nach dem Modell und Datenstand der Transaktion. Beide unter A fehlenden Referenzen ergeben `Reject(POLICY_UNAVAILABLE)`. Ein Handle einer beendeten Transaktion führt im selben Geltungsraum zu `IllegalArgumentException`, im anderen zu `ScopeViolation`. | Guard nimmt Modell oder Daten des anderen Mandanten oder benutzt das alte Handle erneut, oder behandelt eine bekannte fremde Referenz anders als eine unbekannte. |
+   | `PolicyModelCompiler`, `ISO-01` | Gleiches Paket und gleiche Version mit verschiedenem Digest und Prüfergebnis in A und B. Weiterer Stand allein in B, unbekannte Version oder unbekannter Digest, Paket ohne Modell in A und eigener Modellstand in der Installation. Auch ein geprüfter Kandidat im Geltungsraum der Installation liegt vor seiner Entgegennahme vor. | `check` liefert je Bericht im eigenen Geltungsraum, einschließlich des Stands der Installation im Installationskontext. Jede dort fehlende vollständige Modellreferenz und das Paket ohne Modell ergeben `null`. `checkCandidate` liefert den Bericht für den Kandidaten im Installationskontext. Erst die Entgegennahme macht ihn unter seiner Referenz für `check` auffindbar. Die Operationen in der Installation finden keinen der Mandantenstände. Aufrufe in A finden keinen Installationsstand. | Compiler nimmt den Digest des anderen Mandanten an, weicht auf fremde oder Installationsstände aus, oder benötigt einen bereits entgegengenommenen Kandidaten. |
+   | `CalculatedValuePreview`, `ISO-01` | Objekte mit denselben Kennungen und verschiedenen aktiven Regelständen in A und B. Je ein verschiedener Zustand ausstehender Neuberechnung. Zusätzlich unter A eine erforderliche Referenz allein in B und eine unbekannte Referenz. | Werte beider Sichten und `pending` folgen allein dem Stand des Mandanten. Beide unter A fehlenden Referenzen ergeben `MissingInput`. | Vorschau mischt Werte, Regelstand oder `pending` der Mandanten oder unterscheidet fremde und unbekannte Kennung. |
+   | `EffectiveRoleSource`, `ISO-01` | Dieselben Identitäts- und Rollenkennungen in A und B mit verschiedenen Rollenberechtigungen, Zuweisungen und offenen `ASSIGN`-Anfragen. Identität allein in B und unbekannte Identität. | `effective` und `unended` liefern je die Einträge des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle mischt Rollen, Zeiträume oder Anfragen der Mandanten oder liefert Einträge zur allein fremden Identität. |
+   | `PlannedRelationSource`, `ISO-01` | Dieselbe Identitätskennung in A und B mit verschiedenen vorgemerkten Zugriffen und offenen Anfragen. Derselbe `requestId` in A und B, zusätzlich eine Identität allein in B und eine unbekannte Identität. | Je Mandant die eigenen Tripel, selbst bei gleichen Kennungen. Das übergebene `excludedRequestId` entfernt allein den Beitrag der Anfrage des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle nimmt Tripel eines fremden Mandanten auf, filtert nach einer fremden Anfrage oder liefert Einträge zur allein fremden Identität. |
+   | `ResponsibilitySource`, `ISO-01` | Dieselben Rollen- und Identitätskennungen in A und B mit verschiedenen Paaren und Ruhemarken. Darüber hinaus gibt es Kennungen allein in B sowie unbekannte Kennungen. | Beide Richtungen liefern ausschließlich die Paare und Ruhemarken ihres Mandanten. `count` entspricht der Zahl dieser Paare. Beide Arten unter A fehlender Kennung ergeben keine Einträge und `count = 0`. | Quelle nimmt Paare, Zahl oder Ruhemarken aus dem fremden Mandanten oder liefert Einträge zur allein fremden Kennung. |
+   | `CalculatedValuePreview`, `CVP-CT-01` | A und B haben je Werte und Versionen sowie beobachtbare Bestände an Aufträgen, Ereignissen und Audit. Vorschau einer wirksamen Änderung unter A in der Transaktion des Aufrufers, danach bestätigter Commit. | Die Vorschau liefert Werte nach SPEC-388 Nr. 1 d). Werte, Versionen, Aufträge, Ereignisse und Audit bleiben in A und B gleich. | Vorschau schreibt einen Wert oder erzeugt eine Nebenwirkung. |
 
 2. **Schemaableitung:** `make test` (SPEC-024) prüft zusätzlich zur byte-gleichen Ableitung (SPEC-256 Nr. 6), dass jede
    mandantengebundene Tabelle `tenant_id` trägt, dass `tenant_id` im Primärschlüssel steht und dass jeder Index auf
@@ -16958,8 +17193,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      Aufrufers die Neuberechnungsaufgaben einer geänderten Einschränkung einer Relation an, mit Ursache nach
      [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1;
    - h) `PrincipalIdentity` in `blf-api` (SPEC-348 Nr. 7): Auflösung eines Principals, Bedingung entscheidender
-     Handlungen und Vergleich der Person, implementiert von `open-iam-identity`, genutzt von den Driving Ports des Kerns
-     und der IAM-Module, auch von `open-iam-provisioning` und der Rückführung in `blf-security`.
+     Handlungen, Vergleich der Person und Zuordnung der Identitäten von Handelnden vor und nach einer Änderung.
+     `open-iam-identity` setzt den Vertrag um. Driving Ports des Kerns und der IAM-Module, die Rechteprüfung
+     in `blf-policy`, `open-iam-provisioning` und die Rückführung in `blf-security` verwenden ihn.
 
    `open-iam-access` und `open-iam-governance` verlangen eine Implementierung von `IdentityDirectory` und
    `AssignmentRevision`. Quellen, Bestandsaufnahme und der Schutz geführter Attribute folgen SPEC-366 Nr. 1. Das
@@ -17481,6 +17717,31 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    die Bedingung nach Nr. 2 und vergleicht nach Nr. 5 und Nr. 6; jede Operation nimmt `tenantId` und läuft in der
    Transaktion des Aufrufers. Eine Transaktion mit Bedingung oder Vergleich nimmt zuvor den Zähler der Zuordnungen
    (SPEC-346 Nr. 10), sodass eine gleichzeitige Änderung einer Zuordnung oder Verantwortlichen nicht vorbeiläuft.
+   - a) **Identitäten für den Rechtevergleich** (SPEC-386 Nr. 3, SPEC-388 Nr. 1 b)).
+
+     ```text
+     identitiesOfActors(tx: Transaction, tenantId: TenantId, actors: List<ActorRecord>,
+                        change: IdentityMembershipChange): List<ActorIdentities>
+     IdentityMembershipChange {
+       identities: List<IdentityPersonChange>, principalLinks: List<PrincipalIdentityChange>
+     }
+     IdentityPersonChange { identityId: UUID, beforePersonId: UUID?, afterPersonId: UUID? }
+     PrincipalIdentityChange { principal: Actor, beforeIdentityId: UUID?, afterIdentityId: UUID? }
+     ActorIdentities { before: Map<UUID, Set<UUID>>, after: Map<UUID, Set<UUID>> }
+     ```
+
+     Die Projektion nennt allein Änderungen, höchstens eine je Identität bzw. je Principal aus `issuer`
+     und `principalId` (`Actor`). Eine fehlende Personkennung der Identitätsänderung bedeutet, dass es die
+     Identität in dieser Sicht nicht gibt. Jede geführte Identität hat eine Person nach Nr. 5. Eine fehlende
+     Identitätskennung bei einem Principal bedeutet fehlende Zuordnung. Ohne Änderung gilt in beiden Sichten
+     die Lesesicht der Transaktion. Je Eintrag von `actors` liefert die Operation in derselben Reihenfolge
+     die Identitäten gruppiert nach dessen Personen nach Nr. 5, ermittelt getrennt im Vorherstand und im
+     vorgesehenen Nachherstand. Der Schlüssel ist die Personenkennung, der Wert sind die zugehörigen
+     Identitätskennungen. Dabei bleiben der aufgezeichnete Stand sowie die in der jeweiligen Sicht gültige Person
+     der aufgezeichneten Identität und der jeweils dem Principal zugeordneten Identität berücksichtigt. Ein
+     Eintrag ohne zuordenbare Person ergibt in der betroffenen Sicht eine leere Zuordnung. Der Aufrufer hält
+     vorher den Zähler der Zuordnungen. Die Operation liest nur den aufgerufenen Mandanten. Sie wirft bei
+     einer zu `tx` abweichenden Mandantenkennung vor Zugriff `ScopeViolation` (SPEC-441 Nr. 2 g)).
 8. **Vergleichsstellen:**
 
    | Regel | Verglichen | Früherer Stand | Abweisung |
@@ -20797,7 +21058,16 @@ Anforderung hinzu.
    öffentliche API zugänglich. `blf-testing` hängt von keinem IAM-Modul ab, `open-iam-testing` verwendet `blf-testing`
    (SPEC-076 h)). `make contract-test` führt beide Module zu einem Bericht zusammen (SPEC-081); die Fälle laufen im
    Test-Task des Moduls (SPEC-513). Der schlechtere Zweig bestimmt den Exit, und ein Port der Liste nach Nr. 1 b) ohne
-   Fall in dem Modul seiner Linie ist ein Fehler des Prüfaufbaus.
+   Fall in dem Modul seiner Linie ist ein Fehler des Prüfaufbaus. `blf-testing` bietet ferner je Modulvertrag
+   aus SPEC-388 Nr. 1 f) einen öffentlichen Einstieg für dessen Fälle nach SPEC-304 Nr. 1. Diese Einstiege
+   verwenden den gemeinsamen Fallablauf und stehen in einem eigenen Vertragsverzeichnis mit den Kennungen
+   aus SPEC-388 Nr. 1 f). Für diese Fälle gelten c) und die Mittel des Aufrufers nach d) entsprechend.
+   Die geprüfte Umsetzung steht als `adapterId` im Bericht. Aus der Registrierung des Fallkatalogs geht hervor,
+   welchem Verzeichnis sein technisches Feld `portId` zugeordnet ist. Die Portkataloge folgen weiter Nr. 1 b).
+   Das Vertragsverzeichnis verlangt zu jeder vorgesehenen Kennung genau einen ausführbaren Fallkatalog mit
+   der dort vorgeschriebenen Fallmenge. Eine fehlende oder doppelt registrierte Kennung, eine unbekannte
+   Kennung, ein fehlender oder doppelter Pflichtfall und eine Zuordnung zum falschen Verzeichnis sind Fehler
+   des Prüfaufbaus (Exit `2`, SPEC-121 Nr. 4).
    - a) Für jeden Driven Port liegen die Port-Contract-Fixtures (SPEC-078) vor, auch `PolicyPort` (SPEC-382 Nr. 8),
      `IdentitySource` (`SRC-CT`, SPEC-500; Adapterregeln SPEC-358, SPEC-506), `DeletionLogArchive`, `DurableMarkArchive`
      (SPEC-411), `MessagePublisher` (`MSG-CT`, SPEC-429 Nr. 11; Anforderungen an einen eigenen Adapter: SPEC-429 Nr.
@@ -21530,3 +21800,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Berechtigungsabfragen, Nachzug: Listenstrich von Nr. 11 h), „jede andere Identität als die des Aufrufers“ für `unconsidered` bei `NOT_ACTIVE` und Rangfolge von Nr. 10 a) nach Schritt (1) von Nr. 11 f) (SPEC-387) |
 | 2026-12-04 | Berechtigungsabfragen, Nachzug: Aufbau und Orakel von `ISO-10` für alle sechs Operationen unter B und C, zweites Beispiel zu `limits.depth` mit beiden Seiten (SPEC-387 Nr. 11 d), SPEC-304 Nr. 1) |
 | 2026-12-04 | `REF-CT-01`: Der Connector kennt die Matching-Rules von `cn`, `ou` und `dc` (SPEC-501 Nr. 4 c)); die Wiederholung einer Anlage mit `ALREADY_PRESENT` ist als Lesart gekennzeichnet (SPEC-450 Nr. 6 a)) |
+| 2026-12-07 | Sechs Modulverträge für Rechteprüfung, Modellprüfung, Vorschau und Zugriffsdaten mit Transaktionsbindung und Fehlerformen (SPEC-388), Personenauflösung (SPEC-348), Aufrufphasen und Aufwandsgrenze (SPEC-440, SPEC-384, SPEC-386, SPEC-387, SPEC-404); verbindliche Isolationsfälle und Prüfaufbau der Modulverträge (SPEC-304, SPEC-299, SPEC-078, SPEC-081) |
