@@ -119,6 +119,19 @@ tatsächliche Zeitstreuung. Bei fehlendem reproduzierbarem Nutzen oder unbelegte
 Hülle maßgeblich. Eine reine Verringerung der Task-Anzahl ohne tragfähigen Eingangsnachweis genügt nicht.
 Die regressionsspezifischen Proben laufen über `make stempel-probe`, der Handoff über `make gates`.
 
+**Pilot auf festem Stand.** Zwei getrennte Wegwerfarbeitsbäume verwenden denselben Basis-Commit und dieselben
+Teständerungen an der Meldung in `JsonReaderTest` von `blf-model`. Der Versuchsarm untersucht ausschließlich
+die Abhängigkeit von `blf-testing` auf die Kotlin-Testquellen von `blf-model`. Die betrachteten Einheiten sind
+`test-blf-testing-jdk21` und `test-blf-testing-jdk25`. Die vollständige Hülle bleibt im Vergleichsarm maßgeblich.
+Beide Arme schreiben ihre Stempel selbst. Eine feste Stichprobe außerhalb der Versuchseinheiten hält die
+Läufe vergleichbar. Die aufgelösten Klassenpfade und Testklassenausgaben werden im Versuch beobachtet.
+
+Zuerst laufen beide Arme unverändert warm. Die erste gepaarte Messung gilt als Sichtung. Beide
+Versuchseinheiten müssen im Ziel-Szenario übernommen werden, und die gemessene Gate-Zeit muss mindestens
+eine Minute sinken. Ist dieses Signal vorhanden, prüft ein zweites Paar die Wiederholbarkeit in umgekehrter
+Reihenfolge. Eine relevante Änderung einer Produktionsdatei und die Gegenproben oben prüfen den Rückfall.
+Die Versuchsauswahl wird ausschließlich in der Wegwerfkopie verwendet.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
