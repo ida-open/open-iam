@@ -144,6 +144,11 @@ Aussagen-Berührung steht hier gar nicht.
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
 aus, steht sie als Teil-Vermerk.
 
+**G-167-4 und G-217-1 festgelegt.** Die Rückführung greift erst nach Berechtigung und Prüfung des Freigabezustands
+auf Provider und Tresor zu (`SPEC-239` Nr. 4 b)). Eine genannte abweichende Identität wird vor der Zustandsprüfung
+der zugeordneten Identität abgewiesen (`SPEC-346` Nr. 3). `make gates` endete auf `58888604` mit Exit 0.
+[Spec-Review](../../../reviews/2026-12-07-slice-216-spec-review-g4-g5.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
