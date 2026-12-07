@@ -142,7 +142,7 @@ Dateien in `open-iam-testing` ändert (`slice-195`, `slice-199`, `slice-200`), l
 `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt.
 
 Für `ROL-SC-15` liegt die Lesesicht aus
-[slice-235](../in-progress/slice-235-lesesicht-fuer-iam-rollen-neuberechnungsauftraege-festlegen.md)
+[slice-235](../done/slice-235-lesesicht-fuer-iam-rollen-neuberechnungsauftraege-festlegen.md)
 in `done/` und die Festlegung auf `main`. Die IAM-Sicht für `ROL-SC-15` übernimmt die Rollenkennung und
 Urheber des ausstehenden Auftrags nach `SPEC-299`. Damit ist die in der Formtabelle von `slice-183`
 vorgesehene BLF-Sicht für diesen Fall konkretisiert.
