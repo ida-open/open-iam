@@ -65,21 +65,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PSEUDO-E2E-006.20` und sein Double prüfen getrennte passende und abweichende Angaben gegenüber fehlender
+- [x] `PSEUDO-E2E-006.20` und sein Double prüfen getrennte passende und abweichende Angaben gegenüber fehlender
       sowie inaktiver Zuordnung. Gegenproben benennen die exakt betroffenen Fälle.
-- [ ] Der Rückführungsport belegt den fehlenden Mandanten. Teil-Vermerk und Roadmap nennen den Nachweis am
+- [x] Der Rückführungsport belegt den fehlenden Mandanten. Teil-Vermerk und Roadmap nennen den Nachweis am
       Verwaltungspfad beim Bau der Mandantenverwaltung.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -135,7 +135,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Fixture-Aufbau soll einen Verwaltungskontext am mandantengebundenen Port behaupten — **Ausgang:** bei Closure.
+- Ein Fixture-Aufbau soll einen Verwaltungskontext am mandantengebundenen Port behaupten.
+  **Ausgang:** entfallen. Der Nachweis des Verwaltungspfads liegt in `wave-005-iam`.
 
 ## 7. Closure-Notiz
 
@@ -151,12 +152,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `PSEUDO-E2E-006.20` prüft `request`, `decide`, `execute` und `read` mit abweichender,
+  passender und nicht ausdrücklich genannter Identität. Fehlende und inaktive Zuordnungen bilden getrennte Aufbauten.
+  Der fehlende Mandant führt in allen vier Operationen zu `TENANT_CONTEXT_MISSING`.
+- **Was ging anders als geplant:** Eine optionale Beobachtungsschnittstelle zählt Zugriffe auf die zugeordnete
+  Identität. Bei bisherigen Fixtures ohne diese Sicht führt der Fall die Ergebnis- und Zustandsprüfungen aus
+  und weist den physischen Zugriffsnachweis als Teil-Vermerk aus.
+- **Belege:** Auf `b51d8bdb` endete `make gates` mit Exit 0 und 541 bestandenen Vertragsfällen.
+  Die beobachteten Prüfbelege stehen in `49304f43`. `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` endeten auf `b51d8bdb` mit Exit 0.
+  [Unabhängige Verifikation](../../../reviews/2026-12-07-slice-239-verifikation.md).
+- **Steering-Loop-Eintrag:** Wenn ein verbotener Lesezugriff und die regelgerechte frühe Abweisung denselben
+  Fehler liefern, prüft das Orakel den beobachteten Zugriff separat. Eine Positivkontrolle prüft dessen Zählung.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` trägt den Nachweis der Prüfreihenfolge.
+- **Folge-Slices:** `slice-216` trägt Form und Aufbewahrung der `commandId`, `slice-240` Freigabe und Ausführung.
+  Die produktive Prüfung des Verwaltungspfads liegt in `wave-005-iam`.
+- **Risiken aus §6:** Die Fälle am Rückführungsport verwenden den fehlenden Mandanten. Der Teil-Vermerk verweist
+  für den Verwaltungspfad auf `wave-005-iam`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
