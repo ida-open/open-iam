@@ -174,6 +174,8 @@ pro Szenario den jeweiligen öffentlichen Driving Port mit `AuditQueryFixture`, 
 `AuditRetentionFixture`, `IssuerRejectionFixture` oder `IssuerKeyRecordFixture`. Die Fixtures richten Policy,
 Prüfdaten, Zeit und Fehler für die beteiligten Pfade ein und lesen die gespeicherte Kette unabhängig vom Driving Port.
 `AuditRecordFixture` hält hierfür Archivlage und Commit-Zeitpunkt getrennt vom Zeitpunkt des Audit-Ereignisses.
+`AuditQueryFixture.queryReadCount` zählt Zugriffe des Ports auf die Kette unabhängig von der Fixture-Einrichtung.
+Für den Feldschutz gibt die Fixture den Policy-Ausfall mit `FAILED_UNAVAILABLE` oder `FAILED_LIMIT_EXCEEDED` vor.
 Bei Aufbewahrung und Abweisungsstatistik weisen Teil-Vermerke die noch nicht geprüften Zusatznutzlasten aus.
 
 
