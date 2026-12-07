@@ -421,6 +421,7 @@ class PseudonymViolationTest {
         v("reidentification", ReidentificationPersonDefect.ABSENT_STATUS_UNCHECKED, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.INACTIVE_STATUS_UNCHECKED, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISSING_TENANT_LATE, "PSEUDO-E2E-006.20"),
+        v("reidentification", ReidentificationPersonDefect.LOOKUP_BEFORE_MISSING_TENANT, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_WRONG_CODE, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION, "PSEUDO-E2E-006.20"),
         v("reidentification", ReidentificationPersonDefect.MISMATCH_BEFORE_READY, "PSEUDO-E2E-006.20"),

@@ -74,6 +74,9 @@ enum class ReidentificationPersonDefect {
     /** Die Operation erreicht Berechtigungs- und Formprüfung auch ohne Mandantenkontext. */
     MISSING_TENANT_LATE,
 
+    /** Liest bei fehlendem Mandanten eine Principal-Zuordnung und weist danach mit dem regulären Code ab. */
+    LOOKUP_BEFORE_MISSING_TENANT,
+
     /** Die Abweisung endet mit `ACCESS_DENIED`. */
     MISMATCH_WRONG_CODE,
 

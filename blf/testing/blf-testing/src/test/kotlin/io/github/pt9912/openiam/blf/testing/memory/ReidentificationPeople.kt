@@ -20,6 +20,9 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
     var bound = false
 
     private val rows = HashMap<List<String>, Row>()
+
+    var lookupCount = 0L
+        private set
     private val personOf = HashMap<UUID, UUID>()
     private val personKinds = setOf(
         IdentityAssignment.ACTIVE_PERSON, IdentityAssignment.INACTIVE_PERSON, IdentityAssignment.LEAVING_PERSON,
@@ -29,6 +32,18 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
         listOf(tenantId.orEmpty(), issuer, principalId)
 
     private fun key(context: SecurityContext) = key(context.tenantId, context.issuer, context.principalId)
+
+    private fun lookup(tenantId: String?, issuer: String, principalId: String): Row? {
+        lookupCount++
+        return rows[key(tenantId, issuer, principalId)]
+    }
+
+    private fun lookup(context: SecurityContext) = lookup(context.tenantId, context.issuer, context.principalId)
+
+    /** Zugriff der Gegenprobe bei fehlendem Mandanten. Der Rückführungsbefehl weist auch danach ab. */
+    fun lookupBeforeTenant(context: SecurityContext) {
+        lookup(context)
+    }
 
     /** Ordnet [context] die Identität [identity] zu; eine Identität hat eine Person, die letzte Angabe gilt. */
     fun assign(context: SecurityContext, assignment: IdentityAssignment, identity: AssignedIdentity) {
@@ -43,7 +58,7 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
         personOf[identity.id] = identity.personId
     }
 
-    fun assignment(context: SecurityContext) = rows[key(context)]?.assignment ?: IdentityAssignment.NONE
+    fun assignment(context: SecurityContext) = lookup(context)?.assignment ?: IdentityAssignment.NONE
 
     /**
      * Die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2), allein bei eingebundener Identitätsverwaltung: ohne
@@ -71,8 +86,8 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
 
     /** Der Stand des Handelnden in der Transaktion der Handlung (SPEC-348 Nr. 4). */
     fun actor(context: SecurityContext): ActorRecord {
-        val row = rows[key(context)]
-        if (!bound || row == null || defect == ReidentificationPersonDefect.ACTOR_RECORD_PLAIN) {
+        val row = if (bound) lookup(context) else null
+        if (row == null || defect == ReidentificationPersonDefect.ACTOR_RECORD_PLAIN) {
             return ActorRecord(context.issuer, context.principalId)
         }
         val person = when (defect) {
@@ -108,13 +123,13 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
         val recorded = record.personId.takeIf { defect != ReidentificationPersonDefect.PERSON_NOT_RECORDED }
         val ofIdentity = record.identityId?.let { personOf[it] }
             .takeIf { defect != ReidentificationPersonDefect.PERSON_NO_IDENTITY_TODAY }
-        val ofAssignment = rows[key(tenantId, record.issuer, record.principalId)]?.identity?.let { personOf[it.id] }
+        val ofAssignment = lookup(tenantId, record.issuer, record.principalId)?.identity?.let { personOf[it.id] }
             .takeIf { defect != ReidentificationPersonDefect.PERSON_NO_PRINCIPAL_TODAY }
         return setOfNotNull(recorded, ofIdentity, ofAssignment)
     }
 
     private fun identities(tenantId: String, record: ActorRecord): Set<UUID> =
-        setOfNotNull(record.identityId, rows[key(tenantId, record.issuer, record.principalId)]?.identity?.id)
+        setOfNotNull(record.identityId, lookup(tenantId, record.issuer, record.principalId)?.identity?.id)
 
     private val uncheckedOperation = mapOf(
         ReidentificationPersonDefect.MISMATCH_REQUEST_UNCHECKED to "request",
@@ -126,10 +141,11 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
     /** Vergleicht die genannte Identität vor der Prüfung des zugeordneten Datensatzes (SPEC-346 Nr. 3 b) bis d)). */
     fun resolve(context: SecurityContext, operation: String, pseudonym: PseudonymDefect?, effect: () -> Unit) {
         if (context.tenantId == null) return
-        val assignment = if (bound) assignment(context) else IdentityAssignment.NONE
+        val row = if (bound) lookup(context) else null
+        val assignment = row?.assignment ?: IdentityAssignment.NONE
         if (defect != null && defect == statusBeforeNamed[assignment]) requireUsableAssignment(assignment, pseudonym)
         val named = context.identityId
-        if (named != null && !accepts(context, named, operation)) {
+        if (named != null && !accepts(row, named, operation)) {
             effect()
             throw BlfException(
                 if (defect == ReidentificationPersonDefect.MISMATCH_WRONG_CODE) ErrorCode.ACCESS_DENIED
@@ -162,9 +178,8 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
         throw BlfException(code)
     }
 
-    private fun accepts(context: SecurityContext, named: String, operation: String): Boolean {
-        val row = rows[key(context)]
-        val assigned = bound && row != null && row.identity.id.toString() == named
+    private fun accepts(row: Row?, named: String, operation: String): Boolean {
+        val assigned = row?.identity?.id?.toString() == named
         return when (defect) {
             ReidentificationPersonDefect.MISMATCH_UNCHECKED -> true
             ReidentificationPersonDefect.MISMATCH_UNBOUND_ACCEPTED -> !bound || assigned

@@ -118,6 +118,9 @@ class MemoryReidentification(
         this.outage = outage
     }
 
+    @Synchronized
+    override fun identityLookupCount() = people.lookupCount
+
     private val readyUnchecked = mapOf(
         "request" to PseudonymDefect.REID_REQUEST_READY_UNCHECKED,
         "read" to PseudonymDefect.REID_READ_READY_UNCHECKED,
@@ -148,6 +151,9 @@ class MemoryReidentification(
             if (defect != readyUnchecked[operation]) denied(ErrorCode.NOT_INITIALIZED)
         }
         if (context.tenantId == null && personDefect != ReidentificationPersonDefect.MISSING_TENANT_LATE) {
+            if (personDefect == ReidentificationPersonDefect.LOOKUP_BEFORE_MISSING_TENANT) {
+                people.lookupBeforeTenant(context)
+            }
             denied(ErrorCode.TENANT_CONTEXT_MISSING)
         }
         val permissionFirst = personDefect == ReidentificationPersonDefect.MISMATCH_AFTER_PERMISSION ||

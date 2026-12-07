@@ -15,11 +15,20 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.time.Duration
 import java.util.UUID
 
+/** Lesesicht auf die Prüfung des Mandanten vor der Identitätsauflösung (SPEC-300 Nr. 3 a) bis d)). */
+interface ReidentificationIdentityObservations {
+    /**
+     * Anzahl der Zugriffe auf Principal-Zuordnungen seit Aufbau der Fixture, einschließlich erfolgloser Zugriffe.
+     * Das Lesen des Zählers greift auf keine Zuordnung zu.
+     */
+    fun identityLookupCount(): Long
+}
+
 /**
  * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen: Objekte mit pseudonymisierten Attributen,
  * Principals mit Berechtigungen und die gesteuerte Uhr (SPEC-242: Port `Clock` ohne reale Wartezeit).
  */
-interface ReidentificationFixture : TenantStateFixture {
+interface ReidentificationFixture : TenantStateFixture, ReidentificationIdentityObservations {
     /** `REIDENTIFICATION_GRANT_TTL` der Konfiguration (SPEC-247). */
     val grantTtl: Duration
 
