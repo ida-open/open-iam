@@ -102,6 +102,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Fixture: `FixtureClock` (`setNow`) und `FixtureRights` (`allow`) als Teil-Interfaces der Fixture; `AccessFixture`
       und `GovernanceFixture` führen sie in der Vereinigung, ohne die Form der Szenarien aus `slice-178` und `slice-194`
       zu ändern; deren Szenarien bleiben grün und ihr Katalog der Verletzungen gleich.
+      `FixtureRights.allow(actor, action, on)` bindet die Erlaubnis an das Ziel nach `SPEC-299` Nr. 2 d) (2) f).
 - [ ] Anfrage: `AccessRequestPort` führt die Szenarien `ARQ-SC-nn` (portId `access-request`) für `submit`, `decide`,
       `withdraw`, `get` und `list` (Tabelle in §3), grün gegen ein vertragskonformes Testdouble und rot gegen eines mit
       Verletzung (je Szenario mindestens eine, die es und die Szenarien färbt, die dieselbe Zusage oder denselben Aufbau
@@ -131,7 +132,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `FixtureClock.kt`, `FixtureRights.kt` in `iam/testing/open-iam-testing/src/main` | neu | Teil-Interfaces für die Uhr (`setNow`) und die Erlaubnis der Policy für einen Prüfenden (`allow`) |
+| `SPEC-299` Nr. 2 d) (2) f) und [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) Nr. 3 | update | Zielbindung der Fixture-Erlaubnis für den Kampagnenvorschlag |
+| `FixtureClock.kt`, `FixtureRights.kt` in `iam/testing/open-iam-testing/src/main` | neu | Teil-Interfaces für die Uhr (`setNow`) und die ressourcengebundene Erlaubnis der Policy für einen Prüfenden (`allow`) |
 | `AccessFixture.kt`, `GovernanceFixture.kt` | update | `AccessFixture` erbt `FixtureClock`, `GovernanceFixture` erbt `FixtureRights`; keine eigene Funktion kommt hinzu |
 | `AccessRequestContract.kt`, `SubmitScenarios.kt`, `DecideScenarios.kt`, `FourEyesScenarios.kt`, `WithdrawScenarios.kt`, `ReadScenarios.kt`, `CommandScenarios.kt` | neu | Szenarien `ARQ-SC-01` bis `-09` mit Aufbau, Ablauf und Hilfen von `AccessRequestPort` |
 | `RecertificationContract.kt`, `CreateScenarios.kt`, `StartScenarios.kt`, `DecideCampaignScenarios.kt`, `ReportScenarios.kt`, `CampaignCommandScenarios.kt` | neu | Szenarien `REC-SC-01` bis `-07` mit Aufbau, Ablauf und Hilfen von `RecertificationPort` |
@@ -145,9 +147,8 @@ Aussagen-Berührung steht hier gar nicht.
 (3) Szenarien `RecertificationPort`; Punkt 1 geht den beiden anderen voraus, Punkt 2 und 3 teilen die Uhr, aber keinen
 Zustand der Doubles. Alle Szenarien ziehen die Hilfen von `slice-178` und `slice-194`; keine zweite Form.
 
-**Gelesen wurden** (nicht geändert): `SPEC-308` Nr. 1 (Stufen und Zahl der Zustimmungen), `SPEC-323`
-(`ACCESS_REQUEST_PERIOD`, 14 Tage), `SPEC-181` (Breite einer Schnittstelle),
-[ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md).
+**Gelesen wurden** (ohne Änderung): `SPEC-308` Nr. 1 (Stufen und Zahl der Zustimmungen), `SPEC-323`
+(`ACCESS_REQUEST_PERIOD`, 14 Tage) und `SPEC-181` (Breite einer Schnittstelle).
 
 **Review-Nacharbeit.** Die Wiederholungen von `decide` zeichnen wenige Sekunden vor der jeweiligen Frist auf.
 Damit bleibt der Aufruf nach Fristablauf innerhalb der zulässigen Mindestaufbewahrung von einem Tag. Für `REC-SC-07`
@@ -173,20 +174,24 @@ Zuweisung, bevor die Zeitsteuerung läuft.
 | `ARQ-SC-04` | `decide`: Stufen nacheinander (`OWNERS`, `NAMED`, `MANAGER`), `APPROVE` ohne letzte Zustimmung bleibt `REQUESTED`, letzte setzt `APPROVED`, `REJECT` je Stufe, nur die offene Stufe | `SPEC-310` Nr. 2, 4 a), d), f) |
 | `ARQ-SC-05` | `decide`: Berechtigung vor Existenz vor Version vor Zustand und Frist (Uhr auf `dueAt` und eine Sekunde davor) vor Bedingung; Vertretung ohne Festlegung | `SPEC-310` Nr. 4, `SPEC-412` Nr. 6 a), `SPEC-348` Nr. 2 |
 | `ARQ-SC-06` | `decide`: Vier-Augen-Regel (Antragsteller, Person des Antragstellers, Begünstigter, frühere Zustimmende, zweite Stufe derselben Person) | `SPEC-310` Nr. 4 c), f) (3), `SPEC-348` Nr. 5, 6 |
-| `ARQ-SC-07` | `withdraw`: allein der Antragsteller (Principal, nicht Person, nicht anderer `issuer`), Zustand `REQUESTED`, Version | `SPEC-310` Nr. 5 |
+| `ARQ-SC-07` | `withdraw`: allein der Antragsteller (Principal, nicht Person, nicht anderer `issuer`), Zustand `REQUESTED`, Version | `SPEC-310` Nr. 5, `SPEC-009` |
 | `ARQ-SC-08` | `get` und `list`: Leser nach Nr. 7 a) bis d), Berechtigung vor Existenz, Mandant B, aufsteigend nach `requestId` (vorzeichenlose Bytefolge), `limit`, Cursor | `SPEC-310` Nr. 7, `SPEC-314` Nr. 8 e) |
 | `ARQ-SC-09` | `commandId` von `submit`, `decide`, `withdraw` | `SPEC-443` Nr. 1 bis 4 |
 | `REC-SC-01` | `create`: `recertification.manage`, Datensatz in `DRAFT`, `get` danach | `SPEC-312` Nr. 1, 2, 9 |
-| `REC-SC-02` | `create`: genau eine Liste, nicht leer, Objekte vorhanden, Prüfende (ohne Doppelte, mit Identität, Erlaubnis der Policy), `deadline` in der Zukunft, Selbstbenennung, Dienstidentität als Prüfender | `SPEC-312` Nr. 2 a), c), d) |
+| `REC-SC-02` | `create`: genau eine Liste, nicht leer, Objekte vorhanden, Prüfende (ohne Doppelte, mit Identität, Erlaubnis der Policy für den konkreten Vorschlag), `deadline` in der Zukunft, Selbstbenennung, Dienstidentität als Prüfender | `SPEC-312` Nr. 2 a), c), d), `SPEC-299` Nr. 2 d) (2) f) |
 | `REC-SC-03` | `start` ohne `autoRevoke`: `DRAFT` nach `RUNNING`, Position `OPEN` je Zuweisung des Umfangs (`roleIds`, `identityIds`, `offerIds`), ohne Position `CLOSED`, später entstehende gehören nicht dazu, `deadline` | `SPEC-312` Nr. 2 b) |
 | `REC-SC-04` | `decide`: wer entscheidet (Prüfende mit Erlaubnis, sonst `ACCESS_DENIED`), `CONFIRM` und `REVOKE`, Wirkung auf die Zuweisung, Position und Version, Vertretung ohne Festlegung | `SPEC-312` Nr. 3, `SPEC-412` Nr. 6 a) |
 | `REC-SC-05` | `decide`: Prüfreihenfolge (Berechtigung, Existenz, Version der Position, Zustand und Frist der Kampagne, Status der Position, Bedingung, eigene Zuweisung) | `SPEC-312` Nr. 3 a), c) |
-| `REC-SC-06` | `get` und `report`: Leser nach Nr. 6, Berechtigung vor Existenz, Mandant B, Positionen aufsteigend nach `assignmentId`, `limit`, Cursor | `SPEC-312` Nr. 6, 9, `SPEC-314` Nr. 8 e) |
+| `REC-SC-06` | `get` und `report`: Leser nach Nr. 6, allein `get` mit `recertification.approve`, Berechtigung vor Existenz, Mandant B, Positionen aufsteigend nach `assignmentId`, `limit`, Cursor | `SPEC-312` Nr. 6, 9, `SPEC-314` Nr. 8 a), e) |
 | `REC-SC-07` | `commandId` von `create`, `start`, `decide` | `SPEC-443` Nr. 1 bis 4 |
 
 **Gebaut** (Träger: dieser Slice): die Fixture-Mittel Uhr und Erlaubnis; Szenarien und Doubles der Operationen
 `AccessRequestPort.submit`, `.decide`, `.withdraw`, `.get`, `.list` und `RecertificationPort.create`, `.start` (ohne
 `autoRevoke`), `.decide`, `.get`, `.report`; je Zusage der Tabelle ein Fall und mindestens eine Verletzung im Katalog.
+`REC-SC-02` richtet für denselben Principal und dieselbe Aktion die Erlaubnis für einen von zwei gültigen
+Kampagnenvorschlägen ein. Die Vorschläge unterscheiden sich in einer weiteren sichtbaren Prüfer-Verknüpfung. Die
+jeweils weiteren Prüfenden sind für ihren Vorschlag erlaubt. Der erste Vorschlag gelingt, der zweite wird abgewiesen.
+Der Fall färbt die Verletzung, welche die Zielbindung der Erlaubnis übergeht.
 
 **Benannt statt gebaut** (Träger: ein Folge-Slice je Punkt, den der Planner bei der Closure in `open/` anlegt, Kennung
 vergibt er; Trigger: die Closure dieses Slice — außer, wo ein Träger mit Kennung steht):
@@ -221,24 +226,27 @@ Verletzung im Katalog; je Operation mit Berechtigung ein Fall ohne sie mit unbek
 Existenz), je Operation ein Fall mit Kontext des Mandanten B, je Zustand (`REQUESTED`, `APPROVED`, `REJECTED`,
 `WITHDRAWN`, `DRAFT`, `RUNNING`, `CLOSED`) ein Fall, wo das Double ihn erreicht.
 
-**Architect-Fragen** (Träger offen, Trigger: seine Antwort; kein Szenario setzt eine Antwort voraus):
+**Architect-Fragen** (offene Fragen erhalten einen Träger zur Closure, Trigger: Entscheidung des Architect):
 
-1. `SPEC-299` Nr. 2 d) (2) f): `allow(actor, action, on)` nennt `on` nicht als Typ; `SPEC-312` Nr. 2 c) fragt die Policy
-   nach einem Prüfenden, der nicht aufruft, mit der Kampagne als vorgeschlagenem Datensatz. Dieser Slice führt
-   `allow(actor, action)` mandantenweit.
+1. **Geklärt.** `SPEC-299` Nr. 2 d) (2) f) und
+   [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) Nr. 3 tragen
+   `FixtureRights.allow(actor, action, on)`. `ResourceRef` führt Objekt, Relation und den Policy-Vorschlag
+   `CampaignProposal`. Die Erlaubnis für die Frage nach `SPEC-312` Nr. 2 c) gilt für die vorgesehenen
+   Prüfer-Verknüpfungen des konkreten Vorschlags.
 2. `SPEC-310` Nr. 4 a) und `SPEC-312` Nr. 3: Wo die Bestimmung für die offene Stufe bzw. die Benennung in `reviewers`
    in der Prüfreihenfolge steht (nach Existenz, aber vor oder nach Version, Zustand, Bedingung, Vier-Augen-Regel); die
    Szenarien stellen sie so, dass alle übrigen Prüfungen bestehen.
 3. `SPEC-310` Nr. 3 a): Reihenfolge von „Eingaben“ und „Existenz von Identität und Rolle“.
 4. `SPEC-310` Nr. 5: Prüfreihenfolge der Rücknahme (Existenz, Version, Zustand, Antragsteller); Nr. 5 nennt keine.
-5. `SPEC-312` Nr. 6 und 9: `recertification.approve` allein gestattet `get` der Kampagne. `report` bleibt untersagt.
+5. **Geklärt.** `SPEC-312` Nr. 6 und `SPEC-314` Nr. 8 a) erlauben mit `recertification.approve` allein `get` der
+   Kampagne ohne Positionen. `report` verlangt eine Berichtsberechtigung. `REC-SC-06` prüft beides.
 6. `SPEC-312` Nr. 2: Prüfreihenfolge von `create` (Berechtigung, Eingaben nach a), Selbstbenennung, Dienstidentität,
    Policy) ist nur ab a) festgelegt; die Reihenfolge von `recertification.manage` zu a) und von `start` (Version,
    Zustand,   `deadline`) nennt die Spezifikation nicht, ebenso nicht den Code von `start` bei verstrichener `deadline`.
 7. `SPEC-310` Nr. 4 d): Wo `REJECT` ohne `reason` (`ACCESS_REQUEST_INVALID`) in der Prüfreihenfolge steht, bleibt offen.
    Nr. 4 c) beschränkt die Regel früherer Zustimmender auf weitere Zustimmungen. `ARQ-SC-06` prüft die Ablehnung.
-8. Der allgemeine Code `OBJECT_VERSION_CONFLICT` nach `SPEC-009` gilt auch für `decide` und `withdraw`. Die
-   übrige Prüfreihenfolge von `withdraw` bleibt Gegenstand von Nr. 4.
+8. **Geklärt.** Der allgemeine Code `OBJECT_VERSION_CONFLICT` nach `SPEC-009` gilt bei veralteter erwarteter Version
+   auch für `decide` und `withdraw` (`SPEC-314` Nr. 8). Die übrige Prüfreihenfolge von `withdraw` bleibt Frage 4.
 
 **Mutationsprobe** (Wegwerf-Kopie des committeten Stands als eigener Arbeitsbaum, je Mutation ein Lauf von
 `:open-iam-testing:test`, danach zurückgesetzt): Grenze der Begründung im Szenario von 2000 auf 1999 — rot:

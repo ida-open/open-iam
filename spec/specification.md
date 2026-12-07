@@ -21168,9 +21168,18 @@ Anforderung hinzu.
        - e) *Auslösen* eines Anlasses, den ein anderes Modul trägt (Übergang des Lebenszyklus der Identität, Wechsel der
          Vorgesetzten): Das Mittel ruft den Weg, den das Framework dafür kennt, und schreibt nie das Ergebnis des
          Anlasses.
-       - f) *Berechtigung:* `permissions` des Kontexts gelten mandantenweit; `allow(actor, action, on)` stellt die
-         Erlaubnis einer Aktion an einer Ressource her (ein Objekt oder ein Quellobjekt mit Art und Ziel einer
-         Relation, SPEC-383), die ein Kontext trägt, dessen `permissions` die Aktion nicht nennen.
+       - f) *Berechtigung:* Bei Aufrufen mit Kontext gelten dessen `permissions` mandantenweit.
+         `allow(actor, action, on)` bindet die Erlaubnis an den Mandanten, den Principal `(issuer, principalId)`,
+         die Aktion und das Ziel `on`. `on` bezeichnet ein Objekt durch seine Kennung, eine Relation durch
+         Quellkennung, Art und Zielkennung oder beim Anlegen einen vorgeschlagenen Kampagnendatensatz.
+         Die Objekt- und Relationserlaubnis gilt auch für Aufrufe, deren `permissions` die Aktion nicht nennen.
+         Beim Kampagnenvorschlag ist das Ziel `Resource` der Art `RECORD` mit `recordKind = CAMPAIGN`,
+         `fields.state = DRAFT` und den vollständigen `links.reviewers` nach SPEC-383 Nr. 2. Die Fixture vergleicht
+         die Paare `(identityId, dormant)` unabhängig von der Reihenfolge und mit ihren Häufigkeiten.
+         Die Erlaubnis gilt für die Policy-Frage nach SPEC-312 Nr. 2 c), wenn `call` und `principalType` fehlen
+         und `assumed` die vorgesehene `REVIEWER`-Verknüpfung der Identität des geprüften Principals zu diesem
+         Vorschlag enthält (SPEC-382 Nr. 1 e) und f)). Die Fixture-Erlaubnis verwendet die Kampagnenkennung
+         allein zur Zuordnung der Verknüpfung innerhalb der Frage. `reset` entfernt die eingerichteten Erlaubnisse.
      - (3) **Pflicht:** Jedes Mittel, das ein Fall braucht, ist Pflicht bei jedem Adapter, der den Port prüft; fehlt es,
        ist jeder Fall, der es braucht, nicht ausführbar und gilt im Bericht nicht als bestanden (SPEC-081).
      - (4) **Driving Adapter** (`portId` `driving-adapter`, `ISO-08`, `ISO-09`, SPEC-304 Nr. 1): Der Aufruf nennt den

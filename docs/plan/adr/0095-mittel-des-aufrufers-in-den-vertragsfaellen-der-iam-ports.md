@@ -64,8 +64,14 @@ und einem Ersatz des `IssuerRejectionPort` aus dem Testkit; die Hilfen der Fäll
 3. **Sechs Arten von Mitteln**, geschlossen: Herstellen (im Mandanten A, `forTenant(B)` für B), Lesen (Sichten mit
    Typen aus `blf-api` und `blf-model`: `AuditEventDraft`, `OutboxEntry`, `RecalculationJobView`; Datensatz-Sichten
    des Testkits), Uhr (`setNow(at)`; `reset` stellt `FIXED_NOW`), Hintergrundarbeit (allein über `work`), Auslösen (über
-   den Weg des Frameworks, nie das Ergebnis schreiben), Berechtigung (`permissions` mandantenweit, `allow(actor,
-   action, on)` an einer Ressource). Eine siebte Art ist eine Änderung dieser Entscheidung.
+   den Weg des Frameworks, nie das Ergebnis schreiben), Berechtigung (`permissions` bei Aufrufen mit Kontext
+   mandantenweit, `allow(actor, action, on)` an einer Ressource). `FixtureRights` nimmt als `on` ein `ResourceRef`.
+   `Object(id)` und `Relation(sourceId, relationTypeId, targetId)` adressieren Objekt und Relation.
+   `CampaignProposal(reviewers)` bezeichnet den Policy-Vorschlag beim Anlegen einer Kampagne. `reviewers` enthält
+   `CampaignReviewerRef(identityId, dormant)` für jede sichtbare Prüfer-Verknüpfung. `ResourceRef` und
+   `CampaignReviewerRef` sind öffentlich in `open-iam-testing`. Die Kennungen haben den Typ `UUID`, die Relationsart
+   ist Text, `dormant` ist ein Wahrheitswert. Die Bindung der Policy-Frage folgt SPEC-299 Nr. 2 d) (2) f).
+   Eine siebte Art von Mitteln ist eine Änderung dieser Entscheidung.
 4. **Uhr als Methode der Fixture** (`AccessFixture.setNow`), nicht als Uhr aus dem Testkit: Der Aufrufer besitzt die
    Zeitquelle seines Adapters schon (`reset` setzt sie auf `FIXED_NOW`); `ClockSubject` führt dieselbe Form als Mittel
    des Aufrufers.
@@ -116,7 +122,7 @@ Sichtbarkeit der Hilfen der Fälle:
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Fälle mit Verletzung (Mengengleichheit je Katalog) | Je Mittel ein Fall, der es braucht, und eine Verletzung, die ihn färbt: Uhr ohne Wirkung, `work` ohne Lauf, Adapter ohne Aufruf von `record`, Erlaubnis nicht an die Ressource gebunden | `make contract-test` |
+| Fälle mit Verletzung (Mengengleichheit je Katalog) | Je Mittel ein Fall mit Verletzung: Uhr ohne Wirkung, `work` ohne Lauf, Adapter ohne Aufruf von `record`, Erlaubnis ohne Zielbindung. Der Kampagnenfall hält Principal und Aktion gleich und variiert eine sichtbare Prüfer-Verknüpfung. | `make contract-test` |
 | Test in `blf-testing` (Sichtbarkeit) | `runCases`, `ContractCase` und `oracle` sind öffentlich (Reflexion auf den Modifikator) | `make test` |
 | `OneRunnerTest` in `open-iam-testing` (keine zweite Fassung) | Die Kopie `IamCases.kt` entfällt; `open-iam-testing` führt keinen eigenen Läufer neben `runCases` | `make test` |
 | a-check (`shapes`, Kanten) | Kanten von `open-iam-testing` unverändert nach [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); die Sichten nutzen allein Typen aus `blf-api` und `blf-model` | `make architecture-check` |
