@@ -2807,15 +2807,16 @@ AuditKeyProvider {                                        // Driven Port, blf-ap
 3. **Lesen:** Das Framework liest `keys` vor jedem Signieren und im Abstand `AUDIT_CHECKPOINT_RETRY` (SPEC-223); sieht
    es ein `compromisedFrom`, dem noch kein Prüfpunkt folgt, erzeugt es einen (SPEC-222 Nr. 6 a)). Die Prüfoperation
    verifiziert mit den öffentlichen Schlüsseln aus `keys`. Führt der aufgerufene Geltungsraum `keyId` nicht,
-   wirft `sign` dieselbe Ausnahmeart ohne Fehlercode und ohne Hinweis auf einen anderen Geltungsraum, gleich ob
-   die Kennung einem anderen Bestand angehört oder unbekannt ist (SPEC-300 Nr. 6, SPEC-352 Nr. 3).
+   wirft `sign` dieselbe Ausnahmeart mit derselben neutralen Meldung und ohne Fehlercode, gleich ob die Kennung
+   einem anderen Bestand angehört oder unbekannt ist. Die Meldung lässt weder die Existenz der Kennung außerhalb
+   des aufgerufenen Geltungsraums noch diesen anderen Geltungsraum erkennen (SPEC-300 Nr. 6, SPEC-352 Nr. 3).
 4. **Pflicht:** Ohne Umsetzung scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`.
 5. **Vertragsfälle** (`portId` `audit-key`, SPEC-078; `make contract-test`):
 
    | Fall | Aufbau | Orakel |
    |---|---|---|
    | `AKP-CT-01` | `sign` mit je einem Schlüssel `ED25519` und `ECDSA_P256` | die Signatur besteht gegen `publicKey` aus `keys` |
-   | `AKP-CT-02` | Schlüssel eines Mandanten, Aufruf für einen anderen und für die Installation | nicht in `keys`, `sign` wirft |
+   | `AKP-CT-02` | Schlüssel ausschließlich in A, B beziehungsweise der Installation. Je anderer Geltungsraum ein `sign` mit der fremden und einer unbekannten Kennung | fremde Kennung fehlt in `keys`; beide Aufrufe werfen dieselbe Ausnahmeart mit derselben neutralen Meldung und ohne Fehlercode |
    | `AKP-CT-03` | Schlüsselverwaltung nicht erreichbar | Ausnahme, nie eine Signatur und nie ein leerer Bestand als Erfolg |
    | `AKP-CT-04` | Aktueller, abgelaufener, widerrufener und kompromittierter Schlüssel; eigener Schlüssel der Installation | `keys` liefert den Bestand des Geltungsraums mit Gültigkeit, Widerruf und Kompromittierung nach SPEC-222 Nr. 6 a); allein in der Installation fehlt `tenantId` |
    | `ISO-01` | Gleiche `keyId` mit verschiedenen Schlüsselmaterialien in A und B, ein weiterer Schlüssel nur in B und ein eigener Bestand der Installation | `keys` und `sign` verwenden allein den Bestand des aufgerufenen Geltungsraums; ein dort nicht vorhandener Schlüssel wird nach Nr. 3 abgewiesen |
