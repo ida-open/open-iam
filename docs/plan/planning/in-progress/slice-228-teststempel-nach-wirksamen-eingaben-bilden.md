@@ -14,6 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
+[ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md),
 [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md),
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).
 
@@ -90,7 +91,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` | update | Eigenes internes Gradle-Projekt in Einbindung und Sollform |
 | `blf/domain/blf-model/src/test/`, `blf/testing/blf-model-tests/` | Move / neu | Unveränderte Tests im eigenen Projekt, das Modell behält seine Produktionsquellen |
-| `.a-check.yml` | update / ergänzen | Genau die Test-Kante erlauben und einen Verstoß gegen die Build-Form prüfen |
+| `.a-check.yml` | update / ergänzen | Exakte Build-Form und verbotene Verbraucherkante prüfen |
+| Gradle-Testprojekt oder zugehörige Build-Konvention | neu / update | Quell- und Ressourcendateien im Hauptquellsatz abweisen |
 | `stempel/` | Lauf / entfallene Einheiten | Neue Nachweise aus dem Testlauf und zwei verwaiste Modelltest-Stempel entfernen |
 | [Bauen und testen](../../../developer/bauen-und-testen.md) und [Harness](../../../../harness/README.md#sensors-feedback-gates) | update bei geänderter Bindung | Internen Testlauf und die tatsächlich geänderte Sensorbindung beschreiben |
 
@@ -98,10 +100,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 1. Der Architect bestätigt die Einordnung als interner Testaufbau nach `SPEC-279` Nr. 1 und prüft
    Veröffentlichung, BOM und Signaturstand gegen die bestehende Projekt- und Artefakttrennung. Das Modul erhält
-   eine eigenständige Einbindung außerhalb des Blocks der veröffentlichten Artefakte. Eine Gradle-Prüfung
-   sichert, dass der Hauptquellsatz leer ist. Die Sollform verlangt diese Prüfung.
+   eine eigenständige Einbindung außerhalb des Blocks der veröffentlichten Artefakte. Die Einordnung folgt
+   [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md) und `SPEC-107`.
    `blf-model` behält seine Einbindung und seine öffentliche Aufgabe.
-2. Im Baseline-Stand die vorhandenen Modelltests und ihre ausgeführten JUnit-Identitäten pro JDK erfassen.
+2. Das Baseline-Manifest auf `4eacb645` enthält 26 benannte Modellfälle je JDK, erfasst als Suite und Testfall.
+   Den Vergleich am Manifest ausrichten.
    Compile-, Test-Compile- und Test-Runtime-Pfade der beiden Testkit-Einheiten sowie vorhandene direkte
    Pfadzugriffe auf die Modelltests prüfen. Die Testquellen müssen mit bestehenden Produktionssignaturen und
    dem bestehenden Übersetzungsziel 21 auskommen. Ein Bedarf für mehr Sichtbarkeit geht zurück an den Architect.
@@ -114,11 +117,14 @@ Aussagen-Berührung steht hier gar nicht.
 - Die vorhandenen fünf Testdateien in den Testquellsatz des neuen Projekts verschieben. `git mv` erhält die
   Historie. Falls sich Inhalt ändert, folgt dafür ein separater Commit. Kein Zwischenstand mit unterbrochener
   Testabdeckung wird als abgeschlossene Lieferung übernommen.
-- Die vorhandene Architekturprüfung bindet exakt die Build-Form mit
-  `testImplementation(project(":blf-model"))`. Eine Änderung dieser Zeile auf `implementation` ist der
-  verpflichtende Negativfall. Ein zusätzlicher Verbraucher des Testprojekts darf durch die vorhandenen
-  Modul-Allowlisten nicht zugelassen sein. Die Sollform verlangt auch die Prüfung des Hauptquellsatzes.
-  Die Sensor-Zeilen im Harness beschreiben beide Prüfungen.
+- Die Architekturprüfung bindet die Build-Datei an genau die benötigten Statements mit `unused: fail`.
+  Die einzige Projektkante steht als `testImplementation(project(":blf-model"))` im Dependency-Block.
+  Als Negativprobe in einer Wegwerfkopie eine zusätzliche produktive Kante von `blf-testing` zu
+  `:blf-model-tests` eintragen. `make architecture-check` muss sie als nicht erlaubte Build-Form abweisen.
+  Die Sensor-Zeilen im Harness beschreiben die Build-Form und die Gradle-Prüfung.
+- Eine explizite Gradle-Prüfung im Pfad von `jvmMatrixTest` weist Dateien im Hauptquellsatz des Testprojekts
+  ab. Die Prüfung umfasst die deklarierten Quell- und Ressourcenverzeichnisse und greift auch bei einzeln
+  hinzugefügten Dateien. Eine Probe mit einer Datei im Hauptquellsatz beobachtet den Fehlschlag.
 - Die Gradle-Hülle ergibt sich aus dem aufgelösten Graphen. `blf-model-tests` umfasst sein eigenes Verzeichnis
   und das Produktionsprojekt. Das Testprojekt erscheint weder im Produktionsgraphen noch in der Hülle von
   `blf-testing`. Der Übergang ändert den gemeinsamen Rahmen durch `settings.gradle.kts`. Beim ersten
