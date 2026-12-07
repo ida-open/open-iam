@@ -69,10 +69,9 @@ sichtbar ist:
   Nr. 3), den aktiven `VAULT`-Schlüssel allein für eine Siegelung (`TOKENIZED`, neuer Eintrag). Eine Mutation ohne
   genannten pseudonymisierten Wert ist von dieser Nummer nicht betroffen.“ Die Fälle `OCP-SC-17` bis `-19` behaupten
   davon die erste Hälfte (Lesart `L-218-1`, Verletzung `CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS`).
-- **G-218-2:** Nennt der Provider einen Schlüssel mit `retiredAt` als aktiv, endet die Mutation nach `SPEC-236` Nr. 5
-  nicht ausdrücklich mit `UNAVAILABLE`: Die Aufzählung nennt `revokedAt`, `compromisedFrom`, `destroyedAt` und zu kurze
-  Länge, `SPEC-236` Nr. 3 sagt, ein Schlüssel mit `retiredAt` „bildet nichts Neues“. Vorschlagstext: „…, `retiredAt`,
-  `revokedAt`, `compromisedFrom`, `destroyedAt` oder zu kurzer Länge als aktiv nennt“.
+- **G-218-2:** `SPEC-236` Nr. 3 und 5 binden die Abweisung, wenn dieselbe Provider-Sicht einen Schlüssel als aktiv und
+  mit `retiredAt` nennt. Ein Fall am Driving Port prüft `PSEUDONYMIZATION_UNAVAILABLE` ohne Teilzustand bei dieser
+  widersprüchlichen Antwort. Die Lesbarkeit eines ruhenden Schlüssels dient als getrennte Kontrolle.
 - **G-218-3:** Fehlt ein erfasster `VAULT`-Schlüssel in `keys`? `SPEC-236` Nr. 5 spricht von „einem Schlüssel“ ohne
   Zweck, die Operation bildet Formen und Suchschlüssel allein mit `MAC`-Schlüsseln. Vorschlagstext: „…, in `keys` ein
   `MAC`-Schlüssel fehlt …; ein fehlender `VAULT`-Schlüssel hält eine Mutation nur an, wenn sie einen Eintrag mit
