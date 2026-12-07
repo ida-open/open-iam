@@ -69,9 +69,12 @@ Die Einheiten `test-blf-testing-jdk<n>` und `test-open-iam-testing-jdk<n>` mit d
 Arbeitsverzeichnis, der Lauf legt ihn nach `PASS` neben den Stempel, und bei einem Treffer übernimmt `make test` ihn
 von dort. Ein Stempel ohne beide Dateien passt nicht, und die Einheit fährt. Trifft die Stichprobe die Einheit,
 vergleicht der Lauf den frischen Bericht Byte für Byte mit dem abgelegten; weicht er ab, löscht der Lauf Stempel und
-Berichtsdateien und endet rot. `make contract-test` fährt danach nichts: Es liest `build/reports/contract-test/` samt
-der Datei `herkunft` (je Modul Kennung, Entscheidung, Hash und Ergebnis der Einheit) und prüft den Hash der Zeile
-gegen den Stempel.
+Berichtsdateien und endet rot. Scheitert Gradle, bleibt für eine gefahrene Einheit ein gültiger Altbeleg mit
+anderem Hash bytegleich erhalten. Neue Belege entstehen nach erfolgreichem Testabschluss.
+`make contract-test` liest aus `build/reports/contract-test/` die Datei `laufstatus` des aktuellen Testabschlusses.
+Mit Status `0` liest es die Modulberichte und ihre jeweilige `herkunft` (Kennung, Entscheidung, Hash, Ergebnis) und
+prüft beim Belegabgleich den Hash gegen den Stempel. Ein fehlgeschlagener Testabschluss ergibt Exit 1 und ein
+fehlender oder ungültiger Status Exit 2. Beide Fälle bleiben ohne Summenbericht.
 
 Ein Test liest Dateien seines Projekts über den Klassenpfad, nie über einen relativen Pfad: Er läuft in einem leeren
 Arbeitsverzeichnis außerhalb des Klons, mit `TZ=UTC` und `LANG=C.UTF-8`. Ein Test mit Testumgebung (Docker Compose,

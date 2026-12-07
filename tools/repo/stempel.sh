@@ -27,8 +27,8 @@
 # nach <lauf>/arbeit/<projekt>-<task>/bericht/<modul>/ (contract-test.json und .xml); abschluss legt ihn nach PASS als
 # stempel/<Kennung>.bericht.json und .bericht.xml neben den Stempel, uebernimmt ihn bei einem Treffer von dort und
 # vergleicht ihn in der Stichprobe Byte fuer Byte mit dem frischen. Eine Einheit ohne beide Berichtsdateien mit Kopf
-# PASS passt nicht. abschluss schreibt build/reports/contract-test/<modul>/ und die Datei herkunft daneben, je Modul
-# eine Zeile `<modul> <Kennung> <Entscheidung> <Hash oder -> <Ergebnis>`.
+# PASS passt nicht. abschluss schreibt build/reports/contract-test/<modul>/, je Modul eine Zeile in herkunft
+# (`<modul> <Kennung> <Entscheidung> <Hash oder -> <Ergebnis>`) und am Ende den laufstatus.
 # Kopplung: tools/repo/gradle.sh legt <lauf> an und ruft werte und abschluss; build-logic/src/main/kotlin/
 # openiam.stempel.gradle.kts schreibt die Huelle, liest den Plan und setzt OPENIAM_CONTRACT_BERICHT; repo.mk ruft satz
 # und check; tools/repo/contract-test.sh liest herkunft und Berichte. abschluss legt den Plan der Saetze unter
@@ -36,6 +36,7 @@
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+ENTZUG="$root/build/stempel/entzug"
 FORMAT=1
 # Eingangsliste des Rahmens (Pathspecs relativ zur Wurzel); die Hash-Funktion selbst steht darin.
 RAHMEN=(build-logic settings.gradle.kts build.gradle.kts gradle.properties gradle gradlew tools/repo/tool-pins.txt
@@ -93,10 +94,11 @@ bericht_pass() {
 }
 
 # bericht_vorhanden <kennung>: wahr fuer eine Einheit ohne Bericht und fuer eine Testkit-Einheit, zu deren Stempel
-# beide Berichtsdateien als regulaere Dateien liegen und der Kopf der JSON PASS nennt.
+# beide Berichtsdateien als regulaere nichtleere Dateien liegen und der Kopf der JSON PASS nennt.
 bericht_vorhanden() {
 	[ -n "${BERICHT_KENNUNG[$1]+x}" ] || return 0
 	bericht_pass "$root/stempel/$1.bericht.json" && [ -f "$root/stempel/$1.bericht.xml" ] &&
+		[ -s "$root/stempel/$1.bericht.xml" ] &&
 		[ ! -L "$root/stempel/$1.bericht.xml" ]
 }
 
@@ -340,6 +342,7 @@ werte() {
 # `-`) und <lauf>/stichprobe.art (fest oder rotiert).
 plan() {
 	local lauf="$1" datei art a b projekt kennung task verz q os arch zeile
+	beleggruppen_entziehen || die "offener Belegentzug konnte nicht abgeschlossen werden"
 	[ -d "$lauf/huelle" ] || die "$lauf/huelle fehlt"
 	[ -f "$lauf/werte" ] || die "$lauf/werte fehlt — stempel.sh werte"
 	declare -A VERZ=() AUSSEN=() NUTZT=() EINHEIT_TASK=() EINHEIT_PROJEKT=()
@@ -458,21 +461,49 @@ ergebnis() {
 # loeschen <kennung> <entscheidung> <hash> <grund>: entfernt einen vorhandenen Stempel samt Berichtsdateien und nennt
 # Einheit und Stempel, bei der Stichprobe mit dem Hash, der zugleich der des Stempels ist.
 loeschen() {
-	local was="$1" stempel="stempel/$1" datei vorhanden=0
+	local was="$1" stempel="stempel/$1" datei vorhanden=0 fehler=0
 	[ "$2" != stichprobe ] || was="Stichprobe $1" stempel="stempel/$1 ($3)"
 	for datei in "$root/stempel/$1" "$root/stempel/$1.bericht.json" "$root/stempel/$1.bericht.xml"; do
 		if [ -e "$datei" ] || [ -L "$datei" ]; then
 			vorhanden=1
-			rm -f "$datei"
+			rm -f "$datei" || fehler=1
 		fi
 	done
+	[ "$fehler" -eq 0 ] || return 1
 	[ "$vorhanden" -eq 0 ] || echo "stempel: $was $4; Stempel $stempel geloescht" >&2
+}
+
+# Ein offen vorgemerkter Entzug sperrt die Übernahme und die Berichtsfreigabe in diesem Arbeitsbaum.
+entzug_offen() {
+	[ -e "$ENTZUG" ] || [ -L "$ENTZUG" ]
+}
+
+# Die Vormerkung bleibt erhalten, bis der laufstatus und alle begonnenen Gruppen entzogen sind.
+beleggruppen_entziehen() {
+	local eintrag kennung fehler=0
+	entzug_offen || return 0
+	[ -d "$ENTZUG" ] && [ ! -L "$ENTZUG" ] || return 1
+	rm -f "$root/build/reports/contract-test/laufstatus" || fehler=1
+	for eintrag in "$ENTZUG"/* "$ENTZUG"/.[!.]*; do
+		[ -e "$eintrag" ] || [ -L "$eintrag" ] || continue
+		kennung="${eintrag##*/}"
+		if [[ "$kennung" =~ ^test-[a-zA-Z0-9._-]+-jdk[0-9]+$ ]] && [ -f "$eintrag" ] && [ ! -L "$eintrag" ]; then
+			loeschen "$kennung" gelaufen - "offener Belegentzug" || fehler=1
+		else
+			fehler=1
+		fi
+	done
+	[ "$fehler" -eq 0 ] || return 1
+	rm -rf "$ENTZUG"
 }
 
 # bericht_status <status> <frisch>: <status> der Testkit-Einheit; ein PASS ohne beide frische Berichtsdateien oder mit
 # einem Kopf ohne PASS ist ERROR.
 bericht_status() {
-	if [ "$1" = PASS ] && ! { bericht_pass "$2/contract-test.json" && [ -f "$2/contract-test.xml" ]; }; then
+	if [ "$1" = PASS ] && ! {
+		bericht_pass "$2/contract-test.json" && [ -f "$2/contract-test.xml" ] &&
+			[ -s "$2/contract-test.xml" ] && [ ! -L "$2/contract-test.xml" ]
+	}; then
 		echo "stempel: Bericht unter $2 fehlt oder traegt keinen Status PASS" >&2
 		echo ERROR
 	else
@@ -480,78 +511,156 @@ bericht_status() {
 	fi
 }
 
-# abschluss <lauf> <rc>: Ergebnis, Stempel und Bericht je Test-Einheit; die Saetze stehen mit ihrer Entscheidung in
-# build/stempel/saetze und fahren in ihrem Target. build/stempel/einheiten nennt alle Einheiten des Laufs.
+# fehlabschluss <kennung> <entscheidung> <hash> <rc>: ein belegter anderer Eingang behält seine Gruppe.
+fehlabschluss() {
+	local kennung="$1" hash="$3"
+	stempel_lesen "$root/stempel/$kennung" "$kennung"
+	if [[ "$hash" =~ ^[0-9a-f]{64}$ ]] && [ -n "$STEMPEL_HASH" ] &&
+		[ "$STEMPEL_HASH" != "$hash" ] && bericht_vorhanden "$kennung"; then
+		echo "stempel: $kennung Altbeleg $STEMPEL_HASH bleibt erhalten (Plan $hash, Gradle-Exit $4)"
+	else
+		loeschen "$kennung" "$2" "$hash" "Gradle-Exit $4"
+	fi
+}
+
+# stempel_ablage <ziel> [<kennung> <hash> <frischer-bericht-oder-leer>]...: publiziert Gruppen und Abschlussstatus.
+# Beim Ersetzen einer Gruppe ist der Stempel abwesend, bis beide neuen Berichte vollständig abgelegt sind.
+# Vor der ersten Änderung einer Gruppe steht ihre Kennung im Entzug. Die Freigabe endet mit dem atomaren Verschieben
+# der Vormerkungen in die Ablage auf demselben Dateisystem. Ohne diese Freigabe entzieht der nächste Plan die Gruppen.
+stempel_ablage() (
+	local ziel="$1" kennung hash frisch gruppe ablage rc entzug_angelegt=0
+	shift
+	ablage="$(mktemp -d "$root/build/stempel/.abschluss.XXXXXX")" || die "mktemp fuer die Beleggruppen scheitert"
+	trap '
+		rc=$?
+		if [ "$rc" -ne 0 ] && [ "$entzug_angelegt" -eq 1 ]; then
+			beleggruppen_entziehen || echo "stempel: offener Belegentzug bleibt vorgemerkt" >&2
+		fi
+		rm -rf "$ablage" || echo "stempel: Ablage konnte nicht entfernt werden" >&2
+	' EXIT
+	trap 'die "Beleggruppe oder Abschlussstatus konnte nicht abgelegt werden"' ERR
+	while [ "$#" -gt 0 ]; do
+		kennung="$1" hash="$2" frisch="$3"
+		shift 3
+		[[ "$hash" =~ ^[0-9a-f]{64}$ ]] || die "$kennung: kein gueltiger Hash im Plan"
+		gruppe="$ablage/$kennung"
+		mkdir "$gruppe"
+		if [ -n "$frisch" ]; then
+			cp "$frisch/contract-test.json" "$gruppe/bericht.json"
+			cp "$frisch/contract-test.xml" "$gruppe/bericht.xml"
+		fi
+		printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$gruppe/stempel"
+	done
+	mkdir "$ENTZUG"
+	entzug_angelegt=1
+	for gruppe in "$ablage"/*; do
+		[ -d "$gruppe" ] || continue
+		kennung="${gruppe##*/}"
+		: >"$ENTZUG/$kennung"
+		rm -f "$root/stempel/$kennung"
+		if [ -f "$gruppe/bericht.json" ]; then
+			rm -f "$root/stempel/$kennung.bericht.json" "$root/stempel/$kennung.bericht.xml"
+			mv "$gruppe/bericht.json" "$root/stempel/$kennung.bericht.json"
+			mv "$gruppe/bericht.xml" "$root/stempel/$kennung.bericht.xml"
+		fi
+		mv "$gruppe/stempel" "$root/stempel/$kennung"
+	done
+	[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
+	mv "$ziel/laufstatus.neu" "$ziel/laufstatus"
+	mv "$ENTZUG" "$ablage/abgeschlossen"
+)
+
+# berichte_ablage <ziel> [<modul> <herkunft-zeile> <status> <json-quelle> <xml-quelle>]...
+# Sind Einzelergebnisse unvollständig, können ihre Quellen fehlen. Kopierfehler bleiben Werkzeugfehler.
+berichte_ablage() {
+	local ziel="$1" modul zeile status json xml fehler=0
+	shift
+	: >"$ziel/herkunft" || return 1
+	while [ "$#" -gt 0 ]; do
+		modul="$1" zeile="$2" status="$3" json="$4" xml="$5"
+		shift 5
+		if [ "$status" = PASS ] || [ -f "$json" ] || [ -f "$xml" ]; then
+			if mkdir -p "$ziel/$modul"; then
+				if [ "$status" = PASS ] || [ -f "$json" ]; then
+					cp "$json" "$ziel/$modul/contract-test.json" || fehler=1
+				fi
+				if [ "$status" = PASS ] || [ -f "$xml" ]; then
+					cp "$xml" "$ziel/$modul/contract-test.xml" || fehler=1
+				fi
+			else
+				fehler=1
+			fi
+		fi
+		printf '%s\n' "$zeile" >>"$ziel/herkunft" || fehler=1
+	done
+	return "$fehler"
+}
+
+# abschluss <lauf> <rc>: bewertet den vollständigen Plan und entwertet Belege vor der Ablage der Diagnoseberichte.
+# build/stempel/einheiten und build/stempel/saetze halten die Einheiten und den Plan der Sätze für ihre Targets.
 abschluss() {
 	local lauf="$1" rc="$2" kennung task verz entscheidung hash grund status rot=0 uebernommen=0 stempelbar=0
-	local modul frisch ziel
-	local -a stichprobe=()
-	[ -f "$lauf/plan" ] || die "kein Plan — die Hash-Funktion oder der Gradle-Lauf davor scheiterte (Gradle-Exit $rc)"
-	bericht_init
+	local modul frisch ziel einheiten="" saetze="" ausgabefehler=0
+	local -a stichprobe=() neu=() berichte=()
 	ziel="$root/build/reports/contract-test"
-	rm -rf "$ziel"
-	mkdir -p "$root/build/stempel" "$root/stempel" "$ziel"
-	: >"$ziel/herkunft"
-	: >"$root/build/stempel/einheiten.neu"
-	: >"$root/build/stempel/saetze.neu"
+	rm -f "$ziel/laufstatus" || ausgabefehler=1
+	rm -rf "$ziel" || ausgabefehler=1
+	[ -f "$lauf/plan" ] || die "kein Plan — die Hash-Funktion oder der Gradle-Lauf davor scheiterte (Gradle-Exit $rc)"
+	if entzug_offen; then die "offener Belegentzug — make test"; fi
+	bericht_init
 	while IFS=$'\t' read -r kennung task verz entscheidung hash grund; do
-		echo "$kennung" >>"$root/build/stempel/einheiten.neu"
+		einheiten+="$kennung"$'\n'
 		[ "$entscheidung" = nicht-stempelbar ] || stempelbar=$((stempelbar + 1))
 		[ "$entscheidung" != stichprobe ] || stichprobe+=("$kennung")
+		if [ "$task" = - ]; then
+			printf -v saetze '%s%s\t%s\t%s\n' "$saetze" "$kennung" "$entscheidung" "$hash"
+		fi
+		modul="${BERICHT_KENNUNG[$kennung]:-}"
 		if [ "$entscheidung" = uebernommen ]; then
 			uebernommen=$((uebernommen + 1))
-			echo "stempel: $kennung uebernommen PASS (stempel/$kennung, $hash)"
-			[ "$task" != - ] || printf '%s\t%s\t%s\n' "$kennung" "$entscheidung" "$hash" >>"$root/build/stempel/saetze.neu"
-			modul="${BERICHT_KENNUNG[$kennung]:-}"
+			echo "stempel: $kennung uebernommen PASS (stempel/$kennung, $hash)" || ausgabefehler=1
 			if [ -n "$modul" ]; then
-				mkdir -p "$ziel/$modul"
-				cp "$root/stempel/$kennung.bericht.json" "$ziel/$modul/contract-test.json"
-				cp "$root/stempel/$kennung.bericht.xml" "$ziel/$modul/contract-test.xml"
-				printf '%s %s uebernommen %s PASS\n' "$modul" "$kennung" "$hash" >>"$ziel/herkunft"
+				berichte+=("$modul" "$modul $kennung uebernommen $hash PASS" PASS
+					"$root/stempel/$kennung.bericht.json" "$root/stempel/$kennung.bericht.xml")
 			fi
 			continue
 		fi
 		if [ "$task" = - ]; then
-			printf '%s\t%s\t%s\n' "$kennung" "$entscheidung" "$hash" >>"$root/build/stempel/saetze.neu"
-			echo "stempel: $kennung $entscheidung ($hash) — Ergebnis meldet stempel.sh satz $kennung"
+			echo "stempel: $kennung $entscheidung ($hash) — Ergebnis meldet stempel.sh satz $kennung" || ausgabefehler=1
 			continue
 		fi
 		status="$(ergebnis "$verz" "${task##*:}")"
-		modul="${BERICHT_KENNUNG[$kennung]:-}"
+		frisch=""
 		if [ -n "$modul" ]; then
 			frisch="$lauf/arbeit/$modul-${task##*:}/bericht/$modul"
 			status="$(bericht_status "$status" "$frisch")"
-			if [ -d "$frisch" ]; then
-				mkdir -p "$ziel/$modul"
-				cp -f "$frisch"/contract-test.json "$frisch"/contract-test.xml "$ziel/$modul/" 2>/dev/null || true
-			fi
 			if [ "$status" = PASS ] && [ "$entscheidung" = stichprobe ] &&
 				! { cmp -s "$frisch/contract-test.json" "$root/stempel/$kennung.bericht.json" &&
 					cmp -s "$frisch/contract-test.xml" "$root/stempel/$kennung.bericht.xml"; }; then
-				echo "stempel: $kennung Bericht weicht vom abgelegten ab" >&2
+				echo "stempel: $kennung Bericht weicht vom abgelegten ab" >&2 || ausgabefehler=1
 				status=FAIL
 			fi
-			printf '%s %s %s %s %s\n' "$modul" "$kennung" "$entscheidung" "$hash" "$status" >>"$ziel/herkunft"
+			berichte+=("$modul" "$modul $kennung $entscheidung $hash $status" "$status"
+				"$frisch/contract-test.json" "$frisch/contract-test.xml")
 		fi
 		case "$entscheidung" in
-		nicht-stempelbar) echo "stempel: $kennung nicht stempelbar ($grund) $status" ;;
-		*) echo "stempel: $kennung $entscheidung $status ($hash)" ;;
+		nicht-stempelbar) echo "stempel: $kennung nicht stempelbar ($grund) $status" || ausgabefehler=1 ;;
+		*) echo "stempel: $kennung $entscheidung $status ($hash)" || ausgabefehler=1 ;;
 		esac
 		if [ "$rc" -ne 0 ] && [ "$entscheidung" != nicht-stempelbar ]; then
-			# Endet Gradle nicht mit Exit 0, belegt kein Bericht ein PASS: Jede gefahrene Einheit verliert ihren Stempel.
-			loeschen "$kennung" "$entscheidung" "$hash" "Gradle-Exit $rc"
-		elif [ "$status" = PASS ] && [ "$entscheidung" != nicht-stempelbar ]; then
-			if [ -n "$modul" ]; then
-				cp "$frisch/contract-test.json" "$root/stempel/$kennung.bericht.json"
-				cp "$frisch/contract-test.xml" "$root/stempel/$kennung.bericht.xml"
-			fi
-			printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$root/stempel/$kennung"
+			fehlabschluss "$kennung" "$entscheidung" "$hash" "$rc" || ausgabefehler=1
+		elif [ "$entscheidung" = stichprobe ] && [ "$status" != PASS ]; then
+			loeschen "$kennung" "$entscheidung" "$hash" "ist $status" || ausgabefehler=1
+		elif [ "$entscheidung" = gelaufen ] && [ "$status" = PASS ]; then
+			neu+=("$kennung" "$hash" "$frisch")
 		fi
-		if [ "$status" != PASS ]; then
-			rot=1
-			[ "$entscheidung" != stichprobe ] || loeschen "$kennung" "$entscheidung" "$hash" "ist $status"
-		fi
+		[ "$status" = PASS ] || rot=1
 	done <"$lauf/plan"
+	[ "$ausgabefehler" -eq 0 ] || die "Testabschluss: Ausgabe oder Entwertung fehlgeschlagen"
+	mkdir -p "$root/build/stempel" "$root/stempel" "$ziel" || die "Ausgabeverzeichnisse konnten nicht angelegt werden"
+	berichte_ablage "$ziel" "${berichte[@]}" || die "Vertragsberichte konnten nicht abgelegt werden"
+	printf '%s' "$saetze" >"$root/build/stempel/saetze.neu"
+	printf '%s' "$einheiten" >"$root/build/stempel/einheiten.neu"
 	mv "$root/build/stempel/saetze.neu" "$root/build/stempel/saetze"
 	mv "$root/build/stempel/einheiten.neu" "$root/build/stempel/einheiten"
 	if [ "${#stichprobe[@]}" -gt 0 ]; then
@@ -562,7 +671,15 @@ abschluss() {
 		fi
 	fi
 	echo "stempel: $uebernommen von $stempelbar stempelbaren Einheiten uebernommen"
-	[ "$rc" -eq 0 ] && [ "$rot" -eq 0 ] || exit 1
+	[ "$rc" -eq 0 ] || rot=1
+	printf '%s\n' "$rot" >"$ziel/laufstatus.neu" || die "Abschlussstatus konnte nicht vorbereitet werden"
+	if [ "$rot" -eq 0 ]; then
+		stempel_ablage "$ziel" "${neu[@]}"
+	else
+		[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
+		mv "$ziel/laufstatus.neu" "$ziel/laufstatus" || die "Abschlussstatus konnte nicht abgelegt werden"
+	fi
+	return "$rot"
 }
 
 # satz <kennung>: rechnet den Hash des Fixture-Satzes, uebernimmt bei passendem Stempel, faehrt sonst sein Skript und
@@ -620,6 +737,7 @@ satz() {
 check() {
 	local datei kennung k befund=0 gut
 	local liste="$root/build/stempel/einheiten"
+	if entzug_offen; then die "offener Belegentzug — make test"; fi
 	selbstprobe
 	bericht_init
 	[ -f "$liste" ] || die "$liste fehlt — make test"
@@ -637,8 +755,9 @@ check() {
 				echo "stempel-check: stempel/$kennung ohne Stempel stempel/$k" >&2
 				gut=0
 			elif [ ! -f "$root/stempel/$k.bericht.json" ] || [ ! -f "$root/stempel/$k.bericht.xml" ] ||
+				[ ! -s "$root/stempel/$k.bericht.xml" ] ||
 				[ -L "$root/stempel/$k.bericht.json" ] || [ -L "$root/stempel/$k.bericht.xml" ]; then
-				echo "stempel-check: stempel/$kennung: eine der beiden Berichtsdateien von $k fehlt" >&2
+				echo "stempel-check: stempel/$kennung: eine Berichtsdatei von $k fehlt, ist leer oder ein Link" >&2
 				gut=0
 			elif ! bericht_pass "$root/stempel/$k.bericht.json"; then
 				echo "stempel-check: stempel/$k.bericht.json traegt keinen Status PASS" >&2

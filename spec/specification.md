@@ -7395,17 +7395,30 @@ Anm. 6: Stempel je Prüfeinheit.
    Test-Task nach Satz 1 läuft in einem leeren Arbeitsverzeichnis außerhalb des Arbeitsbaums. Das Ergebnis eines
    Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`;
    bei einer Testkit-Einheit (Satz 2) ist es `ERROR` auch ohne ihren Bericht der Fälle.
-   Einen Stempel schreibt nur ein Lauf, in dem Gradle mit Exit 0 endet; endet Gradle anders, verliert jede gefahrene
-   Einheit ihren Stempel, auch wenn ihre Berichte keinen Fehler melden.
+   Eine neue Beleggruppe aus Stempel und den zugehörigen Berichtsdateien entsteht für ein beobachtetes `PASS`
+   einer stempelbaren Test-Einheit erst nach erfolgreicher Abschlussprüfung und Gradle-Exit 0. Bei der Ersetzung
+   entzieht der Lauf den alten Stempel und veröffentlicht den neuen Stempel nach beiden Berichtsdateien.
+   Endet Gradle mit einem anderen Exit, endet der Abschluss mit Exit 1. Für jede zum Fahren geplante stempelbare
+   Test-Einheit erhält er die alte Beleggruppe bytegleich, wenn beide Eingangs-Hashes feststehen, der Stempel gültig
+   ist und sein Hash vom Hash im Plan abweicht. Bei Testkit-Einheiten gehören dazu beide regulären, nichtleeren
+   Berichtsdateien ohne symbolische Links mit `PASS` im JSON-Kopf. Andernfalls entfernt der Abschluss Stempel und
+   zugehörige Berichtsdateien. Der Abschluss wertet alle Planeinheiten aus und vollzieht fällige Entwertungen vor der
+   Berichtsablage. Vor der ersten Änderung einer Beleggruppe vermerkt der Abschluss ihre Kennung unter
+   `build/stempel/entzug/`. Die Freigabe endet mit dem atomaren Verschieben der Vormerkungen, nachdem die Gruppen
+   und der Abschlussstatus abgelegt sind. Bei einem gemeldeten Ablagefehler endet der Abschluss mit Exit 2 und
+   entzieht Status und vorgemerkte Gruppen, soweit das Dateisystem die Löschung zulässt. Ein offener Entzug sperrt
+   die Berichtsfreigabe und wird vor der nächsten Planauswahl im selben Arbeitsbaum erneut versucht. Scheitert
+   der Entzug weiter, endet die Planung mit Exit 2. Ohne abgeschlossenen Plan endet der Abschluss mit Exit 2 und
+   lässt die übrigen Beleggruppen stehen.
 6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt ihr Lauf ihr Ergebnis;
    jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
    Stichprobe, gewählt unter allen Einheiten samt Fixture-Sätzen. Die Wahl trifft `make test`; das Target eines
    Fixture-Satzes läuft danach, rechnet seinen Hash selbst und fährt als Stichprobe, wenn die Wahl ihn mit diesem
    Hash nennt. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
    `stempel/`; auf demselben Stand bleibt sie gleich. `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest. Ist eine
-   Einheit der Stichprobe nicht `PASS`, löscht der Lauf ihren Stempel, nennt Einheit und Stempel, und das Skript endet
-   mit Exit 1; `make` meldet das Target als gescheitert. Bei einer Testkit-Einheit (Satz 2) ist auch ein Bericht der
-   Stichprobe, der Byte für Byte vom abgelegten abweicht, nicht `PASS`: Der Lauf löscht Stempel und Berichtsdateien.
+   Einheit der Stichprobe nicht `PASS`, entwertet der Abschluss ihre geprüfte Beleggruppe, meldet die Einheit und ihren
+   Stempel und endet mit Exit 1. Bei einer Testkit-Einheit (Satz 2) entwertet er auch eine Byte-Abweichung eines der
+   beiden Berichte. Für den Abschluss bei Gradle-Exit ungleich 0 gilt die Behandlung der Beleggruppe nach Satz 5.
    Einen Volllauf gibt es nicht. Der Bericht nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder
    `nicht stempelbar` mit Kennung, Hash und Ergebnis, die Zahl der übernommenen unter den stempelbaren, die Auswahl
    der Stichprobe mit ihrer Herkunft (`STICHPROBE` oder Hash des Arbeitsbaums) und jeden gelöschten Stempel mit
@@ -8175,13 +8188,18 @@ JSON-Befund führt zusätzlich `portId` mit der Port- bzw. Modulvertragskennung 
 In JUnit XML enthält `classname` die Kombination `<adapterId>.<portId>` und `name` die Fixture-ID, bei
 einem Teilfall mit dem Zusatz ` (Teil)`. Die drei Kennungen ordnen den Fall derselben Umsetzung und demselben
 Vertrag in beiden Formaten zu. In den übrigen Berichten bezeichnet `modul` die betroffene Komponente.
-Der Bericht von `make contract-test` ist die Summe
-der Berichte beider Testkit-Module (SPEC-299 Nr. 2), je Modul der Bericht seiner Einheit nach SPEC-513 Anm. 6 Satz 2,
-aus einem Lauf oder aus dem Stempel; die Datei `herkunft` neben dem Bericht nennt je Modul Einheit, Entscheidung
-(`gelaufen`, `stichprobe`, `uebernommen`, `nicht-stempelbar`), Hash und Ergebnis der Einheit, und ein Ergebnis der
-Einheit außer `PASS` macht den Lauf rot (Exit `1`) auch bei einem Bericht `PASS`: `status` ist `ERROR`, wenn ein
-Fall nicht beobachtbar war oder
-die Summe keinen Befund hat, sonst `FAIL`, wenn ein Befund `FAIL` trägt, sonst `PASS`. Ein Befund im Quelltext (`make
+Der Bericht von `make contract-test` ist die Summe der Berichte beider Testkit-Module (SPEC-299 Nr. 2), je Modul der
+Bericht seiner Einheit nach SPEC-513 Anm. 6 Satz 2. Die Datei `herkunft` nennt je Modul Einheit, Entscheidung
+(`gelaufen`, `stichprobe`, `uebernommen`, `nicht-stempelbar`), Hash und Ergebnis für den aktuellen Testlauf.
+Eine gefahrene Einheit liefert im Bericht ihre frischen Dateien. Bei Übernahme stammen die Dateien aus dem
+passenden Beleg. Eine bei einem Fehllauf erhaltene Beleggruppe eines anderen Hashs liefert keinen aktuellen Bericht.
+Der Test-Einstieg entzieht den vorigen Nachweis. Nach abgeschlossenem Testlauf nennt `laufstatus` im
+Berichtsverzeichnis den Exit des Abschlusses (`0` oder `1`). Bei `1` endet das Zusammenführen mit Exit 1, bei
+fehlendem oder ungültigem Nachweis oder offenem Belegentzug mit Exit 2. In diesen Fällen gibt es keinen
+Summenbericht. Bei `0` ohne offenen Entzug gilt die
+Prüfung der Berichtsdateien und Herkunft. Ein Ergebnis der Einheit außer `PASS` ergibt Exit 1 auch bei einem
+Bericht `PASS`. Der zusammengeführte `status` ist `ERROR`, wenn ein Fall nicht beobachtbar war oder die Summe keinen
+Befund hat, sonst `FAIL`, wenn ein Befund `FAIL` trägt, sonst `PASS`. Ein Befund im Quelltext (`make
 solid-check`) führt zusätzlich `datei` und `zeile`. Der Bericht eines Gates, das der Release-Nachweis ausweist
 (SPEC-090), trägt dazu `commit` und `artifactDigest` des Release. Eine Artefaktversion trägt die Menge nicht: Die
 Versionen eines Artefakts stehen im Bericht von `make api-compatibility-check` (SPEC-079). Der Bericht von `make
@@ -21833,3 +21851,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-04 | Berechtigungsabfragen, Nachzug: Aufbau und Orakel von `ISO-10` für alle sechs Operationen unter B und C, zweites Beispiel zu `limits.depth` mit beiden Seiten (SPEC-387 Nr. 11 d), SPEC-304 Nr. 1) |
 | 2026-12-04 | `REF-CT-01`: Der Connector kennt die Matching-Rules von `cn`, `ou` und `dc` (SPEC-501 Nr. 4 c)); die Wiederholung einer Anlage mit `ALREADY_PRESENT` ist als Lesart gekennzeichnet (SPEC-450 Nr. 6 a)) |
 | 2026-12-07 | Sechs Modulverträge für Rechteprüfung, Modellprüfung, Vorschau und Zugriffsdaten mit Transaktionsbindung und Fehlerformen (SPEC-388), Personenauflösung (SPEC-348), Aufrufphasen und Aufwandsgrenze (SPEC-440, SPEC-384, SPEC-386, SPEC-387, SPEC-404); verbindliche Isolationsfälle und Prüfaufbau der Modulverträge (SPEC-304, SPEC-299, SPEC-078, SPEC-081) |
+| 2026-12-07 | Fehlgeschlagene Testläufe erhalten gültige Beleggruppen eines abweichenden Eingangs bytegleich. Die Herkunft und der Abschlussstatus bestimmen den aktuellen Vertragsbericht (SPEC-513 Anm. 6 Nr. 5 und 6, SPEC-081) |
