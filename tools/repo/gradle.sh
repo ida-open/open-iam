@@ -53,6 +53,11 @@ esac
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
 unset GRADLE_OPTS JAVA_OPTS JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
 
+# Der aktuelle Testlauf entzieht den vorigen Nachweis vor den Werkzeugprüfungen.
+if [ "$command" = test ]; then
+	rm -f "$root/build/reports/contract-test/"{laufstatus,contract-test.json,contract-test.xml}
+fi
+
 # Physischer Pfad: die Caches liegen ausserhalb des Repositorys.
 tools="$(cd -P "$root/.harness/state/tools" 2>/dev/null && pwd)" ||
 	die "$root/.harness/state/tools fehlt oder zeigt ins Leere — ./.viper.sh"

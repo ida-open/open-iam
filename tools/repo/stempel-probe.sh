@@ -9,7 +9,7 @@
 # der Stichprobe Byte fuer Byte (cmp), loescht bei einer Abweichung Stempel und Berichtsdateien und schreibt herkunft
 # und build/reports/contract-test/. `check` weist jede Berichtsdatei ab, deren Stempel, zweite Datei oder Kopf PASS
 # fehlt, oder die keiner Testkit-Einheit gehoert. Jeder Fall prueft Exit UND einen Satz der Ausgabe oder den Zustand
-# von stempel/.
+# von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des aktuellen Laufs.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Gradle laeuft nicht; die Dateien des Laufs (huelle, plan, arbeit, test-results) stellt die Probe. Dass die
 # Test-Tasks den Bericht schreiben, belegt allein make test.
@@ -68,6 +68,7 @@ frisch() {
 		printf '%s\n' "$xml" >"$d/contract-test.xml"
 	fi
 	[ "$2" = PASS ] || fehlt=1
+	mkdir -p "$t/blf-testing/build/test-results/test"
 	printf '<testsuite name="x" tests="1" failures="%s" errors="0"/>\n' "$fehlt" \
 		>"$t/blf-testing/build/test-results/test/TEST-x.xml"
 }
@@ -108,7 +109,10 @@ plan_fall() {
 # abschluss <rc>: fuehrt abschluss mit einem Plan der Einheit (Entscheidung in $E, Hash in $H); Ausgabe in $AUS,
 # Exit in $RC.
 abschluss() {
-	printf '%s\t:blf-testing:test\tblf-testing\t%s\t%s\t-\n' "$kennung" "$E" "$H" >"$l/plan"
+	{
+		[ -z "${zweite_zeile:-}" ] || printf '%s\n' "$zweite_zeile"
+		printf '%s\t:blf-testing:test\tblf-testing\t%s\t%s\t-\n' "$kennung" "$E" "$H"
+	} >"$l/plan"
 	RC=0
 	AUS="$(bash "$t/tools/repo/stempel.sh" abschluss "$l" "$1" 2>&1)" || RC=$?
 }
@@ -211,6 +215,151 @@ gleich=$(cmp -s "$t/stempel/$kennung.bericht.json" "$t/build/reports/contract-te
 	echo gleich || echo anders)
 ist "abschluss uebernommen: Bericht aus dem Stempel" "$gleich" gleich
 
+# Ein früherer erfolgreich abgeschlossener Eingang H0 lässt sich vom aktuellen Eingang H1 unterscheiden.
+anderer_eingang() {
+	baum
+	alt="$(plan_hash)"
+	E=gelaufen H="$alt"
+	frisch "$json_a" PASS
+	abschluss 0
+	ist "Vorbereitung Altbeleg: Exit" "$RC" 0
+	mkdir -p "$tmp/alt"
+	cp "$t/stempel/$kennung" "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml" "$tmp/alt/"
+	printf 'geaenderte Quelle\n' >"$t/blf-testing/Quelle.kt"
+	neu="$(plan_hash)"
+	ist "geaenderte Quelle: anderer Hash" "$([ "$alt" != "$neu" ] && echo ja || echo nein)" ja
+	H="$neu"
+	rm -rf "$l/arbeit"
+}
+
+gruppe_fehlt() {
+	local endung
+	for endung in "" .bericht.json .bericht.xml; do
+		vorhanden "$1: $kennung$endung fehlt" "stempel/$kennung$endung" nein
+	done
+}
+
+aktuell=build/reports/contract-test
+xml_neu='<testsuite name="contract-test" tests="2" failures="0" errors="0"/>'
+for status in FAIL ERROR PASS; do
+	anderer_eingang
+	if [ "$status" != ERROR ]; then
+		frisch "$json_b" "$status"
+		printf '%s\n' "$xml_neu" >"$l/arbeit/$frischer.xml"
+	fi
+	abschluss 17
+	ist "Gradle rot, Task $status: Exit" "$RC" 1
+	ist "Gradle rot, Task $status: laufstatus" "$(cat "$t/$aktuell/laufstatus")" 1
+	for endung in "" .bericht.json .bericht.xml; do
+		ist "Gradle rot, Task $status: Altbeleg$endung bytegleich" 			"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
+	done
+	ist "Gradle rot, Task $status: herkunft zu H1" "$(cat "$herkunft")" "blf-testing $kennung gelaufen $neu $status"
+	if [ "$status" = ERROR ]; then
+		vorhanden "kein frischer JSON-Bericht" "$aktuell/blf-testing/contract-test.json" nein
+		vorhanden "kein frischer XML-Bericht" "$aktuell/blf-testing/contract-test.xml" nein
+	else
+		ist "frischer JSON-Bericht zu H1" "$(cat "$t/$aktuell/blf-testing/contract-test.json")" "$json_b"
+		ist "frischer XML-Bericht zu H1" "$(cat "$t/$aktuell/blf-testing/contract-test.xml")" "$xml_neu"
+	fi
+	printf 'quelle\n' >"$t/blf-testing/Quelle.kt"
+	plan_fall "H0 ist nach Rueckkehr waehlig" uebernommen
+	printf 'geaenderte Quelle\n' >"$t/blf-testing/Quelle.kt"
+	plan_fall "H1 faehrt erneut" gelaufen
+done
+
+# Nach einem Fehllauf ersetzt ein erfolgreicher H1-Lauf die gesamte Gruppe.
+frisch "$json_b" PASS
+printf '%s\n' "$xml_neu" >"$l/arbeit/$frischer.xml"
+abschluss 0
+ist "H1 erfolgreich: Exit" "$RC" 0
+ist "H1 erfolgreich: laufstatus" "$(cat "$t/$aktuell/laufstatus")" 0
+ist "H1 erfolgreich: neuer Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$kennung")" "$neu"
+ist "H1 erfolgreich: neuer JSON-Bericht" "$(cat "$t/stempel/$kennung.bericht.json")" "$json_b"
+ist "H1 erfolgreich: neuer XML-Bericht" "$(cat "$t/stempel/$kennung.bericht.xml")" "$xml_neu"
+
+for status in FAIL ERROR PASS; do
+	baum
+	stempel_hash "$h"
+	berichte "$json_a"
+	E=stichprobe H="$h"
+	[ "$status" = ERROR ] || frisch "$json_a" "$status"
+	abschluss 17
+	ist "Gradle rot, gleichhashige Stichprobe $status: Exit" "$RC" 1
+	gruppe_fehlt "Gradle rot, gleichhashige Stichprobe $status"
+done
+
+for ausfall in FAIL ohne-Task-Bericht ohne-Vertragsbericht; do
+	baum
+	stempel_hash "$h"
+	berichte "$json_a"
+	E=stichprobe H="$h"
+	case "$ausfall" in
+	FAIL) frisch "$json_a" FAIL ;;
+	ohne-Vertragsbericht) frisch "" PASS ;;
+	esac
+	abschluss 0
+	ist "Gradle erfolgreich, Stichprobe $ausfall: Exit" "$RC" 1
+	gruppe_fehlt "Gradle erfolgreich, Stichprobe $ausfall"
+done
+
+anderer_eingang
+: >"$t/stempel/$kennung.bericht.xml"
+abschluss 17
+ist "historischer Bericht leer: Exit" "$RC" 1
+gruppe_fehlt "historischer Bericht leer"
+
+anderer_eingang
+stempel_hash "ungueltig"
+abschluss 17
+ist "historischer Hash ungueltig: Exit" "$RC" 1
+gruppe_fehlt "historischer Hash ungueltig"
+
+anderer_eingang
+H=-
+abschluss 17
+ist "aktueller Hash unbekannt: Exit" "$RC" 1
+gruppe_fehlt "aktueller Hash unbekannt"
+
+anderer_eingang
+E=nicht-stempelbar H=-
+abschluss 17
+ist "nicht stempelbar: Exit" "$RC" 1
+ist "nicht stempelbar: herkunft des Laufs" "$(cat "$herkunft")" "blf-testing $kennung nicht-stempelbar - ERROR"
+ist "nicht stempelbar: alter Stempel bleibt bytegleich" 	"$(cmp -s "$tmp/alt/$kennung" "$t/stempel/$kennung" && echo ja || echo nein)" ja
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=stichprobe H="$h"
+frisch "$json_b" PASS
+mkdir -p "$t/blf-api/build/test-results/test"
+printf '<testsuite name="api" failures="0" errors="0"/>\n' >"$t/blf-api/build/test-results/test/TEST-api.xml"
+zweite_zeile="test-blf-api-jdk21"$'\t:blf-api:test\tblf-api\tgelaufen\t'"$h"$'\t-' abschluss 0
+ist "Gradle erfolgreich, Abschluss rot: Exit" "$RC" 1
+ist "Gradle erfolgreich, Abschluss rot: laufstatus" "$(cat "$t/$aktuell/laufstatus")" 1
+gruppe_fehlt "Gradle erfolgreich, Abschluss rot"
+vorhanden "roter Abschluss schreibt keine frische PASS-Gruppe" "stempel/test-blf-api-jdk21" nein
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=uebernommen H="$h"
+abschluss 0
+cp "$wurzel/tools/repo/gradle.sh" "$t/tools/repo/gradle.sh"
+RC=0
+AUS="$(bash "$t/tools/repo/gradle.sh" test 2>&1)" || RC=$?
+ist "Test bricht bei Vorprüfung ab: Exit" "$RC" 2
+ist "Test bricht bei Vorprüfung ab: Werkzeuge fehlen" "$(grep -c 'fehlt oder zeigt ins Leere' <<<"$AUS")" 1
+vorhanden "Test bricht bei Vorprüfung ab: voriger laufstatus entzogen" "$aktuell/laufstatus" nein
+printf '0\n' >"$t/$aktuell/laufstatus"
+rm "$l/plan"
+RC=0
+AUS="$(bash "$t/tools/repo/stempel.sh" abschluss "$l" 17 2>&1)" || RC=$?
+ist "kein Plan: Exit" "$RC" 2
+ist "kein Plan: Diagnose" "$(grep -c 'kein Plan' <<<"$AUS")" 1
+vorhanden "kein Plan: kein aktuelles Berichtsverzeichnis" "$aktuell" nein
+vorhanden "kein Plan: Altbeleg bleibt" "stempel/$kennung" ja
+
 # check: die Liste der Einheiten des letzten Laufs ist build/stempel/einheiten.
 check_baum() {
 	baum
@@ -233,6 +382,9 @@ check_fall "check: Berichtsdatei ohne Stempel" 1 "ohne Stempel"
 check_baum
 rm "$t/stempel/$kennung.bericht.xml"
 check_fall "check: zweite Berichtsdatei fehlt" 1 "fehlt"
+check_baum
+: >"$t/stempel/$kennung.bericht.xml"
+check_fall "check: XML leer" 1 "ist leer"
 check_baum
 berichte "${json_a/PASS/FAIL}"
 check_fall "check: Kopf der JSON ohne PASS" 1 "keinen Status PASS"

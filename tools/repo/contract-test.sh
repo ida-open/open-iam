@@ -4,7 +4,7 @@
 # Zusage: Das Gate faehrt nichts. Es liest den Bericht, den der Test ContractGateTest jedes Moduls des Testkits
 # (blf-testing, open-iam-testing) im Test-Task von make test schreibt, entweder aus dem Lauf oder aus dem Stempel der
 # Einheit (tools/repo/stempel.sh abschluss legt ihn nach build/reports/contract-test/<modul>/ als JSON und JUnit XML
-# und schreibt die Datei herkunft daneben). Die Faelle jedes Ports laufen dort gegen deren vertragskonformes
+# und schreibt herkunft und laufstatus daneben). Die Faelle jedes Ports laufen dort gegen deren vertragskonformes
 # Testdouble. Dieses Skript verlangt je Modul beide Berichtsdateien und genau eine Zeile in herkunft, bei einem
 # Ergebnis PASS der Einheit mit Entscheidung gelaufen, stichprobe oder uebernommen den Hash der Zeile als Hash von
 # stempel/<Kennung>, und fuehrt die Berichte zu build/reports/contract-test/contract-test.json (gate, status,
@@ -13,7 +13,8 @@
 # jeden Befund, sonst FAIL bei einem Befund mit ergebnis FAIL, sonst PASS. Ein Modul ohne Fall ist darum kein Fehler,
 # solange das andere Faelle traegt. Ein Test des Testkits, der einen Fall unter eingespielter Verletzung nicht rot
 # sieht, ist ein Befund.
-# Exit 0: Bericht PASS und das Ergebnis jeder Einheit PASS. Exit 1: ein Fall FAIL, oder eine Einheit nicht PASS bei
+# Ein aktueller laufstatus 1 ergibt Exit 1 ohne Summenbericht. Ein fehlender oder ungueltiger Status ergibt Exit 2.
+# Exit 0: laufstatus 0, Bericht PASS und das Ergebnis jeder Einheit PASS. Exit 1: ein Fall FAIL, oder eine Einheit nicht PASS bei
 # Bericht PASS. Exit 2: der Bericht oder die Zeile in herkunft eines Moduls fehlt, ein Hash passt nicht zum Stempel
 # (bei einem Ergebnis nicht PASS einer Einheit gilt Exit 1), ein Bericht traegt keinen Status PASS, FAIL oder ERROR,
 # oder der zusammengefuehrte Status ist ERROR (kein Fall lief, ein Fall war nicht beobachtbar — Frist oder nicht
@@ -30,6 +31,19 @@ xml="$bericht/contract-test.xml"
 module=(blf-testing open-iam-testing)
 
 rm -f "$json" "$xml"
+laufstatus="$bericht/laufstatus"
+if ! [ -f "$laufstatus" ] || [ -L "$laufstatus" ]; then
+	echo "contract-test: $laufstatus fehlt oder ist ungueltig — make test" >&2
+	exit 2
+fi
+if cmp -s "$laufstatus" <(printf '1\n'); then
+	echo "contract-test: aktueller Testabschluss ist fehlgeschlagen" >&2
+	exit 1
+fi
+if ! cmp -s "$laufstatus" <(printf '0\n'); then
+	echo "contract-test: $laufstatus ist ungueltig — make test" >&2
+	exit 2
+fi
 herkunft="$bericht/herkunft"
 [ -s "$herkunft" ] || { echo "contract-test: $herkunft fehlt — make test" >&2; exit 2; }
 
@@ -74,7 +88,7 @@ for m in "${module[@]}"; do
 	zahlen="$zahlen $m: $(grep -c '^{"ruleId"' "$bericht/$m/contract-test.json" || true) Faelle;"
 done
 
-# Ein roter Lauf loescht auch die Stempel unbeteiligter Einheiten; bei einem Ergebnis nicht PASS bleibt es Exit 1.
+# Ein fehlgeschlagener Einheitsnachweis bleibt rot, auch wenn zu einer PASS-Zeile der passende Stempel fehlt.
 [ "$hashfehler" -eq 0 ] || [ "$rc" -ne 0 ] || exit 2
 befunde="$(for m in "${module[@]}"; do sed -n '/^{"ruleId"/{s/,$//;p}' "$bericht/$m/contract-test.json"; done)"
 if [ -z "$befunde" ] || grep -q '"art":"ERROR"' <<<"$befunde"; then

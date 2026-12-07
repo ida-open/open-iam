@@ -82,14 +82,17 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | [Spezifikation](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | update | Lösch- und Erhaltungsregel für nicht erfolgreiche Gesamtläufe |
 | `tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh` | update | Abschluss, Beleggruppe und Gegenproben |
-| `tools/repo/contract-test.sh`, `tools/repo/contract-test-probe.sh` | bei Bedarf | Herkunft und Ausgang des aktuellen Laufs gegen den Altbeleg halten |
+| `tools/repo/gradle.sh`, `tools/repo/contract-test.sh`, `tools/repo/contract-test-probe.sh` | update | Aktuellen Laufstatus entziehen, vor Zusammenführung prüfen und Exit-Zweige belegen |
+| [Bauen und testen](../../../developer/bauen-und-testen.md#stempel-der-test-tasks) | update | Erhalt des Altbelegs und Status des aktuellen Berichts erklären |
 | [Harness](../../../../harness/README.md#sensors-feedback-gates) | update | Sensorbeschreibung der neu gebundenen Fälle |
 
 **Fachliche Festlegung:** Die Übernahme bleibt an Kennung, Hash und vollständigen PASS-Beleg gebunden.
 Der Abschluss erhält die gültige Gruppe für H0 bei fehlgeschlagenem Gradle-Lauf für H1, sofern sich die
-beiden Hashes unterscheiden. Ein Fehllauf erzeugt keinen neuen Beleg. Für die Ergebniszuordnung veröffentlicht
-der Lauf zusätzlich seinen Abschlussstatus im aktuellen Berichtsverzeichnis. Die Festlegungen aus
-[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) zu Übernahme und Stichprobe gelten.
+beiden Hashes unterscheiden. Erst nach bestandener Abschlussprüfung bereitet der Abschluss neue Gruppen vollständig
+vor. Beim Ersetzen entzieht er den alten Stempel und veröffentlicht den neuen Stempel nach beiden Berichtsdateien.
+Der Test-Einstieg entzieht den vorigen Status. Der Abschluss veröffentlicht `laufstatus` im aktuellen
+Berichtsverzeichnis mit Exit 0 oder 1. Ohne Plan bleiben die aktuellen Berichte und der Status entzogen (Exit 2).
+Übernahme und Stichprobe folgen weiter [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).
 
 | Aufbau | Beobachtbares Ergebnis und Gegenprobe |
 |---|---|
@@ -97,12 +100,14 @@ der Lauf zusätzlich seinen Abschlussstatus im aktuellen Berichtsverzeichnis. Di
 | Der Eingangsstand von H0 wird wiederhergestellt, H1 wird in einem weiteren Lauf erneut angefragt. | Bei H0 ist eine normale Übernahme oder Stichprobe zulässig. H1 muss fahren. Der Test erkennt eine Übernahme von H0 als Ergebnis für H1. |
 | Stichprobe mit demselben Hash und `FAIL`, `ERROR`, fehlendem oder abweichendem Bericht. Außerdem Gesamtabbruch mit ausgewählter Stichprobe und ohne erfolgreichen Gesamtnachweis. | Stempel und vorhandene Berichtsdateien werden entfernt. Der Lauf bleibt rot. Ein Beibehalten des passenden Stempels oder einzelner Berichtsdateien wird erkannt. |
 | H1 ohne Altbeleg, Gesamtlauf rot, eigener Task meldet `PASS`. Daneben bereits übernommene gültige Einheit oder separat ausgeführter Fixture-Satz. | Keine neue Beleggruppe für H1. Die schon übernommene Einheit und der unabhängige Fixture-Lauf behalten ihr eigenes Ergebnis. |
+| Gradle-Exit 0 mit roter Stichprobe und frischem PASS einer anderen Einheit | Die Stichprobe verliert ihren Beleg. Die andere Einheit erhält keine neue Gruppe. |
 | Erfolgreicher Gesamtlauf mit neuem Hash und frischen vollständigen Testkit-Berichten. | Der Lauf ersetzt den Altbeleg als Gruppe aus Stempel, JSON und XML. Eine Wiederaufnahme nach einem Fehllauf verwendet den aktuellen Bericht ohne Rückfall auf H0. |
 | Kaputter oder unvollständiger Altbestand, fehlender Hash oder nicht stempelbare Einheit. | Die bestehende Prüfform erkennt ungültige Gruppen weiterhin. Ein vorübergehend nicht stempelbarer Eingang begründet keine Übernahme. Falls kein verlässlicher Hashvergleich möglich ist, entsteht daraus keine Zusage für Beibehalten oder Übernehmen eines passenden Stempels. |
 
 Beim roten Gradle-Gesamtlauf bleiben frische Diagnoseberichte vom historischen Beleg getrennt. Prüfen, dass weder
 eine frische Teilantwort mit Status `PASS` noch ein kopierter Altbericht als aktueller grüner Gesamtnachweis gilt.
-Die bestehenden Exit-Pfade (`FAIL` und Aufbau-/Werkzeugfehler) bleiben unterscheidbar. Bestandsdateien unter
+Ein roter Abschluss ergibt Exit 1 auch bei zwei gültigen PASS-Zeilen. Ein fehlender oder ungültiger Status ergibt
+Exit 2. Beide Pfade entfernen einen früheren Summenbericht und veröffentlichen keinen neuen. Bestandsdateien unter
 `stempel/` schreibt und löscht allein das zuständige Werkzeug im beobachteten Lauf.
 Engste Sensoren sind `make stempel-probe` und für die Berichtskopplung `make contract-test-probe`.
 `make stempel-check` prüft die Beleggruppen im gesamten `make gates`-Lauf.

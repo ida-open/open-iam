@@ -3,14 +3,14 @@
 # Aufruf: contract-test-probe.sh
 # Zusage: Je Fall liegt eine Kopie von contract-test.sh in einem temporaeren Baum mit dem, was tools/repo/stempel.sh
 # abschluss hinterlaesst: je Modul des Testkits (blf-testing, open-iam-testing) der Bericht unter
-# build/reports/contract-test/<modul>/, die Datei herkunft daneben und stempel/<Kennung>. Ein Fall prueft den Exit des
+# build/reports/contract-test/<modul>/, herkunft und laufstatus daneben und stempel/<Kennung>. Ein Fall prueft den Exit des
 # Skripts UND einen Satz seiner Ausgabe, damit er nicht aus dem falschen Grund gruen ist, und wo er eine Zahl nennt, die
 # Zahl der testcase im zusammengefuehrten JUnit XML. Die Faelle decken beide Module mit Fall, ein Modul ohne Fall (je
 # Modul), beide ohne Fall, ein Modul rot (je Modul), einen Fall mit art ERROR neben einem roten Modul, einen Bericht mit
 # unbekanntem Status und ohne Kopf, den fehlenden Bericht je Modul (JSON oder XML fehlt), einen Bericht ohne herkunft,
 # jede Entscheidung (gelaufen, stichprobe, uebernommen, nicht-stempelbar), das Ergebnis einer Einheit neben einem Bericht
 # PASS, einen Hash der Zeile ungleich dem Stempel, einen fehlenden Stempel, eine fehlende und eine ungueltige Zeile von
-# herkunft.
+# herkunft. Ohne erfolgreichen laufstatus sind auch vorhandene PASS-Berichte kein aktueller Summennachweis.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Die gestellten Dateien ersetzen den Lauf von make test; ob stempel.sh den Bericht ablegt, uebernimmt und in
 # der Stichprobe vergleicht und ob die Test-Tasks ihn schreiben, belegt allein make test.
@@ -89,6 +89,9 @@ fall() {
 				echo "open-iam-testing test-open-iam-testing-jdk21 ${e_iam% *} $hash_iam ${e_iam#* }"
 		} >"$tmp/build/reports/contract-test/herkunft"
 	fi
+	if [ "${LAUFSTATUS:-0}" != fehlt ]; then
+		printf '%s\n' "${LAUFSTATUS:-0}" >"$tmp/build/reports/contract-test/laufstatus"
+	fi
 	[ -z "${OHNE_DATEI:-}" ] || rm -f "$tmp/build/reports/contract-test/$OHNE_DATEI"
 	for m in blf-testing:$hash_blf open-iam-testing:$hash_iam; do
 		case " ${OHNE_STEMPEL:-} " in *" ${m%%:*} "*) continue ;; esac
@@ -110,6 +113,10 @@ fall() {
 			echo "contract-test-probe: $name: XML ohne $kopf oder mit anderer Zahl testcase: $(head -2 "$xml")" >&2
 			fehler=$((fehler + 1))
 		fi
+	fi
+	if [ "${LAUFSTATUS:-0}" != 0 ] && { [ -e "$xml" ] || [ -e "${xml%.xml}.json" ]; }; then
+		echo "contract-test-probe: $name: Summenbericht ohne erfolgreichen Testabschluss" >&2
+		fehler=$((fehler + 1))
 	fi
 }
 
@@ -158,6 +165,10 @@ OHNE_HERKUNFT=1 fall "Bericht ohne herkunft" 2 "herkunft fehlt" "$(kopf PASS "$p
 ALT="$(kopf PASS "$pass")" ALTXML='<testsuite name="contract-test" tests="1" failures="0" errors="0">
   <testcase name="alt"/>
 </testsuite>' OHNE_HERKUNFT=1 fall "Bericht eines frueheren Laufs" 2 "herkunft fehlt" "" ""
+
+LAUFSTATUS=1 E_BLF="uebernommen PASS" E_IAM="uebernommen PASS" ALT="$(kopf PASS "$pass")" ALTXML='<testsuite/>' 	fall "roter Testabschluss mit zwei übernommenen PASS" 1 "aktueller Testabschluss ist fehlgeschlagen" 	"$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
+LAUFSTATUS=fehlt ALT="$(kopf PASS "$pass")" ALTXML='<testsuite/>' 	fall "vorhandene Berichte ohne laufstatus" 2 "laufstatus fehlt" "" ""
+LAUFSTATUS=2 fall "ungültiger laufstatus" 2 "laufstatus ist ungueltig" "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
 
 echo "contract-test-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1
