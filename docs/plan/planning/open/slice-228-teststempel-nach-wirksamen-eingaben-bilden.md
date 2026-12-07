@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-513` Nr. 3, 4 und 6 · `SPEC-024`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect und Implementer), Zweig slice-228
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-07.
 
