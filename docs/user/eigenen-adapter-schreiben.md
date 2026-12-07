@@ -207,9 +207,9 @@ der Adapter in eine Komposition.
 
 Die Fälle von `BackgroundWorkScenarios` prüfen die Arbeit, die `ownedWork` des Aufbaus nennt. Führt der Adapter
 `ISSUER_REJECTION_SUMMARY`, stellt seine `IssuerRejectionSummaryFixture` fällige Zählerzeilen im Bestand der
-Installation her und liest fällige und bearbeitete Kennungen. Diese Fälle beginnen ohne vorbereitete Mandanten. `groupSize` gibt für diese Arbeit den konfigurierten
-`EVENT_CAUSES_CLEANUP_BATCH_SIZE` an. Der Port bearbeitet sie mit `WorkScope.Installation` und weist `Tenant` und
-`AllTenants` mit `SCHEMA_VALIDATION_FAILED` ab.
+Installation her und liest fällige und bearbeitete Kennungen. Diese Fälle beginnen ohne vorbereitete Mandanten.
+`groupSize` gibt für diese Arbeit den konfigurierten `EVENT_CAUSES_CLEANUP_BATCH_SIZE` an. Der Port bearbeitet
+sie mit `WorkScope.Installation` und weist `Tenant` und `AllTenants` mit `SCHEMA_VALIDATION_FAILED` ab.
 
 ### Rollen und Zugriffe nachweisen
 
