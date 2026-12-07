@@ -99,28 +99,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Fixture: `FixtureClock` (`setNow`) und `FixtureRights` (`allow`) als Teil-Interfaces der Fixture; `AccessFixture`
+- [x] Fixture: `FixtureClock` (`setNow`) und `FixtureRights` (`allow`) als Teil-Interfaces der Fixture; `AccessFixture`
       und `GovernanceFixture` führen sie in der Vereinigung, ohne die Form der Szenarien aus `slice-178` und `slice-194`
       zu ändern; deren Szenarien bleiben grün und ihr Katalog der Verletzungen gleich.
       `FixtureRights.allow(actor, action, on)` bindet die Erlaubnis an das Ziel nach `SPEC-299` Nr. 2 d) (2) f).
-- [ ] Anfrage: `AccessRequestPort` führt die Szenarien `ARQ-SC-nn` (portId `access-request`) für `submit`, `decide`,
+- [x] Anfrage: `AccessRequestPort` führt die Szenarien `ARQ-SC-nn` (portId `access-request`) für `submit`, `decide`,
       `withdraw`, `get` und `list` (Tabelle in §3), grün gegen ein vertragskonformes Testdouble und rot gegen eines mit
       Verletzung (je Szenario mindestens eine, die es und die Szenarien färbt, die dieselbe Zusage oder denselben Aufbau
       prüfen); was ein Szenario nicht prüft, steht als Teil-Vermerk im Bericht.
-- [ ] Rezertifizierung: ebenso `REC-SC-nn` (portId `recertification`) für `create`, `start` ohne `autoRevoke`, `decide`,
+- [x] Rezertifizierung: ebenso `REC-SC-nn` (portId `recertification`) für `create`, `start` ohne `autoRevoke`, `decide`,
       `get` und `report`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: die Zeile von `make contract-test` in `harness/README.md` und `docs/developer/bauen-und-testen.md`
+- [x] Doku-Update: die Zeile von `make contract-test` in `harness/README.md` und `docs/developer/bauen-und-testen.md`
       nennen die Szenarien ohne Zahl (`AGENTS.md` §4).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -150,7 +150,8 @@ Zustand der Doubles. Alle Szenarien ziehen die Hilfen von `slice-178` und `slice
 **Gelesen wurden** (ohne Änderung): `SPEC-308` Nr. 1 (Stufen und Zahl der Zustimmungen), `SPEC-323`
 (`ACCESS_REQUEST_PERIOD`, 14 Tage) und `SPEC-181` (Breite einer Schnittstelle).
 
-**Review-Nacharbeit.** Die Wiederholungen von `decide` zeichnen wenige Sekunden vor der jeweiligen Frist auf.
+**Review-Nacharbeit.** Die Kampagnensicht vergleicht den Prüferkreis als Multimenge.
+Die Wiederholungen von `decide` zeichnen wenige Sekunden vor der jeweiligen Frist auf.
 Damit bleibt der Aufruf nach Fristablauf innerhalb der zulässigen Mindestaufbewahrung von einem Tag. Für `REC-SC-07`
 und `ARQ-SC-09` kommt die erneute Bedingung für die entscheidende Handlung hinzu. `ARQ-SC-04` prüft die Zustimmung
 nach dem Ende der zu entziehenden Rollenzuweisung und liest den unveränderten Antrag. Der Fall prüft außerdem den
@@ -194,32 +195,38 @@ Kampagnenvorschlägen ein. Die Vorschläge unterscheiden sich in einer weiteren 
 jeweils weiteren Prüfenden sind für ihren Vorschlag erlaubt. Der erste Vorschlag gelingt, der zweite wird abgewiesen.
 Der Fall färbt die Verletzung, welche die Zielbindung der Erlaubnis übergeht.
 
-**Benannt statt gebaut** (Träger: ein Folge-Slice je Punkt, den der Planner bei der Closure in `open/` anlegt, Kennung
-vergibt er; Trigger: die Closure dieses Slice — außer, wo ein Träger mit Kennung steht):
+**Benannt statt gebaut** (Träger und Startbedingungen stehen in den verlinkten Folge-Slices):
 
 - `AccessRequestPort.catalog`, `.catalogTargets`, `.previewBundle`, `.submitBundle`, `.withdrawBundle` und Anfragen auf
   einzelne Objekte (`offerId` mit `targetId`) — `SPEC-413`, `SPEC-425`, `SPEC-436`; das Double wirft für sie
   `UnsupportedOperationException`.
+  [`slice-229`](../open/slice-229-vertragsfaelle-anfragekatalog-zielobjekte-und-sammelanfragen.md).
 - `RecertificationPort.previewStart`, `.decideStart`, `.withdrawStart` und `start` mit `autoRevoke` (Zustand `PENDING`,
   Zustimmung einer zweiten Person) — `SPEC-312` Nr. 7; ebenso `UnsupportedOperationException`.
+  [`slice-230`](../open/slice-230-vertragsfaelle-zweite-person-beim-kampagnenstart.md).
 - Entscheidung in Vertretung mit wirksamer Vertretung (`SPEC-412` Nr. 6 b) bis g)); die Fixture stellt keine Vertretung
   her, der Slice prüft allein, dass `representedIdentityId` ohne wirksame Vertretung `ACCESS_DENIED` ist.
+  [`slice-231`](../open/slice-231-vertragsfaelle-wirksame-vertretung-bei-anfrage-und-rezertifizierung.md).
 - Zeitsteuerung der Fristen (`IamBackgroundWorkPort.runDue` mit `GOVERNANCE_DUE`: Verfall der Anfrage, Fristende der
   Kampagne, `OVERDUE`, `ESCALATED`, `LAPSED`, Entscheidung des Security Officers) — die Szenarien prüfen die Frist
-  allein
-  an `decide`, das sie „ohne den Lauf der Zeitsteuerung“ wirken lässt (`SPEC-310` Nr. 4); das Double trägt keinen Lauf.
+  allein an `decide`, das sie „ohne den Lauf der Zeitsteuerung“ wirken lässt (`SPEC-310` Nr. 4). Das Double trägt
+  keinen Lauf.
+  [`slice-232`](../open/slice-232-vertragsfaelle-governance-fristen-mit-hintergrundarbeit.md).
 - Ausführung der genehmigten Anfrage (`EXECUTED`, `FAILED`, `SPEC-310` Nr. 6), Entfall von Zustimmungen (Nr. 9),
   Funktionstrennung bei Antrag und Zustimmung (`SPEC-311`), Anträge der Verarbeitung (`REQUEST_ASSIGNMENT`),
   Mandantensperre und Restore (`SPEC-312` Nr. 8), Audit und Ereignisse beider Ports — Umsetzung `wave-005-iam`; die
-  Szenarien dazu: Träger offen (der Folge-Slice, den der Planner bei der Closure anlegt), Trigger: die Closure dieses
-  Slice. Audit, Ereignisse und das Lesen von Outbox brauchen `FixtureReads`, das dieser Slice nicht baut; `slice-201`
-  trägt es für Vertretung, Ausnahme und Bericht, nicht für diese zwei Ports.
+  Szenarien beobachten Audit, Ereignisse und das Lesen von Outbox über `FixtureReads`.
+  `slice-201` trägt die Mittel für Vertretung, Ausnahme und Bericht.
+  [`slice-233`](../open/slice-233-vertragsfaelle-ausfuehrung-lebenszyklus-funktionstrennung-und-nachweise.md).
 - Nicht prüfbar mit den gebauten Mitteln, daher keine Verletzung im Katalog: Der Zustand der Kampagne `PENDING` und
   `ESCALATED` (ohne `autoRevoke` und Zeitsteuerung nicht erreichbar) und die Prüfung „Zustand der Kampagne außer der
   Frist“ an `decide` — eine solche Verletzung färbt kein Szenario; `decide` an einer `CLOSED` Kampagne endet an der
   Position (`RECERTIFICATION_ITEM_DECIDED`) wie an dem Zustand.
+  [`slice-230`](../open/slice-230-vertragsfaelle-zweite-person-beim-kampagnenstart.md) und
+  [`slice-232`](../open/slice-232-vertragsfaelle-governance-fristen-mit-hintergrundarbeit.md).
 - `FixtureTenants` (`forTenant(B)`): kein Fall dieses Slice stellt Zustand im Mandanten B her; Mandant B prüft je
   Operation den Aufruf mit einem Kontext des Mandanten B gegen Zustand des Mandanten A.
+  [`slice-233`](../open/slice-233-vertragsfaelle-ausfuehrung-lebenszyklus-funktionstrennung-und-nachweise.md).
 
 **Gegenbeispiele je Feld:** Je Eingabe mit Grenze (Begründung 1 und 2000 Zeichen, `dueAt`, `deadline`, Zahl der
 Zustimmungen je Stufe, `limit`) ein Fall auf der Grenze und einer einen Schritt darüber bzw. darunter, je Fall eine
@@ -248,6 +255,9 @@ Existenz), je Operation ein Fall mit Kontext des Mandanten B, je Zustand (`REQUE
    Nr. 4 c) beschränkt die Regel früherer Zustimmender auf weitere Zustimmungen. `ARQ-SC-06` prüft die Ablehnung.
 8. **Geklärt.** Der allgemeine Code `OBJECT_VERSION_CONFLICT` nach `SPEC-009` gilt bei veralteter erwarteter Version
    auch für `decide` und `withdraw` (`SPEC-314` Nr. 8). Die übrige Prüfreihenfolge von `withdraw` bleibt Frage 4.
+
+Die offenen Festlegungen aus den Fragen 2, 3, 4, 6 und 7 trägt
+[`slice-234`](../open/slice-234-pruefreihenfolge-und-abweisungen-von-anfrage-und-rezertifizierung-festlegen.md).
 
 **Mutationsprobe** (Wegwerf-Kopie des committeten Stands als eigener Arbeitsbaum, je Mutation ein Lauf von
 `:open-iam-testing:test`, danach zurückgesetzt): Grenze der Begründung im Szenario von 2000 auf 1999 — rot:
@@ -300,17 +310,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Entscheid zu Lücke 5 von `slice-183` fällt anders aus, als `GovernanceFixture` (`slice-194`) sie setzt, und die
-  Fixture-Erweiterung ist nachzuziehen — **Ausgang:** bei Closure (Träger: dieser Slice bis zur Closure; danach der
-  Slice, der die Form ändert).
-- Die Stufen, die Zeitsteuerung der Fristen und die Kampagne brauchen im Double mehr Umsetzung, als ein Testdouble
-  trägt (Ausführung, Entfall von Zustimmungen); der Umfang wächst über drei Liefer-Punkte — **Ausgang:** bei Closure
-  (Träger: Teil-Vermerk mit `wave-005-iam` oder Rückführung nach `next` mit Trennung nach Port).
-- Die Szenarien nennen Codes, die `ErrorCode` nicht führt (`ACCESS_REQUEST_INVALID`, `ACCESS_REQUEST_STATE_INVALID`,
-  `CAMPAIGN_INVALID` und weitere) — **Ausgang:** bei Closure (Träger: `wave-005-iam`, die Roadmap führt sie mit
-  Trigger; die Doubles tragen den Code in der Meldung von `SCHEMA_VALIDATION_FAILED` wie in `slice-194`).
-- Architect-Fragen, die der Lauf findet — **Ausgang:** bei Closure (Träger: „Architect-Frage, Träger offen, Trigger:
-  seine Antwort“, in §7 mit Kennung des Folge-Slice, den der Planner anlegt).
+- Der Entscheid zu Lücke 5 von `slice-183` ändert die Form von `GovernanceFixture` (`slice-194`) —
+  **Ausgang: entfallen.** Die Erweiterung nach `SPEC-299` erhält die Form der vorhandenen Szenarien und
+  Fixtures. Die Fälle und Verletzungskataloge von `slice-178` und `slice-194` sind im unabhängigen Abgleich
+  unverändert.
+- Stufen, Fristen und Kampagne erfordern mehr Umsetzung als der vorgesehene Testdouble — **Ausgang: entfallen**
+  für die drei Liefer-Punkte. Zeitsteuerung und produktive Ausführung bleiben bei den Trägern in §3.
+- Die spezifischen Codes `ACCESS_REQUEST_INVALID`, `ACCESS_REQUEST_STATE_INVALID` und `CAMPAIGN_INVALID` fehlen
+  im öffentlichen `ErrorCode` — **Ausgang: weiter offen.** Die Szenarien weisen die Grenze als `teil` aus.
+  Träger für die Codes ist `wave-005-iam` in der [Roadmap](../in-progress/roadmap.md#nächste-wellen). Der Trigger
+  für die Vertragsfälle ist die Verfügbarkeit der nötigen Ports und Fehlercodes, siehe
+  [`slice-233`](../open/slice-233-vertragsfaelle-ausfuehrung-lebenszyklus-funktionstrennung-und-nachweise.md).
+  [Registerbeleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-199.md).
+- Architect-Fragen zur Prüfreihenfolge und zu Abweisungen — **Ausgang: weiter offen.** Fragen 1, 5 und 8 sind
+  geklärt. Fragen 2, 3, 4, 6 und 7 trägt
+  [`slice-234`](../open/slice-234-pruefreihenfolge-und-abweisungen-von-anfrage-und-rezertifizierung-festlegen.md)
+  mit der Antwort des Architect als Trigger.
+  [Registerbeleg](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-199.md).
 
 ## 7. Closure-Notiz
 
@@ -326,12 +342,34 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Vertragsfälle für Anfrage und Rezertifizierung prüfen die öffentlichen Ports
+  mit einstellbarer Uhr und ressourcengebundener Erlaubnis. Die IAM-Kataloge halten die exakten roten Fallmengen.
+- **Was ging anders als geplant:** Der Spec-Review sicherte die Bindung an den konkreten Kampagnenvorschlag ab.
+  Das Code-Review schärfte Frist- und Wiederholungsorakel, Mandantengrenze, Cursor-Fortschritt und Zielbindung.
+  `8954201a` vergleicht die Prüfenden der Kampagnenansicht als Multimenge.
+- **Belege:** Auf `8954201a` endeten `make gates` in 75,35 s und `make durchstich`,
+  `make durchstich-keycloak` und `make durchstich-ganzer-weg` mit Exit 0 (21 s, 21 s, 11 s).
+  Die Stempel stehen in `e0f78b9a`. Der unabhängige Abgleich bestätigt 500 Vertragsfälle `PASS`
+  (369 BLF, 131 IAM), darunter neun Anfrage- und sieben Rezertifizierungsfälle. Die frischen `ViolationTests`
+  liefen auf JDK 21 und 25 mit je 1389 bestandenen Fällen. Vier neue Gegenproben isolieren die Zielbindung und
+  die Reihenfolgeunabhängigkeit, Häufigkeit und den Ruhezustand der Prüfer-Verknüpfungen.
+- **Berichte:** [Spec-Review](../../../reviews/2026-12-07-slice-199-spec-review.md),
+  [Nachreview Anfrage](../../../reviews/2026-12-07-slice-199-access-review-r3.md),
+  [Nachreview Rezertifizierung](../../../reviews/2026-12-07-slice-199-recertification-review-r4.md) und
+  [Verifikation](../../../reviews/2026-12-07-slice-199-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Fälle zur Zielbindung
+  halten Principal und Aktion fest und variieren das sichtbare Ziel. Sie wählen den Vergleich nach der
+  Zusage des Ports. Bei einer Multimenge prüfen sie auch die Häufigkeit und lassen die Reihenfolge frei.
+- **Beobachtungs-Register:** `BEO-ALL/pruefumfang-kleiner-als-die-zusage` trägt den
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-199.md) zu Zielbindung und Codes.
+  `BEO-ALL/spec-luecke-ohne-traeger` trägt den
+  [Nachweis zu den Prüfreihenfolgen](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-199.md).
+- **Folge-Slices:** Die in §3 verlinkten Slices 229 bis 234 tragen die offenen Punkte. Die Roadmap führt die
+  Fälle der späteren Welle und die vorgelagerte Entscheidung. Die nächste Welle-Closure prüft die Paarungen.
+- **Risiken aus §6:** Die Zielbindung ist in `SPEC-299` festgelegt. Die verbleibenden Fehlercodes und
+  Prüfreihenfolgen haben die in §6 genannten Träger. Die Teil-Vermerke in der Verifikation weisen die Grenzen
+  der Port-Beobachtungen aus.
+  [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) bleibt `Proposed`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
