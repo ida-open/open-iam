@@ -283,6 +283,7 @@ internal object DecideScenarios {
             run.decide(first, run.third, commandId = key)
         }
         oracle(run.fixture.assignmentVersion(expiring) == version) { "die Abweisung ändert die Zuweisung" }
+        run.fixture.endAssignment(expiring)
         run.fixture.assignment(beneficiary, role)
         val approved = run.decide(first, run.third, commandId = key)
         oracle(approved.state == AccessRequestState.APPROVED && approved.approvals.size == 2) {
