@@ -1,0 +1,159 @@
+# Slice slice-238: Audit-Felder für Quellen und Zielsysteme typisieren
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:**
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-366` · `SPEC-408` · `SPEC-483`
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner). **Datum:** 2026-12-07.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Der öffentliche Audit-Typ in `blf-api` führt die Feldgruppen source, sourceRun, inventory,
+targetSetting, targetChange, bindingChange und accountRelease mit der festgelegten Form und der
+Aktionsbindung aus der Spezifikation.
+
+**Übernimmt:** Teil der Lücke G-7 aus `slice-136`, ausgegliedert aus `slice-186` nach dessen §4.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Schreiber, produktive Serialisierung der neuen Felder und kanonischer Hash — Umsetzungswelle;
+  hier liefern die Port-Typen und ihre Tests die Grundlage.
+- Neue fachliche Festlegungen — tatsächlich unbestimmte Felder erhalten eine konkrete Frage an `slice-187`.
+  Der Slice übernimmt die aus den genannten Quellen ableitbaren Felder.
+- Änderungen an der Installation-/Mandanten-Unterscheidung — `slice-186` liefert diese Grundlage.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Die in §1 genannten Felder stehen entsprechend §3 im öffentlichen Audit-Typ. Jede optionale
+      Gruppe bleibt für alte Aufrufe abwesend. Die gewählte Form wahrt ihre bestehende Aufrufsemantik.
+- [ ] Typ- und Formtests prüfen die gültige Bindung und die Abweisung einer unzulässigen Aktion je Gruppe.
+      Die vorhandenen Vertragsszenarien laufen grün.
+- [ ] `make gates` und die nach der Repo-Regel erforderlichen drei Durchstiche grün.
+- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
+- [ ] Doku aktualisiert, soweit ein öffentlicher Vertrag oder seine Bedienung sich ändert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [ ] Die drei Paarungen prüft die nächste Welle-Closure.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/ports/blf-api/src/main`, `Audit.kt` und gegebenenfalls Datei der Feldfamilie | Update / neu | Öffentliche Feldtypen und Aktionsbindung |
+| `blf/ports/blf-api/src/test` | Update | Gültige Gruppe, falsche Aktion, vorhandene Aufrufe |
+| Direktverbraucher des Audit-Typs | Update bei Bedarf | Bestehende Kotlin- und Java-Aufrufpfade erhalten |
+
+Feldmatrix vor Code. Quellen: SPEC-123 a), SPEC-366 Nr. 3, SPEC-408 Nr. 9, SPEC-483 Nr. 9. Der Implementer
+ordnet jeder Gruppe ihre Felder, zulässigen Aktionen und Gegenproben zu.
+Für `targetChange` gelten die Felder je nach Aktion. Die Feldmatrix bindet die Formen an die in der
+Spezifikation genannten Aktionen.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-186` liegt in `done/`. Die Feldmatrix aus §3 ist gegen die
+Spezifikation geprüft. Kein Slice ändert gleichzeitig `Audit.kt` oder dieselben Direktverbraucher.
+Der Slice geht `slice-147` voraus.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next`: Die sachlich bestimmte Feldfamilie überschreitet die §4-Grenze von etwa zehn
+  eigenständig geformten Typen und muss nach den Quellen weiter getrennt werden.
+- `in-progress` → `open`: Eine offene kanonische Form verhindert, dass die abgegrenzte Familie lieferbar ist.
+  Der Rückführungshinweis nennt die genaue Frage und ihren Träger.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD erfüllt, unabhängige Berichte und grüne Laufbelege liegen vor, und §7 enthält den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Optionale Feldgruppen verändern bestehende Konstruktoren oder ihre Verbraucher.
+  **Ausgang:** bei Closure anhand des geprüften Kotlin-/Java-Aufrufpfads.
+- Eine Feldform ist auch mit ihrer Querverweisquelle unbestimmt.
+  **Ausgang:** bei Closure mit der genauen Begründung und gegebenenfalls Träger `slice-187`.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/spec-luecke-ohne-traeger` betrifft nur
+tatsächlich offene Feldformen. Beim Planungszuschnitt ist kein weiterer passender Registerfund angefallen.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
