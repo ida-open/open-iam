@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -9,13 +10,22 @@ import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.blf.testing.runCases
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.SodConflictCause
+import io.github.pt9912.openiam.iam.api.SodConflictException
 import io.github.pt9912.openiam.iam.api.SodExceptionPort
 import io.github.pt9912.openiam.iam.api.SodExceptionState
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
+import io.github.pt9912.openiam.blf.model.AuditJson
 import java.time.Instant
 import java.util.UUID
 
 /** Aufbau der Szenarien von `SodExceptionPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
-class SodExceptionSubject(val port: SodExceptionPort, val fixture: GovernanceFixture)
+class SodExceptionSubject(
+    val port: SodExceptionPort,
+    val fixture: GovernanceFixture,
+    val work: IamBackgroundWorkPort,
+    val triggers: GovernanceTriggers,
+)
 
 private const val APPROVE = "sod.exception.approve"
 private const val CONFLICTS = "sod.conflict.read"
@@ -55,10 +65,13 @@ object SodExceptionContract {
                     "die Ordnung nach den weiteren Spalten des Schlüssels und das Nachholen nach einem Ausfall " +
                     "(SPEC-311 Nr. 6, SPEC-316)",
             ),
+            ContractCase("SOD-SC-06", ::expires).partial("ohne Mehrdeutigkeit der PERSON und Gruppengröße"),
+            ContractCase("SOD-SC-07", ::recordsException).partial("ohne abgewiesene Genehmigung"),
+            ContractCase("SOD-SC-08", ::endsOnDeparture).partial("ohne Löschen und Wechsel der Verantwortlichen"),
         ),
     )
 
-    private class Run(subject: SodExceptionSubject) {
+    private class Run(subject: SodExceptionSubject, aliasesShareIdentity: Boolean = false) {
         val fixture = subject.fixture
         val port = subject.port
         val cast: Cast
@@ -67,7 +80,7 @@ object SodExceptionContract {
 
         init {
             fixture.reset()
-            cast = Cast(fixture)
+            cast = Cast(fixture, aliasesShareIdentity)
         }
 
         /** Die Genehmigende, die Person mit der Ausnahme samt Dienstidentität und eine zweite Genehmigende. */
@@ -380,4 +393,80 @@ object SodExceptionContract {
         oracle(mine().exceptions.map { it.exceptionId } == listOf(current.exceptionId) &&
             early.exceptionId != current.exceptionId) { "Ausnahme nach der Hinzunahme: ${mine()}" }
     }
+    private fun expires(subject: SodExceptionSubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val person = run.fresh()
+        val roleIds = run.roles.take(2)
+        run.rule(RULE, "v1", *roleIds.toTypedArray())
+        val until = FIXED_NOW.plusSeconds(60)
+        val exception = run.approve(on = person.identityId, until = until)
+        val assignments = roleIds.map { run.fixture.assignment(person.identityId, it) }
+        val before = assignments.map(run.fixture::assignmentRecord)
+        val start = AccessObservations(run.fixture)
+        run.fixture.setNow(until.minusSeconds(1))
+        subject.work.governanceDue(0)
+        oracle(run.conflicts().items.isEmpty()) { "vor validUntil wurde ein Konflikt gemeldet" }
+        run.fixture.setNow(until)
+        subject.work.governanceDue(1)
+        val notices = run.conflicts().items
+        oracle(notices.size == 1) { "genau eine Konfliktmeldung nach Ablauf" }
+        val notice = notices.single()
+        oracle(notice.identityId == person.identityId && notice.identityIds == listOf(person.identityId) &&
+            notice.packageId == PACKAGE && notice.sodRuleId == RULE &&
+            notice.cause == SodConflictCause.EXCEPTION_EXPIRED && notice.causeRef == exception.exceptionId.toString() &&
+            notice.roleIds.toSet() == roleIds.toSet() && notice.detectedAt == until) { "Meldung nach Ausnahmeablauf" }
+        oracle(notice.exceptions == listOf(SodConflictException(exception.exceptionId, SodExceptionState.EXPIRED, until))) { "die Ausnahme steht nicht auf EXPIRED" }
+        oracle(assignments.map(run.fixture::assignmentRecord) == before) { "der Ablauf entzog eine Zuweisung" }
+        subject.work.governanceDue(0)
+        oracle(run.conflicts().items == listOf(notice)) { "die Meldung wurde wiederholt" }
+        oracle(CauseOrigin.SCHEDULE in notice.causes.origins) { "die Meldung nennt den Worker als Auslöser" }
+        val audit = start.newAudit().filter { it.action == "SOD_CONFLICT_DETECTED" }
+        oracle(audit.size == 1) { "genau ein Audit zur Meldung" }
+        audit.single().checksSystemAudit("SOD_CONFLICT_DETECTED", "OBJECT", person.identityId)
+        val events = start.newOutbox()
+        val outboxRoleIds = (events.singleOrNull { it.type == "SodConflictDetected.v1" }
+            ?.readEnvelope()?.get("payload") as? Map<*, *>)?.get("roleIds") as? List<*>
+        oracle(outboxRoleIds != null && outboxRoleIds.size == roleIds.size &&
+            outboxRoleIds.toSet() == roleIds.map(UUID::toString).toSet()) {
+            "das Konfliktereignis nennt andere Rollen"
+        }
+        events.checkAccessEvent("SodConflictDetected.v1", person.identityId, "identityId",
+            person.identityId, 1, mapOf("packageId" to PACKAGE, "sodRuleId" to RULE,
+                "roleIds" to requireNotNull(outboxRoleIds), "detectedAt" to AuditJson.timestamp(until)))
+    }
+
+    private fun recordsException(subject: SodExceptionSubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val person = run.fresh()
+        run.rule(RULE, "v1", run.roles[0], run.roles[1])
+        val start = AccessObservations(run.fixture)
+        val exception = run.approve(on = person.identityId, justification = "confidential exception reason")
+        subject.fixture.setNow(exception.validUntil)
+        subject.work.governanceDue(1)
+        val audit = start.newAudit().filter { it.action == "SOD_EXCEPTION_CHANGE" }
+        oracle(audit.size == 2) { "Genehmigung und Ablauf erzeugen je ein Audit" }
+        audit[0].checkAccessAudit("SOD_EXCEPTION_CHANGE", "SOD_EXCEPTION", exception.exceptionId, run.officer.actor)
+        audit[1].checksSystemAudit("SOD_EXCEPTION_CHANGE", "SOD_EXCEPTION", exception.exceptionId)
+        oracle(audit.map { it.governance?.toState } == listOf("ACTIVE", "EXPIRED") &&
+            audit.none { "confidential exception reason" in it.toString() }) { "Audit-Zustände oder Datenschutz" }
+    }
+
+    private fun endsOnDeparture(subject: SodExceptionSubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val person = run.fresh()
+        run.rule(RULE, "v1", run.roles[0], run.roles[1])
+        val exception = run.approve(on = person.identityId)
+        val start = AccessObservations(run.fixture)
+        subject.triggers.deactivate(person.identityId, DirectoryReason.LEFT)
+        val audit = start.newAudit().filter { it.action == "SOD_EXCEPTION_CHANGE" }
+        oracle(audit.size == 1 && audit.single().governance?.toState == "ENDED") { "Austritt beendet die Ausnahme" }
+        audit.single().checksSystemAudit("SOD_EXCEPTION_CHANGE", "SOD_EXCEPTION", exception.exceptionId)
+        subject.triggers.returnToActive(person.identityId)
+        run.fixture.setNow(exception.validUntil)
+        subject.work.governanceDue(0)
+        oracle(start.newAudit().count { it.action == "SOD_EXCEPTION_CHANGE" } == 1) {
+            "die Ausnahme lebt bei Rückkehr wieder auf"
+        }
+    }
+
 }

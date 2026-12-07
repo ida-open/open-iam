@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
+import io.github.pt9912.openiam.blf.api.Governance
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.iam.api.DeputyPort
@@ -14,6 +16,14 @@ import java.util.UUID
 
 /** Eingespielte Verletzung von `DeputyPort` (SPEC-412, SPEC-314 Nr. 2); ohne sie gilt der Vertrag. */
 enum class DeputyDefect {
+    EXPIRES_EARLY,
+    SKIPS_DEPUTY_EXPIRATION,
+    DEPUTY_IGNORES_DEPARTURE,
+    DEPUTY_IGNORES_APPOINTER_HOLD,
+    DEPUTY_IGNORES_MANAGER_CHANGE,
+    MANAGER_CHANGE_ENDS_SELF,
+    DEPUTY_AUDIT_MISSING,
+    DEPUTY_EVENT_MISSING,
     APPOINT_UNCHECKED,
     CONDITION_BEFORE_PERMISSION,
     APPOINT_EXISTENCE_BEFORE_PERMISSION,
@@ -136,6 +146,7 @@ class MemoryDeputies(
             DeputyshipState.ACTIVE, null, null, null, 1L,
         )
         world.deputies[entry.id] = entry
+        evidence(entry, "APPOINT", c)
         return entry.view()
     }
 
@@ -275,6 +286,74 @@ class MemoryDeputies(
                 target.endedAt = world.now
             }
             if (!on(DeputyDefect.END_KEEPS_VERSION)) target.version++
+            evidence(target, "END", c)
+        }
+    }
+
+    internal fun expireDue(): Int {
+        val due = world.deputies.values.filter {
+            it.state == DeputyshipState.ACTIVE &&
+                it.validTo <= if (on(DeputyDefect.EXPIRES_EARLY)) world.now.plusSeconds(1) else world.now
+        }
+        if (on(DeputyDefect.SKIPS_DEPUTY_EXPIRATION)) return 0
+        due.forEach { finishAutomatically(it, DeputyshipState.EXPIRED, null) }
+        return due.size
+    }
+
+    internal fun departed(identity: UUID) {
+        if (on(DeputyDefect.DEPUTY_IGNORES_DEPARTURE)) return
+        finishMatching(DeputyshipEndReason.LIFECYCLE) { it.represented == identity || it.deputy == identity }
+        finishMatching(DeputyshipEndReason.MANAGER_CHANGED) {
+            it.appointedAs == DeputyshipAppointedAs.MANAGER && it.appointedBy.identityId == identity
+        }
+    }
+
+    internal fun securityHold(identity: UUID) {
+        if (on(DeputyDefect.DEPUTY_IGNORES_APPOINTER_HOLD)) return
+        val party = world.access.identities[identity] ?: return
+        if (party.kind != IdentityKind.PERSON) return
+        finishMatching(DeputyshipEndReason.LIFECYCLE) { it.appointedBy.personId == world.personId(party.person) }
+    }
+
+    internal fun managerChanged(identity: UUID, manager: UUID) {
+        if (on(DeputyDefect.DEPUTY_IGNORES_MANAGER_CHANGE)) return
+        finishMatching(DeputyshipEndReason.MANAGER_CHANGED) {
+            it.represented == identity && it.appointedBy.identityId != manager &&
+                (it.appointedAs == DeputyshipAppointedAs.MANAGER || on(DeputyDefect.MANAGER_CHANGE_ENDS_SELF))
+        }
+    }
+
+    private fun finishMatching(reason: DeputyshipEndReason, matches: (DeputyEntry) -> Boolean) {
+        world.deputies.values.filter { it.state == DeputyshipState.ACTIVE && matches(it) }
+            .forEach { finishAutomatically(it, DeputyshipState.ENDED, reason) }
+    }
+
+    private fun finishAutomatically(entry: DeputyEntry, state: DeputyshipState, reason: DeputyshipEndReason?) {
+        entry.state = state
+        entry.endReason = reason
+        entry.endedAt = world.now
+        entry.version++
+        evidence(entry, if (state == DeputyshipState.EXPIRED) "EXPIRE" else "END", null)
+    }
+
+    private fun evidence(entry: DeputyEntry, transition: String, context: SecurityContext?) {
+        val id = entry.id.toString()
+        val represented = entry.represented.toString()
+        val deputy = entry.deputy.toString()
+        if (!on(DeputyDefect.DEPUTY_AUDIT_MISSING)) {
+            world.access.effects.audit(world.now, context, "DEPUTYSHIP_CHANGE",
+                ObjectRef("DEPUTYSHIP", null, id, entry.version),
+                Governance(transition, toState = entry.state.name, identityId = represented,
+                    deputyIdentityId = deputy, validFrom = entry.validFrom, validTo = entry.validTo,
+                    endReason = entry.endReason?.name))
+        }
+        if (!on(DeputyDefect.DEPUTY_EVENT_MISSING)) {
+            world.access.effects.event(world.now, context, "DeputyshipChanged.v1",
+                entry.id, entry.represented, entry.version, mapOf(
+                    "deputyshipId" to id, "representedIdentityId" to represented, "deputyIdentityId" to deputy,
+                    "state" to entry.state.name, "validFrom" to entry.validFrom.toString(),
+                    "validTo" to entry.validTo.toString(),
+                ))
         }
     }
 

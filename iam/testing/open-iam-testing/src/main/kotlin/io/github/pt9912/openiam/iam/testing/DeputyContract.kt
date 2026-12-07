@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -13,11 +15,18 @@ import io.github.pt9912.openiam.iam.api.DeputyshipEndReason
 import io.github.pt9912.openiam.iam.api.DeputyshipState
 import io.github.pt9912.openiam.iam.api.DeputyshipView
 import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import java.time.Instant
 import java.util.UUID
 
 /** Aufbau der Szenarien von `DeputyPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
-class DeputySubject(val port: DeputyPort, val fixture: GovernanceFixture)
+class DeputySubject(
+    val port: DeputyPort,
+    val fixture: GovernanceFixture,
+    val work: IamBackgroundWorkPort,
+    val triggers: GovernanceTriggers,
+)
 
 private const val APPOINT = "deputy.appoint"
 private const val END = "deputy.end"
@@ -64,19 +73,27 @@ object DeputyContract {
                     "(Architect-Frage 2)",
             ),
             ContractCase("DEP-SC-09", ::repeatsByCommandId),
+            ContractCase("DEP-SC-10", ::expires).partial("ohne Wirksamkeit bei der Entscheidung und Gruppengröße"),
+            ContractCase("DEP-SC-11", ::lifecycleEnds).partial("ohne Löschung, CHANGE_REASON und PLANNED"),
+            ContractCase("DEP-SC-12", ::managerChangeEnds).partial("ohne Entfernen und Austritt der Vorgesetzten"),
+            ContractCase("DEP-SC-13", ::recordsChanges).partial(
+                "ohne abgewiesene Versuche, Nebenläufigkeit und assignmentRevision",
+            ),
         ),
     )
 
-    private class Run(subject: DeputySubject) {
+    private class Run(subject: DeputySubject, aliasesShareIdentity: Boolean = false) {
         val fixture = subject.fixture
         val port = subject.port
+        val work = subject.work
+        val triggers = subject.triggers
         val cast: Cast
         var counter = 0
         private var fresh = 0
 
         init {
             fixture.reset()
-            cast = Cast(fixture)
+            cast = Cast(fixture, aliasesShareIdentity)
         }
 
         /** Die vertretene Person, die vertretende, die Vorgesetzte der vertretenen und eine Person ohne Stellung. */
@@ -527,4 +544,97 @@ object DeputyContract {
             run.appoint(from = start, to = start.plus(days(5)), commandId = good)
         }
     }
+    private fun expires(subject: DeputySubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val view = run.appoint()
+        run.fixture.setNow(view.validTo.minusSeconds(1))
+        run.work.governanceDue(0)
+        oracle(run.get(view.deputyshipId) == view) { "die Vertretung verfällt vor validTo" }
+        run.fixture.setNow(view.validTo)
+        oracle(run.get(view.deputyshipId) == view) { "der Datensatz verfällt ohne Lauf" }
+        run.work.governanceDue(1)
+        val expired = run.get(view.deputyshipId)
+        oracle(expired.state == DeputyshipState.EXPIRED && expired.version == view.version + 1) {
+            "der Lauf setzt EXPIRED und erhöht die Version auf der Grenze"
+        }
+        run.work.governanceDue(0)
+        oracle(run.get(view.deputyshipId) == expired) { "der Wiederholungslauf ändert die Vertretung" }
+    }
+
+    private fun lifecycleEnds(subject: DeputySubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val manager = run.manager
+        run.fixture.manager(run.represented.identityId, manager.identityId)
+        val managed = run.appoint(who = manager)
+        run.triggers.deactivate(manager.identityId, DirectoryReason.SECURITY_HOLD)
+        run.checkAutomaticEnd(managed, DeputyshipEndReason.LIFECYCLE)
+        run.triggers.returnToActive(manager.identityId)
+        run.checkAutomaticEnd(managed, DeputyshipEndReason.LIFECYCLE)
+        run.checkDeparture(run.deputy)
+        run.checkDeparture(run.represented)
+    }
+
+    private fun Run.checkDeparture(party: Member) {
+        val view = appoint()
+        triggers.deactivate(party.identityId, DirectoryReason.LEFT)
+        checkAutomaticEnd(view, DeputyshipEndReason.LIFECYCLE)
+        triggers.returnToActive(party.identityId)
+        checkAutomaticEnd(view, DeputyshipEndReason.LIFECYCLE)
+    }
+
+    private fun managerChangeEnds(subject: DeputySubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val represented = run.represented.identityId
+        run.fixture.manager(represented, run.manager.identityId)
+        val managed = run.appoint(who = run.manager)
+        val self = run.appoint(from = managed.validTo, to = managed.validTo.plus(days(1)))
+        run.triggers.changeManager(represented, run.bystander.identityId)
+        run.checkAutomaticEnd(managed, DeputyshipEndReason.MANAGER_CHANGED)
+        oracle(run.get(self.deputyshipId) == self) { "die selbst festgelegte Vertretung wurde beendet" }
+        run.triggers.changeManager(represented, run.manager.identityId)
+        run.checkAutomaticEnd(managed, DeputyshipEndReason.MANAGER_CHANGED)
+    }
+
+    private fun Run.checkAutomaticEnd(view: DeputyshipView, reason: DeputyshipEndReason) {
+        val ended = get(view.deputyshipId)
+        oracle(ended.state == DeputyshipState.ENDED && ended.endReason == reason &&
+            ended.version == view.version + 1) { "die Vertretung endet beim Anlass mit ${reason.name}" }
+    }
+
+    private fun recordsChanges(subject: DeputySubject) {
+        val run = Run(subject, aliasesShareIdentity = true)
+        val start = AccessObservations(run.fixture)
+        val view = run.appoint()
+        checkEvidence(start, view, run.represented.actor)
+        val termination = AccessObservations(run.fixture)
+        checkEvidence(termination, run.end(view), run.represented.actor)
+        val expiring = run.appoint()
+        run.fixture.setNow(expiring.validTo)
+        val expiration = AccessObservations(run.fixture)
+        run.work.governanceDue(1)
+        checkEvidence(expiration, run.get(expiring.deputyshipId), null)
+    }
+
+    private fun checkEvidence(start: AccessObservations, view: DeputyshipView, actor: Actor?) {
+        val audit = start.newAudit().filter { it.action == "DEPUTYSHIP_CHANGE" }
+        oracle(audit.size == 1) { "genau ein Audit-Ereignis je Änderung der Vertretung" }
+        val record = audit.single()
+        oracle(record.objectRef.kind == "DEPUTYSHIP" && record.objectRef.id == view.deputyshipId.toString() &&
+            record.tenantId.value == TENANT_A && record.outcome == "SUCCESS") { "Audit der falschen Vertretung" }
+        oracle(if (actor == null) record.actor.issuer == "system" else record.actor == actor) { "Audit-Auslöser" }
+        val details = record.governance
+        oracle(details != null && details.identityId == view.representedIdentityId.toString() &&
+            details.deputyIdentityId == view.deputyIdentityId.toString() && details.validFrom == view.validFrom &&
+            details.validTo == view.validTo && details.endReason == view.endReason?.name) { "Audit der Vertretung" }
+        start.newOutbox().checkAccessEvent("DeputyshipChanged.v1", view.representedIdentityId,
+            "deputyshipId", view.deputyshipId, view.version, mapOf(
+                "representedIdentityId" to view.representedIdentityId.toString(),
+                "deputyIdentityId" to view.deputyIdentityId.toString(),
+                "state" to view.state.name, "validFrom" to view.validFrom, "validTo" to view.validTo,
+            ))
+        val event = start.newOutbox().single { it.type == "DeputyshipChanged.v1" }
+        val origin = if (actor == null) CauseOrigin.SCHEDULE else CauseOrigin.COMMAND
+        oracle(origin in event.causes.origins) { "Ereignis enthält den Auslöser nicht" }
+    }
+
 }

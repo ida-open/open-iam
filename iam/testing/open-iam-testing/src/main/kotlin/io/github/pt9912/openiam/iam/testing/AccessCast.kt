@@ -46,7 +46,7 @@ internal class Member(val name: String, val identityId: UUID, val person: String
  * zugeordnete Identität (SPEC-348 Nr. 6); [elsewhere] trägt die `principalId` von [proposer] bei einem anderen
  * `issuer` und ist ein anderer Principal.
  */
-internal class Cast(val fixture: AccessFixture) {
+internal class Cast(val fixture: AccessFixture, aliasesShareIdentity: Boolean = false) {
     private var next = 0x100L
 
     fun member(name: String, person: String, kind: IdentityKind = IdentityKind.PERSON): Member {
@@ -56,12 +56,16 @@ internal class Cast(val fixture: AccessFixture) {
         return member
     }
 
+    private fun alias(name: String, person: Member, shared: Boolean) = if (shared) {
+        Member(name, person.identityId, person.person).also { fixture.link(it.actor, person.identityId) }
+    } else member(name, person.person)
+
     val proposer = member("proposer", "person-1")
     val approver = member("approver", "person-2")
     val third = member("third", "person-3")
     val other = member("other", "person-4")
-    val sameAsProposer = member("proposer-b", "person-1")
-    val sameAsApprover = member("approver-b", "person-2")
+    val sameAsProposer = alias("proposer-b", proposer, aliasesShareIdentity)
+    val sameAsApprover = alias("approver-b", approver, aliasesShareIdentity)
     val stranger = Member("stranger", uuid(0x1FF), "person-5")
     val elsewhere = Member(proposer.name, uuid(0x1FE), "person-6", "other-$ISSUER")
 }

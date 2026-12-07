@@ -11,6 +11,9 @@ import io.github.pt9912.openiam.iam.api.AssignmentState
 import io.github.pt9912.openiam.iam.api.IamPage
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.ReportEntryKind
+import io.github.pt9912.openiam.iam.api.ReportException
+import io.github.pt9912.openiam.iam.api.SodExceptionState
+import io.github.pt9912.openiam.iam.testing.ResourceRef
 import io.github.pt9912.openiam.iam.api.ReportOrigin
 import io.github.pt9912.openiam.iam.api.ReportOriginKind
 import io.github.pt9912.openiam.iam.testing.TENANT_A
@@ -21,6 +24,12 @@ import java.util.UUID
 
 /** Eingespielte Verletzung von `AccessReportPort` (SPEC-313, SPEC-314 Nr. 2); ohne sie gilt der Vertrag. */
 enum class ReportDefect {
+    GRANT_VALIDITY_DROPPED,
+    EXPIRED_GRANT_SHOWN,
+    PREEXISTING_MISSING,
+    PREEXISTING_HAS_VERSION,
+    REPORT_EXCEPTIONS_MISSING,
+    REPORT_EXCEPTIONS_AT_EXPIRY,
     BY_IDENTITY_UNCHECKED,
     BY_ROLE_UNCHECKED,
     BY_OFFER_UNCHECKED,
@@ -71,6 +80,7 @@ class MemoryAccessReports(
     private val world: MemoryGovernanceWorld,
     private val defect: ReportDefect? = null,
     private val paging: PageDefect? = null,
+    private val existingRelations: Map<ResourceRef.Relation, UUID> = emptyMap(),
 ) : AccessReportPort {
     private fun on(x: ReportDefect) = defect == x
 
@@ -207,7 +217,7 @@ class MemoryAccessReports(
                 if (on(ReportDefect.ORIGIN_NOT_DIRECT)) ReportOriginKind.RULE else ReportOriginKind.DIRECT,
                 entry.origin.principal, null, null, null, null,
             ),
-            emptyList(), null, if (on(ReportDefect.VERSION_CONSTANT)) 1L else entry.version,
+            coveringExceptions(entry), null, if (on(ReportDefect.VERSION_CONSTANT)) 1L else entry.version,
         )
     }
 
@@ -217,8 +227,11 @@ class MemoryAccessReports(
         else -> validTo.isAfter(world.now)
     }
 
-    private fun grantEntries(): List<AccessReportEntry> = world.access.grants.values.filter {
-        it.state != AssignmentState.ENDED || on(ReportDefect.ENDED_SHOWN)
+    private fun grantEntries() = recordedGrants() + preexistingGrants()
+
+    private fun recordedGrants(): List<AccessReportEntry> = world.access.grants.values.filter {
+        (it.state != AssignmentState.ENDED || on(ReportDefect.ENDED_SHOWN)) &&
+            (it.validTo == null || it.validTo > world.now || on(ReportDefect.EXPIRED_GRANT_SHOWN))
     }.map { grant ->
         val offer = world.access.offers.entries.firstOrNull { it.value.def.relationTypeId == grant.relationTypeId }
         val seed = world.access.identities[grant.identityId]
@@ -229,9 +242,43 @@ class MemoryAccessReports(
             offer?.value?.def?.name.takeUnless { on(ReportDefect.OFFER_NAME_MISSING) },
             grant.targetId.takeUnless { on(ReportDefect.TARGET_ID_MISSING) },
             grant.relationTypeId.takeUnless { on(ReportDefect.RELATION_TYPE_MISSING) }, grant.id,
-            if (on(ReportDefect.SCHEDULED_AS_ACTIVE)) AssignmentState.ACTIVE else grant.state, null, null,
+            if (on(ReportDefect.SCHEDULED_AS_ACTIVE)) AssignmentState.ACTIVE else grant.state,
+            grant.validFrom.takeUnless { on(ReportDefect.GRANT_VALIDITY_DROPPED) },
+            grant.validTo.takeUnless { on(ReportDefect.GRANT_VALIDITY_DROPPED) },
             ReportOrigin(ReportOriginKind.DIRECT, null, null, null, null, null), emptyList(), null,
             if (on(ReportDefect.GRANT_VERSION_ZERO)) 0L else grant.version,
         )
     }
+    private fun preexistingGrants(): List<AccessReportEntry> {
+        if (on(ReportDefect.PREEXISTING_MISSING)) return emptyList()
+        return existingRelations.mapNotNull { (relation, id) ->
+            val offer = world.access.offers.entries.firstOrNull { it.value.def.relationTypeId == relation.relationTypeId }
+                ?: return@mapNotNull null
+            val seed = world.access.identities.getValue(relation.sourceId)
+            AccessReportEntry(seed.identityId, seed.kind, null, emptyMap(), ReportEntryKind.ACCESS, null, null,
+                offer.key, offer.value.def.name, relation.targetId, relation.relationTypeId, id, AssignmentState.ACTIVE,
+                null, null, ReportOrigin(ReportOriginKind.PREEXISTING, null, null, null, null, null), emptyList(), null,
+                1L.takeIf { on(ReportDefect.PREEXISTING_HAS_VERSION) })
+        }
+    }
+
+    private fun coveringExceptions(entry: AssignmentEntry): List<ReportException> {
+        if (on(ReportDefect.REPORT_EXCEPTIONS_MISSING)) return emptyList()
+        return world.exceptions.values.mapNotNull { exception ->
+            val valid = exception.state == SodExceptionState.ACTIVE &&
+                (exception.validUntil > world.now || on(ReportDefect.REPORT_EXCEPTIONS_AT_EXPIRY))
+            val rule = world.rules.firstOrNull {
+                it.active && it.packageId == exception.packageId && it.sodRuleId == exception.sodRuleId
+            }
+            if (!valid || rule == null || entry.roleId !in rule.roleIds ||
+                entry.identityId !in exception.identityIds ||
+                world.access.assignments.values.none {
+                    it.identityId in exception.identityIds && it.roleId != entry.roleId && it.roleId in rule.roleIds &&
+                        it.state != AssignmentState.ENDED && stillRunning(it.validTo)
+                }
+            ) return@mapNotNull null
+            ReportException(exception.id, exception.packageId, exception.sodRuleId, exception.validUntil)
+        }
+    }
+
 }

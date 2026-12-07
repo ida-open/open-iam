@@ -123,12 +123,15 @@ Aussagen-Berührung steht hier gar nicht.
 | DEP-SC-12 / `deputy` | Wechsel der Vorgesetzten beendet ihre Vertretung, lässt eine selbst festgelegte bestehen. Wiederherstellung der Beziehung reaktiviert sie nicht (SPEC-412 Nr. 4 d)). | Weitere Wege zum Wechsel bleiben benannt. |
 | DEP-SC-13 / `deputy` | Audit und Outbox bei Festlegung, Beendigung und Ablauf (SPEC-412 Nr. 7, SPEC-314 Nr. 4 und 5). | Vollständige Ablehnungsformen, `assignmentRevision` und Transaktionsfehler bleiben benannt. |
 | SOD-SC-06 / `sod-exception` | Ablauf an `validUntil`, eine Meldung mit Audit und Ereignis für einen bestehenden Konflikt einer einzelnen PERSON, kein Entzug, keine Wiederholung (SPEC-311 Nr. 4 c) und Nr. 6, SPEC-315 Nr. 4 und 5, SPEC-531). | Mehrdeutige Personenauflösung bleibt bei slice-200. |
-| SOD-SC-07 / `sod-exception` | Audit bei Genehmigung und Ablauf der Ausnahme, Begründung bleibt aus der Meldung (SPEC-314 Nr. 4 und 5). | Weitere Ablehnungsformen und Transaktionsfehler bleiben benannt. |
+| SOD-SC-07 / `sod-exception` | Audit bei Genehmigung und Ablauf der Ausnahme, Begründung bleibt aus dem Audit (SPEC-314 Nr. 4 und 5). | Weitere Ablehnungsformen und Transaktionsfehler bleiben benannt. |
+| SOD-SC-08 / `sod-exception` | Austritt beendet eine Ausnahme in derselben Änderung. Die Rückkehr lässt sie beendet (SPEC-311 Nr. 4 e)). | Löschung und Wechsel der Verantwortlichen bleiben benannt. |
 | RPT-SC-09 / `access-report` | Berichtsfelder an einer gültigen Ausnahme, an einer Beziehung ohne Datensatz sowie an ihren passenden Sichten (SPEC-313 Nr. 2 bis 5). | JSON-Transport, konsistenter Lesestand unter Gleichzeitigkeit und weitere Herkunftsarten bleiben benannt. |
+| RPT-SC-10 / `access-report` | Gültigkeitsfelder eines Zugriffs vor dem Ende, an der Grenze in Abruf und Export ausgeblendet, physisch unverändert (SPEC-313 Nr. 2, 4 und 5, SPEC-315 Nr. 6). | Die Zeitsteuerung des Zugriffs trägt der Zugriffsport. |
 
 **Benannt statt gebaut:** Die Fragen 2, 8 und 9 sowie die mehrdeutige Zuordnung mehrerer PERSON-Identitäten
-liegen bei slice-200. Für Ausnahme nach Austritt, Trennung von Anfrage und direkter Zuweisung und weitere
-Berichtsfelder wird der Teil-Vermerk je Fall an die vorhandenen, eindeutig getragenen Fixture-Mittel abgeglichen.
+liegen bei slice-200. Die Trennung von Anfrage, direkter Zuweisung und Benennung bleibt als
+portübergreifende Prüfung offen (SPEC-311 Nr. 5). Die Berichtsfelder `identityAttributes`, `responsible`, `lastRecertification` sowie
+`origin` mit `RULE` und `REQUEST` brauchen gesonderte Aufbauten. Die Teil-Vermerke benennen diese Grenzen.
 Der Testkit-Aufbau nutzt `FixtureReads`, `FixtureClock` und echte Auslöser einer Zustandsänderung. `work` läuft
 als separater Port desselben Aufbaus (SPEC-299 Nr. 2 d) (1), (2) b) bis e)).
 

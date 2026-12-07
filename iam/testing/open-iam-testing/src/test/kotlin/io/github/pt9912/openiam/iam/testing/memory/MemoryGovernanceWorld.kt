@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.iam.api.DeputyshipEndReason
 import io.github.pt9912.openiam.iam.api.DeputyshipState
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.SodExceptionState
+import io.github.pt9912.openiam.iam.api.SodConflictCause
 import io.github.pt9912.openiam.iam.testing.AccessFixture
 import io.github.pt9912.openiam.iam.testing.GovernanceFixture
 import io.github.pt9912.openiam.iam.testing.IdentitySeed
@@ -56,13 +57,14 @@ class ExceptionEntry(
     var version: Long,
 )
 
-/** Die Meldung eines Konflikts nach `RULE_ACTIVATION` (SPEC-311 Nr. 6): `causeRef` ist die Paketversion. */
+/** Die Meldung eines Konflikts (SPEC-311 Nr. 6), mit Paketversion oder Ausnahmekennung als Auslöser. */
 class ConflictNotice(
     val identityId: UUID,
     val packageId: String,
     val sodRuleId: String,
     val causeRef: String,
     val detectedAt: Instant,
+    val cause: SodConflictCause = SodConflictCause.RULE_ACTIVATION,
 )
 
 /**
