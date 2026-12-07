@@ -44,7 +44,7 @@ unpassender Stempel die Einheit laufen lässt. Der Architect prüft diese Präzi
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Engere Eingänge für den Hash sind Gegenstand von
-  [`slice-228`](slice-228-teststempel-nach-wirksamen-eingaben-bilden.md).
+  [`slice-228`](../open/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md).
 - Schreiben bei Gradle-Exit ungleich null bleibt ausgeschlossen. Ein Task-Bericht mit `PASS` allein ist
   in dieser Betriebsart keine neue verlässliche Grundlage für die Übernahme.
 
