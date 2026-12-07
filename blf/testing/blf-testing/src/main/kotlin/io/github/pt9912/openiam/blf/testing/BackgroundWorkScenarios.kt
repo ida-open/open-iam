@@ -101,7 +101,7 @@ object BackgroundWorkScenarios {
         "; ungeprüft bleibt das Ruhen von EVENT_PROCESSING und AUDIT_CHECKPOINT (SPEC-301 Nr. 6 a)) und die " +
         "Zustellung bei gesetztem erasureStartedAt (SPEC-301 Nr. 7 b))"
 
-    /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
+    /** [factory] liefert je Szenario einen frischen Aufbau der Installation ohne vorbereitete Mandanten. */
     fun run(adapterId: String, factory: () -> BackgroundWorkSubject): ContractReport =
         runCases(PORT_ID, adapterId, factory, scenarios)
 
@@ -155,6 +155,13 @@ object BackgroundWorkScenarios {
 
     /** Ohne Fälliges ist das Ergebnis (0, falsch), für Mandantenarbeit und für die installationsweite Sammelarbeit. */
     private fun nothingDue(subject: BackgroundWorkSubject) = with(subject) {
+        issuerSummaries()?.let { installation ->
+            val result = runIssuerSummaries()
+            oracle(result == nothing) { "ISSUER_REJECTION_SUMMARY ohne Fälliges liefert $result statt $nothing" }
+            oracle(installation.dueIssuerSummaries().isEmpty() && installation.processedIssuerSummaries().isEmpty()) {
+                "ohne Fälliges wurde eine Zeile angelegt oder bearbeitet"
+            }
+        }
         setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
         for (work in tenantWork()) {
             val single = tenantRun(work, A)
@@ -165,13 +172,7 @@ object BackgroundWorkScenarios {
         oracle(tenantWork().all { fixture.processed(it).isEmpty() }) {
             "ein Aufruf ohne Fälliges bearbeitet eine Einheit"
         }
-        issuerSummaries()?.let { installation ->
-            val result = runIssuerSummaries()
-            oracle(result == nothing) { "ISSUER_REJECTION_SUMMARY ohne Fälliges liefert $result statt $nothing" }
-            oracle(installation.dueIssuerSummaries().isEmpty() && installation.processedIssuerSummaries().isEmpty()) {
-                "ohne Fälliges wurde eine Zeile angelegt oder bearbeitet"
-            }
-        }
+
     }
 
     /**
@@ -179,6 +180,7 @@ object BackgroundWorkScenarios {
      * `more` ist wahr, und der nächste Aufruf bearbeitet den Rest. Eine Einheit des Mandanten B bleibt unberührt.
      */
     private fun oneGroupWithRest(subject: BackgroundWorkSubject) = with(subject) {
+        issuerSummaries()?.let { checkIssuerGroups(it) }
         setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
         for (work in tenantWork()) {
             val size = fixture.groupSize(work)
@@ -197,7 +199,6 @@ object BackgroundWorkScenarios {
             oracle(rest == WorkResult(1, false)) { "runDue($work) für den Rest liefert $rest statt (1, falsch)" }
             oracle(fixture.due(work, B) == 1) { "runDue($work, TENANT(A)) bearbeitet eine Einheit des Mandanten B" }
         }
-        issuerSummaries()?.let { checkIssuerGroups(it) }
     }
 
     private fun BackgroundWorkSubject.checkIssuerGroups(installation: IssuerRejectionSummaryFixture) {

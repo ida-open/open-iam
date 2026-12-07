@@ -97,8 +97,8 @@ den Fällen der Umsetzung zugeordnet.
 
 | Fall | Ergänztes Orakel | Eingespielte Verletzung |
 |---|---|---|
-| `BGW-SC-01` | `INSTALLATION` meldet ohne fällige Zählerzeile `WorkResult(0, false)` | Nichtleeres Ergebnis ohne Fälliges |
-| `BGW-SC-02` | Genau eine Gruppe hat keinen Rest; bei einer Zeile mehr werden erst eine volle Gruppe und danach genau die übrige Zeile bearbeitet | Zu große Gruppe, verlorene Restanzeige oder gezählte Zeilen ohne Bearbeitung |
+| `BGW-SC-01` | `INSTALLATION` meldet ohne fällige Zählerzeile und ohne vorbereiteten Mandanten `WorkResult(0, false)` | Nichtleeres Ergebnis ohne Fälliges oder Bedingung eines Mandanten |
+| `BGW-SC-02` | Ohne vorbereitete Mandanten hat genau eine Gruppe keinen Rest; bei einer Zeile mehr werden erst eine volle Gruppe und danach genau die übrige Zeile bearbeitet | Zu große Gruppe, verlorene Restanzeige, gezählte Zeilen ohne Bearbeitung oder Bedingung eines Mandanten |
 | `BGW-SC-05` | `TENANT` und `ALL_TENANTS` weisen die installationsweite Arbeit ab und lassen ihre fällige Zeile unangetastet; fremde Umsetzungen weisen sie bei `INSTALLATION` ab | Unzulässiger Scope oder Änderung trotz Abweisung |
 
 `BackgroundWorkOwnershipTest` führt die Sicherheitsumsetzung einschließlich der neuen Arbeit eigenständig aus.

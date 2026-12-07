@@ -95,7 +95,7 @@ class MemoryBackgroundWork(
         if (defect == EntryDefect.WORK_READY_AFTER_WORK) checkWork(work, scope)?.let { return it }
         if (stateIsChecked && !ready) refuse(ErrorCode.NOT_INITIALIZED)
         checkWork(work, scope)?.let { return it }
-        if (work == ISSUER_REJECTION_SUMMARY) return issuerSummaries.run()
+        if (work == ISSUER_REJECTION_SUMMARY) return runIssuerSummaries()
         return when (scope) {
             is WorkScope.Tenant -> tenantGroup(work, scope.tenantId)
             WorkScope.AllTenants -> allTenants(work)
@@ -116,6 +116,13 @@ class MemoryBackgroundWork(
             refuse(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
         return null
+    }
+
+    private fun runIssuerSummaries(): WorkResult {
+        if (defect == EntryDefect.WORK_ISSUER_REQUIRES_TENANT && tenants.isEmpty()) {
+            refuse(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+        return issuerSummaries.run()
     }
 
     private fun foreignWork(work: BackgroundWork, scope: WorkScope): WorkResult {

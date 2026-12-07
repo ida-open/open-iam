@@ -13,6 +13,9 @@ enum class EntryDefect {
     /** Die Sammelarbeit meldet bearbeitete Zeilen, obwohl keine fällig ist. */
     WORK_ISSUER_EMPTY_PROCESSED,
 
+    /** Die Sammelarbeit setzt einen vorhandenen Mandanten voraus. */
+    WORK_ISSUER_REQUIRES_TENANT,
+
     /** Die Sammelarbeit überschreitet die Gruppengrenze der Installation. */
     WORK_ISSUER_OVER_LIMIT,
 
