@@ -10586,6 +10586,7 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       checkStoredConfiguration(): Unit
       applyRestore(restore: RestoreNotice): Unit
       recordInstallationSettings(): Unit
+      applyArchivedMarks(tenantId: TenantId): Unit
       issuerKeyPolicies(): List<IssuerKeyPolicy>
       issuerKeyPoliciesRecorded(): Unit
       startWorkers(): Unit
@@ -10609,16 +10610,24 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     - Mit `RestoreNotice` wendet `applyRestore` in Nr. 3 d) nach dem Audit-Restore allein die dem Teilnehmer
       zugewiesenen Restore-Schritte an, je Geltungsraum und `restoreId` nach Nr. 6. In Nr. 3 e) erfasst
       `recordInstallationSettings` allein die dem Teilnehmer zugewiesenen Einstellungen der Installation.
+    - Bei eingeschalteter Ablage ruft die Initialisierung `applyArchivedMarks` in Nr. 3 f) für jeden Mandanten
+      nach dem Anwenden seines Löschprotokolls auf, auch ohne `RestoreNotice`. Der Teilnehmer wendet allein
+      seine Vermerke dieses Mandanten nach SPEC-362 Nr. 6 und SPEC-411 Nr. 8 an. Ein Lesefehler beendet die
+      Initialisierung mit `ARCHIVE_UNAVAILABLE` vor den Schritten g) und h).
     - `issuerKeyPolicies` liefert in Nr. 3 a) je Teilnehmer und Versuch einmal die konfigurierten Aussteller mit
       ihren Angaben nach SPEC-480 Nr. 6 a). Die Initialisierung prüft diese Angaben in a) und verwendet die für
       den Versuch unveränderte Liste für Erfassung und Bericht in e). `issuerKeyPoliciesRecorded` quittiert mit
       `READY` die erfolgreiche Erfassung und Auditierung nach SPEC-480 Nr. 6 b) und d) am Teilnehmer mit einer
       Abweichung. Der Nachweis je Mandant nach SPEC-480 Nr. 6 f) gilt weiterhin für die Tokenannahme.
-    - `startWorkers` gibt nach dem Setzen von `READY` in Nr. 3 h) die lokale Aufnahme der Arbeit frei, soweit ihre
-      fachlichen Voraussetzungen erfüllt sind. `stopWorkers` beendet nach dem Setzen von `SHUTTING_DOWN` nach Nr. 7
-      die lokale Aufnahme neuer Arbeit der zuvor gestarteten Worker. Diese Rückrufe und
-      `issuerKeyPoliciesRecorded` sind lokale Signale ohne Verbindungsversuch oder Warten auf die Arbeit. Sie
-      erzeugen keinen fachlichen Initialisierungsfehler. Ein Start nach dem Aufnahmestopp gibt keine Arbeit frei.
+    - `startWorkers` signalisiert nach dem Setzen von `READY` in Nr. 3 h) die lokale Freigabe der Arbeitsaufnahme.
+      Mit dem Übergang von `READY` nach `SHUTTING_DOWN` in Nr. 7 sperrt der Lebenszyklus die Aufnahme für alle
+      gebundenen Worker, auch bei ausstehendem Startsignal. `stopWorkers` übermittelt diesen Stopp an die Worker.
+      Zustandswechsel, Freigabe, Stopp und jede Arbeitsaufnahme sind gemeinsam serialisiert. Neue Arbeit wird allein mit
+      wirksamem Startsignal im Zustand `READY` und bei erfüllten fachlichen Voraussetzungen aufgenommen. Für schon
+      aufgenommene Arbeit gilt die Frist nach Nr. 7.
+    - `startWorkers`, `stopWorkers` und `issuerKeyPoliciesRecorded` sind lokale Signale. Die dafür benötigten
+      Eingaben und Bindungen liegen vor dem letzten fehlerfähigen Schritt nach Nr. 3 h) vor. Die Signale führen
+      keinen Verbindungsversuch aus, warten nicht auf Arbeit und kehren ohne Ausnahme zurück.
 
     Die Komposition verdrahtet Ports, Typmodule und Konfiguration und ruft dann `initialize` je Prozess genau einmal
     ausdrücklich auf; weder Konstruktion noch Verdrahtung initialisieren. `tlsDeviations` nennt die wirksamen
