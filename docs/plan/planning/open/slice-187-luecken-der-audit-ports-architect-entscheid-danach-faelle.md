@@ -113,6 +113,14 @@ Aussagen-Berührung steht hier gar nicht.
 Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
 aus, steht sie als Teil-Vermerk.
 
+
+**G-10 festgelegt.** `SPEC-441` Nr. 7 a) bestimmt die neutrale Ausnahme `AuditCursorNotFound` für nicht
+in der Kette geführte Cursor. `SPEC-481` Nr. 3 ordnet den Lesezugriff nach den Zugangsprüfungen ein und
+bildet die Ausnahme auf `SCHEMA_VALIDATION_FAILED` ab. `318755f4` ist der geprüfte Textstand.
+`make gates` endete auf diesem Commit mit Exit 0.
+[Spec-Review](../../../reviews/2026-12-07-slice-187-spec-review-g10.md) ·
+[Nachreview](../../../reviews/2026-12-07-slice-187-spec-review-g10-r2.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
