@@ -222,7 +222,8 @@ Der Rückführungsfall `PSEUDO-E2E-006.20` prüft den fehlenden Mandanten im REA
 Prüfungen. Der Fixture-Zähler beobachtet auch erfolglose Zugriffe auf Principal-Zuordnungen. Er bleibt
 bei fehlendem Mandanten unverändert und steigt beim berechtigten Kontrollaufruf. Bei einer vorhandenen
 Principal-Zeile geht die Prüfung der genannten Identität dem Zustand des zugeordneten Datensatzes voraus.
-Passende und fehlende Angaben werden auch mit einer fehlenden oder inaktiven zugeordneten Identität geprüft. Der echte Verwaltungspfad gehört zur Mandantenverwaltung.
+Passende und fehlende Angaben werden auch mit einer fehlenden oder inaktiven zugeordneten Identität geprüft.
+Der echte Verwaltungspfad gehört zur Mandantenverwaltung.
 
 Die Wiederholungsfälle im Bericht von `make contract-test` prüfen `commandId` an `ReidentificationPort` und
 `PseudonymizationRunPort` bei gesperrtem Mandanten, an der Rückführung nach dem Löschen des Objekts und am Laufport vor
