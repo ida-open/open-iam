@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0007](../../adr/0007-deploymentunabhaengiges-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-428` · `SPEC-486` · `SPEC-489` · `SPEC-357` · `SPEC-403` · `SPEC-456` · `SPEC-299` ·
+**Berührte Spec-Stellen:** `SPEC-428` · `SPEC-486` · `SPEC-357` · `SPEC-403` · `SPEC-456` · `SPEC-299` ·
 `SPEC-301`
 
 **Verantwortlich:** —
@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Lücken, die `slice-140` bei den Einstiegs-Ports benannt statt gebaut hat, stehen in der
 Spezifikation fest, und Typen, Doubles und Fälle von `BusinessLogicRuntime`, `FrameworkLifecycle`,
-`RecalculationJobPort`, `OperatorBindingPort`, `UndeterminedValuePort` und `BackgroundWorkPort` folgen ihr, soweit die
+`OperatorBindingPort`, `UndeterminedValuePort` und `BackgroundWorkPort` folgen ihr, soweit die
 Festlegung am Port sichtbar ist. Gewählt sind heute die Formen in Klammern; der Architect bestätigt oder legt anders
 fest:
 
@@ -54,9 +54,6 @@ fest:
 - **G-7** Kennungen der Szenarien der Driving Ports (`SPEC-102`, `SPEC-299` Nr. 2 b)): gewählt `background-work` und
   `BGW-SC-nn`, `recalculation-job` und `RJP-SC-nn`, `framework-lifecycle` und `FLC-SC-nn`; Vorschlag: Zeilen in
   `SPEC-299` Nr. 6.
-- **G-8** `DISCARDED` in `RecalculationJobPort`: Der Typ `RecalculationStatus` führt den Wert (`slice-150`); Fixture,
-  Szenarien und Double führen ihn nach `SPEC-489` Nr. 2 (`list` ohne `status` führt auch `DISCARDED`; Entscheid
-  `67ac02a1` steht, eine weitere Festlegung braucht G-8 nicht).
 - **G-9** `UndeterminedPreview`: Kodierung von `previewDigest` (`String`), `blockVersion` (`Long`), Lesart von `value`
   (nullbar; fehlt `value`, ist das Attribut nicht gesetzt).
 - **G-10** `ValidationResult.schemaViolations[].code`: Menge der Codes (`String`).
@@ -71,7 +68,8 @@ fest:
   der ganzen Arbeit. Frage: Welche Einheit trägt `makeDue(PSEUDONYMIZATION_RUN)`?
 
 Nicht hier: **G-1** (`InitializationParticipant`) — `slice-172`; **G-2** (`ChainVerification` im Bericht) —
-`slice-136`.
+`slice-136`; **G-8** (`DISCARDED` in der Port-Sicht) trägt
+[`slice-241`](../open/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -95,9 +93,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung der Stelle im Bericht).
 - [ ] Je Festlegung, die am Port sichtbar ist, ein Fall, grün gegen ein vertragskonformes Testdouble und rot gegen
       eines mit Verletzung (Katalog `EntryDefect`); darunter die Art der Ausnahme bei `INITIALIZATION_STATE_INVALID`
-      (G-14), `more` im gesperrten Mandanten (G-12), die Einheit von `PSEUDONYMIZATION_RUN` (V-4) und `DISCARDED` in
-      Fixture, Szenarien und Double von `RecalculationJobPort` (G-8: `list` ohne `status` führt ihn). Eine Festlegung,
-      die der Architect hinter den Port legt, steht mit dieser Angabe in §7.
+      (G-14), `more` im gesperrten Mandanten (G-12) und die Einheit von `PSEUDONYMIZATION_RUN` (V-4).
+      Eine Festlegung, die der Architect hinter den Port legt, steht mit dieser Angabe in §7.
 - [ ] `make gates` grün; Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für
       Adapter-Autoren ändert.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -121,8 +118,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main` (`Lifecycle.kt`, `OperatorBindings.kt`, `UndeterminedValues.kt`, `Runtime.kt`, `Errors.kt`) | update | Formen und Codes nach der Festlegung; KDoc |
-| `blf/testing/blf-testing/src/main` | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst; Fixture und Szenarien von `RecalculationJobPort` (G-8) |
-| `blf/testing/blf-testing/src/test` | update | Doubles folgen der Festlegung (`list` des Doubles von `RecalculationJobPort` führt `DISCARDED`); Katalog `EntryDefect` |
+| `blf/testing/blf-testing/src/main` | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst |
+| `blf/testing/blf-testing/src/test` | update | Doubles folgen der Festlegung; Katalog `EntryDefect` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -135,14 +132,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-3 bis G-7, G-9, G-10, G-12 bis
-G-14 und V-4 (G-8 braucht keine; Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt), `slice-140`
-liegt in `done/`, und kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht
+G-14 und V-4 (Architect hat sie festgelegt oder als am Port nicht beobachtbar erklärt). `slice-140` liegt in `done/`,
+und kein Slice, der dieselbe Datei in `blf-api` ändert, liegt in `in-progress/`. Der Slice geht
 `slice-147` voraus: Der Signaturstand legt keine Form ab, die die Spezifikation noch nicht trägt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegungen wachsen auseinander; sie teilen sich dann
-  nach Port in zwei Slices (Lebenszyklus und Betreiberbindung; Neuberechnung, Arbeit und unbestimmte Werte).
+  nach Port in zwei Slices (Lebenszyklus und Betreiberbindung; Hintergrundarbeit und unbestimmte Werte).
 - `in-progress` → `open` (blockiert — Carveout?): Die Festlegung der Spezifikation wird vor dem Start wieder geändert
   oder ist nicht eindeutig.
 
@@ -185,7 +182,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
+- **Folge-Slices:** G-8 geht an
+  [`slice-241`](../open/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
+  Weitere Folge-Slices offen bis zur Closure.
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

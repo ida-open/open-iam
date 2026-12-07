@@ -1,0 +1,158 @@
+# Slice slice-241: Verworfene Neuberechnungsaufträge in der Liste prüfen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:**
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-489` Nr. 1–3 · `SPEC-299` Nr. 2 b) und c)
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner). **Datum:** 2026-12-07.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Port-Sicht von `RecalculationJobPort.list` enthält berechtigte Aufträge in
+`DISCARDED` sowohl ohne Statusfilter als auch mit dem passenden Filter (SPEC-489 Nr. 2).
+
+**Übernimmt:** G-8 aus
+[Slice 173](../open/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md).
+Die Festlegung liegt mit `67ac02a1` vor; der Enum-Wert ist vorhanden.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Übrige Entscheidungsfragen der Einstiegs-Ports — `slice-173` trägt die getrennten Festlegungen und Fälle.
+- Produktive Ausführung von `discard`, Folgezustand berechneter Attribute, Audit oder Metrik — `wave-004-kern`.
+  Der Slice belegt den lesbaren Port-Vertrag und die Konsistenz des Testdoubles.
+- Vollständiger Signaturstand — `slice-147` legt ihn nach den Port-Slices ab.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Die bestehenden Listen- und Übergangsfälle belegen `DISCARDED` in der unbeschränkten
+      Liste, mit ausdrücklich gesetztem Statusfilter und nach einem erfolgreichen `discard`.
+      Berechtigung, Mandant, Sortierung und kombinierte Filter gelten auch für verworfene Aufträge.
+- [ ] Fixture, Testdouble und einzeln beobachtbare Gegenproben belegen die Zusagen. Das Testdouble
+      hält genau einen Zustand je Auftrag. Die vorhandenen Fixture-Kennungen bleiben erhalten.
+- [ ] `make gates` und die nach der Repo-Regel erforderlichen drei Durchstiche grün.
+- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
+- [ ] Sensor- und Entwicklerdoku sowie KDoc und Teil-Vermerke stimmen mit dem Nachweis überein.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [ ] Die drei Paarungen prüft die nächste Welle-Closure.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/ports/blf-api/src/main`, `RecalculationJobs.kt` | update | KDoc-Grenze folgt der beobachteten Sicht; vorhandener Enum und API bleiben verwendbar |
+| `blf/testing/blf-testing/src/main`, `RecalculationJobScenarios.kt` | update | `RJP-SC-01`, `RJP-SC-03`, `RJP-SC-07` sowie Teil-Vermerk |
+| `blf/testing/blf-testing/src/test`, `MemoryRecalculationJobs`, `EntryDefect`, `EntryViolationTest` | update | gemeinsamer Zustand und exakte rote Fallmengen |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Listen-Nachweis des Testkits |
+| `stempel/` | update | erzeugt der Lauf der betroffenen Einheit |
+
+`RJP-SC-01` legt berechtigte und fremde verworfene Aufträge an und prüft die geordnete Sicht über
+Seiten. `RJP-SC-03` unterscheidet den expliziten Statusfilter und seine Kombination mit dem Objektfilter.
+`RJP-SC-07` liest den verworfenen Auftrag nach `discard` über den Port als `DISCARDED`. Die vorhandenen
+Abweisungen für erneutes `discard` und `resume` bleiben wirksam. Gegenproben unterscheiden mindestens
+Auslassung in der Liste und die veraltete Port-Sicht auf einen erfolgreich verworfenen Auftrag.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `slice-140` und `slice-150` liegen in `done/`.
+`SPEC-489` Nr. 2 trägt die Listenform, und kein anderer Slice ändert gleichzeitig diese Dateien
+in `blf-api` und `blf-testing`. Der Slice geht `slice-147` voraus.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next`: Ein Nachweis benötigt einen eigenständigen Liefergegenstand am produktiven Worker.
+- `in-progress` → `open`: Eine Änderung von `SPEC-489` öffnet die Rollen- oder Filterform wieder.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD erfüllt, unabhängige Berichte und grüne Laufbelege liegen vor, und §7 enthält den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Der sichtbare Status und der interne Zustand laufen auseinander.
+  **Ausgang:** bei Closure anhand der Port-Gegenprobe nach dem Übergang.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` betrifft den Nachweis der
+Port-Sicht nach dem Übergang. Der Abschluss benennt einen Registerbeleg, sofern eine Beobachtung anfällt.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
