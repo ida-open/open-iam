@@ -77,16 +77,21 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main`, `RecalculationJobs.kt` | update | KDoc-Grenze folgt der beobachteten Sicht; vorhandener Enum und API bleiben verwendbar |
-| `blf/testing/blf-testing/src/main`, `RecalculationJobScenarios.kt` | update | `RJP-SC-01`, `RJP-SC-03`, `RJP-SC-07` sowie Teil-Vermerk |
+| `blf/testing/blf-testing/src/main`, `RecalculationJobScenarios.kt` | update | `RJP-SC-01`, `RJP-SC-03`, `RJP-SC-04`, `RJP-SC-07` sowie Teil-Vermerk |
 | `blf/testing/blf-testing/src/test`, `MemoryRecalculationJobs`, `EntryDefect`, `EntryViolationTest` | update | gemeinsamer Zustand und exakte rote Fallmengen |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Listen-Nachweis des Testkits |
 | `stempel/` | update | erzeugt der Lauf der betroffenen Einheit |
 
-`RJP-SC-01` legt berechtigte und fremde verworfene Aufträge an und prüft die geordnete Sicht über
-Seiten. `RJP-SC-03` unterscheidet den expliziten Statusfilter und seine Kombination mit dem Objektfilter.
-`RJP-SC-07` liest den verworfenen Auftrag nach `discard` über den Port als `DISCARDED`. Die vorhandenen
-Abweisungen für erneutes `discard` und `resume` bleiben wirksam. Gegenproben unterscheiden mindestens
-Auslassung in der Liste und die veraltete Port-Sicht auf einen erfolgreich verworfenen Auftrag.
+| Zusage und Quelle | Orakel und Gegenprobe |
+|---|---|
+| `SPEC-489` Nr. 1 und 2: Mandant, Ordnung, Seiten ohne Statusfilter | `RJP-SC-01` führt einen eigenen verworfenen Auftrag über die Seitengrenze bis zur letzten Seite. Ein gleich berechtigter fremder Auftrag bleibt abwesend. Gegenproben lassen `DISCARDED` weg, mischen Mandanten oder verletzen die Ordnung. |
+| `SPEC-489` Nr. 2: expliziten Status und Objekt zugleich filtern | `RJP-SC-03` vergleicht die verworfenen Aufträge zweier Objekte mit den Ergebnissen des kombinierten Filters. Gegenproben lassen Verworfene im expliziten Filter weg oder lockern einen Filter. |
+| `SPEC-489` Nr. 1 und 2: beide Rechte am Objekt | `RJP-SC-04` legt verworfene Aufträge mit jeweils nur einem Recht an. Die Liste enthält je Seite allein die berechtigten Aufträge und weist fehlende aus. Bestehende Gegenproben lockern je ein Recht oder den Seitenzeiger. |
+| `SPEC-489` Nr. 3: Sicht nach erfolgreichem `discard` | `RJP-SC-07` liest den Auftrag mit `status = DISCARDED` über den Port und hält die Abweisungen bei erneutem `discard` und `resume`. Die neue Gegenprobe verändert allein den über den Port ausgegebenen Status. |
+
+Gelesen wurden `SPEC-004` a) und l) für den Übergang, `SPEC-288` für Seiten und `SPEC-443` für die vorhandenen
+Wiederholungsfälle. Die Port-Sicht, das Testdouble und die gezielten Verletzungen tragen die beiden Liefer-Punkte.
+Audit, Metrik, Neuberechnung und policy- oder speicherabhängige Fehler bleiben in den Teil-Vermerken.
 
 ## 4. Trigger
 
@@ -156,3 +161,10 @@ nicht mehr.
 Port-Sicht nach dem Übergang. Der Abschluss benennt einen Registerbeleg, sofern eine Beobachtung anfällt.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+
+- **Konventionen-Dichte:** `RecalculationJobScenarios` und `EntryViolationTest` geben Katalog und Gegenproben vor.
+- **Phase-Reife:** Testkit und öffentliche Fixture stehen. Die Fälle schärfen den Nachweis der Port-Sicht.
+- **Evidenz-/Diskrepanz-Risiko:** Fixture-Zustand und Port-Antwort werden getrennt beobachtet. Die Gegenprobe ändert
+  gezielt die Antwort bei gültigem Zustand.
+- **Reconciliation-Aufwand:** Vier Fälle behalten ihre Kennungen. Weitere Fälle, Module und Port-Signaturen bleiben
+  außerhalb der betroffenen Stelle.
