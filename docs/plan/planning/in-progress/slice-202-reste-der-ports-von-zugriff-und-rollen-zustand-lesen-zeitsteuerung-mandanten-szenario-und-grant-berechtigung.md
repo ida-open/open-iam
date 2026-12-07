@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-299` · `SPEC-300` · `SPEC-314` · `SPEC-315` · `SPEC-424` · `SPEC-531`
 
-**Verantwortlich:** Codex
+**Verantwortlich:** Codex (Zweig `slice-202`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -140,6 +140,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `slice-183`, gemeinsam mit Lücke 1 von `slice-197`), `slice-197` liegt in `done/`, und kein Slice, der dieselben
 Dateien in `open-iam-testing` ändert (`slice-195`, `slice-199`, `slice-200`), liegt in `in-progress/`. Der Slice geht
 `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt.
+
+Für `ROL-SC-15` liegt die Lesesicht aus [slice-235](../open/slice-235-lesesicht-fuer-iam-rollen-neuberechnungsauftraege-festlegen.md)
+in `done/` und die Festlegung auf `main`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
