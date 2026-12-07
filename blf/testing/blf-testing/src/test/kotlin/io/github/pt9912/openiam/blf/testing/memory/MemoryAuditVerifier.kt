@@ -29,7 +29,9 @@ internal class MemoryAuditVerifier(
         scope: TransactionScope, signedAt: Instant, head: AuditHead?, archived: Boolean,
     ): AuditCheckpoint = world.appendCheckpoint(scope, signedAt, head, archived).also { lastPrepared = scope }
 
-    override fun loseLatestCheckpointAndTail(scope: TransactionScope) = world.loseLatestCheckpointAndTail(scope)
+    override fun loseLatestCheckpointAndTail(scope: TransactionScope) = world.loseLatestCheckpointAndTail(
+        scope, loseAllCheckpoints = defect == AuditDrivingDefect.VERIFY_SETUP_LOSES_EARLIER_CHECKPOINT,
+    )
 
     override fun setVerificationKeysLoaded(scope: TransactionScope, loaded: Boolean) {
         if (loaded) unloaded -= scope else unloaded += scope

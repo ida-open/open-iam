@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.AuditFieldAccess
 import io.github.pt9912.openiam.blf.testing.AuditQueryFixture
 import io.github.pt9912.openiam.blf.testing.AuditRecordFixture
+import io.github.pt9912.openiam.blf.testing.auditB
 import java.util.UUID
 
 internal class MemoryAuditQuery(
@@ -48,11 +49,17 @@ internal class MemoryAuditQuery(
     override fun list(context: SecurityContext, cursor: UUID?, limit: Int?): AuditPage {
         val scope = activeScope(context)
         val reader = context.reader()
-        if (defect == AuditDrivingDefect.QUERY_READ_BEFORE_POLICY) world.transact(scope) { tx -> read(tx, scope) }
+        prematureScope(scope)?.let { early -> world.transact(early) { tx -> read(tx, early) } }
         if (defect != AuditDrivingDefect.QUERY_CURSOR_BEFORE_POLICY) requireRead(reader)
         val requested = limit ?: DEFAULT_LIMIT
         if (requested !in 1..MAX_LIMIT) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         return world.transact(scope) { tx -> page(reader, cursor, requested, read(tx, scope), scope) }
+    }
+
+    private fun prematureScope(scope: TransactionScope) = when (defect) {
+        AuditDrivingDefect.QUERY_READ_BEFORE_POLICY -> scope
+        AuditDrivingDefect.QUERY_READ_FOREIGN_BEFORE_POLICY -> auditB
+        else -> null
     }
 
     private fun read(tx: Transaction, scope: TransactionScope): List<AuditRecord> {

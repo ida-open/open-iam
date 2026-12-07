@@ -91,10 +91,11 @@ object AuditVerifierContract {
         fixture.append(auditDraft(3, auditB), auditTime)
         fixture.appendCheckpoint(auditB, auditTime.plusSeconds(1))
         val retained = fixture.chain(auditB)
+        val retainedCheckpoints = fixture.checkpoints(auditB)
         val newest = fixture.appendCheckpoint(auditB, auditTime.plusSeconds(2))
         fixture.append(auditDraft(4, auditB), auditTime.plusSeconds(3))
         fixture.loseLatestCheckpointAndTail(auditB)
-        oracle(fixture.chain(auditB) == retained && fixture.checkpoints(auditB).none { it == newest }) {
+        oracle(fixture.chain(auditB) == retained && fixture.checkpoints(auditB) == retainedCheckpoints) {
             "der jüngste Prüfpunkt und sein nachfolgender Kettenteil fehlen im Bestand"
         }
         oracle(verify(auditB, null).result == VerificationResult.OK) {

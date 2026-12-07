@@ -92,15 +92,19 @@ object AuditQueryContract {
         val retained = fixture.append(auditDraft(2, auditA), auditTime).event.draft.auditId
         val foreign = fixture.append(auditDraft(3, auditB), auditTime).event.draft.auditId
         fixture.removeArchivedPrefix(auditA, removed)
-        val invalid = listOf(removed, foreign, contractId(4))
-        val priorReads = fixture.queryReadCount(auditA)
+        val installed = fixture.append(auditDraft(5, auditInstallation), auditTime).event.draft.auditId
+        val invalid = listOf(removed, foreign, installed, contractId(4))
+        val scopes = listOf(auditA, auditB, auditInstallation)
+        val priorReads = scopes.associateWith(fixture::queryReadCount)
         (invalid + retained).forEach { cursor ->
             expectDenied("kein audit.read vor der Cursorprüfung") { port.list(denied, cursor, 1) }
         }
-        oracle(fixture.queryReadCount(auditA) == priorReads) { "die Abweisung liest die Kette nicht" }
+        oracle(scopes.associateWith(fixture::queryReadCount) == priorReads) { "die Abweisung liest keine Kette" }
         invalid.forEach { cursor -> expectInvalid("Cursor fehlt in der Kette") { port.list(a, cursor, 1) } }
         oracle(port.list(a, retained, 1).items.isEmpty()) { "vorhandener Cursor am Ende ist zulässig" }
-        oracle(fixture.queryReadCount(auditA) > priorReads) { "die zugelassene Abfrage liest die Kette" }
+        oracle(fixture.queryReadCount(auditA) > priorReads.getValue(auditA)) {
+            "die zugelassene Abfrage liest die Kette"
+        }
     }
 
     private fun lifecycle(number: Long, change: LifecycleChange) = auditDraft(number, auditA).copy(
