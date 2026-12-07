@@ -1,0 +1,1 @@
+../../.harness/baseline/v7.0.0/templates/README.md
