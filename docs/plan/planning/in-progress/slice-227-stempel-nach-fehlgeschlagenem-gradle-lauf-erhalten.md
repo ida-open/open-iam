@@ -55,20 +55,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Regel zu `SPEC-513` Nr. 5 und ihr Prüfaufbau behalten gültige Altbelege eines anderen Hashs
+- [x] Die Regel zu `SPEC-513` Nr. 5 und ihr Prüfaufbau behalten gültige Altbelege eines anderen Hashs
       bytegleich und entziehen einen passenden Beleg bei einem fehlgeschlagenen erneuten Lauf.
-- [ ] Die Ablaufproben halten fehlgeschlagenen Gesamtlauf, aktuelle Berichtsherkunft und alle drei Dateien des
+- [x] Die Ablaufproben halten fehlgeschlagenen Gesamtlauf, aktuelle Berichtsherkunft und alle drei Dateien des
       Testkit-Belegs auseinander. Keine erfolglose Ausführung kann einen neuen Stempel oder ein übernommenes
       `PASS` für einen anderen Eingangs-Hash erzeugen.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag oder eine Sensorbindung berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
+- [x] Doku-Update, falls ein öffentlicher Vertrag oder eine Sensorbindung berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben. Ein Beleg unter `../observations/` nennt die Beobachtung.
       Ist keine Beobachtung angefallen, steht das in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Anker, Folge-Slice und Register sind verknüpft. Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
@@ -152,9 +152,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der alte Bericht bleibt als Datei erhalten, wird aber irrtümlich zum Bericht des aktuellen Eingangs —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. `make contract-test-probe` trennt den historischen Hash, die Herkunft des aktuellen
+  Berichts und den Laufstatus. Ein fehlender oder ungültiger Status endet mit Exit 2, ein roter Abschluss mit
+  Exit 1. In beiden Fällen wird ein vorhandener Summenbericht entfernt. Die Übernahme bleibt an den passenden
+  Hash und die vollständige Beleggruppe gebunden.
 - Bei einer fehlgeschlagenen gleichhashigen Stichprobe bleibt ein Teil der Beleggruppe stehen —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. `make stempel-probe` prüft die Entwertung sämtlicher Dateien auch bei einem frühen
+  Ablagefehler. Bei blockiertem Löschen bleibt der Entzug vorgemerkt und die Planung endet mit Exit 2 vor
+  jeder Übernahme. Sobald der Entzug möglich ist, entfernt der Wiederanlauf die Gruppe und fährt H1 erneut.
+  [Verifikation](../../../reviews/2026-12-07-slice-227-verifikation.md#dod-konformität)
 
 ## 7. Closure-Notiz
 
@@ -170,12 +176,39 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** siehe die Reihenfolge in §4 und Welle 002.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Eine gültige Beleggruppe mit anderem Hash bleibt beim roten Lauf bytegleich.
+  Der aktuelle Laufstatus hält alte Belege von neuen Abschlüssen getrennt. Der Abschluss schreibt bei
+  Gradle-Exit ungleich null keine neue Gruppe. In einem früheren, abgebrochenen Prüflauf meldete Gradle Exit 130.
+  Alle 42 abweichenden Altbelege blieben erhalten. `SPEC-513` Nr. 5 und die Dokumentation halten die Regel fest.
+- **Was ging anders als geplant:** Der erste Abschluss konnte eine fällige Entwertung bei einem frühen
+  Fehler der Berichtsablage überspringen. Außerdem konnte ein abgebrochenes Staging unter `stempel/` den
+  Wiederholungslauf an der Stempelprüfung scheitern lassen (F-1 und F-2). `857e2a49` entwertet fällige Belege
+  vor der Ablage und bereitet neue Gruppen außerhalb von `stempel/` vor. `bba1f5e3` nimmt begonnene
+  Veröffentlichungen bei einem Ablagefehler zurück (V-1). Für zusätzlich blockiertes Löschen (F-3) schreibt
+  `f6590f6f` die Vormerkung vor der ersten Änderung. Die nächste Auswahl und der Summenbericht bleiben
+  bei offener Vormerkung gesperrt. Die Planung holt den Entzug vor einer Übernahme nach.
+- **Belege:** `make stempel-probe` prüfte 254 Zusicherungen, `make contract-test-probe` 33. Beide
+  liefen mit Exit 0 auf `f6590f6f`.
+  `make gates` endete auf `f6590f6f` mit Exit 0.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` endeten auf
+  `f6590f6f` jeweils mit Exit 0.
+  Zwei frische Berichte lieferten 496 Vertragsfälle mit `PASS`.
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- **Berichte:** [Code-Review](../../../reviews/2026-12-07-slice-227-code-review.md),
+  [Nachreview R2](../../../reviews/2026-12-07-slice-227-code-review-r2.md),
+  [Nachreview R3](../../../reviews/2026-12-07-slice-227-code-review-r3.md),
+  [Nachreview R4](../../../reviews/2026-12-07-slice-227-code-review-r4.md) und
+  [Verifikation](../../../reviews/2026-12-07-slice-227-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Wenn ein Abschluss einen
+  Beleg entzieht und einen Bericht veröffentlicht, prüft eine Gegenprobe den frühen Ablagefehler vor einem
+  späteren Entzug. Eine weitere Probe blockiert Ablage und Rücknahme zugleich und prüft beide Wiederanläufe:
+  mit weiter blockiertem und mit wieder möglichem Löschen.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall` erhält den Beleg für die Ablagefehler
+  und den zuvor ungeprüften Wiederanlauf.
+  [Registerbeleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-227.md)
+- **Folge-Slices:** [`slice-228`](../open/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md) prüft
+  die Eingänge der Hash-Berechnung und misst den Nutzen vor der Entscheidung über eine feinere Hülle.
+- **Risiken aus §6:** Beide entfallen auf der Ebene des Status- und Abschlussverhaltens.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
