@@ -26,7 +26,8 @@ interface AuditCheckpointFixture : AuditRecordFixture {
 
 /** Die Fehlerinjektionen setzen Prüfdaten oder Verfügbarkeit der Schlüssel vor dem Aufruf. */
 interface AuditVerifierFixture : AuditCheckpointFixture {
-    fun removeLatestCheckpoint(scope: TransactionScope)
+    /** Lässt den jüngsten Prüfpunkt und alle Ereignisse hinter seinem geschützten Kopf fehlen. */
+    fun loseLatestCheckpointAndTail(scope: TransactionScope)
 
     fun setVerificationKeysLoaded(scope: TransactionScope, loaded: Boolean)
 }
@@ -42,34 +43,40 @@ object AuditVerifierContract {
                 .partial("Kopfversatz und fehlender jüngster Prüfpunkt. NOTICE und weitere Befundursachen sind offen."),
             ContractCase("AVR-SC-03", ::notExecuted)))
 
+    private data class VerificationProbe(
+        val scope: TransactionScope, val first: AuditRecord, val last: AuditRecord, val unprotected: AuditRecord,
+        val sequence: Long,
+    )
+
     private fun scopes(subject: AuditVerifierSubject) = with(subject) {
         fixture.tenant(ContractTenants.A, TenantState.SUSPENDED)
         fixture.tenant(ContractTenants.B, TenantState.DELETED)
         val active = TenantId("audit-active")
         fixture.tenant(active, TenantState.ACTIVE)
-        listOf(auditA, auditB, TransactionScope.Tenant(active), auditInstallation).forEachIndexed { index, scope ->
+        val scopes = listOf(auditA, auditB, TransactionScope.Tenant(active), auditInstallation)
+        val probes = scopes.mapIndexed { index, scope ->
             val number = (index + 1L) * 10
             val first = fixture.append(auditDraft(number, scope, auditArchiveTime), auditArchiveTime, archived = true)
             val checkpoint = fixture.appendCheckpoint(scope, auditTime.plusSeconds(1))
             val unprotected = fixture.chain(scope).last()
             val last = if (scope == auditB) unprotected else fixture.append(auditDraft(number + 1, scope),
                 auditTime.plusSeconds(2))
-            checkHealthy(verify(scope, checkpoint.sequence), scope, first, last, unprotected)
+            VerificationProbe(scope, first, last, unprotected, checkpoint.sequence)
         }
+        probes.forEach { probe -> checkHealthy(verify(probe.scope, probe.sequence), probe) }
         expectCode(ErrorCode.TENANT_UNKNOWN, "nie angelegter Mandant") {
             port.verifyChain(TenantId("audit-unknown"), null)
         }
     }
 
-    private fun checkHealthy(
-        report: ChainVerification, scope: TransactionScope, first: AuditRecord, last: AuditRecord,
-        unprotected: AuditRecord,
-    ) {
-        oracle(report.tenantId == scope.auditTenant() && report.result == VerificationResult.OK &&
+    private fun checkHealthy(report: ChainVerification, probe: VerificationProbe) {
+        oracle(report.tenantId == probe.scope.auditTenant() && report.result == VerificationResult.OK &&
             report.findings.isEmpty()) { "eigene intakte Kette und ihr Geltungsraum" }
-        oracle(report.checkedFromAuditId == first.event.draft.auditId &&
-            report.checkedToAuditId == last.event.draft.auditId &&
-            report.unprotectedFromAuditId == unprotected.event.draft.auditId) { "Prüfbereich und ungeschützter Anfang" }
+        oracle(report.checkedFromAuditId == probe.first.event.draft.auditId &&
+            report.checkedToAuditId == probe.last.event.draft.auditId &&
+            report.unprotectedFromAuditId == probe.unprotected.event.draft.auditId) {
+            "Prüfbereich und ungeschützter Anfang"
+        }
     }
 
     private fun findings(subject: AuditVerifierSubject) = with(subject) {
@@ -83,8 +90,13 @@ object AuditVerifierContract {
         oracle(verify(auditInstallation, null).findings.isEmpty()) { "der Befund bleibt in der betroffenen Kette" }
         fixture.append(auditDraft(3, auditB), auditTime)
         fixture.appendCheckpoint(auditB, auditTime.plusSeconds(1))
+        val retained = fixture.chain(auditB)
         val newest = fixture.appendCheckpoint(auditB, auditTime.plusSeconds(2))
-        fixture.removeLatestCheckpoint(auditB)
+        fixture.append(auditDraft(4, auditB), auditTime.plusSeconds(3))
+        fixture.loseLatestCheckpointAndTail(auditB)
+        oracle(fixture.chain(auditB) == retained && fixture.checkpoints(auditB).none { it == newest }) {
+            "der jüngste Prüfpunkt und sein nachfolgender Kettenteil fehlen im Bestand"
+        }
         oracle(verify(auditB, null).result == VerificationResult.OK) {
             "ohne bekannte Sequenz fehlt der Beleg der Kürzung"
         }

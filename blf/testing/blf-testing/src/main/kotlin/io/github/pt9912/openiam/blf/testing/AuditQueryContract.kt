@@ -17,11 +17,14 @@ import java.time.LocalDate
 import java.util.UUID
 
 /** Die am Lesen des Audit-Ereignisses beteiligten Policy-Antworten (SPEC-481 Nr. 4). */
-enum class AuditFieldAccess { ALLOW, HIDE, DENY, FAILED }
+enum class AuditFieldAccess { ALLOW, HIDE, DENY, FAILED_UNAVAILABLE, FAILED_LIMIT_EXCEEDED }
 
 /** Aufbau der Lesefälle; die Policy wird am Principal und beim Feldschutz an der Identität eingerichtet. */
 interface AuditQueryFixture : AuditRecordFixture {
     fun allowAuditRead(context: SecurityContext)
+
+    /** Anzahl der Lesezugriffe des Ports auf die Kette; der Aufbau und die Fixture-Lesemittel zählen dabei nicht. */
+    fun queryReadCount(scope: TransactionScope): Int
 
     /** Richtet den Leseentscheid für [attribute] an [identityId] ein; `reason` schützt beide Gründe. */
     fun fieldAccess(context: SecurityContext, identityId: UUID, attribute: String, access: AuditFieldAccess)
@@ -53,8 +56,11 @@ object AuditQueryContract {
         fixture.activeTenants()
         val a = fixture.reader(ContractTenants.A)
         val b = fixture.reader(ContractTenants.B)
-        val archived = fixture.append(auditDraft(1, auditA, auditArchiveTime), auditArchiveTime, archived = true)
-        val online = (2L..DEFAULT_LIMIT + 1L).map { fixture.append(auditDraft(it, auditA), auditTime) }
+        val archived = fixture.append(auditDraft(2_000, auditA, auditArchiveTime), auditArchiveTime, archived = true)
+        val online = (0 until DEFAULT_LIMIT).map { index ->
+            val draft = auditDraft(1_000L - index, auditA, auditTime.minusSeconds(index.toLong()))
+            fixture.append(draft, auditTime)
+        }
         val records = listOf(archived) + online
         val other = fixture.append(auditDraft(300, auditB), auditTime)
         val installed = fixture.append(auditDraft(301, auditInstallation), auditTime)
@@ -86,12 +92,15 @@ object AuditQueryContract {
         val retained = fixture.append(auditDraft(2, auditA), auditTime).event.draft.auditId
         val foreign = fixture.append(auditDraft(3, auditB), auditTime).event.draft.auditId
         fixture.removeArchivedPrefix(auditA, removed)
-        listOf(removed, foreign, contractId(4)).forEach { cursor ->
-            expectInvalid("Cursor fehlt in der Kette") { port.list(a, cursor, 1) }
+        val invalid = listOf(removed, foreign, contractId(4))
+        val priorReads = fixture.queryReadCount(auditA)
+        (invalid + retained).forEach { cursor ->
             expectDenied("kein audit.read vor der Cursorprüfung") { port.list(denied, cursor, 1) }
         }
-        expectDenied("kein audit.read für vorhandenen Cursor") { port.list(denied, retained, 1) }
+        oracle(fixture.queryReadCount(auditA) == priorReads) { "die Abweisung liest die Kette nicht" }
+        invalid.forEach { cursor -> expectInvalid("Cursor fehlt in der Kette") { port.list(a, cursor, 1) } }
         oracle(port.list(a, retained, 1).items.isEmpty()) { "vorhandener Cursor am Ende ist zulässig" }
+        oracle(fixture.queryReadCount(auditA) > priorReads) { "die zugelassene Abfrage liest die Kette" }
     }
 
     private fun lifecycle(number: Long, change: LifecycleChange) = auditDraft(number, auditA).copy(
@@ -112,8 +121,9 @@ object AuditQueryContract {
     private fun dateChanges(): List<Pair<String, LifecycleChange>> = listOf(
         "entryDate" to LifecycleChange(AuditLifecycleTransition.SET_ENTRY_DATE, AuditLifecycleState.PLANNED,
             AuditLifecycleTrigger.PRINCIPAL, AuditLifecycleState.PLANNED, entryDate = returnDate.plusDays(2)),
-        "exitDate" to LifecycleChange(AuditLifecycleTransition.SET_EXIT_DATE, AuditLifecycleState.ACTIVE,
-            AuditLifecycleTrigger.PRINCIPAL, AuditLifecycleState.ACTIVE, exitDate = returnDate.plusDays(3)),
+        "exitDate" to LifecycleChange(AuditLifecycleTransition.SET_EXIT_DATE, AuditLifecycleState.PLANNED,
+            AuditLifecycleTrigger.PRINCIPAL, AuditLifecycleState.PLANNED,
+            entryDate = returnDate.plusDays(2), exitDate = returnDate.plusDays(3)),
         "rejoinDate" to LifecycleChange(AuditLifecycleTransition.SET_REJOIN_DATE, AuditLifecycleState.DISABLED,
             AuditLifecycleTrigger.PRINCIPAL, AuditLifecycleState.DISABLED, AuditLifecycleReason.LEFT,
             AuditLifecycleReason.LEFT, rejoinDate = returnDate.plusDays(4)),
@@ -150,8 +160,12 @@ object AuditQueryContract {
             fixture.fieldAccess(actor, identityId, attribute, access)
             oracle(port.list(actor, null, null).items == expected) { "$access kürzt allein $attribute" }
         }
-        fixture.fieldAccess(actor, identityId, attribute, AuditFieldAccess.FAILED)
-        expectCode(ErrorCode.POLICY_UNAVAILABLE, "Policy-Ausfall für $attribute") { port.list(actor, null, null) }
+        val failures = mapOf(AuditFieldAccess.FAILED_UNAVAILABLE to ErrorCode.POLICY_UNAVAILABLE,
+            AuditFieldAccess.FAILED_LIMIT_EXCEEDED to ErrorCode.POLICY_LIMIT_EXCEEDED)
+        failures.forEach { (access, code) ->
+            fixture.fieldAccess(actor, identityId, attribute, access)
+            expectCode(code, "Policy-Ausfall für $attribute") { port.list(actor, null, null) }
+        }
         fixture.fieldAccess(actor, identityId, attribute, AuditFieldAccess.ALLOW)
     }
 

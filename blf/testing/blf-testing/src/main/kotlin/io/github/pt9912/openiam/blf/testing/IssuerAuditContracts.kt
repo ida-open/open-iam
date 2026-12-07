@@ -134,7 +134,7 @@ object IssuerKeyRecordContract {
         number: Long, scope: TransactionScope, issuer: String, bits: Int, occurredAt: Instant = auditTime,
     ) = auditDraft(number, scope, occurredAt).copy(
             action = "SECURITY_POLICY_RELAXED", outcome = "EXECUTED", reasonCode = null,
-            actor = Actor("system", "initialization"), objectRef = ObjectRef("SECURITY_POLICY", null,
+            actor = Actor("system", "bootstrap"), objectRef = ObjectRef("SECURITY_POLICY", null,
                 "TOKEN_RSA_MIN_BITS", null),
             policyChange = PolicyChange(PolicyChangeParameter.TOKEN_RSA_MIN_BITS, "issuer:$issuer",
                 PolicyChangeValue.RsaMinBits(3_000), PolicyChangeValue.RsaMinBits(bits), "contract:decision"))

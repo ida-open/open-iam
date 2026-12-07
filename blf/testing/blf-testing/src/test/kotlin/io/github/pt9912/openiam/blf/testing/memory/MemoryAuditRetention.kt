@@ -4,8 +4,6 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditRetention
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.RetentionFinding
 import io.github.pt9912.openiam.blf.api.RetentionReport
@@ -92,11 +90,20 @@ internal class MemoryAuditRetention(
         val wrongHead = if (defect == AuditDrivingDefect.RETAIN_WRONG_HEAD && oldHead != null)
             AuditHead(oldHead.draft.auditId, oldHead.eventHash) else null
         world.appendCheckpoint(tx, scope, now, anchor, wrongHead)
+        if (defect == AuditDrivingDefect.RETAIN_DELETE_OUTSIDE_PREFIX) {
+            val laterExpired = archiveMonths?.let(::cutoff)?.let { cut ->
+                records.drop(prefix.size).filter { it.appendedAt <= cut }
+            }.orEmpty()
+            world.loseRecords(tx, scope, laterExpired)
+        }
     }
 
     private fun unsigned(scope: TransactionScope, due: Candidate): RetentionReport {
         if (defect == AuditDrivingDefect.RETAIN_DELETE_WITHOUT_KEY) world.transact(scope) { tx ->
             due.removing.lastOrNull()?.let { world.removeThrough(tx, scope, it.event.draft.auditId) }
+        }
+        if (defect == AuditDrivingDefect.RETAIN_ARCHIVE_YOUNG_WITHOUT_KEY) world.transact(scope) { tx ->
+            world.chain(scope).lastOrNull()?.let { world.archiveThrough(tx, scope, it.event.draft.auditId) }
         }
         val verification = if (defect == AuditDrivingDefect.RETAIN_VERIFY_WITHOUT_COMMIT) verify(scope) else null
         return RetentionReport(0, 0, RetentionFinding.CHECKPOINT_SIGNING_UNAVAILABLE, verification)

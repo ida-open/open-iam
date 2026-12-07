@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.LifecycleChange
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.AuditFieldAccess
 import io.github.pt9912.openiam.blf.testing.AuditQueryFixture
@@ -26,6 +27,9 @@ internal class MemoryAuditQuery(
 
     private val readers = mutableSetOf<Reader>()
     private val fields = mutableMapOf<Resource, AuditFieldAccess>()
+    private val reads = mutableMapOf<TransactionScope, Int>()
+
+    override fun queryReadCount(scope: TransactionScope) = reads[scope] ?: 0
 
     private fun SecurityContext.reader() = Reader(tenantId, issuer, principalId)
 
@@ -44,10 +48,16 @@ internal class MemoryAuditQuery(
     override fun list(context: SecurityContext, cursor: UUID?, limit: Int?): AuditPage {
         val scope = activeScope(context)
         val reader = context.reader()
+        if (defect == AuditDrivingDefect.QUERY_READ_BEFORE_POLICY) world.transact(scope) { tx -> read(tx, scope) }
         if (defect != AuditDrivingDefect.QUERY_CURSOR_BEFORE_POLICY) requireRead(reader)
         val requested = limit ?: DEFAULT_LIMIT
         if (requested !in 1..MAX_LIMIT) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
-        return world.transact(scope) { tx -> page(reader, cursor, requested, world.records(tx, scope), scope) }
+        return world.transact(scope) { tx -> page(reader, cursor, requested, read(tx, scope), scope) }
+    }
+
+    private fun read(tx: Transaction, scope: TransactionScope): List<AuditRecord> {
+        reads[scope] = queryReadCount(scope) + 1
+        return world.records(tx, scope)
     }
 
     private fun activeScope(context: SecurityContext): TransactionScope.Tenant {
@@ -70,6 +80,8 @@ internal class MemoryAuditQuery(
         val all = when (defect) {
             AuditDrivingDefect.QUERY_NO_ARCHIVE -> stored - world.archive(scope).toSet()
             AuditDrivingDefect.QUERY_IGNORES_TENANT -> stored + world.chain(TransactionScope.Installation)
+            AuditDrivingDefect.QUERY_ORDER_BY_ID -> stored.sortedBy { it.event.draft.auditId }
+            AuditDrivingDefect.QUERY_ORDER_BY_TIME -> stored.sortedBy { it.event.draft.occurredAt }
             else -> stored
         }
         val start = positionAfter(all, cursor)
@@ -99,11 +111,13 @@ internal class MemoryAuditQuery(
     private fun LifecycleChange.project(reader: Reader, identity: UUID): LifecycleChange {
         val before = fromReason.visible(reader, identity, "reason")
         val after = toReason.visible(reader, identity, "reason")
-        return copy(fromReason = before, toReason = after,
+        val projected = copy(fromReason = before, toReason = after,
             returnDate = returnDate.visible(reader, identity, "returnDate"),
             entryDate = entryDate.visible(reader, identity, "entryDate"),
             exitDate = exitDate.visible(reader, identity, "exitDate"),
             rejoinDate = rejoinDate.visible(reader, identity, "rejoinDate"))
+        return if (defect == AuditDrivingDefect.QUERY_REDACT_ALL_DATES && projected.exitDate != exitDate)
+            projected.copy(entryDate = null) else projected
     }
 
     private fun <T> T?.visible(reader: Reader, identity: UUID, attribute: String): T? {
@@ -111,10 +125,15 @@ internal class MemoryAuditQuery(
         if (defect == AuditDrivingDefect.QUERY_EXPOSE_FIELD && attribute == "rejoinDate") return this
         return when (fields[Resource(reader, identity, attribute)]) {
             AuditFieldAccess.ALLOW -> this
-            AuditFieldAccess.FAILED -> if (defect == AuditDrivingDefect.QUERY_FAILED_AS_HIDE) null
-            else throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            AuditFieldAccess.FAILED_UNAVAILABLE -> rejectPolicy(ErrorCode.POLICY_UNAVAILABLE)
+            AuditFieldAccess.FAILED_LIMIT_EXCEEDED -> rejectPolicy(ErrorCode.POLICY_LIMIT_EXCEEDED)
             else -> null
         }
+    }
+
+    private fun rejectPolicy(code: ErrorCode): Nothing? {
+        if (defect == AuditDrivingDefect.QUERY_FAILED_AS_HIDE) return null
+        throw BlfException(code)
     }
 
     private companion object {

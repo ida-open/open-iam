@@ -47,21 +47,25 @@ object AuditRetentionContract {
     private fun archivesAndRemoves(subject: AuditRetentionSubject) = with(subject) {
         fixture.start()
         val expired = fixture.append(auditDraft(1, auditA, monthsAgo(26)), monthsAgo(25), archived = true)
-        val toArchive = fixture.append(auditDraft(2, auditA, monthsAgo(30)), monthsAgo(13))
-        val young = fixture.append(auditDraft(3, auditA, monthsAgo(29)), monthsAgo(3))
+        val archived = fixture.append(auditDraft(2, auditA, monthsAgo(23)), monthsAgo(20), archived = true)
+        // Dieser spätere Append trägt eine frühere Commit-Zeit und liegt hinter dem aufzubewahrenden Glied.
+        val laterExpired = fixture.append(auditDraft(3, auditA, monthsAgo(26)), monthsAgo(25), archived = true)
+        val toArchive = fixture.append(auditDraft(4, auditA, monthsAgo(30)), monthsAgo(13))
+        val young = fixture.append(auditDraft(5, auditA, monthsAgo(29)), monthsAgo(3))
         val report = port.run(ContractTenants.A)
         val remaining = fixture.chain(auditA)
+        val retained = listOf(archived, laterExpired, toArchive, young)
         oracle(report.archived == 1L && report.removed == 1L && report.finding == null &&
-            fixture.archive(auditA) == listOf(toArchive) && remaining.take(2) == listOf(toArchive, young) &&
-            expired !in remaining) { "Commit-Alter bestimmt Archivierung und Entfernung bei unveränderten Restdaten" }
-        val checkpointId = checkCheckpoint(remaining, expired.event.eventHash)
+            fixture.archive(auditA) == retained.dropLast(1) && remaining.take(retained.size) == retained &&
+            expired !in remaining) { "ein abgelaufenes Glied hinter einem nicht abgelaufenen bleibt erhalten" }
+        val checkpointId = checkCheckpoint(remaining, retained.size, expired.event.eventHash)
         checkPostCommit(report, remaining, checkpointId)
     }
 
     private fun AuditRetentionSubject.checkCheckpoint(
-        remaining: List<AuditRecord>, expectedAnchor: String,
+        remaining: List<AuditRecord>, retainedCount: Int, expectedAnchor: String,
     ): UUID {
-        val actions = remaining.drop(2).map { it.event.draft.action }
+        val actions = remaining.drop(retainedCount).map { it.event.draft.action }
         oracle(actions.toSet() == setOf("AUDIT_RETENTION", "AUDIT_CHECKPOINT") && actions.size == 2) {
             "der Lauf und sein Prüfpunkt stehen je einmal in der Kette"
         }
@@ -96,6 +100,7 @@ object AuditRetentionContract {
         val report = port.run(ContractTenants.A)
         val remaining = fixture.chain(auditA)
         oracle(report.finding == RetentionFinding.CHECKPOINT_SIGNING_UNAVAILABLE && report.removed == 0L &&
+            report.archived == 0L && fixture.archive(auditA) == listOf(expired) &&
             remaining.take(2) == listOf(expired, young) && fixture.checkpoints(auditA).isEmpty()) {
             "ohne Signatur bleibt der abgelaufene Anfang erhalten"
         }

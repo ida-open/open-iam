@@ -85,14 +85,21 @@ internal class MemoryDrivingAudit : AuditCheckpointFixture {
 
     override fun checkpoints(scope: TransactionScope) = transact(scope) { store.checkpoints(it, scope) }
 
-    fun removeLatestCheckpoint(scope: TransactionScope) = transact(scope) { tx ->
-        val retained = store.checkpoints(tx, scope).dropLast(1)
-        replaceCheckpoints(tx, scope, retained)
+    fun loseLatestCheckpointAndTail(scope: TransactionScope) = transact(scope) { tx ->
+        val checkpoints = store.checkpoints(tx, scope)
+        val all = records(tx, scope)
+        val lastProtected = all.indexOfFirst { it.event.draft.auditId == checkpoints.last().headAuditId }
+        val retained = all.take(lastProtected + 1)
+        loseRecords(tx, scope, all.drop(retained.size))
+        val head = retained.last().event
+        tx.memory().put(auditKey(null, scope, "audit-head"), AuditHead(head.draft.auditId, head.eventHash))
+        tx.memory().put(auditKey(null, scope, "audit-checkpoint"), checkpoints.dropLast(1))
     }
 
-    private fun replaceCheckpoints(tx: Transaction, scope: TransactionScope, rows: List<AuditCheckpoint>) {
-        val key = auditKey(null, scope, "audit-checkpoint")
-        tx.memory().put(key, rows)
+    fun loseRecords(tx: Transaction, scope: TransactionScope, lost: List<AuditRecord>) {
+        val retained = records(tx, scope) - lost.toSet()
+        lost.forEach { tx.memory().remove(archiveKey(scope, it.event.draft.auditId)) }
+        tx.memory().put(auditKey(null, scope), retained)
     }
 
     fun removeAllCheckpoints(tx: Transaction, scope: TransactionScope) = store.removeCheckpoints(tx, scope)

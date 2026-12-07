@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
+import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditVerifier
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -15,14 +16,20 @@ import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.testing.AuditCheckpointFixture
 import io.github.pt9912.openiam.blf.testing.AuditVerifierFixture
 import io.github.pt9912.openiam.blf.testing.auditTenant
+import java.time.Instant
 
 internal class MemoryAuditVerifier(
     private val defect: AuditDrivingDefect?,
     private val world: MemoryDrivingAudit = MemoryDrivingAudit(),
 ) : AuditVerifier, AuditVerifierFixture, AuditCheckpointFixture by world {
     private val unloaded = mutableSetOf<TransactionScope>()
+    private var lastPrepared: TransactionScope? = null
 
-    override fun removeLatestCheckpoint(scope: TransactionScope) = world.removeLatestCheckpoint(scope)
+    override fun appendCheckpoint(
+        scope: TransactionScope, signedAt: Instant, head: AuditHead?, archived: Boolean,
+    ): AuditCheckpoint = world.appendCheckpoint(scope, signedAt, head, archived).also { lastPrepared = scope }
+
+    override fun loseLatestCheckpointAndTail(scope: TransactionScope) = world.loseLatestCheckpointAndTail(scope)
 
     override fun setVerificationKeysLoaded(scope: TransactionScope, loaded: Boolean) {
         if (loaded) unloaded -= scope else unloaded += scope
@@ -45,10 +52,11 @@ internal class MemoryAuditVerifier(
         if (scope in unloaded) return ChainVerification(tenant,
             if (defect == AuditDrivingDefect.VERIFY_OK_WITHOUT_KEYS) VerificationResult.OK
             else VerificationResult.NOT_EXECUTED)
-        val records = world.chain(scope)
-        val checkpoints = world.checkpoints(scope)
+        val storedScope = if (defect == AuditDrivingDefect.VERIFY_LAST_PREPARED_CHAIN) lastPrepared ?: scope else scope
+        val records = world.chain(storedScope)
+        val checkpoints = world.checkpoints(storedScope)
         val latest = checkpoints.lastOrNull()
-        val problems = findings(scope, records, checkpoints, lastKnown)
+        val problems = findings(storedScope, records, checkpoints, lastKnown)
         return ChainVerification(tenant, if (problems.isEmpty()) VerificationResult.OK else VerificationResult.FINDINGS,
             records.firstOrNull()?.event?.draft?.auditId, records.lastOrNull()?.event?.draft?.auditId,
             unprotected(records, latest), problems)
