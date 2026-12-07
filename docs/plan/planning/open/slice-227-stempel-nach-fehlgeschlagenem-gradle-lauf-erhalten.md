@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-513` Nr. 2, 5, 6 und 8 · `SPEC-081`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-227
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-07.
 
@@ -84,6 +84,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh` | update | Abschluss, Beleggruppe und Gegenproben |
 | `tools/repo/contract-test.sh`, `tools/repo/contract-test-probe.sh` | bei Bedarf | Herkunft und Ausgang des aktuellen Laufs gegen den Altbeleg halten |
 | [Harness](../../../../harness/README.md#sensors-feedback-gates) | update | Sensorbeschreibung der neu gebundenen Fälle |
+
+**Fachliche Festlegung:** Die Übernahme bleibt an Kennung, Hash und vollständigen PASS-Beleg gebunden.
+Der Abschluss erhält die gültige Gruppe für H0 bei fehlgeschlagenem Gradle-Lauf für H1, sofern sich die
+beiden Hashes unterscheiden. Ein Fehllauf erzeugt keinen neuen Beleg. Für die Ergebniszuordnung veröffentlicht
+der Lauf zusätzlich seinen Abschlussstatus im aktuellen Berichtsverzeichnis. Die Festlegungen aus
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) zu Übernahme und Stichprobe gelten.
 
 | Aufbau | Beobachtbares Ergebnis und Gegenprobe |
 |---|---|
