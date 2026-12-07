@@ -108,7 +108,7 @@ Bezug, während SPEC-341 Nr. 3 die ausgegebene Referenz und Übergangscodes bene
 Festlegung für verwaltete Schreibabweisungen, Wegfall, Relation und die vier Stellungstypen.
 Ergänzend trägt `slice-187` den Ergebniscode eines Pseudonymisierungslaufendes in Quarantäne und seinen Grund.
 Die übrigen Audit-Feldfamilien sind damit typisierbar. Der nachfolgende Quell- und Zielzuschnitt bleibt in
-[`slice-238`](../next/slice-238-audit-felder-fuer-quellen-und-zielsysteme-typisieren.md).
+[`slice-238`](../in-progress/slice-238-audit-felder-fuer-quellen-und-zielsysteme-typisieren.md).
 
 ## 4. Trigger
 
