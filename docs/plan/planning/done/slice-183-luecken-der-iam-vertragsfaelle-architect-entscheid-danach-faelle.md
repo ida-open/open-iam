@@ -69,7 +69,7 @@ nennt den fehlenden Träger):
    zu treffen**: die Form der Mittel des Aufrufers im Aufbau der Rollen-, Zuweisungs-, Angebots- und Grant-Ports
    (Zustand lesen, verstellbare Uhr, `IamBackgroundWorkPort`); beide betreffen dieselbe Stelle der Spezifikation
    (`SPEC-299` Nr. 2 d)). Die Reste, die auf diesen Entscheid warten, trägt
-   [slice-202](../in-progress/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md);
+   [slice-202](../done/slice-202-reste-der-ports-von-zugriff-und-rollen-zustand-lesen-zeitsteuerung-mandanten-szenario-und-grant-berechtigung.md);
    dieser Slice entscheidet allein, `slice-202` baut.
 6. `TGT-CT-04` (`SPEC-450` Nr. 10): die Zahl der Aufrufe von `beforeWrite` je `apply`; ein Ziel mit einem Aufruf
    macht „STOP beim zweiten Aufruf“ zum Teil-Fall.
