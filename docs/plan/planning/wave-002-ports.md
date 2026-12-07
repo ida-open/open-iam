@@ -162,6 +162,7 @@ vergessen wird.
 | [slice-216](open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md) | Form und Aufbewahrungsrand der `commandId` bei Rückführung und Läufen | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-239](in-progress/slice-239-identitaetskontext-der-rueckfuehrung-pruefen.md) | Identitätskontext der Rückführung prüfen | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-240](open/slice-240-freigabe-und-ausfuehrung-der-rueckfuehrung-pruefen.md) | Freigabe und Ausführung der Rückführung prüfen | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| [slice-241](in-progress/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md) | `DISCARDED` in der Port-Liste der Neuberechnungsaufträge (G-8) | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-217](done/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md) | Person je Zuordnung in der Fixture der Rückführung: dieselbe Person und `IDENTITY_CONTEXT_MISMATCH` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-218](done/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-219](done/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md) | Wiederholung einer `commandId` bei gesperrtem Mandanten, gelöschtem Objekt und Aufbewahrung am Laufport | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
@@ -294,7 +295,8 @@ Aus der Closure von `slice-140` kommen `slice-170` (fehlende Operationen und Typ
 `ObjectQueryPort` und `ObjectInstance`), `slice-171` (Szenarien der Driving Ports ohne Träger, `OWN-ADAPTER-02`),
 `slice-172` (`InitializationParticipant`) und `slice-173` (Lücken der Einstiegs-Ports: Architect-Entscheid, danach
 Fälle) hinzu; die Zeile für `auditVerification` steht in `slice-136`; Fixture, Szenarien und Double von
-`RecalculationJobPort` für `DISCARDED` trägt `slice-173`.
+`RecalculationJobPort` für `DISCARDED` (G-8) trägt
+[`slice-241`](in-progress/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
 
 Aus dem Review von `slice-139` kommt `slice-153` (Prüfwert-Fall `MSG-CT-15`, Szenarien gegen die Umsetzungen der
 Driving Ports von Prozess und Messaging) hinzu; er liegt außerhalb der Welle in `wave-004-kern`, weil er die
@@ -316,7 +318,9 @@ Spezifikation die Lücken geschlossen hat) gehen `slice-147` voraus, damit der S
 ablegt; `slice-170` bis `slice-173` und `slice-180` gehen `slice-147` ebenso voraus (`slice-172`, `slice-173` und
 `slice-180` starten erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-180` folgt `slice-170`;
 `slice-170` und `slice-149` ändern verschiedene Dateien in `blf-api` und laufen unabhängig; `slice-171` folgt
-`slice-140`); `slice-177` folgt `slice-162` und geht `slice-147` voraus; `slice-182` folgt `slice-177`, geht `slice-147`
+`slice-140`); `slice-241` folgt `slice-140` und `slice-150`. Für G-8 liegt die Festlegung bereits vor;
+`slice-241` geht `slice-147` voraus. Bei gemeinsamen Testkit-Dateien laufen 241 und 173 nacheinander.
+`slice-177` folgt `slice-162` und geht `slice-147` voraus; `slice-182` folgt `slice-177`, geht `slice-147`
 voraus und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-183` folgt `slice-152`, geht
 `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-191` bis
 `slice-193` (Folgen von `slice-163`) folgen `slice-163` und gehen `slice-147` voraus (`slice-193` startet erst, wenn

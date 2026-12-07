@@ -41,14 +41,11 @@ schließt M2 mit `make contract-test` grün gegen Testdoubles. Die Anwenderdokum
 Vertrag (`SPEC-299` Nr. 4). Die sechs Modulverträge aus `slice-191` sind im Signaturstand erfasst. Ihr
 Vertragsverzeichnis erhält denselben Vollständigkeitsabgleich anhand seiner eigenen Kennungen.
 
-**Spec-Lücke, vor dem Bau benannt:** Die Spezifikation führt den Begriff „Signaturstand“ nicht. Sie kennt den
-ABI-Vergleich gegen das letzte freigegebene Release (`SPEC-079`), und eine noch nicht freigegebene Erstversion hat keine
-Referenzversion. Form des abgelegten Standes, Ort, Ableitung aus dem Quelltext und Prüfung, dass er dem Stand der Ports
-entspricht, sind nicht festgelegt. Der Architect legt sie vor dem Bau fest (ADR oder `SPEC-*`); der Slice erfindet sie
-nicht. Mit der Form nennt er, ob der Stand die Annotationen der Typdeklaration in `blf-api` (`Types.kt`,
-`SPEC-253` Nr. 12) trägt, deren Setzungen mit der ersten Veröffentlichung öffentliche API sind (`slice-144` §6).
-Dazu stellt er beim Signaturstand fest, ob der ABI-Vergleich die öffentliche API von `blf-testing` erfasst (`runCases`,
-`ContractCase`, `oracle` sind seit `slice-183` öffentlich) und die Fixture-Schnittstellen von `open-iam-testing`; die
+**Festlegung vor dem Bau:** `SPEC-532` legt Ort, Textform, Ableitung und Prüfung des Signaturstands fest (§4).
+Er umfasst die Kotlin-Hauptquellen von `blf-api` und `open-iam-api` einschließlich der Annotationen für die
+Typdeklaration (`Types.kt`, `SPEC-253` Nr. 12, `SPEC-532` Nr. 2 und 3 e)). Der Release-ABI-Vergleich nach `SPEC-079`
+braucht eine freigegebene Referenzversion. Offen bleibt, ob er die öffentliche API von `blf-testing` erfasst
+(`runCases`, `ContractCase`, `oracle` seit `slice-183`) und die Fixture-Schnittstellen von `open-iam-testing`. Die
 Frage hat hier ihren Träger, ihr Gegenstück ist der Re-Evaluierungs-Trigger von
 [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md).
 
