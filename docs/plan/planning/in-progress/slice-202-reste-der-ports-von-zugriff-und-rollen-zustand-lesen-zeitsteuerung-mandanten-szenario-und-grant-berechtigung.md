@@ -83,35 +83,35 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Neuberechnungsauftrag, Audit und Ereignisse der vier Ports von Zugriff und Rollen (`SPEC-314` Nr. 4, 5): Der
+- [x] Neuberechnungsauftrag, Audit und Ereignisse der vier Ports von Zugriff und Rollen (`SPEC-314` Nr. 4, 5): Der
       Aufbau liest den Zustand und führt `IamBackgroundWorkPort` mit `ROLE_RECALCULATION`; je Zusage ein Fall in
       `open-iam-testing` mit einer Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen
       ([LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog),
       [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)).
-- [ ] Zeitsteuerung von Zuweisung und Zugriff (`SPEC-315` Nr. 4 bis 7): verstellbare Uhr und `IamBackgroundWorkPort`
+- [x] Zeitsteuerung von Zuweisung und Zugriff (`SPEC-315` Nr. 4 bis 7): verstellbare Uhr und `IamBackgroundWorkPort`
       mit `ASSIGNMENT_DUE` im Aufbau, je Zusage ein Fall mit Verletzung
       ([LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen),
       [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)).
-- [ ] Mandanten-Szenario von `access-grant` (Berechtigung an Quellobjekt, Art und Ziel; `SPEC-300` Nr. 6) und
+- [x] Mandanten-Szenario von `access-grant` (Berechtigung an Quellobjekt, Art und Ziel; `SPEC-300` Nr. 6) und
       Bindung der Berechtigung von `GRT-SC-03` an Quellobjekt, Art und Ziel (`SPEC-424` Nr. 4 a)), soweit `ErrorCode`
       den Code führt; der Rest steht als Teil-Vermerk mit Träger `wave-005-iam`
       ([LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
       [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
+- [x] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung; `docs/user/eigenen-adapter-schreiben.md` nennt je Port Aufbau und
       Mittel (Folgepflicht von
       [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md), einmal für alle Ports:
       Driving Adapter nach `slice-183`, die Mittel aus `slice-199`, `slice-201` und diesem Slice).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -199,12 +199,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Entscheid zu Lücke 5 von `slice-183` lässt die Mittel des Aufbaus (Zustand lesen, Uhr, `IamBackgroundWorkPort`)
-  anders zu, als §1 sie annimmt, und Liefer-Punkte fallen als Teil-Vermerk aus — **Ausgang:** bei Closure.
-- Ein Szenario braucht einen Code, den `ErrorCode` nicht führt (`ACCESS_NOT_GRANTED`), und die Berechtigungs-Bindung
-  von `GRT-SC-03` ist ohne ihn nur halb prüfbar — **Ausgang:** bei Closure.
-- Die verstellbare Uhr gehört auch `slice-199` (Zeit für Stufen und Kampagne) und wird doppelt gebaut — **Ausgang:**
-  bei Closure.
+- Form des Aufbaus nach Lücke 5 von `slice-183` — **Ausgang:** entfallen.
+  `SPEC-299` trägt die lesenden Fixture-Mittel. `slice-235` legt die IAM-Projektion ausstehender Rollenaufträge
+  fest. `ROL-SC-15` weist auf `04a9c8b9` die Projektion und die Bearbeitung über `ROLE_RECALCULATION` nach.
+- Fehlendes `ACCESS_NOT_GRANTED` — **Ausgang:** weiter offen. In `GRT-SC-02` ist der exakte
+  Fehlercode ein Teil-Vermerk. `GRT-SC-03` prüft Quelle, Art und Ziel getrennt und liest den Abweisungszustand.
+  Träger des verbleibenden Codes und der Fallergänzung ist `wave-005-iam` in der
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen). Trigger: erster Umsetzungs-Slice zum Entzug ohne Zugriff.
+- Doppelte verstellbare Uhr — **Ausgang:** entfallen. `AccessFixture` verwendet die bereits
+  in `slice-199` eingeführte `FixtureClock.setNow`. `ASG-SC-08` und `GRT-SC-06` nutzen dieselbe Uhr.
 
 ## 7. Closure-Notiz
 
@@ -220,12 +223,36 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Drei Lieferpunkte auf `04a9c8b9`. Audit und korrelierte Outbox-Ereignisse
+  der vier Ports sowie Rollenaufträge in `ROL-SC-15`. Zeitsteuerung von Zuweisung und Grant mit `ASSIGNMENT_DUE`
+  und der gemeinsamen Fixture-Uhr. `GRT-SC-02` vergleicht fremde und unbekannte Kennung nach Fehlercode und Text.
+  `GRT-SC-03` prüft je abweichender Ressourcenerlaubnis Datensatz, Relation und Outbox nach der Abweisung.
+- **Was ging anders als geplant:** Die BLF-Sicht der Formtabelle aus `slice-183` führte Objekt und Regelversion.
+  [Slice 235](../done/slice-235-lesesicht-fuer-iam-rollen-neuberechnungsauftraege-festlegen.md) lieferte die
+  mandantengebundene Rollenprojektion vor der Umsetzung. `ROL-SC-15` prüft den Auftrag mit Rolle und Urhebern,
+  die Metadatenfreigabe ohne neuen Auftrag sowie Bearbeitung und ruhenden Folgelauf über `ROLE_RECALCULATION`.
+  Der [Teilstand-Nachreview](../../../reviews/2026-12-07-slice-202-checkpoint-review-r2.md) schloss F-1 bis F-5 auf
+  `eb2f2135`. Betroffen waren Audit-Vollständigkeit, Fehlertext, Abweisungszustand, Korrelations-ID
+  und das Nachholen bereits fälliger Übergänge.
+  Das [Nachreview zum Rollenauftrag](../../../reviews/2026-12-07-slice-202-code-review-r2.md) schloss F-6 und F-7
+  auf `04a9c8b9`. Der Fall vergleicht den vollständigen Urheberstand und prüft eine Metadatenfreigabe an derselben
+  zugewiesenen Rolle.
+- **Belege:** Auf `04a9c8b9` endete `make gates` in 81,085 s mit Exit 0. Die erzeugten Belege stehen in
+  `7608ec12`. Der Vertragsbericht meldet 504 Fälle `PASS` (369 BLF, 135 IAM). Beide IAM-Läufe bestanden
+  auf JDK 21 und 25 mit je 1.472 JUnit-Tests, darunter 1.467 `ViolationTests`.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` endeten dort mit Exit 0.
+  [Code-Review](../../../reviews/2026-12-07-slice-202-code-review.md) und
+  [Verifikation](../../../reviews/2026-12-07-slice-202-verifikation.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Vertragsorakel beziehen ihre
+  Sollwerte aus dem Aufruf oder einer unabhängigen Lesesicht. Gegenproben verändern je eine zugesagte
+  Beobachtung. Bei Fälligkeit prüfen sie auch die erste Verarbeitung nach verstrichener Grenze.
+- **Beobachtungs-Register:** `BEO-ALL/pruefumfang-kleiner-als-die-zusage` hält die Befunde des Teilstands
+  und ihre Gegenproben fest.
+  [Registerbeleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-202.md)
+- **Folge-Slices:** `slice-147` übernimmt den Signaturstand nach den Port-Slices. Den offenen Code und die
+  anschließende Fallergänzung trägt `wave-005-iam` in der [Roadmap](../in-progress/roadmap.md#nächste-wellen).
+- **Risiken aus §6:** Aufbauform und doppelte Uhr entfallen. Der fehlende exakte Fehlercode bleibt mit
+  Teil-Vermerk und Träger offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
