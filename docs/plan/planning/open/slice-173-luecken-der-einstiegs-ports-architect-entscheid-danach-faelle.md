@@ -69,7 +69,7 @@ fest:
 
 Nicht hier: **G-1** (`InitializationParticipant`) — `slice-172`; **G-2** (`ChainVerification` im Bericht) —
 `slice-136`; **G-8** (`DISCARDED` in der Port-Sicht) trägt
-[`slice-241`](../in-progress/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
+[`slice-241`](../done/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -183,7 +183,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
 - **Folge-Slices:** G-8 geht an
-  [`slice-241`](../in-progress/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
+  [`slice-241`](../done/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
   Weitere Folge-Slices offen bis zur Closure.
 - **Risiken aus §6:** offen bis zur Closure.
 
