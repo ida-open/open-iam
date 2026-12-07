@@ -44,7 +44,8 @@ aufgelöste Graph samt tatsächlicher Quell- und Ressourcenverwendung zeigen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Fehllaufbehandlung trägt [`slice-227`](../next/slice-227-stempel-nach-fehlgeschlagenem-gradle-lauf-erhalten.md).
+- Die Fehllaufbehandlung trägt
+  [`slice-227`](../in-progress/slice-227-stempel-nach-fehlgeschlagenem-gradle-lauf-erhalten.md).
 - Testpflicht, Prüfeinheiten, rotierende Stichprobe, Stempel der Fixture-Sätze und ausgeschlossene Testumgebungen
   folgen den bestehenden Regeln. Der Slice ändert allein die fachlich begründeten Eingänge gestempelter Test-Tasks.
 
