@@ -1129,9 +1129,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Objekt über die Seiten genau einmal.
      - (2) **`versions`** liefert jede gespeicherte Version, auch die aktuelle, aufsteigend nach `version`; ein Objekt
        ohne Historie, auch ein gelöschtes oder eines anderen Typs bei dieser Kennung, liefert die leere Liste.
-     - (3) **`pendingDeletions`** ordnet nach `deletedAt`, bei Gleichstand nach `objectId` (Ordnung der Kennung nach
-       Satz 2; der Eintrag des Mandanten ohne `objectId` zuerst, wie `entry_key` in SPEC-411 Nr. 5); `limit` nennt
-       die ersten dieser Ordnung.
+     - (3) **`pendingDeletions`** ordnet nach `deletedAt`, bei Gleichstand nach `objectId` in vorzeichenloser
+       Byteordnung. Der Eintrag des Mandanten ohne `objectId` steht zuerst wie `entry_key` in SPEC-411 Nr. 5.
+       `limit` nennt die ersten dieser Ordnung.
 5. **Outbox:**
 
    ```text
