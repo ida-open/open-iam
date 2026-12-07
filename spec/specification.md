@@ -19887,9 +19887,12 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      `approvedBy`, `approvedAt` und `usedAt` fehlen. Von dort gelten die Übergänge nach a).
    - g) **Zeitgrenze:** Die Frist ist verstrichen, sobald die Uhr (`Clock`) `expiresAt` erreicht; zum Zeitpunkt
      `expiresAt` selbst gilt die Freigabe nicht mehr. `execute` und `REJECT` verlangen einen Zeitpunkt vor `expiresAt`
-     (SPEC-484 Nr. 1), von `expiresAt` an gilt der Übergang nach `EXPIRED` (a)). Ein berechtigtes `read` liefert
-     den Status `EXPIRED` für eine solche Freigabe. Die Ablage dieses Status ist Sache der Umsetzung, solange
-     der Port den Übergang nach a) abbildet. Der Ablauf fügt dem Audit nach Nr. 5 keine eigene Phase hinzu.
+     (SPEC-484 Nr. 1), von `expiresAt` an gilt der Übergang nach `EXPIRED` (a)). Bei `read`, `decide` und `execute`
+     wird die Frist erst nach den für die Operation geltenden Berechtigungsprüfungen (SPEC-484 Nr. 1), bei `execute`
+     auch nach der Prüfung auf `requestedBy` (Nr. 4 b)), geprüft. Ein berechtigtes `read` liefert nach der Fristprüfung
+     `EXPIRED` für eine solche Freigabe. Ist ihr Ablauf festgestellt, bleibt `EXPIRED` auch bei einem späteren
+     Uhrstand vor `expiresAt` bestehen. Die Umsetzung wählt die Speicherung, die dieses Verhalten sicherstellt.
+     Der Ablauf fügt dem Audit nach Nr. 5 keine eigene Phase hinzu.
 4. **Abweisungen:** Ohne Berechtigung `ACCESS_DENIED` (SPEC-126, Existenzaussagen: für ein nicht lesbares Objekt
    `ACCESS_DENIED`); ein stabiles Attribut, ein vernichteter Schlüssel oder ein fehlender Tresoreintrag
    `REIDENTIFICATION_NOT_POSSIBLE`; ein Attribut außerhalb der Freigabe oder eine Freigabe für ein anderes Objekt
