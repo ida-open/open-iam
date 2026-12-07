@@ -2,7 +2,8 @@
 
 **Review-Art:** Code-Review der Nacharbeit zu F-1 und F-2.
 
-**Gegenstand:** slice-228, Korrekturdiff `4444c942..a4ea3bce` und Gesamtdiff `ade2281a..a4ea3bce`. Geprüfter Implementierungsstand `a4ea3bce`.
+**Gegenstand:** slice-228, Korrekturdiff `4444c942..a4ea3bce` und Gesamtdiff `ade2281a..a4ea3bce`. Geprüfter
+Implementierungsstand `a4ea3bce`.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 10.
 **Modell:** Codex (GPT-6) · **Datum:** 2026-12-07
@@ -14,8 +15,13 @@
 **Eingangs-Kontext:**
 
 - Slice-228 §§1 und 3 und [F-1 und F-2 des ersten Code-Reviews](2026-12-07-slice-228-code-review.md#findings).
-- [SPEC-061](../../spec/specification.md#spec-061--modul-abhängigkeitsregeln), [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-513](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6 Nr. 3 und 5.
-- [ADR-0069](../plan/adr/0069-a-check-allein-als-architektur-pruefer.md), [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und [Hard Rules](../../AGENTS.md#3-harte-regeln).
+- [SPEC-061](../../spec/specification.md#spec-061--modul-abhängigkeitsregeln),
+  [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check),
+  [SPEC-513](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6 Nr. 3 und 5.
+- [ADR-0069](../plan/adr/0069-a-check-allein-als-architektur-pruefer.md),
+  [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
+  [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und
+  [Hard Rules](../../AGENTS.md#3-harte-regeln).
 
 ---
 
@@ -51,4 +57,8 @@ Die Nachschau ergab keine offenen oder neuen Befunde.
 
 **Merge-blockierend:** nein. F-1 und F-2 sind behoben.
 
-**Übergabe:** Der Nachreview hält die statische Prüfung von `a4ea3bce` fest. Eine vorausgegangene lokale Gegenprobe am Prototyp meldete beim Hinzufügen der Referenzkante `:blf-model-tests darf keine Projektabhängigkeit sein`. Die Gegenprobe am committeten Stand, die exakten Stempel- und Gate-Ergebnisse und die drei Durchstiche nach ADR-0071 stehen zur gesonderten Verifikation aus.
+**Übergabe:** Der Nachreview hält die statische Prüfung von `a4ea3bce` fest. Eine vorausgegangene lokale Gegenprobe
+am Prototyp meldete beim Hinzufügen der Referenzkante `:blf-model-tests darf keine Projektabhängigkeit sein`. Die
+Gegenprobe am committeten Stand, die exakten Stempel- und Gate-Ergebnisse und die drei Durchstiche nach
+[ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) stehen zur gesonderten Verifikation
+aus.

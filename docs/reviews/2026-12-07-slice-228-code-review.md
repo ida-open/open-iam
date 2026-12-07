@@ -13,10 +13,22 @@
 
 **Eingangs-Kontext:**
 
-- Slice-228 §§1 und 3, Verifikation des Stempelabschlusses in [slice-227](2026-12-07-slice-227-verifikation.md), [Hard Rules](../../AGENTS.md#3-harte-regeln).
-- [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-15](../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-19](../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung).
-- [SPEC-061](../../spec/specification.md#spec-061--modul-abhängigkeitsregeln), [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-107](../../spec/specification.md#spec-107--blf-modulmatrix), [SPEC-279](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1 und [SPEC-513](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6.
-- [ARC-027](../../spec/architecture.md#arc-027), [ADR-0012](../plan/adr/0012-maven-modularisierung-bom-versionierung.md), [ADR-0057](../plan/adr/0057-laufzeitversionen-je-baustein.md), [ADR-0069](../plan/adr/0069-a-check-allein-als-architektur-pruefer.md), [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) und [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
+- Slice-228 §§1 und 3, Verifikation des Stempelabschlusses in [slice-227](2026-12-07-slice-227-verifikation.md),
+  [Hard Rules](../../AGENTS.md#3-harte-regeln).
+- [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+  [LH-QA-15](../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+  [LH-QA-19](../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung).
+- [SPEC-061](../../spec/specification.md#spec-061--modul-abhängigkeitsregeln),
+  [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check),
+  [SPEC-107](../../spec/specification.md#spec-107--blf-modulmatrix),
+  [SPEC-279](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1 und
+  [SPEC-513](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6.
+- [ARC-027](../../spec/architecture.md#arc-027),
+  [ADR-0012](../plan/adr/0012-maven-modularisierung-bom-versionierung.md),
+  [ADR-0057](../plan/adr/0057-laufzeitversionen-je-baustein.md),
+  [ADR-0069](../plan/adr/0069-a-check-allein-als-architektur-pruefer.md),
+  [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) und
+  [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 
 ---
 
@@ -47,10 +59,15 @@
 | LOW | 1 |
 | INFO | 0 |
 
-**Finding-Klassen dieses Laufs:** Verbraucherkante außerhalb der Build-Allowlist · Sensorbeschreibung lässt Voraussetzung aus.
+**Finding-Klassen dieses Laufs:** Verbraucherkante außerhalb der Build-Allowlist · Sensorbeschreibung lässt
+Voraussetzung aus.
 
 ## Verdikt
 
-**Merge-blockierend:** ja, F-1. Der Diff enthält aktuell keine solche Verbraucherkante. Die zugesagte Projektgrenze braucht auch für die Referenzanwendung einen durchsetzbaren Ausschluss.
+**Merge-blockierend:** ja, F-1. Der Diff enthält aktuell keine solche Verbraucherkante. Die zugesagte Projektgrenze
+braucht auch für die Referenzanwendung einen durchsetzbaren Ausschluss.
 
-**Übergabe:** F-1 und F-2 gehen an den Implementer. Dieser Bericht hält die statische Prüfung im separaten Arbeitsbaum fest. Ausgeführte Modellfälle beider JDKs, Gegenproben, erfolgreiche Stempelerzeugung, `make gates` und die drei Durchstiche nach ADR-0071 stehen zur gesonderten Verifikation aus.
+**Übergabe:** F-1 und F-2 gehen an den Implementer. Dieser Bericht hält die statische Prüfung im separaten
+Arbeitsbaum fest. Ausgeführte Modellfälle beider JDKs, Gegenproben, erfolgreiche Stempelerzeugung, `make gates` und
+die drei Durchstiche nach [ADR-0071](../plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) stehen
+zur gesonderten Verifikation aus.
