@@ -212,9 +212,11 @@ Ein `AuditEventDraft` trägt `tenantId` für die Kette eines Mandanten oder `ins
 Installation. Beim Lesen kann die Mandantenkennung deshalb fehlen. Der bisherige vollständige
 Mandantenkonstruktor bleibt für Java-Aufrufe verfügbar. Die Audit-Vertragsfälle lesen beide Ketten getrennt.
 Die Feldgruppen `lifecycle`, `policyChange` und `tenantChange` tragen die zugehörigen fachlichen Angaben.
-Lebenszyklusgründe und Kalendertage bleiben einzeln darstellbar. Der vorhandene `ChainedAuditWriter` bildet die
-Hashes der bisherigen Mandantenereignisse. Er weist die neuen Feldgruppen und die Installationseingänge vor
-dem Anhängen ab.
+Lebenszyklusgründe und Kalendertage bleiben einzeln darstellbar. Die Felder `evaluations` und `decisionId` nennen
+Auswertungen und Entscheidungskennungen. `allowlistChange`, `ruleApproval`, `archiveChange`, `messagingChange`,
+`chainMaintenance`, `rejectionSummary` und `confirmation` tragen die Angaben ihrer jeweiligen Audit-Aktion.
+Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen Mandantenereignisse. Er weist Ereignisse mit
+Feldgruppen ohne kanonische Kodierung in diesem Schreiber sowie Installationsereignisse vor dem Anhängen ab.
 
 ### Hintergrundarbeit der Installation nachweisen
 

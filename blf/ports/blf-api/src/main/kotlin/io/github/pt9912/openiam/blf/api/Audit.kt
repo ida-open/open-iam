@@ -73,7 +73,9 @@ data class Drift(
  * Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). `rulePackageId` und
  * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen
  * beide; einzeln lässt sich keines der beiden bilden. `governance` trägt ein Ereignis der Governance
- * (SPEC-314 Nr. 4 b)), `drift` ein `DRIFT_REPORTED` (SPEC-123 g)); sonst fehlen sie. [tenantId] und [installationId]
+ * (SPEC-314 Nr. 4 b)), `drift` ein `DRIFT_REPORTED` (SPEC-123 g)); sonst fehlen sie. [evaluations] nennt die für die
+ * erfasste Änderung ausgewerteten Stände. Optionale Feldgruppen tragen die Inhalte ihrer jeweiligen Audit-Aktion
+ * (SPEC-123 a)). [tenantId] und [installationId]
  * bezeichnen alternativ die Kette (SPEC-123 a), SPEC-352 Nr. 1).
  */
 data class AuditEventDraft(
@@ -94,6 +96,15 @@ data class AuditEventDraft(
     val lifecycle: LifecycleChange? = null,
     val policyChange: PolicyChange? = null,
     val tenantChange: TenantChange? = null,
+    val evaluations: List<AuditEvaluation>? = null,
+    val decisionId: UUID? = null,
+    val allowlistChange: AllowlistChange? = null,
+    val ruleApproval: RuleApprovalChange? = null,
+    val archiveChange: AuditDecisionJustification? = null,
+    val messagingChange: AuditDecisionJustification? = null,
+    val chainMaintenance: AuditChainMaintenance? = null,
+    val rejectionSummary: IssuerRejectionSummary? = null,
+    val confirmation: CalculationConfirmation? = null,
 ) {
     init {
         require((tenantId == null) != (installationId == null)) {
@@ -112,6 +123,7 @@ data class AuditEventDraft(
             "policyChange gehört zu SECURITY_POLICY_RELAXED"
         }
         checkTenantChange()
+        checkCoreChanges()
         require((rulePackageId == null) == (rulePackageVersion == null)) {
             "rulePackageId und rulePackageVersion stehen nur gemeinsam (SPEC-123 a))"
         }
@@ -137,6 +149,95 @@ data class AuditEventDraft(
         reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId = null,
     )
 
+    /** JVM-Konstruktor der bisherigen Form mit Installationskennung und Feldgruppen. */
+    constructor(
+        tenantId: TenantId?,
+        auditId: UUID,
+        actor: Actor,
+        action: String,
+        objectRef: ObjectRef,
+        occurredAt: Instant,
+        correlationId: String,
+        outcome: String,
+        reasonCode: String? = null,
+        rulePackageId: String? = null,
+        rulePackageVersion: String? = null,
+        governance: Governance? = null,
+        drift: Drift? = null,
+        installationId: String? = null,
+        lifecycle: LifecycleChange? = null,
+        policyChange: PolicyChange? = null,
+        tenantChange: TenantChange? = null,
+    ) : this(
+        tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome,
+        reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId, lifecycle,
+        policyChange, tenantChange, evaluations = null,
+    )
+
+    private fun checkCoreChanges() {
+        evaluations?.let { stands ->
+            require(stands.isNotEmpty() && stands.zipWithNext().all { (left, right) ->
+                EVALUATION_ORDER.compare(left, right) <= 0
+            }) { "evaluations ist belegt und nach Paketkennung und Version geordnet" }
+        }
+        if (allowlistChange != null) {
+            require(action == "ALLOWLIST_CHANGE" && outcome == "EXECUTED") {
+                "allowlistChange gehört zur Übernahme der Allowlist"
+            }
+        }
+        if (ruleApproval != null) {
+            require(action == "RULE_PACKAGE_CHANGE") { "ruleApproval gehört zu RULE_PACKAGE_CHANGE" }
+            require(ruleApproval.transition != RuleApprovalTransition.LOADED || outcome == "REJECTED") {
+                "LOADED erfasst ein fehlgeschlagenes Laden"
+            }
+            require(outcome != "REJECTED" || reasonCode != null) {
+                "Eine abgewiesene Regelpaketoperation trägt reasonCode"
+            }
+        }
+        require(confirmation == null || (action == "CALCULATION_CONFIRMATION" && tenantId != null)) {
+            "confirmation gehört zu CALCULATION_CONFIRMATION im Mandanten"
+        }
+        chainMaintenance?.let(::checkChainMaintenance)
+        checkInstallationChanges()
+    }
+
+    private fun checkInstallationChanges() {
+        if (archiveChange != null) {
+            require(action == "ARCHIVE_DISABLED" && installationId != null && outcome == "EXECUTED") {
+                "archiveChange gehört zum Abschalten der Ablage der Installation"
+            }
+        }
+        if (messagingChange != null) {
+            require(action in MESSAGING_ACTIONS && installationId != null && outcome == "EXECUTED") {
+                "messagingChange gehört zur Zustellungsabweichung oder Rückkehr der Installation"
+            }
+        }
+        if (rejectionSummary != null) {
+            require(action == "ISSUER_REJECTION_SUMMARY" && installationId != null && outcome == "REJECTED" &&
+                reasonCode == null) { "rejectionSummary fasst Abweisungen der Installation ohne Einzelgrund zusammen" }
+        }
+    }
+
+    private fun checkChainMaintenance(maintenance: AuditChainMaintenance) {
+        val restoreFields = listOf(maintenance.restoreId, maintenance.gap, maintenance.headAuditId)
+        val retentionFields = listOf(maintenance.transferred, maintenance.removed, maintenance.lastRemovedHash)
+        when (action) {
+            "AUDIT_RETENTION" -> require(restoreFields.all { it == null } &&
+                (maintenance.lastRemovedHash != null) == (maintenance.removed != null)) {
+                "AUDIT_RETENTION trägt Überführung und Entfernung, bei Entfernung mit letztem Hash"
+            }
+            "AUDIT_CHAIN_REMOVED" -> require(restoreFields.all { it == null } && maintenance.transferred == null &&
+                maintenance.removed != null && maintenance.lastRemovedHash != null && installationId != null) {
+                "AUDIT_CHAIN_REMOVED trägt in der Installation die Entfernung mit letztem Hash"
+            }
+            "AUDIT_RESTORE" -> require(retentionFields.all { it == null } &&
+                maintenance.restoreId != null && maintenance.gap != null) {
+                "AUDIT_RESTORE trägt Restore-Kennung und Lücke sowie gegebenenfalls den Kettenkopf"
+            }
+            else -> throw IllegalArgumentException("chainMaintenance gehört zu einer Wartungsaktion der Audit-Kette")
+        }
+    }
+
     private fun checkTenantChange() {
         require(tenantChange == null || action == "TENANT_CHANGE") { "tenantChange gehört zu TENANT_CHANGE" }
         if (action == "TENANT_CHANGE") {
@@ -150,6 +251,8 @@ data class AuditEventDraft(
 
     private companion object {
         val INSTALLATION_ID = Regex("[A-Za-z0-9_-]{1,64}")
+        val EVALUATION_ORDER = compareBy(AuditEvaluation::packageId, AuditEvaluation::rulePackageVersion)
+        val MESSAGING_ACTIONS = setOf("MESSAGING_DURABILITY_DEVIATION", "MESSAGING_DELIVERY_RETURN")
     }
 }
 

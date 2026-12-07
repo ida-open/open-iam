@@ -161,4 +161,151 @@ class AuditEventDraftTest {
             unknown.copy(outcome = "EXECUTED", tenantChange = suspension)
         }
     }
+
+    @Test
+    fun `die bisherige Installationsform bleibt über ihre JVM-Konstruktoren verwendbar`() {
+        val installed = tenantDraft.copy(tenantId = null, installationId = "contract-installation")
+        val previousSignature = arrayOf(
+            TenantId::class.java, UUID::class.java, Actor::class.java, String::class.java, ObjectRef::class.java,
+            Instant::class.java, String::class.java, String::class.java, String::class.java, String::class.java,
+            String::class.java, Governance::class.java, Drift::class.java, String::class.java,
+            LifecycleChange::class.java, PolicyChange::class.java, TenantChange::class.java,
+        )
+        val arguments = arrayOf(
+            null, installed.auditId, installed.actor, installed.action, installed.objectRef, installed.occurredAt,
+            installed.correlationId, installed.outcome, installed.reasonCode, installed.rulePackageId,
+            installed.rulePackageVersion, installed.governance, installed.drift, installed.installationId,
+            installed.lifecycle, installed.policyChange, installed.tenantChange,
+        )
+        val type = AuditEventDraft::class.java
+        assertEquals(installed, type.getConstructor(*previousSignature).newInstance(*arguments))
+        val marker = Class.forName("kotlin.jvm.internal.DefaultConstructorMarker")
+        val withDefaults = type.getConstructor(*previousSignature, Integer.TYPE, marker)
+        val defaultPackage = (1 shl 9) or (1 shl 10)
+        assertEquals(
+            installed.copy(rulePackageId = null, rulePackageVersion = null),
+            withDefaults.newInstance(*arguments, defaultPackage, null),
+        )
+    }
+
+    @Test
+    fun `Auswertungen und Entscheidungskennung stehen getrennt und bewahren die Standreihenfolge`() {
+        val decision = UUID(0, 3)
+        val validation = AuditEvaluation("catalog", "1.0", decision, listOf("validated"))
+        val policyEvaluation = AuditEvaluation("policy", "1.0", matchedRuleIds = emptyList())
+        val stands = listOf(validation, validation.copy(rulePackageVersion = "2.0"), policyEvaluation)
+        val event = tenantDraft.copy(evaluations = stands, decisionId = UUID(0, 4))
+        assertEquals(stands, event.evaluations)
+        assertEquals(decision, event.evaluations?.first()?.decisionId)
+        assertEquals(UUID(0, 4), event.decisionId)
+        assertNull(tenantDraft.evaluations)
+        assertNull(tenantDraft.decisionId)
+        assertThrows<IllegalArgumentException> { event.copy(evaluations = emptyList()) }
+        assertThrows<IllegalArgumentException> { event.copy(evaluations = stands.reversed()) }
+    }
+
+    @Test
+    fun `Allowlist und Regelpaket tragen nur ihre zugeordneten Angaben`() {
+        val changes = AllowlistChange(listOf("added"), listOf("removed"), listOf("changed"))
+        val allowlist = tenantDraft.copy(action = "ALLOWLIST_CHANGE", allowlistChange = changes)
+        assertEquals(changes, allowlist.allowlistChange)
+        assertThrows<IllegalArgumentException> { tenantDraft.copy(allowlistChange = changes) }
+        assertThrows<IllegalArgumentException> { allowlist.copy(outcome = "REJECTED") }
+        assertNull(allowlist.copy(outcome = "REJECTED", allowlistChange = null).allowlistChange)
+
+        val author = AuditApprovalSigner("issuer", "writer", "key-a")
+        val approver = AuditApprovalSigner("issuer", "reviewer", "key-b")
+        val approval = RuleApprovalChange(RuleApprovalTransition.RECEIVED, "1.2", "digest", author, approver)
+        val received = tenantDraft.copy(action = "RULE_PACKAGE_CHANGE", ruleApproval = approval)
+        val activated = received.copy(ruleApproval = approval.copy(transition = RuleApprovalTransition.ACTIVATED))
+        val loaded = approval.copy(transition = RuleApprovalTransition.LOADED, author = null, approver = null)
+        val rejected = received.copy(outcome = "REJECTED", reasonCode = "RULE_PACKAGE_INTEGRITY_FAILED",
+            ruleApproval = loaded)
+        assertEquals(author, received.ruleApproval?.author)
+        assertEquals(approver, activated.ruleApproval?.approver)
+        assertEquals(RuleApprovalTransition.ACTIVATED, activated.ruleApproval?.transition)
+        assertEquals(loaded, rejected.ruleApproval)
+        assertThrows<IllegalArgumentException> { tenantDraft.copy(ruleApproval = approval) }
+        assertThrows<IllegalArgumentException> { received.copy(ruleApproval = loaded) }
+        assertThrows<IllegalArgumentException> { received.copy(outcome = "REJECTED") }
+        assertThrows<IllegalArgumentException> { rejected.copy(reasonCode = null) }
+        assertThrows<IllegalArgumentException> { loaded.copy(author = author) }
+        assertThrows<IllegalArgumentException> { loaded.copy(approver = approver) }
+    }
+
+    @Test
+    fun `Ablage und Zustellung erfassen einen Entscheidungsverweis in der Installation`() {
+        val reference = AuditDecisionJustification("decisions:ops/13")
+        val installed = tenantDraft.copy(tenantId = null, installationId = "contract-installation")
+        val archive = installed.copy(action = "ARCHIVE_DISABLED", archiveChange = reference)
+        assertEquals(reference, archive.archiveChange)
+        assertThrows<IllegalArgumentException> { installed.copy(archiveChange = reference) }
+        assertThrows<IllegalArgumentException> { archive.copy(tenantId = tenant, installationId = null) }
+        for (action in listOf("MESSAGING_DURABILITY_DEVIATION", "MESSAGING_DELIVERY_RETURN")) {
+            val event = installed.copy(action = action, messagingChange = reference)
+            assertEquals(reference, event.messagingChange)
+            assertThrows<IllegalArgumentException> { event.copy(tenantId = tenant, installationId = null) }
+            assertThrows<IllegalArgumentException> { event.copy(outcome = "REJECTED") }
+        }
+        assertThrows<IllegalArgumentException> { installed.copy(messagingChange = reference) }
+        for (invalid in listOf("", "freier Text", "x".repeat(129))) {
+            assertThrows<IllegalArgumentException> { AuditDecisionJustification(invalid) }
+        }
+    }
+
+    @Test
+    fun `Aufbewahrung Entfernung und Restore besitzen ihre eigenen Felder`() {
+        val transferred = AuditRetentionRange(2, Instant.EPOCH, Instant.EPOCH.plusSeconds(5))
+        val removed = AuditRetentionRange(1, Instant.EPOCH, Instant.EPOCH)
+        val hash = "0".repeat(64)
+        val retention = AuditChainMaintenance(transferred = transferred, removed = removed, lastRemovedHash = hash)
+        val retained = tenantDraft.copy(action = "AUDIT_RETENTION", chainMaintenance = retention)
+        assertEquals(transferred, retained.chainMaintenance?.transferred)
+        assertEquals(removed, retained.chainMaintenance?.removed)
+        assertThrows<IllegalArgumentException> {
+            retained.copy(chainMaintenance = retention.copy(lastRemovedHash = null))
+        }
+        assertThrows<IllegalArgumentException> {
+            retained.copy(chainMaintenance = retention.copy(restoreId = "restore"))
+        }
+
+        val removal = retention.copy(transferred = null)
+        val removalEvent = tenantDraft.copy(tenantId = null, installationId = "contract-installation",
+            action = "AUDIT_CHAIN_REMOVED", chainMaintenance = removal)
+        assertEquals(hash, removalEvent.chainMaintenance?.lastRemovedHash)
+        assertThrows<IllegalArgumentException> { removalEvent.copy(tenantId = tenant, installationId = null) }
+        assertThrows<IllegalArgumentException> { removalEvent.copy(chainMaintenance = retention) }
+        assertThrows<IllegalArgumentException> { retention.copy(lastRemovedHash = "A".repeat(64)) }
+
+        val gap = AuditGap(2, 4, Instant.EPOCH, Instant.EPOCH.plusSeconds(1))
+        val restore = AuditChainMaintenance(restoreId = "restore-1", gap = gap, headAuditId = UUID(0, 4))
+        val restoreEvent = tenantDraft.copy(action = "AUDIT_RESTORE", chainMaintenance = restore)
+        assertEquals(gap, restoreEvent.chainMaintenance?.gap)
+        assertEquals(UUID(0, 4), restoreEvent.chainMaintenance?.headAuditId)
+        assertNull(restoreEvent.copy(chainMaintenance = restore.copy(headAuditId = null)).chainMaintenance?.headAuditId)
+        assertThrows<IllegalArgumentException> { restoreEvent.copy(chainMaintenance = restore.copy(removed = removed)) }
+        assertThrows<IllegalArgumentException> { restoreEvent.copy(chainMaintenance = restore.copy(gap = null)) }
+        assertThrows<IllegalArgumentException> { tenantDraft.copy(chainMaintenance = restore) }
+    }
+
+    @Test
+    fun `Zusammenfassung und Bestätigung tragen nur Angaben ihres Vorgangs`() {
+        val summary = IssuerRejectionSummary(3, Instant.EPOCH, Instant.EPOCH.plusSeconds(1))
+        val installed = tenantDraft.copy(
+            tenantId = null, installationId = "contract-installation", outcome = "REJECTED",
+        )
+        val event = installed.copy(action = "ISSUER_REJECTION_SUMMARY", rejectionSummary = summary)
+        assertEquals(summary, event.rejectionSummary)
+        assertThrows<IllegalArgumentException> { installed.copy(rejectionSummary = summary) }
+        assertThrows<IllegalArgumentException> { event.copy(tenantId = tenant, installationId = null) }
+        assertThrows<IllegalArgumentException> { event.copy(reasonCode = "ACCESS_DENIED") }
+        assertThrows<IllegalArgumentException> { event.copy(outcome = "EXECUTED") }
+
+        val confirmation = CalculationConfirmation("risk")
+        val confirmed = tenantDraft.copy(action = "CALCULATION_CONFIRMATION", confirmation = confirmation)
+        assertEquals("risk", confirmed.confirmation?.attributeId)
+        assertThrows<IllegalArgumentException> { tenantDraft.copy(confirmation = confirmation) }
+        assertThrows<IllegalArgumentException> { confirmed.copy(tenantId = null, installationId = "installation") }
+        assertNull(confirmed.copy(tenantId = null, installationId = "installation", confirmation = null).confirmation)
+    }
 }

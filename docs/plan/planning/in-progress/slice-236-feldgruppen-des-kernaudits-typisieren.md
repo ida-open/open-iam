@@ -81,11 +81,32 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/test` | Update | Gültige Gruppe, falsche Aktion, vorhandene Aufrufe |
 | Direktverbraucher des Audit-Typs | Update bei Bedarf | Bestehende Kotlin- und Java-Aufrufpfade erhalten |
 
-Feldmatrix vor Code. Quellen: SPEC-123 a), SPEC-336 Nr. 3, SPEC-041 h/i, SPEC-411 Nr. 10, SPEC-429 Nr. 13,
-SPEC-492 Nr. 7 e), SPEC-222 Nr. 5, SPEC-352 Nr. 7 f), SPEC-403. Der Implementer ordnet jeder Gruppe ihre
-Felder, zulässigen Aktionen und Gegenproben zu.
-Bei `chainMaintenance` unterscheiden sich die erlaubten Felder zwischen Aufbewahrung, Entfernung und
-Restore. Die Fälle decken die Varianten einzeln ab.
+### Feldmatrix
+
+| Feld | Form und belegte Bindung | Gegenprobe oder Grenze |
+|---|---|---|
+| `evaluations` | Optionale Liste von `AuditEvaluation` mit Paketkennung, Version als Text, optionaler `decisionId` und `matchedRuleIds`; Ordnung nach Paketkennung und Version bei erhaltener Mehrzahl (SPEC-123, „Ausgewertete Regeln“) | Zwei Stände und eine Policy-Auswertung mit leerer Regelliste; falsche Sortierung und leere optionale Liste. Keine geschlossene Aktionsmenge. |
+| `decisionId` | Optionale UUID wie die Entscheidungskennung der Auswertung (SPEC-123, SPEC-462 Nr. 3) | Getrennt von der Kennung je `evaluations`-Eintrag, auch ohne diese Liste beobachtbar. Kein belegter Aktionsfilter. |
+| `allowlistChange` | `AllowlistChange` mit `addedKeyIds`, `removedKeyIds` und `changedKeyIds`; `ALLOWLIST_CHANGE` bei der Übernahme, `EXECUTED` (SPEC-336 Nr. 1 und 3, SPEC-123 a)) | Alle drei Listen, falsche Aktion und Abweisung mit Übernahme-Payload. Alte, noch ungefüllte Ereignisse bleiben konstruierbar. |
+| `ruleApproval` | `RuleApprovalChange` mit `RuleApprovalTransition`, Version, Digest und optionalen `AuditApprovalSigner`-Werten für `author` und `approver`; `RULE_PACKAGE_CHANGE` (SPEC-041 h) und i), SPEC-123 a)) | `RECEIVED`, `ACTIVATED` und `LOADED`; `LOADED` ist eine Abweisung ohne Unterzeichner; Abweisungen nennen den Fehlercode. Keine behauptete Konsistenzprüfung der Schlüssel selbst. |
+| `archiveChange`, `messagingChange` | Gemeinsamer `AuditDecisionJustification` mit Entscheidungsverweis (SPEC-411 Nr. 10, SPEC-429 Nr. 13 und SPEC-492 Nr. 7 e)); `ARCHIVE_DISABLED`, `MESSAGING_DURABILITY_DEVIATION` bzw. `MESSAGING_DELIVERY_RETURN` als ausgeführtes Installationsereignis | Alle drei Aktionen, falscher Geltungsraum/Action und Freitext. Keine Zustellungs- oder Ablagedaten. |
+| `chainMaintenance` | `AuditChainMaintenance`; `AuditRetentionRange` trägt Anzahl und Zeitraum einer Überführung oder Entfernung. `AUDIT_RETENTION` trägt nur diese Bereiche und zu einer Entfernung den letzten Hash. `AUDIT_CHAIN_REMOVED` trägt allein Entfernung und Hash in der Installation. `AUDIT_RESTORE` trägt Restore-Kennung, `AuditGap` und gegebenenfalls den Kopf (SPEC-123 a) sowie „Append-only und Aufbewahrung“ c) und e), SPEC-222 Nr. 5, SPEC-352 Nr. 2 und 4) | Alle drei Varianten, fremde Felder und Restore ohne vorhandenen Kopf; kein erfundener Kopf. Hashformat in Kleinbuchstaben nach SPEC-123 „Manipulationserkennung“ a) (3). |
+| `rejectionSummary` | `IssuerRejectionSummary` mit Anzahl und Zeitbereich, `ISSUER_REJECTION_SUMMARY` in der Installation mit `REJECTED` und ohne `reasonCode` (SPEC-352 Nr. 7 f)) | Gültiger Abschluss sowie falsche Aktion, Mandantenkette und Einzelgrund. |
+| `confirmation` | `CalculationConfirmation` mit `attributeId`; `CALCULATION_CONFIRMATION` in der Mandantenkette (SPEC-403 Nr. 4, SPEC-123 a), SPEC-352 Nr. 6) | Fachliche Kennung, falsche Aktion und Installationskette, keine Werte; verpflichtende Nutzlast für alte Produzenten erst mit deren Umsetzung. |
+
+Die Feldmatrix führt zehn neue Typformen einschließlich der geschlossenen Transition, des geteilten Unterzeichners,
+der gemeinsamen Bereichsform und des geteilten Entscheidungsverweises. `AuditGap` und `UUID` werden wiederverwendet.
+Die abgegrenzte Familie liegt damit innerhalb der Rückführungsschwelle aus §4. Für die beobachtbare Form bleibt keine
+offene kanonische Frage. Die produktive Erzeugung und Abbildung der Felder verbleiben bei `wave-004-kern`.
+
+### Verbraucher und Nachweis
+
+| Verbraucher | Änderung und Beleg |
+|---|---|
+| `AuditEventDraft`, einschließlich `RulePackageCatalog` und sonstiger Bestandsaufrufe | Neue optionale Felder hinten. Bestehende Kotlin-Quellaufrufe und Konstruktoren mit 13 und 17 Parametern behalten ihre Form. Formtest für den Java-Aufruf beider Konstruktoren; bestehende Aktion ohne neue Nutzlast und alte `copy`-Quellaufrufe bleiben verwendbar. |
+| `ChainedAuditWriter` | Die Vorprüfung der gesamten Liste und `content`/`eventHash` weisen neue nicht kodierte Felder ab. Früheres Hash-Verfahren bleibt unverändert. Security-Test je neuer mandantenfähiger Gruppe, auch als nachfolgender Listeneintrag vor dem ersten Append. |
+| `AuditEntry`, `AuditRecord`, `AuditLog`, `AuditQueryPort` und Adapter-Sicht | Tragen weiterhin das Ereignis. Die neuen Felder sind durchgereicht, ihre produktive Serialisierung wird nicht erweitert. Die öffentliche Adapter-Anleitung nennt die Form und die Grenze des Bestandsschreibers. |
+| Tests in `blf-api` und `blf-security` | Feld- und Aktionsregeln, Entscheidungskette und unveränderte Hash-Probe. `make test` fährt die Unit-Tests; `make gates` und die vorgeschriebenen Durchstiche laufen auf dem festen Stand nach der Umsetzung. |
 
 ## 4. Trigger
 
@@ -158,4 +179,7 @@ nicht mehr.
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/spec-luecke-ohne-traeger` betrifft nur
 tatsächlich offene Feldformen. Beim Planungszuschnitt ist kein weiterer passender Registerfund angefallen.
 
-**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF. Die API hat bestehende Feld- und
+Konstruktorkonventionen aus der ersten Audit-Familie. Die technischen Quellen legen die hier typisierte Form fest;
+produktive Erzeugung und Speicherung stehen in späteren Phasen. Die sensiblen Grenzen sind Aktion, Kette und Hash.
+Form- und Bytebelege halten sie; die nachgelagerten Verbraucher übernehmen die Typen ohne Umplanung ihres Umfangs.
