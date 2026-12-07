@@ -76,8 +76,11 @@ ein internes Paket erreichen, weist das Framework im Release ab.
    Adaptern.
 5. Melden Sie die Fehler des Vertrags mit seinem Code, ohne mehr Angaben als vorgesehen. Berechtigungen prüft Ihr
    Adapter nicht; das tut der Anwendungsfall, bevor er ihn zum Schreiben ruft.
-6. Brauchen Sie einen Platz in der Initialisierung (verlangte Ports, Prüfung, Worker), nehmen Sie über
-   `InitializationParticipant` teil.
+6. Implementieren Sie für verlangte Ports, Prüfungen oder Worker die betreffenden Methoden von
+   `InitializationParticipant` aus `blf-api`. Die Komposition bindet den Teilnehmer und seine Abhängigkeiten
+   ausdrücklich vor ihrem Aufruf von `FrameworkLifecycle.initialize`. Für die Teilnahme am Lebenszyklus bietet
+   das Testkit `LifecycleScenarios.runWithParticipants` mit einem frischen `LifecycleParticipationSubject` je Fall.
+   [Aufbau der Fixture](../developer/bauen-und-testen.md#tests).
 7. Beachten Sie die [Besonderheiten je Port](#nachschlagen-besonderheiten-je-port).
 8. [Halten Sie den Mandanten getrennt](#den-mandanten-im-adapter-getrennt-halten).
 9. [Weisen Sie die Konformität nach](#den-adapter-mit-dem-testkit-nachweisen).

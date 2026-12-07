@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
-import io.github.pt9912.openiam.blf.api.ArchiveReport
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.DeliveryReturnReport
@@ -19,25 +18,16 @@ import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.testing.InitializationHold
 import io.github.pt9912.openiam.blf.testing.LifecycleFixture
 import java.time.Duration
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
-/** `FrameworkLifecycle` im Speicher mit der Fixture dahinter (SPEC-428). Der Haltepunkt liegt vor dem Bericht. */
+/** `FrameworkLifecycle` im Speicher, mit beobachtbaren Schnittstellen und Haltepunkten der Fixture. */
 class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, LifecycleFixture {
-    private class Hold : InitializationHold {
-        @Volatile
-        override var reached = false
-
-        val released = CountDownLatch(1)
-
-        override fun release() = released.countDown()
-    }
+    internal val participation = MemoryLifecycleParticipation(this, defect)
 
     private var state = LifecycleState.CREATED
     private var firstRequest: InitializationRequest? = null
     private var firstReport: InitializationReport? = null
     private var injected: InitializationFailed? = null
-    private var hold: Hold? = null
+    private var hold: LifecycleHold? = null
     private var open = 0
     private var reports = 0
     private var restored: List<TenantId> = emptyList()
@@ -65,7 +55,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     }
 
     @Synchronized
-    override fun holdNextInitialization(): InitializationHold = Hold().also { hold = it }
+    override fun holdNextInitialization(): InitializationHold = LifecycleHold().also { hold = it }
 
     @Synchronized
     override fun restoredTenants(tenants: List<TenantId>) {
@@ -83,7 +73,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     }
 
     override fun initialize(request: InitializationRequest): InitializationReport {
-        val pause: Hold?
+        val pause: LifecycleHold?
         synchronized(this) {
             when (state) {
                 LifecycleState.READY -> return again(request)
@@ -98,11 +88,20 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
             state = if (defect == EntryDefect.LIFE_READY_EARLY) LifecycleState.READY else LifecycleState.INITIALIZING
             pause = hold.also { hold = null }
         }
-        pause?.let {
-            it.reached = true
-            it.released.await(HOLD_MILLIS, TimeUnit.MILLISECONDS)
+        pause?.awaitRelease()
+        val report: InitializationReport
+        val beforeStart: LifecycleHold?
+        synchronized(this) {
+            report = finish(request)
+            beforeStart = participation.takeStartHold()
         }
-        return synchronized(this) { finish(request) }
+        beforeStart?.awaitRelease()
+        synchronized(this) {
+            if (defect != EntryDefect.LIFE_PARTICIPANT_STARTS_EARLY) {
+                participation.start(state == LifecycleState.READY)
+            }
+        }
+        return report
     }
 
     private fun invalid(): Nothing = throw BlfException(ErrorCode.INITIALIZATION_STATE_INVALID)
@@ -124,7 +123,13 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
             }
             throw if (defect == EntryDefect.LIFE_FAILURE_DROPS_SUBJECT) InitializationFailed(failure.code) else failure
         }
-        val report = buildReport(request)
+        val read = try {
+            participation.prepare(request)
+        } catch (failure: InitializationFailed) {
+            state = LifecycleState.CREATED
+            throw failure
+        }
+        val report = buildReport(request).copy(tokenKeyDeviations = participation.deviations(read))
         val checked = report.auditVerification.orEmpty()
         val finding = checked.any { v -> v.findings.any { it.code == FindingCode.HASH_MISMATCH } }
         val notExecuted = checked.any { it.result == VerificationResult.NOT_EXECUTED }
@@ -138,11 +143,13 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         }
         firstRequest = request
         firstReport = report
+        if (defect == EntryDefect.LIFE_PARTICIPANT_STARTS_EARLY) participation.start(inReady = false)
         state = if (finding && defect == EntryDefect.LIFE_FINDING_NOT_READY) {
             LifecycleState.INITIALIZING
         } else {
             LifecycleState.READY
         }
+        if (defect != EntryDefect.LIFE_PARTICIPANT_ACKNOWLEDGES_EARLY) participation.acknowledge(read)
         return report
     }
 
@@ -204,7 +211,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         val consumers = request.brokerConsumers?.consumerIds
             .takeIf { defect != EntryDefect.LIFE_REPORT_DROPS_CONSUMERS }
         return InitializationReport(
-            archive = ArchiveReport.Enabled(false),
+            archive = participation.archiveReport(),
             pendingArchiveEntries = if (defect == EntryDefect.LIFE_REPORT_NOT_KEPT) reports++.toLong() else 0L,
             deliveryReturn = request.deliveryReturn?.let { DeliveryReturnReport.Returned(it.justification) },
             brokerConsumers = consumers,
@@ -213,22 +220,31 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         )
     }
 
-    @Synchronized
     override fun shutdown(timeout: Duration?): ShutdownReport {
-        if (state == LifecycleState.CLOSED) {
-            if (defect == EntryDefect.LIFE_SHUTDOWN_TWICE_THROWS) invalid()
-            return ShutdownReport(0)
+        val beforeStop: LifecycleHold?
+        synchronized(this) {
+            if (state == LifecycleState.CLOSED) {
+                if (defect == EntryDefect.LIFE_SHUTDOWN_TWICE_THROWS) invalid()
+                return ShutdownReport(0)
+            }
+            if (defect != EntryDefect.LIFE_SHUTDOWN_KEEPS_READY) state = LifecycleState.SHUTTING_DOWN
+            participation.closeAdmission()
+            beforeStop = participation.takeStopHold()
         }
-        val unfinished = when (defect) {
-            EntryDefect.LIFE_UNFINISHED_ZERO -> 0
-            EntryDefect.LIFE_UNFINISHED_OFF_BY_ONE -> open + 1
-            else -> open
+        beforeStop?.awaitRelease()
+        return synchronized(this) {
+            participation.stop()
+            val unfinished = when (defect) {
+                EntryDefect.LIFE_UNFINISHED_ZERO -> 0
+                EntryDefect.LIFE_UNFINISHED_OFF_BY_ONE -> open + 1
+                else -> open
+            }
+            if (defect != EntryDefect.LIFE_SHUTDOWN_KEEPS_READY) state = LifecycleState.CLOSED
+            ShutdownReport(unfinished)
         }
-        if (defect != EntryDefect.LIFE_SHUTDOWN_KEEPS_READY) state = LifecycleState.CLOSED
-        return ShutdownReport(unfinished)
     }
 
-    private companion object {
-        const val HOLD_MILLIS = 20_000L
+    internal fun addOpenWork() {
+        open += 1
     }
 }
