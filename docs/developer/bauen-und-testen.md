@@ -199,7 +199,8 @@ Die Archiv-Portfälle in `make contract-test` prüfen UUID-Text des Löschprotok
 Vermerke, jeweils auch über Cursor-Grenzen. Bei Vermerken bleiben kanonisch äquivalente Schreibungen getrennt.
 Bei derselben Kennung ordnen `CLEAR` vor `SET` und bei gleicher Operation der Nutzlast-Digest.
 Die Rückführungsfälle stellen die Uhr mit `ReidentificationFixture.advance` auch zurück. Sie beobachten, dass
-abgewiesene Aufrufe den Ablauf nicht feststellen und ein berechtigt beobachtetes `EXPIRED` endgültig ist.
+vor der Fristprüfung abgewiesene Aufrufe den Ablauf nicht feststellen. Ein berechtigt festgestelltes
+`EXPIRED` bleibt beim Zurückstellen der Uhr bestehen.
 
 Die Wiederholungsfälle im Bericht von `make contract-test` prüfen `commandId` an `ReidentificationPort` und
 `PseudonymizationRunPort` bei gesperrtem Mandanten, an der Rückführung nach dem Löschen des Objekts und am Laufport vor
