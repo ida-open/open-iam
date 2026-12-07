@@ -135,7 +135,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Fixture-Aufbau soll einen Verwaltungskontext am mandantengebundenen Port behaupten — **Ausgang:** entfallen. Der Nachweis des Verwaltungspfads liegt in `wave-005-iam`.
+- Ein Fixture-Aufbau soll einen Verwaltungskontext am mandantengebundenen Port behaupten.
+  **Ausgang:** entfallen. Der Nachweis des Verwaltungspfads liegt in `wave-005-iam`.
 
 ## 7. Closure-Notiz
 
