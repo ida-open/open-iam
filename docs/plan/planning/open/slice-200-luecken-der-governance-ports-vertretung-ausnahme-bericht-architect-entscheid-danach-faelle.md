@@ -46,8 +46,8 @@ Lastenheft zuerst
 [LH-FA-40](../../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod),
 [LH-FA-43](../../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte),
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)); wo es schweigt, schärft die
-Spezifikation und kennzeichnet die Lesart. Quelle ist §3 „Architect-Fragen“ von `slice-194`; die Nummern sind die dort
-geführten, der Wortlaut ist übernommen:
+Spezifikation und kennzeichnet die Lesart. Die Fragen 1 bis 11 folgen der Nummerierung in §3 „Architect-Fragen“ von
+`slice-194`. Die Liste führt die zugehörigen Festlegungen und offenen Punkte.
 
 1. Code der Abweisung von `appoint` bei unbekannter vertretener oder vertretender Identität (`SPEC-412` Nr. 3 verweist
    auf `SPEC-126`, das den Code von der Leseberechtigung des Typs abhängig macht); `DEP-SC-03` prüft die Abweisung ohne
@@ -72,18 +72,16 @@ geführten, der Wortlaut ist übernommen:
    `IdentitySeed.person` führt zwei Identitäten der Art `PERSON` zu einer Person (der Aufbau von `slice-178`:
    `sameAsProposer`, `sameAsApprover`), `SPEC-348` Nr. 5 nennt als Person einer `PERSON`-Identität sie selbst;
    `SOD-SC-01` zählt `sameAsApprover` zu `identityIds`.
-9. Ordnung von `kind` im Bericht über beide Arten (`SPEC-313` Nr. 5 nennt `kind`, nicht seine Ordnung) und
-   Voreinstellung und Obergrenze von `limit` (`SPEC-288`); `RPT-SC-06` prüft die Ordnung je Art allein.
+9. Offen ist die Ordnung der Werte von `kind` im Bericht über beide Arten (`SPEC-313` Nr. 5). `RPT-SC-06` prüft die
+   Ordnung je Art. `SPEC-288` bestimmt für Berichtsseiten `limit` als 100 ohne Angabe und 1000 als Obergrenze.
 10. `origin` und `version` eines Zugriffs ohne Datensatz und die Herkunft eines Zugriffs aus `AccessFixture.grant`
     (`SPEC-424` Nr. 1 c): ein vor dem Angebot entstandener Zugriff hat keinen Datensatz, `SPEC-313` Nr. 2 sagt
     `PREEXISTING` ohne `version`); die Szenarien lesen `origin` allein bei der Zuweisung.
-11. `byIdentity` und `byRole` einer Rolle bzw. Identität, deren Typ ein anderer Mandant führt: Code `OBJECT_NOT_FOUND`
-    steht in `SPEC-313` Nr. 1, `SPEC-126` macht ihn von der Leseberechtigung des Typs abhängig; `RPT-SC-04` hält den
-    Code von `SPEC-313`.
-12. Doppelte Überschrift `### SPEC-367` in `spec/specification.md` (Befund V-7 der
-    [Verifikation von slice-197](../../../reviews/2026-12-04-slice-197-verifikation.md)): Eine Kennung steht zweimal,
-    die zweite Überschrift trägt „Quellen und Bestandsaufnahme“. Keine Frage von `slice-194`; der Architect vergibt die
-    Kennung neu oder führt die Überschriften zusammen. Das Artefakt ist die Spezifikation, kein Gate zählt Kennungen.
+11. `SPEC-313` Nr. 1 legt für `byIdentity` und `byRole` die Leseberechtigung `access.report.read` fest. Mit diesem
+    Recht liefert eine in diesem Mandanten unbekannte Kennung `OBJECT_NOT_FOUND`, auch wenn ein anderer Mandant sie
+    führt. `RPT-SC-04` prüft diesen Code. Bei fehlendem `access.report.read` gilt vorher `ACCESS_DENIED`.
+12. `SPEC-367` trägt eine Überschrift für Quellen und Bestandsaufnahme (`e47df09f`). Bezug ist Befund V-7 der
+    [Verifikation von slice-197](../../../reviews/2026-12-04-slice-197-verifikation.md).
 
 **Vorprüfung gegen die Spezifikation** (Lesung des Planners, keine Entscheidung; der Architect bestätigt oder
 verwirft die Lesart in seinem Entscheid, eine bestätigte Lesart ist keine Lücke mehr und bleibt ein Fall):
@@ -96,9 +94,9 @@ verwirft die Lesart in seinem Entscheid, eine bestätigte Lesart ist keine Lück
   (`SPEC-348` Nr. 5: Die Person einer Identität der Art `PERSON` ist sie selbst; zwei Identitäten dieser Art sind nie
   dieselbe Person, die Frage betrifft den Aufbau `IdentitySeed.person`, nicht den Vertrag), Frage 10 (`SPEC-313`
   Nr. 2: `PREEXISTING` steht für eine Beziehung ohne Datensatz, ohne `version`; ob `AccessFixture.grant` einen Zugriff
-  vor dem Angebot anlegt, ist Sache des Aufbaus) und Frage 11 (ein Objekt eines anderen Mandanten wird wie ein nicht
-  vorhandenes beantwortet, `SPEC-300` Nr. 6, `SPEC-126`; wie Frage 15 aus `slice-178`, die `slice-197`
-  als gelesen führt).
+  vor dem Angebot anlegt, ist Sache des Aufbaus).
+- Für den Seitenumfang von Frage 9 und die Existenz- und Leseberechtigungsprüfung von Frage 11 gilt die Festlegung
+  aus `SPEC-288`, `SPEC-313` Nr. 1 und 5 und `SPEC-314` Nr. 8 e).
 - Lücken: Frage 2 (der Wortlaut „anderen allein mit `deputy.read`“ trifft Abweisung und Seite mit eigenen
   Vertretungen gleichermaßen), der zweite Teil von Frage 3 (Code bei falscher `expectedVersion`; `SPEC-412` Nr. 4 a)
   nennt nur `DEPUTYSHIP_STATE_INVALID`), Frage 4 (kein Beginn, kein Schritt), Frage 5 (keine Grenze für `validFrom`)
@@ -107,14 +105,11 @@ verwirft die Lesart in seinem Entscheid, eine bestätigte Lesart ist keine Lück
   gehört in den Entscheid).
 - Frage 7 trägt dieser Slice nicht (siehe unten).
 
-**Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-197` trägt die Lücken der Ports von Zugriff und Rollen und
-nennt keine dieser elf Fragen; vier fallen in dieselbe Klasse wie dort und gehören im Entscheid des Architects
-zusammen, die Kennungen sind verschieden: Frage 4 mit Frage 7 von `slice-197` (Beginn und Schritt von `version`;
-eine allgemeine Regel für alle Datensätze kann beide beantworten), der zweite Teil von Frage 3 mit Frage 3 von
-`slice-197` (Code bei falscher `expectedVersion`), Frage 9 (`limit`) mit Frage 10 von `slice-197` (`SPEC-288`), und
-Frage 7 mit Frage 1 von `slice-197` und Lücke 5 von `slice-183` (Form der Mittel des Aufrufers): Dort liegt der
-Entscheid, `GovernanceFixture` folgt ihm, und dieser Slice trägt ihn nicht. `slice-199` baut `AccessRequestPort` und
-`RecertificationPort` und trägt die Lücken dieser zwei nicht; was der Lauf dort findet, steht in dessen §7.
+**Abgleich mit benachbarten Slices:** Für Versionen behandelt Frage 4 die Vertretung und Ausnahme, Frage 7 von
+`slice-197` die Zuweisung und den Zugriff. Bei falscher `expectedVersion` betrifft der zweite Teil von Frage 3
+das Beenden einer Vertretung, Frage 3 von `slice-197` die Rollen- und Zugriffs-Ports. Für `limit` gilt `SPEC-288`
+in beiden Bereichen. Frage 7 verbindet den Aufbau mit Frage 1 von `slice-197` und Lücke 5 von `slice-183`.
+`GovernanceFixture` folgt der dortigen Festlegung. `slice-199` baut `AccessRequestPort` und `RecertificationPort`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
