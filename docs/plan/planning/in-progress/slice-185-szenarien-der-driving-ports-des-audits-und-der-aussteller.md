@@ -104,14 +104,45 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `blf/ports/blf-api` | KDoc | Beschreibt die bereits vorhandenen Lebenszyklusfelder beim Lesen |
 | `blf/testing/blf-testing/src/main` | neu | Szenarien und je eine Fixture-Schnittstelle der fünf Ports |
 | `blf/testing/blf-testing/src/test` | neu | Testdoubles (`memory/`), Katalog der Verletzungen, Einstieg, Prüfung der Verletzungen; `ContractGateTest` nimmt die Ports auf |
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Szenario-Tabelle (Kennung, `portId`, Quelle) nach seiner Lesung von `SPEC-481`,
-`SPEC-482`, `SPEC-222`, `SPEC-300` Nr. 2 e), `SPEC-480` Nr. 6 f), `SPEC-123`; die Fälle von `slice-136` zu
-`AuditKeyProvider` und zu `InitializationReport.auditVerification` bleiben dort.
+Lesen, Prüfen/Aufbewahren und Aussteller sind die drei Lieferpunkte. Jede Suite hat einen eigenen `portId` und einen
+frisch eingerichteten Aufbau aus Port und Fixture. Beobachtungen laufen über die Ergebnisse und den unabhängig vom
+Driving Port gelesenen Bestand. Die Katalogprobe erwartet für jede eingespielte Abweichung die genaue rote Fallmenge.
+
+| Fixture | `portId` | Zusage und unabhängige Beobachtung | Eingespielte Abweichung |
+|---|---|---|---|
+| `AUQ-SC-01` | `audit-query` | SPEC-481 Nr. 1–3 und 6, SPEC-288: A liest Archiv und Online in Kettenfolge über eine Seitengrenze, Ende und leerer Rest haben keinen Nachfolger. B liest seinen eigenen Bestand, Installation bleibt getrennt. Lesen ändert keine Kette. | Archiv ausgelassen, Cursor zu früh gesetzt, fremde Einträge oder Schreibwirkung |
+| `AUQ-SC-02` | `audit-query` | SPEC-481 Nr. 1, 3 und 5, SPEC-441 Nr. 7 a): Fremder, entfernter und nie vorhandener Cursor führen für zugelassenes Lesen gleich zu `SCHEMA_VALIDATION_FAILED`; bei fehlender Berechtigung gilt `ACCESS_DENIED` auch beim gültigen Cursor. | Cursor ersetzt den Anfang oder wird vor `audit.read` ausgewertet |
+| `AUQ-SC-03` | `audit-query` | SPEC-481 Nr. 4, SPEC-227 Nr. 2: beide Gründe und vier Datumsfelder gezielt erlauben, ausblenden, verweigern oder die Auswertung scheitern lassen. Erwartet werden die exakte Projektion, ursprüngliche Kettenwerte und `restricted` oder der Policy-Fehler ohne Teilseite. | Feldschutz ignoriert, falsches Feld gekürzt oder gescheiterte Policy als HIDE behandelt |
+| `AVR-SC-01` | `audit-verifier` | SPEC-482 Nr. 1–2 und SPEC-222 Nr. 4 b–c): aktiver, gesperrter und gelöschter Mandant, nie angelegter Mandant, Installation. Intakte Ketten mit Prüfpunkt und danach angefügtem Ereignis liefern eigene Befunde und Prüfgrenzen. | Gesperrte/gelöschte Mandanten abgewiesen, Installation als Mandant gemeldet oder Nachfolgergrenze verschoben |
+| `AVR-SC-02` | `audit-verifier` | SPEC-222 Nr. 4 b–e): signierter Prüfpunkt mit Kopfversatz, daneben eine intakte Kette. Entfernten jüngsten Prüfpunkt über `lastKnownSequence` im getrennten Aufbau erkennen. | Kopfprüfung oder bekannte letzte Sequenz ignoriert |
+| `AVR-SC-03` | `audit-verifier` | SPEC-222 Nr. 4 g): nicht geladener Schlüsselbestand ergibt `NOT_EXECUTED` mit leerer Befundmenge und ohne Prüfgrenzen. | Fehlerphase als `OK` ausgegeben |
+| `ART-SC-01` | `audit-retention` | SPEC-123 a–c, SPEC-222 Nr. 2–3, SPEC-482 Nr. 3–4: überführen, nur abgelaufenen Kettenanfang entfernen, Rest unverändert. Festgeschriebener Prüfpunkt nennt `AuditHead` unmittelbar vor `AUDIT_CHECKPOINT` und den Hash des entfernten Vorgängers. Ergebnis und Kettenzustand nach Commit stimmen überein. | Entfernung über Präfix hinaus, falscher Anker, Kopf nach eigenem Append oder alte Prüfgrenzen |
+| `ART-SC-02` | `audit-retention` | SPEC-222 Nr. 3, SPEC-482 Nr. 4: nicht verfügbarer Signaturschlüssel führt zu `CHECKPOINT_SIGNING_UNAVAILABLE`, keine Entfernung und kein neuer Prüfpunkt. Abbruch ohne Commit liefert keine `verification`. | Entfernung trotz fehlender Signatur oder künstliche Prüfung ohne Commit |
+| `ART-SC-03` | `audit-retention` | SPEC-482 Nr. 1 und 4, SPEC-123 e), SPEC-352: Installation und gesperrter Mandant bleiben getrennt. Vollständig fällige gelöschte Kette verschwindet mit ihren Prüfpunkten, mit Gegenereignis der Installation und ohne `verification`; nie angelegter Mandant ist `TENANT_UNKNOWN`. | Lauf gegen fremde Kette, gelöschte Kette beibehalten, Gegenereignis fehlt oder Prüfbericht für entfernte Kette |
+| `IRP-SC-01` | `issuer-rejection` | SPEC-300 Nr. 2 e), SPEC-352 Nr. 7: Inhalt der Installationsereignisse für gültige Kennung und fehlende Kennung direkt lesen; Mandantenketten unverändert. | Objekt-ID, Akteur oder Scope falsch |
+| `IRP-SC-02` | `issuer-rejection` | SPEC-300 Nr. 2 e), SPEC-352 Nr. 7: festes Fenster und Limit, einzelne Ereignisse genau am Limit, kein weiteres kurz davor, getrennte Aussteller. | Zähler global oder Vergleich um eins versetzt |
+| `IRP-SC-03` | `issuer-rejection` | SPEC-300 Nr. 2 e), SPEC-442: fehlende Installations-ID und Persistenzfehler im jeweiligen Aufbau liefern ihre Codes und kein Ereignis. | Fehler geschluckt oder Teilwirkung vor Abbruch |
+| `IKR-SC-01` | `issuer-key-record` | SPEC-480 Nr. 6 f): Treffer online und im Archiv, exakte Kombination aus Mandant, Aussteller und Zahl. Installation ersetzt keinen Mandantentreffer. Alle Ketten bleiben unverändert. | Archiv ausgelassen oder Suchkoordinate ignoriert |
+| `IKR-SC-02` | `issuer-key-record` | SPEC-480 Nr. 6 f), SPEC-442: nach beobachtetem Treffer eine Lesestörung setzen, Fehler statt Boolean, danach Treffer und Bestand unverändert. | Lesestörung als falscher Wert ausgegeben |
+
+**Teil-Vermerke.** Die öffentlichen Prüffälle tragen die Zuordnung von Befunden, Geltungsräume, Prüfgrenzen und
+beobachtbare Wirkungen. Vollständige kanonische Nutzlast und Produktionssignaturen, Schlüsselrotation, reine
+NOTICE-Ergebnisform, Restore, Durchgriff der neutralen Cursor-Ausnahme, Sperren/Prozessneustart und Betriebsnachweise
+bleiben bei den zugehörigen Folgeschnitten. Für Aufbewahrung wird der Commit-Zeitpunkt vom Ereigniszeitpunkt getrennt.
+Die neuen Aufbewahrungs-/Prüfpunktfelder aus SPEC-123 werden nur geprüft, soweit die vorhandenen Typen sie führen.
+Bei Ausstellern bleiben Verwaltung, Statistik des Sammelereignisses, Worker und der OIDC-Aufrufweg gesondert.
+Die Fehlerphase vor Ausführung des Verifier-Ports ist getrennt von `NOT_EXECUTED` in SPEC-222 Nr. 4 g).
+`AuditKeyProvider` und `InitializationReport.auditVerification` bleiben bei ihren vorhandenen Nachweisen.
+Die Aussteller-Fälle folgen den beiden bindenden Spec-Stellen; der ADR-Vorschlag trägt keine zusätzliche Zusage.
+
+**Gelesen wurden** SPEC-042, SPEC-227 Nr. 2, SPEC-288, SPEC-301 Nr. 1, SPEC-352, SPEC-354, SPEC-441 Nr. 7,
+SPEC-442 und SPEC-533/534. Die Fallkennungen und Teil-Vermerke werden für G-185-1 an `slice-187` übergeben.
 
 ## 4. Trigger
 
