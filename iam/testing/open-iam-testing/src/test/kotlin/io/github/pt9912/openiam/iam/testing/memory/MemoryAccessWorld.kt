@@ -69,9 +69,12 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
     private var otherTenant: MemoryAccessWorld? = null
     private val rights = HashSet<Pair<Actor, Pair<String, ResourceRef>>>()
     internal val effects = MemoryAccessEffects(tenantId)
+    internal val recalculation = MemoryRoleRecalculation(this)
 
     override fun forTenant(tenantId: String): MemoryAccessWorld {
-        if (tenantId == this.tenantId.value) return this
+        if (tenantId == this.tenantId.value || recalculation.defect == RoleRecalculationDefect.READS_FOREIGN_QUEUE) {
+            return this
+        }
         require(this.tenantId == ContractTenants.A && tenantId == ContractTenants.B.value)
         return otherTenant ?: MemoryAccessWorld(ContractTenants.B, clock).also { otherTenant = it }
     }
@@ -126,6 +129,7 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
         assignments.clear()
         rights.clear()
         effects.reset()
+        recalculation.reset()
         otherTenant?.reset()
     }
 
@@ -211,6 +215,7 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
 
     override fun auditEvents() = effects.audit.toList()
     override fun outbox() = effects.outbox.toList()
+    override fun pendingRoleRecalculationJobs() = recalculation.pending()
 
     /** Die Person der Identität des Principals im Mandanten A; `null`, wenn ihm keine Identität zugeordnet ist. */
     fun personOf(actor: Actor): String? = links[actor]?.let { identities[it]?.person }

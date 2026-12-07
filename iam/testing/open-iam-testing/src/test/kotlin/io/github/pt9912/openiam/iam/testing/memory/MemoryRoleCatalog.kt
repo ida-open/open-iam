@@ -88,6 +88,7 @@ class MemoryRoleCatalog(
 ) : RoleCatalogPort {
     private val engine = ChangeEngine(
         world, world.roles, Perms("role.change.propose", "role.change.approve", "role.read"), change, CatalogEvidence.ROLE,
+        world.recalculation::onChange,
     )
 
     private val firstSeen = HashMap<UUID, ChangeData<RoleDefinition>>()

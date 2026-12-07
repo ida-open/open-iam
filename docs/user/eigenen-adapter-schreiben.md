@@ -211,6 +211,11 @@ Binden Sie `open-iam-testing` als Testabhängigkeit ein. Die Fälle von `RoleCat
 Audit in Kettenreihenfolge und `outbox()` die ungesendeten Zeilen. Der physische Stand der Datensätze und ihrer
 Relationen bleibt auch zwischen Fälligkeit und Worker-Aufruf lesbar.
 
+Für `RoleCatalogSubject` liefern Sie den `IamBackgroundWorkPort` desselben Adapters. Der Rollenfall liest
+`pendingRoleRecalculationJobs()` im ausgewählten Mandanten und verarbeitet dort `ROLE_RECALCULATION`. Jede
+`RoleRecalculationJobView` enthält `roleId` und `causes`. Geben Sie je ausstehendem Auftrag einen Listeneintrag
+zurück. Auch gleiche Einträge bleiben erhalten. Der Leseaufruf ändert den Zustand nicht.
+
 Halten Sie die Worker während des Aufbaus und der Beobachtungen an. Der Fall setzt die Uhr mit `setNow(at)` und führt
 fällige Übergänge über den mitgelieferten `IamBackgroundWorkPort` desselben Adapters aus. Die Grant-Fälle richten
 `relation.delete` mit `allow(actor, action, on)` und `ResourceRef.Relation(sourceId, relationTypeId, targetId)` ein.

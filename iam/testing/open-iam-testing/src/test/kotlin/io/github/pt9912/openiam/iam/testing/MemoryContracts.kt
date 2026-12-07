@@ -47,6 +47,7 @@ import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessOffers
 import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleAssignments
 import io.github.pt9912.openiam.iam.testing.memory.MemoryRoleCatalog
 import io.github.pt9912.openiam.iam.testing.memory.OfferRuleDefect
+import io.github.pt9912.openiam.iam.testing.memory.RoleRecalculationDefect
 import io.github.pt9912.openiam.iam.testing.memory.RoleRuleDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryDirectory
 import io.github.pt9912.openiam.iam.testing.memory.MemoryDrivingAdapter
@@ -105,9 +106,11 @@ internal object MemoryContracts {
         change: ChangeDefect? = null,
         rule: RoleRuleDefect? = null,
         evidence: AccessEvidenceDefect? = null,
+        recalculation: RoleRecalculationDefect? = null,
     ): ContractReport = RoleCatalogContract.run(ADAPTER_ID) {
         val world = accessWorld(evidence)
-        RoleCatalogSubject(MemoryRoleCatalog(world, change, rule), world)
+        world.recalculation.defect = recalculation
+        RoleCatalogSubject(MemoryRoleCatalog(world, change, rule), world, MemoryAccessWork(world))
     }
 
     fun accessOffer(

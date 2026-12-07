@@ -43,6 +43,7 @@ internal class ChangeEngine<D>(
     private val perms: Perms,
     private val defect: ChangeDefect?,
     private val evidence: CatalogEvidence,
+    private val observe: (SecurityContext, ChangeData<D>, D?, D?) -> Unit = { _, _, _, _ -> },
 ) {
     val changes = LinkedHashMap<UUID, ChangeData<D>>()
     private val seen = HashMap<List<Any?>, Pair<Int, ChangeData<D>>>()
@@ -129,6 +130,7 @@ internal class ChangeEngine<D>(
                 record(c), world.now, CatalogChangeState.PENDING, null, null, 1L,
             )
             changes[change.changeId] = change
+            observe(c, change, existing?.def, change.proposed)
             applyAtProposal(change)
             world.effects.catalog(world.now, c, evidence, change, existing?.def, "PROPOSE")
             change
@@ -302,6 +304,7 @@ internal class ChangeEngine<D>(
         val current = store[change.objectId]
         world.effects.catalog(world.now, c, evidence, decided, before, decision.name)
         if (applied) world.effects.catalogEvent(world.now, c, evidence, decided, current)
+        if (decision == ApprovalDecision.APPROVE) observe(c, decided, before, current?.def)
         return decided
     }
 

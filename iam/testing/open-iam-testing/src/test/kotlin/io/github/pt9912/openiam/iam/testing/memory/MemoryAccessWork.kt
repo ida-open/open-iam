@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants
@@ -11,6 +12,8 @@ import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.testing.UNSIGNED_ID_ORDER
 import java.time.Instant
 import java.util.UUID
+
+internal const val GOVERNANCE_DUE_BATCH_SIZE = 500
 
 internal enum class AccessDueDefect {
     START_EARLY,
@@ -30,35 +33,42 @@ internal enum class AccessDueDefect {
 /** Expliziter Aufruf der Zeitsteuerung im Testdouble (SPEC-315 Nr. 4–7, SPEC-531). */
 internal class MemoryAccessWork(private val world: MemoryAccessWorld, private val defect: AccessDueDefect? = null) :
     IamBackgroundWorkPort {
-    private companion object {
-        const val BATCH_SIZE = 500
-    }
-
     private class Due(val id: UUID, val at: Instant, val ending: Boolean, val apply: () -> Unit)
 
     @Synchronized
     override fun runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult {
-        if (work != IamBackgroundWork.ASSIGNMENT_DUE) throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        val process: (MemoryAccessWorld) -> WorkResult = when (work) {
+            IamBackgroundWork.ASSIGNMENT_DUE -> ::run
+            IamBackgroundWork.ROLE_RECALCULATION -> { tenant -> tenant.recalculation.run() }
+            else -> throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
         return when (scope) {
-            is WorkScope.Tenant -> when (scope.tenantId) {
-                ContractTenants.A, ContractTenants.B -> run(world.forTenant(scope.tenantId.value))
-                else -> throw rejected(ErrorCode.TENANT_UNKNOWN)
+            is WorkScope.Tenant -> {
+                val ignoresScope = work == IamBackgroundWork.ROLE_RECALCULATION &&
+                    world.recalculation.defect == RoleRecalculationDefect.WORKS_FOREIGN_QUEUE
+                process(if (ignoresScope) world else worldFor(scope.tenantId))
             }
             WorkScope.AllTenants -> {
-                val a = run(world)
-                val b = run(world.forTenant(ContractTenants.B.value))
+                val a = process(world)
+                val b = process(world.forTenant(ContractTenants.B.value))
                 WorkResult(a.processed + b.processed, a.more || b.more)
             }
             WorkScope.Installation -> throw rejected(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
     }
 
+    private fun worldFor(tenantId: TenantId): MemoryAccessWorld =
+        when (tenantId) {
+            ContractTenants.A, ContractTenants.B -> world.forTenant(tenantId.value)
+            else -> throw rejected(ErrorCode.TENANT_UNKNOWN)
+        }
+
     private fun run(tenant: MemoryAccessWorld): WorkResult {
         val due = tenant.assignments.values.mapNotNull { assignmentDue(tenant, it) } +
             tenant.grants.values.mapNotNull { grantDue(tenant, it) }
         val endsFirst = defect != AccessDueDefect.STARTS_BEFORE_ENDING
         val order = compareBy<Due> { it.ending != endsFirst }.thenBy { it.at }.thenBy(UNSIGNED_ID_ORDER) { it.id }
-        val selected = due.sortedWith(order).take(BATCH_SIZE)
+        val selected = due.sortedWith(order).take(GOVERNANCE_DUE_BATCH_SIZE)
         selected.forEach { it.apply() }
         return WorkResult(selected.size, due.size > selected.size)
     }

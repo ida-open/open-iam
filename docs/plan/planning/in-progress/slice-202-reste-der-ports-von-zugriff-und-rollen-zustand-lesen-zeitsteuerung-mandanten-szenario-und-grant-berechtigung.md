@@ -130,13 +130,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 Die Aufbauten der vier Ports verwenden die bestehenden Mittel von `AccessFixture`, `FixtureClock` und `FixtureRights`.
-Hinzu kommen getrennte Lesemittel für Datensatz, Relation, Audit und ungesendete Outbox, sowie der Aufbau im zweiten
+Hinzu kommen Lesemittel für Datensatz, Relation, Audit, ungesendete Outbox und ausstehende Rollenaufträge sowie der Aufbau im zweiten
 Mandanten über `forTenant`. Die Szenarien der Hintergrundarbeit erhalten den Port desselben Adapters im Subject. Die
 Fixture-Uhr läuft nur mit `setNow`. Die Worker laufen in diesen Fällen über den Aufruf von `work.runDue`.
 
 | Fall | Geprüfte Wirkung | Gegenprobe im Double |
 |---|---|---|
-| `ROL-SC-15` | Rollenänderung mit Audit der alten und neuen Definition und korreliertem `RoleChanged.v1`; Änderung der Berechtigungen legt den Auftrag nach SPEC-308 Nr. 5 b) an; `ROLE_RECALCULATION` bearbeitet ihn, der Wiederaufruf hat keine Wirkung | Audit oder Outbox fehlt; falscher Gegenstand; Auftrag fehlt, falsche Auslösung, Wiederholung arbeitet erneut |
+| `ROL-SC-15` | Rollenänderung mit Audit der alten und neuen Definition und korreliertem `RoleChanged.v1`; Freigabe einer Berechtigungsänderung legt einen Rollenauftrag mit den Urhebern beider Principals an, eine reine Metadatenfreigabe lässt den Bestand unverändert; `ROLE_RECALCULATION` wirkt allein im Mandanten und ein Wiederaufruf hat keine Wirkung; getrennte Freigaben können gleiche Auftragssichten hinterlassen | Audit oder Outbox fehlt; falscher Gegenstand; Auftrag fehlt, entsteht zu früh oder bei Metadaten, trägt falsche Rolle oder Urheber, erscheint oder läuft mandantenfremd, bleibt nach Bearbeitung bestehen, wird erneut verarbeitet oder verliert gleiche Listeneinträge |
 | `OFR-SC-13` | Angebotsänderung mit Audit der alten und neuen Definition und korreliertem `AccessOfferChanged.v1`; Vorschlag und tatsächliche Freigabe sind unterscheidbar | Audit oder Outbox fehlt oder liest den falschen Gegenstand oder Mandanten |
 | `ASG-SC-08` | Zuweisung und Zeitsteuerung mit Zustand, Relation, Version, Audit, `RoleAssignmentChanged.v1` und `RelationChanged.v2`; vor und auf den Grenzen | Beginn oder Ende verfrüht, verspätet, nur genau auf der Grenze oder wiederholt; Relation oder Nachweis fehlt |
 | `GRT-SC-06` | Vorgemerkter Zugriff und Zeitsteuerung mit Zustand, Relation, Version, Audit, `AccessGrantChanged.v1` und `RelationChanged.v2`; physischer Stand am erreichten Ende vor dem Worker | Beginn oder Ende verfrüht, verspätet, nur genau auf der Grenze oder wiederholt; Relation oder Nachweis fehlt |
@@ -147,20 +147,18 @@ Die vorhandenen Fallkennungen und ihre Orakel bleiben erhalten. `ACCESS_NOT_GRAN
 `ErrorCode` den Code nicht führt. Die Adapter-Dokumentation nennt je Einstieg die Pflicht-Mittel, den gesteuerten
 Uhrstand und die Herkunft der Diagnose. Die übrigen Wege der Zugriffsschranke und die vorhandenen Teil-Vermerke
 zu fremden Governance-Ports behalten ihre Träger. Die gezeigten Worker-Aufrufe prüfen die genannten Lebenszyklen,
-keinen vollständigen Arbeitskatalog anderer IAM-Module. Bei der Lesesicht eines Rollenauftrags sind die Pflichtfelder
-von `RecalculationJobView` (BLF-Objektauftrag) mit SPEC-308 Nr. 5 b) abzugleichen; kein Test setzt einen erfundenen
-Regelpaketstand voraus.
-
+und lassen den Arbeitskatalog anderer IAM-Module, Gruppen mit Rest und den Wiederanlauf nach einem Abbruch offen.
 
 **Geprüfter Teilstand.** `eb2f2135` liefert die Audit- und Outbox-Fälle, `ASSIGNMENT_DUE` und die Grant-Fälle.
 Der [Checkpoint-Review](../../../reviews/2026-12-07-slice-202-checkpoint-review.md) und das
 [Nachreview](../../../reviews/2026-12-07-slice-202-checkpoint-review-r2.md) dokumentieren die Korrekturen.
 Die [Verifikation](../../../reviews/2026-12-07-slice-202-checkpoint-verifikation.md) belegt den Lauf.
 
-**Offene Festlegung für `ROL-SC-15`.** Die in `SPEC-299` Nr. 2 d) (2) b) genannte `RecalculationJobView`
-setzt eine BLF-Regelversion voraus. Der Rollenauftrag nach `SPEC-308` Nr. 5 b) führt die Rollenkennung und
-`causes` aus der Freigabe. Die öffentliche IAM-Lesesicht und der Nachweis über `ROLE_RECALCULATION` setzen
-nach §1 eine vorgelagerte Spezifikationsklärung voraus. Die Entscheidung über deren Aufnahme steht aus.
+**Lesesicht für `ROL-SC-15`.** `FixtureReads.pendingRoleRecalculationJobs()` liefert je ausstehendem Auftrag des
+Mandanten eine `RoleRecalculationJobView` mit Rollenkennung und `CauseSet` (SPEC-299 Nr. 2 d) (2) b)).
+[slice-235](../done/slice-235-lesesicht-fuer-iam-rollen-neuberechnungsauftraege-festlegen.md) hat diese IAM-Sicht für
+den Fall festgelegt. Die Fallprobe liest die Einträge vor der Bearbeitung, führt den Worker des Aufbaus aus und liest
+den Bestand erneut.
 
 ## 4. Trigger
 

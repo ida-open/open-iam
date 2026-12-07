@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
 import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
 import io.github.pt9912.openiam.iam.testing.memory.OfferRuleDefect
+import io.github.pt9912.openiam.iam.testing.memory.RoleRecalculationDefect
 import io.github.pt9912.openiam.iam.testing.memory.RoleRuleDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReferenceDefect
 import io.github.pt9912.openiam.iam.testing.memory.SameAsDefect
@@ -191,6 +192,14 @@ class ViolationTests {
         violationTests(RoleRuleDefect.entries.toTypedArray(), AccessCatalog.roleRules) {
             MemoryContracts.roleCatalog(rule = it)
         }
+
+    @TestFactory
+    fun `Rollen-Neuberechnung faerbt jede Verletzung genau ihr Szenario rot`(): List<DynamicTest> {
+        val defects = RoleRecalculationDefect.entries.toTypedArray()
+        return violationTests(defects, defects.associateWith { setOf("ROL-SC-15") }) {
+            MemoryContracts.roleCatalog(recalculation = it)
+        }
+    }
 
     @TestFactory
     fun `access-offer faerbt jede Verletzung des Aenderungsvorschlags genau ihre Szenarien rot`(): List<DynamicTest> =

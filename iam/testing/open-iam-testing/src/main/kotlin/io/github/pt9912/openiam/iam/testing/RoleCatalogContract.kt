@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.iam.api.ApprovalStage
 import io.github.pt9912.openiam.iam.api.ApprovalStageKind
 import io.github.pt9912.openiam.iam.api.CatalogChangeState
 import io.github.pt9912.openiam.iam.api.ChangeKind
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.api.RoleCatalogPort
 import io.github.pt9912.openiam.iam.api.RoleChangeView
@@ -21,8 +22,8 @@ import io.github.pt9912.openiam.iam.api.RoleView
 import java.time.Duration
 import java.util.UUID
 
-/** Aufbau der Szenarien von `RoleCatalogPort`: der Port des Aufrufers und die Mittel, den Zustand herzustellen. */
-class RoleCatalogSubject(val port: RoleCatalogPort, val fixture: AccessFixture)
+/** Aufbau für `RoleCatalogPort`: Rollenport, Fixture und Worker-Port desselben Adapters. */
+class RoleCatalogSubject(val port: RoleCatalogPort, val fixture: AccessFixture, val work: IamBackgroundWorkPort)
 
 private val OWNERS_ONE = listOf(ApprovalStage(ApprovalStageKind.OWNERS, 1, null))
 
@@ -129,8 +130,8 @@ object RoleCatalogContract {
                     "OWN_ADVANTAGE_REJECTED der Freigabe",
             ),
             ContractCase("ROL-SC-15", ::recordsTheChanges).partial(
-                "ohne Lesen des Neuberechnungsauftrags und ROLE_RECALCULATION; " +
-                    "ohne abgewiesene Versuche und atomaren Fehlerfall",
+                "ohne abgewiesene Versuche, Gruppen mit Rest, Wiederanlauf nach Abbruch, " +
+                    "Inhalt des berechneten Sollzustands und atomaren Fehlerfall",
             ),
         ),
     )
@@ -138,6 +139,7 @@ object RoleCatalogContract {
     private fun recordsTheChanges(subject: RoleCatalogSubject) {
         subject.fixture.reset()
         val cast = Cast(subject.fixture)
+        RoleRecalculationScenarios.check(subject, cast)
         val owner = cast.third.actor
         val before = mapOf(
             "permissions" to listOf("perm.a"),

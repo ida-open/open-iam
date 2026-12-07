@@ -117,6 +117,9 @@ internal object AccessCatalog {
     val roleChanges: Map<ChangeDefect, Set<String>> = shared.mapValues { (defect, n) ->
         val extra = when (defect) {
             ChangeDefect.PENDING_BLOCKS_CREATE -> listOf(11)
+            ChangeDefect.APPROVE_KEEPS_OLD_DEFINITION,
+            ChangeDefect.REQUESTED_BY_IS_DECIDER,
+            ChangeDefect.PENDING_STAYS_AFTER_APPLY,
             in evidenceRules -> listOf(15)
             else -> emptyList()
         }
