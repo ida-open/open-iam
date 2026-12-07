@@ -1,4 +1,4 @@
-# Slice slice-228: Teststempel nach wirksamen Eingängen bilden
+# Slice slice-228: Modelltests in ein internes Gradle-Projekt verlagern
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,12 +12,15 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [`wave-002-ports`](../wave-002-ports.md).
 
 **Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
+[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md),
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md).
 
-**Berührte Spec-Stellen:** `SPEC-513` Nr. 3, 4 und 6 · `SPEC-024`
+**Berührte Spec-Stellen:** `SPEC-024` · `SPEC-061` · `SPEC-076` · `SPEC-082` · `SPEC-107` · `SPEC-199` ·
+`SPEC-279` Nr. 1 · `SPEC-513` Nr. 1, 3 und 6 (Bezug)
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-228)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-07.
 
@@ -32,22 +35,22 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Test-Task nutzt einen feineren, nachgewiesenen Hash seiner wirksamen Eingänge. Eine Änderung
-außerhalb dieses Eingangs lässt bei dokumentiertem Nutzen mehr Test-Einheiten ihren passenden Beleg behalten.
-Wo die Gleichheit
-der wirksamen Eingänge nicht belegt ist, fährt der Task oder verwendet den bisherigen konservativen Eingang.
+**Ziel:** Die bestehenden Modelltests laufen im internen Gradle-Projekt `:blf-model-tests` auf JDK 21 und 25.
+Produktive Verbraucher hängen weiterhin von `:blf-model` ab. Eine Änderung allein an den verlagerten
+Testquellen berührt die Projekt-Hülle dieser Verbraucher nicht. Die Hülle aus
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 a) gilt für jedes Projekt vollständig.
 
-Heute ist jedes berührte Projektverzeichnis aus den aufgelösten Klassenpfaden ein Eingang. Dadurch kann etwa eine
-reine Änderung an Tests eines Abhängigkeitsprojekts mehrere andere Test-Tasks fahren lassen, obwohl deren Laufzeit-
-und Übersetzungseingänge gleich bleiben. Ob eine solche Änderung im konkreten Build unabhängig ist, muss der
-aufgelöste Graph samt tatsächlicher Quell- und Ressourcenverwendung zeigen.
+Der Pilot in §3 belegt das Potenzial an zwei Testkit-Einheiten und die Notwendigkeit eines Produktions-Gegenfalls.
+Der freigegebene Zuschnitt bildet die Trennung im Gradle-Graphen ab. Die Pilot-Auslassung bleibt ein Messaufbau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Fehllaufbehandlung trägt
-  [`slice-227`](../done/slice-227-stempel-nach-fehlgeschlagenem-gradle-lauf-erhalten.md).
-- Testpflicht, Prüfeinheiten, rotierende Stichprobe, Stempel der Fixture-Sätze und ausgeschlossene Testumgebungen
-  folgen den bestehenden Regeln. Der Slice ändert allein die fachlich begründeten Eingänge gestempelter Test-Tasks.
+- Neue Hash-Regeln und Ausnahmen von der Stempel-Hülle liegen außerhalb der freigegebenen Projektrennung.
+  Prüfeinheiten, rotierende Stichprobe und Behandlung von Fehlläufen folgen ihren bestehenden Regeln.
+- Das interne Testprojekt gehört nicht zum Framework-Artefaktbestand. Modulmatrix, BOM, Publikation, ABI
+  und Produktionssicht bleiben auf dem Stand der veröffentlichten Artefakte.
+- Die Modelltests behalten Paket, fachlichen Aufbau und Orakel. Anpassungen an Produktions-API oder
+  Sichtbarkeit brauchen einen eigenen fachlichen Entscheid.
 
 ## 2. Definition of Done
 
@@ -56,12 +59,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein nachfolgender, angenommener ADR-Entscheid löst gezielt Nr. 4 a) der Stempel-ADR ab und benennt
-      Eingangsklassen, konservativen Rückfall, Umstellung, Grenzen und deren Belege. `SPEC-513` führt dieselbe Regel.
-- [ ] Für jede weggelassene Eingangsklasse belegen Gegenproben die Entscheidung. Verhaltensrelevante Änderungen
-      lassen die betroffenen Tasks fahren. Unklare oder unvollständige Eingänge führen konservativ zum Lauf.
-- [ ] Ein gepaarter Messbeleg auf festem Stand zeigt den zuvor festgelegten Nutzen im üblichen Gate-Ablauf.
-      Erst nach fachlichem Review von Nutzen, Aufwand und Restgrenzen wird der neue Hash zur Übernahme eingesetzt.
+- [ ] Alle bisherigen Modelltests laufen über `make test` im Projekt `:blf-model-tests` auf beiden JDKs.
+      Die normierten ausgeführten Testfälle stimmen je JDK vor und nach der Verlagerung überein. Das Modell
+      behält seine bestehenden Produktionsabhängigkeiten und seine veröffentlichte API.
+- [ ] Das neue Projekt ist intern und besitzt genau die Projektabhängigkeit
+      `testImplementation(project(":blf-model"))`. Kein anderes Projekt hängt von ihm ab. Ein Negativfall
+      belegt, dass die Architekturprüfung eine unerlaubte Abhängigkeitsart dieser Kante abweist.
+- [ ] Teständerung und Produktions-Gegenprobe belegen getrennt die betroffenen Hashes und Testeinheiten.
+      Die alten Modelltest-Stempel sind aus dem Bestand entfernt, die neuen entstehen allein im
+      erfolgreichen Testlauf und die Berichte des bestehenden Testkits bleiben vollständig.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -82,55 +88,57 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| ADR-Verzeichnis und Index, [Spezifikation](../../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) | neu / update | Folgeregel zu Nr. 4 a) und eindeutige Eingangsliste |
-| `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` und `tools/repo/stempel.sh` | update nach Entscheid | Gradle liefert aufgelöste, vollständige Eingänge und Reihenfolge, Werkzeug serialisiert sie |
-| `tools/repo/stempel-probe.sh` und ADR-Belege | update / neu | Vergleich bisheriger und neuer Auswahl, Gegenproben und Messung |
-| [Harness](../../../../harness/README.md#sensors-feedback-gates) | update | tatsächliche Sensorbindung |
+| `settings.gradle.kts`, `tools/repo/architecture-settings.gradle.kts` | update | Eigenes internes Gradle-Projekt in Einbindung und Sollform |
+| `blf/domain/blf-model/src/test/`, `blf/testing/blf-model-tests/` | Move / neu | Unveränderte Tests im eigenen Projekt, das Modell behält seine Produktionsquellen |
+| `.a-check.yml` | update / ergänzen | Genau die Test-Kante erlauben und einen Verstoß gegen die Build-Form prüfen |
+| `stempel/` | Lauf / entfallene Einheiten | Neue Nachweise aus dem Testlauf und zwei verwaiste Modelltest-Stempel entfernen |
+| [Bauen und testen](../../../developer/bauen-und-testen.md) und [Harness](../../../../harness/README.md#sensors-feedback-gates) | update bei geänderter Bindung | Internen Testlauf und die tatsächlich geänderte Sensorbindung beschreiben |
 
-**Architekturphase vor Aktivierung.** Der Architect prüft zuerst auf festem Stand in einer Wegwerfkopie den
-aufgelösten Compile-, Test-Compile- und Test-Runtime-Pfad samt Task-Eingängen je Projekt und JDK. Mögliche
-Eingänge sind eigene Haupt- und Testquellen mitsamt Ressourcen, die tatsächlich benutzten Artefakte oder
-vollständigen Byteinhalte der konsumierten Pfade, Varianten, Reihenfolge und Build-Rahmen. Diese Beschreibung
-ist ein Prüfauftrag. Es ist offen, welche Teilmengen Gradle in diesem Repo nachweisbar vollständig liefert.
+**Prüfpunkte vor der Umsetzung.**
 
-Ein ABI-Hash allein ist keine hinreichende Grundlage für ein `PASS`. Laufzeitverhalten kann sich bei unveränderter
-Signatur ändern. Kotlin-`inline`, generierter Code, Ressourcen und Service-Registrierung, Reflexion, Manifest,
-Classpath-Reihenfolge und Varianten sind nach ihrer tatsächlichen Wirkung zu berücksichtigen. Änderungen einzelner
-Klassendateien oder Ressourcen dürfen hinter einem unveränderten Modulnamen nicht verschwinden. Vor dem Abschneiden
-eines Projektpfads prüfen, ob Tests oder Tasks Dateien daraus direkt lesen. Eine fehlende oder mehrdeutige
-Abbildung, Ausgaben außerhalb des abgesicherten Geltungsraums und unbekannte Dateitypen fallen auf die bisherige
-Hülle zurück oder bleiben nicht stempelbar. Der angenommene ADR legt das genaue Verhalten fest. Auch den
-Einmal-Lauf bei Umstellung und die Unterscheidung alter und neuer Hash-Grundlagen festlegen.
+1. Der Architect bestätigt die Einordnung als interner Testaufbau nach `SPEC-279` Nr. 1 und prüft
+   Veröffentlichung, BOM und Signaturstand gegen die bestehende Projekt- und Artefakttrennung. Das Modul erhält
+   eine eigenständige Einbindung außerhalb des Blocks der veröffentlichten Artefakte. Eine Gradle-Prüfung
+   sichert, dass der Hauptquellsatz leer ist. Die Sollform verlangt diese Prüfung.
+   `blf-model` behält seine Einbindung und seine öffentliche Aufgabe.
+2. Im Baseline-Stand die vorhandenen Modelltests und ihre ausgeführten JUnit-Identitäten pro JDK erfassen.
+   Compile-, Test-Compile- und Test-Runtime-Pfade der beiden Testkit-Einheiten sowie vorhandene direkte
+   Pfadzugriffe auf die Modelltests prüfen. Die Testquellen müssen mit bestehenden Produktionssignaturen und
+   dem bestehenden Übersetzungsziel 21 auskommen. Ein Bedarf für mehr Sichtbarkeit geht zurück an den Architect.
+3. Das Standardprofil `openiam.library` und den normalen Einstieg `jvmMatrixTest` verwenden. Der
+   Vergleich zählt je JDK ausgeführte JUnit-Fälle einschließlich identifizierbarer Parameterfälle, nicht
+   nur Quelldateien. Die mit `make test` erzeugten Ergebnisse müssen die Baseline ohne Doppelungen abdecken.
 
-| Probe | Beobachtbarer Ergebnisvergleich |
-|---|---|
-| Änderung privater Implementierung mit gleicher öffentlicher Signatur, Änderung eines Kotlin-`inline`-Rumpfs, Änderung von Ressource oder Service-Registrierung, reflektiv genutzter Typ oder annotierungsabhängige Änderung. | Betroffene Test-Tasks fahren. Eine Stempelübernahme für geändertes Laufzeit- oder Übersetzungsverhalten macht die Gegenprobe rot. |
-| Geänderter Klassenpfad in Variante oder Reihenfolge, neuer bzw. entfernter Eintrag, generierter Inhalt, Änderung an Build-Rahmen oder JDK. | Betroffene Einheiten fahren oder sind gemäß unverändertem Vertrag nicht stempelbar. Bei gleichem Artefaktnamen ändert ein relevanter Inhalt weiterhin den Eingang. |
-| Neuer oder gelöschter Test in einem Abhängigkeitsprojekt, nachgewiesen ohne Nutzung durch den Verbraucher, und Änderung außerhalb benutzter Quell- oder Ressourcensätze. | Das geänderte Projekt fährt. Nachgewiesen unabhängige Verbraucher behalten ihre Stempel außerhalb der Stichprobe. Eine Verwendung als Test-Artefakt oder direkter Dateizugriff kehrt das Ergebnis um. |
-| Unvollständige Auflösung, externe Eingänge, ignorierte Dateien, Symlinks und Gitlinks, geänderter Hash-Melder. | Der Prozess fällt auf sicheren Lauf oder bisherige vollständige Hülle zurück. Eine Übernahme mit unvollständiger Eingangsliste oder ein neu geschriebener unbelegter Stempel ist ein Fehler. |
-| Gleiche wirksame Eingänge auf zwei vorbereiteten Bäumen, danach eine ungültige gleichhashige Stichprobe. | Hash und Auswahl sind erklärbar. Die Stichprobe bleibt wirksam und entzieht ihren Beleg nach den bestehenden Regeln. |
+**Umsetzung und Abnahme.**
 
-**Messung vor der Entscheidung.** Auf demselben Basis-Commit mit gleichem Host, gepinnter Toolchain, vergleichbarem
-Warmzustand und kontrollierter Stichprobe bisherige Auswahl und Prototyp vergleichen. Mindestens unveränderten Lauf,
-eigene Teständerung eines Abhängigkeitsmoduls und relevante Produktions- oder Ressourcenänderung abdecken. Je
-Szenario wiederholte Läufe, Task-Anzahl, Übernahmen, Prognose-/Hash-Aufwand und Gesamtzeit festhalten. Der Architect
-legt das Mindest-Nutzensignal vor Aktivierung fest. Die Auswertung nennt den einmaligen Umstellungsaufwand und
-tatsächliche Zeitstreuung. Bei fehlendem reproduzierbarem Nutzen oder unbelegter Gleichheit bleibt die bestehende
-Hülle maßgeblich. Eine reine Verringerung der Task-Anzahl ohne tragfähigen Eingangsnachweis genügt nicht.
-Die regressionsspezifischen Proben laufen über `make stempel-probe`, der Handoff über `make gates`.
-
-**Pilot auf festem Stand.** Zwei getrennte Wegwerfarbeitsbäume verwenden denselben Basis-Commit und dieselben
-Teständerungen an der Meldung in `JsonReaderTest` von `blf-model`. Der Versuchsarm untersucht ausschließlich
-die Abhängigkeit von `blf-testing` auf die Kotlin-Testquellen von `blf-model`. Die betrachteten Einheiten sind
-`test-blf-testing-jdk21` und `test-blf-testing-jdk25`. Die vollständige Hülle bleibt im Vergleichsarm maßgeblich.
-Beide Arme schreiben ihre Stempel selbst. Eine feste Stichprobe außerhalb der Versuchseinheiten hält die
-Läufe vergleichbar. Die aufgelösten Klassenpfade und Testklassenausgaben werden im Versuch beobachtet.
-
-Zuerst laufen beide Arme unverändert warm. Die erste gepaarte Messung gilt als Sichtung. Beide
-Versuchseinheiten müssen im Ziel-Szenario übernommen werden, und die gemessene Gate-Zeit muss mindestens
-eine Minute sinken. Ist dieses Signal vorhanden, prüft ein zweites Paar die Wiederholbarkeit in umgekehrter
-Reihenfolge. Eine relevante Änderung einer Produktionsdatei und die Gegenproben oben prüfen den Rückfall.
-Die Versuchsauswahl wird ausschließlich in der Wegwerfkopie verwendet.
+- Die vorhandenen fünf Testdateien in den Testquellsatz des neuen Projekts verschieben. `git mv` erhält die
+  Historie. Falls sich Inhalt ändert, folgt dafür ein separater Commit. Kein Zwischenstand mit unterbrochener
+  Testabdeckung wird als abgeschlossene Lieferung übernommen.
+- Die vorhandene Architekturprüfung bindet exakt die Build-Form mit
+  `testImplementation(project(":blf-model"))`. Eine Änderung dieser Zeile auf `implementation` ist der
+  verpflichtende Negativfall. Ein zusätzlicher Verbraucher des Testprojekts darf durch die vorhandenen
+  Modul-Allowlisten nicht zugelassen sein. Die Sollform verlangt auch die Prüfung des Hauptquellsatzes.
+  Die Sensor-Zeilen im Harness beschreiben beide Prüfungen.
+- Die Gradle-Hülle ergibt sich aus dem aufgelösten Graphen. `blf-model-tests` umfasst sein eigenes Verzeichnis
+  und das Produktionsprojekt. Das Testprojekt erscheint weder im Produktionsgraphen noch in der Hülle von
+  `blf-testing`. Der Übergang ändert den gemeinsamen Rahmen durch `settings.gradle.kts`. Beim ersten
+  erfolgreichen Lauf erneuert das Werkzeug alle davon betroffenen Stempel. Die beiden entfallenen
+  `test-blf-model-jdk21` und `test-blf-model-jdk25` werden als verwaiste Dateien entfernt. Die neuen
+  `test-blf-model-tests-jdk21` und `test-blf-model-tests-jdk25` stammen nur aus dem erfolgreichen Lauf.
+  Änderungen an der Architektur-Konfiguration können außerdem den zugehörigen Fixture-Stempel erneuern.
+- Nach dem Umstellungs- und einem warmen Kontrolllauf in einer Wegwerfkopie eine echte Teständerung in
+  `JsonReaderTest` vornehmen, dann getrennt eine Produktionsänderung im privaten Parser von `JsonReader.kt`
+  bei gleicher öffentlicher Signatur prüfen. Beide Szenarien laufen mit derselben festgelegten Stichprobe
+  außerhalb der betroffenen und verglichenen Einheiten. Die Stichprobenkennungen müssen jeweils passende
+  Stempel haben. Die Änderungen bleiben in der Wegwerfkopie.
+- Teständerung: Beide Modelltest-Einheiten fahren. Die Modellproduktion behält ihre Eingänge.
+  Für beide `blf-testing`-Einheiten bleiben die Hashes gleich und der Bericht weist die Übernahme aus.
+  Produktionsänderung: Die Produktionsbytes ändern sich. Beide Modelltest- und beide
+  `blf-testing`-Einheiten bekommen neue Hashes und fahren. Die Berichte zeigen Herkunft, Ausführung und
+  Status je Einheit. Wandzeit und Anzahl gefahrener Einheiten dokumentieren. Die Pilotzeit bleibt Vergleichswert.
+- Engste Sensoren sind `make architecture-check`, `make architecture-fixtures` und `make stempel-check`.
+  Der verifizierte Stand trägt `make gates` und die drei Durchstiche nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
 
 ### Pilotbeleg
 
@@ -170,26 +178,20 @@ Der Gate-Lauf der Gegenprobe endete mit Exit 0 und 496 erfolgreichen Vertragsfä
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-227` liegt in `done/`, der WIP-Platz ist frei, und der Architect hat den
-Auftrag für die Pilotmessung. Für die Aktivierung liegen geprüfte Eingangsgrenzen, belegter Nutzen und ein angenommener
-Folge-ADR vor. Der neue ADR trägt `Supersedes` mit begrenztem Ablöseumfang und nennt
-[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 a).
+**Start** (`next` → `in-progress`): `slice-227` liegt in `done/`, der Zuschnitt auf das interne Testprojekt ist
+freigegeben und der WIP-Platz frei. Der Architect hat den test-only Projektgraphen und die vorhandene
+Governance-Bindung gegen die kanonischen Quellen geprüft.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Eingangsprüfung und der Werkzeugumbau bilden nach der
-  Pilotmessung zwei eigenständig abnehmbare Lieferungen.
-Die Pilot-Ergebnisse bleiben Grundlage für den Folgeschnitt.
-- `in-progress` → `open` (blockiert): Die Eingangsmenge lässt sich für die vorgesehenen Fälle nicht vollständig
-  nachweisen
-oder der gemessene Aufwand zehrt den Nutzen auf. Die bisherige Hülle entscheidet weiter über Übernahmen.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Mehrere veröffentlichte Module oder allgemeine
+  Stempelregeln müssten für die Trennung geändert werden.
+- `in-progress` → `open` (blockiert): Die Tests können ohne API-Erweiterung oder Produktionskante zum
+  Testprojekt nicht unverändert ausgeführt werden, oder die geplante Trennung ist an beiden JDKs nicht belegt.
 
-**Grund der Rückführung (2026-12-07):** Der Nutzen ist für die aufgezeichnete Diagnoseänderung belegt. Die
-vollständige Eingangsgrenze für beliebige Änderungen der betrachteten Testquellen ist offen. Es fehlen insbesondere
-die Nachweise für direkte Lesezugriffe der Verbraucher und für Seiteneffekte der Modelltests auf deren Eingänge.
-
-**Wiederantritt:** Der Architect legt eine nachweisbare Eingangsgrenze mit konservativem Rückfall für die
-vorgesehenen Testeinheiten vor. Der Auftrag ist priorisiert und der WIP-Platz frei.
+**Grund der vorherigen Rückführung (2026-12-07):** Der Nutzen war für die aufgezeichnete Diagnoseänderung belegt.
+Die vollständige Eingangsgrenze bei beliebigen Teständerungen im selben Modellprojekt war offen.
+Der neue Zuschnitt legt den Testquellsatz in ein eigenes Projekt. Die Hash-Regel behält ihre bestehende Hülle.
 
 ## 5. Closure-Trigger
 
@@ -207,12 +209,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein enger Hash erkennt Laufzeit- und Ressourceneffekte nicht, obwohl er gleiche Signaturen sieht —
+- Die Projekttrennung verliert Testfälle oder ändert die JDK-Matrix — **Ausgang:** bei Closure.
+- Ein Produktionsverbraucher zieht das interne Testprojekt oder dessen Quellen in seine Hülle —
   **Ausgang:** bei Closure.
-- Stabilere Stempel amortisieren die Gradle-Auflösung und den Hash-Aufwand nicht —
-  **Ausgang:** bei Closure.
-- Der Wechsel der Eingangsform lässt alte Belege versehentlich als gleichwertig gelten —
-  **Ausgang:** bei Closure.
+- Verwaiste Stempel oder ein nicht nachvollziehbarer Wechsel der Belegkennungen verfälschen die Klassen der
+  übernommenen und gefahrenen Tests — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -246,8 +247,8 @@ nicht mehr.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/fitness-mutation-wirkungslos` betrifft die Gegenproben der
-Hash-Gleichheit. Bei der Messung prüfen, ob der Ansatz trotz weniger gefahrener Tasks im normalen Gate-Ablauf
-einen Vorteil liefert. Bestandsbelege werden erst nach dem tatsächlichen Lauf ergänzt.
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/fitness-mutation-wirkungslos` betrifft die Gegenproben
+für Test- und Produktionsänderungen sowie den absichtlich ungültigen Build des Testprojekts. Der ungerundete
+Messbefund und die tatsächliche Prüfauswahl werden beim Lauf festgehalten.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
