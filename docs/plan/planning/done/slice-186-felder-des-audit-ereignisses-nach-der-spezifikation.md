@@ -43,7 +43,7 @@ explizite Typen und sind an die zugehörigen fachlichen Aktionen gebunden. `Audi
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Schreiber und Leser der Felder in `blf-security`, `blf-engine` und den IAM-Modulen sowie der kanonische Inhalt der
-  Hash-Berechnung in der Umsetzung — `wave-004-kern`; hier allein der Typ, ein Vorgabewert hält jeden Aufrufer
+  Hash-Berechnung in der Umsetzung — `wave-003-persistenz`; hier allein der Typ, ein Vorgabewert hält jeden Aufrufer
   übersetzbar.
 - Szenarien der Driving Ports, die die Felder lesen — `slice-185`.
 - Die übrigen Audit-Feldgruppen tragen nach der Rückführung gemäß §4 die drei Folgepläne:
@@ -103,7 +103,7 @@ Die Kettenkennung ist `tenantId: TenantId?` oder `installationId: String?`. Die 
 vorhandene Kennung und die Form nach SPEC-354. Der Mandantenkonstruktor behält die bisherigen Parameter in ihrer
 Reihenfolge. Die neuen Werte haben Vorgaben, und `AuditLog`- und `AuditChainStore`-Fixturen verwenden eine echte
 Installationskennung. Der bisherige Schreiber erhält die kanonischen Bytes bestehender Mandantenereignisse und
-weist neue, noch nicht kodierte Eingänge vor dem Anhängen ab. Deren kanonische Ausgabe trägt `wave-004-kern`.
+weist neue, noch nicht kodierte Eingänge vor dem Anhängen ab. Deren kanonische Ausgabe trägt `wave-003-persistenz`.
 
 - `LifecycleChange` verwendet geschlossene Mengen für Übergang, Zustand, Grund und Auslöser nach SPEC-224/227.
   `fromState` fehlt bei CREATE. Die vier unabhängig geschützten Kalendertage verwenden `LocalDate`, Gründe und Tage
@@ -198,8 +198,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   die offene Form hat einen konkreten Träger.
 - **Folge-Slices:** 236 bis 238 liefern die restlichen Feldfamilien vor `slice-147`. `slice-185`
   nutzt Geltungsraum, `lifecycle` und `policyChange`. `slice-187` trägt die Feldentscheidung
-  zur abgewiesenen Installationsaktion. `wave-004-kern` übernimmt Produktionsschreiber und kanonische
-  Kodierung für die neuen Hash-Eingänge. [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+  zur abgewiesenen Installationsaktion. `wave-003-persistenz` übernimmt den Audit-Schreiber und die kanonische
+  Kodierung der neuen Hash-Eingänge. Fachliche Erzeuger folgen mit ihren Modulen.
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen)
 - **Risiken aus §6:** Der Umfangsschnitt ist eingetreten. Die Kompatibilität ist im integrierten Stand belegt.
   Die offene Installationsfeldform ist `slice-187` zugeordnet.
 
