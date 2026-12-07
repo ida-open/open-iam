@@ -130,8 +130,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 Die Aufbauten der vier Ports verwenden die bestehenden Mittel von `AccessFixture`, `FixtureClock` und `FixtureRights`.
-Hinzu kommen Lesemittel für Datensatz, Relation, Audit, ungesendete Outbox und ausstehende Rollenaufträge sowie der Aufbau im zweiten
-Mandanten über `forTenant`. Die Szenarien der Hintergrundarbeit erhalten den Port desselben Adapters im Subject. Die
+Hinzu kommen Lesemittel für Datensatz, Relation, Audit, ungesendete Outbox und ausstehende Rollenaufträge. Über
+`forTenant` baut der Fall den zweiten Mandanten auf. Die Szenarien der Hintergrundarbeit erhalten den Port desselben
+Adapters im Subject. Die
 Fixture-Uhr läuft nur mit `setNow`. Die Worker laufen in diesen Fällen über den Aufruf von `work.runDue`.
 
 | Fall | Geprüfte Wirkung | Gegenprobe im Double |
