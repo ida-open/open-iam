@@ -2806,7 +2806,9 @@ AuditKeyProvider {                                        // Driven Port, blf-ap
    `sign`, ist der Schlüssel nicht erreichbar (SPEC-222 Nr. 3).
 3. **Lesen:** Das Framework liest `keys` vor jedem Signieren und im Abstand `AUDIT_CHECKPOINT_RETRY` (SPEC-223); sieht
    es ein `compromisedFrom`, dem noch kein Prüfpunkt folgt, erzeugt es einen (SPEC-222 Nr. 6 a)). Die Prüfoperation
-   verifiziert mit den öffentlichen Schlüsseln aus `keys`.
+   verifiziert mit den öffentlichen Schlüsseln aus `keys`. Führt der aufgerufene Geltungsraum `keyId` nicht,
+   wirft `sign` dieselbe Ausnahmeart ohne Fehlercode und ohne Hinweis auf einen anderen Geltungsraum, gleich ob
+   die Kennung einem anderen Bestand angehört oder unbekannt ist (SPEC-300 Nr. 6, SPEC-352 Nr. 3).
 4. **Pflicht:** Ohne Umsetzung scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`.
 5. **Vertragsfälle** (`portId` `audit-key`, SPEC-078; `make contract-test`):
 
@@ -2815,6 +2817,8 @@ AuditKeyProvider {                                        // Driven Port, blf-ap
    | `AKP-CT-01` | `sign` mit je einem Schlüssel `ED25519` und `ECDSA_P256` | die Signatur besteht gegen `publicKey` aus `keys` |
    | `AKP-CT-02` | Schlüssel eines Mandanten, Aufruf für einen anderen und für die Installation | nicht in `keys`, `sign` wirft |
    | `AKP-CT-03` | Schlüsselverwaltung nicht erreichbar | Ausnahme, nie eine Signatur und nie ein leerer Bestand als Erfolg |
+   | `AKP-CT-04` | Aktueller, abgelaufener, widerrufener und kompromittierter Schlüssel; eigener Schlüssel der Installation | `keys` liefert den Bestand des Geltungsraums mit Gültigkeit, Widerruf und Kompromittierung nach SPEC-222 Nr. 6 a); allein in der Installation fehlt `tenantId` |
+   | `ISO-01` | Gleiche `keyId` mit verschiedenen Schlüsselmaterialien in A und B, ein weiterer Schlüssel nur in B und ein eigener Bestand der Installation | `keys` und `sign` verwenden allein den Bestand des aufgerufenen Geltungsraums; ein dort nicht vorhandener Schlüssel wird nach Nr. 3 abgewiesen |
 
 ### SPEC-352 — Audit der Installation
 Technische Ausführung von [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und g) und
@@ -3009,7 +3013,8 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
    dem Commit; es fehlt, wenn nichts festgeschrieben wurde oder die gesamte Kette entfernt ist (SPEC-123 e)). Befunde
    erreichen so den Aufrufer.
 5. **Befunde der Restore-Prüfung:** Sie stehen in `InitializationReport.auditVerification` (SPEC-428), je Mandant eine
-   `ChainVerification`, für die Kette der Installation eine ohne `tenantId`; ohne `RestoreNotice` fehlt das Feld. Ein
+   `ChainVerification` aufsteigend nach der UTF-8-Bytefolge von `tenantId` wie in SPEC-441 Nr. 3 e), danach
+   eine für die Kette der Installation ohne `tenantId` (SPEC-222 Nr. 5 f)). Ohne `RestoreNotice` fehlt das Feld. Ein
    Befund lässt die Initialisierung nicht scheitern; die Anwendung bzw. der Betreiber wertet ihn aus. Zu jedem Befund
    `MANIPULATION` und zu jedem Ergebnis `NOT_EXECUTED` entsteht ein Logeintrag der Stufe `ERROR` mit Code und
    `tenant_id` (SPEC-128).
@@ -9607,8 +9612,9 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    mandantengebundenen Daten die anwendbaren Fälle der Tabelle in A und B mit gleichen Kennungen und gleichen
    Eindeutigkeitswerten aus. Dazu gehören die Objekt- und Relationsspeicher, Outbox, Auftragsspeicher, Zähler,
    Aufzeichnungen der `commandId`, Audit mit Kette und Prüfpunkten (SPEC-441), `RecordStore` (SPEC-446),
-   `DeletionLogArchive`, `DurableMarkArchive`, `PseudonymVault`, `PseudonymKeyProvider`, `LookupKeyProvider`,
-   `IdentitySource`, Regelkatalog, Policy-Port und die Adapter-Ports nach SPEC-388 Nr. 1. Zur Persistenz zählen
+   `DeletionLogArchive`, `DurableMarkArchive`, `AuditKeyProvider` (`ISO-01`, SPEC-458 Nr. 5), `PseudonymVault`,
+   `PseudonymKeyProvider`, `LookupKeyProvider`, `IdentitySource`, Regelkatalog, Policy-Port und die Adapter-Ports
+   nach SPEC-388 Nr. 1. Zur Persistenz zählen
    auch die Datensätze der IAM-Module ohne Typbezug nach SPEC-316, SPEC-341 Nr. 5, SPEC-349 Nr. 4 und SPEC-366
    Nr. 5. `ISO-07` gilt der `UnitOfWork` und dem Port
    `TenantRegistry`, `ISO-08` jedem Driving Adapter, der einen Mandanten nicht aus einem verifizierten Claim nimmt
