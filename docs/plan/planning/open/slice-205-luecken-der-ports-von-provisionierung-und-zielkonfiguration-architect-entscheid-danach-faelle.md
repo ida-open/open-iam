@@ -47,8 +47,8 @@ Nummer 10 schon belegt ist; dort sind 21 und 22 schon mit diesen Nummern geführ
 
 1. Reihenfolge von Berechtigung, `limit` und Existenz bei `list` und `readDerivation` (`SPEC-288` führt diese Listen
    nicht, `SPEC-314` Nr. 8 e) gilt für die Ports der Governance); `POR-SC-02` und `-03` halten sie als Teil-Vermerk.
-3. `openChange` liefert allein die `PENDING`-Änderung der Art; die Spezifikation nennt „offen“ nur in `open_target_id`
-   (`SPEC-408` Nr. 2 d)).
+3. `SPEC-408` Nr. 3 bindet `openChange` an die `PENDING`-Änderung der Art des Ports. Der Fall prüft `null`, wenn
+   die Änderung dieser Art abgeschlossen ist. Die Fälle für dieselbe und für die andere offene Art bleiben erhalten.
 4. `REJECT` durch den Vorlegenden: `SPEC-408` Nr. 5 c) nennt keinen Personenvergleich, `SPEC-348` Nr. 8 nennt
    „Freigebender“.
 5. `version` einer beendeten Änderung nach einem Übergang: nicht lesbar, die Zustandsabweisung nutzt die Version und
@@ -118,9 +118,8 @@ Berechtigung vor Existenz): Kein Architect-Anlass, der Fall für `decide` und `r
 Kennung ohne Berechtigung ist `ACCESS_DENIED`, vor jeder Aussage über Existenz — gehört in die Fälle (Punkt 2 der DoD).
 Baut `slice-195` den Fall in seiner Nacharbeit schon (Verifikation V-3), entfällt er hier.
 
-**Vorprüfung gegen die Spezifikation** (Lesung des Planners, keine Entscheidung; der Architect bestätigt oder
-verwirft die Lesart in seinem Entscheid, eine bestätigte Lesart ist keine Lücke mehr und bleibt ein Fall): Alle
-übrigen Fragen sind Lücken im Sinn von `slice-194` und `slice-200`: Die genannten Stellen schweigen zum Gefragten.
+**Vorprüfung gegen die Spezifikation** (Lesung des Planners; der Architect entscheidet über die offenen Fragen):
+Frage 3 ist nach `SPEC-408` Nr. 2 bis 4 festgelegt. Bei den übrigen Fragen fehlt die jeweils benannte Festlegung.
 Frage 9 entscheidet erst die Lesart des Architects; der Planner schlägt keine vor, weil die Aufzählung in
 `SPEC-348` Nr. 13 auch Fälle nennt, die ihr erster Satz allein schon trüge.
 

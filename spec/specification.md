@@ -12180,6 +12180,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    }
    ```
 
+   `openChange` liefert für ein bekanntes Ziel die Änderung im Zustand `PENDING` der Art des aufgerufenen Ports.
+   Fehlt eine solche Änderung, liefert der Port `null`, auch wenn eine Änderung der anderen Art `PENDING` ist.
    Jeder Port wirkt auf die Änderungen seiner Art; eine `changeId` oder `derivationId` der anderen Art oder eines
    anderen Mandanten und ein unbekanntes Ziel sind `OBJECT_NOT_FOUND`. `expectedVersion` ist beim Vorlegen die Version
    des wirksamen Stands, sonst die `version` der Änderung. Schreibende Aufrufe liefern bei Wiederholung derselben
