@@ -32,7 +32,7 @@ class ContractGateTest {
                 DrivingMemoryContracts.runAll() +
                 PolicyQueryMemoryContracts.runAll() +
                 ObjectPortMemoryContracts.runAll() +
-                AuditMemoryContracts.runAll()
+                AuditMemoryContracts.runAll() + AuditDrivingMemoryContracts.runAll()
         }
 
         val expectedModuleFixtures = linkedMapOf(
@@ -80,7 +80,7 @@ class ContractGateTest {
         ) + PseudonymContracts.expectedFixtures + EntryMemoryContracts.expectedFixtures +
             DrivingMemoryContracts.expectedFixtures +
             PolicyQueryMemoryContracts.expectedFixtures + ObjectPortMemoryContracts.expectedFixtures +
-            AuditMemoryContracts.expectedFixtures
+            AuditMemoryContracts.expectedFixtures + AuditDrivingMemoryContracts.expectedFixtures
     }
 
     @Test

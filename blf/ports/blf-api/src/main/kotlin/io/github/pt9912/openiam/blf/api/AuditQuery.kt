@@ -22,8 +22,7 @@ data class AuditPage(val items: List<AuditEntry>, val nextCursor: UUID?)
  * Fehler: `NOT_INITIALIZED`, die Codes nach SPEC-300 Nr. 3, `ACCESS_DENIED`, `POLICY_UNAVAILABLE`,
  * `POLICY_LIMIT_EXCEEDED`, `SCHEMA_VALIDATION_FAILED`, `PERSISTENCE_UNAVAILABLE`, als [BlfException].
  *
- * Grenze: [AuditEvent] führt nicht alle Felder von SPEC-123; `lifecycle` mit `fromReason` und `toReason`
- * (SPEC-481 Nr. 4) ist darin nicht ausdrückbar.
+ * Geschützte Gründe und Datumsfelder in [AuditEventDraft.lifecycle] folgen der Policy (SPEC-481 Nr. 4).
  */
 interface AuditQueryPort {
     fun list(context: SecurityContext, cursor: UUID?, limit: Int?): AuditPage
