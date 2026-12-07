@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymizationRuns
 import io.github.pt9912.openiam.blf.testing.memory.PseudonymDefect
 import io.github.pt9912.openiam.blf.testing.memory.ReidentificationPersonDefect
 import io.github.pt9912.openiam.blf.testing.memory.RepetitionDefect
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import java.time.Duration
 
 /**
  * Jeder Fall der Ports von Pseudonymisierung und Ablage wird rot, wenn das Testdouble die Zusage bricht, die er prüft
@@ -419,6 +421,18 @@ class PseudonymViolationTest {
                 assertTrue(violations.any { it.defect == defect }, "$defect ist nirgends eingespielt")
             }
         }
+
+    @Test
+    fun `eine Wiederholung erneuert auch die kuerzeste Aufbewahrung nicht`() {
+        fun report(defect: RepetitionDefect?) = PseudonymizationRunScenarios.run(MemoryContracts.ADAPTER) {
+            val memory = MemoryPseudonymizationRuns(null, defect, commandIdRetention = Duration.ofDays(1))
+            PseudonymizationRunSubject(memory, memory)
+        }
+        report(null).assertPassed()
+        val renewed = report(RepetitionDefect.RUN_RETENTION_FROM_REPEAT)
+        assertTrue(renewed.errors.isEmpty())
+        assertEquals(listOf("PSEUDO-E2E-009.11"), renewed.failures.map { it.fixtureId })
+    }
 
     @Test
     fun `eine Verwahrung ohne Bestaetigung der Vernichtung besteht die Faelle von PseudonymKeyProvider`() {

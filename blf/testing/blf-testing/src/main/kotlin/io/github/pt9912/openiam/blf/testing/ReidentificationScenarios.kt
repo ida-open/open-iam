@@ -368,7 +368,7 @@ object ReidentificationScenarios {
         oracle(status(grantId) == GrantStatus.REQUESTED) { "ein Aufruf unter B ändert die Freigabe von A" }
     }
 
-    /** Ohne Leserecht `ACCESS_DENIED`; mit Leserecht auf Typebene sind unbekannte und fremde Objekte `OBJECT_NOT_FOUND`. */
+    /** Ohne Leserecht `ACCESS_DENIED`; mit Typ-Leserecht sind unbekannte und fremde Objekte `OBJECT_NOT_FOUND`. */
     private fun needsTheReadRight(subject: ReidentificationSubject) = with(Actors(subject)) {
         val blind = subject.fixture.principal(A, "requester", setOf(REQUEST), canRead = false)
         expectDenied(ErrorCode.ACCESS_DENIED, "request ohne Leserecht") {

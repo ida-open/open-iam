@@ -154,14 +154,15 @@ Fall selbst die Berechtigung nimmt.
   mit gleicher Kennung prüft, dass der abgewiesene Aufruf nichts aufzeichnete. `DELETED`:
   `TENANT_UNKNOWN` an `resume`, `list`, `read`.
 - **`009.11`** (Mandant A, Läufe 1 bis 3 `QUARANTINED`, Principals `p1` und `p2`, Aufbewahrung `ret`): (1) `p1`:
-  `resume(run1, ret.id)` → Lauf 1 `PENDING`, Aufzeichnung `R1` zu `t0`; (2) bei `t0 + ret − 1 Tag`: `p1` wiederholt
-  `resume(run1, ret.id)` ohne Fehler (kein erneutes Prüfen des Zustands), mit `run2` `COMMAND_ID_CONFLICT`; (3) sechs
-  Stunden vor Ablauf von `R1` zeichnet `p2` mit `resume(run2, ret.id)` den jüngeren Aufruf auf; (4) sechs Stunden nach
+  `resume(run1, ret.id)` → Lauf 1 `PENDING`, Aufzeichnung `R1` zu `t0`; (2) sechs Stunden vor Ablauf von `R1`
+  wiederholt `p1` `resume(run1, ret.id)` ohne Fehler (kein erneutes Prüfen des Zustands), mit `run2` ist es
+  `COMMAND_ID_CONFLICT`; `p2` zeichnet mit `resume(run2, ret.id)` den jüngeren Aufruf auf; (3) sechs Stunden nach
   Ablauf ist `resume(run1, ret.id)` für `p1` `PSEUDONYMIZATION_RUN_STATE_INVALID`; der Zustand wird erneut geprüft. Der
   Fehler zeichnet nichts auf. `p2` wiederholt `resume(run2, ret.id)` erfolgreich, weil die jüngere Aufzeichnung noch
-  gilt, auch bei `ret = 1 Tag`. (5) Einen Tag nach Ablauf gelingt `p1` `resume(run3, ret.id)`; die neue Aufzeichnung
+  gilt, auch bei `ret = 1 Tag`. (4) Einen Tag nach Ablauf gelingt `p1` `resume(run3, ret.id)`; die neue Aufzeichnung
   erzwingt `COMMAND_ID_CONFLICT` bei `resume(run1, ret.id)`. Der Fixture-Aufbau hält den Worker beider Laufportfälle an,
-  damit der nach `resume` gesetzte Zustand `PENDING` lesbar ist.
+  damit der nach `resume` gesetzte Zustand `PENDING` lesbar ist. Die Mindestfrist von einem Tag läuft gegen das
+  intakte Double und gegen `RUN_RETENTION_FROM_REPEAT`.
 
 | Zusage | Stelle | Fall | Einbau, der ihn rot färbt (`RepetitionDefect`) |
 |---|---|---|---|

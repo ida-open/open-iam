@@ -90,22 +90,21 @@ internal object PseudonymizationRunRepetitionScenarios {
     }
 
     /**
-     * Die Aufzeichnung eines Principals gilt `COMMAND_ID_RETENTION` ab ihrem Entstehen (SPEC-443 Nr. 7): einen Tag
-     * davor liefert die Wiederholung das Ergebnis und prüft den Zustand nicht erneut. Kurz nach dem Ablauf wird der
-     * Zustand erneut geprüft, während die jüngere Aufzeichnung eines anderen Principals weiter gilt. Einen Tag nach dem
-     * Ablauf gelingt die Wiederverwendung der Kennung für einen anderen Lauf. Der Rand selbst ist kein Fall.
+     * Die Aufzeichnung eines Principals gilt `COMMAND_ID_RETENTION` ab ihrem Entstehen (SPEC-443 Nr. 7): Einen
+     * Vierteltag davor liefert die Wiederholung das Ergebnis und prüft den Zustand nicht erneut. Kurz nach Ablauf wird
+     * der Zustand erneut geprüft, während die jüngere Aufzeichnung eines anderen Principals weiter gilt. Einen Tag
+     * nach Ablauf gelingt die Wiederverwendung der Kennung für einen anderen Lauf. Der Rand selbst ist kein Fall.
      */
     private fun repeatsWithinTheRetention(subject: PseudonymizationRunSubject) = with(subject) {
         seedQuarantined(A, 1, 2, 3)
         val first = fixture.principal(A, "first", setOf(RESUME, READ))
         val second = fixture.principal(A, "second", setOf(RESUME, READ))
         port.resume(first, id(1), "ret.id")
-        fixture.advance(fixture.commandIdRetention.minus(day))
+        fixture.advance(fixture.commandIdRetention.minus(quarterDay))
         port.resume(first, id(1), "ret.id")
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit anderem Inhalt vor dem Ablauf der Aufbewahrung") {
             port.resume(first, id(2), "ret.id")
         }
-        fixture.advance(day.minus(quarterDay))
         port.resume(second, id(2), "ret.id")
         fixture.advance(quarterDay.multipliedBy(2))
         expectCode(ErrorCode.PSEUDONYMIZATION_RUN_STATE_INVALID, "resume nach dem Ablauf der älteren Aufzeichnung") {
