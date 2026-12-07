@@ -203,6 +203,16 @@ Isolations-Fall ist ein Fehler Ihres Prüfaufbaus. Der mitgelieferte Adapter bes
 **Wenn es scheitert:** Der Bericht nennt Fall, Adapter und Ergebnis. Beheben Sie und wiederholen Sie. Erst dann kommt
 der Adapter in eine Komposition.
 
+### Audit-Ketten nachweisen
+
+Ein `AuditEventDraft` trägt `tenantId` für die Kette eines Mandanten oder `installationId` für die Kette der
+Installation. Beim Lesen kann die Mandantenkennung deshalb fehlen. Der bisherige vollständige
+Mandantenkonstruktor bleibt für Java-Aufrufe verfügbar. Die Audit-Vertragsfälle lesen beide Ketten getrennt.
+Die Feldgruppen `lifecycle`, `policyChange` und `tenantChange` tragen die zugehörigen fachlichen Angaben.
+Lebenszyklusgründe und Kalendertage bleiben einzeln darstellbar. Der vorhandene `ChainedAuditWriter` bildet die
+Hashes der bisherigen Mandantenereignisse. Er weist die neuen Feldgruppen und die Installationseingänge vor
+dem Anhängen ab.
+
 ### Hintergrundarbeit der Installation nachweisen
 
 Die Fälle von `BackgroundWorkScenarios` prüfen die Arbeit, die `ownedWork` des Aufbaus nennt. Führt der Adapter

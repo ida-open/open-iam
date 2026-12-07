@@ -7,7 +7,6 @@ import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.ObjectRef
-import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -38,11 +37,8 @@ object AuditLogContract {
     private val tenantA = TransactionScope.Tenant(A)
     private val tenantB = TransactionScope.Tenant(B)
 
-    /**
-     * `AuditEventDraft` führt kein Feld `installationId` (SPEC-123 a)); das Ereignis der Installation trägt hier die
-     * Kennung der Installation in `tenantId`.
-     */
-    internal val INSTALLATION = TenantId("contract-installation")
+    /** Die Kennung der Kette für Installationsereignisse (SPEC-352 Nr. 1). */
+    internal const val INSTALLATION = "contract-installation"
 
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> AuditLogSubject): ContractReport =
@@ -54,35 +50,40 @@ object AuditLogContract {
         ContractCase("ISO-06", ::chainsAreSeparate),
     )
 
-    internal fun draft(number: Long, tenantId: TenantId) = AuditEventDraft(
-        tenantId = tenantId,
-        auditId = contractId(number),
-        actor = Actor("https://idp", "contract-principal"),
-        action = "contract.action",
-        objectRef = ObjectRef("object", "contract-object", contractId(number).toString(), 1),
-        occurredAt = Instant.parse("2030-01-02T03:04:05Z"),
-        correlationId = "corr-$number",
-        outcome = "SUCCESS",
-    )
+    internal fun draft(number: Long, scope: TransactionScope): AuditEventDraft {
+        val installed = scope == TransactionScope.Installation
+        val reference = if (installed) ObjectRef("AUDIT_CHAIN", null, INSTALLATION, number)
+        else ObjectRef("object", "contract-object", contractId(number).toString(), 1)
+        return AuditEventDraft(
+            tenantId = (scope as? TransactionScope.Tenant)?.tenantId,
+            auditId = contractId(number),
+            actor = if (installed) Actor("system", "audit-checkpoint") else Actor("https://idp", "contract-principal"),
+            action = if (installed) "AUDIT_CHECKPOINT" else "contract.action",
+            objectRef = reference,
+            occurredAt = Instant.parse("2030-01-02T03:04:05Z"),
+            correlationId = "corr-$number",
+            outcome = if (installed) "EXECUTED" else "SUCCESS",
+            installationId = INSTALLATION.takeIf { installed },
+        )
+    }
 
     /** Der Kern bildet den Hash; der Fall bildet ihn so, dass jede Verzweigung der Kette sichtbar wird. */
     internal fun seal(
         number: Long,
-        tenantId: TenantId,
+        scope: TransactionScope,
         seen: MutableList<AuditHead>,
     ): (AuditHead) -> AuditRecord = { head ->
         seen += head
         val previous = head.eventHash ?: ROOT
         AuditRecord(
-            AuditEvent(draft(number, tenantId), previous, "e$number>$previous"),
+            AuditEvent(draft(number, scope), previous, "e$number>$previous"),
             Instant.parse("2030-01-02T03:04:06Z"),
         )
     }
 
     private fun AuditLogSubject.append(scope: TransactionScope, tx: Transaction, number: Long): AuditHead {
         val seen = mutableListOf<AuditHead>()
-        val owner = (scope as? TransactionScope.Tenant)?.tenantId ?: INSTALLATION
-        val record = log.append(tx, scope, seal(number, owner, seen))
+        val record = log.append(tx, scope, seal(number, scope, seen))
         oracle(record.event.eventHash == "e$number>${seen.single().eventHash ?: ROOT}") {
             "append gab nicht das Ergebnis von seal zurück"
         }
@@ -118,7 +119,7 @@ object AuditLogContract {
         unitOfWork.abortAfter(tenantA) { tx -> append(tenantA, tx, 9) }
         oracle(headOf(tenantA) == before) { "ein abgebrochenes append änderte den Kopf der Kette" }
         val seen = mutableListOf<AuditHead>()
-        unitOfWork.execute(tenantA) { tx -> log.append(tx, tenantA, seal(10, A, seen)) }
+        unitOfWork.execute(tenantA) { tx -> log.append(tx, tenantA, seal(10, tenantA, seen)) }
         oracle(seen.single() == before) { "seal erhielt nach dem Abbruch nicht den Kopf vor dem abgebrochenen append" }
     }
 

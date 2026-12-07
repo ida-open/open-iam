@@ -59,6 +59,11 @@ fest:
 - **G-185-1** Kennungen der Szenarien der fünf Driving Ports (`SPEC-102`, `SPEC-299` Nr. 2 b)), die `slice-185` wählt;
   Vorschlag: Zeilen in `SPEC-299` Nr. 6.
 
+- **Rest aus `slice-186`** (SPEC-301 Nr. 4): Feldform von `tenantChange` bei `TENANT_CHANGE` mit `REJECTED`
+  im Installationsaudit für nicht vorhandene oder ungültig bezeichnete Mandanten. Der Architect entscheidet, ob die
+  Gruppe fehlt oder welche Angaben ohne Mandantensatz stehen. Die Feldform für Ereignisse eines vorhandenen
+  Mandanten bleibt beschrieben. Die API von `slice-186` kann die Installationsabweisung ohne Zustandsgruppe tragen.
+
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
 Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt
 `AuditSigningKey`, `ChainVerification.result` oder `AuditChainStore.records` als Gegenstand einer Lücke. G-1 und G-7
@@ -80,7 +85,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die Lücken G-2, G-3, G-6, G-8, G-9, G-10, G-11 und G-185-1 stehen in der Spezifikation fest
-      (Entscheid des Architect), und Typen, Doubles und Fälle folgen ihr; was am Port nicht sichtbar ist, steht als
+      (Entscheid des Architect). Die Feldform der Installationsabweisung aus `slice-186` steht fest.
+      Typen, Doubles und Fälle folgen den Festlegungen; was am Port nicht sichtbar ist, steht als
       Teil-Vermerk.
 - [ ] Je Festlegung ein Fall mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen
       (`AKP-CT`, Szenarien von `auditVerification`, `PERS-CT` von `audit-chain-store`).

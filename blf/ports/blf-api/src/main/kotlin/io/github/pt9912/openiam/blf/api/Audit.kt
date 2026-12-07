@@ -73,10 +73,11 @@ data class Drift(
  * Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). `rulePackageId` und
  * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen
  * beide; einzeln lässt sich keines der beiden bilden. `governance` trägt ein Ereignis der Governance
- * (SPEC-314 Nr. 4 b)), `drift` ein `DRIFT_REPORTED` (SPEC-123 g)); sonst fehlen sie.
+ * (SPEC-314 Nr. 4 b)), `drift` ein `DRIFT_REPORTED` (SPEC-123 g)); sonst fehlen sie. [tenantId] und [installationId]
+ * bezeichnen alternativ die Kette (SPEC-123 a), SPEC-352 Nr. 1).
  */
 data class AuditEventDraft(
-    val tenantId: TenantId,
+    val tenantId: TenantId?,
     val auditId: UUID,
     val actor: Actor,
     val action: String,
@@ -89,11 +90,66 @@ data class AuditEventDraft(
     val rulePackageVersion: String? = null,
     val governance: Governance? = null,
     val drift: Drift? = null,
+    val installationId: String? = null,
+    val lifecycle: LifecycleChange? = null,
+    val policyChange: PolicyChange? = null,
+    val tenantChange: TenantChange? = null,
 ) {
     init {
+        require((tenantId == null) != (installationId == null)) {
+            "Das Audit-Ereignis gehört einem Mandanten oder der Installation"
+        }
+        require(installationId == null || INSTALLATION_ID.matches(installationId)) {
+            "installationId hat nicht die Form nach SPEC-354"
+        }
+        require((action == "LIFECYCLE_CHANGE") == (lifecycle != null)) {
+            "lifecycle gehört zu LIFECYCLE_CHANGE"
+        }
+        require(lifecycle == null || tenantId != null) {
+            "LIFECYCLE_CHANGE gehört in die Kette des Mandanten"
+        }
+        require((action == "SECURITY_POLICY_RELAXED") == (policyChange != null)) {
+            "policyChange gehört zu SECURITY_POLICY_RELAXED"
+        }
+        checkTenantChange()
         require((rulePackageId == null) == (rulePackageVersion == null)) {
             "rulePackageId und rulePackageVersion stehen nur gemeinsam (SPEC-123 a))"
         }
+    }
+
+    /** JVM-Konstruktor der bisherigen Mandantenform. */
+    constructor(
+        tenantId: TenantId,
+        auditId: UUID,
+        actor: Actor,
+        action: String,
+        objectRef: ObjectRef,
+        occurredAt: Instant,
+        correlationId: String,
+        outcome: String,
+        reasonCode: String?,
+        rulePackageId: String?,
+        rulePackageVersion: String?,
+        governance: Governance?,
+        drift: Drift?,
+    ) : this(
+        tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome,
+        reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId = null,
+    )
+
+    private fun checkTenantChange() {
+        require(tenantChange == null || action == "TENANT_CHANGE") { "tenantChange gehört zu TENANT_CHANGE" }
+        if (action == "TENANT_CHANGE") {
+            if (tenantId == null) require(outcome == "REJECTED") {
+                "TENANT_CHANGE in der Installation erfasst eine Abweisung"
+            } else require(tenantChange != null) {
+                "TENANT_CHANGE im Mandanten trägt tenantChange"
+            }
+        }
+    }
+
+    private companion object {
+        val INSTALLATION_ID = Regex("[A-Za-z0-9_-]{1,64}")
     }
 }
 
