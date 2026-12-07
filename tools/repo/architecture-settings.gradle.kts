@@ -61,6 +61,10 @@ artifacts(
     "blf/testing",
     "blf-testing",
 )
+
+// Internes Testprojekt mit den Modellspezifikationstests.
+include("blf-model-tests")
+project(":blf-model-tests").projectDir = file("blf/testing/blf-model-tests")
 artifacts(
     "blf/bom",
     "blf-bom",

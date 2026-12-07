@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -33,6 +34,15 @@ class ContractGateTest {
                 ObjectPortMemoryContracts.runAll() +
                 AuditMemoryContracts.runAll()
         }
+
+        val expectedModuleFixtures = linkedMapOf(
+            "rights-change-guard" to listOf("ISO-01"),
+            "policy-model-compiler" to listOf("ISO-01"),
+            "calculated-value-preview" to listOf("ISO-01", "CVP-CT-01"),
+            "effective-role-source" to listOf("ISO-01"),
+            "planned-relation-source" to listOf("ISO-01"),
+            "responsibility-source" to listOf("ISO-01"),
+        )
 
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-441 Nr. 9, SPEC-304 Nr. 1, SPEC-500). */
         val expectedFixtures: Map<String, List<String>> = linkedMapOf(
@@ -82,7 +92,24 @@ class ContractGateTest {
     @Test
     fun `der Bericht fuehrt je Port genau die Fixture-Kennungen der Liste des Testkits`() {
         val byPort = report.cases.groupBy { it.portId }.mapValues { (_, cases) -> cases.map { it.fixtureId } }
-        assertEquals(expectedFixtures + MemoryEngineContracts.expectedFixtures, byPort)
+        assertEquals(expectedFixtures + MemoryEngineContracts.expectedFixtures + expectedModuleFixtures, byPort)
+    }
+
+    @Test
+    fun `die vorgesehenen Modulvertraege stehen in ihrem eigenen Katalog`() {
+        assertEquals(expectedModuleFixtures.keys, PolicyMemoryContracts.modules.keys)
+        assertTrue(expectedModuleFixtures.keys.intersect(PolicyMemoryContracts.ports.keys).isEmpty())
+        assertTrue(report.cases.none { it.portId in expectedModuleFixtures && it.partial != null })
+    }
+
+    @Test
+    fun `eine doppelte Modulvertragskennung scheitert beim Registrieren`() {
+        val id = RightsChangeGuardContract.PORT_ID
+        val entry = id to PolicyMemoryContracts.modules.getValue(id)
+        val failure = assertThrows(IllegalStateException::class.java) {
+            PolicyMemoryContracts.registerModules(entry, entry)
+        }
+        assertEquals("doppelte Modulvertragskennung $id", failure.message)
     }
 
     @Test

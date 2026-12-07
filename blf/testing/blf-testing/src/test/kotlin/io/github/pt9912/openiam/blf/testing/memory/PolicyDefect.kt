@@ -1,9 +1,10 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 /**
- * Eingespielte Verletzung des Vertrags der Policy-Ports und der Systemrollen. Ein Double ohne [PolicyDefect] erfüllt
- * ihn; mit einem bricht es genau die Zusage, die der Name nennt, und der Fall, der sie prüft, muss rot werden
- * (PolicyViolationTest). Eigene Liste, damit die gemeinsame [Defect] der Persistenz-Ports nicht wächst.
+ * Eingespielte Verletzung des Vertrags der Policy-Ports, der Systemrollen und der Verträge nach SPEC-388 Nr. 1 mit
+ * Daten. Ein Double ohne [PolicyDefect] erfüllt ihn; mit einem bricht es genau die Zusage, die der Name nennt, und der
+ * Fall, der sie prüft, muss rot werden (PolicyViolationTest). Eigene Liste, damit die gemeinsame [Defect] der
+ * Persistenz-Ports nicht wächst.
  */
 enum class PolicyDefect {
     /** `find` ignoriert den Mandanten der Sicht. */
@@ -200,4 +201,108 @@ enum class PolicyDefect {
 
     /** Die Frage eines Principals trifft auch Festlegungen eines Prozesses. */
     POLICY_PRINCIPAL_MATCHES_PROCESS,
+
+    /** `effective` führt die Zuweisungen aller Mandanten einer Identität. */
+    EFFECTIVE_IGNORES_TENANT,
+
+    /** `effective` nimmt die Berechtigungen einer Rolle aus der zuletzt angelegten Rolle gleicher Kennung. */
+    EFFECTIVE_PERMISSIONS_FROM_OTHER_TENANT,
+
+    /** `effective` wirft für eine Identität, die allein ein anderer Mandant führt. */
+    EFFECTIVE_FOREIGN_IDENTITY_REJECTED,
+
+    /** `unended` führt die nicht beendeten Zuweisungen und offenen Anfragen aller Mandanten. */
+    UNENDED_IGNORES_TENANT,
+
+    /** `planned` führt die vorgemerkten Zugriffe aller Mandanten. */
+    PLANNED_RESERVATIONS_IGNORE_TENANT,
+
+    /** `planned` führt die offenen Anfragen aller Mandanten. */
+    PLANNED_REQUESTS_IGNORE_TENANT,
+
+    /** `planned` wirft für eine Identität, die allein ein anderer Mandant führt. */
+    PLANNED_FOREIGN_IDENTITY_REJECTED,
+
+    /** `ownersOf` führt die Verantwortlichen einer Rolle in allen Mandanten, die Zahl ist die Länge der Liste. */
+    OWNERS_IGNORE_TENANT,
+
+    /** `ownersOf` zählt die Verantwortlichen einer Rolle in allen Mandanten, die Liste ist die des Mandanten. */
+    OWNERS_COUNT_IGNORES_TENANT,
+
+    /** `ownersOf` nennt eine Beziehung ruhend, wenn sie in einem beliebigen Mandanten ruhend ist. */
+    OWNERS_DORMANT_FROM_OTHER_TENANT,
+
+    /** `ownersOf` wirft für eine Rolle, die allein ein anderer Mandant führt. */
+    OWNERS_FOREIGN_ROLE_REJECTED,
+
+    /** `rolesOf` führt die Rollen einer Identität in allen Mandanten, die Zahl ist die Länge der Liste. */
+    ROLES_OF_IGNORE_TENANT,
+
+    /** `rolesOf` zählt die Rollen einer Identität in allen Mandanten, die Liste ist die des Mandanten. */
+    ROLES_OF_COUNT_IGNORES_TENANT,
+
+    /** Der Guard wertet die Beziehungsarten der Modelle aller Mandanten aus. */
+    GUARD_IGNORES_TENANT,
+
+    /** Der Guard hält die Entscheidung zu Beziehungsart, Objekt und Identität ohne den Mandanten. */
+    GUARD_CACHES_BY_CHANGE,
+
+    /** `check` löst einen Stand allein nach `packageId` und Version in jedem Mandanten auf. */
+    COMPILER_IGNORES_SCOPE,
+
+    /** `check` löst einen Stand im Mandanten allein nach `packageId` und Version auf. */
+    COMPILER_IGNORES_DIGEST,
+
+    /** `check` wirft für einen Stand, den allein ein anderer Mandant führt. */
+    COMPILER_FOREIGN_STAND_REJECTED,
+
+    /** `rightsRelevant` vereinigt die Kennungen der Stände gleicher `packageId` aller Mandanten. */
+    COMPILER_RIGHTS_FROM_OTHER_TENANT,
+
+    /** `preview` rechnet mit dem zuletzt aktivierten Stand eines beliebigen Mandanten. */
+    PREVIEW_STAND_FROM_OTHER_TENANT,
+
+    /** `preview` nennt ein Objekt gleicher Kennung auch aus den anderen Mandanten. */
+    PREVIEW_AFFECTED_ACROSS_TENANTS,
+
+    /** `preview` nennt eine Neuberechnung ausstehend, wenn sie für die Kennung in einem Mandanten aussteht. */
+    PREVIEW_PENDING_FROM_ANY_TENANT,
+
+    /** `preview` nennt `before` bei ausstehender Neuberechnung aus dem gespeicherten Wert statt aus der Eingabe. */
+    PREVIEW_PENDING_USES_STORED,
+
+    /** `preview` schreibt den Wert nach der Änderung in das Objekt des eigenen Mandanten. */
+    PREVIEW_WRITES_IN_OWN_TENANT,
+
+    /** `preview` schreibt den Wert nach der Änderung in die Objekte gleicher Kennung anderer Mandanten. */
+    PREVIEW_WRITES_IN_ALL_TENANTS,
+
+    EFFECTIVE_END_INCLUSIVE,
+    UNENDED_SKIPS_APPROVED,
+    PLANNED_IGNORES_EXCLUSION,
+    PLANNED_EXCLUDES_AFTER_UNION,
+    OWNERS_DORMANT_FROM_ANY_PRINCIPAL,
+
+    GUARD_ACCEPTS_OTHER_INSTANCE,
+    GUARD_ACCEPTS_OTHER_TRANSACTION,
+    GUARD_REUSES_HANDLE,
+    GUARD_READS_BEFORE_INSTANCE_REJECTION,
+    GUARD_READS_BEFORE_TRANSACTION_REJECTION,
+    GUARD_READS_BEFORE_REUSE_REJECTION,
+    GUARD_HANDLE_DIAGNOSTIC_HAS_ID,
+    GUARD_ACCEPTS_FOREIGN_REFERENCE,
+    GUARD_REPORTS_ALL_ACTORS,
+    GUARD_REPORTS_ACTORS_WITHOUT_MODEL,
+
+    COMPILER_REQUIRES_RECEIPT,
+    COMPILER_PERSISTS_CANDIDATE,
+
+    PREVIEW_ACCEPTS_FOREIGN_REFERENCE,
+    PREVIEW_REUSES_DORMANT_VALUES,
+    PREVIEW_LIMIT_EXCLUSIVE,
+    PREVIEW_CHANGES_VERSION,
+    PREVIEW_CREATES_JOB,
+    PREVIEW_REMOVES_JOBS_IN_OWN_TENANT,
+    PREVIEW_CREATES_EVENT,
+    PREVIEW_CREATES_AUDIT,
 }

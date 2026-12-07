@@ -233,8 +233,9 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
     den Diff gegen **Plan + ADR + Hard Rules** (nicht die DoD). HIGH/MEDIUM auflösen; ein HIGH mit
     Rollen-Konflikt folgt Modul 8 §Konflikt-Pfad (Sequenz mit Übergabe-Artefakten, nie
     „herabstufen, weil der Implementer widerspricht").
-    **Ein Spec-Commit nach dem Review** (Schärfung von Typ, Vergleich oder Verhalten unter `spec/`) bekommt einen zweiten
-    Leser einer anderen Maschine, bevor die Closure ihn zählt; sein Bericht nennt jeden dieser Commits mit Hash.
+    **Einen Spec-Commit nach dem Review** (Schärfung von Typ, Vergleich oder Verhalten unter `spec/`) prüft ein
+    unabhängiger Reviewer in einem frischen Kontext. Der Nachreview-Bericht nennt den Hash jedes geprüften Commits als
+    Beleg für die Closure.
     Durchsetzung: Review und Verifikation; Auflösungs-Trigger: permanent. · seit slice-116
 22. **→ Verifier (Modul 11):** in getrenntem Kontext die DoD-/Spec-Behauptung und den
     Plan-vs-Code-Diff **bestätigen**, dazu ADR-Konformität. Das fängt, was Tests übersehen und der

@@ -19,10 +19,15 @@ class PolicyViolationTest {
         val defect: PolicyDefect,
         val failing: Set<String>,
         val erroring: Set<String> = emptySet(),
+        val marker: String? = null,
     )
 
     private fun v(portId: String, defect: PolicyDefect, vararg failing: String) =
         Violation(portId, defect, failing.toSet())
+
+    /** Die Meldung eines roten Falls nennt [marker]: Zwei Verletzungen gleicher Menge brechen verschiedene Aussagen. */
+    private fun m(portId: String, defect: PolicyDefect, marker: String, vararg failing: String) =
+        Violation(portId, defect, failing.toSet(), marker = marker)
 
     /** Ein `java.lang.Error` des Adapters: der Fall ist `ERROR`, nicht `FAIL`. */
     private fun errors(portId: String, defect: PolicyDefect, vararg erroring: String) =
@@ -101,23 +106,169 @@ class PolicyViolationTest {
         v("policy", PolicyDefect.POLICY_READS_OBJECT_ACROSS_TENANTS, "ISO-01"),
         v("policy", PolicyDefect.POLICY_REVOKE_ALL_TENANTS, "ISO-03"),
         v("policy", PolicyDefect.VIEW_FIND_IGNORES_TENANT, "ISO-01"),
+        m(
+            "effective-role-source", PolicyDefect.EFFECTIVE_IGNORES_TENANT,
+            "assignmentId=contract-extra-assignment", "ISO-01",
+        ),
+        m("effective-role-source", PolicyDefect.EFFECTIVE_PERMISSIONS_FROM_OTHER_TENANT, "permissions=[p-b]", "ISO-01"),
+        m(
+            "effective-role-source", PolicyDefect.EFFECTIVE_FOREIGN_IDENTITY_REJECTED,
+            "Identität gehört einem anderen Mandanten", "ISO-01",
+        ),
+        m("effective-role-source", PolicyDefect.UNENDED_IGNORES_TENANT, "unended unter A liefert", "ISO-01"),
+        m("effective-role-source", PolicyDefect.EFFECTIVE_END_INCLUSIVE, "effective unter A am Ende", "ISO-01"),
+        m("effective-role-source", PolicyDefect.UNENDED_SKIPS_APPROVED, "unended unter B", "ISO-01"),
+        m("planned-relation-source", PolicyDefect.PLANNED_RESERVATIONS_IGNORE_TENANT, "00000000000c", "ISO-01"),
+        m("planned-relation-source", PolicyDefect.PLANNED_REQUESTS_IGNORE_TENANT, "contract-other-access", "ISO-01"),
+        m(
+            "planned-relation-source", PolicyDefect.PLANNED_FOREIGN_IDENTITY_REJECTED,
+            "Identität gehört einem anderen Mandanten", "ISO-01",
+        ),
+        m(
+            "planned-relation-source", PolicyDefect.PLANNED_IGNORES_EXCLUSION,
+            "planned ohne die gemeinsame Anfrage unter A", "ISO-01",
+        ),
+        m(
+            "planned-relation-source", PolicyDefect.PLANNED_EXCLUDES_AFTER_UNION,
+            "mit unabhängig vorgemerkt bleibendem Tripel", "ISO-01",
+        ),
+        m("responsibility-source", PolicyDefect.OWNERS_IGNORE_TENANT, "ownersOf unter A liefert", "ISO-01"),
+        m(
+            "responsibility-source", PolicyDefect.OWNERS_COUNT_IGNORES_TENANT,
+            "ownersOf unter A nennt die Zahl 3", "ISO-01",
+        ),
+        m(
+            "responsibility-source", PolicyDefect.OWNERS_DORMANT_FROM_OTHER_TENANT,
+            "ownersOf unter B liefert", "ISO-01",
+        ),
+        m(
+            "responsibility-source", PolicyDefect.OWNERS_DORMANT_FROM_ANY_PRINCIPAL,
+            "000000000001, dormant=true", "ISO-01",
+        ),
+        m(
+            "responsibility-source", PolicyDefect.OWNERS_FOREIGN_ROLE_REJECTED,
+            "Rolle gehört einem anderen Mandanten", "ISO-01",
+        ),
+        m("responsibility-source", PolicyDefect.ROLES_OF_IGNORE_TENANT, "rolesOf unter A liefert", "ISO-01"),
+        m(
+            "responsibility-source", PolicyDefect.ROLES_OF_COUNT_IGNORES_TENANT,
+            "rolesOf unter A nennt die Zahl 2", "ISO-01",
+        ),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_IGNORES_TENANT,
+            "liefert Reject(code=OWN_ADVANTAGE_REJECTED), erwartet Allow", "ISO-01",
+        ),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_CACHES_BY_CHANGE,
+            "liefert Allow(evaluatedActorIndexes=[1]), erwartet Reject", "ISO-01",
+        ),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_ACCEPTS_OTHER_INSTANCE,
+            "anderer Guard-Instanz: keine Ausnahme", "ISO-01",
+        ),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_ACCEPTS_OTHER_TRANSACTION,
+            "beendeten Transaktion: keine Ausnahme", "ISO-01",
+        ),
+        m("rights-change-guard", PolicyDefect.GUARD_REUSES_HANDLE, "verbrauchtem Handle: keine Ausnahme", "ISO-01"),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_READS_BEFORE_INSTANCE_REJECTION,
+            "anderer Guard-Instanz: Datenzugriff", "ISO-01",
+        ),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_READS_BEFORE_TRANSACTION_REJECTION,
+            "beendeten Transaktion: Datenzugriff", "ISO-01",
+        ),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_READS_BEFORE_REUSE_REJECTION,
+            "verbrauchtem Handle: Datenzugriff", "ISO-01",
+        ),
+        m("rights-change-guard", PolicyDefect.GUARD_HANDLE_DIAGNOSTIC_HAS_ID, "Ausnahme nennt eine Kennung", "ISO-01"),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_ACCEPTS_FOREIGN_REFERENCE,
+            "erwartet Reject(code=POLICY_UNAVAILABLE)", "ISO-01",
+        ),
+        m("rights-change-guard", PolicyDefect.GUARD_REPORTS_ALL_ACTORS, "evaluatedActorIndexes=[0, 1]", "ISO-01"),
+        m(
+            "rights-change-guard", PolicyDefect.GUARD_REPORTS_ACTORS_WITHOUT_MODEL,
+            "erwartet Allow(evaluatedActorIndexes=[])", "ISO-01",
+        ),
+        m(
+            "policy-model-compiler", PolicyDefect.COMPILER_IGNORES_SCOPE,
+            "mit Stand allein in B liefert ModelCheckReport", "ISO-01",
+        ),
+        m(
+            "policy-model-compiler", PolicyDefect.COMPILER_IGNORES_DIGEST,
+            "mit fremdem Digest liefert ModelCheckReport", "ISO-01",
+        ),
+        m(
+            "policy-model-compiler", PolicyDefect.COMPILER_FOREIGN_STAND_REJECTED,
+            "Stand gehört einem anderen Mandanten", "ISO-01",
+        ),
+        m("policy-model-compiler", PolicyDefect.COMPILER_RIGHTS_FROM_OTHER_TENANT, "relation-a, relation-b", "ISO-01"),
+        m("policy-model-compiler", PolicyDefect.COMPILER_REQUIRES_RECEIPT, "NoSuchElementException", "ISO-01"),
+        m(
+            "policy-model-compiler", PolicyDefect.COMPILER_PERSISTS_CANDIDATE,
+            "nach Kandidatenprüfung, vor der Entgegennahme", "ISO-01",
+        ),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_STAND_FROM_OTHER_TENANT,
+            "Integer(value=51)", "ISO-01", "CVP-CT-01",
+        ),
+        m("calculated-value-preview", PolicyDefect.PREVIEW_AFFECTED_ACROSS_TENANTS, "je einmal", "ISO-01", "CVP-CT-01"),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_PENDING_FROM_ANY_TENANT,
+            "pending=true", "ISO-01", "CVP-CT-01",
+        ),
+        m("calculated-value-preview", PolicyDefect.PREVIEW_PENDING_USES_STORED, "Integer(value=777)", "ISO-01"),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_ACCEPTS_FOREIGN_REFERENCE,
+            "fehlender Referenz liefert Values", "ISO-01",
+        ),
+        m("calculated-value-preview", PolicyDefect.PREVIEW_REUSES_DORMANT_VALUES, "preview unter B liefert", "ISO-01"),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_LIMIT_EXCLUSIVE,
+            "preview genau an der Grenze liefert LimitExceeded", "ISO-01",
+        ),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_WRITES_IN_OWN_TENANT,
+            "Werte oder Versionen in contract-a", "CVP-CT-01",
+        ),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_WRITES_IN_ALL_TENANTS,
+            "Werte oder Versionen in contract-b", "CVP-CT-01",
+        ),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_CHANGES_VERSION,
+            "Werte oder Versionen in contract-a", "CVP-CT-01",
+        ),
+        m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_JOB, "Aufträge in contract-a", "CVP-CT-01"),
+        m(
+            "calculated-value-preview", PolicyDefect.PREVIEW_REMOVES_JOBS_IN_OWN_TENANT,
+            "Aufträge in contract-a", "CVP-CT-01",
+        ),
+        m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_EVENT, "Ereignisse in contract-a", "CVP-CT-01"),
+        m("calculated-value-preview", PolicyDefect.PREVIEW_CREATES_AUDIT, "Audit in contract-a", "CVP-CT-01"),
     )
 
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Faelle rot, die ihre Zusage pruefen`() = violations.map {
         DynamicTest.dynamicTest("${it.portId} ${it.defect}") {
-            val report = PolicyMemoryContracts.ports.getValue(it.portId)(it.defect)
+            val report = PolicyMemoryContracts.all.getValue(it.portId)(it.defect)
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
             assertEquals(it.erroring, report.errors.map { f -> f.fixtureId }.toSet(), "nicht beobachtbar: $detail")
             assertEquals(it.failing, report.failures.map { failure -> failure.fixtureId }.toSet(), detail)
+            it.marker?.let { marker ->
+                assertTrue(report.failures.any { f -> f.detail.orEmpty().contains(marker) }, "ohne $marker: $detail")
+            }
         }
     }
 
     @TestFactory
-    fun `jeder Fall jedes Ports ist durch eine Verletzung gedeckt`() = PolicyMemoryContracts.ports.keys.map { port ->
+    fun `jeder Fall jedes Ports ist durch eine Verletzung gedeckt`() = PolicyMemoryContracts.all.keys.map { port ->
         DynamicTest.dynamicTest(port) {
             val covered = violations.filter { it.portId == port }.flatMap { it.failing }.toSet()
-            val all = PolicyMemoryContracts.ports.getValue(port)(null).cases.map { it.fixtureId }.toSet()
+            val all = PolicyMemoryContracts.all.getValue(port)(null).cases.map { it.fixtureId }.toSet()
             assertEquals(all, covered, "Fälle ohne Verletzung, die sie rot färbt: ${all - covered}")
         }
     }

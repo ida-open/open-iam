@@ -20,8 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`),
 [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md).
 
-**Berührte Spec-Stellen:** `SPEC-310` · `SPEC-312` · `SPEC-413` · `SPEC-425` · `SPEC-436` ·
-`SPEC-412` · `SPEC-315` · `SPEC-299`
+**Berührte Spec-Stellen:** `SPEC-310` · `SPEC-312` · `SPEC-412` · `SPEC-314` · `SPEC-348` · `SPEC-443` ·
+`SPEC-315` · `SPEC-299` · `SPEC-181`
 
 **Verantwortlich:** Claude Code (Maschine w3, Zweig `slice-199`)
 
@@ -41,10 +41,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die zwei Use-Case-Ports der Governance, die `slice-194` nicht baut — `AccessRequestPort` und
 `RecertificationPort` aus `slice-143` —, führen Contract-Szenarien in `open-iam-testing`, die gegen ein
 vertragskonformes Testdouble laufen und unter eingespielter Verletzung rot werden; `SPEC-299` Nr. 2 b) verlangt sie je
-Driving Port. Dazu führt `GovernanceFixture` (`slice-194`) das, was beide Ports brauchen und `AccessFixture` und die
-Fixture von `slice-194` nicht herstellen: Rollen mit Genehmigungsstufen, Zustimmende mit Eigenschaft (`owners`,
-`approvers`, Vorgesetzte, Vertretung als Entscheidende), Kampagnen mit Positionen und eine vom Test gesetzte Uhr
-(`Clock`, `SPEC-315` Nr. 7).
+Driving Port. Die Fixture führt dafür zwei Mittel, die `AccessFixture` und `GovernanceFixture` (`slice-194`) nicht
+herstellen: die Uhr (`FixtureClock.setNow`, `SPEC-299` Nr. 2 d) (2) c)) und die Erlaubnis der Policy für einen
+Prüfenden, der nicht aufruft (`FixtureRights.allow`, `SPEC-312` Nr. 2 c)). Rollen mit Genehmigungsstufen, `owners`,
+`approvers`, Vorgesetzte, Zuweisungen und Zugriffe stellen `AccessFixture` und `GovernanceFixture` schon her, Kampagnen
+und Positionen die Ports selbst (`create`, `start`): die Fixture führt allein, was kein Port bietet (`SPEC-299` Nr. 2
+d) (1)).
 
 Quelle: Plan `slice-194` §1 und §3 „Benannt statt gebaut“ (dort: ein Folge-Slice je Port, den der Planner anlegt; er
 ist hier vorgezogen, damit die Zusage `SPEC-299` Nr. 2 b) für beide Ports einen Träger hat, bevor `slice-194` schließt).
@@ -52,24 +54,24 @@ Die Szenarien folgen dem Muster von `slice-178` und `slice-194` (Fixture-Kennung
 Katalog der Verletzungen je Zusage); Kürzel und `portId` setzt der Implementer wie dort, Kennungen und Formen, die die
 Spezifikation nicht festlegt, nennt er als Lücke an den Architect statt sie zu wählen.
 
-**Abhängigkeit zu `slice-183` Lücke 5:** Die Form des Aufbaus für einen Driving Adapter (`SPEC-299` Nr. 2 d),
-`SPEC-304` Nr. 1) ist offen, und dieser Slice braucht sie in zwei Teilen, die `slice-194` nicht hatte: wie der Aufrufer
-dem Harness die Stufen einer Rolle und die Zustimmenden mit Eigenschaft nennt, und wie er die Zeit steuert (Frist der
-Anfrage, `deadline` der Kampagne). Der Entscheid zu Lücke 5 gehört dem Architect in `slice-183`; dieser Slice wählt
-keine zweite Form, sondern startet erst, wenn er auf `main` liegt (§4). `slice-194` Frage 7 (Form der Mittel für
-Governance) und `slice-197` Frage 1 hängen am selben Entscheid.
+**Form des Aufbaus:** `SPEC-299` Nr. 2 d) (1) bis (4) legt sie fest (Teil-Interfaces je Art der Mittel, `FixtureClock`,
+`FixtureRights`; `AccessFixture` hält höchstens zehn eigene Funktionen, `SPEC-181` erlaubt elf je Interface); die
+Entscheidung dazu ist [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md)
+(`Proposed`). Dieser Slice setzt sie um und wählt keine zweite Form; fällt die ADR, ist die Fixture nachzuziehen (§6).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Signaturen und Typen der Ports — `slice-143`; der Slice startet erst, wenn sie in `done/` liegen.
-- Die Entscheidung zu Lücke 5 von `slice-183` (Form des Aufbaus für einen Driving Adapter) — sie ist eine Änderung der
-  Spezifikation und gehört dem Architect; dieser Slice folgt ihr.
+- Die Form des Aufbaus für einen Driving Adapter (`SPEC-299` Nr. 2 d)) — sie ist eine Änderung der Spezifikation und
+  gehört dem Architect; dieser Slice folgt ihr.
 - Die Szenarien von `DeputyPort`, `SodExceptionPort` und `AccessReportPort` und die Grundform von `GovernanceFixture` —
   `slice-194`; dieser Slice erweitert sie und ändert die Form von Liefer-Punkt 1 dort nicht.
 - Die Architect-Fragen der drei Ports aus `slice-194` §3 — `slice-200`; kein Szenario hier setzt eine Antwort voraus.
-- Die Szenarien der Zeitsteuerung, des Lebenszyklus und des Wechsels der Vorgesetzten für Vertretung und Ausnahme
-  (`slice-194` §3 „Zu den gebauten Ports“) — der Folge-Slice, den die Closure von `slice-194` dafür anlegt; die Uhr
-  der Fixture steht ihm danach zur Verfügung, dieser Slice baut sie nur für die Fristen von Anfrage und Kampagne.
+- Szenarien, die die Fixture nicht herstellt: Vertretung, Audit, Ereignisse, `FixtureReads` und `FixtureTenants` (§3
+  „Benannt statt gebaut“).
+- Die Szenarien der Zeitsteuerung, des Lebenszyklus, des Audits und der Ereignisse für Vertretung, Ausnahme und
+  Bericht (`slice-194` §3 „Zu den gebauten Ports“) — `slice-201`; die Uhr der Fixture steht ihm zur Verfügung, dieser
+  Slice nutzt sie allein für die Fristen von Anfrage und Kampagne an `decide`.
 - Die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort` und `AccessGrantPort` — `slice-178`,
   Lücken `slice-197`; die von `ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort` und `TargetMappingPort` —
   `slice-195`.
@@ -97,14 +99,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Fixture: `GovernanceFixture` führt Rollen mit Genehmigungsstufen, Zustimmende mit Eigenschaft, Kampagnen mit
-      Positionen und eine setzbare Uhr, ohne die Form der Szenarien aus `slice-178` und `slice-194` zu ändern; deren
-      Szenarien bleiben grün und ihr Katalog der Verletzungen gleich.
-- [ ] Anfrage: `AccessRequestPort` führt einen Satz Szenarien mit Fixture-Kennung und `portId` (Tabelle in §3), grün
-      gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine, die es
-      und die Szenarien färbt, die dieselbe Zusage oder denselben Aufbau prüfen); was ein Szenario nicht prüft, steht
-      als Teil-Vermerk im Bericht.
-- [ ] Rezertifizierung: ebenso für `RecertificationPort`.
+- [ ] Fixture: `FixtureClock` (`setNow`) und `FixtureRights` (`allow`) als Teil-Interfaces der Fixture; `AccessFixture`
+      und `GovernanceFixture` führen sie in der Vereinigung, ohne die Form der Szenarien aus `slice-178` und `slice-194`
+      zu ändern; deren Szenarien bleiben grün und ihr Katalog der Verletzungen gleich.
+- [ ] Anfrage: `AccessRequestPort` führt die Szenarien `ARQ-SC-nn` (portId `access-request`) für `submit`, `decide`,
+      `withdraw`, `get` und `list` (Tabelle in §3), grün gegen ein vertragskonformes Testdouble und rot gegen eines mit
+      Verletzung (je Szenario mindestens eine, die es und die Szenarien färbt, die dieselbe Zusage oder denselben Aufbau
+      prüfen); was ein Szenario nicht prüft, steht als Teil-Vermerk im Bericht.
+- [ ] Rezertifizierung: ebenso `REC-SC-nn` (portId `recertification`) für `create`, `start` ohne `autoRevoke`, `decide`,
+      `get` und `report`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -128,50 +131,119 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/testing/open-iam-testing/src/main` | update, neu | `GovernanceFixture` um Stufen, Zustimmende mit Eigenschaft, Kampagnen und Uhr; neu `AccessRequestContract`, `RecertificationContract` |
-| `iam/testing/open-iam-testing/src/test` | update, neu | `MemoryAccessRequests`, `MemoryRecertifications` (Doubles); `GovernanceCatalog`, `MemoryContracts`, `ContractGateTest` und `ViolationTests` nehmen die zwei Ports auf |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die Szenarien ohne Zahl (`AGENTS.md` §4) |
+| `FixtureClock.kt`, `FixtureRights.kt` in `iam/testing/open-iam-testing/src/main` | neu | Teil-Interfaces für die Uhr (`setNow`) und die Erlaubnis der Policy für einen Prüfenden (`allow`) |
+| `AccessFixture.kt`, `GovernanceFixture.kt` | update | `AccessFixture` erbt `FixtureClock`, `GovernanceFixture` erbt `FixtureRights`; keine eigene Funktion kommt hinzu |
+| `AccessRequestContract.kt`, `SubmitScenarios.kt`, `DecideScenarios.kt`, `FourEyesScenarios.kt`, `WithdrawScenarios.kt`, `ReadScenarios.kt`, `CommandScenarios.kt` | neu | Szenarien `ARQ-SC-01` bis `-09` mit Aufbau, Ablauf und Hilfen von `AccessRequestPort` |
+| `RecertificationContract.kt`, `CreateScenarios.kt`, `StartScenarios.kt`, `DecideCampaignScenarios.kt`, `ReportScenarios.kt`, `CampaignCommandScenarios.kt` | neu | Szenarien `REC-SC-01` bis `-07` mit Aufbau, Ablauf und Hilfen von `RecertificationPort` |
+| `MemoryAccessRequests.kt`, `RequestDefects.kt`, `MemoryRecertifications.kt`, `CampaignDefects.kt` in `src/test` | neu | Doubles der zwei Ports und ihre Verletzungen |
+| `MemoryAccessWorld.kt`, `MemoryGovernanceWorld.kt` | update | setzbare Uhr (`setNow`, `reset` stellt `FIXED_NOW`), Erlaubnisse nach `allow` |
+| `ApprovalCatalog.kt`, `MemoryContracts.kt`, `ViolationTests.kt`, `ContractGateTest.kt` | neu, update | Katalog der Verletzungen je Port, Aufbau je Port, Mengengleichheit der roten Szenarien, Kennungen und Teil-Vermerke im Bericht |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` nennt die zwei Ports und ihre Teil-Vermerke ohne Zahl (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-**Liefer-Punkte dieses Laufs.** (1) Fixture-Erweiterung, (2) Szenarien `AccessRequestPort`, (3) Szenarien
-`RecertificationPort`; Punkt 1 geht den beiden anderen voraus, Punkt 2 und 3 teilen die Uhr, aber keinen Zustand der
-Doubles. Alle Szenarien ziehen die Hilfen von `slice-178` und `slice-194` (`Cast`, `Member`, `ContractCase`,
-`runCases`, `oracle`, `expectCode`, `expectRejected`, `CommandLog`, `violationTests`); keine zweite Form.
+**Liefer-Punkte dieses Laufs.** (1) Fixture: `FixtureClock`, `FixtureRights`, (2) Szenarien `AccessRequestPort`,
+(3) Szenarien `RecertificationPort`; Punkt 1 geht den beiden anderen voraus, Punkt 2 und 3 teilen die Uhr, aber keinen
+Zustand der Doubles. Alle Szenarien ziehen die Hilfen von `slice-178` und `slice-194`; keine zweite Form.
 
-**Szenarien — Themen je Port** (Quellen: `SPEC-310`, `SPEC-413`, `SPEC-425`, `SPEC-436`, `SPEC-412` Nr. 6, `SPEC-315`
-Nr. 7, `SPEC-312`, `SPEC-299` Nr. 2 b); der Implementer legt Kennungen und Zusagen je Zeile nach dem Muster von
-`slice-194` §3 fest und führt je Zeile Quelle und Teil-Vermerk):
+**Gelesen wurden** (nicht geändert): `SPEC-308` Nr. 1 (Stufen und Zahl der Zustimmungen), `SPEC-323`
+(`ACCESS_REQUEST_PERIOD`, 14 Tage), `SPEC-181` (Breite einer Schnittstelle),
+[ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md).
 
-| Port | Thema | Quelle |
+**Szenarien — Themen je Port** (Quelle je Zeile; der Teil-Vermerk des Berichts nennt, was ein Szenario nicht prüft):
+
+| Fall | Thema | Quelle |
 |---|---|---|
-| `AccessRequestPort` | Antrag: Berechtigung `access.request.self` und `.other`, Eingaben, Existenz, Prüfreihenfolge der Schranke, höchstens eine offene Anfrage je Mandant, Identität, Rolle und Art | `SPEC-310` Nr. 2 b), Nr. 3 |
-| `AccessRequestPort` | Stufen: nacheinander entschieden, `APPROVE` ohne letzte Zustimmung bleibt `REQUESTED`, letzte setzt `APPROVED`, `REJECT` in jeder Stufe, Berechtigung vor Existenz vor Version vor Zustand | `SPEC-310` Nr. 2, 4 a), d), f) |
-| `AccessRequestPort` | Vier-Augen-Regel: Antragsteller, Begünstigter, frühere Zustimmende, Person; `FOUR_EYES_VIOLATION` | `SPEC-310` Nr. 4 c), `SPEC-348` Nr. 5, 6 |
-| `AccessRequestPort` | Rücknahme allein durch den Antragsteller, Zustand, Lesen (Antragsteller, `owners`, Vorgesetzte, `access.request.read`) | `SPEC-310` Nr. 5, 7 |
-| `AccessRequestPort` | Frist `dueAt` mit gesetzter Uhr: an der Grenze entscheidbar, danach `ACCESS_REQUEST_STATE_INVALID` | `SPEC-310` Nr. 3, 4, `SPEC-315` Nr. 7 |
-| `AccessRequestPort` | Bestellkatalog, Zugriffsanfragen auf einzelne Objekte, Sammelanfrage mit Vorschau | `SPEC-413`, `SPEC-425`, `SPEC-436` |
-| `AccessRequestPort` | Entscheidung in Vertretung: wirksame Vertretung, Stellung der vertretenen Person, nicht weitergebbar | `SPEC-412` Nr. 6 |
-| `AccessRequestPort` | `commandId` von `submit`, `decide`, `withdraw` | `SPEC-443` Nr. 1 bis 4 |
-| `RecertificationPort` | Anlegen und Start: `recertification.manage`, `CAMPAIGN_INVALID`, Selbstbenennung, Position je Zuweisung des Umfangs | `SPEC-312` Nr. 2 |
-| `RecertificationPort` | Entscheidung `CONFIRM`/`REVOKE`: wer entscheidet, Prüfreihenfolge, eigene Zuweisung, Vertretung nie in `ESCALATED` | `SPEC-312` Nr. 3, `SPEC-412` Nr. 6 |
-| `RecertificationPort` | Fristende mit gesetzter Uhr: Position `OPEN` wird `OVERDUE`, Kampagne `ESCALATED`, Entscheidung nach der Frist | `SPEC-312` Nr. 4, `SPEC-315` Nr. 7 |
-| `RecertificationPort` | Bericht und Lesen der Kampagne und ihrer Positionen, Seiten, Mandant | `SPEC-312` Nr. 6, 9 |
-| `RecertificationPort` | Zustimmung einer zweiten Person bei `autoRevoke`; `commandId` | `SPEC-312` Nr. 7, `SPEC-443` |
+| `ARQ-SC-01` | `submit`: Datensatz, `dueAt` = `requestedAt` + 14 Tage mit gesetzter Uhr, `get` danach | `SPEC-310` Nr. 1, 3, `SPEC-315` Nr. 7 |
+| `ARQ-SC-02` | `submit`: `access.request.self` bzw. `.other` nach der Identität des Principals, Berechtigung vor Existenz, Mandant B | `SPEC-310` Nr. 3, `SPEC-126` |
+| `ARQ-SC-03` | `submit`: Begründung 1 und 2000 Zeichen, Gültigkeit bei `REVOKE`, Zuweisbarkeit, bestehende Zuweisung, `MANAGER_MISSING`, höchstens eine offene Anfrage je Identität, Rolle und Art | `SPEC-310` Nr. 2 b), Nr. 3 a) bis c) |
+| `ARQ-SC-04` | `decide`: Stufen nacheinander (`OWNERS`, `NAMED`, `MANAGER`), `APPROVE` ohne letzte Zustimmung bleibt `REQUESTED`, letzte setzt `APPROVED`, `REJECT` je Stufe, nur die offene Stufe | `SPEC-310` Nr. 2, 4 a), d), f) |
+| `ARQ-SC-05` | `decide`: Berechtigung vor Existenz vor Version vor Zustand und Frist (Uhr auf `dueAt` und eine Sekunde davor) vor Bedingung; Vertretung ohne Festlegung | `SPEC-310` Nr. 4, `SPEC-412` Nr. 6 a), `SPEC-348` Nr. 2 |
+| `ARQ-SC-06` | `decide`: Vier-Augen-Regel (Antragsteller, Person des Antragstellers, Begünstigter, frühere Zustimmende, zweite Stufe derselben Person) | `SPEC-310` Nr. 4 c), f) (3), `SPEC-348` Nr. 5, 6 |
+| `ARQ-SC-07` | `withdraw`: allein der Antragsteller (Principal, nicht Person, nicht anderer `issuer`), Zustand `REQUESTED`, Version | `SPEC-310` Nr. 5 |
+| `ARQ-SC-08` | `get` und `list`: Leser nach Nr. 7 a) bis d), Berechtigung vor Existenz, Mandant B, aufsteigend nach `requestId` (vorzeichenlose Bytefolge), `limit`, Cursor | `SPEC-310` Nr. 7, `SPEC-314` Nr. 8 e) |
+| `ARQ-SC-09` | `commandId` von `submit`, `decide`, `withdraw` | `SPEC-443` Nr. 1 bis 4 |
+| `REC-SC-01` | `create`: `recertification.manage`, Datensatz in `DRAFT`, `get` danach | `SPEC-312` Nr. 1, 2, 9 |
+| `REC-SC-02` | `create`: genau eine Liste, nicht leer, Objekte vorhanden, Prüfende (ohne Doppelte, mit Identität, Erlaubnis der Policy), `deadline` in der Zukunft, Selbstbenennung, Dienstidentität als Prüfender | `SPEC-312` Nr. 2 a), c), d) |
+| `REC-SC-03` | `start` ohne `autoRevoke`: `DRAFT` nach `RUNNING`, Position `OPEN` je Zuweisung des Umfangs (`roleIds`, `identityIds`, `offerIds`), ohne Position `CLOSED`, später entstehende gehören nicht dazu, `deadline` | `SPEC-312` Nr. 2 b) |
+| `REC-SC-04` | `decide`: wer entscheidet (Prüfende mit Erlaubnis, sonst `ACCESS_DENIED`), `CONFIRM` und `REVOKE`, Wirkung auf die Zuweisung, Position und Version, Vertretung ohne Festlegung | `SPEC-312` Nr. 3, `SPEC-412` Nr. 6 a) |
+| `REC-SC-05` | `decide`: Prüfreihenfolge (Berechtigung, Existenz, Version der Position, Zustand und Frist der Kampagne, Status der Position, Bedingung, eigene Zuweisung) | `SPEC-312` Nr. 3 a), c) |
+| `REC-SC-06` | `get` und `report`: Leser nach Nr. 6, Berechtigung vor Existenz, Mandant B, Positionen aufsteigend nach `assignmentId`, `limit`, Cursor | `SPEC-312` Nr. 6, 9, `SPEC-314` Nr. 8 e) |
+| `REC-SC-07` | `commandId` von `create`, `start`, `decide` | `SPEC-443` Nr. 1 bis 4 |
 
-**Benannt statt gebaut** (Träger: ein Folge-Slice je Punkt, den der Planner bei der Closure in `open/` anlegt, die
-Kennung vergibt er; Trigger: die Closure dieses Slice): Was ein Double ohne Umsetzung nicht tragen kann (Ausführung
-und `FAILED`, Entfall einer Zustimmung nach Sperre oder Wechsel der Vorgesetzten, Mandantensperre und Restore
-nach `SPEC-312` Nr. 8) steht im Bericht als Teil-Vermerk mit `wave-005-iam` als Träger; welche Punkte es sind, steht
-nach dem Lauf im Bericht, nicht hier. Der Plan nennt keine Szenarien, die die Fixture nicht herstellt.
+**Gebaut** (Träger: dieser Slice): die Fixture-Mittel Uhr und Erlaubnis; Szenarien und Doubles der Operationen
+`AccessRequestPort.submit`, `.decide`, `.withdraw`, `.get`, `.list` und `RecertificationPort.create`, `.start` (ohne
+`autoRevoke`), `.decide`, `.get`, `.report`; je Zusage der Tabelle ein Fall und mindestens eine Verletzung im Katalog.
 
-**Gegenbeispiele je Feld:** Je Eingabe mit Grenze (Frist `dueAt`, `deadline`, Länge der Begründung, Stufe, Zahl der
-Zustimmungen) ein Fall auf der Grenze und einer einen Schritt darüber bzw. darunter, je Fall eine Verletzung im
-Katalog; je Operation mit Berechtigung ein Fall ohne sie mit unbekannter Kennung (Berechtigung vor Existenz), je Zustand
-(`REQUESTED`, `APPROVED`, `DRAFT`, `RUNNING`, `ESCALATED`) ein Fall.
+**Benannt statt gebaut** (Träger: ein Folge-Slice je Punkt, den der Planner bei der Closure in `open/` anlegt, Kennung
+vergibt er; Trigger: die Closure dieses Slice — außer, wo ein Träger mit Kennung steht):
 
-**Architect-Fragen:** Was der Lauf an Lücken der Spezifikation findet, nennt er in §6 und §7 als „Architect-Frage,
-Träger offen, Trigger: seine Antwort“ und wählt keine Antwort (erfundener Vertrag); `slice-200` trägt die Fragen der
-drei Ports aus `slice-194`, nicht die dieser zwei.
+- `AccessRequestPort.catalog`, `.catalogTargets`, `.previewBundle`, `.submitBundle`, `.withdrawBundle` und Anfragen auf
+  einzelne Objekte (`offerId` mit `targetId`) — `SPEC-413`, `SPEC-425`, `SPEC-436`; das Double wirft für sie
+  `UnsupportedOperationException`.
+- `RecertificationPort.previewStart`, `.decideStart`, `.withdrawStart` und `start` mit `autoRevoke` (Zustand `PENDING`,
+  Zustimmung einer zweiten Person) — `SPEC-312` Nr. 7; ebenso `UnsupportedOperationException`.
+- Entscheidung in Vertretung mit wirksamer Vertretung (`SPEC-412` Nr. 6 b) bis g)); die Fixture stellt keine Vertretung
+  her, der Slice prüft allein, dass `representedIdentityId` ohne wirksame Vertretung `ACCESS_DENIED` ist.
+- Zeitsteuerung der Fristen (`IamBackgroundWorkPort.runDue` mit `GOVERNANCE_DUE`: Verfall der Anfrage, Fristende der
+  Kampagne, `OVERDUE`, `ESCALATED`, `LAPSED`, Entscheidung des Security Officers) — die Szenarien prüfen die Frist
+  allein
+  an `decide`, das sie „ohne den Lauf der Zeitsteuerung“ wirken lässt (`SPEC-310` Nr. 4); das Double trägt keinen Lauf.
+- Ausführung der genehmigten Anfrage (`EXECUTED`, `FAILED`, `SPEC-310` Nr. 6), Entfall von Zustimmungen (Nr. 9),
+  Funktionstrennung bei Antrag und Zustimmung (`SPEC-311`), Anträge der Verarbeitung (`REQUEST_ASSIGNMENT`),
+  Mandantensperre und Restore (`SPEC-312` Nr. 8), Audit und Ereignisse beider Ports — Umsetzung `wave-005-iam`; die
+  Szenarien dazu: Träger offen (der Folge-Slice, den der Planner bei der Closure anlegt), Trigger: die Closure dieses
+  Slice. Audit, Ereignisse und das Lesen von Outbox brauchen `FixtureReads`, das dieser Slice nicht baut; `slice-201`
+  trägt es für Vertretung, Ausnahme und Bericht, nicht für diese zwei Ports.
+- Nicht prüfbar mit den gebauten Mitteln, daher keine Verletzung im Katalog: Der Zustand der Kampagne `PENDING` und
+  `ESCALATED` (ohne `autoRevoke` und Zeitsteuerung nicht erreichbar) und die Prüfung „Zustand der Kampagne außer der
+  Frist“ an `decide` — eine solche Verletzung färbt kein Szenario; `decide` an einer `CLOSED` Kampagne endet an der
+  Position (`RECERTIFICATION_ITEM_DECIDED`) wie an dem Zustand.
+- `FixtureTenants` (`forTenant(B)`): kein Fall dieses Slice stellt Zustand im Mandanten B her; Mandant B prüft je
+  Operation den Aufruf mit einem Kontext des Mandanten B gegen Zustand des Mandanten A.
+
+**Gegenbeispiele je Feld:** Je Eingabe mit Grenze (Begründung 1 und 2000 Zeichen, `dueAt`, `deadline`, Zahl der
+Zustimmungen je Stufe, `limit`) ein Fall auf der Grenze und einer einen Schritt darüber bzw. darunter, je Fall eine
+Verletzung im Katalog; je Operation mit Berechtigung ein Fall ohne sie mit unbekannter Kennung (Berechtigung vor
+Existenz), je Operation ein Fall mit Kontext des Mandanten B, je Zustand (`REQUESTED`, `APPROVED`, `REJECTED`,
+`WITHDRAWN`, `DRAFT`, `RUNNING`, `CLOSED`) ein Fall, wo das Double ihn erreicht.
+
+**Architect-Fragen** (Träger offen, Trigger: seine Antwort; kein Szenario setzt eine Antwort voraus):
+
+1. `SPEC-299` Nr. 2 d) (2) f): `allow(actor, action, on)` nennt `on` nicht als Typ; `SPEC-312` Nr. 2 c) fragt die Policy
+   nach einem Prüfenden, der nicht aufruft, mit der Kampagne als vorgeschlagenem Datensatz. Dieser Slice führt
+   `allow(actor, action)` mandantenweit.
+2. `SPEC-310` Nr. 4 a) und `SPEC-312` Nr. 3: Wo die Bestimmung für die offene Stufe bzw. die Benennung in `reviewers`
+   in der Prüfreihenfolge steht (nach Existenz, aber vor oder nach Version, Zustand, Bedingung, Vier-Augen-Regel); die
+   Szenarien stellen sie so, dass alle übrigen Prüfungen bestehen.
+3. `SPEC-310` Nr. 3 a): Reihenfolge von „Eingaben“ und „Existenz von Identität und Rolle“.
+4. `SPEC-310` Nr. 5: Prüfreihenfolge der Rücknahme (Existenz, Version, Zustand, Antragsteller); Nr. 5 nennt keine.
+5. `SPEC-312` Nr. 6: „wer `recertification.approve` hat, liest allein die Kampagne ohne Positionen und Bericht“ — liest
+   er `get`, `report` oder keines von beiden?
+6. `SPEC-312` Nr. 2: Prüfreihenfolge von `create` (Berechtigung, Eingaben nach a), Selbstbenennung, Dienstidentität,
+   Policy) ist nur ab a) festgelegt; die Reihenfolge von `recertification.manage` zu a) und von `start` (Version,
+   Zustand,   `deadline`) nennt die Spezifikation nicht, ebenso nicht den Code von `start` bei verstrichener `deadline`.
+7. `SPEC-310` Nr. 4 d): Wo `REJECT` ohne `reason` (`ACCESS_REQUEST_INVALID`) in der Prüfreihenfolge steht; und ob die
+   Regel der früheren Zustimmenden (Nr. 4 c)) auch für `REJECT` gilt („bei einer weiteren Zustimmung“); die Szenarien
+   prüfen sie nur für `APPROVE`.
+8. `SPEC-310` Nr. 4: Der Code einer abgewiesenen erwarteten Version bei `decide` und `withdraw` ist nicht genannt; die
+   Szenarien nehmen den allgemeinen `OBJECT_VERSION_CONFLICT` (SPEC-312 Nr. 3 a) nennt ihn für Positionen).
+
+**Mutationsprobe** (Wegwerf-Kopie des committeten Stands als eigener Arbeitsbaum, je Mutation ein Lauf von
+`:open-iam-testing:test`, danach zurückgesetzt): Grenze der Begründung im Szenario von 2000 auf 1999 — rot:
+`JUSTIFICATION_MAXIMUM_TOO_SHORT`; Fall „auf `dueAt`“ aus `ARQ-SC-05` entfernt — rot: `DUE_AT_INCLUSIVE`; Eintrag aus
+dem Katalog entfernt — rot: Vollständigkeit des Katalogs; die Prüfung „`limit` 1 liefert einen Eintrag“ aus `ARQ-SC-08`
+entfernt — rot: `LIST_LIMIT_BEFORE_FILTER`; „Start ab `deadline`“ aus `REC-SC-03` entfernt — rot:
+`START_DEADLINE_INCLUSIVE` und
+`START_DEADLINE_UNCHECKED`; im vertragskonformen Double `dueAt` inklusiv, `withdraw` im Mandanten B mit anderem Code
+als bei unbekannter Kennung bzw. eigene Zuweisung vor der Bedingung — rot: `ContractGateTest`. Nicht rot: das Entfernen
+des Codevergleichs „Mandant B wie unbekannt“ aus `ARQ-SC-07`, weil der Vergleich mit dem Zustand der Anfrage dieselbe
+Verletzung (`WITHDRAW_FOREIGN_TENANT`) färbt; der Codevergleich allein hat keine eigene Verletzung.
+
+**Restrisiken:** Die Doubles tragen die Zusagen nur, soweit ein Szenario sie prüft; die Orakel setzen die Lesarten aus
+den Architect-Fragen 2 bis 8 voraus, wo sie sie nicht umgehen (Version und Frist an `decide`, Lesen unbekannter
+Kennungen nach `SPEC-126`).
+[ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) steht auf `Proposed`;
+fällt sie, ist die Form der Fixture nachzuziehen (§6).
 
 ## 4. Trigger
 

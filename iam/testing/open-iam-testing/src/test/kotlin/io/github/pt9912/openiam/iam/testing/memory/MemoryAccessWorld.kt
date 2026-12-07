@@ -53,7 +53,8 @@ class GrantEntry(
 
 /** Der Zustand der Testdoubles von Zugriff und Rollen im Speicher; zugleich die Fixture des Aufrufers. */
 class MemoryAccessWorld : AccessFixture {
-    val now: Instant = FIXED_NOW
+    var now: Instant = FIXED_NOW
+        private set
     val identities = LinkedHashMap<UUID, IdentitySeed>()
     val links = HashMap<Actor, UUID>()
     val roles = LinkedHashMap<UUID, Stored<RoleDefinition>>()
@@ -72,8 +73,13 @@ class MemoryAccessWorld : AccessFixture {
         return UUID(high, 0x7FFF_FFFFL - sequence++)
     }
 
+    override fun setNow(at: Instant) {
+        now = at
+    }
+
     override fun reset() {
         sequence = 0
+        now = FIXED_NOW
         identities.clear()
         links.clear()
         roles.clear()

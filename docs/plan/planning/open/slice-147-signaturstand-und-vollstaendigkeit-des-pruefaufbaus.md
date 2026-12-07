@@ -38,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `SPEC-279` Nr. 1: Ein Driven Port ohne `portId` oder ohne Fall und eine `portId` ohne Port enden mit Exit `2`
 (`SPEC-299` Nr. 1 b)); die Beispiel-Adapter `OWN-ADAPTER-01`, `-02`, `-04` und `-05` laufen im Testkit-Test. Der Slice
 schließt M2 mit `make contract-test` grün gegen Testdoubles. Die Anwenderdokumentation führt je Port Art, Modul und
-Vertrag (`SPEC-299` Nr. 4).
+Vertrag (`SPEC-299` Nr. 4). Die sechs Modulverträge aus `slice-191` sind im Signaturstand erfasst. Ihr
+Vertragsverzeichnis erhält denselben Vollständigkeitsabgleich anhand seiner eigenen Kennungen.
 
 **Spec-Lücke, vor dem Bau benannt:** Die Spezifikation führt den Begriff „Signaturstand“ nicht. Sie kennt den
 ABI-Vergleich gegen das letzte freigegebene Release (`SPEC-079`), und eine noch nicht freigegebene Erstversion hat keine
@@ -70,7 +71,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       steht, falls ein Target entsteht.
 - [ ] `make contract-test` führt jeden Driven Port der geschlossenen Liste mit `portId` und mindestens einem Fall, endet
       bei einem Port ohne Fall oder einer `portId` ohne Port mit Exit `2`, und `OWN-ADAPTER-01`, `-02`, `-04`, `-05`
-      laufen; die Anwenderdokumentation führt je Port Art, Modul und Vertrag.
+      laufen; die Anwenderdokumentation führt je Port Art, Modul und Vertrag. Der Abgleich weist auch fehlende, doppelte
+  oder falsch zugeordnete Kennungen der Modulverträge gemäß der Festlegung aus `slice-226` ab.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -93,9 +95,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` | update | Liste der `portId`, Prüfaufbau mit Exit `2`, Beispiel-Adapter |
+| `blf-testing` | update | Verzeichnisse der Ports und Modulverträge, Prüfaufbau mit Exit `2`, Beispiel-Adapter |
 | Ablage des Signaturstands (Ort nach Festlegung) | neu | abgelegter Stand und Prüfung gegen den Quelltext |
-| `docs/developer/` | update | Anwenderdokumentation je Port: Art, Modul, Vertrag (`SPEC-299` Nr. 4), Ort nach `harness/conventions/MR-002-dokumentation-nach-zielgruppe.md` |
+| [Anwenderdokumentation](../../../user/eigenen-adapter-schreiben.md) | update | Art, Modul und Vertrag je Port (`SPEC-299` Nr. 4) |
 | `repo.mk`, `harness/README.md` | update | Target und Zeile §Sensors im selben Commit |
 
 - Messung vor dem Code: welche Driven Ports der Liste bei der Auslieferung der Slices 134 bis 143 ohne Fall sind;
@@ -108,7 +110,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Alle Slices `slice-134` bis `slice-146`, `slice-149` bis `slice-151` (Rest von
 `slice-135`), `slice-052`, `slice-055`, `slice-071` und
-`slice-072` liegen in `done/`, und die Spec-Lücke zum Signaturstand ist beantwortet: `SPEC-532` (Anm. 7 in §7
+`slice-072` liegen in `done/`. Für die sechs Modulverträge liegen `slice-226` (Festlegung) und anschließend
+`slice-191` (Deklarationen und Fälle) in `done/`. Die übrigen Vorgänger stehen in der Reihenfolge von
+[`wave-002-ports`](../wave-002-ports.md#4-slices-in-dieser-welle). Die Spec-Lücke zum Signaturstand ist
+beantwortet: `SPEC-532` (Anm. 7 in §7
 der Spezifikation) legt Ort (`tools/repo/ports/signaturstand.txt`), Form, Ableitung aus dem Quelltext, Prüfung mit
 Exit-Codes, Nachziehen (`make port-signaturen-schreiben`) und die Pflichtfälle `SIG-01` bis `SIG-08` fest;
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) trägt die Entscheidung.

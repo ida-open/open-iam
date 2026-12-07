@@ -38,7 +38,7 @@ data class GrantRecord(val state: AssignmentState, val endReason: String?, val v
  * ([io.github.pt9912.openiam.blf.testing.ContractTenants]) und nichts sonst bereit, stellt die Uhr auf [FIXED_NOW]
  * und nimmt jede Zuordnung zurück. Die Berechtigungen eines Aufrufs teilt `SecurityContext.permissions` zu.
  */
-interface AccessFixture {
+interface AccessFixture : FixtureClock {
     fun reset()
 
     /** Legt die Identität im Mandanten A an. */

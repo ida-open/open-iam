@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="115" failures="0" errors="0">
+<testsuite name="contract-test" tests="131" failures="0" errors="0">
   <testcase classname="memory.target-references" name="REF-CT-01 (Teil)"/>
   <testcase classname="memory.target-references" name="REF-CT-02"/>
   <testcase classname="memory.target-references" name="REF-CT-03"/>
@@ -79,6 +79,22 @@
   <testcase classname="memory.access-report" name="RPT-SC-06 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-07 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-08 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-01 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-02 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-03 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-04 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-05 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-06 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-07 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-08 (Teil)"/>
+  <testcase classname="memory.access-request" name="ARQ-SC-09"/>
+  <testcase classname="memory.recertification" name="REC-SC-01 (Teil)"/>
+  <testcase classname="memory.recertification" name="REC-SC-02 (Teil)"/>
+  <testcase classname="memory.recertification" name="REC-SC-03 (Teil)"/>
+  <testcase classname="memory.recertification" name="REC-SC-04 (Teil)"/>
+  <testcase classname="memory.recertification" name="REC-SC-05 (Teil)"/>
+  <testcase classname="memory.recertification" name="REC-SC-06 (Teil)"/>
+  <testcase classname="memory.recertification" name="REC-SC-07"/>
   <testcase classname="memory.target-mapping" name="MAP-SC-01 (Teil)"/>
   <testcase classname="memory.target-mapping" name="MAP-SC-02 (Teil)"/>
   <testcase classname="memory.target-mapping" name="MAP-SC-03 (Teil)"/>

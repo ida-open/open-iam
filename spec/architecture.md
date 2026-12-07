@@ -3027,15 +3027,19 @@ Grenzen und Fehlercodes stehen in [SPEC-382](specification.md#spec-382--policy-p
 - b) **Ausgelieferte Policy ([`ARC-083`](#arc-083)).** `blf-policy` läuft im Prozess, ist kein Dienst und hat keinen
   eigenen Datenbestand: Sie liest über `PolicyDataSource` aus der Datenhaltung der Installation, und eine Änderung wirkt
   ohne verzögernden Zwischenspeicher. Das Berechtigungsmodell ist ein Regelpaket ([`ARC-019`](#arc-019)) mit Prüffällen,
-  je Mandant und für die Installation, freigegeben und geordnet wie andere Regelpakete ([`ARC-025`](#arc-025)). Eine
-  eigene Umsetzung kann sie hinter dem Port ersetzen; ohne angebundene Umsetzung scheitert die Initialisierung
+  je Mandant und für die Installation, freigegeben und geordnet wie andere Regelpakete ([`ARC-025`](#arc-025)).
+  Der Regelkatalog und die Modellprüfung verwenden `PolicyModelCompiler` im Geltungsraum des jeweiligen Pakets.
+  Eine eigene Umsetzung kann die ausgelieferte Policy hinter dem Port ersetzen. Die Initialisierung verlangt
+  eine angebundene Umsetzung
   ([`ARC-103`](#arc-103)).
 - c) **Berechtigungsabfragen ([`ARC-084`](#arc-084)).** `PolicyQueryPort` wertet wie die Einzelentscheidung aus und
   simuliert Modellstände, ohne sie wirksam zu machen; er gilt für die ausgelieferte Policy.
-- d) **Eigene Vorteile ([`ARC-085`](#arc-085)).** In der Transaktion einer Änderung vergleicht das Framework vorher und
-  nachher für die Handelnden: bei Rechten über `RightsChangeGuard` (ausgelieferte Policy), bei Konten und Zuordnungen in
-  Zielen über `DerivedEffectGuard`, mit vorab im Speicher bestimmten berechneten Werten (`CalculatedValuePreview`). Ein
-  Rechtezähler je Mandant im Grundschema serialisiert solche Änderungen und die Aktivierung. Mit einer eigenen Umsetzung
+- d) **Eigene Vorteile ([`ARC-085`](#arc-085)).** Ein Rechtezähler je Mandant im Grundschema serialisiert
+  die Änderungen und die Aktivierung. Der Anwendungsfall hält die Mandantensicht für die Rechteprüfung
+  vor dem ersten Lesen von Objekten und Relationen über `RightsChangeGuard` fest. Vor dem Schreiben vergleicht
+  das Framework die Wirkung der bestimmten Änderung für die Handelnden. Bei Rechten prüft der Guard, bei
+  Konten und Zuordnungen in Zielen der `DerivedEffectGuard`. `CalculatedValuePreview` bestimmt dafür berechnete
+  Werte im Speicher derselben Transaktion. Mit einer eigenen Umsetzung
   entfällt die Prüfung der Rechte; was dann gilt, steht in
   [SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) und
   [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen). Nicht jede Begünstigung

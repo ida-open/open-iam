@@ -1,0 +1,35 @@
+package io.github.pt9912.openiam.blf.api
+
+/** Undurchsichtiger Bezug für genau einen Vergleich in der Guard-Instanz und Transaktion, die ihn geöffnet haben. */
+interface RightsChangeHandle
+
+/** Ergebnis der Prüfung auf eigene Vorteile (SPEC-388 Nr. 1 a), SPEC-386 Nr. 5). */
+sealed interface RightsCheck {
+    /** Nullbasierte Positionen der tatsächlich geprüften und bestandenen Akteurseinträge. */
+    data class Allow(val evaluatedActorIndexes: Set<Int>) : RightsCheck
+
+    /** Ablehnung mit OWN_ADVANTAGE_REJECTED, POLICY_LIMIT_EXCEEDED oder POLICY_UNAVAILABLE. */
+    data class Reject(val code: ErrorCode) : RightsCheck
+}
+
+/** Lesender Vertrag der Prüfung auf eigene Vorteile in der Transaktion des Aufrufers (SPEC-388 Nr. 1 a), b)). */
+interface RightsChangeGuard {
+    /** Bindet die Sicht nach Erwerb des Rechtezählers und vor dem ersten Lesen von Objekten und Relationen. */
+    fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle
+
+    /**
+     * Prüft [change] und verbraucht [handle] vor dem Schreiben. Die Reihenfolge von [actors] bestimmt die Positionen
+     * in [RightsCheck.Allow]. Ohne aktives Modell ist die Menge leer. Eine erforderliche fehlende Referenz ergibt
+     * POLICY_UNAVAILABLE unabhängig davon, ob ein anderer Mandant sie führt.
+     *
+     * Bei abweichendem Geltungsraum oder einer fremden Objektinstanz gilt [ScopeViolation]. Eine andere Instanz,
+     * eine andere Transaktion desselben Geltungsraums oder Wiederverwendung des Handles ergibt
+     * [IllegalArgumentException]. Die Abweisungen erfolgen ohne Kennungen vor dem Datenzugriff.
+     */
+    fun check(
+        tx: Transaction,
+        handle: RightsChangeHandle,
+        change: RightsChange,
+        actors: List<ActorRecord>,
+    ): RightsCheck
+}

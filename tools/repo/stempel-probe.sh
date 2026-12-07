@@ -9,7 +9,7 @@
 # der Stichprobe Byte fuer Byte (cmp), loescht bei einer Abweichung Stempel und Berichtsdateien und schreibt herkunft
 # und build/reports/contract-test/. `check` weist jede Berichtsdatei ab, deren Stempel, zweite Datei oder Kopf PASS
 # fehlt, oder die keiner Testkit-Einheit gehoert. Jeder Fall prueft Exit UND einen Satz der Ausgabe oder den Zustand
-# von stempel/.
+# von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des aktuellen Laufs.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Gradle laeuft nicht; die Dateien des Laufs (huelle, plan, arbeit, test-results) stellt die Probe. Dass die
 # Test-Tasks den Bericht schreiben, belegt allein make test.
@@ -68,6 +68,7 @@ frisch() {
 		printf '%s\n' "$xml" >"$d/contract-test.xml"
 	fi
 	[ "$2" = PASS ] || fehlt=1
+	mkdir -p "$t/blf-testing/build/test-results/test"
 	printf '<testsuite name="x" tests="1" failures="%s" errors="0"/>\n' "$fehlt" \
 		>"$t/blf-testing/build/test-results/test/TEST-x.xml"
 }
@@ -108,7 +109,10 @@ plan_fall() {
 # abschluss <rc>: fuehrt abschluss mit einem Plan der Einheit (Entscheidung in $E, Hash in $H); Ausgabe in $AUS,
 # Exit in $RC.
 abschluss() {
-	printf '%s\t:blf-testing:test\tblf-testing\t%s\t%s\t-\n' "$kennung" "$E" "$H" >"$l/plan"
+	{
+		[ -z "${zweite_zeile:-}" ] || printf '%s\n' "$zweite_zeile"
+		printf '%s\t:blf-testing:test\tblf-testing\t%s\t%s\t-\n' "$kennung" "$E" "$H"
+	} >"$l/plan"
 	RC=0
 	AUS="$(bash "$t/tools/repo/stempel.sh" abschluss "$l" "$1" 2>&1)" || RC=$?
 }
@@ -211,6 +215,340 @@ gleich=$(cmp -s "$t/stempel/$kennung.bericht.json" "$t/build/reports/contract-te
 	echo gleich || echo anders)
 ist "abschluss uebernommen: Bericht aus dem Stempel" "$gleich" gleich
 
+# Ein früherer erfolgreich abgeschlossener Eingang H0 lässt sich vom aktuellen Eingang H1 unterscheiden.
+anderer_eingang() {
+	baum
+	alt="$(plan_hash)"
+	E=gelaufen H="$alt"
+	frisch "$json_a" PASS
+	abschluss 0
+	ist "Vorbereitung Altbeleg: Exit" "$RC" 0
+	mkdir -p "$tmp/alt"
+	cp "$t/stempel/$kennung" "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml" "$tmp/alt/"
+	printf 'geaenderte Quelle\n' >"$t/blf-testing/Quelle.kt"
+	neu="$(plan_hash)"
+	ist "geaenderte Quelle: anderer Hash" "$([ "$alt" != "$neu" ] && echo ja || echo nein)" ja
+	H="$neu"
+	rm -rf "$l/arbeit"
+}
+
+gruppe_fehlt() {
+	local endung
+	for endung in "" .bericht.json .bericht.xml; do
+		vorhanden "$1: $kennung$endung fehlt" "stempel/$kennung$endung" nein
+	done
+}
+
+aktuell=build/reports/contract-test
+xml_neu='<testsuite name="contract-test" tests="2" failures="0" errors="0"/>'
+for status in FAIL ERROR PASS; do
+	anderer_eingang
+	if [ "$status" != ERROR ]; then
+		frisch "$json_b" "$status"
+		printf '%s\n' "$xml_neu" >"$l/arbeit/$frischer.xml"
+	fi
+	abschluss 17
+	ist "Gradle rot, Task $status: Exit" "$RC" 1
+	ist "Gradle rot, Task $status: laufstatus" "$(cat "$t/$aktuell/laufstatus")" 1
+	for endung in "" .bericht.json .bericht.xml; do
+		ist "Gradle rot, Task $status: Altbeleg$endung bytegleich" 			"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
+	done
+	ist "Gradle rot, Task $status: herkunft zu H1" "$(cat "$herkunft")" "blf-testing $kennung gelaufen $neu $status"
+	if [ "$status" = ERROR ]; then
+		vorhanden "kein frischer JSON-Bericht" "$aktuell/blf-testing/contract-test.json" nein
+		vorhanden "kein frischer XML-Bericht" "$aktuell/blf-testing/contract-test.xml" nein
+	else
+		ist "frischer JSON-Bericht zu H1" "$(cat "$t/$aktuell/blf-testing/contract-test.json")" "$json_b"
+		ist "frischer XML-Bericht zu H1" "$(cat "$t/$aktuell/blf-testing/contract-test.xml")" "$xml_neu"
+	fi
+	printf 'quelle\n' >"$t/blf-testing/Quelle.kt"
+	plan_fall "H0 ist nach Rueckkehr waehlig" uebernommen
+	printf 'geaenderte Quelle\n' >"$t/blf-testing/Quelle.kt"
+	plan_fall "H1 faehrt erneut" gelaufen
+done
+
+# Nach einem Fehllauf ersetzt ein erfolgreicher H1-Lauf die gesamte Gruppe.
+frisch "$json_b" PASS
+printf '%s\n' "$xml_neu" >"$l/arbeit/$frischer.xml"
+abschluss 0
+ist "H1 erfolgreich: Exit" "$RC" 0
+ist "H1 erfolgreich: laufstatus" "$(cat "$t/$aktuell/laufstatus")" 0
+ist "H1 erfolgreich: neuer Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$kennung")" "$neu"
+ist "H1 erfolgreich: neuer JSON-Bericht" "$(cat "$t/stempel/$kennung.bericht.json")" "$json_b"
+ist "H1 erfolgreich: neuer XML-Bericht" "$(cat "$t/stempel/$kennung.bericht.xml")" "$xml_neu"
+
+for status in FAIL ERROR PASS; do
+	baum
+	stempel_hash "$h"
+	berichte "$json_a"
+	E=stichprobe H="$h"
+	[ "$status" = ERROR ] || frisch "$json_a" "$status"
+	abschluss 17
+	ist "Gradle rot, gleichhashige Stichprobe $status: Exit" "$RC" 1
+	gruppe_fehlt "Gradle rot, gleichhashige Stichprobe $status"
+done
+
+for ausfall in FAIL ohne-Task-Bericht ohne-Vertragsbericht; do
+	baum
+	stempel_hash "$h"
+	berichte "$json_a"
+	E=stichprobe H="$h"
+	case "$ausfall" in
+	FAIL) frisch "$json_a" FAIL ;;
+	ohne-Vertragsbericht) frisch "" PASS ;;
+	esac
+	abschluss 0
+	ist "Gradle erfolgreich, Stichprobe $ausfall: Exit" "$RC" 1
+	gruppe_fehlt "Gradle erfolgreich, Stichprobe $ausfall"
+done
+
+anderer_eingang
+: >"$t/stempel/$kennung.bericht.xml"
+abschluss 17
+ist "historischer Bericht leer: Exit" "$RC" 1
+gruppe_fehlt "historischer Bericht leer"
+
+anderer_eingang
+stempel_hash "ungueltig"
+abschluss 17
+ist "historischer Hash ungueltig: Exit" "$RC" 1
+gruppe_fehlt "historischer Hash ungueltig"
+
+anderer_eingang
+H=-
+abschluss 17
+ist "aktueller Hash unbekannt: Exit" "$RC" 1
+gruppe_fehlt "aktueller Hash unbekannt"
+
+anderer_eingang
+E=nicht-stempelbar H=-
+abschluss 17
+ist "nicht stempelbar: Exit" "$RC" 1
+ist "nicht stempelbar: herkunft des Laufs" "$(cat "$herkunft")" "blf-testing $kennung nicht-stempelbar - ERROR"
+ist "nicht stempelbar: alter Stempel bleibt bytegleich" 	"$(cmp -s "$tmp/alt/$kennung" "$t/stempel/$kennung" && echo ja || echo nein)" ja
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=stichprobe H="$h"
+frisch "$json_b" PASS
+mkdir -p "$t/blf-api/build/test-results/test"
+printf '<testsuite name="api" failures="0" errors="0"/>\n' >"$t/blf-api/build/test-results/test/TEST-api.xml"
+zweite_zeile="test-blf-api-jdk21"$'\t:blf-api:test\tblf-api\tgelaufen\t'"$h"$'\t-' abschluss 0
+ist "Gradle erfolgreich, Abschluss rot: Exit" "$RC" 1
+ist "Gradle erfolgreich, Abschluss rot: laufstatus" "$(cat "$t/$aktuell/laufstatus")" 1
+gruppe_fehlt "Gradle erfolgreich, Abschluss rot"
+vorhanden "roter Abschluss schreibt keine frische PASS-Gruppe" "stempel/test-blf-api-jdk21" nein
+
+# Eine blockierte Ausgabedatei im ersten Modul darf die Entwertung der zweiten Stichprobe nicht überspringen.
+cp_befehl="$(command -v cp)"
+mkdir -p "$tmp/kopierfehler"
+cat >"$tmp/kopierfehler/cp" <<'PROBE_CP'
+#!/usr/bin/env bash
+case "${*: -1}" in
+	*/build/reports/contract-test/blf-testing/contract-test.xml)
+		mkdir -p "${*: -1}/contract-test.xml"
+		printf 'blockiert\n' >"${*: -1}/contract-test.xml/eintrag"
+		;;
+	*/build/reports/contract-test/blf-testing/)
+		mkdir -p "${*: -1}contract-test.xml"
+		printf 'blockiert\n' >"${*: -1}contract-test.xml/eintrag"
+		;;
+esac
+exec "$PROBE_CP" "$@"
+PROBE_CP
+chmod +x "$tmp/kopierfehler/cp"
+
+for gradle_exit in 0 17; do
+	anderer_eingang
+	frisch "$json_b" PASS
+	iam=test-open-iam-testing-jdk21
+	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$iam" "$h" >"$t/stempel/$iam"
+	printf '%s\n' "$json_a" >"$t/stempel/$iam.bericht.json"
+	printf '%s\n' "$xml" >"$t/stempel/$iam.bericht.xml"
+	mkdir -p "$t/open-iam-testing/build/test-results/test" "$l/arbeit/open-iam-testing-test/bericht/open-iam-testing"
+	printf '<testsuite name="iam" failures="0" errors="0"/>\n' >"$t/open-iam-testing/build/test-results/test/TEST-iam.xml"
+	iam_bericht="$json_b"
+	[ "$gradle_exit" -eq 0 ] || iam_bericht="$json_a"
+	printf '%s\n' "$iam_bericht" >"$l/arbeit/open-iam-testing-test/bericht/open-iam-testing/contract-test.json"
+	printf '%s\n' "$xml" >"$l/arbeit/open-iam-testing-test/bericht/open-iam-testing/contract-test.xml"
+	iam_zeile="$iam"$'\t:open-iam-testing:test\topen-iam-testing\tstichprobe\t'"$h"$'\t-'
+	printf '%s\t:blf-testing:test\tblf-testing\tgelaufen\t%s\t-\n%s\n' "$kennung" "$neu" "$iam_zeile" >"$l/plan"
+	RC=0
+	AUS="$(PATH="$tmp/kopierfehler:$PATH" PROBE_CP="$cp_befehl" bash "$t/tools/repo/stempel.sh" abschluss "$l" "$gradle_exit" 2>&1)" || RC=$?
+	ist "Kopierfehler bei Gradle-Exit $gradle_exit vor roter Stichprobe: Exit" "$RC" 2
+	ist "Kopierfehler bei Gradle-Exit $gradle_exit: Werkzeugdiagnose" "$(grep -c 'Vertragsberichte konnten nicht abgelegt werden' <<<"$AUS")" 1
+	for endung in "" .bericht.json .bericht.xml; do
+		vorhanden "Kopierfehler bei Gradle-Exit $gradle_exit: spaetere Stichprobe entwertet ($endung)" "stempel/$iam$endung" nein
+		ist "Kopierfehler bei Gradle-Exit $gradle_exit: verschiedener Altbeleg bytegleich ($endung)" \
+			"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
+	done
+	vorhanden "Kopierfehler bei Gradle-Exit $gradle_exit: noch kopierbare Diagnose geschrieben" "$aktuell/open-iam-testing/contract-test.xml" ja
+	vorhanden "Kopierfehler bei Gradle-Exit $gradle_exit: kein laufstatus" "$aktuell/laufstatus" nein
+done
+
+# Ein blockierter Bericht während der Veröffentlichung hinterlässt keine übernehmbare Teilgruppe.
+mv_befehl="$(command -v mv)"
+mkdir -p "$tmp/verschiebefehler"
+cat >"$tmp/verschiebefehler/mv" <<'PROBE_MV'
+#!/usr/bin/env bash
+case "${PROBE_FEHLER:-bericht}:$1" in
+	bericht:*/.abschluss.*/bericht.xml)
+		printf '%s\n' "$1" >"$PROBE_PFAD"
+		cp -R "${1%/*}" "${1%/*/*}.unterbrochen"
+		exit 49
+		;;
+	gruppe:*/test-open-iam-testing-jdk21/bericht.xml|status:*/laufstatus.neu)
+		grep -Fxq "hash $PROBE_HASH" "$PROBE_ERSTE" && printf 'ja\n' >"$PROBE_PFAD"
+		exit 49
+		;;
+	freigabe:*/build/stempel/entzug)
+		if grep -Fxq "hash $PROBE_HASH" "$PROBE_ERSTE" && grep -Fxq 0 "$PROBE_STATUS"; then
+			printf 'ja\n' >"$PROBE_PFAD"
+		fi
+		exit 49
+		;;
+esac
+exec "$PROBE_MV" "$@"
+PROBE_MV
+chmod +x "$tmp/verschiebefehler/mv"
+
+anderer_eingang
+frisch "$json_b" PASS
+printf '%s\n' "$xml_neu" >"$l/arbeit/$frischer.xml"
+PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_PFAD="$l/ablagepfad" abschluss 0
+ist "unterbrochene Veroeffentlichung: Exit" "$RC" 2
+ist "Vorbereitung liegt im ignorierten build/stempel" 	"$(grep -cF "$t/build/stempel/.abschluss." "$l/ablagepfad")" 1
+vorhanden "unterbrochene Veroeffentlichung: bisheriger Stempel entzogen" "stempel/$kennung" nein
+vorhanden "unterbrochene Veroeffentlichung: erster Bericht zurueckgenommen" "stempel/$kennung.bericht.json" nein
+vorhanden "unterbrochene Veroeffentlichung: zweiter Bericht fehlt" "stempel/$kennung.bericht.xml" nein
+vorhanden "unterbrochene Veroeffentlichung: kein laufstatus" "$aktuell/laufstatus" nein
+plan_fall "unterbrochene Veroeffentlichung: Einheit faehrt erneut" gelaufen
+frisch "$json_b" PASS
+abschluss 0
+ist "Wiederholung trotz liegengebliebener Vorbereitung: Exit" "$RC" 0
+ist "liegengebliebene Vorbereitung faellt nicht in die Stempelpruefung" 	"$(bash "$t/tools/repo/stempel.sh" check)" "stempel-check: Selbstprobe und Stempel gueltig"
+
+zwei_gruppen() {
+	anderer_eingang
+	frisch "$json_b" PASS
+	iam=test-open-iam-testing-jdk21
+	iam_frisch="$l/arbeit/open-iam-testing-test/bericht/open-iam-testing"
+	mkdir -p "$iam_frisch" "$t/open-iam-testing/build/test-results/test"
+	printf '%s\n' "$json_b" >"$iam_frisch/contract-test.json"
+	printf '%s\n' "$xml" >"$iam_frisch/contract-test.xml"
+	printf '%s\n' "$xml" >"$t/open-iam-testing/build/test-results/test/TEST-iam.xml"
+	iam_zeile="$iam"$'\t:open-iam-testing:test\topen-iam-testing\tgelaufen\t'"$neu"$'\t-'
+	alt="$t/stempel/test-unbeteiligt-jdk21"
+	printf 'format 1\neinheit test-unbeteiligt-jdk21\nhash %s\nergebnis PASS\n' "$h" >"$alt"
+	cp "$alt" "$l/unbeteiligt"
+}
+
+for fehlerstelle in gruppe status freigabe; do
+	zwei_gruppen
+	zweite_zeile="$iam_zeile" PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_FEHLER="$fehlerstelle" \
+		PROBE_ERSTE="$t/stempel/$kennung" PROBE_HASH="$neu" PROBE_PFAD="$l/begonnen" \
+		PROBE_STATUS="$t/$aktuell/laufstatus" abschluss 0
+	ist "Ablagefehler $fehlerstelle: Exit" "$RC" 2
+	ist "Ablagefehler $fehlerstelle: erste Gruppe zuvor veroeffentlicht" "$(cat "$l/begonnen" 2>/dev/null || true)" ja
+	for einheit in "$kennung" "$iam"; do
+		for endung in "" .bericht.json .bericht.xml; do
+			vorhanden "Ablagefehler $fehlerstelle: $einheit$endung entzogen" "stempel/$einheit$endung" nein
+		done
+	done
+	vorhanden "Ablagefehler $fehlerstelle: kein laufstatus" "$aktuell/laufstatus" nein
+	ist "Ablagefehler $fehlerstelle: unbeteiligter Altbeleg bytegleich" \
+		"$(cmp -s "$alt" "$l/unbeteiligt" && echo ja || echo nein)" ja
+	plan_fall "Ablagefehler $fehlerstelle: H1 faehrt erneut" gelaufen
+done
+
+# Der erste Beleg ist veröffentlicht, wenn die nächste Gruppe scheitert. rm kann seinen Entzug erst später ausführen.
+rm_befehl="$(command -v rm)"
+cat >"$tmp/verschiebefehler/rm" <<'PROBE_RM'
+#!/usr/bin/env bash
+if [ -n "${PROBE_RM_SPERRE:-}" ] && grep -Fxq "hash $PROBE_HASH" "$PROBE_RM_SPERRE"; then
+	for datei in "$@"; do
+		case "$datei" in "$PROBE_RM_SPERRE"|"$PROBE_RM_SPERRE".bericht.*) exit 48 ;; esac
+	done
+fi
+exec "$PROBE_RM" "$@"
+PROBE_RM
+chmod +x "$tmp/verschiebefehler/rm"
+
+zwei_gruppen
+entzug=build/stempel/entzug
+zweite_zeile="$iam_zeile" PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befehl" PROBE_FEHLER=gruppe \
+	PROBE_ERSTE="$t/stempel/$kennung" PROBE_HASH="$neu" PROBE_PFAD="$l/begonnen" \
+	PROBE_RM="$rm_befehl" PROBE_RM_SPERRE="$t/stempel/$kennung" abschluss 0
+ist "Ablage und Entzug blockiert: Exit" "$RC" 2
+ist "Ablage und Entzug blockiert: erste Gruppe zuvor veroeffentlicht" "$(cat "$l/begonnen")" ja
+ist "Ablage und Entzug blockiert: Vormerkung gemeldet" "$(grep -c 'offener Belegentzug bleibt vorgemerkt' <<<"$AUS")" 1
+for endung in "" .bericht.json .bericht.xml; do
+	vorhanden "blockierter Entzug: erste Gruppe$endung liegt noch" "stempel/$kennung$endung" ja
+	vorhanden "moeglicher Entzug: zweite Gruppe$endung fehlt" "stempel/$iam$endung" nein
+done
+vorhanden "blockierter Entzug: Vormerkung der ersten Gruppe" "$entzug/$kennung" ja
+vorhanden "blockierter Entzug: unbeteiligte Einheit ohne Vormerkung" "$entzug/test-unbeteiligt-jdk21" nein
+vorhanden "blockierter Entzug: kein laufstatus" "$aktuell/laufstatus" nein
+
+rm "$l/plan"
+RC=0
+AUS="$(PATH="$tmp/verschiebefehler:$PATH" PROBE_RM="$rm_befehl" PROBE_HASH="$neu" \
+	PROBE_RM_SPERRE="$t/stempel/$kennung" bash "$t/tools/repo/stempel.sh" plan "$l" 2>&1)" || RC=$?
+ist "Entzug weiter blockiert: Plan-Exit" "$RC" 2
+ist "Entzug weiter blockiert: Diagnose" "$(grep -c 'offener Belegentzug konnte nicht abgeschlossen werden' <<<"$AUS")" 1
+ist "Entzug weiter blockiert: kein Plan" "$([ ! -e "$l/plan" ] && echo ja || echo nein)" ja
+vorhanden "Entzug weiter blockiert: Vormerkung bleibt" "$entzug/$kennung" ja
+plan_fall "Entzug wieder moeglich: Einheit faehrt" gelaufen
+gruppe_fehlt "Entzug wieder moeglich"
+vorhanden "Entzug wieder moeglich: Vormerkung erledigt" "$entzug" nein
+ist "Entzug wieder moeglich: unbeteiligter Altbeleg bytegleich" \
+	"$(cmp -s "$alt" "$l/unbeteiligt" && echo ja || echo nein)" ja
+
+# Ein Hindernis am Journalpfad blockiert die Veröffentlichung vor der ersten Änderung des Altbelegs.
+mkdir_befehl="$(command -v mkdir)"
+mkdir -p "$tmp/vormerkfehler"
+cat >"$tmp/vormerkfehler/mkdir" <<'PROBE_MKDIR'
+#!/usr/bin/env bash
+"$PROBE_MKDIR" "$@" || exit $?
+case "$1" in
+	*/build/stempel/entzug) "$PROBE_MKDIR" "$1/$PROBE_KENNUNG" ;;
+esac
+PROBE_MKDIR
+chmod +x "$tmp/vormerkfehler/mkdir"
+
+anderer_eingang
+frisch "$json_b" PASS
+PATH="$tmp/vormerkfehler:$PATH" PROBE_MKDIR="$mkdir_befehl" PROBE_KENNUNG="$kennung" abschluss 0
+ist "Vormerkung kann nicht geschrieben werden: Exit" "$RC" 2
+ist "Vormerkung kann nicht geschrieben werden: Ablagefehler gemeldet" \
+	"$(grep -c 'Beleggruppe oder Abschlussstatus konnte nicht abgelegt werden' <<<"$AUS")" 1
+for endung in "" .bericht.json .bericht.xml; do
+	ist "Vormerkung kann nicht geschrieben werden: Altbeleg$endung bytegleich" \
+		"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
+done
+vorhanden "Vormerkung kann nicht geschrieben werden: kein laufstatus" "$aktuell/laufstatus" nein
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=uebernommen H="$h"
+abschluss 0
+cp "$wurzel/tools/repo/gradle.sh" "$t/tools/repo/gradle.sh"
+RC=0
+AUS="$(bash "$t/tools/repo/gradle.sh" test 2>&1)" || RC=$?
+ist "Test bricht bei Vorprüfung ab: Exit" "$RC" 2
+ist "Test bricht bei Vorprüfung ab: Werkzeuge fehlen" "$(grep -c 'fehlt oder zeigt ins Leere' <<<"$AUS")" 1
+vorhanden "Test bricht bei Vorprüfung ab: voriger laufstatus entzogen" "$aktuell/laufstatus" nein
+printf '0\n' >"$t/$aktuell/laufstatus"
+rm "$l/plan"
+RC=0
+AUS="$(bash "$t/tools/repo/stempel.sh" abschluss "$l" 17 2>&1)" || RC=$?
+ist "kein Plan: Exit" "$RC" 2
+ist "kein Plan: Diagnose" "$(grep -c 'kein Plan' <<<"$AUS")" 1
+vorhanden "kein Plan: kein aktuelles Berichtsverzeichnis" "$aktuell" nein
+vorhanden "kein Plan: Altbeleg bleibt" "stempel/$kennung" ja
+
 # check: die Liste der Einheiten des letzten Laufs ist build/stempel/einheiten.
 check_baum() {
 	baum
@@ -233,6 +571,9 @@ check_fall "check: Berichtsdatei ohne Stempel" 1 "ohne Stempel"
 check_baum
 rm "$t/stempel/$kennung.bericht.xml"
 check_fall "check: zweite Berichtsdatei fehlt" 1 "fehlt"
+check_baum
+: >"$t/stempel/$kennung.bericht.xml"
+check_fall "check: XML leer" 1 "ist leer"
 check_baum
 berichte "${json_a/PASS/FAIL}"
 check_fall "check: Kopf der JSON ohne PASS" 1 "keinen Status PASS"
