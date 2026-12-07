@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`).
 
 **Berührte Spec-Stellen:** `SPEC-315` · `SPEC-412` · `SPEC-311` · `SPEC-314` · `SPEC-313` · `SPEC-299`
-· `SPEC-531` · `SPEC-402`
+· `SPEC-531` · `SPEC-402` · `SPEC-123` · `SPEC-348`
 
 **Verantwortlich:** Codex (Zweig `slice-201`)
 
@@ -82,7 +82,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Zeitsteuerung und Lebenszyklus: je Port von `DeputyPort` und `SodExceptionPort` ein Satz Szenarien zu `EXPIRED`,
-      zur Wirkung des Lebenszyklus und des Wechsels der Vorgesetzten und zur Meldung nach Ablauf, grün gegen ein
+      zur Wirkung des Lebenszyklus und des Wechsels der Vorgesetzten und zur Meldung nach Ablauf. Beim Austritt prüft
+      der Ausnahmefall das sofortige Audit und den Zustand nach der Rückkehr. Die Fälle laufen grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Szenario mindestens eine); was ein Szenario
       nicht prüft, steht als Teil-Vermerk im Bericht.
 - [ ] Audit, Ereignisse und Bericht: ebenso für Audit und Ereignisse von `DeputyPort` und `SodExceptionPort` und für
@@ -125,7 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | DEP-SC-13 / `deputy` | Audit und Outbox bei Festlegung, Beendigung und Ablauf mit Urhebern (SPEC-412 Nr. 7, SPEC-314 Nr. 4 und 5, SPEC-402 Nr. 2). | Vollständige Ablehnungsformen, `assignmentRevision` und Transaktionsfehler bleiben benannt. |
 | SOD-SC-06 / `sod-exception` | Ablauf an `validUntil`, eine Meldung mit Audit und Ereignis für einen bestehenden Konflikt einer einzelnen PERSON, kein Entzug, keine Wiederholung (SPEC-311 Nr. 4 c) und Nr. 6, SPEC-315 Nr. 4 und 5, SPEC-531). | Mehrdeutige Personenauflösung bleibt bei slice-200. |
 | SOD-SC-07 / `sod-exception` | Audit bei Genehmigung und Ablauf der Ausnahme, Begründung bleibt aus dem Audit (SPEC-314 Nr. 4 und 5). | Weitere Ablehnungsformen und Transaktionsfehler bleiben benannt. |
-| SOD-SC-08 / `sod-exception` | Austritt beendet eine Ausnahme in derselben Änderung. Die Rückkehr lässt sie beendet (SPEC-311 Nr. 4 e)). | Löschung und Wechsel der Verantwortlichen bleiben benannt. |
+| SOD-SC-08 / `sod-exception` | Austritt erzeugt sofort Audit mit `ENDED`. Nach Rückkehr führt der Konfliktbericht die Ausnahme weiter als `ENDED` (SPEC-311 Nr. 4 e) und 6 d)). | Lesen des physischen Zustands vor der Rückkehr, Löschung und Wechsel der Verantwortlichen bleiben benannt. |
 | SOD-SC-09 / `sod-exception` | Ablauf ohne Konflikt erzeugt keine Konfliktmeldung (SPEC-311 Nr. 6). | |
 | RPT-SC-09 / `access-report` | Berichtsfelder an einer gültigen Ausnahme, an einer Beziehung ohne Datensatz sowie an ihren passenden Sichten (SPEC-313 Nr. 2 bis 5). | JSON-Transport, konsistenter Lesestand unter Gleichzeitigkeit und weitere Herkunftsarten bleiben benannt. |
 | RPT-SC-10 / `access-report` | Gültigkeitsfelder eines Zugriffs vor dem Ende, an der Grenze in Abruf und Export ausgeblendet, physisch unverändert (SPEC-313 Nr. 2, 4 und 5, SPEC-315 Nr. 6). | Die Zeitsteuerung des Zugriffs trägt der Zugriffsport. |

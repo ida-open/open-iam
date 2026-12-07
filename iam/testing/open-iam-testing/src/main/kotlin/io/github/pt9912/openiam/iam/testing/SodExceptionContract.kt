@@ -66,7 +66,9 @@ object SodExceptionContract {
             ),
             ContractCase("SOD-SC-06", ::expires).partial("ohne Mehrdeutigkeit der PERSON und Gruppengröße"),
             ContractCase("SOD-SC-07", ::recordsException).partial("ohne abgewiesene Genehmigung"),
-            ContractCase("SOD-SC-08", ::endsOnDeparture).partial("ohne Löschen und Wechsel der Verantwortlichen"),
+            ContractCase("SOD-SC-08", ::endsOnDeparture).partial(
+                "ohne Lesen des Zustands vor der Rückkehr, Löschen und Wechsel der Verantwortlichen",
+            ),
             ContractCase("SOD-SC-09", ::expiresWithoutConflict),
         ),
     )
@@ -455,7 +457,8 @@ object SodExceptionContract {
         subject.work.governanceDue(1)
         val audit = start.newAudit().filter { it.action == "SOD_EXCEPTION_CHANGE" }
         oracle(audit.size == 2) { "Genehmigung und Ablauf erzeugen je ein Audit" }
-        audit[0].checkAccessAudit("SOD_EXCEPTION_CHANGE", "SOD_EXCEPTION", exception.exceptionId, run.officer.actor)
+        audit[0].checkAccessAudit("SOD_EXCEPTION_CHANGE", "SOD_EXCEPTION", exception.exceptionId, run.officer.actor,
+            outcome = "EXECUTED")
         audit[1].checksSystemAudit("SOD_EXCEPTION_CHANGE", "SOD_EXCEPTION", exception.exceptionId)
         oracle(audit.map { it.governance?.toState } == listOf("ACTIVE", "EXPIRED") &&
             audit.none { "confidential exception reason" in it.toString() }) { "Audit-Zustände oder Datenschutz" }

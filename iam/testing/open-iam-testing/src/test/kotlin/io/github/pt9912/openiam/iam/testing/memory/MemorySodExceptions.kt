@@ -29,12 +29,14 @@ enum class SodDefect {
     NO_EXPIRATION_NOTICE,
     EXPIRATION_NOTICE_WITHOUT_CONFLICT,
     EXPIRATION_OMITS_CAUSE,
+    EXPIRATION_OMITS_PERSON,
     EXPIRATION_EVENT_OMITS_CAUSE,
     EXPIRATION_ENDS_ASSIGNMENTS,
     EXPIRATION_REMOVES_ASSIGNMENT_RELATION,
     CONFLICT_AUDIT_MISSING,
     CONFLICT_EVENT_MISSING,
     EXCEPTION_AUDIT_MISSING,
+    EXCEPTION_AUDIT_WRONG_OUTCOME,
     EXCEPTION_IGNORES_DEPARTURE,
     DEPARTURE_STORES_EXPIRED,
     APPROVE_UNCHECKED,
@@ -331,8 +333,11 @@ class MemorySodExceptions(
             ?: listOf(entry.identityId).takeIf { on(SodDefect.EXPIRATION_NOTICE_WITHOUT_CONFLICT) } ?: return
         val identity = world.primary(person)
         if (!on(SodDefect.NO_EXPIRATION_NOTICE)) {
-            val actor = if (on(SodDefect.EXPIRATION_OMITS_CAUSE)) ActorRecord("system", "governance-scheduler")
-            else entry.grantedBy
+            val actor = when {
+                on(SodDefect.EXPIRATION_OMITS_CAUSE) -> ActorRecord("system", "governance-scheduler")
+                on(SodDefect.EXPIRATION_OMITS_PERSON) -> entry.grantedBy.copy(personId = null)
+                else -> entry.grantedBy
+            }
             val causes = CauseSet.of(setOf(CauseOrigin.SCHEDULE), setOf(actor))
             val notice = ConflictNotice(identity, rule.packageId, rule.sodRuleId, entry.id.toString(),
                 world.now, SodConflictCause.EXCEPTION_EXPIRED, causes)
@@ -369,14 +374,16 @@ class MemorySodExceptions(
         world.access.effects.audit(world.now, context, "SOD_EXCEPTION_CHANGE",
             ObjectRef("SOD_EXCEPTION", null, entry.id.toString(), entry.version),
             Governance(transition, toState = reportedState.name, identityId = entry.identityId.toString(),
-                packageId = entry.packageId, sodRuleId = entry.sodRuleId))
+                packageId = entry.packageId, sodRuleId = entry.sodRuleId),
+            outcome = if (on(SodDefect.EXCEPTION_AUDIT_WRONG_OUTCOME)) "SUCCESS" else "EXECUTED")
     }
 
     private fun conflictEvidence(notice: ConflictNotice, rule: SodRuleSeed) {
         val id = notice.identityId.toString()
         if (!on(SodDefect.CONFLICT_AUDIT_MISSING)) {
             world.access.effects.audit(world.now, null, "SOD_CONFLICT_DETECTED", ObjectRef("OBJECT", "identity", id, null),
-                Governance("DETECT", identityId = id, packageId = notice.packageId, sodRuleId = notice.sodRuleId))
+                Governance("DETECT", identityId = id, packageId = notice.packageId, sodRuleId = notice.sodRuleId),
+                outcome = "EXECUTED")
         }
         if (!on(SodDefect.CONFLICT_EVENT_MISSING)) {
             world.access.effects.event(world.now, null, "SodConflictDetected.v1", notice.identityId, notice.identityId, 1,

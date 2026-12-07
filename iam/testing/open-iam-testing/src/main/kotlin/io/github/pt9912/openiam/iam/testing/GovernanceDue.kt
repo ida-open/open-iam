@@ -19,7 +19,10 @@ internal fun IamBackgroundWorkPort.governanceDue(processed: Int) {
 internal val GOVERNANCE_SCHEDULER = Actor("system", "governance-scheduler")
 
 internal fun AuditEventDraft.checksSystemAudit(action: String, kind: String, id: UUID) =
-    checkAccessAudit(action, kind, id, GOVERNANCE_SCHEDULER)
+    checkAccessAudit(action, kind, id, GOVERNANCE_SCHEDULER, outcome = "EXECUTED")
 
 internal fun CauseSet.containsMember(member: Member): Boolean =
-    actors.any { it.issuer == member.issuer && it.principalId == member.name && it.identityId == member.identityId }
+    actors.any {
+        it.issuer == member.issuer && it.principalId == member.name &&
+            it.identityId == member.identityId && it.personId == member.identityId
+    }

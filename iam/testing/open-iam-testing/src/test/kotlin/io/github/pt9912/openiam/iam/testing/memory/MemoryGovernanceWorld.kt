@@ -144,8 +144,12 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
     /** Die Person der Identität (SPEC-348 Nr. 5); `null` bei einer unbekannten. */
     fun person(identityId: UUID): String? = access.identities[identityId]?.person
 
-    /** Die Kennung der Person in `personId` eines `ActorRecord`: gleich für alle Identitäten derselben Person. */
-    fun personId(person: String): UUID = UUID.nameUUIDFromBytes("person/$person".toByteArray())
+    /** Die PERSON-Identität belegt `personId`. Mehrdeutige Alt-Fixtures behalten ihre gemeinsame Kennung. */
+    fun personId(person: String): UUID {
+        val identities = access.identities.values.filter { it.person == person }
+        return identities.singleOrNull { it.kind == IdentityKind.PERSON }?.identityId
+            ?: identities.singleOrNull()?.identityId ?: UUID.nameUUIDFromBytes("person/$person".toByteArray())
+    }
 
     fun actorRecord(c: SecurityContext): ActorRecord {
         val identity = c.identityId?.let(UUID::fromString)

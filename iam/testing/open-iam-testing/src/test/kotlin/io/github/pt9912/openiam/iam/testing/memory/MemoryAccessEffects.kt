@@ -186,11 +186,12 @@ internal class MemoryAccessEffects(private val tenant: TenantId) {
         reference: ObjectRef,
         governance: Governance,
         auditActor: Actor = actor(context),
+        outcome: String = "SUCCESS",
     ) {
         if (defect == AccessEvidenceDefect.AUDIT_MISSING) return
         val ref = if (defect == AccessEvidenceDefect.AUDIT_WRONG_OBJECT) reference.copy(id = "other") else reference
         audit += AuditEventDraft(tenant, nextId(), auditActor, action, ref, now,
-            context?.correlationId ?: "governance-scheduler", "SUCCESS", governance = governance)
+            context?.correlationId ?: "governance-scheduler", outcome, governance = governance)
     }
 
     fun event(

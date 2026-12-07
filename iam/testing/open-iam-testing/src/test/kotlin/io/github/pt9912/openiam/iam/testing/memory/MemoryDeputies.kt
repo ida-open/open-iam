@@ -27,8 +27,10 @@ enum class DeputyDefect {
     MANAGER_CHANGE_ENDS_SELF,
     DEPUTY_AUDIT_MISSING,
     DEPUTY_AUDIT_WRONG_SYSTEM_ACTOR,
+    DEPUTY_AUDIT_WRONG_OUTCOME,
     DEPUTY_EVENT_MISSING,
     DEPUTY_EVENT_OMITS_SCHEDULED_CAUSE,
+    DEPUTY_EVENT_OMITS_SCHEDULED_PERSON,
     APPOINT_UNCHECKED,
     CONDITION_BEFORE_PERMISSION,
     APPOINT_EXISTENCE_BEFORE_PERMISSION,
@@ -352,12 +354,17 @@ class MemoryDeputies(
                 ObjectRef("DEPUTYSHIP", null, id, entry.version),
                 Governance(transition, toState = entry.state.name, identityId = represented,
                     deputyIdentityId = deputy, validFrom = entry.validFrom, validTo = entry.validTo,
-                    endReason = entry.endReason?.name), auditActor = actor)
+                    endReason = entry.endReason?.name), auditActor = actor,
+                outcome = if (on(DeputyDefect.DEPUTY_AUDIT_WRONG_OUTCOME)) "SUCCESS" else "EXECUTED")
         }
         if (!on(DeputyDefect.DEPUTY_EVENT_MISSING)) {
             val causes = if (context == null && on(DeputyDefect.DEPUTY_EVENT_OMITS_SCHEDULED_CAUSE)) null
-            else if (context == null) CauseSet.of(setOf(CauseOrigin.SCHEDULE), setOf(entry.appointedBy))
-            else CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(world.actorRecord(context)))
+            else if (context == null) {
+                val cause = if (on(DeputyDefect.DEPUTY_EVENT_OMITS_SCHEDULED_PERSON)) {
+                    entry.appointedBy.copy(personId = null)
+                } else entry.appointedBy
+                CauseSet.of(setOf(CauseOrigin.SCHEDULE), setOf(cause))
+            } else CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(world.actorRecord(context)))
             world.access.effects.event(world.now, context, "DeputyshipChanged.v1",
                 entry.id, entry.represented, entry.version, mapOf(
                     "deputyshipId" to id, "representedIdentityId" to represented, "deputyIdentityId" to deputy,
