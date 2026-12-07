@@ -72,21 +72,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sechs öffentlichen Modulverträge in `blf-api` entsprechen den festgelegten Signaturen, Geltungsräumen,
+- [x] Die sechs öffentlichen Modulverträge in `blf-api` entsprechen den festgelegten Signaturen, Geltungsräumen,
       Transaktionsbindungen und Fehlerformen aus `SPEC-388` Nr. 1.
-- [ ] Die festgelegten Fälle aus `SPEC-304` Nr. 1 und `SPEC-388` Nr. 1 laufen in `blf-testing` grün gegen
+- [x] Die festgelegten Fälle aus `SPEC-304` Nr. 1 und `SPEC-388` Nr. 1 laufen in `blf-testing` grün gegen
       vertragskonforme Doubles und rot bei der jeweiligen Verletzung. Die Fälle stehen in der Soll-Liste von
       `ContractGateTest`, und ihre Kennungen folgen der Registrierung für Modulverträge.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -169,9 +169,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Entwurfsdeklarationen oder Testorakel passen nicht zur Festlegung aus `slice-226` — **Ausgang:** bei Closure.
+- Entwurfsdeklarationen oder Testorakel passen nicht zur Festlegung aus `slice-226` — **Ausgang:** entfallen.
+  Der Stand `6c0270d1` richtet die Deklarationen und Fälle an `SPEC-388` Nr. 1 und `SPEC-304` Nr. 1 aus,
+  einschließlich des nachgezogenen Compiler-Aufbaus.
+  [Nachreview](../../../reviews/2026-12-07-slice-191-code-review-r2.md)
 - Eine Verletzung des Doubles ist nach Lesung äquivalent zu einer anderen (`BEO-ALL/fitness-mutation-wirkungslos`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Die ausgeführten Gegenproben halten je Verletzung die genaue Fehlermenge und den
+  jeweiligen fachlichen Fehlermarker fest. Die Lösch-Gegenprobe für den bestehenden Auftrag in A trifft
+  `CVP-CT-01`. [Verifikation](../../../reviews/2026-12-07-slice-191-verifikation-neu.md)
 
 ## 7. Closure-Notiz
 
@@ -187,12 +192,35 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Festlegungen aus `slice-226` tragen die sechs öffentlichen Modulverträge
+  in `blf-api` und die zugehörigen Testkit-Einstiege mit eigenen Kennungen. Die Fälle binden `ISO-01`
+  an jeden Vertrag und `CVP-CT-01` an die Schreibfreiheit der Vorschau. Die Anwenderdokumentation
+  benennt die Einstiege, den Aufbau und die Beobachtungsmittel.
+- **Was ging anders als geplant:** Der Plan-Review blockierte den Entwurf bis zur Festlegung der Signaturen
+  durch `slice-226`. Nach dem Wiederantritt fand der Code-Review einen ungültigen Compiler-Aufbau,
+  eine verdeckte Doppelregistrierung und eine Unverändertheitsprüfung mit anfangs leerem Auftragsbestand in A.
+  `6c0270d1` korrigiert F-1 bis F-3. [Plan-Review](../../../reviews/2026-12-07-slice-191.md)
+- **Belege:** `make gates` Exit 0 auf `b46cccd6`. Die Tests auf JDK 21 und 25 bestanden, und
+  `make contract-test` meldete mit zwei frisch erzeugten Berichten 496 Fälle `PASS`.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` endeten auf `6c0270d1`
+  jeweils mit Exit 0. Der Unterschied zu `b46cccd6` betrifft allein die Fassung des ersten Code-Reviews.
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a).
+- **Berichte:** [Code-Review](../../../reviews/2026-12-07-slice-191-code-review.md),
+  [Nachreview](../../../reviews/2026-12-07-slice-191-code-review-r2.md) und
+  [Verifikation](../../../reviews/2026-12-07-slice-191-verifikation-neu.md).
+- **Steering-Loop-Eintrag:** **Geschärfte Regel für den nächsten Lauf (gezählt).** Wenn ein Fall die
+  Unverändertheit eines Bestands über den Commit verspricht, muss der Aufbau den betroffenen Bestand vor der
+  Operation belegen. Eine Gegenprobe entfernt einen vorhandenen Eintrag im Mandanten des Aufrufers und prüft,
+  ob der Fall den Verlust erkennt.
+- **Beobachtungs-Register:** Je ein Beleg in `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (F-1) und
+  `BEO-ALL/tragende-stelle-ohne-fall` (F-2 und F-3). Die Registerstände bleiben gültig.
+- **Folge-Slices und Wellen:** `slice-147` liefert den Signaturstand, den vollständigen Abgleich beider
+  Verzeichnisse und die Exit-Zuordnung. `wave-004-kern` trägt die produktive Anbindung von Guard und Compiler
+  in `blf-policy` sowie der Vorschau in `blf-engine`. Dort bleibt auch die separate Integration von
+  `PrincipalIdentity` aus `SPEC-348` Nr. 7 im Rest aus `slice-052` verankert. `wave-005-iam` trägt die
+  drei Zugriffsdatenquellen in `open-iam-access`. [Roadmap](../in-progress/roadmap.md#nächste-wellen)
+- **Risiken aus §6:** Beide entfallen auf dem geprüften Stand. Den vollständigen Abgleich der beiden
+  Vertragsverzeichnisse trägt `slice-147`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
