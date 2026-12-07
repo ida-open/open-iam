@@ -51,7 +51,7 @@ Liste der Adapter-Ports nach `SPEC-279` Nr. 1.
 - API-Deklarationen, Testkit-Einstiege und Fallausführung sind eine gemeinsame Lieferung von
   [`slice-191`](../open/slice-191-isolationsfaelle-der-vertraege-mit-daten-nach-der-spezifikation.md).
 - Den Signaturstand, den vollständigen Abgleich der Port- und Vertragsverzeichnisse und die Anwenderdokumentation
-  je Adapter-Port liefert [`slice-147`](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md).
+  je Adapter-Port liefert [`slice-147`](../open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md).
 - Produktive Umsetzungen und Verdrahtung gehören zu `wave-004-kern` und `wave-005-iam`.
 
 ## 2. Definition of Done

@@ -48,7 +48,7 @@ sechs und schließt die Vertragsfälle des Policy-Ports ausdrücklich aus; kein 
 `in-progress/` nennt einen von ihnen.
 
 Die verbindliche Vertragsform und Fallzuordnung aus
-[`slice-226`](../open/slice-226-vertraege-der-rechtepruefung-modellpruefung-und-zugriffsdaten-festlegen.md)
+[`slice-226`](../next/slice-226-vertraege-der-rechtepruefung-modellpruefung-und-zugriffsdaten-festlegen.md)
 sind Eingang für die Nacharbeit.
 Die Fragen G-191-1 bis G-191-6 betreffen Signaturen, Modell- und Änderungsdaten, fehlende Kennungen, Verantwortung,
 Fallorakel und die Registrierung der sechs Modulverträge.
