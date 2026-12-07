@@ -117,6 +117,26 @@ data class AuditEventDraft(
         }
     }
 
+    /** JVM-Konstruktor der bisherigen Mandantenform. */
+    constructor(
+        tenantId: TenantId,
+        auditId: UUID,
+        actor: Actor,
+        action: String,
+        objectRef: ObjectRef,
+        occurredAt: Instant,
+        correlationId: String,
+        outcome: String,
+        reasonCode: String?,
+        rulePackageId: String?,
+        rulePackageVersion: String?,
+        governance: Governance?,
+        drift: Drift?,
+    ) : this(
+        tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome,
+        reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId = null,
+    )
+
     private fun checkTenantChange() {
         require(tenantChange == null || action == "TENANT_CHANGE") { "tenantChange gehört zu TENANT_CHANGE" }
         if (action == "TENANT_CHANGE") {

@@ -148,23 +148,24 @@ class ContractGateTest {
     }
 
     @Test
-    fun `ein Adapter mit Pruefung der tenantId des Ereignisses besteht die Faelle von AuditLog`() {
+    fun `ein Adapter mit Pruefung des Geltungsraums und der Installationsform besteht die Faelle von AuditLog`() {
         val checked = AuditLogContract.run("memory-checking") {
             val subject = MemoryPersistence().auditLog()
-            AuditLogSubject(subject.unitOfWork, TenantChecking(subject.log), subject.reader, subject.timing)
+            AuditLogSubject(subject.unitOfWork, ChainChecking(subject.log), subject.reader, subject.timing)
         }
         checked.assertPassed()
     }
 
-    /** `append` verlangt die Kettenkennung des passenden Geltungsraums (SPEC-123 a)). */
-    private class TenantChecking(private val delegate: AuditLog) : AuditLog {
+    /** `append` prüft die Kettenkennung und die spezifikationskonforme Form der Installations-Fixture. */
+    private class ChainChecking(private val delegate: AuditLog) : AuditLog {
         override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
             delegate.append(tx, scope) { head ->
                 seal(head).also { record ->
                     val draft = record.event.draft
                     val matches = when (scope) {
                         is TransactionScope.Tenant -> draft.tenantId == scope.tenantId
-                        TransactionScope.Installation -> draft.installationId != null
+                        TransactionScope.Installation -> draft.installationId == AuditLogContract.INSTALLATION &&
+                            draft.action == "AUDIT_CHECKPOINT" && draft.outcome == "EXECUTED"
                     }
                     check(matches) { "Die Kettenkennung des Ereignisses weicht vom Geltungsraum ab" }
                 }

@@ -275,6 +275,34 @@ class SecurityTest {
     }
 
     @Test
+    fun `der übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion`() {
+        val a = draft()
+        val tenantB = TenantId("b")
+        val b = a.copy(tenantId = tenantB)
+        val scopeB = TransactionScope.Tenant(tenantB)
+        val installationTx = object : Transaction {
+            override val scope = TransactionScope.Installation
+        }
+        val appends = mutableListOf<Pair<TransactionScope, AuditRecord>>()
+        val log = object : AuditLog {
+            override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
+                seal(AuditHead(null, null)).also { appends += scope to it }
+        }
+        val writer = ChainedAuditWriter(log) { Instant.EPOCH }
+
+        assertThrows<IllegalArgumentException> { writer.append(installationTx, scopeB, listOf(b, a)) }
+        assertThrows<IllegalArgumentException> {
+            writer.append(installationTx, TransactionScope.Installation, listOf(a))
+        }
+        assertEquals(0, appends.size)
+        writer.append(installationTx, scopeB, listOf(b))
+        val (scope, record) = appends.single()
+        assertEquals(scopeB, scope)
+        assertEquals(b, record.event.draft)
+        assertEquals(Sha256.hex(tenantB.value), record.event.previousHash)
+    }
+
+    @Test
     fun `kanonischer Inhalt ohne optionale Felder gleicht dem festen Vektor, kein Schluessel ohne Wert`() {
         val without = draft()
         val canonical = "{\"action\":\"DRIFT_REPORTED\",\"actor\":{\"issuer\":\"system\"," +

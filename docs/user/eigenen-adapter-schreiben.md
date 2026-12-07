@@ -206,10 +206,12 @@ der Adapter in eine Komposition.
 ### Audit-Ketten nachweisen
 
 Ein `AuditEventDraft` trägt `tenantId` für die Kette eines Mandanten oder `installationId` für die Kette der
-Installation. Die Audit-Vertragsfälle lesen beide Ketten getrennt. Die Feldgruppen `lifecycle`, `policyChange`
-und `tenantChange` tragen die zugehörigen fachlichen Angaben. Die Lebenszyklusgründe und Kalendertage bleiben
-einzeln darstellbar. Der vorhandene `ChainedAuditWriter` bildet die Hashes der bisherigen Mandantenereignisse.
-Er weist die neuen Feldgruppen und die Installationseingänge vor dem Anhängen ab.
+Installation. Beim Lesen kann die Mandantenkennung deshalb fehlen. Der bisherige vollständige
+Mandantenkonstruktor bleibt für Java-Aufrufe verfügbar. Die Audit-Vertragsfälle lesen beide Ketten getrennt.
+Die Feldgruppen `lifecycle`, `policyChange` und `tenantChange` tragen die zugehörigen fachlichen Angaben.
+Lebenszyklusgründe und Kalendertage bleiben einzeln darstellbar. Der vorhandene `ChainedAuditWriter` bildet die
+Hashes der bisherigen Mandantenereignisse. Er weist die neuen Feldgruppen und die Installationseingänge vor
+dem Anhängen ab.
 
 ### Hintergrundarbeit der Installation nachweisen
 

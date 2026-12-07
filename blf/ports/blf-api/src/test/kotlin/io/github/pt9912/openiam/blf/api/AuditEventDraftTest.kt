@@ -56,6 +56,22 @@ class AuditEventDraftTest {
     }
 
     @Test
+    fun `der vollständige bisherige JVM-Konstruktor bleibt für Java sichtbar`() {
+        val constructor = AuditEventDraft::class.java.getConstructor(
+            TenantId::class.java, UUID::class.java, Actor::class.java, String::class.java, ObjectRef::class.java,
+            Instant::class.java, String::class.java, String::class.java, String::class.java, String::class.java,
+            String::class.java, Governance::class.java, Drift::class.java,
+        )
+        val event = constructor.newInstance(
+            tenant, tenantDraft.auditId, tenantDraft.actor, tenantDraft.action, tenantDraft.objectRef,
+            tenantDraft.occurredAt, tenantDraft.correlationId, tenantDraft.outcome,
+            tenantDraft.reasonCode, tenantDraft.rulePackageId, tenantDraft.rulePackageVersion,
+            tenantDraft.governance, tenantDraft.drift,
+        )
+        assertEquals(tenantDraft, event)
+    }
+
+    @Test
     fun `Lebenszyklusgründe und jeder Kalendertag können unabhängig fehlen`() {
         val event = tenantDraft.copy(action = "LIFECYCLE_CHANGE", lifecycle = lifecycle)
         val copies = listOf(

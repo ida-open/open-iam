@@ -21,10 +21,15 @@ import io.github.pt9912.openiam.blf.model.Sha256
  */
 class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : AuditWriter {
     override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
-        events.forEach { tenantForEncoding(it) }
+        require(scope is TransactionScope.Tenant) { "Der Schreiber kodiert die Kette eines Mandanten" }
+        events.forEach { draft ->
+            require(tenantForEncoding(draft) == scope.tenantId) {
+                "Die Mandantenkennung des Ereignisses passt nicht zur Kette"
+            }
+        }
         events.forEach { draft ->
             log.append(tx, scope) { head ->
-                val previousHash = head.eventHash ?: Sha256.hex(requireNotNull(draft.tenantId).value)
+                val previousHash = head.eventHash ?: Sha256.hex(scope.tenantId.value)
                 AuditRecord(AuditEvent(draft, previousHash, eventHash(draft, previousHash)), clock.now())
             }
         }
