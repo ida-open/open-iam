@@ -64,7 +64,7 @@ object AuditChainStoreContract {
 
     private fun AuditChainStoreSubject.append(scope: TransactionScope, tx: Transaction, number: Long): AuditHead {
         val seen = mutableListOf<AuditHead>()
-        log.append(tx, scope, AuditLogContract.seal(number, owner(scope) ?: AuditLogContract.INSTALLATION, seen))
+        log.append(tx, scope, AuditLogContract.seal(number, scope, seen))
         return seen.single()
     }
 
@@ -211,7 +211,11 @@ object AuditChainStoreContract {
         unitOfWork.execute(tenantB) { tx -> chain.saveCheckpoint(tx, tenantB, checkpoint(tenantB, 1, 1)) }
         oracle(ids(tenantA) == ids(1, 2)) { "records unter A liefert nicht allein die Kette von A: ${ids(tenantA)}" }
         oracle(ids(tenantB) == ids(1)) { "records unter B liefert nicht allein die Kette von B: ${ids(tenantB)}" }
-        oracle(ids(installation) == ids(3)) { "records der Installation liefert nicht allein deren Kette" }
+        val installed = records(installation).singleOrNull()?.event?.draft
+        oracle(installed?.auditId == contractId(3) && installed.tenantId == null &&
+            installed.installationId == AuditLogContract.INSTALLATION) {
+            "records der Installation liefert kein eigenständiges Installationsereignis"
+        }
         oracle(records(tenantA).all { it.event.draft.tenantId == A }) { "records unter A liefert ein Ereignis von B" }
         expectScopeViolation("records mit dem Geltungsraum von B in TENANT(A)", listOf(B.value)) {
             unitOfWork.execute(tenantA) { tx -> chain.records(tx, tenantB, null, ALL) }

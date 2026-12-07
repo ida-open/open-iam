@@ -84,7 +84,8 @@ class KetteMitDriftTest {
     }
 
     private fun broken(rows: List<Row>) = rows.indices.filter {
-        rows[it].previous != (if (it == 0) Sha256.hex(rows[0].draft.tenantId.value) else rows[it - 1].hash) ||
+        val previous = if (it == 0) Sha256.hex(requireNotNull(rows[0].draft.tenantId).value) else rows[it - 1].hash
+        rows[it].previous != previous ||
             ChainedAuditWriter.eventHash(rows[it].draft, rows[it].previous) != rows[it].hash
     }
 

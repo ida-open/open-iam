@@ -4,6 +4,9 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.Approver
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
+import io.github.pt9912.openiam.blf.api.AuditLifecycleState
+import io.github.pt9912.openiam.blf.api.AuditLifecycleTransition
+import io.github.pt9912.openiam.blf.api.AuditLifecycleTrigger
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -13,9 +16,13 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.LifecycleChange
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.PolicyChange
+import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
+import io.github.pt9912.openiam.blf.api.PolicyChangeValue
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyPort
@@ -28,6 +35,8 @@ import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantChange
+import io.github.pt9912.openiam.blf.api.TenantChangeTransition
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -235,6 +244,63 @@ class SecurityTest {
         "DRIFT_REPORTED", ref, occurredAt, "corr", outcome, reasonCode, rulePackage?.first, rulePackage?.second,
         governance, drift,
     )
+
+    @Test
+    fun `unkodierte Audit-Inhalte werden vor dem ersten Anhängen abgewiesen`() {
+        val existing = draft()
+        val unsupported = listOf(
+            existing.copy(tenantId = null, installationId = "contract-installation", action = "AUDIT_CHECKPOINT"),
+            existing.copy(action = "LIFECYCLE_CHANGE", lifecycle = LifecycleChange(
+                AuditLifecycleTransition.CREATE, AuditLifecycleState.PLANNED, AuditLifecycleTrigger.PRINCIPAL,
+            )),
+            existing.copy(action = "SECURITY_POLICY_RELAXED", policyChange = PolicyChange(
+                PolicyChangeParameter.TOKEN_RSA_MIN_BITS, "issuer:contract-issuer",
+                PolicyChangeValue.RsaMinBits(3000), PolicyChangeValue.RsaMinBits(4096), "decision-12",
+            )),
+            existing.copy(action = "TENANT_CHANGE", tenantChange = TenantChange(
+                TenantChangeTransition.CREATE, TenantState.ACTIVE,
+            )),
+        )
+        var appends = 0
+        val log = object : AuditLog {
+            override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
+                seal(AuditHead(null, null)).also { appends++ }
+        }
+        val writer = ChainedAuditWriter(log) { Instant.EPOCH }
+        unsupported.forEach { event ->
+            assertThrows<IllegalArgumentException> { ChainedAuditWriter.eventHash(event, "previous") }
+            assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(existing, event)) }
+        }
+        assertEquals(0, appends)
+    }
+
+    @Test
+    fun `der übergebene Kettengeltungsraum gilt auch aus einer Installationstransaktion`() {
+        val a = draft()
+        val tenantB = TenantId("b")
+        val b = a.copy(tenantId = tenantB)
+        val scopeB = TransactionScope.Tenant(tenantB)
+        val installationTx = object : Transaction {
+            override val scope = TransactionScope.Installation
+        }
+        val appends = mutableListOf<Pair<TransactionScope, AuditRecord>>()
+        val log = object : AuditLog {
+            override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
+                seal(AuditHead(null, null)).also { appends += scope to it }
+        }
+        val writer = ChainedAuditWriter(log) { Instant.EPOCH }
+
+        assertThrows<IllegalArgumentException> { writer.append(installationTx, scopeB, listOf(b, a)) }
+        assertThrows<IllegalArgumentException> {
+            writer.append(installationTx, TransactionScope.Installation, listOf(a))
+        }
+        assertEquals(0, appends.size)
+        writer.append(installationTx, scopeB, listOf(b))
+        val (scope, record) = appends.single()
+        assertEquals(scopeB, scope)
+        assertEquals(b, record.event.draft)
+        assertEquals(Sha256.hex(tenantB.value), record.event.previousHash)
+    }
 
     @Test
     fun `kanonischer Inhalt ohne optionale Felder gleicht dem festen Vektor, kein Schluessel ohne Wert`() {
