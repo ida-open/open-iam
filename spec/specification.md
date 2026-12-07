@@ -10556,9 +10556,8 @@ Technische Ausführung des Abschnitts „Initialisierung“ von
 besteht aus Bibliotheken und startet nicht selbst: „Initialisierung“ heißt in dieser Spezifikation allein der Aufruf
 nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
 1. **Port:** `FrameworkLifecycle` ist ein Driving Port in `blf-api`, umgesetzt in `blf-engine`. Module und Adapter
-   nehmen über den Vertrag `InitializationParticipant` in `blf-api` teil (verlangte Ports, Prüfung, Anwenden, Worker;
-   beim OIDC-Adapter `issuerKeyPolicies()` und `issuerKeyPoliciesRecorded()`, SPEC-480 Nr. 6), sodass der Kern weder ein
-   IAM-Modul noch einen Adapter kennt.
+   nehmen über den Vertrag `InitializationParticipant` in `blf-api` teil. Die Komposition bindet die Teilnehmer
+   ausdrücklich und übergibt ihnen ihre Abhängigkeiten über die jeweiligen Verträge.
 
     ```text
     FrameworkLifecycle {
@@ -10581,7 +10580,54 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
                             tokenKeyDeviations[] { issuer, value, defaultValue, justification } }
     InitializationFailed  { code, port?, parameter?, target?, tenantId? }
     ShutdownReport        { unfinished }
+    InitializationParticipant {
+      requiredPorts(): Set<String>
+      validateConfiguration(): Unit
+      checkStoredConfiguration(): Unit
+      applyRestore(restore: RestoreNotice): Unit
+      recordInstallationSettings(): Unit
+      applyArchivedMarks(tenantId: TenantId): Unit
+      issuerKeyPolicies(): List<IssuerKeyPolicy>
+      issuerKeyPoliciesRecorded(): Unit
+      startWorkers(): Unit
+      stopWorkers(): Unit
+    }
+    IssuerKeyPolicy { issuer: String, minBits: Int, justification?: String, tenants: PermittedTenants }
     ```
+
+    `InitializationParticipant` ist ein Vertrag der Komposition. Die Operationen liefern bei unbeteiligten Teilnehmern
+    eine leere Menge oder Liste beziehungsweise haben keine Wirkung. Der Lebenszyklus bestimmt die Phasen und die
+    Reihenfolge ihrer fachlichen Schritte nach Nr. 3. Soweit diese keine Reihenfolge unter Teilnehmern vorgeben, gilt
+    deren Bindungsreihenfolge in der Komposition. Fachliche Fehler eines Schritts melden `InitializationFailed` nach
+    Nr. 4 mit dem festgelegten Code und Gegenstand. Abbruch und Wiederholungen folgen Nr. 5 bis Nr. 7.
+
+    - In Nr. 3 a) liefert `requiredPorts` die Namen der für den Teilnehmer in der Komposition verlangten Ports und
+      Verträge. Die Initialisierung prüft deren Bindung, verwendet den Namen in `InitializationFailed.port` und ruft
+      danach `validateConfiguration` zur Prüfung der gebundenen Konfiguration auf. Beide Operationen lesen allein
+      die gebundene Konfiguration und führen keine Verbindungsversuche aus.
+    - `checkStoredConfiguration` liest in Nr. 3 c) nach der Prüfung von Datenhaltung und Ablage allein den im
+      Fachabschnitt genannten Bestand, etwa Abbildungen für die Prüfung der Zielliste (SPEC-453 Nr. 2).
+    - Mit `RestoreNotice` wendet `applyRestore` in Nr. 3 d) nach dem Audit-Restore allein die dem Teilnehmer
+      zugewiesenen Restore-Schritte an, je Geltungsraum und `restoreId` nach Nr. 6. In Nr. 3 e) erfasst
+      `recordInstallationSettings` allein die dem Teilnehmer zugewiesenen Einstellungen der Installation.
+    - Bei eingeschalteter Ablage ruft die Initialisierung `applyArchivedMarks` in Nr. 3 f) für jeden Mandanten
+      nach dem Anwenden seines Löschprotokolls auf, auch ohne `RestoreNotice`. Der Teilnehmer wendet allein
+      seine Vermerke dieses Mandanten nach SPEC-362 Nr. 6 und SPEC-411 Nr. 8 an. Ein Lesefehler beendet die
+      Initialisierung mit `ARCHIVE_UNAVAILABLE` vor den Schritten g) und h).
+    - `issuerKeyPolicies` liefert in Nr. 3 a) je Teilnehmer und Versuch einmal die konfigurierten Aussteller mit
+      ihren Angaben nach SPEC-480 Nr. 6 a). Die Initialisierung prüft diese Angaben in a) und verwendet die für
+      den Versuch unveränderte Liste für Erfassung und Bericht in e). `issuerKeyPoliciesRecorded` quittiert mit
+      `READY` die erfolgreiche Erfassung und Auditierung nach SPEC-480 Nr. 6 b) und d) am Teilnehmer mit einer
+      Abweichung. Der Nachweis je Mandant nach SPEC-480 Nr. 6 f) gilt weiterhin für die Tokenannahme.
+    - `startWorkers` signalisiert nach dem Setzen von `READY` in Nr. 3 h) die lokale Freigabe der Arbeitsaufnahme.
+      Mit dem Übergang von `READY` nach `SHUTTING_DOWN` in Nr. 7 sperrt der Lebenszyklus die Aufnahme für alle
+      gebundenen Worker, auch bei ausstehendem Startsignal. `stopWorkers` übermittelt diesen Stopp an die Worker.
+      Zustandswechsel, Freigabe, Stopp und jede Arbeitsaufnahme sind gemeinsam serialisiert. Neue Arbeit wird allein mit
+      wirksamem Startsignal im Zustand `READY` und bei erfüllten fachlichen Voraussetzungen aufgenommen. Für schon
+      aufgenommene Arbeit gilt die Frist nach Nr. 7.
+    - `startWorkers`, `stopWorkers` und `issuerKeyPoliciesRecorded` sind lokale Signale. Die dafür benötigten
+      Eingaben und Bindungen liegen vor dem letzten fehlerfähigen Schritt nach Nr. 3 h) vor. Die Signale führen
+      keinen Verbindungsversuch aus, warten nicht auf Arbeit und kehren ohne Ausnahme zurück.
 
     Die Komposition verdrahtet Ports, Typmodule und Konfiguration und ruft dann `initialize` je Prozess genau einmal
     ausdrücklich auf; weder Konstruktion noch Verdrahtung initialisieren. `tlsDeviations` nennt die wirksamen

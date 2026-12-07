@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-428` · `SPEC-033` · `SPEC-279`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-172`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -38,10 +38,11 @@ festlegt, und die Szenarien von `FrameworkLifecycle` (`FLC-SC-nn`, `slice-140`) 
 Initialisierung gegen ein Testdouble. Module und Adapter, die an der Initialisierung teilnehmen, deklarieren sich über
 ihn; für den OIDC-Adapter gehören `issuerKeyPolicies()` und `issuerKeyPoliciesRecorded()` dazu.
 
-**Warum dieser Slice wartet:** `SPEC-428` Nr. 1 nennt den Vertrag mit vier Aufgaben in Prosa und für den OIDC-Adapter
-`issuerKeyPolicies()` und `issuerKeyPoliciesRecorded()`, aber weder Operation noch Parameter noch Rückgabe
-(`slice-140`, Lücke G-1). Der Typ wird nicht erfunden; er entsteht nach der Festlegung durch den Architect. Der Slice
-trägt allein, was danach in `blf-api` und im Testkit zu tun ist.
+**Festlegung auf `main`:** `SPEC-428` Nr. 1 ordnet die Operationen von `InitializationParticipant` den
+vorhandenen Phasen zu. Die Schnittstelle verwendet die bereits in `SPEC-480` Nr. 6 a) definierte
+`IssuerKeyPolicy`. `cc5eb99a` ist der geprüfte Textstand. `make gates` endete auf diesem Commit mit Exit 0.
+[Spec-Review](../../../reviews/2026-12-07-slice-172-spec-review.md) ·
+[Nachreview](../../../reviews/2026-12-07-slice-172-spec-review-r2.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
