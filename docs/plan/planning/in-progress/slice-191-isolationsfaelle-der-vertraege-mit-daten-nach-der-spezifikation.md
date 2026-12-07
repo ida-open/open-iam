@@ -47,9 +47,13 @@ nach `SPEC-388` Nr. 1“; `slice-163` führt allein die Ports der Policy (`Polic
 sechs und schließt die Vertragsfälle des Policy-Ports ausdrücklich aus; kein anderer Slice in `open/`, `next/` und
 `in-progress/` nennt einen von ihnen.
 
-Welche `ISO-*` je Vertrag anwendbar sind, bestimmt der Slice gegen `SPEC-304` Nr. 1 und `SPEC-388` Nr. 1 wie `slice-163`
-es für die vier Ports getan hat: Der Fall gilt, wo der Vertrag Datensätze liest oder ändert; wo die Tabelle nichts
-ableiten lässt, steht eine Lücke beim Architect, kein erfundener Fall.
+Die verbindliche Vertragsform und Fallzuordnung aus
+[`slice-226`](../open/slice-226-vertraege-der-rechtepruefung-modellpruefung-und-zugriffsdaten-festlegen.md)
+sind Eingang für die Nacharbeit.
+Die Fragen G-191-1 bis G-191-6 betreffen Signaturen, Modell- und Änderungsdaten, fehlende Kennungen, Verantwortung,
+Fallorakel und die Registrierung der sechs Modulverträge.
+Der [Plan-Review](../../../reviews/2026-12-07-slice-191.md#findings)
+hält den Blocker F-1 fest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -57,9 +61,9 @@ ableiten lässt, steht eine Lücke beim Architect, kein erfundener Fall.
   hier stehen Deklaration, Double und Fälle.
 - Die vier Ports der Policy —
   [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md).
-- `PolicyQueryPort` — steht weder in der Liste von `SPEC-304` Nr. 1 noch in der Tabelle von `SPEC-388` Nr. 1; ob die
-  Isolationsfälle ihn aufnehmen, entscheidet der Architect zu Nr. 11 von `slice-182`, dort steht auch der Träger.
-- Eine Signatur, die `SPEC-388` Nr. 1 offen lässt — sie steht als Lücke beim Architect; der Slice erfindet keine.
+- `PolicyQueryPort` — `SPEC-304` Nr. 1 weist ihm `ISO-10` zu. Den Fall trägt
+  [`slice-182`](../done/slice-182-luecken-der-policy-abfragen-architect-entscheid-danach-faelle.md).
+- Die normative Festlegung der Signaturen und Fallzuordnung — `slice-226` liefert sie vor der Umsetzung.
 
 ## 2. Definition of Done
 
@@ -68,12 +72,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die sechs Verträge sind mit den Operationen deklariert, die `SPEC-388` Nr. 1 nennt (`open`/`check` des
-      `RightsChangeGuard`, Prüfung und Prüffälle des `PolicyModelCompiler`, Vorschau, wirksame Rollen, vorgemerkte
-      Beziehungen, Verantwortliche); jede Operation trägt `tenantId`.
-- [ ] Je Vertrag sind die anwendbaren Fälle `ISO-*` benannt (mit Begründung gegen `SPEC-304` Nr. 1) und laufen grün
-  gegen ein vertragskonformes Double und rot gegen eines mit Verletzung; sie stehen in der Soll-Liste von
-  `ContractGateTest`.
+- [ ] Die sechs öffentlichen Modulverträge in `blf-api` entsprechen den festgelegten Signaturen, Geltungsräumen,
+      Transaktionsbindungen und Fehlerformen aus `SPEC-388` Nr. 1.
+- [ ] Die festgelegten Fälle aus `SPEC-304` Nr. 1 und `SPEC-388` Nr. 1 laufen in `blf-testing` grün gegen
+      vertragskonforme Doubles und rot bei der jeweiligen Verletzung. Die Fälle stehen in der Soll-Liste von
+      `ContractGateTest`, und ihre Kennungen folgen der Registrierung für Modulverträge.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -102,25 +105,28 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md` | update | Bindung der Zeile `make contract-test` (`AGENTS.md` §4) |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Zeilen, sobald die Operationen feststehen: Welche Verträge im Testkit der IAM-Ports
-(`open-iam-testing`) statt in `blf-testing` liegen, sagt die Spalte „Umsetzung“ (`open-iam-access`).
+Der Implementer gleicht die vorhandenen Entwürfe mit den Festlegungen aus `slice-226` ab. Alle sechs Verträge
+liegen in `blf-api`; ihre Vertragsfälle und Einstiege liegen nach `SPEC-299` Nr. 2 in `blf-testing`.
+Die Spalte „Umsetzung“ in `SPEC-388` Nr. 1 ordnet die späteren produktiven Komponenten zu.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) liegt in
-`done/`, `slice-170` (Objekt-Ports) liegt in `done/`, und kein Slice in `in-progress/` ändert `PolicyDefect` oder die
-Doubles der Policy. Der Slice geht `slice-147` (Signaturstand) voraus.
+**Start** (`next` → `in-progress`): `slice-226` liegt in `done/`, und seine fachlich geprüften Festlegungen zu
+den sechs Verträgen und Fällen stehen in der Spezifikation auf `main`.
+[`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) und
+`slice-170` (Objekt-Ports) liegen in `done/`. Kein Slice in `in-progress/` ändert `PolicyDefect` oder die Doubles
+der Policy. Der Slice geht `slice-147` (Signaturstand) voraus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die sechs Verträge teilen sich nach Modul (`blf-policy`,
   `blf-engine`, `open-iam-access`) in zwei bis drei Slices.
-- `in-progress` → `open` (blockiert — Carveout?): `SPEC-388` Nr. 1 ändert die Tabelle der Verträge oder `SPEC-304`
-  Nr. 1 den Aufbau der Fälle.
+- `in-progress` → `open` (blockiert): F-1 blockiert die Freigabe der API, und die Festlegung ihrer Form und Fälle
+  ist als Vorgänger in `wave-002-ports` aufgenommen. Bei späterer Nacharbeit gilt die Rückführung ebenso, wenn
+  die verbindliche Vertragstabelle oder der verbindliche Fallaufbau erneut geändert wird.
 
 ## 5. Closure-Trigger
 
@@ -137,10 +143,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `SPEC-388` Nr. 1 nennt Inhalt, aber keine Signatur der sechs Verträge; die Deklaration wird zur Lesart —
-  **Ausgang:** bei Closure.
-- Ein `ISO-*` ist für einen Vertrag ohne Datensatz (`CalculatedValuePreview` schreibt nicht) nur als Lesart anwendbar —
-  **Ausgang:** bei Closure.
+- Entwurfsdeklarationen oder Testorakel passen nicht zur Festlegung aus `slice-226` — **Ausgang:** bei Closure.
 - Eine Verletzung des Doubles ist nach Lesung äquivalent zu einer anderen (`BEO-ALL/fitness-mutation-wirkungslos`) —
   **Ausgang:** bei Closure.
 
