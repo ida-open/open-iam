@@ -87,24 +87,26 @@ Negativproben tragen je Gruppe eine unzulässige Aktion und eine Installationske
 
 | Gruppe | Form, Bindung und zusätzliche Gegenprobe |
 |---|---|
-| `organisation` | `ORGANISATION_CHANGE`, `RESPONSIBLE_CHANGE`, `RESPONSIBLE_LOST`, `DORMANT_LINK_CHANGE`; Bezug `OBJECT`. Codierter `transition`, Identitäts-, Einheits-, Eltern-, Vorgesetzten-, Verantwortlichen- und Endpunktkennungen als UUID, mit benannten vorherigen Kennungen, Relationstyp und Quelle als Text, Ruheart nach SPEC-340 Nr. 2. Die exakten Audit-Codes, Pflichtkombinationen und `linkRef` stehen beim offenen Träger unten. SPEC-341 Nr. 3. |
+| `organisation` | `ORGANISATION_CHANGE`, `RESPONSIBLE_CHANGE`, `RESPONSIBLE_LOST`, `DORMANT_LINK_CHANGE`; Bezug `OBJECT`. Codierter `transition`, Identitäts-, Einheits-, Eltern-, Vorgesetzten-, Verantwortlichen- und Endpunktkennungen als UUID, mit benannten vorherigen Kennungen, Quelle als UUID, Relationstyp als Text, Ruheart nach SPEC-340 Nr. 2. Die exakten Audit-Codes, Pflichtkombinationen und `linkRef` stehen beim offenen Träger unten. SPEC-341 Nr. 3. |
 | `zoneChange` | `LIFECYCLE_TIME_ZONE_CHANGE`, `LIFECYCLE_SETTING/time-zone`; alte und neue Zeitzone als `ZoneId`. SPEC-339 Nr. 2, SPEC-341 Nr. 3. |
-| `principalLink` | Link-Ereignis mit den neun Übergängen und optionalen Feldern aus SPEC-349 Nr. 3 a) oder Kontextabweisung mit allein optionaler UUID. Link-/Antragsbezug, ersatzweise Mandant bei Abweisung; Kontextabweisung mit Mandantbezug, `REJECTED` und den zwei festgelegten Gründen. Abgetrennte und abgelehnte/beendete Anträge ohne Principal-Felder; Fristübergänge mit Scheduler als Akteur. |
+| `principalLink` | Link-Ereignis mit den neun Übergängen und optionalen Feldern aus SPEC-349 Nr. 3 a) oder Kontextabweisung mit allein optionaler UUID. Link-/Antragsbezug, ersatzweise Mandant bei Abweisung; Kontextabweisung durch Principal mit Mandantbezug, `REJECTED` und den zwei festgelegten Gründen. Abgetrennte und abgelehnte/beendete Anträge ohne Principal-Felder; Fristübergänge mit Scheduler als Akteur. |
 | `principalOpening` | `PRINCIPAL_BOOTSTRAP_OPENING`, Mandant als Kennung des Bootstrap-Bezugs; `OPENED/CLOSED`, `openingId` als Text und `until` als Zeitstempel. Systemakteur gemäß SPEC-349 Nr. 3 b). |
-| `reidentification` | `REIDENTIFICATION`; sechs Phasen, vier Antrags- und zwei Systemzwecke mit Phasenbindung; Attributkennungen, optionale Freigabe-UUID und nur bei Migration Objektzahl. Bezug und Ergebnis je Phase nach SPEC-239 Nr. 5/7. |
-| `pseudonymizationRun` | `PSEUDONYMIZATION_RUN`, passende Lauf-UUID im Bezug und im Feld; `processed` und `total` als Zahlen. Wiederaufnahme `RESUMED`, Abweisung `REJECTED`. Fehlt einer Abweisung die autorisierte Sicht auf den Fortschritt, bleibt die optionale Gruppe leer. SPEC-241 Nr. 2 c), SPEC-484 Nr. 3/4. |
+| `reidentification` | `REIDENTIFICATION`; sechs Phasen, vier Antrags- und zwei Systemzwecke mit Phasenbindung; Attributkennungen, optionale Freigabe-UUID für fachliche Phasen und Objektzahl bei Migration; technische Phasen nennen ihre Systemakteure. Bezug und Ergebnis je Phase nach SPEC-239 Nr. 5/7. |
+| `pseudonymizationRun` | `PSEUDONYMIZATION_RUN`, passende Lauf-UUID im Bezug und im Feld; `processed` und `total` als Zahlen. Wiederaufnahme `RESUMED`, Abweisung `REJECTED` mit Grund. Fachfremde Outcomes sind ausgeschlossen. Fehlt einer Abweisung die autorisierte Sicht auf den Fortschritt, bleibt die optionale Gruppe leer. SPEC-241 Nr. 2 c), SPEC-484 Nr. 3/4. |
 | `rightsChange` | Attribut- und Relationstypkennungen nach SPEC-388 Nr. 3 und SPEC-404 Nr. 1. Eindeutig kettebezogene Wartungs-/Prüfaktionen und die lesende `PSEUDONYM_QUERY` tragen die Gruppe nicht. Rechterelevanz einer Mutation hängt an ihrem Inhalt. |
-| `referenceRemoval` | `REFERENCE_REMOVAL`, `TARGET_REFERENCE` mit der Zielkennung oder `-`; Phasen und Teilfelder nach SPEC-501 Nr. 7. Start-/Abschlussform von Abweisung unterscheiden; Referenzeintrag mit Suchwerten, geprüftem Attribut und optionalem Ergebnis. Abweisung kann ohne Suchwerte erfasst werden. Die Bildung der Suchwerte bleibt beim Produzenten. |
+| `referenceRemoval` | `REFERENCE_REMOVAL`, `TARGET_REFERENCE` mit der Zielkennung oder `-`; Phasen und Teilfelder nach SPEC-501 Nr. 7. Start und Abschluss nennen einen fachlichen Principal; die Zählung folgt den erfassten bzw. entfernten Referenzen. Referenzeintrag mit Suchwerten, geprüftem Attribut und optionalem Ergebnis. Abweisung kann ohne Suchwerte erfasst werden. Die Bildung der Suchwerte bleibt beim Produzenten. |
 
 `AuditEventDraft` behält Namen und Reihenfolge der 26 Bestandsparameter. Der 26er-Konstruktor behält seine Defaults
 durch eine delegierende Form. Die Bytecode-Prüfung vergleicht alle bestehenden Konstruktor-Deskriptoren und die neuen
 Defaultmasken beiderseits Position 32. Die generierten Kopiermethoden behalten Kotlin-Aufrufe auf Quelltextebene.
+Für Akteur, Ergebnis, Feldbindung und Referenzzählung ändern Gegenproben jeweils eine Eigenschaft.
 Bestehende Hash-Vektoren und Scope-Gegenproben bleiben im Sensor. Die neue Stapelprobe setzt jede Form an zweite Stelle.
 
 **Offener Träger:** [`slice-187`](../open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md)
 trägt die genaue `organisation.transition`- und `linkRef`-Matrix. SPEC-340 Nr. 2 ordnet den Ruheeintrag nach Art und
 Bezug, während SPEC-341 Nr. 3 die ausgegebene Referenz und Übergangscodes benennt. Die Matrix braucht eine
 Festlegung für verwaltete Schreibabweisungen, Wegfall, Relation und die vier Stellungstypen.
+Ergänzend trägt `slice-187` den Ergebniscode eines Pseudonymisierungslaufendes in Quarantäne und seinen Grund.
 Die übrigen Audit-Feldfamilien sind damit typisierbar. Der nachfolgende Quell- und Zielzuschnitt bleibt in
 [`slice-238`](../open/slice-238-audit-felder-fuer-quellen-und-zielsysteme-typisieren.md).
 
