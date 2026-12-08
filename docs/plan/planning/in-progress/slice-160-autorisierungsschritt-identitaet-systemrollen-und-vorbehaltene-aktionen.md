@@ -113,10 +113,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-security` (`DefaultAuthorizationStep`) | update | Schritte c), d), e) von `SPEC-382` Nr. 2; `SystemRoleProvider` je Entscheidung |
-| `blf-security` (Test des Schritts) | update | ein Fall je Weg; zählendes Policy-Double (`ACCESS_DENIED` allein belegt es nicht, `GrantPolicy` weist selbst ab) |
-| `referenzanwendung` (`Basiskomposition`) | update | zieht den Konstruktor nach; ohne Provider hält niemand die Rolle |
+| `blf-security` (`SystemRolesAtDecision`) | neu | Zeitgrenze für den Provider, gültige Ergebnismenge und strukturierte Meldung des Ausfalls nach SPEC-128 |
+| `blf-security` (Test des Schritts) | update | [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): Fälle mit zählendem Policy-Double und gebundener Frist |
 
-- Wie „kein Provider angebunden“ im Konstruktor steht, entscheidet der Bau; ein neuer Port entsteht nicht.
+- Der Vier-Argument-Konstruktor bindet keinen Provider. Bei einem gebundenen Provider begrenzt ein quittierbarer
+  Aufruf ohne Transaktion dessen Laufzeit. Den Policy-Port fragt der Aufruf weiterhin im Transaktionsfaden.
 
 ## 4. Trigger
 

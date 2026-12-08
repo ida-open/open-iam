@@ -13,12 +13,16 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Subject
+import io.github.pt9912.openiam.blf.api.SystemRole
+import io.github.pt9912.openiam.blf.api.SystemRoleProvider
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 
 /**
@@ -29,15 +33,21 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
  *
  * Die Lesesicht bildet `policyData` in der Transaktion des Aufrufs für den Mandanten des Aufrufers.
  *
- * Grenze: ohne Zuordnung der Identität (SPEC-346), Systemrollen (`SystemRoleProvider`) und Rollen; `subject` trägt
- * allein den Principal.
+ * Die gebundene Systemrolle wird je Entscheidung bestimmt. Die Zuordnung der Identität und der Katalogrollen
+ * erfolgen außerhalb dieses Schritts.
  */
 class DefaultAuthorizationStep(
     private val tenants: TenantRegistry,
     private val policy: PolicyPort,
     private val policyData: PolicyDataSource,
     private val clock: Clock,
+    systemRoleProvider: SystemRoleProvider?,
 ) : AuthorizationStep {
+    constructor(tenants: TenantRegistry, policy: PolicyPort, policyData: PolicyDataSource, clock: Clock) :
+        this(tenants, policy, policyData, clock, null)
+
+    private val systemRoles = systemRoleProvider?.let { SystemRolesAtDecision(it, clock) }
+
     override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
         if (context.issuer == SYSTEM_ISSUER) throw BlfException(ErrorCode.ACCESS_DENIED)
         val tenantId = TenantId(context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING))
@@ -55,39 +65,61 @@ class DefaultAuthorizationStep(
     }
 
     override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
-        // Der Adapter der Lesesicht kann beim Bilden der Sicht scheitern; das gilt wie eine nicht auswertbare Policy.
-        val view = try {
-            policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
-        } catch (failure: RuntimeException) {
-            throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        if (caller.identity?.active == false) throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (questions.isEmpty()) return emptyList()
+        val requests = questions.map { request(caller, it) }
+        val view = policyAttempt { policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null) }
+            ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        return requests.map { request ->
+            val decision = policyAttempt { policy.decide(view, request) }
+                ?: PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+            requirePermission(request.action, decision)
+            decision
         }
-        val subject = Subject(caller.principal, systemRoles = emptySet(), identity = caller.identity)
-        val decisions = questions.map { question ->
-            val request = PolicyRequest(caller.tenantId, question.action, subject, caller.call, question.resource)
-            // Eine Umsetzung in Java kann null liefern; das gilt wie eine Ausnahme als unbekannte Antwort.
-            val decision: PolicyDecision? = try {
-                policy.decide(view, request)
-            } catch (failure: RuntimeException) {
-                null
-            }
-            decision ?: PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+    }
+
+    private fun request(caller: Caller, question: Question): PolicyRequest {
+        val roles = if (caller.principal.issuer == SYSTEM_ISSUER) emptySet()
+        else systemRoles?.read(caller, question.action).orEmpty()
+        if (question.action in RESERVED && SystemRole.SECURITY_OFFICER !in roles) {
+            throw BlfException(ErrorCode.ACCESS_DENIED)
         }
-        questions.zip(decisions).forEach { (question, decision) ->
-            when (decision.outcome) {
-                PolicyDecision.Outcome.FAILED ->
-                    throw BlfException(decision.code?.takeIf { it in FAILED_CODES } ?: ErrorCode.POLICY_UNAVAILABLE)
-                PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
-                PolicyDecision.Outcome.HIDE ->
-                    if (question.action != ATTRIBUTE_READ) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-                PolicyDecision.Outcome.ALLOW -> Unit
-            }
+        val subject = Subject(caller.principal, systemRoles = roles, identity = caller.identity)
+        return PolicyRequest(caller.tenantId, question.action, subject, caller.call, question.resource)
+    }
+
+    private fun requirePermission(action: String, decision: PolicyDecision) {
+        when (decision.outcome) {
+            PolicyDecision.Outcome.FAILED ->
+                throw BlfException(decision.code?.takeIf { it in FAILED_CODES } ?: ErrorCode.POLICY_UNAVAILABLE)
+            PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
+            PolicyDecision.Outcome.HIDE ->
+                if (action != ATTRIBUTE_READ) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            PolicyDecision.Outcome.ALLOW -> Unit
         }
-        return decisions
+    }
+
+    private inline fun <T> policyAttempt(attempt: () -> T?): T? = try {
+        attempt()
+    } catch (failure: TransactionFailed) {
+        throw failure
+    } catch (failure: ScopeViolation) {
+        throw failure
+    } catch (_: RuntimeException) {
+        null
     }
 
     private companion object {
         const val SYSTEM_ISSUER = "system"
         const val ATTRIBUTE_READ = "attribute.read"
+
+        /** Die in SPEC-383 mit S gekennzeichneten Aktionen. */
+        val RESERVED = setOf(
+            "identity.lifecycle.release-hold",
+            "identity.lifecycle.amend-due-exit",
+            "sod.exception.approve",
+            "recertification.escalation.decide",
+        )
 
         /** Codes, die `FAILED` trägt; jeder andere gilt als unbekannte Antwort (SPEC-382 Nr. 1 b)). */
         val FAILED_CODES = setOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)

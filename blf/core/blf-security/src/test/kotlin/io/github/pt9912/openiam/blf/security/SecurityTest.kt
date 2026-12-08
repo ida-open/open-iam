@@ -60,6 +60,8 @@ import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Subject
+import io.github.pt9912.openiam.blf.api.SystemRole
+import io.github.pt9912.openiam.blf.api.SystemRoleProvider
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantChange
 import io.github.pt9912.openiam.blf.api.TenantChangeTransition
@@ -72,11 +74,15 @@ import io.github.pt9912.openiam.blf.api.ViewRelation
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.lang.reflect.Proxy
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.api.assertThrows
 
 class SecurityTest {
@@ -220,6 +226,130 @@ class SecurityTest {
         } as PolicyPort
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { step(silent).authorize(tx, caller, question) }.code)
     }
+
+    @Test
+    fun `eine inaktive Identitaet scheitert vor Rollen und Policy auch ohne Policyfrage`() {
+        val auth = DefaultAuthorizationStep(
+            registry, policy { error("Policy darf nicht gefragt werden") },
+            { _, _, _ -> error("Lesesicht darf nicht entstehen") },
+            { Instant.EPOCH }, SystemRoleProvider { _, _, _ -> error("Provider darf nicht gefragt werden") },
+        )
+        val resolved = auth.resolve(tx, context("a"), LockMode.SHARED)
+        val caller = resolved.copy(identity = CallerIdentity("identity-1", IdentityKind.PERSON, false))
+        for (questions in listOf(question, emptyList())) {
+            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { auth.authorize(tx, caller, questions) }.code)
+        }
+    }
+
+    @Test
+    fun `vorbehaltene Aktionen brauchen die Systemrolle in jeder Entscheidung`() {
+        val seen = mutableListOf<PolicyRequest>()
+        var roles = emptySet<SystemRole>()
+        val roleLookups = mutableListOf<Triple<TenantId, String, String>>()
+        val provider = SystemRoleProvider { tenant, issuer, principal ->
+            roleLookups += Triple(tenant, issuer, principal)
+            roles
+        }
+        val auth = DefaultAuthorizationStep(
+            registry, policy { seen += it; PolicyDecision(PolicyDecision.Outcome.ALLOW) }, data, { Instant.EPOCH },
+            provider,
+        )
+        val caller = auth.resolve(tx, context("a"), LockMode.SHARED)
+        val questions = listOf(
+            "identity.lifecycle.release-hold", "identity.lifecycle.amend-due-exit",
+            "sod.exception.approve", "recertification.escalation.decide",
+        ).map { question.single().copy(action = it) }
+        for (reserved in questions) {
+            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+                auth.authorize(tx, caller, listOf(reserved))
+            }.code)
+        }
+        assertEquals(emptyList<PolicyRequest>(), seen)
+        roles = setOf(SystemRole.SECURITY_OFFICER)
+        assertEquals(questions.size, auth.authorize(tx, caller, questions).size)
+        assertEquals(List(questions.size) { roles }, seen.map { it.subject.systemRoles })
+        roles = emptySet()
+        assertEquals(PolicyDecision.Outcome.ALLOW, auth.authorize(tx, caller, question).single().outcome)
+        assertEquals(emptySet<SystemRole>(), seen.last().subject.systemRoles)
+        assertEquals(List(questions.size * 2 + 1) {
+            Triple(caller.tenantId, caller.principal.issuer, caller.principal.principalId)
+        }, roleLookups)
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+            step(allow).authorize(tx, caller, listOf(questions.first()))
+        }.code)
+    }
+
+    @Test
+    fun `ein interner Systemaufrufer erhaelt keine vorbehaltene Aktion`() {
+        val auth = DefaultAuthorizationStep(
+            registry, policy { error("Policy darf nicht gefragt werden") },
+            { _, _, _ -> error("Lesesicht darf nicht entstehen") },
+            { Instant.EPOCH }, SystemRoleProvider { _, _, _ -> error("Provider darf nicht gefragt werden") },
+        )
+        val resolved = auth.resolve(tx, context("a"), LockMode.SHARED)
+        val caller = resolved.copy(principal = resolved.principal.copy(issuer = "system"))
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+            auth.authorize(tx, caller, listOf(reservedQuestion))
+        }.code)
+    }
+
+    @Test
+    fun `POL CT 20 weist Ausfall vor Policy und Lesesicht ab und fragt nach Wiederkehr neu`() {
+        var policyCalls = 0
+        var reading = 0
+        val seen = mutableListOf<SystemRole>()
+        var result: () -> Set<SystemRole>? = { null }
+        val provider = Proxy.newProxyInstance(
+            SystemRoleProvider::class.java.classLoader, arrayOf(SystemRoleProvider::class.java),
+        ) { _, _, _ -> result() } as SystemRoleProvider
+        val auth = DefaultAuthorizationStep(
+            registry,
+            policy { policyCalls++; seen += it.subject.systemRoles; PolicyDecision(PolicyDecision.Outcome.ALLOW) },
+            { tx, scope, overlay -> reading++; data.view(tx, scope, overlay) },
+            { Instant.EPOCH }, provider,
+        )
+        val caller = auth.resolve(tx, context("a"), LockMode.SHARED)
+        for (asked in listOf(question.single(), reservedQuestion)) {
+            val stopped = CountDownLatch(1)
+            val never = CountDownLatch(1)
+            val faults = listOf<() -> Set<SystemRole>?>(
+                { throw IllegalStateException("Provider ausgefallen") },
+                { null },
+                { try { never.await(); emptySet() } finally { stopped.countDown() } },
+            )
+            faults.forEach {
+                result = it
+                val failure = assertTimeoutPreemptively(Duration.ofSeconds(5)) {
+                    assertThrows<BlfException> { auth.authorize(tx, caller, listOf(asked)) }
+                }
+                assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+                assertEquals(0, policyCalls)
+                assertEquals(0, reading)
+            }
+            assertEquals(true, stopped.await(5, TimeUnit.SECONDS))
+        }
+        result = { setOf(SystemRole.SECURITY_OFFICER) }
+        assertEquals(List(2) { PolicyDecision.Outcome.ALLOW }, auth.authorize(tx, caller,
+            listOf(question.single(), reservedQuestion),
+        ).map { it.outcome })
+        assertEquals(2, policyCalls)
+        assertEquals(1, reading)
+        assertEquals(List(2) { SystemRole.SECURITY_OFFICER }, seen)
+    }
+
+    @Test
+    fun `ein Error des Providers erreicht den Aufrufer unverändert`() {
+        val failure = AssertionError("Laufzeitfehler")
+        val auth = DefaultAuthorizationStep(
+            registry, policy { error("Policy darf nicht gefragt werden") },
+            { _, _, _ -> error("Lesesicht darf nicht entstehen") },
+            { Instant.EPOCH }, SystemRoleProvider { _, _, _ -> throw failure },
+        )
+        val caller = auth.resolve(tx, context("a"), LockMode.SHARED)
+        assertEquals(failure, assertThrows<AssertionError> { auth.authorize(tx, caller, question) })
+    }
+
+    private val reservedQuestion = question.single().copy(action = "identity.lifecycle.release-hold")
 
     @Test
     fun `die Kette beginnt mit dem Hash der Mandantenkennung und verknuepft jedes Glied mit dem vorigen`() {
