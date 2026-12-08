@@ -304,11 +304,12 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         }
     }
 
-    /** Liest über die Sicht; allein mit [PolicyDefect.POLICY_READS_OBJECT_ACROSS_TENANTS] hält sie das Objekt. */
+    /** Liest über die Sicht; die Mandantenmutation ersetzt nur einen erfolgreichen Leseausgang. */
     private fun read(view: PolicyReadView, typeId: String, objectId: UUID): ObjectInstance? {
-        if (defect != PolicyDefect.POLICY_READS_OBJECT_ACROSS_TENANTS) return view.find(typeId, objectId)
+        val scoped = view.find(typeId, objectId)
+        if (defect != PolicyDefect.POLICY_READS_OBJECT_ACROSS_TENANTS) return scoped
         val key = typeId to objectId
-        if (key !in seen) seen[key] = view.find(typeId, objectId)
+        if (key !in seen) seen[key] = scoped
         return seen[key]
     }
 
