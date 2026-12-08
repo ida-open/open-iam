@@ -43,11 +43,10 @@ Vertragsverzeichnis erhält denselben Vollständigkeitsabgleich anhand seiner ei
 
 **Festlegung vor dem Bau:** `SPEC-532` legt Ort, Textform, Ableitung und Prüfung des Signaturstands fest (§4).
 Er umfasst die Kotlin-Hauptquellen von `blf-api` und `open-iam-api` einschließlich der Annotationen für die
-Typdeklaration (`Types.kt`, `SPEC-253` Nr. 12, `SPEC-532` Nr. 2 und 3 e)). Der Release-ABI-Vergleich nach `SPEC-079`
-braucht eine freigegebene Referenzversion. Offen bleibt, ob er die öffentliche API von `blf-testing` erfasst
-(`runCases`, `ContractCase`, `oracle` seit `slice-183`) und die Fixture-Schnittstellen von `open-iam-testing`. Die
-Frage hat hier ihren Träger, ihr Gegenstück ist der Re-Evaluierungs-Trigger von
-[ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md).
+Typdeklaration (`Types.kt`, SPEC-253 Nr. 12, SPEC-532 Nr. 2 und 3 e)). `SPEC-079` umfasst beide veröffentlichten
+Testkits einschließlich öffentlicher Hilfen und der von Adapter-Autoren implementierten Schnittstellen. Die
+Referenz je Artefakt ist die letzte freigegebene Version. Der Release-Vergleich folgt in `wave-008-release`;
+dieser Slice hält den Textstand der Ports und führt die isolierten Verbraucherprojekte.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
