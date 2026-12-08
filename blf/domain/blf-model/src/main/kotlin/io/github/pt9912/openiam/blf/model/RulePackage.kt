@@ -9,9 +9,7 @@ sealed interface Expr {
     data class Literal(val type: AttributeType, val value: TypedValue) : Expr
 
     /** `attr` mit `source = resource` ohne `path`: ein Attribut des ausgewerteten Objekts, [ID] seine Kennung. */
-    data class Attr(val name: String, val source: String) : Expr {
-        constructor(name: String) : this(name, "resource")
-
+    data class Attr(val name: String) : Expr {
         companion object {
             const val ID = "\$id"
         }
@@ -294,7 +292,7 @@ object RulePackageReader {
         }
         val name = str(fields, "name", path)
         if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
-        return Expr.Attr(name, source)
+        return Expr.Attr(if (source == "call") "$source.$name" else name)
     }
 
     private fun literal(type: String, value: JsonValue, path: String): Expr.Literal = when (type) {

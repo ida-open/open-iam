@@ -100,8 +100,8 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
     }
 
     private fun sourceType(expr: Expr.Attr, type: SchemaSnapshot?, path: String): ExpressionType {
-        if (expr.source == "call") {
-            if (expr.name == "permissions") return ExpressionType.TEXT_LIST
+        if (expr.name.startsWith("call.")) {
+            if (expr.name == "call.permissions") return ExpressionType.TEXT_LIST
             malformed(path, "unbekannte Aufrufangabe")
         }
         if (type == null) malformed(path, "Ressource führt keine Attribute")

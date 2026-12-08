@@ -1,11 +1,6 @@
 package io.github.pt9912.openiam.blf.security
 
-import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
-import io.github.pt9912.openiam.blf.api.RuleApprovalChange
-import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
@@ -32,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.loadRejection
 import java.util.UUID
 
 /**
@@ -124,13 +120,7 @@ class DefaultAuthorizationStep(
     }
 
     private fun rejectModel(caller: Caller, code: ErrorCode, stand: RejectedStand, loadCode: ErrorCode): Nothing {
-        throw AuditedAuthorizationRejection(code, AuditEventDraft(
-            tenantId = caller.tenantId, auditId = UUID.randomUUID(), actor = Actor("system", "catalog"),
-            action = "RULE_PACKAGE_CHANGE", objectRef = ObjectRef("RULE_PACKAGE", null, stand.packageId, null),
-            occurredAt = clock.now(), correlationId = caller.call.correlationId, outcome = "REJECTED",
-            reasonCode = loadCode.name,
-            ruleApproval = RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest),
-        ))
+        throw AuditedAuthorizationRejection(code, stand.loadRejection(caller, loadCode, clock.now(), UUID.randomUUID()))
     }
 
     private inline fun <T> policyAttempt(caller: Caller, action: String, attempt: () -> T?): T? {

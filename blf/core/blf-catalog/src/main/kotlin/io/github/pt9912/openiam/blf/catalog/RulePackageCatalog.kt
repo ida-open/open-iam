@@ -50,6 +50,7 @@ import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.UUID
@@ -503,9 +504,15 @@ class RulePackageCatalog private constructor(
         val tenantId = (scope as? TransactionScope.Tenant)?.tenantId ?: return null
         if (!isModel(tx, tenantId, ref.packageId)) return null
         val receipt = modelReceipt(tx, tenantId, ref) ?: return null
-        val content = text(receipt, "content")
-        if ("sha256:" + Sha256.hex(content) != ref.digest) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-        return content
+        val stand = RuleStand(ref.packageId, ref.version, ref.digest, long(receipt, "sequence"))
+        val key = listOf(text(ref.packageId), text(ref.version), text(ref.digest))
+        return try {
+            val state = records.get(tx, tenantId, LIFECYCLE, key, LockMode.NONE)
+                ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+            loaded(tx, tenantId, stand, receipt, requireApprover = text(state, "status") != DRAFT)
+        } catch (failure: BlfException) {
+            throw RejectedModelLoad(RejectedStand(ref.packageId, ref.version, ref.digest), failure.code)
+        }
     }
 
     private fun modelReceipt(tx: Transaction, tenantId: TenantId, ref: PackageRef): Record? {
@@ -514,12 +521,14 @@ class RulePackageCatalog private constructor(
     }
 
     /** Kanonische Form eines gespeicherten Stands nach der Prüfung beim Laden (SPEC-041 d), SPEC-185 Anm. 2). */
-    private fun loaded(tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record): String {
+    private fun loaded(
+        tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, requireApprover: Boolean = true,
+    ): String {
         val content = text(receipt, "content")
         if ("sha256:" + Sha256.hex(content) != stand.digest) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
         }
-        approvals.checkLoad(tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")))
+        approvals.checkLoad(tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), requireApprover)
         return content
     }
 
@@ -631,6 +640,8 @@ class RulePackageCatalog private constructor(
         /** [work], eine [BlfException] daraus als Abweisung mit ihrem Code. */
         fun <T> unless(work: () -> T): T = try {
             work()
+        } catch (failure: RejectedModelLoad) {
+            throw AuditedRejection(failure, failure.stand.loadRejection(caller, failure.code, clock.now(), ids()))
         } catch (failure: BlfException) {
             throw of(failure.code, failure.message)
         }

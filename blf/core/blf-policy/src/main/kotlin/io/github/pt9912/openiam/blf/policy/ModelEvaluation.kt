@@ -81,7 +81,7 @@ private class ModelEvaluation(
     }
 
     private fun references(expr: Expr, source: String): Boolean = when (expr) {
-        is Expr.Attr -> expr.source == source
+        is Expr.Attr -> if (source == "call") expr.name.startsWith("call.") else !expr.name.startsWith("call.")
         is Expr.Call -> expr.args.any { references(it, source) }
         is Expr.Literal -> false
     }
@@ -91,7 +91,7 @@ private class ModelEvaluation(
         val value = when (expr) {
             is Expr.Literal -> expr.value
             is Expr.Attr -> {
-                if (expr.source == "call") ObjectValue.TextList(checkNotNull(request.call).permissions.sorted())
+                if (expr.name == "call.permissions") ObjectValue.TextList(checkNotNull(request.call).permissions.sorted())
                 else readResource(expr.name)
             }
             is Expr.Call -> operation(expr)
@@ -110,7 +110,7 @@ private class ModelEvaluation(
     private fun operation(expr: Expr.Call): ObjectValue? {
         val args = expr.args.map(::evaluate)
         val attr = expr.args.singleOrNull() as? Expr.Attr
-        if (attr?.source == "resource" && attr.name in request.resource.proposedProtected.orEmpty()) {
+        if (attr != null && attr.name in request.resource.proposedProtected.orEmpty()) {
             if (expr.op == "exists") return TypedValue.Bool(true)
             if (expr.op == "isNull") return TypedValue.Bool(false)
         }

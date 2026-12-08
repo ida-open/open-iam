@@ -137,7 +137,7 @@ class TenantModelPolicy(
     )
 
     private fun references(expr: Expr?): List<String> = when (expr) {
-        is Expr.Attr -> if (expr.source == "resource") listOf(expr.name) else emptyList()
+        is Expr.Attr -> if (expr.name == "call.permissions") emptyList() else listOf(expr.name)
         is Expr.Call -> expr.args.flatMap(::references)
         else -> emptyList()
     }

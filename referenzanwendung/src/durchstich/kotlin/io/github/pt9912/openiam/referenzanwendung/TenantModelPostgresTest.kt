@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
@@ -66,7 +67,7 @@ class TenantModelPostgresTest {
         app = BlfModelComposition(::connect, INSTALLATION) { now }
         app.initialize(Tenant(tenant, TenantState.ACTIVE, 1, now))
         app.allowlist.apply(scope, keys.eintraege)
-        context = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null, emptySet(), now, "model-probe")
+        context = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null, emptySet(), now, UUID.randomUUID().toString())
     }
 
     @Test
@@ -148,7 +149,7 @@ class TenantModelPostgresTest {
     fun `ein defekter aktiver Inhalt liefert auditiertes FAILED und keine Modellabwesenheit`() {
         seed()
         val active = install(packageBytes("kaputter-stand"))
-        val caller = context.copy(permissions = setOf("read"), correlationId = "defektes-modell")
+        val caller = context.copy(permissions = setOf("read"), correlationId = UUID.randomUUID().toString())
         val replacement = Freigabe(INSTALLATION)
         app.allowlist.apply(scope, replacement.eintraege)
         assertEquals(active, active())
@@ -158,7 +159,7 @@ class TenantModelPostgresTest {
         }
         rejected(ErrorCode.POLICY_UNAVAILABLE) { app.objects.get(caller, TYPE, OBJECT_ID) }
         val loaded = events().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
-        assertEquals("defektes-modell", loaded.correlationId)
+        assertEquals(caller.correlationId, loaded.correlationId)
         assertEquals(Actor("system", "catalog"), loaded.actor)
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, loaded.reasonCode)
         assertEquals(active.digest, loaded.ruleApproval?.digest)
@@ -168,6 +169,28 @@ class TenantModelPostgresTest {
             rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { app.objects.get(caller, TYPE, OBJECT_ID) }
         }
         assertEquals(1, events().count { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
+    }
+
+    @Test
+    fun `Compiler prueft historische Signaturen eines reinen Autorenentwurfs vor der Auswertung`() {
+        val bytes = packageBytes("autorenentwurf")
+        val approval = keys.nachweis(tenant, bytes, freigabe = false)
+        val stand = app.catalog.submit(context, bytes, approval).stand
+        val ref = PackageRef(stand.packageId, stand.version, stand.digest)
+        assertTrue(app.unitOfWork.execute(scope) { app.policy.check(it, scope, ref) }!!.testResults.all { it.passed })
+        val sql = "UPDATE blf_rule_package_receipt SET signatures = replace(signatures, ?, ?) WHERE tenant_id = ?"
+        connect().use { c ->
+            c.prepareStatement(sql).use { s ->
+                s.setString(1, checkNotNull(approval.author).signature)
+                s.setString(2, "AA==")
+                s.setString(3, tenant.value)
+                assertEquals(1, s.executeUpdate())
+            }
+        }
+        val denied = assertThrows<RejectedModelLoad> { app.unitOfWork.execute(scope) { app.policy.check(it, scope, ref) } }
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, denied.code)
+        assertEquals(ref.digest, denied.stand.digest)
+        assertNull(active())
     }
 
     @Test
@@ -192,7 +215,7 @@ class TenantModelPostgresTest {
         assertEquals(Outcome.FAILED, decision.outcome)
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, decision.code)
         assertEquals(active.digest, decision.rejectedStand?.digest)
-        val caller = context.copy(correlationId = "fremder-load-scope")
+        val caller = context.copy(correlationId = UUID.randomUUID().toString())
         rejected(ErrorCode.POLICY_UNAVAILABLE) { app.objects.get(caller, TYPE, OBJECT_ID) }
         val loaded = events().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
         assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH.name, loaded.reasonCode)

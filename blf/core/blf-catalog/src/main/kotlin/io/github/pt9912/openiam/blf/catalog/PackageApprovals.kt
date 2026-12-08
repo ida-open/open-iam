@@ -232,9 +232,13 @@ internal class PackageApprovals(
      * Beim Laden (SPEC-041 d), SPEC-185 Anm. 2): Bindung und jede festgehaltene Unterschrift gegen die
      * Schlüsselhistorie.
      */
-    fun checkLoad(tx: Transaction, tenantId: TenantId, stand: RuleStand, received: ReceivedApproval) {
+    fun checkLoad(
+        tx: Transaction, tenantId: TenantId, stand: RuleStand, received: ReceivedApproval, requireApprover: Boolean,
+    ) {
         checkBinding(tenantId, received)
-        if (ApprovalRole.entries.any { role -> received.signatures.none { it.role == role } }) {
+        if (received.signatures.none { it.role == ApprovalRole.AUTHOR } ||
+            (requireApprover && received.signatures.none { it.role == ApprovalRole.APPROVER })
+        ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Unterschrift fehlt")
         }
         received.signatures.forEach { signature ->
