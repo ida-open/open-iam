@@ -8,15 +8,12 @@ internal fun modelWithWritePermission(id: UUID): ByteArray {
     val type = BlfModelComposition.TYPE
     val resource = mapOf("typeId" to type)
     val writes = mapOf(
-        "ruleId" to "bearbeitung", "effect" to "ALLOWANCE", "actions" to listOf("object.update"),
+        "ruleId" to "bearbeitung", "effect" to "ALLOWANCE", "actions" to listOf("object.create", "object.update"),
         "resource" to resource,
     )
-    val condition = mapOf(
-        "op" to "eq", "args" to listOf(
-            mapOf("op" to "attr", "source" to "resource", "name" to "x_display_name"),
-            mapOf("op" to "literal", "type" to "TEXT", "value" to BlfModelMeasurement.EXPECTED),
-        ),
-    )
+    val condition = mapOf("op" to "or", "args" to listOf(
+        equalsResource("x_display_name", BlfModelMeasurement.EXPECTED), equalsResource("x_family_name", "Familie1"),
+    ))
     val reads = mapOf(
         "ruleId" to "anzeige", "effect" to "ALLOWANCE", "actions" to listOf("object.read"),
         "resource" to resource, "condition" to condition,
@@ -36,3 +33,10 @@ internal fun modelWithWritePermission(id: UUID): ByteArray {
     return CanonicalJson.write(mapOf("formatVersion" to "1", "packageId" to "modell-mit-schreibrecht",
         "version" to "1.0.0", "policyModel" to model)).toByteArray()
 }
+
+private fun equalsResource(attributeId: String, value: String) = mapOf(
+    "op" to "eq", "args" to listOf(
+        mapOf("op" to "attr", "source" to "resource", "name" to attributeId),
+        mapOf("op" to "literal", "type" to "TEXT", "value" to value),
+    ),
+)

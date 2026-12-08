@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -90,18 +91,53 @@ class ModelRecalculationPostgresTest {
         val open = causes(id)
         val before = events()
         val update = ObjectUpdate("aenderung", TYPE, id, 1, mapOf("x_given_name" to TypedValue.Text("Ada")))
-        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { app.objects.update(context, update) }.code)
+        assertRejectionLocks(update, context)
+        val direct = update.copy(commandId = "direkt", properties = mapOf("x_family_name" to TypedValue.Text("Neu")))
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE,
+            assertThrows<BlfException> { app.objects.update(setup.context(), direct) }.code)
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE,
+            assertThrows<BlfException> { app.objects.create(setup.context(), command(2)) }.code)
+        val rejected = audits().filter { it.reasonCode == ErrorCode.POLICY_UNAVAILABLE.name }
+        assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE", "OBJECT_UPDATE"), rejected.map { it.action }.sorted())
+        assertTrue(rejected.all { it.outcome == "REJECTED" && it.rightsChange == null })
+        val noOp = update.copy(commandId = "identisch", properties = mapOf("x_given_name" to TypedValue.Text("Vorname1")))
+        val noOpResult = app.objects.update(context, noOp)
+        val afterNoOp = audits()
+        assertEquals(noOpResult, app.objects.update(context, noOp))
+        assertEquals(afterNoOp, audits())
         assertEquals(1L, version(id))
+        assertEquals(1L, noOpResult.version)
         assertEquals(beforeRevision, revision())
         assertEquals(pending, listed())
         assertEquals(open, causes(id))
         assertEquals(before, events())
-        val rejected = written(id)
-        assertEquals("REJECTED", rejected.outcome)
-        assertEquals(ErrorCode.POLICY_UNAVAILABLE.name, rejected.reasonCode)
-        assertNull(rejected.rightsChange)
-        val noOp = update.copy(commandId = "identisch", properties = mapOf("x_given_name" to TypedValue.Text("Vorname1")))
-        assertEquals(1L, app.objects.update(context, noOp).version)
+    }
+
+    private fun assertRejectionLocks(update: ObjectUpdate, context: SecurityContext) {
+        val statements = mutableListOf<String>()
+        BlfModelComposition({ observedConnection(statements) }, BlfModelMeasurement.INSTALLATION).use { replica ->
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE,
+                assertThrows<BlfException> { replica.objects.update(context, update) }.code)
+        }
+        val rolledBack = statements.indexOf("rollback")
+        val committed = statements.indexOf("commit")
+        assertTrue(rolledBack >= 0 && committed > rolledBack)
+        val rejection = statements.subList(rolledBack + 1, committed)
+        val head = rejection.indexOfFirst { "FROM blf_audit_head" in it && "FOR UPDATE" in it }
+        assertTrue(rejection.firstOrNull()?.endsWith("/* rights:SHARED */") == true && head > 0,
+            "Ablehnungs-Audit sperrt Rechtezähler SHARED vor Audit-Kettenkopf")
+    }
+
+    private fun observedConnection(statements: MutableList<String>): Connection {
+        val c = connect()
+        return object : Connection by c {
+            override fun prepareStatement(sql: String): PreparedStatement =
+                c.prepareStatement(sql).also { statements.add(sql) }
+
+            override fun rollback() = c.rollback().also { statements.add("rollback") }
+
+            override fun commit() = c.commit().also { statements.add("commit") }
+        }
     }
 
     private fun events() = app.unitOfWork.execute(scope) { tx -> outbox.unhandled(tx, tenant, 100).map { it.eventId } }

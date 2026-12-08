@@ -532,20 +532,20 @@ class ObjectComponent(
      * Transaktion allein ihr Ereignis, und erst nach deren Commit erreicht der Code den Aufrufer (SPEC-442 Nr. 1).
      * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
      */
-    private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T {
-        val rejected = try {
-            return attempts(tenantId, work)
-        } catch (rejection: AuditedAuthorizationRejection) {
-            attempts(tenantId) { tx ->
-                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-                audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejection.event))
-            }
-            throw BlfException(rejection.code)
-        } catch (rejection: AuditedRejection) {
-            rejection
+    private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T = try {
+        attempts(tenantId, work)
+    } catch (rejection: AuditedAuthorizationRejection) {
+        reject(tenantId, rejection.code, rejection.event)
+    } catch (rejection: AuditedRejection) {
+        reject(tenantId, rejection.code, rejection.event)
+    }
+
+    private fun reject(tenantId: TenantId, code: ErrorCode, event: AuditEventDraft): Nothing {
+        attempts(tenantId) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            audit.append(tx, TransactionScope.Tenant(tenantId), listOf(event))
         }
-        attempts(tenantId) { tx -> audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejected.event)) }
-        throw BlfException(rejected.code)
+        throw BlfException(code)
     }
 
     private fun <T> attempts(tenantId: TenantId, work: (Transaction) -> T): T {
