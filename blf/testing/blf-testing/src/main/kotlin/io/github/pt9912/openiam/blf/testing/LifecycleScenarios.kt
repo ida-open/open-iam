@@ -282,11 +282,11 @@ object LifecycleScenarios {
         val upper = TenantId("Z-Audit")
         val lower = TenantId("a-Audit")
         val restore = RestoreNotice("restore-1", started, mapOf(lower.value to 3L), installationSequence = 7L)
-        val request = InitializationRequest(restore = restore, brokerConsumers = BrokerConsumers(listOf("c1", "c2")))
         fixture.restoredTenants(listOf(lower, upper))
         val configuration = fixture as? LifecycleConfigurationFixture
         configuration?.configureBrokerConsumers(null)
-        val report = port.initialize(request)
+        val consumers = configuration?.let { BrokerConsumers(listOf("c1", "c2")) }
+        val report = port.initialize(InitializationRequest(restore = restore, brokerConsumers = consumers))
         oracle(report.restoreId == "restore-1") { "der Bericht nennt restoreId ${report.restoreId} statt restore-1" }
         if (configuration != null) {
             oracle(report.brokerConsumers == null) { "der Bericht nennt Verbraucher ohne gebundenen Broker" }
