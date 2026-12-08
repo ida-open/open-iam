@@ -16,7 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-24](../../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md).
 
-**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-222` · `SPEC-441` Nr. 2 und 7 · `SPEC-480` Nr. 6 f) · `SPEC-470` Nr. 4.
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-222` · `SPEC-441` Nr. 2 und 7 · `SPEC-480` Nr. 6 f) ·
+`SPEC-445` · `SPEC-470` Nr. 4.
 
 **Verantwortlich:** Codex (Zweig slice-253).
 
@@ -57,7 +58,8 @@ exakt zurücklesbar bleibt und der Hash die ursprünglichen Werte belegt.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-persistence-postgresql` | update | Kopf, Archivgrenze, Prüfpunkte, Seiten und gekennzeichnete Textkodierung |
-| `blf-model` | update bei Bedarf | Fachfelder der in PostgreSQL gespeicherten Audit-Zeilen dekodieren |
+| `blf-model` | update | Fachfelder der in PostgreSQL gespeicherten Audit-Zeilen dekodieren |
+| `blf-api` | update | Tiefe JSON-Wertstrukturen im vorhandenen Governance-Modell prüfen |
 | `blf-security` | update | Ausstellerschlüsselstand über `AuditChainStore.records` lesen |
 | `referenzanwendung` | update | PostgreSQL-Nachweis für Archivreihenfolge, Rohwerte, Altbestand und Hashkontinuität |
 
@@ -76,17 +78,25 @@ entfernter oder fremder Cursor unabhängig von der Ursache `AuditCursorNotFound`
 liefert `[]`. Die Kopfoperation, `archive` und `remove` verwenden dieselbe Kopfzeile und exklusive Sperre wie
 `append`. Beim fachlichen Prüfpunkt bleiben Kopflesen, Signieren, `saveCheckpoint` und das zugehörige Append in
 derselben Transaktion unter dieser Sperre. Der Speicher liest Prüfpunkte nach numerischer `sequence`.
+Die gespeicherte Installationsbindung und die zugehörigen Prüfpunkte stammen aus demselben SQL-Lesebild.
 
 **Aussteller.** `blf-security` prüft `policyChange` des passenden Ereignisses in begrenzten Seiten der Kette des
-genannten Mandanten. Der vollständige lesbare Bestand ohne Treffer ergibt `false`. Die Lesestörung ergibt
-`PERSISTENCE_UNAVAILABLE`. Eine während der Folgeabfrage entfernte interne Cursorposition trägt keine
-Aussage über das Vorhandensein des Ereignisses. Die neutrale Abweisung eines öffentlichen Audit-Cursors gehört
+genannten Mandanten. Der vollständige lesbare Bestand ohne Treffer ergibt `false`. Bei einem Konflikt beginnt
+ein vollständiger neuer Versuch bis zur Grenze nach SPEC-445. Ein Speicherausfall oder ein ausgeschöpftes
+Konfliktbudget ergibt `PERSISTENCE_UNAVAILABLE`. Eine während der Folgeabfrage entfernte interne Cursorposition
+trägt keine Aussage über das Vorhandensein des Ereignisses. Die neutrale Abweisung eines öffentlichen Audit-Cursors
+gehört
 zu `AuditQueryPort` nach `SPEC-481` Nr. 3.
 
 **Kennungen.** Bei U+0000 in mindestens einer der beiden direkt gespeicherten Kennungen schreibt PostgreSQL beide
 als kanonische JSON-Stringliterale in `text` und setzt ein additives Kodierungsmerkmal. Ohne Merkmal sind beide
 roher Text. Die Installations-Payload ist kanonischer JSON-Text. `records` dekodiert zu den Fachwerten aus `seal`.
 Das Kodierungsmerkmal gehört zur Speicherung. Der fachliche Hash bleibt der durch `SPEC-123` bestimmte Hash.
+
+**Feldtreue.** Die Zusatzspalten tragen allein den Submillisekunden- oder Submikrosekundenrest. Ein Lesezugriff hält
+die ursprünglichen Zeitwerte aus dem versiegelten Datensatz. Millisekunden im Audit-Hash und gespeicherter Altbestand
+bleiben stabil. Gespeicherte Governance-Werte behalten leere und tief verschachtelte Teilstrukturen. Der Decoder
+führt den Zustand offener Container auf dem Heap. Für den Hash entfallen leere Teilstrukturen nach SPEC-123.
 
 **PostgreSQL-Orakel.** Im Fall e1 bis e5 liest die SQL-Probe nach `archive(e2)` die Rohgrenze der angefragten Kette.
 Sie muss die Sequenz von e2 bezeichnen. Die SQL-Probe zählt e1/e2 als archiviert und e3–e5 als online, prüft die

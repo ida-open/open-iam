@@ -5,7 +5,9 @@ import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
@@ -28,6 +30,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
@@ -44,6 +47,7 @@ import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
+import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
@@ -115,6 +119,13 @@ class Basiskomposition(
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants: TenantRegistry = PostgresTenantRegistry()
     val relations: RelationStore = PostgresRelationStore()
+    val auditChain: AuditChainStore = PostgresAuditChainStore(installationId)
+
+    /** Der Aufrufer bindet die Initialisierungsprüfung des Frameworks beim Aufbau der OIDC-Komposition. */
+    fun issuerKeyRecord(
+        maxAttempts: Int = AuditIssuerKeyRecord.TRANSACTION_MAX_ATTEMPTS,
+        initialized: () -> Boolean,
+    ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
     private val records = PostgresRecordStore()
     private val objectStore = PostgresObjectStore()

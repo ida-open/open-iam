@@ -103,7 +103,8 @@ class PostgresAuditLogTest {
     fun `drift steht als kanonisches JSON in der Spalte drift, ohne drift ohne Wert`() {
         val with = append(draft(null, Drift("kc", "ACCOUNT_REPLACED", count = 2, identityId = "i", found = true)))
 
-        assertTrue(with.sql.contains("governance, drift, policy_change, payload) VALUES"), with.sql)
+        assertTrue(with.sql.contains("governance, drift, policy_change, payload, occurred_at_submillis"), with.sql)
+        assertTrue(with.sql.contains("appended_at_submicro, ids_are_json) VALUES"), with.sql)
         assertEquals(
             """{"count":2,"finding":"ACCOUNT_REPLACED","found":true,"identityId":"i","targetId":"kc"}""",
             with.parameters[21],

@@ -18,16 +18,19 @@ tables:
       actor_issuer: { required: true, type: text }
       actor_principal_id: { required: true, type: text }
       appended_at: { required: true, timezone: true, type: datetime }
+      appended_at_submicro: { type: biginteger }
       audit_id: { required: true, type: uuid }
       correlation_id: { max_length: 128, required: true, type: text }
       drift: { type: text }
       event_hash: { required: true, type: text }
       governance: { type: text }
+      ids_are_json: { type: boolean }
       object_id: { required: true, type: text }
       object_kind: { required: true, type: text }
       object_type_id: { type: text }
       object_version: { type: biginteger }
       occurred_at: { required: true, timezone: true, type: datetime }
+      occurred_at_submillis: { type: biginteger }
       outcome: { required: true, type: text }
       payload: { required: true, type: text }
       policy_change: { type: text }
@@ -50,10 +53,12 @@ tables:
       sequence: { required: true, type: biginteger }
       signature: { required: true, type: text }
       signed_at: { required: true, timezone: true, type: datetime }
+      signed_at_submicro: { type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, sequence]
   blf_audit_head:
     columns:
+      archived_through: { type: biginteger }
       audit_id: { type: uuid }
       event_hash: { type: text }
       sequence: { required: true, type: biginteger }
@@ -93,16 +98,19 @@ tables:
       sequence: { required: true, type: biginteger }
       signature: { required: true, type: text }
       signed_at: { required: true, timezone: true, type: datetime }
+      signed_at_submicro: { type: biginteger }
     primary_key: [sequence]
   blf_installation_audit_event:
     columns:
       action: { required: true, type: text }
       appended_at: { required: true, timezone: true, type: datetime }
+      appended_at_submicro: { type: biginteger }
       audit_id: { required: true, type: uuid }
       correlation_id: { max_length: 128, required: true, type: text }
       event_hash: { required: true, type: text }
       installation_id: { required: true, type: text }
       occurred_at: { required: true, timezone: true, type: datetime }
+      occurred_at_submillis: { type: biginteger }
       outcome: { required: true, type: text }
       payload: { required: true, type: text }
       previous_hash: { required: true, type: text }
@@ -112,6 +120,7 @@ tables:
     primary_key: [installation_id, sequence]
   blf_installation_audit_head:
     columns:
+      archived_through: { type: biginteger }
       audit_id: { type: uuid }
       event_hash: { type: text }
       installation_id: { required: true, type: text }

@@ -11,9 +11,14 @@ import java.math.BigDecimal
 object JsonReader {
     const val MAX_DEPTH = 64
 
-    fun read(text: String): Any? {
+    fun read(text: String): Any? = read(text, MAX_DEPTH)
+
+    /** Liest persistiertes Audit-JSON ohne Aufrufstack je Container und ohne zusätzliche fachliche Tiefengrenze. */
+    internal fun readStoredAudit(text: String): Any? = read(text, null)
+
+    private fun read(text: String, maxDepth: Int?): Any? {
         val parser = Parser(text)
-        val value = parser.value(0)
+        val value = parser.value(maxDepth)
         parser.whitespace()
         parser.require(parser.atEnd(), "Text nach dem Wert")
         return value
@@ -32,19 +37,52 @@ object JsonReader {
             while (!atEnd() && text[pos] in " \t\r\n") pos++
         }
 
-        fun value(depth: Int): Any? {
-            require(depth <= MAX_DEPTH, "Verschachtelung über $MAX_DEPTH")
-            whitespace()
-            require(!atEnd(), "Wert erwartet")
-            return when (text[pos]) {
-                '{' -> obj(depth)
-                '[' -> array(depth)
-                '"' -> string()
-                't' -> literal("true", true)
-                'f' -> literal("false", false)
-                'n' -> literal("null", null)
-                else -> number()
+        fun value(maxDepth: Int?): Any? {
+            val pending = ArrayDeque<Frame>()
+            while (true) {
+                if (maxDepth != null) require(pending.size <= maxDepth, "Verschachtelung über $maxDepth")
+                whitespace()
+                require(!atEnd(), "Wert erwartet")
+                val frame = startContainer()
+                if (frame != null && !take(frame.end)) {
+                    pending.addLast(frame)
+                    frame.startItem(this)
+                    continue
+                }
+                var value = if (frame != null) frame.contents else scalar()
+                while (true) {
+                    val parent = pending.lastOrNull() ?: return value
+                    parent.add(value)
+                    if (take(parent.end)) {
+                        value = pending.removeLast().contents
+                    } else {
+                        require(take(','), "',' oder '${parent.end}' erwartet")
+                        parent.startItem(this)
+                        break
+                    }
+                }
             }
+        }
+
+        private fun startContainer(): Frame? = when (text[pos]) {
+            '{' -> ObjectFrame().also { pos++ }
+            '[' -> ArrayFrame().also { pos++ }
+            else -> null
+        }
+
+        private fun take(token: Char): Boolean {
+            whitespace()
+            if (atEnd() || text[pos] != token) return false
+            pos++
+            return true
+        }
+
+        private fun scalar(): Any? = when (text[pos]) {
+            '"' -> string()
+            't' -> literal("true", true)
+            'f' -> literal("false", false)
+            'n' -> literal("null", null)
+            else -> number()
         }
 
         private fun literal(word: String, value: Any?): Any? {
@@ -53,50 +91,41 @@ object JsonReader {
             return value
         }
 
-        private fun obj(depth: Int): Map<String, Any?> {
-            pos++
-            val result = LinkedHashMap<String, Any?>()
-            whitespace()
-            if (!atEnd() && text[pos] == '}') {
-                pos++
-                return result
-            }
-            while (true) {
+        private sealed interface Frame {
+            val end: Char
+            val contents: Any
+            fun startItem(parser: Parser)
+            fun add(value: Any?)
+        }
+
+        private class ObjectFrame : Frame {
+            private val fields = LinkedHashMap<String, Any?>()
+            private var key = ""
+            override val end = '}'
+            override val contents get() = fields
+
+            override fun startItem(parser: Parser) = with(parser) {
                 whitespace()
                 require(!atEnd() && text[pos] == '"', "Schlüssel erwartet")
-                val key = string()
-                whitespace()
-                require(!atEnd() && text[pos] == ':', "':' erwartet")
-                pos++
-                require(key !in result, "doppelter Schlüssel")
-                result[key] = value(depth + 1)
-                whitespace()
-                require(!atEnd(), "'}' erwartet")
-                when (text[pos++]) {
-                    ',' -> continue
-                    '}' -> return result
-                    else -> require(false, "',' oder '}' erwartet")
-                }
+                key = string()
+                require(take(':'), "':' erwartet")
+                require(key !in fields, "doppelter Schlüssel")
+            }
+
+            override fun add(value: Any?) {
+                fields[key] = value
             }
         }
 
-        private fun array(depth: Int): List<Any?> {
-            pos++
-            val result = ArrayList<Any?>()
-            whitespace()
-            if (!atEnd() && text[pos] == ']') {
-                pos++
-                return result
-            }
-            while (true) {
-                result += value(depth + 1)
-                whitespace()
-                require(!atEnd(), "']' erwartet")
-                when (text[pos++]) {
-                    ',' -> continue
-                    ']' -> return result
-                    else -> require(false, "',' oder ']' erwartet")
-                }
+        private class ArrayFrame : Frame {
+            private val items = ArrayList<Any?>()
+            override val end = ']'
+            override val contents get() = items
+
+            override fun startItem(parser: Parser) = Unit
+
+            override fun add(value: Any?) {
+                items += value
             }
         }
 

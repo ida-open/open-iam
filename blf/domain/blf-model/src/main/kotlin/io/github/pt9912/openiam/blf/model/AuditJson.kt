@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.model
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.Approver
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -8,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyChange
+import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
 import io.github.pt9912.openiam.blf.api.PolicyChangeValue
 import java.time.Instant
 import java.time.ZoneOffset
@@ -50,7 +52,12 @@ object AuditJson {
     }
 
     /** Die Felder in der Installations-Payload ergänzen die einzeln gespeicherten Felder des Ereignisses. */
-    fun installationPayload(draft: AuditEventDraft): Map<String, Any> = buildMap {
+    fun installationPayload(draft: AuditEventDraft): Map<String, Any> = payload(draft, forStorage = false)
+
+    /** Die gespeicherte Payload erhält auch leere Werte der Governance-Gruppe aus dem Entwurf. */
+    fun storedInstallationPayload(draft: AuditEventDraft): Map<String, Any> = payload(draft, forStorage = true)
+
+    private fun payload(draft: AuditEventDraft, forStorage: Boolean): Map<String, Any> = buildMap {
         put("actor", mapOf("issuer" to draft.actor.issuer, "principalId" to draft.actor.principalId))
         put("objectRef", objectRef(draft.objectRef))
         draft.reasonCode?.let { put("reasonCode", it) }
@@ -58,10 +65,40 @@ object AuditJson {
             put("rulePackageId", it)
             put("rulePackageVersion", requireNotNull(draft.rulePackageVersion))
         }
-        draft.governance?.let { put("governance", governance(it)) }
+        draft.governance?.let { put("governance", governanceFields(it, forStorage)) }
         draft.drift?.let { put("drift", drift(it)) }
         draft.policyChange?.let { put("policyChange", policyChange(it)) }
     }
+
+    /** Fachfelder aus der gespeicherten JSON-Payload eines Installationsereignisses. */
+    fun readInstallationPayload(text: String): InstallationPayload {
+        val fields = readStoredObject(text)
+        val actor = asObject(fields["actor"])
+        val ref = asObject(fields["objectRef"])
+        return InstallationPayload(
+            actor = Actor(requiredString(actor, "issuer"), requiredString(actor, "principalId")),
+            objectRef = ObjectRef(
+                requiredString(ref, "kind"), string(ref, "typeId"), requiredString(ref, "id"), ref["version"] as Long?,
+            ),
+            reasonCode = string(fields, "reasonCode"),
+            rulePackageId = string(fields, "rulePackageId"),
+            rulePackageVersion = string(fields, "rulePackageVersion"),
+            governance = fields["governance"]?.let(::asObject)?.let(::governanceFrom),
+            drift = fields["drift"]?.let(::asObject)?.let(::driftFrom),
+            policyChange = fields["policyChange"]?.let(::asObject)?.let(::policyChangeFrom),
+        )
+    }
+
+    data class InstallationPayload(
+        val actor: Actor,
+        val objectRef: ObjectRef,
+        val reasonCode: String?,
+        val rulePackageId: String?,
+        val rulePackageVersion: String?,
+        val governance: Governance?,
+        val drift: Drift?,
+        val policyChange: PolicyChange?,
+    )
 
     /** Prüft vor einem neuen Append die Anzahlengenauigkeit und die Unicode-Texte nach RFC 8785 und RFC 7493. */
     fun requireAppendable(draft: AuditEventDraft) {
@@ -127,7 +164,10 @@ object AuditJson {
     /** JSON der Spalte `policy_change`; ohne Feldgruppe enthält die Spalte SQL-NULL. */
     fun policyChangeText(value: PolicyChange?): String? = value?.let { CanonicalJson.write(policyChange(it)) }
 
-    fun governance(value: Governance): Map<String, Any> = buildMap {
+    /** Kanonischer Inhalt der Governance-Gruppe für die Audit-Versiegelung. */
+    fun governance(value: Governance): Map<String, Any> = governanceFields(value, forStorage = false)
+
+    private fun governanceFields(value: Governance, forStorage: Boolean): Map<String, Any> = buildMap {
         put("transition", value.transition)
         putAll(
             present(
@@ -138,14 +178,15 @@ object AuditJson {
                 "grantId" to value.grantId, "stage" to value.stage,
                 "representedIdentityId" to value.representedIdentityId,
                 "deputyIdentityId" to value.deputyIdentityId, "deputyshipId" to value.deputyshipId,
-                "validFrom" to value.validFrom?.let(::timestamp), "validTo" to value.validTo?.let(::timestamp),
+                "validFrom" to value.validFrom?.let { governanceTime(it, forStorage) },
+                "validTo" to value.validTo?.let { governanceTime(it, forStorage) },
                 "endReason" to value.endReason, "failureReason" to value.failureReason,
                 "blockCause" to value.blockCause,
                 "approver" to value.approver?.let {
                     mapOf("issuer" to it.issuer, "principalId" to it.principalId, "identityId" to it.identityId)
                 },
-                "before" to value.before?.let(::withoutEmpty)?.takeIf { it.isNotEmpty() },
-                "after" to value.after?.let(::withoutEmpty)?.takeIf { it.isNotEmpty() },
+                "before" to governanceState(value.before, forStorage),
+                "after" to governanceState(value.after, forStorage),
             ),
         )
     }
@@ -161,52 +202,86 @@ object AuditJson {
         )
     }
 
-    /** Text der Spalte `governance`; leer ohne Angabe. */
+    private fun governanceState(fields: Map<String, Any>?, forStorage: Boolean): Map<String, Any>? =
+        if (forStorage) fields else fields?.let(::withoutEmpty)?.takeIf { it.isNotEmpty() }
+
+    private fun governanceTime(value: Instant, forStorage: Boolean): String =
+        if (forStorage && value != value.truncatedTo(ChronoUnit.MILLIS)) value.toString() else timestamp(value)
+
+    /** Kanonischer Inhalt der Governance-Gruppe als JSON-Text. */
     fun governanceText(value: Governance?): String? = value?.let { CanonicalJson.write(governance(it)) }
+
+    /** Gespeicherte Governance-Gruppe erhält leere Werte und exakte Zeitpunkte des Entwurfs. */
+    fun storedGovernanceText(value: Governance?): String? =
+        value?.let { CanonicalJson.write(governanceFields(it, forStorage = true)) }
 
     /** Text der Spalte `drift`; leer ohne Angabe. */
     fun driftText(value: Drift?): String? = value?.let { CanonicalJson.write(drift(it)) }
 
     /** Liest den Text der Spalte `governance`; ohne Text keine Angabe. */
-    fun readGovernance(text: String?): Governance? = text?.let { json ->
-        val fields = asObject(JsonReader.read(json))
-        Governance(
-            transition = requireNotNull(string(fields, "transition")) { "transition fehlt" },
-            fromState = string(fields, "fromState"), toState = string(fields, "toState"),
-            identityId = string(fields, "identityId"), roleId = string(fields, "roleId"),
-            requestId = string(fields, "requestId"), bundleId = string(fields, "bundleId"),
-            assignmentId = string(fields, "assignmentId"), packageId = string(fields, "packageId"),
-            sodRuleId = string(fields, "sodRuleId"), campaignId = string(fields, "campaignId"),
-            offerId = string(fields, "offerId"), targetId = string(fields, "targetId"),
-            grantId = string(fields, "grantId"), stage = fields["stage"] as Long?,
-            representedIdentityId = string(fields, "representedIdentityId"),
-            deputyIdentityId = string(fields, "deputyIdentityId"), deputyshipId = string(fields, "deputyshipId"),
-            validFrom = string(fields, "validFrom")?.let(Instant::parse),
-            validTo = string(fields, "validTo")?.let(Instant::parse),
-            endReason = string(fields, "endReason"), failureReason = string(fields, "failureReason"),
-            blockCause = string(fields, "blockCause"),
-            approver = fields["approver"]?.let(::asObject)?.let {
-                Approver(
-                    requireNotNull(string(it, "issuer")), requireNotNull(string(it, "principalId")),
-                    requireNotNull(string(it, "identityId")),
-                )
-            },
-            before = fields["before"]?.let(::asObject)?.mapValues { requireNotNull(it.value) },
-            after = fields["after"]?.let(::asObject)?.mapValues { requireNotNull(it.value) },
+    fun readGovernance(text: String?): Governance? = text?.let(::readStoredObject)?.let(::governanceFrom)
+
+    private fun governanceFrom(fields: Map<String, Any?>): Governance = Governance(
+        transition = requireNotNull(string(fields, "transition")) { "transition fehlt" },
+        fromState = string(fields, "fromState"), toState = string(fields, "toState"),
+        identityId = string(fields, "identityId"), roleId = string(fields, "roleId"),
+        requestId = string(fields, "requestId"), bundleId = string(fields, "bundleId"),
+        assignmentId = string(fields, "assignmentId"), packageId = string(fields, "packageId"),
+        sodRuleId = string(fields, "sodRuleId"), campaignId = string(fields, "campaignId"),
+        offerId = string(fields, "offerId"), targetId = string(fields, "targetId"),
+        grantId = string(fields, "grantId"), stage = fields["stage"] as Long?,
+        representedIdentityId = string(fields, "representedIdentityId"),
+        deputyIdentityId = string(fields, "deputyIdentityId"), deputyshipId = string(fields, "deputyshipId"),
+        validFrom = string(fields, "validFrom")?.let(Instant::parse),
+        validTo = string(fields, "validTo")?.let(Instant::parse),
+        endReason = string(fields, "endReason"), failureReason = string(fields, "failureReason"),
+        blockCause = string(fields, "blockCause"),
+        approver = fields["approver"]?.let(::asObject)?.let {
+            Approver(
+                requireNotNull(string(it, "issuer")), requireNotNull(string(it, "principalId")),
+                requireNotNull(string(it, "identityId")),
+            )
+        },
+        before = fields["before"]?.let(::asObject)?.mapValues { requireNotNull(it.value) },
+        after = fields["after"]?.let(::asObject)?.mapValues { requireNotNull(it.value) },
+    )
+
+    /** Liest den Text der Spalte `drift`; ohne Text keine Angabe. */
+    fun readDrift(text: String?): Drift? = text?.let(::readObject)?.let(::driftFrom)
+
+    private fun driftFrom(fields: Map<String, Any?>): Drift = Drift(
+        targetId = requireNotNull(string(fields, "targetId")) { "targetId fehlt" },
+        finding = requireNotNull(string(fields, "finding")) { "finding fehlt" },
+        count = fields["count"] as Long?, identityId = string(fields, "identityId"),
+        accountRef = string(fields, "accountRef"), found = fields["found"] as Boolean?,
+        foundAccountRef = string(fields, "foundAccountRef"),
+    )
+
+    /** Liest die gespeicherte Sicherheitsabweichung mit der zum Parameter gehörenden Werteform. */
+    fun readPolicyChange(text: String?): PolicyChange? = text?.let(::readObject)?.let(::policyChangeFrom)
+
+    private fun policyChangeFrom(fields: Map<String, Any?>): PolicyChange {
+        val parameter = PolicyChangeParameter.valueOf(requiredString(fields, "parameter"))
+        return PolicyChange(
+            parameter,
+            requiredString(fields, "scope"),
+            readPolicyValue(parameter, fields.getValue("previousValue")),
+            readPolicyValue(parameter, fields.getValue("newValue")),
+            requiredString(fields, "justification"),
         )
     }
 
-    /** Liest den Text der Spalte `drift`; ohne Text keine Angabe. */
-    fun readDrift(text: String?): Drift? = text?.let { json ->
-        val fields = asObject(JsonReader.read(json))
-        Drift(
-            targetId = requireNotNull(string(fields, "targetId")) { "targetId fehlt" },
-            finding = requireNotNull(string(fields, "finding")) { "finding fehlt" },
-            count = fields["count"] as Long?, identityId = string(fields, "identityId"),
-            accountRef = string(fields, "accountRef"), found = fields["found"] as Boolean?,
-            foundAccountRef = string(fields, "foundAccountRef"),
-        )
+    private fun readPolicyValue(parameter: PolicyChangeParameter, value: Any?): PolicyChangeValue = when (parameter) {
+        PolicyChangeParameter.TOKEN_RSA_MIN_BITS, PolicyChangeParameter.TRANSPORT_TLS_RSA_MIN_BITS ->
+            PolicyChangeValue.RsaMinBits(Math.toIntExact(value as Long))
+        PolicyChangeParameter.TRANSPORT_TLS_CERT_PKCS1 -> PolicyChangeValue.CertificatePkcs1.valueOf(value as String)
+        PolicyChangeParameter.TRANSPORT_TLS_REVOCATION_CHECK ->
+            PolicyChangeValue.RevocationCheck.valueOf(value as String)
     }
+
+    private fun readObject(text: String): Map<String, Any?> = asObject(JsonReader.read(text))
+
+    private fun readStoredObject(text: String): Map<String, Any?> = asObject(JsonReader.readStoredAudit(text))
 
     /** Entfernt ein leeres Objekt und eine leere Liste als Wert eines Schlüssels, auf jeder Tiefe (SPEC-123 a) (2)). */
     private fun withoutEmpty(fields: Map<String, Any>): Map<String, Any> =
@@ -230,6 +305,9 @@ object AuditJson {
         require(value is Map<*, *>) { "JSON-Objekt erwartet" }
         return value.entries.associate { (key, item) -> (key as String) to item }
     }
+
+    private fun requiredString(fields: Map<String, Any?>, key: String): String =
+        requireNotNull(string(fields, key)) { "Pflichtfeld im Audit-JSON fehlt" }
 
     private fun string(fields: Map<String, Any?>, key: String): String? = fields[key] as String?
 }

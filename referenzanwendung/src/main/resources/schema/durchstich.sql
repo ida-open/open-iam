@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS blf_audit (
 
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS payload text NOT NULL DEFAULT '{}';
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS policy_change text;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_blf_audit_id ON blf_audit (tenant_id, audit_id);
 
 CREATE TABLE IF NOT EXISTS blf_installation_audit_head (
     singleton       boolean PRIMARY KEY CHECK (singleton = TRUE),
@@ -97,6 +98,42 @@ CREATE TABLE IF NOT EXISTS blf_installation_audit_event (
     payload         text        NOT NULL,
     PRIMARY KEY (installation_id, sequence)
 );
+
+-- Das Archivpräfix und exakte Zeitwerte ergänzen bestehende Audit-Ketten ohne Änderung alter Siegel.
+ALTER TABLE blf_audit_head ADD COLUMN IF NOT EXISTS archived_through bigint;
+ALTER TABLE blf_installation_audit_head ADD COLUMN IF NOT EXISTS archived_through bigint;
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS ids_are_json boolean;
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS occurred_at_submillis bigint;
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS appended_at_submicro bigint;
+ALTER TABLE blf_installation_audit_event ADD COLUMN IF NOT EXISTS occurred_at_submillis bigint;
+ALTER TABLE blf_installation_audit_event ADD COLUMN IF NOT EXISTS appended_at_submicro bigint;
+
+CREATE TABLE IF NOT EXISTS blf_audit_checkpoint (
+    tenant_id    text NOT NULL,
+    sequence     bigint NOT NULL,
+    head_audit_id uuid NOT NULL,
+    head_hash    text NOT NULL,
+    anchor_hash  text NOT NULL,
+    signed_at    timestamptz NOT NULL,
+    key_id       text NOT NULL,
+    gap          jsonb,
+    signature    text NOT NULL,
+    PRIMARY KEY (tenant_id, sequence)
+);
+
+CREATE TABLE IF NOT EXISTS blf_installation_audit_checkpoint (
+    sequence      bigint PRIMARY KEY,
+    head_audit_id uuid NOT NULL,
+    head_hash     text NOT NULL,
+    anchor_hash   text NOT NULL,
+    signed_at     timestamptz NOT NULL,
+    key_id        text NOT NULL,
+    gap           jsonb,
+    signature     text NOT NULL
+);
+
+ALTER TABLE blf_audit_checkpoint ADD COLUMN IF NOT EXISTS signed_at_submicro bigint;
+ALTER TABLE blf_installation_audit_checkpoint ADD COLUMN IF NOT EXISTS signed_at_submicro bigint;
 
 -- Regelpakete und Neuberechnung: Tabellen des Katalogs (blf-catalog, SPEC-446 Nr. 5) und der Auftraege
 -- (RecalculationStore, SPEC-441 Nr. 6), das berechnete Attribut der Identitaet und der Stand der Regel im Audit

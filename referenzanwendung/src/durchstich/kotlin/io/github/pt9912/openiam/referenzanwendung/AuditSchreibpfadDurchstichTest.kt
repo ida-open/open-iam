@@ -164,7 +164,7 @@ class AuditSchreibpfadDurchstichTest {
         val legacyId = UUID(0, 7)
         // Fester JCS-Vektor für die Altzeile, unabhängig aus den unten eingesetzten ASCII-Feldern kanonisiert.
         val legacyHash = "eaa27b33084e91929b46bc1c9e98b389262543c867312268a28f7888687be481"
-        val added = setOf("policy_change", "payload")
+        val added = setOf("policy_change", "payload", "ids_are_json", "occurred_at_submillis", "appended_at_submicro")
         val legacyDdl = checkNotNull(javaClass.getResource("/schema/audit-writer-legacy.sql")).readText()
         db.execute(legacyDdl)
         val oldColumns = db.auditColumns()

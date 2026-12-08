@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.api
 
 import java.time.Instant
+import java.util.IdentityHashMap
 import java.util.UUID
 
 data class Actor(val issuer: String, val principalId: String)
@@ -47,11 +48,39 @@ data class Governance(
         listOfNotNull(before, after).forEach { require(isJsonValue(it)) { "before und after tragen nur JSON-Werte" } }
     }
 
-    private fun isJsonValue(value: Any?): Boolean = when (value) {
-        is String, is Long, is Boolean -> true
-        is List<*> -> value.all(::isJsonValue)
-        is Map<*, *> -> value.all { (key, item) -> key is String && isJsonValue(item) }
-        else -> false
+    private fun isJsonValue(value: Map<String, Any>): Boolean {
+        val active = IdentityHashMap<Any, Unit>()
+        val pending = ArrayDeque<Pair<Any, Iterator<*>>>()
+        fun enter(container: Any, entries: Iterable<*>): Boolean {
+            if (active.put(container, Unit) != null) return false
+            pending.addLast(container to entries.iterator())
+            return true
+        }
+
+        enter(value, value.entries)
+        while (pending.isNotEmpty()) {
+            val (container, entries) = pending.last()
+            if (!entries.hasNext()) {
+                pending.removeLast()
+                active.remove(container)
+                continue
+            }
+            val item = entries.next()
+            val nested = if (container is Map<*, *>) {
+                val entry = item as Map.Entry<*, *>
+                if (entry.key !is String) return false
+                entry.value
+            } else {
+                item
+            }
+            when (nested) {
+                is String, is Long, is Boolean -> Unit
+                is List<*> -> if (!enter(nested, nested)) return false
+                is Map<*, *> -> if (!enter(nested, nested.entries)) return false
+                else -> return false
+            }
+        }
+        return true
     }
 }
 
