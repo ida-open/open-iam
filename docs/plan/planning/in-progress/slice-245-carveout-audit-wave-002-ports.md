@@ -50,7 +50,8 @@ Der Audit hat vier Pflichtpunkte, darunter die drei Status-Aktionen und den Bele
 - [ ] Jeder Carveout mit vollständig eingetretenem Trigger liegt nach dem reinen Lifecycle-Move in `done/`.
 - [ ] Jeder seit mehr als zwei Wellen aktive Carveout ist ausdrücklich als weiter gültig belegt oder in eine
       vom Architect entschiedene ADR überführt.
-- [ ] `done/wave-002-ports-results.md` hält einen Audit-Block mit Prüfstand, Datum, Belegen und Ausgang je Carveout.
+- [ ] Der Auditbeleg hält Prüfstand, Datum, Ausgang und Träger je Carveout fest. Der Planner übernimmt den Block
+      bei der Wellen-Closure in `done/wave-002-ports-results.md` vor dem Wellen-Move.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -71,8 +72,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/plan/carveouts/` | prüfen, aktualisieren, ggf. ablegen | Vollständigen aktiven Bestand aus dem Register ermitteln und jede Teilbedingung auf dem Hauptzweig verifizieren. |
-| der geplante Results-Bericht zu wave-002 | Audit-Block anlegen | Geprüfte Teiltrigger, Status und Belege unter der Audit-Kennung festhalten. |
-| `docs/plan/adr/` | bei dauerhaftem Trigger-Ausfall | Entscheidung des Architects und ADR-Index nachführen. |
+| Auditbeleg unter `docs/reviews/` | Audit-Block anlegen | Teiltrigger, Status und Belege für die Wellen-Closure festhalten. |
+| Roadmap, `slice-053` und Folgepläne `slice-249` und `slice-250` | nachziehen | Erreichte Deklarationen und beobachtbare Restbedingungen konkreten Trägern zuordnen. |
 
 ## 4. Trigger
 
@@ -93,9 +94,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die vier Audit-Pflichten sind belegt. Review und Verifikation sind abgeschlossen und der Lerneintrag steht
-in §7. Der Audit-Block in der Ergebnisdatei entsteht vor dem Move der Welle. Die Welle vervollständigt bei ihrer
-Closure dieselbe Ergebnisdatei und zieht Verweise nach.
+Die Audit-Ausgänge sind im Beleg festgehalten. Review und Verifikation sind abgeschlossen und der Lerneintrag
+steht in §7. Der Planner übernimmt den belegten Audit-Block im Inhalts-Commit der Wellen-Closure in die
+Ergebnisdatei und registriert sie in der Roadmap. `make docs-check` hält diese Paarung. Beide liegen
+vor dem reinen Wellen-Move vor.
 
 ## 6. Risiken und offene Punkte
 
@@ -108,12 +110,14 @@ dasteht.
   `SecretProvider.resolve`, den Referenz-Kompositionspfad und die Eindeutigkeit der Mandantenbindung nach
   `SPEC-357` Nr. 2 a) in `wave-003-persistenz` sowie die Umsetzung der Ausführung
   in `wave-005-iam` prüfen.
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen. `slice-249` und `slice-250` tragen die Belegung und die Gegenstellenbindung.
 - **CO-004:** Träger `slice-053` für Teil 1–3 und Teil 4b mit Ereignis der Installation, übrigen Audit-Feldern und
   kanonischem Inhalt prüfen. Teil 4 hat den historischen Nachweis in `slice-055`. Signaturen oder Doubles zu Audit
-  ersetzen den Beleg für Schreiben, Lesen und Prüfung in der Laufzeit nicht. **Ausgang:** bei Closure.
+  ersetzen den Beleg für Schreiben, Lesen und Prüfung in der Laufzeit nicht.
+  **Ausgang:** weiter offen. Die drei Persistenzteile und der produktive Audit-Rest behalten getrennte Träger.
 - **CO-008:** Die offenen Registerzeilen einschließlich R-31b, der produktiven Rollenliste (R-36) und des
-  Sichtbarkeitsfensters (R-38) gegen ihre Träger und Belege prüfen. **Ausgang:** bei Closure.
+  Sichtbarkeitsfensters (R-38) gegen ihre Träger und Belege prüfen.
+  **Ausgang:** weiter offen. Die Restarbeiten haben beobachtbare Auslöser in den vorgesehenen Trägerwellen.
 
 Die Vorprüfung umfasst CO-002, CO-004 und CO-008. Bei der tatsächlichen Closure ermittelt der Planner alle
 dann aktiven Einträge neu und zählt die seit Anlage abgeschlossenen Wellen. Erst dann bestätigt der Architect
@@ -135,12 +139,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** —
-- **Was ging anders als geplant:** —
-- **Steering-Loop-Eintrag:** —
-- **Beobachtungs-Register:** —
-- **Folge-Slices:** —
-- **Risiken aus §6:** —
+- **Was hat funktioniert:** Das aktive Register und alle drei Einzelnachweise stimmen im Bestand überein.
+  Die produktiven Pfade und die Verifikationsberichte der Vorgänger trennen erfüllte Teiltrigger vom Rest.
+- **Was ging anders als geplant:** Die Roadmap trug die beiden CO-002-Reste bereits als Wellenarbeit.
+  Der Audit verankert sie in zwei einzeln prüfbaren Folge-Slices und präzisiert den Ledger-Start von `slice-053`.
+- **Steering-Loop-Eintrag:** Ein Carveout-Trigger benennt seine Laufzeitwirkung und deren Beleg.
+  Eine vorhandene Deklaration zählt als eigener Teilbeleg und lässt den wirksamen Pfad prüfbar offen.
+- **Beobachtungs-Register:** Der alte Startsatz zum Ledger ist unter
+  `BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt` belegt. Bei der Sichtung
+  vom 2026-12-08 trug diese Klasse 3 vorhandene Belege,
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger` trug 4.
+- **Folge-Slices:** `slice-249` und `slice-250` tragen CO-002. `slice-053` trägt Ledger, Persistenzverletzung und
+  Schemaressourcen. `slice-057`, `slice-244`, `slice-246` und `slice-247` tragen benannte CO-008-Reste.
+- **Risiken aus §6:** CO-002 (Belegung und Gegenstelle), CO-004 (produktive Pfade) und CO-008
+  (benannte Abweichungen) bleiben mit den auditierten Trägern offen.
+- **Audit-Beleg:** [Carveout-Audit](../../../reviews/2026-12-08-slice-245-carveout-audit.md#carveout-audit).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

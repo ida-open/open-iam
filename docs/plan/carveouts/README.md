@@ -11,9 +11,9 @@ und Verifikation fangen.
 
 | ID | Titel | Folge-Slice | Trigger | Letzte Prüfung |
 |---|---|---|---|---|
-| [CO-002](CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Keycloak-Ziel ohne Mandantenbindung, Verbote und Pflichteinrichtung | `slice-048`, `slice-058` | beide in `done/`; Testinstanz ohne `manage-users` | 2026-12-02 |
-| [CO-004](CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form | `slice-053`, `slice-055` | je Teil eigener Trigger; nach `done/`, wenn alle vier aufgelöst | 2026-12-02 |
-| [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-052`, `slice-055`, `slice-057`, `slice-059`, `slice-060`, `slice-062`, `slice-071`, `slice-072`, `slice-073` | je Punkt eigener Trigger; R-10b und R-23 bedingt | 2026-12-02 |
+| [CO-002](CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Keycloak-Ziel ohne Mandantenbindung, Verbote und Pflichteinrichtung | `slice-249`, `slice-250` | Belegung je Mandant und Bindung an die Gegenstelle, CO-002 Trigger 3 | 2026-12-08 |
+| [CO-004](CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form | `slice-053`, `slice-055`, Roadmap W003 und W004 | Ledger, Persistenzverletzung, Schema und produktiver Audit-Rest, CO-004 Teile 1–3 und 4b | 2026-12-08 |
+| [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-057`, `slice-059`, `slice-062`, `slice-073`, `slice-244`, `slice-246`, `slice-247`; weitere gemäß den Zeilen W003–W006 | je Punkt eigener Trigger; R-23 ab Spec-Reconciliation nach [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) | 2026-12-08 |
 
 ## Aufgelöste Carveouts
 

@@ -69,11 +69,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Anlage, Änderung, Zurückschreiben (`RecalculateObject.v1`) und die Prozessbefehle `ASSIGN_ROLE` und
-      `END_ASSIGNMENT` laufen über `CommandLedger`; eine Wiederholung mit gleicher Kennung wirkt nicht zweimal, eine mit
+- [ ] `blf-api` deklariert `CommandLedger`. Anlage, Änderung, Zurückschreiben (`RecalculateObject.v1`) und die
+      Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` laufen über `CommandLedger`.
+      Eine Wiederholung mit gleicher Kennung wirkt nicht zweimal, eine mit
       abweichendem Inhalt wird abgewiesen (`SPEC-443`); je Fall rot unter Mutation.
-- [ ] Eine Verletzung von Primärschlüssel, eindeutigem Index, Fremdschlüssel, `check` oder `required` endet mit
-      `RecordViolation` und dem Namen des Constraints, nicht mit `CONFLICT` (`SPEC-446` Nr. 3 g)); `PERS-CT-09` grün.
+- [ ] Ein doppeltes `insert` in derselben Transaktion und Verletzungen eines eindeutigen Index, Fremdschlüssels,
+      `check` oder `required` liefern `RecordViolation` mit der Benennung nach `SPEC-446` Nr. 3 g).
+      `PERS-CT-09` ist grün. Beim konkurrierenden Anlegen bleibt `CONFLICT` im zulässigen Weg.
 - [ ] `iam_identity_lifecycle`, `iam_target_pair`, `iam_provisioning_order` und `iam_role_assignment` stehen in den
       Schemaressourcen von `open-iam-identity`, `open-iam-provisioning` und `open-iam-access`, nicht mehr in
       `referenzanwendung/src/main/resources/schema/durchstich.sql`; `make durchstich`, `make durchstich-keycloak` und
@@ -100,7 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-security` (`CommandLedger`), `blf-engine` (`ObjectComponent`), `blf-process`, `open-iam-access` (`AssignmentGate`) | neu / update | Commands über das Ledger |
+| `blf-api` und `blf-security` (`CommandLedger`), `blf-engine` (`ObjectComponent`), `blf-process`, `open-iam-access` (`AssignmentGate`) | neu / update | Commands über das Ledger |
 | `blf-persistence-postgresql` (`PostgresUnitOfWork`) | update | `23505` und übrige Verletzungen als `RecordViolation` |
 | `open-iam-identity`, `open-iam-provisioning`, `open-iam-access`, Schema der Referenzanwendung | update | Schemaressourcen der Module |
 | Tests | neu / update | je Zusage ein Fall |
@@ -111,13 +113,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice in ihrer Slice-Liste;
-damit liegt `wave-002-ports` mit der Deklaration von `CommandLedger` und `RecordViolation` in `done/`.
+damit liegt `wave-002-ports` mit dem Signaturstand von `blf-api` einschließlich `CommandStore` und
+`RecordViolation` in `done/`. Dieser Slice deklariert `CommandLedger` in `blf-api`, implementiert ihn in
+`blf-security` und bindet ihn an die im Ziel genannten Aufrufer an.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine der drei Zusagen verlangt eine Port-Deklaration, die der
-  Signaturstand von `wave-002-ports` nicht führt, oder die Ableitung der Schemadatei (`SPEC-256`) liegt beim Start noch
-  nicht vor; die Zusage geht dann in einen eigenen Slice. Die übrigen bleiben lieferbar, weil
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine der drei Zusagen verlangt eine weitere Port-Deklaration
+  neben `CommandLedger` oder die Ableitung der Schemadatei (`SPEC-256`) liegt beim Start noch nicht vor.
+  Dann die Zusage geht dann in einen eigenen Slice. Die übrigen bleiben lieferbar, weil
   [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) je Teil auflöst.
 - `in-progress` → `open` (blockiert — Carveout?): Eine der drei ADRs wird anders angenommen, als dieser Slice sie
   erprobt.

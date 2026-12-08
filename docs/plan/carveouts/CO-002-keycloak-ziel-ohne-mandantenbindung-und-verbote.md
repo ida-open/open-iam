@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-02 (Closure von `slice-048`).
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-08.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -11,11 +11,12 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 Voreinstellung der Basiskomposition. Mandantenbindung, Verbote und Weiterleitung sind mit `slice-048` aufgelöst, die
 Testinstanz mit `slice-058`.
 
-**Folge-Slice:** [`slice-048`](../planning/done/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) für
-das Gebaute; für `manage-users`
+**Folge-Slice:** [`slice-249`](../planning/open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md)
+für die Belegung je Mandant und
+[`slice-250`](../planning/open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md) für die
+Gegenstellenbindung. Teilbelege sind
+[`slice-048`](../planning/done/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) und
 [`slice-058`](../planning/done/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).
-Träger ohne Slice für den Rest sind Zeilen der [Roadmap](../planning/in-progress/roadmap.md): `wave-003-persistenz`
-und `wave-005-iam`.
 
 **Abgedeckte Befunde:** [Verifikation von `slice-041`](../planning/done/wave-010-durchstich/archive.zip) V-2, V-3, V-5
 und V-8 (mit Review F-7, Plan §3 Nr. 6).
@@ -39,19 +40,18 @@ begrenzt:
   eine Bindung allein im Mandanten gilt, für den sie übergeben ist (`TargetRef.tenantId` und `access` aus der Bindung).
   **Offen** ist der Rest: `SecretProvider.resolve` bekommt allein die Referenz, trägt die Bindung eines zweiten
   Mandanten dieselbe, löst der Connector sie für beide auf; und „Zugangsdaten nur gegenüber dieser Gegenstelle“ (letzter
-  Satz von i)) hält keine Prüfung. Zwei Träger: die Belegung der Zugangsdaten je Mandant (`SPEC-357` Nr. 2 a))
-  `wave-003-persistenz`, die Bindung an die Gegenstelle `wave-005-iam` bei `open-iam-provisioning`. Dazu führt
+  Satz von i)) hält keine Prüfung. `slice-249` trägt die Belegung der Zugangsdaten je Mandant (`SPEC-357`
+  Nr. 2 a)), `slice-250` bindet ihre Verwendung an die Gegenstelle im Zielpfad. Dazu führt
   `Basiskomposition.keycloak(tenant, …)` die Voreinstellung `secret = KEYCLOAK_SECRET`, die jedem Mandanten dieselbe
   Referenz gibt (Review von `slice-048` F-7).
 - V-2 (aufgelöst mit `slice-048`): `service-account-` wird in `apply` vor jedem Aufruf mit `MAPPING_VIOLATION`
   abgewiesen ([LH-FA-25](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f)).
 - V-5 (aufgelöst mit `slice-048`): Eine Weiterleitung endet vor dem Folgen mit `SCOPE_VIOLATION` oder
   `TRANSPORT_NOT_SECURED`; ein Ort am selben Server bleibt `OPERATION_REJECTED` (`wave-006-adapter`).
-- `manage-users` statt der Rollen nach `SPEC-095` b): Die Positivliste hält allein das System vor dem Aufruf, das Ziel
-  begrenzt die technische Identität nicht. Die Pflichteinrichtung ist an Keycloak nicht erprobt; die Testinstanz stellt
-  `slice-058` um. Dazu führt die Testinstanz `view-clients`, das `SPEC-212` ausschließt: ohne es findet die Suche nach
-  `clientId` keinen Client, ohne Berechtigung am Client. Der Release-Nachweis nach
-  [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) verlangt sie.
+- Die Keycloak-Testinstanz verwendet die Rollen nach `SPEC-095` b) ohne `manage-users` und `view-clients`.
+  `slice-058` belegt die Einrichtung mit beiden Keycloak-Durchstichen. Der Release-Nachweis nach
+  [LH-QA-24](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) bleibt bei
+  der dafür vorgesehenen Teststrecke.
 
 ## Auflösungs-Trigger
 
@@ -64,11 +64,10 @@ Drei Bedingungen, die ersten zwei sind eingetreten:
 2. `referenzanwendung/keycloak/realm-openiam-ziel.json` gibt dem Service-Account aus `realm-management` allein die
    Rollen nach `SPEC-095` b), ohne `manage-users` und ohne `view-clients`, und `make durchstich-keycloak` und
    `make durchstich-ganzer-weg` laufen damit grün; Träger ist `slice-058`.
-3. Der Rest von V-3 ist gebaut: Die Zugangsdaten gelten allein im Mandanten, dessen Bindung sie belegt (`SPEC-357`
-   Nr. 2 a), `wave-003-persistenz`), und gegenüber dieser Gegenstelle
-   ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung)
-   i) letzter Satz, `wave-005-iam`); die Voreinstellung `secret` der Basiskomposition entfällt oder hält die
-   Eindeutigkeit.
+3. `slice-249` weist dieselbe `SecretRef`, `workloadIdentity` oder `location` in zwei Mandanten einschließlich
+   der Voreinstellung der Basiskomposition ab (`SPEC-357` Nr. 2 a)).
+   `slice-250` weist die Gegenstellenbindung nach und hält die Zugangsdaten auch beim Tokenabruf von einer
+   fremden Gegenstelle fern ([LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)).
 
 ## Geltungs-Konfiguration
 
@@ -89,7 +88,7 @@ KDoc-Zeile die Abweichung an der Stelle nennt.
 - [x] Die Testinstanz trägt kein `manage-users` und kein `view-clients`; `make durchstich-keycloak` und
       `make durchstich-ganzer-weg` grün.
 - [x] `slice-048` und `slice-058` liegen in `done/`.
-- [ ] Der Rest von V-3 (Belegung je Mandant, Gegenstelle) ist gebaut, Träger `wave-003-persistenz` und `wave-005-iam`.
+- [ ] Beide Nachweise zu V-3 aus Trigger 3 liegen vor (`slice-249` und `slice-250`).
 - [ ] `make gates` grün.
 - [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
 
@@ -103,3 +102,4 @@ KDoc-Zeile die Abweichung an der Stelle nennt.
 | 2026-12-02 | Zeile für `view-clients` in der Testinstanz, eingeführt mit `slice-065` | [Review von `slice-065`](../../reviews/2026-12-02-slice-065.md) F-4 |
 | 2026-12-02 | Durch `slice-058` aufgelöst für `manage-users` und `view-clients` der Testinstanz (Trigger 2); der Carveout bleibt `Aktiv` wegen `slice-048`; die zwei Zeilen der Realm-Datei entfallen aus der Geltungs-Konfiguration | [Verifikation von `slice-058`](../../reviews/2026-12-02-slice-058-verifikation.md) |
 | 2026-12-02 | Durch `slice-048` aufgelöst für Mandantenbindung (V-3), `service-account-` (V-2) und Grund-Code der Weiterleitung (V-5), je rot unter Mutation; die Zeilen der Geltungs-Konfiguration entfallen. Der Rest von V-3 (Belegung der Zugangsdaten je Mandant, Gegenstelle) bleibt als Zeile mit Trägern in der Roadmap (`wave-003-persistenz`, `wave-005-iam`), kein Slice; der Carveout bleibt `Aktiv` | [Verifikation von `slice-048`](../../reviews/2026-12-02-slice-048-verifikation.md) V-3, V-4, [Review](../../reviews/2026-12-02-slice-048.md) F-1, F-11 |
+| 2026-12-08 | Weiter aktiv. `slice-249` belegt Zugangsdaten und Orte je Mandant, `slice-250` die Gegenstelle. | [Audit der Port-Welle](../../reviews/2026-12-08-slice-245-carveout-audit.md#carveout-audit) |
