@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-443` · `SPEC-446` ·
 [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)
 
-**Verantwortlich:** Codex.
+**Verantwortlich:** Codex (Zweig slice-053).
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
@@ -55,11 +55,11 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
   Objektversion und den Abschluss per Compare-and-Set auf `leaseVersion` in derselben
   Transaktion (SPEC-004 i) und j), SPEC-213). SPEC-443 Nr. 6 d) weist den Workerpfad diesem CAS-/Lease-Verfahren zu.
   Der bestehende Pfad liegt in `ObjectComponent.writeBack` und `RecalculationRunner.process`.
-  [slice-263](slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die offene Anbindung des Rechtezählers
+  [slice-263](../open/slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die offene Anbindung des Rechtezählers
   im Neuberechnungslauf. `resume` und `discard` nach SPEC-489 sind eigene Befehle mit `commandId`.
 - Die Adapter der Persistenzports und die Textform von `Tenant.locks` haben eigene Träger in
   [wave-003-persistenz](../wave-003-persistenz.md). Hier wird der vorhandene `CommandStore` im Ledger verwendet.
-- [slice-059](slice-059-werte-und-typen-der-datenhaltung.md) trägt die durch CO-008 R-7 abgegrenzten
+- [slice-059](../open/slice-059-werte-und-typen-der-datenhaltung.md) trägt die durch CO-008 R-7 abgegrenzten
   Schlüsselsperren des `RecordStore` einschließlich fehlender Schlüssel. Die Typumstellung des Wegs liegt
   ebenfalls dort. Die Schemaressourcen übernehmen hier den durch den Produktweg verwendeten Typstand.
 - Die fachlichen Schreibpfade für pseudonymisierte Werte, die übrigen Objekt- und Relationsbefehle sowie die
@@ -83,7 +83,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       bei Belegung `false`. Der konkurrierende Fall liefert dasselbe Ergebnis oder `CONFLICT` nach SPEC-446 Nr. 3 g).
       PostgreSQL belegt auch den Indexnamen aus `PERS-CT-09` sowie Fremdschlüssel, `check` und `required`.
       Den vollständigen Sperrnachweis von `PERS-CT-09` trägt
-      [slice-059](slice-059-werte-und-typen-der-datenhaltung.md).
+      [slice-059](../open/slice-059-werte-und-typen-der-datenhaltung.md).
 - [ ] `iam_identity_lifecycle` kommt aus `open-iam-identity`, `iam_role_assignment` aus `open-iam-access`.
       `iam_target_pair`, `iam_provisioning_order` und `iam_account_creation` kommen aus `open-iam-provisioning`.
       Der Produktweg installiert diese Tabellen aus den Modulressourcen und `blf_command` aus dem Grundschema in

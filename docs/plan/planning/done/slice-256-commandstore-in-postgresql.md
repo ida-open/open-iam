@@ -30,7 +30,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Anlage einer Zeile und setzt Aufbewahrung, Löschen pro Aufrufer und Entfernen von Inhaltsdigests durch.
 
 `CommandLedger`, der Inhaltsvergleich und die Abfolge der erneuten Berechtigung bleiben bei
-[slice-053](../open/slice-053-commandledger-verletzungen-und-schemaressource.md).
+[slice-053](../in-progress/slice-053-commandledger-verletzungen-und-schemaressource.md).
 
 ## 2. Definition of Done
 

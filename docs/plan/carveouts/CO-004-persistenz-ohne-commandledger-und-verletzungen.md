@@ -14,7 +14,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 `iam_role_assignment`);
 Schreiben, Lesen und Prüfung der Installationskette und weiterer Auditfelder.
 
-**Folge-Slice:** [`slice-053`](../planning/open/slice-053-commandledger-verletzungen-und-schemaressource.md), Umfang von
+**Folge-Slice:** [`slice-053`](../planning/in-progress/slice-053-commandledger-verletzungen-und-schemaressource.md), Umfang von
 `wave-003-persistenz`; für die Form des Audit-Ereignisses
 [`slice-055`](../planning/done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md).
 
