@@ -10785,7 +10785,7 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Eine ungültige Erklärung der Verbraucher neben dem Broker ergibt `EVENT_CONFIGURATION_INVALID`
       (SPEC-492 Nr. 8 a)). Eine ungültige Zielkonfiguration hat `CONNECTOR_CONFIGURATION_INVALID`; die nicht
       gebundene Implementierung ist `PORT_NOT_CONFIGURED` (SPEC-453 Nr. 2). Die Prüfung gegen Abbildungen nennt
-      die Angaben nach SPEC-453 Nr. 3 c). Für Ausstellerangaben gilt `OIDC_CONFIGURATION_INVALID`
+      `target` und `tenantId` nach SPEC-453 Nr. 2. Für Ausstellerangaben gilt `OIDC_CONFIGURATION_INVALID`
       (SPEC-480 Nr. 1 b) und Nr. 6 a)), für die Installationskennung `INSTALLATION_CONFIGURATION_INVALID`
       (SPEC-354, auch SPEC-429 Nr. 5 f) und SPEC-492 Nr. 7 e)).
     - b) **Typen:** Registrierung nach SPEC-255 Nr. 4, danach die verlangten Typartefakte (SPEC-253 Nr. 11).
