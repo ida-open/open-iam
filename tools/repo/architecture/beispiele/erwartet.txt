@@ -1,5 +1,6 @@
 # Erwartete Befunde des Architektur-Beispielsatzes (tools/repo/architecture-fixtures.sh, SPEC-082, ADR-0073).
 # Form: B<nr> pfad:zeile: regel — je Beispiel die Zeilen seiner Dateien; verglichen als Multimenge.
+# B<nr> pfad:0: ohne-befund bindet eine Datei ohne erwarteten Befund an denselben Lauf.
 B01 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B01Spring.kt:3: app-impurity
 B02 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B02Micronaut.kt:3: app-impurity
 B03 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B03Kafka.kt:3: app-impurity
@@ -45,3 +46,16 @@ B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam
 B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:12: construct-leak
 B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:13: construct-leak
 B32 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B32PortNamen.kt:14: construct-leak
+B33 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B33AuditKetteAlias.kt:3: construct-leak
+B33 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B33AuditKetteFqn.kt:7: construct-leak
+B33 blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/B33ErlaubteKettenrollen.kt:0: ohne-befund
+B33 blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain-neighbor/B33Nachbarrolle.kt:3: construct-leak
+B34 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B34AuditAppendAlias.kt:3: construct-leak
+B34 iam/application/open-iam-access/src/main/java/io/github/pt9912/openiam/iam/access/beispiel/B34AuditJavaText.java:4: construct-leak
+B34 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B34AuditKotlinText.kt:4: construct-leak
+B34 blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/append/B34ErlaubterAppendSchreiber.kt:0: ohne-befund
+B34 iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/beispiel/B34ErlaubterAuditWriter.kt:0: ohne-befund
+B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiel/B35AusserhalbVerdrahtung.kt:3: construct-leak
+B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiel/B35AusserhalbVerdrahtung.kt:3: construct-leak
+B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/B35ErlaubteVerdrahtung.kt:0: ohne-befund
+B35 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiel/blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/B35GespiegelterPfad.kt:0: ohne-befund

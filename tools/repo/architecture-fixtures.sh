@@ -9,7 +9,8 @@
 #       an die Konfiguration haengt, vor dem Start von a-check mit Exit 2 und ohne Ausgabe von a-check endet
 #       (Schluesselprobe; ein zweiter Lauf von a-check findet nicht statt), und
 #   (3) erwartet.txt genau die Kennungen B01 bis B<beispiele> fuehrt, jede Datei B<nr>* im Beispielbaum eine dieser
-#       Kennungen traegt und jede Build-Datei im Beispielbaum als Pfad einer erwarteten Zeile steht.
+#       Kennungen traegt, jede Build-Datei im Beispielbaum als Pfad einer erwarteten Zeile steht und jede Datei
+#       mit der Zusage `pfad:0: ohne-befund` im Beispielbaum enthalten ist.
 # Die Kopie enthaelt allein, was a-check liest: .a-check.yml, settings.gradle.kts, die Sollform
 # tools/repo/architecture-settings.gradle.kts und die versionierten und neuen Dateien unter blf/, iam/ und
 # referenzanwendung/. Eine Build-Datei im Beispielbaum ersetzt die des Moduls ganz.
@@ -21,7 +22,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
 # Vollstaendigkeit des Satzes: erwartet.txt fuehrt alle Kennungen von B01 bis beispiele_soll (ADR-0073 Nr. 2).
-beispiele_soll=32
+beispiele_soll=35
 # Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das der gepinnte a-check (a-check.mk) annimmt.
 schluessel=(
 	'allow: []'
@@ -63,7 +64,7 @@ bash "$pruefer" "$kopie" >"$arbeit/ausgabe" 2>"$arbeit/fehler" || status=$?
 [ "$status" -ne 2 ] || { cat "$arbeit/fehler" >&2; die "architecture-check endete mit Exit 2"; }
 sed -n 's/^\([^:]*:[0-9][0-9]*: [a-z-]*\): .*/\1/p' "$arbeit/ausgabe" | sort >"$arbeit/ist"
 sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' "$beispiele/erwartet.txt" | sort -k2 >"$arbeit/soll-mit-kennung"
-sed 's/^[^ ]* //' "$arbeit/soll-mit-kennung" | sort >"$arbeit/soll"
+sed -e '/:0: ohne-befund$/d' -e 's/^[^ ]* //' "$arbeit/soll-mit-kennung" | sort >"$arbeit/soll"
 
 fehler=0
 if [ "$status" -ne 1 ]; then
@@ -99,6 +100,13 @@ if [ "$kennungen" != "$soll_kennungen" ]; then
 	diff <(printf '%s\n' "$soll_kennungen") <(printf '%s\n' "$kennungen") | sed 's/^/  /'
 	fehler=1
 fi
+tr '\0' '\n' <"$arbeit/beispieldateien" | sort >"$arbeit/beispieldateien-zeilen"
+while IFS= read -r datei; do
+	if ! grep -Fxq -- "$datei" "$arbeit/beispieldateien-zeilen"; then
+		echo "architecture-fixtures: Gegenprobe ohne Befund fehlt: $datei"
+		fehler=1
+	fi
+done < <(sed -n 's/^[^ ]* \(.*\):0: ohne-befund$/\1/p' "$arbeit/soll-mit-kennung")
 while IFS= read -r datei; do
 	name="${datei##*/}"
 	case "$name" in
@@ -112,7 +120,7 @@ while IFS= read -r datei; do
 		;;
 	*) echo "architecture-fixtures: $datei ist weder B<nr>* noch build.gradle.kts"; fehler=1 ;;
 	esac
-done < <(tr '\0' '\n' <"$arbeit/beispieldateien" | sort)
+done <"$arbeit/beispieldateien-zeilen"
 
 if [ "$fehler" -eq 0 ]; then
 	echo "architecture-fixtures: $beispiele_soll Beispiele, $(wc -l <"$arbeit/soll" | tr -d ' ') Befunde wie erwartet;" \
