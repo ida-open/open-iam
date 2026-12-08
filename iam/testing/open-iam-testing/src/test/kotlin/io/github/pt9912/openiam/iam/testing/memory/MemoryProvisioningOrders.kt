@@ -237,6 +237,7 @@ enum class OrderDefect {
     CONDITION_IGNORES_EVER_ACTIVE,
     OWN_PERSON_ALLOWED,
     OWN_IDENTITY_ONLY,
+    OWN_PERSON_LABEL_MATCH,
     OWN_PERSON_ONLY_RESUME,
     OWN_PERSON_AFTER_REASON,
 }
@@ -449,9 +450,14 @@ class MemoryProvisioningOrders(
         val principal = access.links.entries.firstOrNull { it.key.principalId == c.principalId }?.value
         val same = if (on(OrderDefect.OWN_IDENTITY_ONLY)) sameIdentity || principal == e.subjectId
         else world.ownPerson(c, e)
-        if (same) {
+        if (same || (on(OrderDefect.OWN_PERSON_LABEL_MATCH) && matchesPersonLabel(c, e))) {
             throw rejected(ErrorCode.FOUR_EYES_VIOLATION)
         }
+    }
+
+    private fun matchesPersonLabel(c: SecurityContext, entry: OrderEntry): Boolean {
+        val subject = access.identities[entry.subjectId] ?: return false
+        return subject.kind == IdentityKind.PERSON && subject.person == access.personOf(c)
     }
 
     private fun checkReason(e: OrderEntry, decision: OrderDecision) {

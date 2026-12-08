@@ -463,6 +463,18 @@ object ProvisioningOrderContract {
         val foreign = run.seed(QUARANTINED, "t-7")
         run.decide(foreign, OrderDecision.RESUME)
         oracle(run.view(foreign.orderId).state == RECONCILING) { "RESUME eines Auftrags zu einer anderen Person" }
+        resumesForUnlinkedPerson(run)
+    }
+
+    /** SPEC-348 Nr. 5, 6 und 13: Eine eigene PERSON-Kennung bleibt bei gleichem Fixture-Label getrennt. */
+    private fun resumesForUnlinkedPerson(run: OrderRun) {
+        val unlinked = run.cast.member("caller-unlinked", run.caller.person)
+        val order = run.seed(QUARANTINED, "t-13", subject = unlinked.identityId)
+        run.decide(order, OrderDecision.RESUME)
+        val after = run.view(order.orderId)
+        oracle(after.state == RECONCILING && after.version == order.version + 1) {
+            "RESUME eines Auftrags für eine unabhängige PERSON-Kennung: $after"
+        }
     }
 
     /** SPEC-443 Nr. 1 bis 4: Form, Wiederholung, anderer Inhalt, je Principal. */
