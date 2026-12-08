@@ -367,6 +367,34 @@ class SecurityTest {
     }
 
     @Test
+    fun `Provider-Ausfall bleibt POLICY_UNAVAILABLE wenn der Log-Handler wirft`() {
+        val authorization = DefaultAuthorizationStep(
+            registry, policy { throw AssertionError("Policy darf nicht laufen") },
+            { _, _, _ -> throw AssertionError("Lesesicht darf nicht entstehen") }, { Instant.EPOCH },
+            SystemRoleProvider { _, _, _ -> throw IllegalStateException("Provider ausgefallen") },
+        )
+        val caller = authorization.resolve(tx, context("a"), LockMode.SHARED)
+        val logger = Logger.getLogger("open-iam.authorization")
+        var attempts = 0
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                attempts++
+                throw IllegalStateException("Log nicht verfügbar")
+            }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        logger.addHandler(handler)
+        try {
+            val failure = assertThrows<BlfException> { authorization.authorize(tx, caller, question) }
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+            assertEquals(1, attempts)
+        } finally {
+            logger.removeHandler(handler)
+        }
+    }
+
+    @Test
     fun `POL CT 20 weist Ausfall vor Policy und Lesesicht ab und fragt nach Wiederkehr neu`() {
         var policyCalls = 0
         var reading = 0

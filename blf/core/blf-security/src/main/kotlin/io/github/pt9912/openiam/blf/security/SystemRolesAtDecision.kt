@@ -25,7 +25,8 @@ internal class SystemRolesAtDecision(private val provider: SystemRoleProvider, p
         Thread.ofVirtual().inheritInheritableThreadLocals(false).start(task)
         val roles = await(task, started)
         if (roles != null) return roles
-        AuthorizationLog.providerUnavailable(caller, action, clock.now(), started)
+        // Der Fachcode bleibt auch bei einem Fehler beim Loggen erhalten.
+        runCatching { AuthorizationLog.providerUnavailable(caller, action, clock.now(), started) }
         throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
     }
 
