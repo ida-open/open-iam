@@ -42,13 +42,13 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-049](open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) | Skalierungsmessung mit rechterelevanten Werten | SPEC-203 Nr. 2, SPEC-386 Nr. 6 |
 | [slice-053](open/slice-053-commandledger-verletzungen-und-schemaressource.md) | CommandLedger, RecordViolation und Schemaressourcen | SPEC-443, SPEC-446 |
 | [slice-059](open/slice-059-werte-und-typen-der-datenhaltung.md) | Werte und Typen der Datenhaltung | SPEC-042, SPEC-446, SPEC-454, SPEC-470 |
-| [slice-160](in-progress/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) | Autorisierungsschritt | SPEC-382, SPEC-383 |
+| [slice-160](done/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) | Autorisierungsschritt | SPEC-382, SPEC-383 |
 | [slice-249](open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) | Belegung von Zugangsdaten und Orten je Mandant | SPEC-357 Nr. 2 a) |
 | [slice-251](in-progress/slice-251-schemadatei-aus-registrierten-typen-ableiten.md) | Schemadatei aus registrierten Typen | SPEC-256, SPEC-470 |
 | [slice-252](in-progress/slice-252-audit-ketten-in-postgresql-schreiben.md) | Audit-Ketten in PostgreSQL schreiben | `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441` |
 | [slice-253](open/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
-| [slice-254](in-progress/slice-254-recordstore-fuer-die-installation.md) | RecordStore für die Installation | SPEC-446, SPEC-532 |
-| [slice-255](in-progress/slice-255-rechte-und-paketzaehler-in-postgresql.md) | Rechte- und Paketzähler in PostgreSQL | SPEC-386, SPEC-441 |
+| [slice-254](done/slice-254-recordstore-fuer-die-installation.md) | RecordStore für die Installation | SPEC-446, SPEC-532 |
+| [slice-255](done/slice-255-rechte-und-paketzaehler-in-postgresql.md) | Rechte- und Paketzähler in PostgreSQL | SPEC-386, SPEC-441 |
 | [slice-256](in-progress/slice-256-commandstore-in-postgresql.md) | CommandStore in PostgreSQL | SPEC-441, SPEC-443 |
 | [slice-257](open/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md) | Objekt- und Relationsspeicher am abgeleiteten Schema | SPEC-253 Nr. 10 d) · SPEC-256 · SPEC-441 Nr. 4 und Nr. 9 |
 | [slice-258](open/slice-258-outbox-in-postgresql-vollstaendig.md) | Outbox im produktiven PostgreSQL-Adapter vervollständigen | SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9 |
