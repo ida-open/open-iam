@@ -67,19 +67,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `BLR-SC` prüft die beobachtbare Trace-Form sowie die Fehlerreihenfolge aus §1 mit Einzelkontrollen und
+- [x] `BLR-SC` prüft die beobachtbare Trace-Form sowie die Fehlerreihenfolge aus §1 mit Einzelkontrollen und
       Gegenproben. Die vorhandenen Szenariokennungen und die Katalog-Zuordnung bleiben eindeutig.
-- [ ] `UVP-SC` belegt Sortierung, Cursor und Bestätigungsrechte. Unbeobachtbare Felder tragen Teil-Vermerk,
+- [x] `UVP-SC` belegt Sortierung, Cursor und Bestätigungsrechte. Unbeobachtbare Felder tragen Teil-Vermerk,
       Träger und Auslöser. Die Sensor-Doku folgt der aktualisierten Fallbindung.
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das in §7.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das in §7.
 
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
 
 ## 3. Plan (vor Code)
@@ -154,9 +154,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Reihenfolge eines gleichartigen Paares von Trace- oder Cursorwerten bleibt im Aufbau ununterscheidbar
-  — **Ausgang:** bei Closure.
-- Der Bestätigungsfall kann den produktiven Audit-Akteur nicht lesen — **Ausgang:** bei Closure.
+- Die Reihenfolge zweier Regeln und ihrer Wirkungen unterscheidet sich von der alphabetischen Folge. Die
+  Cursor-Prüfung variiert UUID und Attributname getrennt — **Ausgang:** entfallen.
+- Der Bestätigungsfall beobachtet Portwirkung und Regelstand. Den produktiven Audit-Akteur, Initialisierung,
+  weitere Mandantenzustände und getrennte Policy-Leserechte prüft der Anschluss in `wave-004-kern`
+  — **Ausgang:** weiter offen für den angewiesenen produktiven Nachweis.
 
 ## 7. Closure-Notiz
 
@@ -172,12 +174,29 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Laufzeitfälle unterscheiden Initialisierung, Berechtigung und Fehlerreihenfolge.
+  Signierte Paketfolge, geordnete Wirkungen und Rejections werden getrennt beobachtet. Die UVP-Fälle prüfen
+  UUID- und Attributordnung, Cursor und Bestätigungsrechte mit getrennten Principals.
+- **Was ging anders als geplant:** Die Nachschau trennte lesbare Objekte von uneingeschränktem Typrecht auch bei
+  unbekannter Kennung. `RuntimeTypeReadFixture` stellt das uneingeschränkte Recht für diesen Prüfpfad bereit.
+  Dieselbe nur zur Bestätigung berechtigte Person führt Erstaufruf und Wiederholung aus. Der Fall am unbekannten
+  Paket variiert allein die Syntax der Versionskennung.
+- **Belege:** `make gates` hatte auf `81b8dd78` Exit 0 und 556 grüne Vertragsfälle. Je JDK liefen
+  4228 Tests im BLF-Testkit. Die drei Durchstiche hatten auf dem Vorgänger `3978ffbc` Exit 0 mit 73, 13
+  und einem Test. Seit dem Durchstichstand änderten sich die Sollzuordnung einer Gegenprobe in
+  `DrivingViolationTest.kt` und die Zeilenumbrüche in `docs/developer/bauen-und-testen.md`. Laufzeit-, Build- und
+  Durchstichquellen sind auf beiden Ständen gleich.
+  [Review](../../../reviews/2026-12-08-slice-243-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-243-code-review-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-243-verifikation.md).
+- **Steering-Loop-Eintrag:** Die Existenzmaske braucht getrennte Objekt- und Typrechte. Eine Wiederholungsprobe
+  behält den handelnden Principal und die geprüfte Rechteausstattung bei.
+- **Beobachtungs-Register:** Beleg in `BEO-ALL/pruefumfang-kleiner-als-die-zusage` zur Existenzaussage und
+  zum Wiederholungsrecht.
+- **Folge-Slices:** `slice-147` führt `OWN-ADAPTER-02` über einen eigenen Verbraucher aus. Die eingespielte
+  Abweichung gibt bei gespeichertem FLAG und ausgeschalteter Simulation echte Rejections aus. Die erwartete
+  fehlschlagende Kennung ist `BLR-SC-06`. Für die Existenzaussage steht `RuntimeTypeReadFixture` zur Verfügung.
+- **Risiken aus §6:** Die Roadmap-Zeile zu `wave-004-kern` führt den realen Nachweis am produktiven UVP-Anschluss.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
