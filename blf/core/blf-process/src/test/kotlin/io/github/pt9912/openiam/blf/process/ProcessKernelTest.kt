@@ -48,6 +48,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 /** Fencing des Prozesskerns über `leaseVersion` (SPEC-454 Nr. 3 c) und Nr. 11), mit Datensätzen im Speicher. */
@@ -57,6 +58,8 @@ class ProcessKernelTest {
     private val rows = mutableMapOf<String, Record>()
     private val commands = mutableMapOf<CommandKey, CommandReplay>()
     private val lockOrder = mutableListOf<String>()
+    private val completedTransactions = mutableListOf<Transaction>()
+    private val cleanupTransactions = mutableListOf<Transaction>()
     private val conflictsAt = ArrayDeque<CounterMode>()
     private var revision = 0L
     private val ledger = object : CommandLedger {
@@ -73,6 +76,7 @@ class ProcessKernelTest {
         }
 
         override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
+            cleanupTransactions += tx
             commands.keys.removeAll { it.tenantId == tenantId && it.caller == caller }
         }
     }
@@ -94,20 +98,25 @@ class ProcessKernelTest {
     private val correlations = mutableListOf<String>()
     private val listed = mutableListOf<TenantState?>()
 
-    private val endFields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true),
+    private val assignmentFields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true),
         FieldDeclaration("roleId", AttributeType.UUID, required = true))
 
-    private val read = RulePackageReader.read(
-        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity", "group"], "rules": [{"ruleId": "r",
-        "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
-        "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
-        "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]},
-        {"id": "act", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "group"},
-        "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "END_ASSIGNMENT", "fields": {
+    private fun assignmentProcess(id: String, type: String, command: String) =
+        """{"id": "$id", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "$type"},
+        "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
           "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
           "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}
-        }}, {"stepId": "after", "type": "APPLY_COMMAND", "commandType": "TEST_CMD", "fields": {}}]}]}""".toByteArray(),
-        ProcessDeclarations(listOf(CommandDeclaration("TEST_CMD", emptyList()), CommandDeclaration("END_ASSIGNMENT", endFields))),
+        }}, {"stepId": "after", "type": "APPLY_COMMAND", "commandType": "TEST_CMD", "fields": {}}]}"""
+
+    private val read = RulePackageReader.read(
+        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity", "group", "role"],
+        "rules": [{"ruleId": "r", "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+        "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
+        "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]},
+        ${assignmentProcess("act", "group", "END_ASSIGNMENT")},
+        ${assignmentProcess("assign", "role", "ASSIGN_ROLE")}]}""".toByteArray(),
+        ProcessDeclarations(listOf(CommandDeclaration("TEST_CMD", emptyList()),
+            CommandDeclaration("END_ASSIGNMENT", assignmentFields), CommandDeclaration("ASSIGN_ROLE", assignmentFields))),
     )
     private val stand = RuleStand("p", "1", read.digest, 1)
 
@@ -125,6 +134,7 @@ class ProcessKernelTest {
             val row = rows[id] ?: return false
             if (expected.fields.any { (column, value) -> row.fields[column] != value }) return false
             rows[id] = Record(row.fields + changes.fields)
+            if (changes.fields["status"] == TypedValue.Text("COMPLETED")) completedTransactions += tx
             return true
         }
 
@@ -156,6 +166,7 @@ class ProcessKernelTest {
     private val appended = mutableListOf<AuditEventDraft>()
     private var thrown: RuntimeException? = IllegalStateException("kein Befehl erwartet")
     private var handlerCalls = 0
+    private val handlerInputs = mutableListOf<Pair<String, Map<String, TypedValue>>>()
     private var roleId = UUID(0, 2)
 
     private fun handler(type: String, declaration: List<FieldDeclaration>) = object : ProcessCommandHandler {
@@ -168,6 +179,7 @@ class ProcessKernelTest {
             fields: Map<String, TypedValue>,
         ): CommandResult {
             handlerCalls++
+            handlerInputs += type to fields
             thrown?.let { throw it }
             return CommandResult(CommandResult.Outcome.APPLIED, UUID(0, 5))
         }
@@ -229,7 +241,11 @@ class ProcessKernelTest {
                 "roleId" to TypedValue.Text(roleId.toString())) else emptyMap()
             StepInputs(true, UUID.randomUUID(), values)
         },
-        handlers = listOf(handler("TEST_CMD", emptyList()), handler("END_ASSIGNMENT", endFields)),
+        handlers = listOf(
+            handler("TEST_CMD", emptyList()),
+            handler("END_ASSIGNMENT", assignmentFields),
+            handler("ASSIGN_ROLE", assignmentFields),
+        ),
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
                 appended += events
@@ -330,21 +346,42 @@ class ProcessKernelTest {
     }
 
     @Test
-    fun `gebundener Prozessbefehl wird ohne Handler wiederholt und im Abschlusscommit entfernt`() {
+    fun `END_ASSIGNMENT wiederholt unter SHARED und entfernt die Aufzeichnung im Abschlusscommit`() =
+        assertCommandReplay(
+            "group", "END_ASSIGNMENT", firstMode = "ADVANCE", expectedRevision = 1L,
+            replayLocks = listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger"),
+        )
+
+    @Test
+    fun `ASSIGN_ROLE wiederholt ohne zweiten Handler und entfernt die Aufzeichnung im Abschlusscommit`() =
+        assertCommandReplay(
+            "role", "ASSIGN_ROLE", firstMode = "SHARED", expectedRevision = 0L,
+            replayLocks = listOf("SHARED", "tenant", "ledger"),
+        )
+
+    private fun assertCommandReplay(
+        typeId: String,
+        commandType: String,
+        firstMode: String,
+        expectedRevision: Long,
+        replayLocks: List<String>,
+    ) {
         thrown = null
-        val event = Events.objectChanged(UUID.randomUUID(), "group", "CREATED", "c", now)
+        val event = Events.objectChanged(UUID.randomUUID(), typeId, "CREATED", "c", now)
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
         val first = kernel.claim(tenant).single()
         lockOrder.clear()
         assertEquals(StepOutcome.STEPPED, kernel.step(first))
-        assertEquals(listOf("ADVANCE", "tenant", "ledger"), lockOrder)
-        assertEquals(1L, revision)
+        assertEquals(listOf(firstMode, "tenant", "ledger"), lockOrder)
+        assertEquals(expectedRevision, revision)
         val command = CommandKey(tenant, CommandCaller.Process(first.instanceId),
             "ProcessCommands.execute", "${first.instanceId}:apply:0")
-        assertEquals(command, commands.keys.single())
-        assertEquals(CommandReplay(emptyList(), """{"outcome":"APPLIED","resourceId":"00000000-0000-0000-0000-000000000005"}"""),
-            commands.getValue(command))
-        assertEquals(1, handlerCalls)
+        val expected = CommandReplay(emptyList(),
+            """{"outcome":"APPLIED","resourceId":"00000000-0000-0000-0000-000000000005"}""")
+        assertEquals(mapOf(command to expected), commands)
+        val effect = commandType to mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
+            "roleId" to TypedValue.Text(UUID(0, 2).toString()))
+        assertEquals(listOf(effect), handlerInputs)
 
         reopenApply(first)
         roleId = UUID(0, 3)
@@ -352,17 +389,18 @@ class ProcessKernelTest {
         val retry = kernel.claim(tenant).single()
         lockOrder.clear()
         assertEquals(StepOutcome.STEPPED, kernel.step(retry))
-        assertEquals(listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger"), lockOrder)
-        assertEquals(1L, revision, "die Erhöhung der ersten Replay-Transaktion rollt zurück")
-        assertEquals(1, handlerCalls)
+        assertEquals(replayLocks, lockOrder)
+        assertEquals(expectedRevision, revision, "die Wiederholung schreibt keinen weiteren Rechtestand")
+        assertEquals(listOf(effect), handlerInputs)
         assertEquals(1, evaluations)
-        assertEquals(setOf(command), commands.keys)
+        assertEquals(mapOf(command to expected), commands)
 
         thrown = null
         assertEquals(StepOutcome.STEPPED, kernel.step(kernel.claim(tenant).single()))
-        assertEquals(2, handlerCalls)
+        assertEquals(listOf(effect, "TEST_CMD" to emptyMap<String, TypedValue>()), handlerInputs)
         assertEquals(TypedValue.Text("COMPLETED"), rows.getValue(first.instanceId.toString()).fields["status"])
         assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+        assertSame(completedTransactions.single(), cleanupTransactions.single())
     }
 
     /** Die Fixture macht denselben Systembefehl nach belegter Erstwirkung erneut fällig. */
