@@ -14,11 +14,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
 [ADR-0028](../../adr/0028-persistenzschema-ableitung-der-schemadatei.md),
 [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md),
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
 [ADR-0096](../../adr/0096-sql-ausdruecke-allein-im-postgresql-adapter.md).
 
 **Berührte Spec-Stellen:** `SPEC-042` · `SPEC-124` · `SPEC-268` · `SPEC-402` · `SPEC-441` · `SPEC-446` ·
@@ -137,7 +139,9 @@ Schlüsselduplikate ab.
 `trigger_occurred_at`, `next_run_at` und `lease_until` sind UTC-Zeitpunkte. `results` ist JSONB.
 `causes` behält in Prozessinstanz und Provisionierungsauftrag seinen kanonischen JSON-Text einschließlich
 maskiertem U+0000 in Urheberkennungen. `desired` und `verification` halten die kanonischen Dokumente mit den
-freien Zeichenfolgen aus der Zielzuordnung einschließlich maskiertem U+0000. `subject_person_ids` bleibt ein JSON-Wert.
+freien Zeichenfolgen aus der Zielzuordnung einschließlich maskiertem U+0000. Der Rücklesefall für
+`verification.externalId` belegt das verschachtelte Dokument. Die separate skalare Spalte `external_id` behält
+ihren Vertrag. `subject_person_ids` bleibt ein JSON-Wert.
 Die Typumstellung erhält die bestehende Auswahl und Fencing-Prüfung. Das Rohwert-Orakel vergleicht UTC und
 Mikrosekunden, gleiche UUIDs aus zwei Schreibweisen und die Reihenfolge von JSON-Arrays. SPEC-268 formatiert
 Zeitstempel an der vorgesehenen Ausgabegrenze auf Millisekunden. Korrelationskennungen sind SQL-`varchar(128)`
@@ -151,8 +155,13 @@ Sperren frei, wenn sich die Seite geändert hat. Wiederholte Änderungen enden i
 
 Der gemeinsame Record-Obertyp `RecordValue` trägt `TypedValue` und die fünf nativen Record-Varianten als
 Geschwister. Die erschöpfenden Fallunterscheidungen für Objekt- und Policy-Werte bleiben vollständig. Aufrufer
-können ihre `List<TypedValue>` weiter als Schlüssel nutzen. Eigene `RecordStore`-Implementierungen wechseln
-beim Schlüssel, Feld, Indexvergleich und Cursor auf `RecordValue` und behandeln die deklarierten Wertformen.
+können ihre `List<TypedValue>` weiter als Schlüssel nutzen. Explizite Typen beim Lesen von `Record.fields`,
+`RecordCursor.position` und `RecordQuery.equals` wechseln auf `RecordValue`. Eigene `RecordStore`-Implementierungen
+stellen Schlüssel, Felder, Indexvergleiche und Cursor auf `RecordValue` um und binden die deklarierten Wertformen.
+Auf der JVM ändern sich die Deskriptoren von `Bound`-Konstruktor, Wert-Getter und den davon abgeleiteten Methoden.
+Gegen den früheren Stand kompilierte `Bound`-Aufrufer bauen neu. Der API-/ABI-Vergleich gegen den letzten Release
+beginnt nach [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ab dem ersten
+Release. `make port-signaturen-schreiben` führt den Quell-Signaturstand nach.
 Die Spaltenmetadaten prüfen Bindungen aller RecordStore-Zugänge vor dem Schreiben oder Vergleichen. Die SQL-Proben
 prüfen Schlüsselsperren, den Wechsel der ersten Indexseite unter Konkurrenz, falsche Werttypen und den Abbruch einer
 ungültigen Bestandskonvertierung. Der Katalogvergleich prüft die fünf vollständigen Tabellen vom Ausgangsschema
