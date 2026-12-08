@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-245`)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-08.
 
