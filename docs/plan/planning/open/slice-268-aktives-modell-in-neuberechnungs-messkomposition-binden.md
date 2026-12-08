@@ -134,7 +134,7 @@ werden, braucht der Guard als eigener Vorläufer einen weiteren Slice.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`):
-[slice-267](../in-progress/slice-267-signierten-mandantenmodellstand-aktivieren.md)
+[slice-267](../done/slice-267-signierten-mandantenmodellstand-aktivieren.md)
 ist auf `main` und am realen Mandantenmodellstand belegt. Slice 263 belegt die Worker-Sperre,
 Snapshot-Prüfung und ausgelieferte CSV. Das Sicherheitsprofil legt die zulässige Erstbestimmungsregel fest;
 der Implementer belegt sie mit Open-Input-Cause-Daten des realen
