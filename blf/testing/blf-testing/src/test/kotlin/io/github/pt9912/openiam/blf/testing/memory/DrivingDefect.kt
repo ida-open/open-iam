@@ -18,6 +18,12 @@ enum class DrivingDefect {
     /** Die `version` steigt bei einer Änderung nicht. */
     AL_VERSION_NOT_INCREMENTED,
 
+    /** Der ungespeicherte Anfangsstand meldet auf leere Übergabe Version 1. */
+    AL_INITIAL_EMPTY_VERSION_ONE,
+
+    /** Die erste gespeicherte Version ist 2. */
+    AL_FIRST_VERSION_TWO,
+
     /** Eine gleiche Liste gilt als Änderung. */
     AL_EQUAL_LIST_CHANGES,
 
@@ -81,6 +87,21 @@ enum class DrivingDefect {
     /** Die Kodierung wird allein an der Dekodierbarkeit geprüft. */
     AL_KEY_FORM_DECODES_ONLY,
 
+    /** Kanonisches Base64 genügt auch ohne DER-SPKI. */
+    AL_KEY_DER_UNCHECKED,
+
+    /** Ein gültiger DER-SPKI mit einem zusätzlichen Nullbyte wird übernommen. */
+    AL_KEY_TRAILING_DER_ACCEPTED,
+
+    /** Der öffentliche Schlüssel darf einem anderen Algorithmus als der Angabe angehören. */
+    AL_KEY_ALGORITHM_UNCHECKED,
+
+    /** Eine beliebige EC-Kurve genügt für ECDSA_P256. */
+    AL_KEY_CURVE_UNCHECKED,
+
+    /** Auch ein gültiger Schlüssel auf P-256 wird abgewiesen. */
+    AL_VALID_P256_REFUSED,
+
     /** Eine ungültige Liste wird übernommen, die Abweisung folgt trotzdem. */
     AL_INVALID_APPLIED,
 
@@ -102,6 +123,15 @@ enum class DrivingDefect {
     /** Alle Geltungsräume teilen einen Stand. */
     AL_SCOPES_SHARE_STATE,
 
+    /** Die Installation übernimmt auch ohne gültige Kennung. */
+    AL_INSTALLATION_ID_UNCHECKED,
+
+    /** Die Listenprüfung kommt vor der Prüfung der Installationskennung. */
+    AL_INSTALLATION_VALIDATED_LATE,
+
+    /** Das Ereignis der Installation nennt eine feste Kennung. */
+    AL_INSTALLATION_EVENT_ID_WRONG,
+
     /** Eine gescheiterte Übernahme lässt den neuen Stand zurück. */
     AL_FAILURE_KEEPS_STATE,
 
@@ -110,6 +140,9 @@ enum class DrivingDefect {
 
     /** Eine gescheiterte Übernahme erfasst ein Ereignis `EXECUTED`. */
     AL_FAILURE_RECORDS_EVENT,
+
+    /** Ein Fehlschreiber meldet ALLOWLIST_INVALID. */
+    AL_FAILURE_WRONG_CODE,
 
     /** Die Pakete aller Mandanten gelten für jeden Mandanten. */
     RT_PACKAGES_ACROSS_TENANTS,
@@ -121,6 +154,9 @@ enum class DrivingDefect {
 
     /** Der Vergleich übergeht `settings`. */
     OB_COMPARE_IGNORES_SETTINGS,
+
+    /** Die Reihenfolge der Bindungen geht in den Vergleich ein. */
+    OB_COMPARE_ORDER_SENSITIVE,
 
     /** Der Vergleich übergeht `endpoints`. */
     OB_COMPARE_IGNORES_ENDPOINTS,
@@ -203,6 +239,18 @@ enum class DrivingDefect {
     /** Eine Quelle ohne `location` wird übernommen. */
     OB_SOURCE_WITHOUT_LOCATION_ACCEPTED,
 
+    /** Eine CSV-Quelle darf einen relativen Pfad nennen. */
+    OB_CSV_RELATIVE_PATH_ACCEPTED,
+
+    /** Eine Netzquelle darf ohne Endpunkt gebunden werden. */
+    OB_NETWORK_WITHOUT_ENDPOINT_ACCEPTED,
+
+    /** Eine Netzquelle darf ohne secretRef gebunden werden. */
+    OB_NETWORK_WITHOUT_SECRET_ACCEPTED,
+
+    /** Auch registrierte eigene Quellenprofile werden abgewiesen. */
+    OB_CUSTOM_TYPES_REFUSED,
+
     /** Ein Ziel ohne `targetId` wird übernommen. */
     OB_TARGET_WITHOUT_TARGET_ID_ACCEPTED,
 
@@ -272,6 +320,12 @@ enum class DrivingDefect {
     /** Eine Kennung ohne Stand und ohne Ziel erfasst ein Ereignis. */
     OB_UNKNOWN_ID_RECORDED,
 
+    /** Ein wirksamer Apply erfasst auch wirkungslose entfernte Kennungen. */
+    OB_UNKNOWN_ID_RECORDED_ON_CHANGE,
+
+    /** Eine reine Zielentfernung bei gleicher Liste bleibt wirkungslos. */
+    OB_REMOVAL_ONLY_IGNORED,
+
     /** Eine Kennung ohne Stand entfernt auch ein Ziel, das ein Ersatz derselben Übergabe trägt. */
     OB_UNKNOWN_ID_REMOVES_REPLACED,
 
@@ -292,6 +346,18 @@ enum class DrivingDefect {
 
     /** Eine gescheiterte Übernahme belegt ihre Werte. */
     OB_FAILURE_HOLDS_CLAIMS,
+
+    /** Der Fehlschreiber gibt bestehende Belegungen frei. */
+    OB_FAILURE_FREES_CLAIMS,
+
+    /** Der fehlgeschlagene Schreibgang hängt ein EXECUTED an. */
+    OB_FAILURE_RECORDS_EVENT,
+
+    /** Zielentfernungen bleiben trotz fehlgeschlagenen Schreibgangs sichtbar. */
+    OB_FAILURE_REMOVES_TARGET,
+
+    /** Ein Fehlschreiber meldet OPERATOR_BINDING_INVALID. */
+    OB_FAILURE_WRONG_CODE,
 
     // UndeterminedValuePort
 

@@ -110,6 +110,9 @@ Aussagen-Berührung steht hier gar nicht.
   Gegenadapter. Die produktive Initialisierung und Registrierung sind beim Anschluss in
   `wave-004-kern` zu prüfen.
 
+**Gelesen wurden:** `SPEC-354` zur Installationskennung, `SPEC-358` zu den Adapterkennungen und
+`SPEC-506` zur Bindung von SuccessFactors.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
