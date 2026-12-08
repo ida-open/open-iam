@@ -124,18 +124,15 @@ class OutboxUndNeuberechnungsspeicherTest {
     }
 
     @Test
-    fun `die nicht umgesetzten Operationen prüfen vor dem Abbruch den Geltungsraum`() {
+    fun `die Neuberechnungsoperationen weisen einen fremden Transaktionsbereich ab`() {
         val a = newTenant()
         val b = newTenant()
-        val calls = unsupportedOfJobs()
-        for ((name, call) in calls) {
-            assertThrows(UnsupportedOperationException::class.java, { tx(a) { call(it, a) } }, name)
+        for ((name, call) in recalculationCalls()) {
             assertThrows(ScopeViolation::class.java, { tx(a) { call(it, b) } }, name)
         }
     }
 
-    /** Jede Operation des Neuberechnungsspeichers, die der Adapter nicht umsetzt. */
-    private fun unsupportedOfJobs(): Map<String, (Transaction, TenantId) -> Unit> {
+    private fun recalculationCalls(): Map<String, (Transaction, TenantId) -> Unit> {
         val any = UUID.randomUUID()
         val activation = { t: TenantId -> ActivationJob(t, "p", 1, "identity", causes, null, false, 1) }
         val cause = { t: TenantId -> OpenInputCause(t, any, any, "x", null, null, any, 1, null, causes, null) }

@@ -120,6 +120,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
         limit: Int,
     ): List<OpenInputCause> {
         tx.checkScope(defect, tenantId)
+        after?.let { checkArgumentTenant(defect, tenantId, it.tenantId) }
         val open = causes(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
             .filter { defect == Defect.UNATTACHED_INCLUDES_ATTACHED || it.jobs == null }
         if (defect == Defect.UNATTACHED_AFTER_NEEDS_ENTRY && after != null && open.none { it.key(defect) == after.key(defect) }) {

@@ -219,6 +219,50 @@ CREATE TABLE IF NOT EXISTS blf_recalculation_job (
 
 CREATE INDEX IF NOT EXISTS blf_recalculation_job_due ON blf_recalculation_job (tenant_id, status, next_run_at);
 
+ALTER TABLE blf_recalculation_job ADD COLUMN IF NOT EXISTS next_run_at_submicro bigint;
+ALTER TABLE blf_recalculation_job ADD COLUMN IF NOT EXISTS lease_until_submicro bigint;
+
+CREATE TABLE IF NOT EXISTS blf_activation_job (
+    tenant_id  text    NOT NULL,
+    package_id text    NOT NULL,
+    sequence   bigint  NOT NULL,
+    type_id    text    NOT NULL,
+    causes     text    NOT NULL,
+    cursor     uuid,
+    completed  boolean NOT NULL,
+    version    bigint  NOT NULL,
+    PRIMARY KEY (tenant_id, package_id, sequence, type_id)
+);
+
+CREATE TABLE IF NOT EXISTS blf_open_input_cause (
+    tenant_id        text   NOT NULL,
+    change_id        uuid   NOT NULL,
+    object_id        uuid   NOT NULL,
+    input_key        text   NOT NULL,
+    attribute_id     text,
+    relation_type_id text,
+    target_id        uuid,
+    cause_id         uuid   NOT NULL,
+    cause_version    bigint NOT NULL,
+    event_id         uuid,
+    causes           text   NOT NULL,
+    jobs             jsonb,
+    PRIMARY KEY (tenant_id, change_id, object_id, input_key)
+);
+
+CREATE TABLE IF NOT EXISTS blf_recalculation_block (
+    tenant_id      text        NOT NULL,
+    object_id      uuid        NOT NULL,
+    attribute_id   text        NOT NULL,
+    baseline       text,
+    inputs         text        NOT NULL,
+    causes         text        NOT NULL,
+    since          timestamptz NOT NULL,
+    since_submicro bigint,
+    version        bigint      NOT NULL,
+    PRIMARY KEY (tenant_id, object_id, attribute_id)
+);
+
 -- permissions: Textliste der Berechtigungen (SPEC-253 Nr. 10 a)) als JSON-Array in text; der Attributtyp LIST (SPEC-254) fehlt.
 CREATE TABLE IF NOT EXISTS obj_role (
     tenant_id   text   NOT NULL,

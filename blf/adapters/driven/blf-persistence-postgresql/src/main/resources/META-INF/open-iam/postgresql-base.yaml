@@ -3,7 +3,7 @@ schema_format: "1.0"
 tables:
   blf_activation_job:
     columns:
-      causes: { required: true, type: json }
+      causes: { required: true, type: text }
       completed: { required: true, type: boolean }
       cursor: { type: uuid }
       package_id: { required: true, type: text }
@@ -133,7 +133,7 @@ tables:
       attribute_id: { type: text }
       cause_id: { required: true, type: uuid }
       cause_version: { required: true, type: biginteger }
-      causes: { required: true, type: json }
+      causes: { required: true, type: text }
       change_id: { required: true, type: uuid }
       event_id: { type: uuid }
       input_key: { required: true, type: text }
@@ -178,11 +178,12 @@ tables:
   blf_recalculation_block:
     columns:
       attribute_id: { required: true, type: text }
-      baseline: { type: json }
-      causes: { required: true, type: json }
-      inputs: { required: true, type: json }
+      baseline: { type: text }
+      causes: { required: true, type: text }
+      inputs: { required: true, type: text }
       object_id: { required: true, type: uuid }
       since: { required: true, timezone: true, type: datetime }
+      since_submicro: { type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, object_id, attribute_id]
@@ -191,11 +192,13 @@ tables:
       attempts: { required: true, type: biginteger }
       cause_id: { required: true, type: uuid }
       cause_version: { required: true, type: biginteger }
-      causes: { required: true, type: json }
+      causes: { required: true, type: text }
       job_id: { required: true, type: uuid }
       lease_until: { timezone: true, type: datetime }
+      lease_until_submicro: { type: biginteger }
       lease_version: { required: true, type: biginteger }
       next_run_at: { required: true, timezone: true, type: datetime }
+      next_run_at_submicro: { type: biginteger }
       object_id: { required: true, type: uuid }
       rule_package_id: { required: true, type: text }
       rule_package_version: { required: true, type: text }

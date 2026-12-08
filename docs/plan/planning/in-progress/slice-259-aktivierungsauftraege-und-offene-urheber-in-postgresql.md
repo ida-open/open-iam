@@ -42,13 +42,25 @@ Stand.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `PostgresRecalculationStore` und PostgreSQL-Fälle | update | Produktiver Datenhaltungspfad nach `SPEC-386 Nr. 8 und Nr. 9 · SPEC-441 Nr. 6 · SPEC-489` |
+| `blf-persistence-postgresql` | update | Auftrag, Aktivierung, offener Urheber, Vermerk und Mandantenlöschlauf |
+| PostgreSQL-Durchstiche | neu | Öffentliche Port-Contract-Fälle auf beiden Schemata und Sperrproben am Adapter |
 | `postgresql-base.yaml` und `durchstich.sql` | update | Aktivierungsaufträge, offene Urheber und Vermerke auf dem abgeleiteten und dem vorhandenen Schema |
 | `harness/README.md` | update | Sensor-Bindung für die Vertragsfälle des produktiven Speichers |
 
 Der Datenbanknachweis führt Auftragsversionen und Lease-Grenzen, die Schlüsseldimensionen der Eingaben,
 Seitengrenzen der Vermerke und die vollständige Beseitigung der Mandantendaten in Batches. Er prüft die
 Weiterverwendung vorhandener Auftragsdaten und die kanonische Rückgabe der Urheber aus PostgreSQL.
+
+Der offene Eintrag speichert die drei optionalen Dimensionen als verlustfreien Schlüssel. SQL verwendet für
+die Seite dieselben sortierten Dimensionen in ORDER BY und im Vergleich mit dem Cursor, mit fehlenden Werten
+zuerst und UTF-8-Bytes für Text. Der Adapter prüft den eingebetteten Mandanten des Cursors vor
+dem Datenzugriff auch im Installationsgeltungsraum (SPEC-441 Nr. 2 g) (3)). Danach zählt allein sein Schlüssel.
+Der Abschluss sperrt betroffene Zeilen in Schlüsselreihenfolge und verändert die Liste atomar.
+Der Mandantenlöschlauf beansprucht einen gemeinsamen Etat für alle vier Tabellen.
+Alte fällige Aufträge behalten ihre Zeitpunkte; neue Aufträge und Vermerke halten den Submikrosekundenrest.
+Urheber, Eingaben und Ausgangswerte bleiben als kanonischer JSON-Text nach SPEC-470 erhalten, auch mit
+JSON-Escapes für U+0000. Alte JSONB-Urheber liest der Adapter aus ihrer Textdarstellung und rekonstruiert die
+Eingabeform des unveränderten CauseSet-Codecs. UUID-Listen für den Datenbankabschluss liegen als JSONB vor.
 
 ## 4. Trigger
 
@@ -66,6 +78,8 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 
 - Eine Eingabe mit fehlenden Dimensionen kollidiert mit einer anderen Eingabe. Die Probe belegt unabhängige
   Schlüssel und die Wiederholung. **Ausgang:** bei Closure.
+- Zwei Abschlüsse desselben Eintrags können eine Kennung verlieren oder einen leeren Eintrag hinterlassen.
+  Die Gegenprobe entfernt die tragende Zeilensperre. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

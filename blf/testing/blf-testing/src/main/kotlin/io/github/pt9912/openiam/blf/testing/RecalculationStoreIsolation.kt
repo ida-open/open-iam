@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.time.Instant
@@ -144,21 +145,40 @@ internal object RecalculationStoreIsolation {
 
     /**
      * `ISO-06` (Rest): Die Hintergrundabfragen im Kontext von A (`unattachedCauses`, `openActivations`, `blocks`)
-     * nennen allein Datensätze von A, auch mit einem Eintrag von B als `after`.
+     * nennen allein Datensätze von A. Ein eigener Seitenanker setzt die Seite fort, ein fremder wird abgewiesen.
      */
     internal fun scansStayInTheTenant(subject: RecalculationStoreSubject) = with(subject) {
         val seed = seed()
         oracle(unattached(A) == listOf(seed.causeA)) { "unattachedCauses unter A nennt nicht allein Einträge von A" }
-        oracle(unattached(A, seed.causeB).all { it.tenantId == A }) {
-            "unattachedCauses mit einem Eintrag von B nennt B"
-        }
         oracle(activationsOf(A) == listOf(seed.activationA)) {
             "openActivations unter A nennt nicht allein Aufträge von A"
         }
         oracle(blocks(A) == listOf(seed.blockA)) { "blocks unter A nennt nicht allein Vermerke von A" }
-        oracle(blocks(A, seed.blockB).all { it.tenantId == A }) { "blocks mit einem Vermerk von B als after nennt B" }
         oracle(unattached(B) == listOf(seed.causeB) && blocks(B) == listOf(seed.blockB)) {
             "unattachedCauses oder blocks unter B nennt nicht allein B"
+        }
+        checkCursorTenants(seed)
+    }
+
+    private fun RecalculationStoreSubject.checkCursorTenants(seed: Seed) {
+        val nextCause = seed.causeA.copy(changeId = contractId(42))
+        val nextBlock = seed.blockA.copy(objectId = O2)
+        insertAll(causes = listOf(nextCause), blocks = listOf(nextBlock))
+        for (scope in listOf(TransactionScope.Tenant(A), TransactionScope.Installation)) {
+            unitOfWork.execute(scope) { tx ->
+                oracle(store.unattachedCauses(tx, A, seed.causeA, 1) == listOf(nextCause)) {
+                    "unattachedCauses hinter dem eigenen Anker liefert nicht den nächsten Eintrag von A"
+                }
+                oracle(store.blocks(tx, A, seed.blockA, 1) == listOf(nextBlock)) {
+                    "blocks hinter dem eigenen Anker liefert nicht den nächsten Vermerk von A"
+                }
+            }
+            expectScopeViolation("unattachedCauses mit Seitenanker von B", listOf(B.value)) {
+                unitOfWork.execute(scope) { tx -> store.unattachedCauses(tx, A, seed.causeB, 1) }
+            }
+            expectScopeViolation("blocks mit Seitenanker von B", listOf(B.value)) {
+                unitOfWork.execute(scope) { tx -> store.blocks(tx, A, seed.blockB, 1) }
+            }
         }
     }
 }

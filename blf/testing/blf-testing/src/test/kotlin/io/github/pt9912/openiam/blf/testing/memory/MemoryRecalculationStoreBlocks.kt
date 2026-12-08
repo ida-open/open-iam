@@ -103,6 +103,7 @@ class MemoryRecalculationStoreBlocks(private val defect: Defect?) : Recalculatio
         limit: Int,
     ): List<RecalculationBlock> {
         tx.checkScope(defect, tenantId)
+        after?.let { checkArgumentTenant(defect, tenantId, it.tenantId) }
         val all = blocks(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).map { it.second }
         if (defect == Defect.BLOCKS_AFTER_NEEDS_ENTRY && after != null && all.none { it.key() == after.key() }) {
             return emptyList()

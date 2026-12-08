@@ -1,41 +1,24 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
-import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
-import io.github.pt9912.openiam.blf.api.OpenInputCause
-import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
+import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
 import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
-import java.sql.PreparedStatement
 import java.sql.ResultSet
-import java.sql.Timestamp
-import java.sql.Types
 import java.time.Instant
 import java.util.UUID
 
-/**
- * Neuberechnungsaufträge in `blf_recalculation_job` (SPEC-441 Nr. 6). Jede Abfrage nennt `tenant_id` (SPEC-300 Nr. 5).
- * `insert` legt einen Auftrag mit schon vorhandener Ursache `(objectId, ruleVersion, causeId, causeVersion)` nicht an.
- * `due` sperrt die gelieferten Zeilen mit `FOR UPDATE SKIP LOCKED`: gleichzeitige Übernahmen erhalten verschiedene.
- * `causes` steht als `CauseSetCodec`-Text, wie in der Outbox. `list` ordnet nach `job_id` (die Ordnung des Typs `uuid`
- * ist die der vorzeichenlosen Bytefolge); `countPending`, `countQuarantined` und `unfinished` lesen dieselbe Tabelle.
- *
- * Grenze: Das Schema des Durchstichs führt allein die Tabelle der Aufträge. `completeJob`, die Aktivierungsaufträge,
- * die offenen Urheber und die Vermerke sind nicht umgesetzt und enden mit [UnsupportedOperationException] nach der
- * Prüfung des Geltungsraums; `eraseTenant` entfernt allein Aufträge und zählt sie. Auflösung: Träger ist die Zeile
- * `wave-003-persistenz` der Roadmap.
- */
-class PostgresRecalculationStore : RecalculationStore {
-    private fun unsupported(tx: Transaction, tenantId: TenantId, operation: String): Nothing {
-        tx.jdbc(tenantId)
-        throw UnsupportedOperationException("$operation: nicht umgesetzt im Adapter des Durchstichs")
-    }
-
+/** Aufträge, offene Urheber und Vermerke nach SPEC-441 Nr. 6 mit Mandantengrenze (SPEC-300 Nr. 5). */
+class PostgresRecalculationStore :
+    RecalculationStore,
+    RecalculationStoreInputs by PostgresRecalculationInputs(),
+    RecalculationStoreBlocks by PostgresRecalculationBlocks() {
     override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob? =
         tx.jdbc(tenantId).prepareStatement(
             "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND job_id = ?${lock(forUpdate)}",
@@ -72,7 +55,8 @@ class PostgresRecalculationStore : RecalculationStore {
         connection.prepareStatement(
             "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
                 "rule_package_version, cause_id, cause_version, causes, status, attempts, next_run_at, " +
-                "lease_version, lease_until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                "lease_version, lease_until, next_run_at_submicro, lease_until_submicro) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                 "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, cause_id, cause_version) " +
                 "DO NOTHING",
         ).use {
@@ -84,12 +68,12 @@ class PostgresRecalculationStore : RecalculationStore {
             it.setString(6, job.ruleVersion.version)
             it.setObject(7, job.causeId)
             it.setLong(8, job.causeVersion)
-            it.setString(9, CauseSetCodec.write(job.causes))
+            it.bindRecalculationJson(9, CauseSetCodec.write(job.causes))
             it.setString(10, job.status.name)
             it.setInt(11, job.attempts)
-            it.setTimestamp(12, Timestamp.from(job.nextRunAt))
+            it.bindRecalculationInstant(12, 15, job.nextRunAt)
             it.setLong(13, job.leaseVersion)
-            timestamp(it, 14, job.leaseUntil)
+            it.bindRecalculationInstant(14, 16, job.leaseUntil)
             it.executeUpdate()
         }
     }
@@ -104,30 +88,33 @@ class PostgresRecalculationStore : RecalculationStore {
         if (job.tenantId != tenantId) throw ScopeViolation()
         return connection.prepareStatement(
             "UPDATE blf_recalculation_job SET status = ?, attempts = ?, next_run_at = ?, lease_version = ?, " +
-                "lease_until = ? WHERE tenant_id = ? AND job_id = ? AND lease_version = ?",
+                "lease_until = ?, causes = ?, next_run_at_submicro = ?, lease_until_submicro = ? " +
+                "WHERE tenant_id = ? AND job_id = ? AND lease_version = ?",
         ).use {
             it.setString(1, job.status.name)
             it.setInt(2, job.attempts)
-            it.setTimestamp(3, Timestamp.from(job.nextRunAt))
+            it.bindRecalculationInstant(3, 7, job.nextRunAt)
             it.setLong(4, job.leaseVersion)
-            timestamp(it, 5, job.leaseUntil)
-            it.setString(6, tenantId.value)
-            it.setObject(7, job.jobId)
-            it.setLong(8, expectedLeaseVersion)
+            it.bindRecalculationInstant(5, 8, job.leaseUntil)
+            it.bindRecalculationJson(6, CauseSetCodec.write(job.causes))
+            it.setString(9, tenantId.value)
+            it.setObject(10, job.jobId)
+            it.setLong(11, expectedLeaseVersion)
             it.executeUpdate() == 1
         }
     }
 
     override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob> =
         tx.jdbc(tenantId).prepareStatement(
-            "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND ((status = 'PENDING' AND next_run_at <= ?) " +
-                "OR (status = 'IN_PROGRESS' AND lease_until <= ?)) ORDER BY next_run_at, job_id LIMIT ? FOR UPDATE " +
-                "SKIP LOCKED",
+            "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND " +
+                "((status = 'PENDING' AND ROW(next_run_at, COALESCE(next_run_at_submicro, 0)) <= ROW(?, ?)) OR " +
+                "(status = 'IN_PROGRESS' AND ROW(lease_until, COALESCE(lease_until_submicro, 0)) <= ROW(?, ?))) " +
+                "ORDER BY next_run_at, COALESCE(next_run_at_submicro, 0), job_id LIMIT ? FOR UPDATE SKIP LOCKED",
         ).use {
             it.setString(1, tenantId.value)
-            it.setTimestamp(2, Timestamp.from(now))
-            it.setTimestamp(3, Timestamp.from(now))
-            it.setInt(4, limit)
+            it.bindRecalculationInstant(2, 3, now)
+            it.bindRecalculationInstant(4, 5, now)
+            it.setInt(6, limit)
             it.executeQuery().use { rows -> buildList { while (rows.next()) add(job(tenantId, rows)) } }
         }
 
@@ -182,78 +169,30 @@ class PostgresRecalculationStore : RecalculationStore {
         }
     }
 
-    override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) =
-        unsupported(tx, tenantId, "completeJob")
-
-    override fun insertActivation(tx: Transaction, tenantId: TenantId, activation: ActivationJob) =
-        unsupported(tx, tenantId, "insertActivation")
-
-    override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> =
-        unsupported(tx, tenantId, "openActivations")
-
-    override fun updateActivation(
-        tx: Transaction,
-        tenantId: TenantId,
-        activation: ActivationJob,
-        expectedVersion: Long,
-    ): Boolean = unsupported(tx, tenantId, "updateActivation")
-
-    override fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause) =
-        unsupported(tx, tenantId, "addOpenCause")
-
-    override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
-        unsupported(tx, tenantId, "openCauses")
-
-    override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) =
-        unsupported(tx, tenantId, "removeOpenCauses")
-
-    override fun attachJobs(tx: Transaction, tenantId: TenantId, changeId: UUID, jobIds: List<UUID>) =
-        unsupported(tx, tenantId, "attachJobs")
-
-    override fun unattachedCauses(
-        tx: Transaction,
-        tenantId: TenantId,
-        after: OpenInputCause?,
-        limit: Int,
-    ): List<OpenInputCause> = unsupported(tx, tenantId, "unattachedCauses")
-
-    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+    /** Betroffene Zeilen werden vor der Entscheidung zwischen Aktualisierung und Löschung gesperrt. */
+    override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) {
         tx.jdbc(tenantId).prepareStatement(
-            "DELETE FROM blf_recalculation_job WHERE ctid IN " +
-                "(SELECT ctid FROM blf_recalculation_job WHERE tenant_id = ? LIMIT ?)",
+            """
+            WITH affected AS MATERIALIZED (
+                SELECT tenant_id, change_id, object_id, input_key, jobs - ?::text AS remaining
+                FROM blf_open_input_cause
+                WHERE tenant_id = ? AND jsonb_exists(jobs, ?)
+                ORDER BY change_id, object_id, input_key COLLATE "C"
+                FOR UPDATE
+            ), removed AS (
+                DELETE FROM blf_open_input_cause AS entry USING affected
+                WHERE ($ENTRY_KEY) AND jsonb_array_length(affected.remaining) = 0
+            )
+            UPDATE blf_open_input_cause AS entry SET jobs = affected.remaining FROM affected
+            WHERE ($ENTRY_KEY) AND jsonb_array_length(affected.remaining) > 0
+            """.trimIndent(),
         ).use {
-            it.setString(1, tenantId.value)
-            it.setInt(2, limit)
+            it.setString(1, jobId.toString())
+            it.setString(2, tenantId.value)
+            it.setString(3, jobId.toString())
             it.executeUpdate()
         }
-
-    override fun findBlock(
-        tx: Transaction,
-        tenantId: TenantId,
-        objectId: UUID,
-        attributeId: String,
-    ): RecalculationBlock? = unsupported(tx, tenantId, "findBlock")
-
-    override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock> =
-        unsupported(tx, tenantId, "blocksOf")
-
-    override fun putBlock(
-        tx: Transaction,
-        tenantId: TenantId,
-        block: RecalculationBlock,
-        expectedVersion: Long?,
-    ): Boolean = unsupported(tx, tenantId, "putBlock")
-
-    override fun removeBlock(
-        tx: Transaction,
-        tenantId: TenantId,
-        objectId: UUID,
-        attributeId: String,
-        expectedVersion: Long,
-    ): Boolean = unsupported(tx, tenantId, "removeBlock")
-
-    override fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int):
-        List<RecalculationBlock> = unsupported(tx, tenantId, "blocks")
+    }
 
     private fun job(tenantId: TenantId, rows: ResultSet): RecalculationJob {
         return RecalculationJob(
@@ -264,19 +203,19 @@ class PostgresRecalculationStore : RecalculationStore {
             ruleVersion = RuleVersion(rows.getString("rule_package_id"), rows.getString("rule_package_version")),
             causeId = rows.getObject("cause_id", UUID::class.java),
             causeVersion = rows.getLong("cause_version"),
-            causes = CauseSetCodec.read(rows.getString("causes")),
+            causes = rows.recalculationCauses(),
             status = RecalculationStatus.valueOf(rows.getString("status")),
             attempts = rows.getInt("attempts"),
-            nextRunAt = rows.getTimestamp("next_run_at").toInstant(),
+            nextRunAt = requireNotNull(rows.recalculationInstant("next_run_at")),
             leaseVersion = rows.getLong("lease_version"),
-            leaseUntil = rows.getTimestamp("lease_until")?.toInstant(),
+            leaseUntil = rows.recalculationInstant("lease_until"),
         )
     }
 
     private fun lock(forUpdate: Boolean) = if (forUpdate) " FOR UPDATE" else ""
 
-    private fun timestamp(statement: PreparedStatement, index: Int, value: Instant?) {
-        if (value == null) statement.setNull(index, Types.TIMESTAMP_WITH_TIMEZONE)
-        else statement.setTimestamp(index, Timestamp.from(value))
+    private companion object {
+        const val ENTRY_KEY = "entry.tenant_id = affected.tenant_id AND entry.change_id = affected.change_id " +
+            "AND entry.object_id = affected.object_id AND entry.input_key = affected.input_key"
     }
 }
