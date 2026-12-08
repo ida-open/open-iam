@@ -130,8 +130,8 @@ bleibt grün (Lauf ohne Verletzung, `ContractGateTest`).
 
 - `ISO-01` von `CursorKeyContract` fasst `current` für einen Mandanten ohne Schlüssel ebenfalls mit `runCatching`. Die
   Form des Ergebnisses ist eine Lücke der Spezifikation; Träger ist G-163-1 in
-  [`slice-193`](../in-progress/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md), der die Probe ohnehin
-  neu fasst. Die DoD dieses Slice sagt dazu nichts zu. `slice-193` trägt dazu seit der Closure eine Zeile in seiner DoD
+  [`slice-193`](../in-progress/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md),
+  der die Probe ohnehin neu fasst. Die DoD dieses Slice sagt dazu nichts zu. `slice-193` trägt eine Zeile in seiner DoD
   („`ISO-01` `current(WITHOUT_KEYS)` fasst allein `Exception`“).
 - Weitere Hinnahmen von `Throwable` bei Ausfall, gleicher Form: `expectFailure` in `ContractExpect.kt`
   (`LKP-CT-03`, `DLA-CT-02`, `DMA-CT-03`, Schlüssel von Audit und Pseudonym), `SecretProviderContract.refuses`
@@ -174,9 +174,9 @@ dasteht.
 - Ein Adapter der Umsetzung wirft für den Ausfall einen `Error`-Untertyp (etwa `StackOverflowError` aus einer
   Bibliothek) und besteht den Fall bisher, der Slice macht ihn zu `ERROR` — die Lesart oben ist enger als `SPEC-500` für
   `SRP-CT-03`. **Ausgang:** weiter offen; Träger: Architect-Entscheid zu
-  [`slice-193`](../in-progress/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) G-163-2 (Frage um das
-  Verdikt je Port ergänzt, Vorgabe vom 2026-12-04 in §3). Bestätigt er die Lesart mit `ERROR`, entfällt das Risiko;
-  sonst ändert `slice-193` oder `slice-215` das Verdikt oder nimmt den Fall für den betroffenen Provider zurück.
+  [`slice-193`](../in-progress/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md) G-163-2
+  (Frage um das Verdikt je Port ergänzt, Vorgabe vom 2026-12-04 in §3). Bestätigt er die Lesart mit `ERROR`,
+  entfällt das Risiko. Sonst ändert `slice-193` oder `slice-215` das Verdikt oder nimmt den Provider-Fall zurück.
 - Das Verdikt eines `Error` ist je Port uneinheitlich (Verifikation V-3): `PolicyPort` `FAIL`, `SRP-CT-03` und
   `CKP-CT-03` `ERROR`, übrige Stellen bestanden. **Ausgang:** eingetreten; Träger: `slice-193` (Frage) und
   [`slice-215`](../done/slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
