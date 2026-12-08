@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-441 Nr. 4` · `SPEC-443 Nr. 3` · `SPEC-450 Nr. 2` · `SPEC-452 Nr. 2` · `SPEC-456` ·
 `SPEC-465 Nr. 3` · `SPEC-532`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-266).
 
 **Autor:** Codex (Architect und Planungsentwurf). **Datum:** 2026-12-08.
 
