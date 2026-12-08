@@ -118,7 +118,7 @@ Die Prüfungen des Writers weisen jede noch nicht kanonisch kodierte Feldgruppe 
 ersten Append eines Stapels ab. Die sieben Gruppen umfassen mit Anhaltegrund, freigegebenem Feld und
 Eindeutigkeitserklärung insgesamt zehn Datensatzformen.
 
-[Slice 187](../next/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) trägt die offenen
+[Slice 187](../in-progress/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) trägt die offenen
 Audit-Formen und Übergangsmatrizen. Der Draft führt `releasedBy` als Principal-Paar. Freie Übergangscodes
 und optionale Zahlen übernehmen die belegten Felder der Berichtsform als Eingabe für den Port.
 Die bestehende Kettenkodierung erhält keine neue Darstellung dieser Felder.
