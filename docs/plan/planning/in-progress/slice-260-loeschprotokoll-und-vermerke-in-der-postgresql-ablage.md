@@ -43,15 +43,15 @@ Ablage.
 
 ## 2. Definition of Done
 
-- [ ] Beide Ports speichern erfolgreich erst nach Commit. Die Datenbankfälle belegen Wiederholung, leere
+- [x] Beide Ports speichern erfolgreich erst nach Commit. Die Datenbankfälle belegen Wiederholung, leere
       Objektkennung, Byteordnung und Mandantengrenze über Seiten sowie erneutes Lesen nach Ablage-Neustart.
-- [ ] Der Adapter veröffentlicht das kanonische Ablage-Schema 1.0. Der separate Schema-Eigentümer wendet es an.
+- [x] Der Adapter veröffentlicht das kanonische Ablage-Schema 1.0. Der separate Schema-Eigentümer wendet es an.
       PostgreSQL-Gegenproben belegen die getrennten Rechte der Schreib- und Bereinigungsrolle.
-- [ ] Die zweite digestgepinnte PostgreSQL-Instanz ist im Datenbank-Durchstich über das wirksame TLS-Profil
+- [x] Die zweite digestgepinnte PostgreSQL-Instanz ist im Datenbank-Durchstich über das wirksame TLS-Profil
       `archive` erreichbar. Der TLS-Fall umfasst Hostname, Vertrauenspfad, Sperrstatus und die Transport-Ablehnung.
-- [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
-- [ ] Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
+- [x] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
+- [x] Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -104,11 +104,24 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 ## 6. Risiken und offene Punkte
 
 - Die Sortierung des Servers hängt an der Locale. Eine Gegenprobe über Seiten unterscheidet Zeichen- und
-  Byteordnung. **Ausgang:** bei Closure.
+  Byteordnung. **Ausgang:** entfallen.
+  Die NFC-Gegenprobe liefert eine andere erste Seite für zwei verschiedene Bytefolgen.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Beide Ablageports schreiben erst mit Commit dauerhaft. Die separate PostgreSQL-Instanz
+  hält Vermerke und Löschprotokoll nach Neustart. UTC-Zeiten und UTF-8-Reihenfolge bleiben über Cursorgrenzen exakt.
+- **Was ging anders als geplant:** Die Nachschau verschärfte den Vertrauenspfad für Serverzertifikate. Der
+  Rollenfall benennt seine SQL-Prüfung getrennt von Rotation und erneuter Verbindung.
+- **Steering-Loop-Eintrag:** Ein Neustartbeleg liest den Zustand über eine neu bestimmte Adresse. Die Rollenorakel
+  beobachten direkte PostgreSQL-Operationen und die Wirkung aus Sicht des Ports.
+- **Beobachtungs-Register:** BEO-ALL/szenario-der-nachweisliste-ohne-fall und BEO-ALL/tragende-stelle-ohne-fall
+  gesichtet.
+- **Folge-Slices:** Der Freigabe- und Restorepfad bleibt bei den im Slice verankerten Aufrufern.
+- **Belege auf `main` (`0a4512ef`):** `make gates` und die drei Durchstiche.
+  Der PostgreSQL-Lauf enthält 134 bestandene Fälle.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-260-r3.md) ·
+  [Verifikation](../../../reviews/2026-12-08-wave-003-ablage-tresor-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

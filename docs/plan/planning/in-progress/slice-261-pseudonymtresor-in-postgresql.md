@@ -36,18 +36,18 @@ jeweiligen Aufrufern.
 
 ## 2. Definition of Done
 
-- [ ] Die Funktionen des Tresors verwenden die Verbindung der aufrufenden `UnitOfWork`. Ein gemeinsamer
+- [x] Die Funktionen des Tresors verwenden die Verbindung der aufrufenden `UnitOfWork`. Ein gemeinsamer
       Commit macht Objekt und Tresor sichtbar, ein gemeinsamer Rollback verwirft beide. Die Rollentrennung
       hält mit einem produktionsgleichen Anwendungslogin und getrenntem Zugriff des Betreibers.
-- [ ] `VLT-CT-01` bis `VLT-CT-06` sowie die Tresor-Isolationsfälle halten auf PostgreSQL. Die Gegenproben
+- [x] `VLT-CT-01` bis `VLT-CT-06` sowie die Tresor-Isolationsfälle halten auf PostgreSQL. Die Gegenproben
       unterscheiden fehlende Werte, Konflikt, Kontext- und Geltungsraumfehler, Zahlengrenze und Speicherausfall.
       Ein unzulässiger Kontext wird vor jeder Tresor-SQL-Anweisung abgewiesen.
-- [ ] Die Anwendung kann allein die ausdrücklich gewährten Tresor-Funktionen ausführen. Direkter Tabellenzugriff,
+- [x] Die Anwendung kann allein die ausdrücklich gewährten Tresor-Funktionen ausführen. Direkter Tabellenzugriff,
       Rollenwechsel und ein Funktionsaufruf als unberechtigter Login scheitern in PostgreSQL. Die Betreiberanleitung
       beschreibt die Einrichtung am vorhandenen Schema und die Vergabe dieser Rechte.
-- [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
-- [ ] Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
+- [x] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
+- [x] Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -118,13 +118,28 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 ## 6. Risiken und offene Punkte
 
 - Geerbte Rechte oder die Vorgabe für `PUBLIC` eröffnen einen ungewollten Zugang. Die Rollenprobe beobachtet
-  den tatsächlichen Anwendungslogin und einen zweiten Login ohne Ausführungsrecht. **Ausgang:** bei Closure.
+  den tatsächlichen Anwendungslogin und einen zweiten Login ohne Ausführungsrecht. **Ausgang:** entfallen.
+  Die gezielte Direktgrant-Gegenprobe kann eine Tresortabelle lesen und widerlegt dadurch die Rollenabgrenzung.
 - Ein Scope-Fehler verrät, ob ein fremder Token existiert. Die Fälle beobachten den SQL-Zugriff und
-  vergleichen die Abweisung. **Ausgang:** bei Closure.
+  vergleichen die Abweisung. **Ausgang:** entfallen.
+  Ohne frühe Kontextprüfung erreicht der Aufruf SQL und die Verträge melden die falsche Abweisung.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Die produktiven PostgreSQL-Fälle belegen Kontext, Eindeutigkeit, Zahlen- und
+  Löschgrenzen. Objektmutation und Tresoroperation nutzen dieselbe JDBC-Transaktion und werden gemeinsam sichtbar.
+- **Was ging anders als geplant:** Die Vorprobe legte die Rollen und eng freigegebenen Funktionen fest. Die
+  Nachschau ergänzte einen Negativfall für jeden der drei DDL-Bezeichner.
+- **Steering-Loop-Eintrag:** Scope wird vor dem Speicherzugriff geprüft. Der Beobachter prüft getrennte Rechte und
+  beobachtet den realen Commit oder Rollback der gemeinsamen Transaktion.
+- **Beobachtungs-Register:** BEO-ALL/szenario-der-nachweisliste-ohne-fall und BEO-ALL/tragende-stelle-ohne-fall
+  gesichtet.
+- **Folge-Slices:** Die Aufrufer für Klartextverarbeitung, Schlüsselerzeugung und Rückführungsfreigabe behalten ihre
+  Lieferpunkte.
+- **Belege auf `main` (`0a4512ef`):** `make gates` und die drei Durchstiche.
+  Der PostgreSQL-Lauf enthält 134 bestandene Fälle.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-261-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-wave-003-ablage-tresor-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
