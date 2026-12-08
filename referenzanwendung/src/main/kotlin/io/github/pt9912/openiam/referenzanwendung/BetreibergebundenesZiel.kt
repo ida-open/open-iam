@@ -35,22 +35,23 @@ internal class BetreibergebundenesZiel(
     }
 
     private fun access(request: TargetRef): TargetRef {
-        if (request.tenantId != configured.tenantId || request.targetId != configured.targetId ||
-            request.access != configured.access
-        ) throw AccessDenied(VIOLATION)
+        if (request.tenantId != configured.tenantId) throw AccessDenied(FOREIGN_TENANT)
+        if (request.targetId != configured.targetId || request.access != configured.access) {
+            throw AccessDenied(INVALID_CONFIGURATION)
+        }
         val binding = try {
             operatorBindings.activeTarget(configured.tenantId, configured.targetId, configured.access.bindingId,
                 connector.targetType)
         } catch (failure: BlfException) {
             if (failure.code != ErrorCode.CONNECTOR_CONFIGURATION_INVALID) throw failure
-            throw AccessDenied(VIOLATION)
+            throw AccessDenied(INVALID_CONFIGURATION)
         } ?: throw AccessDenied(RETRYABLE)
         if (configured.access.endpoints.any { address ->
                 binding.endpoints.none {
                     it.scheme == address.scheme && it.host == address.host && it.port == address.port
                 }
             }
-        ) throw AccessDenied(VIOLATION)
+        ) throw AccessDenied(INVALID_CONFIGURATION)
         return request.copy(access = configured.access.copy(secretRefs = binding.secretRefs))
     }
 
@@ -58,6 +59,9 @@ internal class BetreibergebundenesZiel(
 
     private companion object {
         val RETRYABLE = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE)
-        val VIOLATION = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, ErrorCode.CONNECTOR_CONFIGURATION_INVALID.name)
+        val FOREIGN_TENANT = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "SCOPE_VIOLATION")
+        val INVALID_CONFIGURATION = ConnectorFailure(
+            ConnectorFailure.ErrorClass.PERMANENT, ErrorCode.CONNECTOR_CONFIGURATION_INVALID.name,
+        )
     }
 }

@@ -91,8 +91,14 @@ class BetreibergebundenesKeycloakZielTest {
             }
             val configured = app.targetBindings.single()
             checkCall(configured)
+            app.operatorBindings.apply(tenantId, emptyList(), emptyList())
+            checkCall(configured)
             val accepted = Basiskomposition.keycloakOperatorBinding(tenantId, endpoint, secret = distinct)
             app.operatorBindings.apply(tenantId, listOf(accepted), emptyList())
+            val wrongTenant = configured.ref().copy(tenantId = TenantId("foreign-tenant"))
+            val foreign = configured.target.readState(wrongTenant, probeObject()).failure
+            assertEquals(ConnectorFailure.ErrorClass.PERMANENT, foreign?.errorClass)
+            assertEquals("SCOPE_VIOLATION", foreign?.reasonCode)
             assertEquals("CREDENTIALS_INVALID", call(configured).failure?.reasonCode)
             app.operatorBindings.apply(tenantId, listOf(accepted.copy(bindingId = "other")), listOf(accepted.bindingId))
             val mismatch = call(configured).failure
@@ -116,9 +122,9 @@ class BetreibergebundenesKeycloakZielTest {
         assertEquals(ConnectorFailure.ErrorClass.RETRYABLE, result.failure?.errorClass)
     }
 
-    private fun call(binding: ProvisioningTargetBinding) = binding.target.readState(
-        binding.ref(), TargetObject(UUID.randomUUID(), "user", TypedValue.Text("probe")),
-    )
+    private fun call(binding: ProvisioningTargetBinding) = binding.target.readState(binding.ref(), probeObject())
+
+    private fun probeObject() = TargetObject(UUID.randomUUID(), "user", TypedValue.Text("probe"))
 
     private class ProbeEnded : RuntimeException()
 }

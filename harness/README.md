@@ -199,7 +199,8 @@ Schlüssel über Transaktionsscopes der Installation, Mandantensperren und -fris
 Audit-Feldgruppen in Kette und Archiv, Aussteller, Outbox, Neuberechnung und Prozess-CAS. Die Betreiberübernahme
 prüft installationsweite Claims, unbekannte Mandanten über Restore hinweg, Audit-Rollback, den Rechtezähler und die
 lokale Reihenfolge der Freigabe. Der Keycloak-Zugang prüft eine individuelle Datei-Referenz und trennt eine fehlende
-lokale Übernahme von einer unzulässigen Zielkonfiguration vor der Secret-Auflösung.
+lokale Übernahme, einen leeren Erststand und einen Restore im anderen Replikat von einer unzulässigen Zielkonfiguration
+vor der Secret-Auflösung.
 
 ### Sensor-Belege
 

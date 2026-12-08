@@ -116,9 +116,8 @@ class AdoptOperatorBindings(
                 if (tenants.find(tx, tenantId, LockMode.SHARED)?.state != TenantState.ACTIVE) return@inTenant null
                 store.stand(tx, tenantId, LockMode.SHARED)
             } ?: return@read null
-            val binding = stand.bindings[bindingId]
-            if (tenantId !in ready) return@read null
-            binding?.takeIf { it.kind == BindingKind.TARGET && it.targetId == targetId && it.adapterType == adapterType }
+            if (stand.version == 0L || tenantId !in ready) return@read null
+            stand.bindings[bindingId]?.takeIf { it.kind == BindingKind.TARGET && it.targetId == targetId && it.adapterType == adapterType }
                 ?: throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID)
         }
 

@@ -221,7 +221,8 @@ class OperatorBindingPostgresTest {
         port.apply(B, listOf(target(B).copy(secretRefs = listOf(SecretRef("other", "credential")))), emptyList())
         uow.execute(TransactionScope.Installation) { assertEquals(1, port.releaseClaims(it, A, 3)) }
         assertEquals(listOf(B.value), claims().values.toList())
-        port.applyRestore(RestoreNotice("test-restore", Instant.EPOCH, emptyMap()))
+        assertNotNull(port.activeTarget(B, "target", "binding", "keycloak"))
+        adoption().applyRestore(RestoreNotice("test-restore", Instant.EPOCH, emptyMap()))
         assertTrue(claims().isEmpty())
         assertTrue(port.adopted(A).isEmpty())
         assertTrue(port.adopted(B).isEmpty())
