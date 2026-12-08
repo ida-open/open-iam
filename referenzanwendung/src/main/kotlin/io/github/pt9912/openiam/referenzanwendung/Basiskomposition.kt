@@ -103,8 +103,6 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
  * den `SecretProvider` [secrets] an und reicht ihn an die Connectoren der Ziele. Verlangt ein Ziel einen Provider,
  * endet der Bau bei fehlendem Port mit `PORT_NOT_CONFIGURED` (SPEC-095 f) (2)). Die übernommene Betreiberbindung
  * bestimmt zur Verwendung die Referenz. [targetBindings] führt die konfigurierten Ziele.
- * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
- * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
  * Der Katalog nimmt ein Paket mit Freigabenachweis für [installationId] und dem über [allowlistPort] übernommenen
  * Mandantenstand an (SPEC-041, SPEC-336). [allowlist] liefert historische Schlüssel vorhandener unversionierter Belege.
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]

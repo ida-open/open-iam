@@ -72,7 +72,8 @@ import java.util.UUID
  * Transaktion (SPEC-442); das Ereignis nennt `packageId` allein in der Form nach SPEC-463 Nr. 1 a), sonst keine
  * Kennung.
  *
- * Grenze: ohne dieselbe Person (SPEC-041 c)), ohne `ruleApproval` im Ereignis
+ * Die Freigebertrennung prüft öffentliche Schlüssel und zugeordnete Principals (SPEC-041 c)).
+ * Grenze: ohne Personenvergleich zugeordneter Identitäten (SPEC-041 c)), ohne `ruleApproval` im Ereignis
  * und ohne Ereignis beim Laden (SPEC-041 h), i)), ohne Pakete der Installation und Berechtigungsmodelle, ohne
  * Aktivierungsauftrag (LH-FA-03.a Nr. 4).
  */
