@@ -195,7 +195,10 @@ class PseudonymViolationTest {
             "reidentification", PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION,
             "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.17", "PSEUDO-E2E-006.18",
         ),
-        v("reidentification", PseudonymDefect.REID_APPROVE_AFTER_REJECT, "PSEUDO-E2E-006.7", "PSEUDO-E2E-006.15"),
+        v(
+            "reidentification", PseudonymDefect.REID_APPROVE_AFTER_REJECT,
+            "PSEUDO-E2E-006.7", "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.18",
+        ),
         v("reidentification", PseudonymDefect.REID_REJECT_AFTER_APPROVE, "PSEUDO-E2E-006.7"),
         v("reidentification", PseudonymDefect.REID_STABLE_REIDENTIFIED, "PSEUDO-E2E-006.6"),
         v("reidentification", PseudonymDefect.REID_IGNORES_TENANT, "PSEUDO-E2E-006.8", "PSEUDO-E2E-006.12"),
