@@ -39,7 +39,8 @@ class PostgresCommandStoreDurchstichTest {
     fun `CommandStore erfüllt den Persistenzvertrag auf PostgreSQL`() {
         DriverManager.getConnection(jdbcUrl).use { connection ->
             connection.prepareStatement(
-                "INSERT INTO blf_tenant (tenant_id, since, state, locks, version) VALUES (?, now(), 'ACTIVE', '', 1)",
+                "INSERT INTO blf_tenant (tenant_id, since, state, locks, version) " +
+                    "VALUES (?, '1970-01-01T00:00:00Z', 'ACTIVE', '', 1)",
             ).use { statement ->
                 for (id in listOf(ContractTenants.A, ContractTenants.B)) {
                     statement.setString(1, id.value)
