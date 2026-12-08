@@ -43,6 +43,20 @@ CREATE TABLE IF NOT EXISTS blf_outbox (
     PRIMARY KEY (tenant_id, event_id)
 );
 
+ALTER TABLE blf_outbox
+    ADD COLUMN IF NOT EXISTS occurred_at_submicro bigint,
+    ADD COLUMN IF NOT EXISTS handled_at timestamptz,
+    ADD COLUMN IF NOT EXISTS handled_at_submicro bigint,
+    ADD COLUMN IF NOT EXISTS sent_at timestamptz,
+    ADD COLUMN IF NOT EXISTS sent_at_submicro bigint,
+    ADD COLUMN IF NOT EXISTS trace_context text,
+    ALTER COLUMN trace_context TYPE text USING trace_context::text,
+    ALTER COLUMN aggregate_id DROP NOT NULL,
+    ALTER COLUMN type DROP NOT NULL,
+    ALTER COLUMN message_key DROP NOT NULL,
+    ALTER COLUMN headers DROP NOT NULL,
+    ALTER COLUMN body DROP NOT NULL;
+
 CREATE TABLE IF NOT EXISTS blf_audit_head (
     tenant_id  text PRIMARY KEY,
     sequence   bigint NOT NULL,

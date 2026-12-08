@@ -77,6 +77,20 @@ class PostgresSchemaTest {
     }
 
     @Test
+    fun `Outbox-Bereichsregeln bleiben in Vollschema und Schemaergänzung erhalten`() {
+        val full = derive(emptyList())
+        val extension = PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf("blf_outbox"))
+        for (file in listOf(full, extension)) {
+            val text = file.toByteArray().decodeToString()
+            for (timestamp in listOf("handled_at", "occurred_at", "sent_at")) {
+                val column = "${timestamp}_submicro"
+                val check = """{ expression: "$column BETWEEN 0 AND 999", name: ck_blf_outbox_$column, type: check }"""
+                assertTrue(text.contains(check), check)
+            }
+        }
+    }
+
+    @Test
     fun `ungültige Ressourcen und Kollisionen liefern keine Datei`() {
         val variants = listOf(
             "falsche Version" to module.replace("'1.0'", "'2.0'"),

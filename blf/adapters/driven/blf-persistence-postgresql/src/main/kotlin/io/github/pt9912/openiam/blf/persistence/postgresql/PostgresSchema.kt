@@ -66,11 +66,26 @@ object PostgresSchema {
         val base = checkNotNull(PostgresSchema::class.java.getResource("/META-INF/open-iam/postgresql-base.yaml")) {
             "Grundschema des PostgreSQL-Adapters fehlt"
         }
-        val tables = read(base)
-        val headName = "blf_installation_audit_head"
-        val head = tables.getValue(headName)
-        val singleton = SchemaConstraint.IsTrue("ck_blf_installation_audit_singleton", "singleton")
-        return tables + (headName to head.copy(constraints = head.constraints + singleton))
+        val tables = read(base).toMutableMap()
+        for ((name, checks) in baseChecks) {
+            val table = tables.getValue(name)
+            tables[name] = table.copy(constraints = table.constraints + checks)
+        }
+        return tables
+    }
+
+    private val baseChecks = mapOf(
+        "blf_installation_audit_head" to listOf(
+            SchemaConstraint.IsTrue("ck_blf_installation_audit_singleton", "singleton"),
+        ),
+        "blf_outbox" to listOf(
+            outboxSubmicroCheck("handled_at"), outboxSubmicroCheck("occurred_at"), outboxSubmicroCheck("sent_at"),
+        ),
+    )
+
+    private fun outboxSubmicroCheck(timestampColumn: String): SchemaConstraint.BigintRange {
+        val column = "${timestampColumn}_submicro"
+        return SchemaConstraint.BigintRange("ck_blf_outbox_$column", column, 0, NANOS_PER_MICROSECOND - 1L)
     }
 
     private fun moduleTables(

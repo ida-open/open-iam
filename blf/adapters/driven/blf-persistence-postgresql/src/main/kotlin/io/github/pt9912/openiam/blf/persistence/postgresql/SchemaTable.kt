@@ -40,6 +40,19 @@ internal sealed interface SchemaConstraint {
         override val columnType = SchemaColumnType.BOOLEAN
     }
 
+    data class BigintRange(
+        override val name: String,
+        override val column: String,
+        val minimum: Long,
+        val maximum: Long,
+    ) : Check {
+        init {
+            require(minimum <= maximum) { "$name: Untergrenze liegt über der Obergrenze" }
+        }
+
+        override val columnType = SchemaColumnType.BIGINTEGER
+    }
+
     data class ForeignKey(
         override val name: String,
         val columns: List<String>,

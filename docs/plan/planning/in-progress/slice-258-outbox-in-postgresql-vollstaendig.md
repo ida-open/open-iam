@@ -12,7 +12,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
-[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
+[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
+[ADR-0096](../../adr/0096-sql-ausdruecke-allein-im-postgresql-adapter.md).
 
 **Berührte Spec-Stellen:** `SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9`.
 
@@ -46,9 +47,20 @@ Speicher.
 | `postgresql-base.yaml` und `durchstich.sql` | update | Abgeleitetes Grundschema und vorhandene Outbox-Daten für denselben Port anbinden |
 | `harness/README.md` | update | Bindung des Datenbank-Durchstichs für Outbox und Anschluss an die Komposition |
 
-Die Seitengrenze ordnet nach Ereigniszeit und den vorzeichenlosen Bytes der Ereigniskennung. Der Löschvergleich
-schließt den Zeitpunkt `sentUntil` ein. Die Datenbankfälle prüfen auch Zeitpunkte innerhalb einer Mikrosekunde.
-Der Versand entfernt die Nutzinhalte atomar und lässt die für `trace` zugesagten Felder stehen.
+Der Outboxspeicher schreibt in das abgeleitete Grundschema Nutzbytes als Base64url. Header, Trace-Kontext und
+Urheber stehen als kanonisch kodierte JSON-Dokumente in Textspalten. So bleiben auch Escape-Sequenzen für U+0000
+als JSON-Text erhalten. Der Durchstich mit älterem Schema erhält `bytea` und liest vorhandene Text-Header und
+Urheber. Vorhandene JSONB-Urheber und daraus migrierte Textwerte werden vor der Prüfung des strikten Codecs in
+seine Textform gebracht. Beide Schemata halten den Nanosekundenrest getrennt von der Mikrosekunde. Für vorhandene
+Zeitpunkte bedeutet fehlender Rest 0. Der PostgreSQL-Adapter erzeugt die benannten CHECKs für die drei Restspalten
+aus typisierten BIGINT-Bereichsregeln. Die Ausgabe behält die Grenzen 0 und 999 einschließlich. Der Durchstich
+prüft beide Grenzen und PostgreSQL-Abweisungen je Spalte. Die Seitengrenze verwendet ein exklusives Tupel aus Zeit
+und den
+vorzeichenlosen UUID-Bytes. `purgeSent` vergleicht den Versandzeitpunkt inklusiv und fordert eine positive
+Batch-Größe. `markHandled` setzt den Bearbeitungszeitpunkt einmal für eine offene Zeile. `markSent` setzt den
+Versandzeitpunkt einmal und löscht Nutzinhalt und beide Felder des Bearbeitungszeitpunkts in demselben `UPDATE`.
+Der Durchstich führt die Outbox-Vertragsfälle auf dem abgeleiteten Grundschema und prüft beide Reihenfolgen von
+Bearbeitung und Versand, Zeitgrenzen innerhalb einer Mikrosekunde sowie vorhandene Zeilen beider Layouts.
 
 ## 4. Trigger
 

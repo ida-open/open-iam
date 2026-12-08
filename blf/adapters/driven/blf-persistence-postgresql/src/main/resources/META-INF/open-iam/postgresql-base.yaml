@@ -147,19 +147,22 @@ tables:
     columns:
       aggregate_id: { type: uuid }
       body: { type: text }
-      causes: { required: true, type: json }
+      causes: { required: true, type: text }
       event_id: { required: true, type: uuid }
       handled_at: { timezone: true, type: datetime }
-      headers: { type: json }
+      handled_at_submicro: { type: biginteger }
+      headers: { type: text }
       message_digest: { required: true, type: text }
       message_key: { type: text }
       occurred_at: { required: true, timezone: true, type: datetime }
+      occurred_at_submicro: { type: biginteger }
       sent_at: { timezone: true, type: datetime }
+      sent_at_submicro: { type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
-      trace_context: { type: json }
+      trace_context: { type: text }
       type: { type: text }
     indices:
-      - { columns: [tenant_id, sent_at, occurred_at, event_id], name: ix_blf_outbox_pending }
+      - { columns: [tenant_id, sent_at, occurred_at, occurred_at_submicro, event_id], name: ix_blf_outbox_pending }
     primary_key: [tenant_id, event_id]
   blf_package_counter:
     columns:

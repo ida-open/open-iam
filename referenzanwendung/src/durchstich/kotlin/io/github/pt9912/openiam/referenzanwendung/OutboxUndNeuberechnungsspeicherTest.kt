@@ -127,13 +127,7 @@ class OutboxUndNeuberechnungsspeicherTest {
     fun `die nicht umgesetzten Operationen prüfen vor dem Abbruch den Geltungsraum`() {
         val a = newTenant()
         val b = newTenant()
-        val calls = mapOf<String, (Transaction, TenantId) -> Unit>(
-            "unsent" to { tx, t -> outbox.unsent(tx, t, null, 1) },
-            "unhandled" to { tx, t -> outbox.unhandled(tx, t, 1) },
-            "markHandled" to { tx, t -> outbox.markHandled(tx, t, UUID.randomUUID(), Instant.EPOCH) },
-            "markSent" to { tx, t -> outbox.markSent(tx, t, UUID.randomUUID(), Instant.EPOCH) },
-            "purgeSent" to { tx, t -> outbox.purgeSent(tx, t, Instant.EPOCH, 1) },
-        ) + unsupportedOfJobs()
+        val calls = unsupportedOfJobs()
         for ((name, call) in calls) {
             assertThrows(UnsupportedOperationException::class.java, { tx(a) { call(it, a) } }, name)
             assertThrows(ScopeViolation::class.java, { tx(a) { call(it, b) } }, name)

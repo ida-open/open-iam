@@ -48,6 +48,7 @@ internal object CanonicalSchemaYaml {
             checkExpression(name, "$column IN ($names)")
         }
         is SchemaConstraint.IsTrue -> checkExpression(name, "$column = TRUE")
+        is SchemaConstraint.BigintRange -> checkExpression(name, "$column BETWEEN $minimum AND $maximum")
         is SchemaConstraint.ForeignKey -> flow(
             "columns" to columns.yaml(),
             "name" to name,
