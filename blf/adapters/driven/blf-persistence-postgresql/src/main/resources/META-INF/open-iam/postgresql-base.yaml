@@ -63,6 +63,7 @@ tables:
       caller: { required: true, type: text }
       command_id: { max_length: 128, required: true, type: text }
       created_at: { required: true, timezone: true, type: datetime }
+      created_at_submicro: { type: biginteger }
       digest: { type: text }
       mac_key_id: { max_length: 64, type: text }
       operation: { required: true, type: text }

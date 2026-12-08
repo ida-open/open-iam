@@ -15,6 +15,7 @@ import java.sql.ResultSet
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /**
@@ -29,7 +30,8 @@ class PostgresCommandStore : CommandStore {
         val caller = encodeCaller(key.caller)
         acquire(connection, key, caller)
         return connection.prepareStatement(
-            "SELECT created_at, digest, mac_key_id, questions, result, subjects FROM blf_command " +
+            "SELECT created_at, $SUBMICRO_OR_ZERO AS created_at_submicro, " +
+                "digest, mac_key_id, questions, result, subjects FROM blf_command " +
                 "WHERE tenant_id = ? AND caller = ? AND operation = ? AND command_id = ? FOR UPDATE",
         ).use { statement ->
             statement.bindKey(key, caller)
@@ -43,19 +45,21 @@ class PostgresCommandStore : CommandStore {
         val caller = encodeCaller(record.key.caller)
         acquire(connection, record.key, caller)
         connection.prepareStatement(
-            "INSERT INTO blf_command (tenant_id, caller, operation, command_id, created_at, digest, mac_key_id, " +
-                "questions, result, subjects) VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS json), ?, CAST(? AS json)) " +
+            "INSERT INTO blf_command (tenant_id, caller, operation, command_id, created_at, created_at_submicro, " +
+                "digest, mac_key_id, questions, result, subjects) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS json), ?, CAST(? AS json)) " +
                 "ON CONFLICT (tenant_id, caller, operation, command_id) DO UPDATE SET " +
-                "created_at = EXCLUDED.created_at, digest = EXCLUDED.digest, mac_key_id = EXCLUDED.mac_key_id, " +
+                "created_at = EXCLUDED.created_at, created_at_submicro = EXCLUDED.created_at_submicro, " +
+                "digest = EXCLUDED.digest, mac_key_id = EXCLUDED.mac_key_id, " +
                 "questions = EXCLUDED.questions, result = EXCLUDED.result, subjects = EXCLUDED.subjects",
         ).use { statement ->
             statement.bindKey(record.key, caller)
-            statement.setObject(5, record.createdAt.atOffset(ZoneOffset.UTC))
-            statement.setString(6, record.digest)
-            statement.setString(7, record.macKeyId)
-            statement.setString(8, CommandRecordJson.questions(record.questions))
-            statement.setString(9, record.result)
-            statement.setString(10, CommandRecordJson.subjects(record.subjects))
+            statement.bindInstant(5, record.createdAt)
+            statement.setString(7, record.digest)
+            statement.setString(8, record.macKeyId)
+            statement.setString(9, CommandRecordJson.questions(record.questions))
+            statement.setString(10, record.result)
+            statement.setString(11, CommandRecordJson.subjects(record.subjects))
             statement.executeUpdate()
         }
     }
@@ -80,9 +84,11 @@ class PostgresCommandStore : CommandStore {
     }
 
     override fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int =
-        deleteBatch(tx.jdbc(tenantId), tenantId, limit, "AND caller LIKE 'P%' AND created_at < ?") {
-            it.setObject(2, createdUntil.atOffset(ZoneOffset.UTC))
-            it.setInt(3, limit)
+        deleteBatch(
+            tx.jdbc(tenantId), tenantId, limit, "AND caller LIKE 'P%' AND (created_at, $SUBMICRO_OR_ZERO) < (?, ?)",
+        ) {
+            it.bindInstant(2, createdUntil)
+            it.setInt(4, limit)
         }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
@@ -99,7 +105,7 @@ class PostgresCommandStore : CommandStore {
         return connection.prepareStatement(
             "DELETE FROM blf_command WHERE (tenant_id, caller, operation, command_id) IN (" +
                 "SELECT tenant_id, caller, operation, command_id FROM blf_command WHERE tenant_id = ? $filter " +
-                "ORDER BY created_at, caller, operation, command_id LIMIT ? FOR UPDATE)",
+                "ORDER BY created_at, $SUBMICRO_OR_ZERO, caller, operation, command_id LIMIT ? FOR UPDATE)",
         ).use { statement ->
             statement.setString(1, tenantId.value)
             bind(statement)
@@ -128,9 +134,14 @@ class PostgresCommandStore : CommandStore {
         setString(4, key.commandId)
     }
 
+    private fun PreparedStatement.bindInstant(start: Int, instant: Instant) {
+        setObject(start, instant.truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC))
+        setLong(start + 1, (instant.nano % NANOS_PER_MICROSECOND).toLong())
+    }
+
     private fun ResultSet.record(key: CommandKey) = CommandRecord(
         key,
-        getObject("created_at", OffsetDateTime::class.java).toInstant(),
+        getObject("created_at", OffsetDateTime::class.java).toInstant().plusNanos(getLong("created_at_submicro")),
         getString("digest"),
         getString("mac_key_id"),
         CommandRecordJson.readQuestions(getString("questions")),
@@ -142,5 +153,11 @@ class PostgresCommandStore : CommandStore {
         is CommandCaller.Principal -> "P" + CanonicalJson.write(listOf(caller.issuer, caller.principalId))
         is CommandCaller.Process -> "I${caller.instanceId}"
         is CommandCaller.SourceRun -> "S${caller.runId}"
+    }
+
+    private companion object {
+        const val NANOS_PER_MICROSECOND = 1_000
+        // Bereits gespeicherte Mikrosekundenwerte haben den Nanosekundenrest 0.
+        const val SUBMICRO_OR_ZERO = "COALESCE(created_at_submicro, 0)"
     }
 }
