@@ -85,36 +85,36 @@ class RecordIdentityDirectoryTest {
     private class SingleTable : RecordStore {
         val rows = mutableMapOf<List<TypedValue>, Record>()
 
-        override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record? {
+        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record? {
             require(table == IdentityLifecycleRecorder.TABLE)
             return rows[key]
         }
 
-        override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
+        override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
             rows[listOf(record.fields.getValue("identity_id")!!)] = record
         }
 
-        override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record) =
+        override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record) =
             throw UnsupportedOperationException()
 
-        override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+        override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean =
             throw UnsupportedOperationException()
 
         override fun delete(
             tx: Transaction,
-            tenantId: TenantId,
+            tenantId: TenantId?,
             table: String,
             key: List<TypedValue>,
             expected: Record,
         ): Boolean = throw UnsupportedOperationException()
 
-        override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+        override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
             throw UnsupportedOperationException()
 
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
             throw UnsupportedOperationException()
 
-        override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage =
+        override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage =
             throw UnsupportedOperationException()
     }
 

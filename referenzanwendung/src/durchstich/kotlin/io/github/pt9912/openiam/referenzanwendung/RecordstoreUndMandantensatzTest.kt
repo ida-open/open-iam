@@ -47,6 +47,7 @@ class RecordstoreUndMandantensatzTest {
     private val records = PostgresRecordStore()
     private val parent = "durchstich_record_parent"
     private val child = "durchstich_record_child"
+    private val installation = "blf_installation_durchstich_record"
 
     @AfterAll
     fun closeApp() {
@@ -343,6 +344,81 @@ class RecordstoreUndMandantensatzTest {
     }
 
     @Test
+    fun `Installationsdaten sind aus der Mandantentransaktion sichtbar und nehmen an deren Rollback teil`() {
+        val a = newTenant()
+        val b = newTenant()
+        val shared = "installation-shared"
+        val other = "installation-second"
+        val rolledBack = "installation-rollback"
+        fun installationRow(id: String, note: String) = Record(mapOf("id" to text(id), "note" to text(note)))
+        tx(a) { tx ->
+            records.insert(tx, a, parent, row(shared, note = "tenant"))
+            records.insert(tx, null, installation, installationRow(shared, "one"))
+            assertTrue(records.insertIfAbsent(tx, null, installation, installationRow(other, "two")))
+            assertFalse(records.insertIfAbsent(tx, null, installation, installationRow(shared, "ignored")))
+            assertTrue(records.update(
+                tx, null, installation, key(shared), Record(mapOf("note" to text("one"))),
+                Record(mapOf("note" to text("updated"))),
+            ))
+        }
+        tx(b) { tx ->
+            val saved = records.get(tx, null, installation, key(shared), LockMode.SHARED)
+            assertEquals(mapOf("id" to text(shared), "note" to text("updated")), saved?.fields)
+            assertEquals(2L, records.count(tx, null, installation, RecordQuery(limit = 1)))
+            val first = records.find(tx, null, installation, RecordQuery(index = "durchstich_installation_note", limit = 1))
+            assertEquals(text(other), first.records.single().fields["id"])
+            assertNotNull(first.next)
+            val second = records.find(
+                tx, null, installation,
+                RecordQuery(index = "durchstich_installation_note", limit = 1, after = first.next),
+            )
+            assertEquals(text(shared), second.records.single().fields["id"])
+            assertNull(second.next)
+            assertFalse(records.delete(tx, null, installation, key(other), Record(mapOf("note" to text("one")))))
+            assertTrue(records.delete(tx, null, installation, key(other), Record(mapOf("note" to text("two")))))
+        }
+        assertThrows(IllegalStateException::class.java) {
+            tx(a) { tx ->
+                records.insert(tx, a, parent, row(rolledBack))
+                records.insert(tx, null, installation, installationRow(rolledBack, "rollback"))
+                error("Rollback beider Datensätze")
+            }
+        }
+        assertEquals(text("tenant"), get(a, shared)?.get("note"))
+        assertNull(get(a, rolledBack))
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            assertNull(records.get(tx, null, installation, key(other), LockMode.NONE))
+            assertNull(records.get(tx, null, installation, key(rolledBack), LockMode.NONE))
+            assertEquals(1L, records.count(tx, null, installation, RecordQuery(limit = 1)))
+        }
+    }
+
+    @Test
+    fun `falsche Mandantenpaarung wird bei allen RecordStore Operationen vor SQL abgewiesen`() {
+        val tenant = newTenant()
+        val key = key("none")
+        val row = row("new")
+        val empty = Record(emptyMap())
+        val query = RecordQuery(limit = 1)
+        val calls = listOf<(Transaction, TenantId?, String) -> Unit>(
+            { tx, id, table -> records.get(tx, id, table, key, LockMode.NONE) },
+            { tx, id, table -> records.insert(tx, id, table, row) },
+            { tx, id, table -> records.insertIfAbsent(tx, id, table, row) },
+            { tx, id, table -> records.update(tx, id, table, key, empty, empty) },
+            { tx, id, table -> records.delete(tx, id, table, key, empty) },
+            { tx, id, table -> records.find(tx, id, table, query) },
+            { tx, id, table -> records.count(tx, id, table, query) },
+        )
+        for (call in calls) {
+            for ((id, table) in listOf(tenant to "blf_installation_unknown_record", null to "blf_unknown_record")) {
+                assertThrows(ScopeViolation::class.java) {
+                    app.unitOfWork.execute(TransactionScope.Installation) { tx -> call(tx, id, table) }
+                }
+            }
+        }
+    }
+
+    @Test
     fun `der Mandantensatz gibt since`() {
         val id = newTenant()
         val since = Instant.parse("2030-03-04T05:06:07.123456Z")
@@ -381,6 +457,10 @@ class RecordstoreUndMandantensatzTest {
             );
             CREATE INDEX IF NOT EXISTS durchstich_record_parent_grp_rank
                 ON durchstich_record_parent (tenant_id, grp, rank);
+            CREATE TABLE IF NOT EXISTS blf_installation_durchstich_record (
+                id text PRIMARY KEY, note text
+            );
+            CREATE INDEX IF NOT EXISTS durchstich_installation_note ON blf_installation_durchstich_record (note);
             CREATE TABLE IF NOT EXISTS durchstich_record_child (
                 tenant_id text NOT NULL, id text NOT NULL, parent text NOT NULL,
                 PRIMARY KEY (tenant_id, id),

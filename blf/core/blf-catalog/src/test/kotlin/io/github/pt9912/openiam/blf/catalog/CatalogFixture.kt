@@ -49,45 +49,45 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
 
     private fun keyOf(table: String, record: Record) = keys.getValue(table).map { record.fields.getValue(it)!! }
 
-    override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode) =
-        rows[tenantId to table]?.get(key)
+    override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode) =
+        rows[requireNotNull(tenantId) to table]?.get(key)
 
-    override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
-        val current = rows[tenantId to table].orEmpty()
+    override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
+        val current = rows[requireNotNull(tenantId) to table].orEmpty()
         check(keyOf(table, record) !in current) { "primary_key" }
-        rows = rows + ((tenantId to table) to current + (keyOf(table, record) to record))
+        rows = rows + ((requireNotNull(tenantId) to table) to current + (keyOf(table, record) to record))
     }
 
-    override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
-        val current = rows[tenantId to table].orEmpty()
+    override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+        val current = rows[requireNotNull(tenantId) to table].orEmpty()
         val stored = current[key] ?: return false
         if (expected.fields.any { (column, value) -> stored.fields[column] != value }) return false
-        rows = rows + ((tenantId to table) to current + (key to Record(stored.fields + changes.fields)))
+        rows = rows + ((requireNotNull(tenantId) to table) to current + (key to Record(stored.fields + changes.fields)))
         return true
     }
 
     /** Der Katalog fragt über den Primärschlüssel; ein Index ist ein Fehler des Tests. */
-    override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+    override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean =
         throw UnsupportedOperationException()
 
     override fun delete(
         tx: Transaction,
-        tenantId: TenantId,
+        tenantId: TenantId?,
         table: String,
         key: List<TypedValue>,
         expected: Record,
     ): Boolean = throw UnsupportedOperationException()
 
-    override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+    override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
         throw UnsupportedOperationException()
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
         throw UnsupportedOperationException()
 
-    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
+    override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
         check(query.index == null) { "Abfrage über einen Index nutzt der Katalog nicht" }
         return RecordPage(
-            rows[tenantId to table].orEmpty().filterKeys { it.take(query.equals.size) == query.equals }.values
+            rows[requireNotNull(tenantId) to table].orEmpty().filterKeys { it.take(query.equals.size) == query.equals }.values
                 .take(query.limit),
         )
     }

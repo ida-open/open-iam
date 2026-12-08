@@ -62,14 +62,14 @@ class ProcessKernelTest {
 
     /** Allein `blf_process_instance` mit Schlüssel `instance_id` und dem Index der fälligen Instanzen. */
     private val records = object : RecordStore {
-        override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record? =
+        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record? =
             rows[(key.single() as TypedValue.Text).value]
 
-        override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
+        override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
             rows[(record.fields.getValue("instance_id") as TypedValue.Text).value] = record
         }
 
-        override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+        override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
             val id = (key.single() as TypedValue.Text).value
             val row = rows[id] ?: return false
             if (expected.fields.any { (column, value) -> row.fields[column] != value }) return false
@@ -77,24 +77,24 @@ class ProcessKernelTest {
             return true
         }
 
-        override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+        override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean =
             throw UnsupportedOperationException()
 
         override fun delete(
             tx: Transaction,
-            tenantId: TenantId,
+            tenantId: TenantId?,
             table: String,
             key: List<TypedValue>,
             expected: Record,
         ): Boolean = throw UnsupportedOperationException()
 
-        override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+        override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
             throw UnsupportedOperationException()
 
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
             throw UnsupportedOperationException()
 
-        override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage = RecordPage(
+        override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage = RecordPage(
             rows.values.filter {
                 it.fields["status"] == query.equals.single() &&
                     (it.fields.getValue("next_run_at") as TypedValue.Integer).value <= (query.to!!.value as TypedValue.Integer).value

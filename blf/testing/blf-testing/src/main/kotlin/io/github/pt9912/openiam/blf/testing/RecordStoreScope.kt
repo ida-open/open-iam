@@ -19,8 +19,8 @@ internal object RecordStoreScope {
 
     private fun seed() = recRecord(SEED, "g1", 1, "n")
 
-    /** Je eine Operation mit dem Mandanten [t]; sie gelingt in dessen Geltungsraum, wenn [t] den Satz `seed` führt. */
-    private fun RecordStoreSubject.operations(t: TenantId): Map<String, (Transaction) -> Any?> = linkedMapOf(
+    /** Datensatzoperationen für die Mandantentabelle mit der angegebenen Kennung [t]. */
+    private fun RecordStoreSubject.operations(t: TenantId?): Map<String, (Transaction) -> Any?> = linkedMapOf(
         "get" to { tx -> store.get(tx, t, table.name, key(SEED), LockMode.SHARED) },
         "insert" to { tx -> store.insert(tx, t, table.name, recRecord("i1", "g1", 2)) },
         "insertIfAbsent" to { tx -> store.insertIfAbsent(tx, t, table.name, recRecord("i2", "g1", 3)) },
@@ -30,7 +30,6 @@ internal object RecordStoreScope {
         },
         "find" to { tx -> store.find(tx, t, table.name, index("g1")) },
         "count" to { tx -> store.count(tx, t, table.name, index("g1")) },
-        "eraseTenant" to { tx -> store.eraseTenant(tx, t, LIMIT) },
     )
 
     private fun RecordStoreSubject.stateOf(tenantId: TenantId) =
@@ -39,14 +38,16 @@ internal object RecordStoreScope {
     /**
      * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B eine `ScopeViolation` ohne Kennung in der
      * Meldung, ohne Wirkung auf B und ohne Spur in A, und sie sperrt nichts in B. In der Installation gelingt jede
-     * Operation, ebenso die Aufrufe mit A in `TENANT(A)`.
+     * Operation mit B, ebenso die Aufrufe mit A in `TENANT(A)`. Ohne Mandant weist die Mandantentabelle in der
+     * Installation alle Datensatzoperationen ab.
      */
     fun scopeIsChecked(subject: RecordStoreSubject) = with(subject) {
         insert(A, seed())
         insert(B, seed())
         val beforeA = stateOf(A)
         val beforeB = stateOf(B)
-        for ((name, call) in operations(B)) {
+        val tenantCalls = operations(B) + ("eraseTenant" to { tx: Transaction -> store.eraseTenant(tx, B, LIMIT) })
+        for ((name, call) in tenantCalls) {
             expectScopeViolation("$name mit B in TENANT(A)", listOf(B.value)) {
                 unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                     store.insert(tx, A, table.name, recRecord("marker"))
@@ -55,6 +56,11 @@ internal object RecordStoreScope {
             }
             oracle(stateOf(A) == beforeA) { "$name mit B in TENANT(A) rollte die Transaktion nicht zurück" }
             oracle(stateOf(B) == beforeB) { "$name mit B in TENANT(A) änderte B" }
+        }
+        for ((name, call) in operations(null)) {
+            expectScopeViolation("$name ohne Mandanten", emptyList()) {
+                unitOfWork.execute(TransactionScope.Installation, call)
+            }
         }
         expectNothingLocked(subject)
         succeeds(TransactionScope.Installation, B)
@@ -66,13 +72,12 @@ internal object RecordStoreScope {
      * `eraseTenant`, das den Mandanten leert.
      */
     private fun RecordStoreSubject.succeeds(scope: TransactionScope, tenantId: TenantId) {
-        val calls = operations(tenantId)
-        unitOfWork.execute(scope) { tx -> calls.filterKeys { it != "eraseTenant" }.forEach { (_, call) -> call(tx) } }
+        unitOfWork.execute(scope) { tx -> operations(tenantId).values.forEach { call -> call(tx) } }
         oracle(getRecord(tenantId, SEED)?.get("note") == recText("n2") && getRecord(tenantId, "i2") != null) {
             "die Aufrufe mit $tenantId in $scope wirkten nicht"
         }
         oracle(getRecord(tenantId, "i1") == null) { "delete mit $tenantId in $scope entfernte den Datensatz nicht" }
-        unitOfWork.execute(scope) { tx -> calls.getValue("eraseTenant")(tx) }
+        unitOfWork.execute(scope) { tx -> store.eraseTenant(tx, tenantId, LIMIT) }
         oracle(count(tenantId, index()) == 0L) { "eraseTenant mit $tenantId in $scope ließ Datensätze stehen" }
     }
 

@@ -298,18 +298,20 @@ class RecordViolation(val table: String, val constraint: String) : RuntimeExcept
 
 /**
  * Datensätze der Module (SPEC-446 Nr. 3). `key` sind die Werte des Primärschlüssels ohne `tenant_id` in dessen
- * Reihenfolge; `Record` führt `tenant_id` nicht. Ein Schreiben, das Primärschlüssel, einen eindeutigen Index,
+ * Reihenfolge; `Record` führt `tenant_id` nicht. Tabellen mit dem Präfix `blf_installation_` verwenden `tenantId = null`
+ * in jeder Transaktion erreicht. Für andere Tabellen gilt der Mandant im Geltungsraum der Transaktion.
+ * Ein Schreiben, das Primärschlüssel, einen eindeutigen Index,
  * Fremdschlüssel oder `required` verletzt, wirft [RecordViolation]; `insertIfAbsent` liefert bei belegtem
  * Primärschlüssel `false`.
  */
 interface RecordStore {
     /** Mit `lock` ungleich `NONE` sperrt `get` den Schlüssel bis zum Ende der Transaktion, auch ohne Datensatz. */
-    fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record?
+    fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record?
 
-    fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record)
+    fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record)
 
     /** Legt den Datensatz an und liefert `true`; ist der Primärschlüssel belegt, `false` ohne Wirkung. */
-    fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean
+    fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean
 
     /**
      * Compare-and-Set (SPEC-446 Nr. 3 e)): ändert allein die Spalten in `changes`, wenn der Datensatz besteht und jede
@@ -317,7 +319,7 @@ interface RecordStore {
      */
     fun update(
         tx: Transaction,
-        tenantId: TenantId,
+        tenantId: TenantId?,
         table: String,
         key: List<TypedValue>,
         expected: Record,
@@ -325,7 +327,7 @@ interface RecordStore {
     ): Boolean
 
     /** Entfernt den Datensatz unter denselben Bedingungen wie [update]; sonst `false` ohne Wirkung. */
-    fun delete(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record): Boolean
+    fun delete(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record): Boolean
 
     /**
      * Abfrage über den Index der Abfrage, ohne Angabe über den Primärschlüssel (SPEC-446 Nr. 3 f)): `equals` für die
@@ -333,10 +335,10 @@ interface RecordStore {
      * Primärschlüssels, aufsteigend und mit fehlenden Werten zuletzt, höchstens `limit`. [RecordPage.next] steht genau
      * dann, wenn weitere Datensätze folgen.
      */
-    fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage
+    fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage
 
     /** Die Zahl der Datensätze, die `find` ohne `after`, `limit`, `descending` und `lock` lieferte. */
-    fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long
+    fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long
 
     /**
      * Entfernt höchstens [limit] Datensätze des Mandanten aus allen deklarierten Tabellen, verweisende vor den

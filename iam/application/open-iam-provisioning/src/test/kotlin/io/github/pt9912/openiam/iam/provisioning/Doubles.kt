@@ -147,11 +147,11 @@ class MemoryRecordStore : RecordStore, Snapshottable {
 
     fun all(tenantId: TenantId, table: String): List<Record> = rows.filterKeys { it.first == tenantId && it.second == table }.values.toList()
 
-    override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record? =
-        rows[Triple(tenantId, table, key)]
+    override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record? =
+        rows[Triple(requireNotNull(tenantId), table, key)]
 
-    override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
-        val key = Triple(tenantId, table, keys.getValue(table).map { record.fields.getValue(it)!! })
+    override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
+        val key = Triple(requireNotNull(tenantId), table, keys.getValue(table).map { record.fields.getValue(it)!! })
         check(key !in rows) { "primary_key" }
         rows[key] = record
     }
@@ -159,35 +159,35 @@ class MemoryRecordStore : RecordStore, Snapshottable {
     /** Jedes `update`, dessen Änderung diese Funktion mit einer Ausnahme beantwortet, scheitert damit. */
     var failUpdateWhen: (Record) -> RuntimeException? = { null }
 
-    override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+    override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
         failUpdateWhen(changes)?.let { throw it }
-        val id = Triple(tenantId, table, key)
+        val id = Triple(requireNotNull(tenantId), table, key)
         val current = rows[id] ?: return false
         if (expected.fields.any { (column, value) -> current.fields[column] != value }) return false
         rows[id] = Record(current.fields + changes.fields)
         return true
     }
 
-    override fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean =
+    override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean =
         throw UnsupportedOperationException()
 
     override fun delete(
         tx: Transaction,
-        tenantId: TenantId,
+        tenantId: TenantId?,
         table: String,
         key: List<TypedValue>,
         expected: Record,
     ): Boolean = throw UnsupportedOperationException()
 
-    override fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long =
+    override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
         throw UnsupportedOperationException()
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
         throw UnsupportedOperationException()
 
-    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
+    override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
         val columns = query.index?.let(indexes::getValue) ?: keys.getValue(table)
-        val hits = all(tenantId, table).filter { record ->
+        val hits = all(requireNotNull(tenantId), table).filter { record ->
             query.equals.withIndex().all { (i, value) -> record.fields[columns[i]] == value } &&
                 (query.to == null || compare(record.fields[columns[query.equals.size]], query.to!!.value).let { if (query.to!!.inclusive) it <= 0 else it < 0 })
         }

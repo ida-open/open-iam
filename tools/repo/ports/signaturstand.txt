@@ -732,13 +732,13 @@ fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 data class Record(val fields: Map<String, TypedValue?>)
 class RecordViolation(val table: String, val constraint: String) : RuntimeException("$table: $constraint")
 interface RecordStore {
-fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record?
-fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record)
-fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean
-fun update( tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record, ): Boolean
-fun delete(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record): Boolean
-fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage
-fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long
+fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record?
+fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record)
+fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean
+fun update( tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record, ): Boolean
+fun delete(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record): Boolean
+fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage
+fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 data class Bound(val value: TypedValue, val inclusive: Boolean)
