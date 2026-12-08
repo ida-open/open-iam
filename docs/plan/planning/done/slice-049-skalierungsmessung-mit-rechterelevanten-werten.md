@@ -220,7 +220,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Messfenster. Das fachliche Ergebnis und die Aussagekraft des Durchsatzes bekommen je einen Befund.
 - **Beobachtungs-Register.** `BEO-ALL/messung-unter-fremdlast`,
   `BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht` und `BEO-ALL/aussage-ueber-den-messumfang-hinaus`.
-- **Folge-Slices.** [slice-274](../open/slice-274-skalierungsluecke-im-schreibpfad-eingrenzen.md)
+- **Folge-Slices.** [slice-274](../next/slice-274-skalierungsluecke-im-schreibpfad-eingrenzen.md)
   wertet die eingefrorenen Rohmarken von A aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
