@@ -122,11 +122,9 @@ Ansatz:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Rechtezähler (`SPEC-386` Nr. 6) ist gebaut und liegt auf `main`.
-
-**Stand 2026-12-03:** Der Rechtezähler ist auf `main` nicht gebaut (`ObjectComponent` und `RecalculationRunner`
-nennen ihn als Grenze; weder in `blf/` noch in `iam/` noch in der Messung gibt es Code dafür). Der Slice ging
-nach dem Anspruch zurück nach `open/` (blockiert); der Bau des Rechtezählers hat noch keinen Träger.
+**Start** (`next` → `in-progress`): Der Rechtezähler ist im produktiven Neuberechnungslauf nachgewiesen.
+[slice-263](slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die Anbindung und Messpunkte nach
+`SPEC-386` Nr. 6.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

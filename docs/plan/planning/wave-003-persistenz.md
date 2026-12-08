@@ -56,6 +56,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-260](open/slice-260-loeschprotokoll-und-vermerke-in-der-postgresql-ablage.md) | Löschprotokoll und Vermerke in der PostgreSQL-Ablage | SPEC-411 |
 | [slice-261](open/slice-261-pseudonymtresor-in-postgresql.md) | Pseudonymtresor in PostgreSQL | SPEC-236 · SPEC-256 Nr. 7 · SPEC-441 |
 | [slice-262](open/slice-262-mandantensatz-und-sperrhistorie-in-postgresql.md) | Mandantensatz und Sperrhistorie in PostgreSQL | SPEC-301 · SPEC-441 Nr. 3 |
+| [slice-263](open/slice-263-rechtezaehler-im-neuberechnungslauf.md) | Rechtezähler im Neuberechnungslauf | SPEC-386 Nr. 1 und Nr. 6 · SPEC-203 Nr. 2 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
@@ -104,7 +105,8 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   Quellen [slice-176](done/wave-002-ports/archive.zip) und
   [slice-169](done/wave-002-ports/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md).
 - **Rechtezähler und Skalierung.** `slice-255` liefert den Rechtezähler nach SPEC-386 Nr. 6.
-  Die produktive Anbindung des Zählers geht `slice-049` voraus. Beim Schnitt sind `slice-049`, `slice-053` und
+  `slice-263` bindet den Zähler im produktiven Neuberechnungslauf vor `slice-049`.
+  Beim Schnitt sind `slice-049`, `slice-053` und
   [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) zu lesen. Für den Digest der
   `commandId` gilt `slice-017` M-13. Die Messung übernimmt aus `slice-043` die Zeile `ZUTEILUNG`, die Fäden je
   Replikat, getrennte Exit-Codes für Befund und Abbruch, den Kopplungskommentar in `Verbindungen.kt`, die
@@ -131,8 +133,7 @@ Die folgenden Einträge aus dem [Beobachtungs-Register](observations/README.md) 
 - `wave-002-ports` liefert Ports, Vertragstests und Signaturstand. Die Adapter dieser Welle liefern die
   Datenhaltung und den Autorisierungsschritt für `wave-004-kern`.
 - `wave-006-adapter` kann seit Abschluss von Wave 002 parallel laufen.
-- Die Startbedingung von `slice-049` ist der gebaute Rechtezähler. Die offenen fachlichen Festlegungen
-  des Autorisierungsschritts und die Betreiberfreigabe zur Ausnahmeliste gelten jeweils an ihren Lieferpunkten.
+- `slice-049` startet nach dem Nachweis des Rechtezählers im produktiven Neuberechnungslauf aus `slice-263`.
 
 ## 6. Out-of-Scope für diese Welle
 
