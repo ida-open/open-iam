@@ -179,6 +179,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `DeputyContract.kt`, `MemoryDeputies.kt` | update | Berechtigung vor Existenzaussagen, Konflikt, Version, Gültigkeit |
+| `MemoryGovernanceWorld.kt`, `MemoryAccessWorld.kt` | update | objektgebundene Erlaubnisse im vorhandenen Fixture |
 | `SodExceptionContract.kt`, `MemorySodExceptions.kt` | update | Anfangsstand und Personenbezug einer Ausnahme |
 | `AccessReportContract.kt`, `MemoryAccessReports.kt` | update | Reihenfolge und gleiches Orakel für Seite und Export |
 | `GovernanceCatalog.kt`, `ContractGateTest.kt` | update | Fallmengen der Gegenproben und der Teil-Vermerke |
@@ -195,12 +196,15 @@ Zugriffsdatensatz und hat keine Version. `AccessFixture.grant` legt einen Datens
 mit fremdem Mandanten und fehlendem Berichtsrecht. Im gemischten Bericht steht `ACCESS` vor `ROLE`.
 Punkt 12 führt `e47df09f`, einmal `SPEC-367`. Frage 7 verbleibt bei `slice-183` und `slice-197`.
 
-- `DEP-SC-03` verwendet für beide Identitätsseiten fehlende und uneingeschränkte Leseberechtigung und hält die
-  Existenz vor der Bedingung sowie die Anlegeberechtigung vor der Existenz.
+- `DEP-SC-03` verwendet für beide Identitätsseiten fehlende, objektgebundene und uneingeschränkte
+  Leseberechtigung. Die Existenzprüfung folgt der Anlegeberechtigung und liegt vor der Identitätsbedingung.
+  Die objektgebundene Erlaubnis gilt an einer vorhandenen anderen Kennung.
 - `DEP-SC-01`, `.07`, `.10` bis `.12` prüfen Version 1 und genau einen Schritt bei beobachtbaren Übergängen.
-  Beim Ende sichert der aktive Stand die Versionsabweisung. Beim beendeten Stand hat die Zustandsabweisung
-  Vorrang auch bei falscher Version. Der fehlende Zustands-Code bleibt Teil-Vermerk. Die Abweisungen lassen den
-  Stand gleich. Das Leserecht ist eine zusätzliche Voraussetzung für Existenzaussagen zu unbekannten Kennungen.
+  Beim Ende sichert der aktive Stand die Abweisung einer niedrigeren und einer höheren Version. Beim beendeten
+  Stand hat die Zustandsabweisung Vorrang auch bei falscher Version. Der fehlende Zustands-Code bleibt Teil-Vermerk.
+  Die Abweisungen lassen den Stand gleich. Für dieselbe unbekannte Kennung prüft `DEP-SC-07` vier Kombinationen:
+  allein Leseerlaubnis, allein Beendigungserlaubnis, Beendigung mit objektgebundener und mit uneingeschränkter
+  Leseerlaubnis. Die objektgebundene Erlaubnis gilt für eine vorhandene Vertretung, die der Aufrufer damit liest.
 - `DEP-SC-05` legt eine Vertretung mit Beginn vor `now` an. Der Port liefert Beginn und Zeitpunkt der Festlegung.
   Entscheidungen von vor dem Commit beobachtet `DeputyPort` nicht. `DEP-SC-08` prüft fremde und unbekannte Kennung
   ohne Leserecht sowie ungültige Seitengröße in Verbindung mit fehlendem Zugriff.
@@ -212,7 +216,9 @@ Punkt 12 führt `e47df09f`, einmal `SPEC-367`. Frage 7 verbleibt bei `slice-183`
   sowie die Grenzen von `limit` (100 ohne Angabe, 1 bis 1000).
 - **Gegenproben:** fehlende Existenzaussage-Grenze, fehlerhafter Versionsbeginn und -schritt, Versionsprüfung
   vor Zustand, Verbot des rückdatierten Beginns, fremde Seite ohne Erlaubnis und umgekehrte Reihenfolge
-  der Berichtarten. Für die bestehenden Zusagen bleibt der Fallkatalog aktiv.
+  der Berichtarten. Separate Mutanten lassen die objektgebundene Erlaubnis bei `appoint` bzw. `end` als
+  Typentscheidung gelten, lassen beim Ende allein das Leserecht gelten oder akzeptieren die niedrigere Version.
+  Für die bestehenden Zusagen bleibt der Fallkatalog aktiv.
 
 **Gelesen wurden:** `SPEC-202` Nr. 12, `SPEC-348` Nr. 5, `SPEC-383`, `SPEC-424` Nr. 1 und
 `SPEC-441` Nr. 4 e). Die Grenzen aus §1 und `slice-194` bleiben im Testbericht. Der fachliche Nachweis
