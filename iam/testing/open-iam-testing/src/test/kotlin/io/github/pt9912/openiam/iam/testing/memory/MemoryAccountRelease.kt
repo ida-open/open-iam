@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.iam.testing.PairKind
 import io.github.pt9912.openiam.iam.testing.ReleaseRecord
 import java.time.Instant
 import java.util.UUID
+import java.util.Arrays
 import io.github.pt9912.openiam.iam.testing.memory.ReleaseStep.CONDITION
 import io.github.pt9912.openiam.iam.testing.memory.ReleaseStep.INVALID
 import io.github.pt9912.openiam.iam.testing.memory.ReleaseStep.PERSON
@@ -23,6 +24,16 @@ enum class ReleaseDefect {
     LIST_UNKNOWN_EMPTY,
     LIST_NEEDS_CONDITION,
     LIST_UNSORTED,
+    LIST_ORDERS_BY_UTF16,
+    INCLUDES_RELEASED_TARGETS,
+    DUPLICATE_TARGETS_ACCEPTED,
+    RELEASE_ACTOR_CONTEXT_DROPPED,
+    RELEASE_REMOVES_ACCOUNT,
+    RELEASE_REMOVES_TARGET,
+    RELEASE_CHANGES_PAIR,
+    RELEASE_CHANGES_ACCOUNT_EXTERNAL_ID,
+    RELEASE_CHANGES_TARGET_BINDING,
+    RELEASE_CHANGES_PAIR_VERSION,
     LIST_NUMERIC_ORDER,
     LIST_NOT_DELETED_LISTED,
     SET_CONFIRMED_LISTED,
@@ -82,8 +93,8 @@ internal class MemoryAccountRelease(
         on(ReleaseDefect.CONDITION_IGNORES_STATE), on(ReleaseDefect.CONDITION_IGNORES_EVER_ACTIVE),
     )
 
-    private fun allowed(c: SecurityContext, unchecked: ReleaseDefect, alsoOrders: ReleaseDefect): Boolean =
-        on(unchecked) || RELEASE in c.permissions ||
+    private fun allowed(c: SecurityContext, identityId: UUID, unchecked: ReleaseDefect, alsoOrders: ReleaseDefect): Boolean =
+        on(unchecked) || world.permission(c, RELEASE, identityId) ||
             (on(alsoOrders) && (READ in c.permissions || DECIDE in c.permissions))
 
     private fun known(c: SecurityContext, identityId: UUID, foreign: ReleaseDefect) =
@@ -93,7 +104,7 @@ internal class MemoryAccountRelease(
     fun list(c: SecurityContext, identityId: UUID): ReleasableTargets {
         val exists = known(c, identityId, ReleaseDefect.LIST_FOREIGN_TENANT)
         if (on(ReleaseDefect.LIST_EXISTENCE_BEFORE_PERMISSION) && !exists) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        if (!allowed(c, ReleaseDefect.LIST_UNCHECKED, ReleaseDefect.LIST_ORDER_PERMISSION_ACCEPTED)) {
+        if (!allowed(c, identityId, ReleaseDefect.LIST_UNCHECKED, ReleaseDefect.LIST_ORDER_PERMISSION_ACCEPTED)) {
             throw rejected(ErrorCode.ACCESS_DENIED)
         }
         if (on(ReleaseDefect.LIST_NEEDS_CONDITION)) access.checkCondition(c, ConditionFlaws())
@@ -113,8 +124,11 @@ internal class MemoryAccountRelease(
 
     private fun ordered(listed: List<ReleasableTarget>): List<ReleasableTarget> = when {
         on(ReleaseDefect.LIST_UNSORTED) -> listed
-        on(ReleaseDefect.LIST_NUMERIC_ORDER) -> listed.sortedBy { it.targetId.substringAfterLast('-').toInt() }
-        else -> listed.sortedBy { it.targetId }
+        on(ReleaseDefect.LIST_NUMERIC_ORDER) -> listed.sortedBy { it.targetId.substringAfterLast('-').toIntOrNull() }
+        on(ReleaseDefect.LIST_ORDERS_BY_UTF16) -> listed.sortedBy { it.targetId }
+        else -> listed.sortedWith { a, b ->
+            Arrays.compareUnsigned(a.targetId.toByteArray(Charsets.UTF_8), b.targetId.toByteArray(Charsets.UTF_8))
+        }
     }
 
     private fun basisOf(kind: PairKind): ReleaseBasis? = when (kind) {
@@ -138,7 +152,8 @@ internal class MemoryAccountRelease(
         val result = LinkedHashMap<String, ReleaseBasis>()
         for ((key, pair) in world.pairs) {
             val basis = basisOf(pair.kind)
-            if (key.first in identities && basis != null) result.putIfAbsent(key.second, basis)
+            val unreleased = key !in world.releases || on(ReleaseDefect.INCLUDES_RELEASED_TARGETS)
+            if (key.first in identities && basis != null && unreleased) result.putIfAbsent(key.second, basis)
         }
         return result
     }
@@ -160,7 +175,7 @@ internal class MemoryAccountRelease(
         if (on(ReleaseDefect.CONDITION_BEFORE_PERMISSION)) access.checkCondition(c, flaws)
         val exists = known(c, identityId, ReleaseDefect.CONFIRM_FOREIGN_TENANT)
         if (on(ReleaseDefect.CONFIRM_EXISTENCE_BEFORE_PERMISSION) && !exists) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
-        if (!allowed(c, ReleaseDefect.CONFIRM_UNCHECKED, ReleaseDefect.CONFIRM_ORDER_PERMISSION_ACCEPTED)) {
+        if (!allowed(c, identityId, ReleaseDefect.CONFIRM_UNCHECKED, ReleaseDefect.CONFIRM_ORDER_PERMISSION_ACCEPTED)) {
             throw rejected(ErrorCode.ACCESS_DENIED)
         }
         if (!exists) throw rejected(ErrorCode.OBJECT_NOT_FOUND)
@@ -191,22 +206,40 @@ internal class MemoryAccountRelease(
                 world.pairs.keys.filter { it.second == target }.forEach { record(it.first, target, basis, c) }
             }
             if (on(ReleaseDefect.CONFIRM_DISCARDS_ORDERS)) discard(identityId, target)
+            changeReleasePair(identityId, target)
         }
+    }
+
+    private fun changeReleasePair(identityId: UUID, target: String) {
+        val pair = world.pairs[identityId to target] ?: return
+        if (on(ReleaseDefect.RELEASE_REMOVES_ACCOUNT)) pair.account = null
+        if (on(ReleaseDefect.RELEASE_REMOVES_TARGET)) pair.targetBindingId = null
+        if (on(ReleaseDefect.RELEASE_CHANGES_PAIR)) pair.kind = PairKind.CONFIRMED
+        if (on(ReleaseDefect.RELEASE_CHANGES_ACCOUNT_EXTERNAL_ID)) {
+            pair.account = pair.account?.copy(externalId = "changed-account")
+        }
+        if (on(ReleaseDefect.RELEASE_CHANGES_TARGET_BINDING) && pair.targetBindingId != null) {
+            pair.targetBindingId = "changed-binding"
+        }
+        if (on(ReleaseDefect.RELEASE_CHANGES_PAIR_VERSION)) pair.version++
     }
 
     /** Nr. 9 b): `targetIds` nennt genau die zu bestätigenden Ziele; sonst, auch ohne ein solches Ziel, abgewiesen. */
     private fun checkTargets(identityId: UUID, targetIds: List<String>, expected: Map<String, ReleaseBasis>) {
         val named = targetIds.toSet()
         val deleted = identityId in world.deleted || on(ReleaseDefect.NOT_DELETED_ACCEPTED)
-        val known = world.pairs.keys.filter { it.first == identityId }.map { it.second }.toSet()
-        val exact = when {
-            on(ReleaseDefect.ANY_KIND_ACCEPTED) -> named.isNotEmpty() && named.all { it in known }
-            on(ReleaseDefect.SUBSET_ACCEPTED) -> named.isNotEmpty() && named.all { it in expected }
-            on(ReleaseDefect.SUPERSET_ACCEPTED) -> expected.isNotEmpty() && named.containsAll(expected.keys)
-            on(ReleaseDefect.EMPTY_ACCEPTED) && named.isEmpty() -> true
-            else -> expected.isNotEmpty() && named == expected.keys
+        val unique = named.size == targetIds.size || on(ReleaseDefect.DUPLICATE_TARGETS_ACCEPTED)
+        if (!deleted || !unique || !releaseSetMatches(identityId, named, expected.keys)) {
+            throw rejectedByRule("ACCOUNT_RELEASE_INVALID")
         }
-        if (!deleted || !exact) throw rejectedByRule("ACCOUNT_RELEASE_INVALID")
+    }
+
+    private fun releaseSetMatches(identityId: UUID, named: Set<String>, expected: Set<String>): Boolean = when {
+        on(ReleaseDefect.ANY_KIND_ACCEPTED) -> named.isNotEmpty() && named.all { identityId to it in world.pairs }
+        on(ReleaseDefect.SUBSET_ACCEPTED) -> named.isNotEmpty() && named.all { it in expected }
+        on(ReleaseDefect.SUPERSET_ACCEPTED) -> expected.isNotEmpty() && named.containsAll(expected)
+        on(ReleaseDefect.EMPTY_ACCEPTED) && named.isEmpty() -> true
+        else -> expected.isNotEmpty() && named == expected
     }
 
     /** Nr. 9 c): die Identität gehört zur Person des Principals, oder Personen eines Auftrags eines genannten Paars. */
@@ -232,7 +265,12 @@ internal class MemoryAccountRelease(
     private fun record(identityId: UUID, target: String, basis: ReleaseBasis, c: SecurityContext) {
         val by = if (on(ReleaseDefect.CONFIRMED_BY_DROPPED)) "" else c.principalId
         val at = if (on(ReleaseDefect.CONFIRMED_AT_EPOCH)) Instant.EPOCH else access.now
-        world.releases[identityId to target] = ReleaseRecord(basis, by, at)
+        val key = identityId to target
+        world.releases[key] = ReleaseRecord(basis, by, at)
+        val actor = access.actorRecord(c).copy(principalId = by)
+        world.releaseActors[key] = if (on(ReleaseDefect.RELEASE_ACTOR_CONTEXT_DROPPED)) {
+            actor.copy(identityId = null, personId = null)
+        } else actor
     }
 
     private fun discard(identityId: UUID, target: String) {

@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.testing.oracle
@@ -113,7 +115,9 @@ internal object AccountReleaseScenarios {
         val active = r.run.cast.member("active", "person-active")
         val left = uuid(0x990)
         r.run.fixture.identity(IdentitySeed(left, "person-left", assignable = false))
-        for (id in listOf(active.identityId, left)) {
+        val planned = uuid(0x992)
+        r.run.fixture.identity(IdentitySeed(planned, "person-planned", everActive = false))
+        for (id in listOf(active.identityId, left, planned)) {
             r.run.fixture.pair(id, "t-1", PairKind.REMOVED)
             r.run.fixture.pair(id, "t-2", PairKind.NEVER_MANAGED)
             oracle(r.list(id).targets.isEmpty()) { "releasableTargets einer Identität ohne DELETED: ${r.list(id)}" }
@@ -124,6 +128,17 @@ internal object AccountReleaseScenarios {
         oracle(r.list(other).targets == onlyOne) { "releasableTargets einer anderen Identität" }
         oracle(r.list().targets == expected) { "releasableTargets nennt Ziele einer anderen Identität" }
         r.noRelease("releasableTargets")
+        listsUtf8(r)
+    }
+
+    /** SPEC-483 Nr. 10: Zielkennungen in aufsteigender UTF-8-Byteordnung. */
+    private fun listsUtf8(r: ReleaseRun) {
+        val supplementary = "u-\uD800\uDC00"
+        val bmp = "u-\uE000"
+        val identity = r.deletedWith("person-utf8", supplementary to PairKind.REMOVED, bmp to PairKind.NEVER_MANAGED)
+        oracle(r.list(identity).targets.map { it.targetId } == listOf(bmp, supplementary)) {
+            "releasableTargets ordnet die Kennungen nach UTF-8-Bytes"
+        }
     }
 
     /** SPEC-483 Nr. 10: Berechtigung vor Existenz, Mandant B, keine entscheidende Handlung. */
@@ -155,6 +170,15 @@ internal object AccountReleaseScenarios {
         oracle(r.list(own).targets == listOf(ReleasableTarget("t-3", ReleaseBasis.NEVER_MANAGED))) {
             "releasableTargets der eigenen Person"
         }
+        val caller = r.run.caller
+        val actor = Actor(caller.issuer, caller.name)
+        r.run.fixture.allow(actor, RELEASE, ResourceRef.Object(r.gone))
+        oracle(r.list(ctx = caller.context()).targets == expected) {
+            "objektbezogene Erlaubnis gibt die freigabefähigen Ziele frei"
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "releasableTargets mit eingeschränkter Erlaubnis bei unbekannter Kennung") {
+            r.list(uuid(0x9ff), caller.context())
+        }
     }
 
     /** SPEC-483 Nr. 9 d), e): je Ziel eine Freigabe mit Grundlage; Ziele, Aufträge und Paare bleiben. */
@@ -162,16 +186,48 @@ internal object AccountReleaseScenarios {
         val r = ReleaseRun(OrderRun(subject))
         val order = r.run.seed(target = "t-10", subject = r.gone)
         val other = r.deletedWith("person-other", "t-3" to PairKind.NEVER_MANAGED, "t-1" to PairKind.REMOVED)
-        r.confirm()
+        val observation = r.run.fixture as? ProvisioningReleaseObservation
+        val before = observation?.let { releaseSnapshots(r, it) }.orEmpty()
+        r.confirm(ids = r.releasable.reversed())
         for ((target, basis) in r.bases) {
             val record = r.run.fixture.release(r.gone, target)
             oracle(record == ReleaseRecord(basis, r.run.caller.name, FIXED_NOW)) { "Freigabe zu $target: $record" }
+            observation?.let { seen ->
+                val caller = r.run.caller
+                val expected = ActorRecord(caller.issuer, caller.name, caller.identityId, caller.identityId)
+                oracle(seen.confirmedBy(r.gone, target) == expected) { "gespeicherter ActorRecord zu $target" }
+                oracle(before[target] != null && seen.releasePairSnapshot(r.gone, target) == before[target]) {
+                    "confirmAccountRelease ändert Ziel-, Paar- oder Kontodaten zu $target"
+                }
+            }
         }
+        oracle(r.list().targets.isEmpty()) { "wirksame Freigaben werden nicht erneut angeboten" }
+        val first = r.releases(r.gone, r.releasable)
+        expectRejected("Bestätigung der bereits freigegebenen Ziele mit anderer commandId") { r.confirm() }
+        oracle(r.releases(r.gone, r.releasable) == first) { "die erneute Bestätigung überschreibt Freigaben" }
         oracle(r.releases(r.gone, r.kept.keys).values.all { it == null }) { "Freigabe zu einem Ziel, das nicht zählt" }
         r.run.unchanged("confirmAccountRelease", order)
         oracle(r.run.fixture.orderState(order.orderId) == QUARANTINED) { "confirmAccountRelease ändert einen Auftrag" }
         val unreleased = r.releases(other, listOf("t-3", "t-1")).values.all { it == null }
         oracle(unreleased) { "Freigabe zu einer anderen Identität mit einem Paar zu einem genannten Ziel" }
+    }
+
+    private fun releaseSnapshots(
+        r: ReleaseRun,
+        observation: ProvisioningReleaseObservation,
+    ): Map<String, ReleasePairSnapshot?> {
+        val snapshots = r.releasable.associateWith { observation.releasePairSnapshot(r.gone, it) }
+        val managed = snapshots["t-10"]
+        val account = managed?.account
+        oracle(managed != null && account != null && account.externalId.isNotBlank() &&
+            account.externalId == managed.pairExternalId && account.stableId == managed.pairStableId &&
+            managed.everManaged) {
+            "Aufbau: t-10 hat ein account mit der Kennung seines verwalteten Paars"
+        }
+        val neverManaged = snapshots["t-2"]
+        oracle(neverManaged != null && neverManaged.targetBindingId != null && !neverManaged.everManaged &&
+            neverManaged.account == null) { "Aufbau: t-2 hat eine Zielbindung und ein nie verwaltetes Paar" }
+        return snapshots
     }
 
     /** SPEC-483 Nr. 9 b): `targetIds` nennt genau die Ziele; die Identität ist `DELETED`; vor der Bedingung. */
@@ -182,6 +238,7 @@ internal object AccountReleaseScenarios {
         for (extra in r.kept.keys + "t-nope") {
             r.invalid("confirmAccountRelease mit $extra") { r.confirm(ids = all + extra) }
         }
+        r.invalid("confirmAccountRelease mit doppelt genannter Kennung") { r.confirm(ids = all + all.first()) }
         r.invalid("confirmAccountRelease ohne Ziel") { r.confirm(ids = emptyList()) }
         r.invalid("confirmAccountRelease allein mit einem bestätigten Ziel") { r.confirm(ids = listOf("x-confirmed")) }
         val bare = r.deletedWith("person-bare", "x-active" to PairKind.ACTIVE)
@@ -191,7 +248,9 @@ internal object AccountReleaseScenarios {
         val left = uuid(0x991)
         r.run.fixture.identity(IdentitySeed(left, "person-left", assignable = false))
         val active = r.run.cast.member("active", "person-active")
-        for (id in listOf(active.identityId, left)) {
+        val planned = uuid(0x992)
+        r.run.fixture.identity(IdentitySeed(planned, "person-planned", everActive = false))
+        for (id in listOf(active.identityId, left, planned)) {
             r.run.fixture.pair(id, "t-1", PairKind.REMOVED)
             r.run.fixture.pair(id, "t-2", PairKind.NEVER_MANAGED)
             r.invalid("confirmAccountRelease einer Identität, die nicht DELETED ist", id) {
@@ -216,6 +275,21 @@ internal object AccountReleaseScenarios {
         condition(r)
         ownPerson(r)
         personsOfTheOrders(r)
+        checksScopedPermission(r)
+    }
+
+    private fun checksScopedPermission(r: ReleaseRun) {
+        val caller = r.run.caller
+        val actor = Actor(caller.issuer, caller.name)
+        val target = "t-8"
+        val identity = r.deletedWith("person-scoped-release", target to PairKind.REMOVED)
+        r.run.fixture.allow(actor, RELEASE, ResourceRef.Object(identity))
+        val scoped = caller.context()
+        val unknown = uuid(0x9ff)
+        val what = "confirmAccountRelease bei unbekannter Kennung mit beschränkter Erlaubnis"
+        r.refused(ErrorCode.ACCESS_DENIED, what, unknown) { r.confirm(unknown, listOf(target), scoped) }
+        r.confirm(identity, listOf(target), scoped)
+        oracle(r.run.fixture.release(identity, target) != null) { "die objektbezogene Erlaubnis trägt die Freigabe" }
     }
 
     private fun permissionAndExistence(r: ReleaseRun) {
