@@ -130,8 +130,8 @@
   <testcase classname="memory.target-adoption" name="ADP-SC-10 (Teil)"/>
   <testcase classname="memory.target-adoption" name="ADP-SC-11 (Teil)"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-01 (Teil)"/>
-  <testcase classname="memory.provisioning-order" name="POR-SC-02 (Teil)"/>
-  <testcase classname="memory.provisioning-order" name="POR-SC-03 (Teil)"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-02"/>
+  <testcase classname="memory.provisioning-order" name="POR-SC-03"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-04 (Teil)"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-05 (Teil)"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-06 (Teil)"/>
