@@ -9,24 +9,16 @@ import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.ReadPackage
-import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
-import java.security.KeyFactory
-import java.security.PublicKey
 import java.security.Signature
-import java.security.interfaces.ECPublicKey
-import java.security.interfaces.EdECPublicKey
-import java.security.spec.ECGenParameterSpec
-import java.security.spec.ECParameterSpec
-import java.security.spec.X509EncodedKeySpec
 import java.time.Instant
-import java.util.Base64
 
 /**
  * Unterschrift, wie die Entgegennahme sie festhält (SPEC-041 g) (2)): mit dem Principal ihres Schlüssels zu dem
@@ -40,6 +32,7 @@ internal data class ReceivedSignature(
     val signature: String,
     val principal: Actor,
     val receivedAt: String,
+    val allowlistVersion: Long? = null,
 ) {
     /** Dieselbe Unterschrift derselben Rolle ist schon festgehalten. */
     fun matches(role: ApprovalRole, other: PackageSignature): Boolean =
@@ -61,10 +54,13 @@ internal data class ReceivedApproval(
                     "role" to it.role.name, "keyId" to it.keyId, "approvalPolicyVersion" to it.approvalPolicyVersion,
                     "signedAt" to it.signedAt, "signature" to it.signature, "issuer" to it.principal.issuer,
                     "principalId" to it.principal.principalId, "receivedAt" to it.receivedAt,
-                )
+                ) + listVersion(it)
             },
         ),
     )
+
+    private fun listVersion(signature: ReceivedSignature): Map<String, Long> =
+        signature.allowlistVersion?.let { mapOf("allowlistVersion" to it) }.orEmpty()
 
     companion object {
         /** Liest [json]; eine andere Form ist `RULE_PACKAGE_INTEGRITY_FAILED`. */
@@ -79,6 +75,9 @@ internal data class ReceivedApproval(
                     ApprovalRole.valueOf(field("role")), field("keyId"), field("approvalPolicyVersion"),
                     field("signedAt"),
                     field("signature"), Actor(field("issuer"), field("principalId")), field("receivedAt"),
+                    if (item.containsKey("allowlistVersion")) {
+                        (item["allowlistVersion"] as Long).also { require(it > 0) }
+                    } else null,
                 )
             }
             ReceivedApproval(root["installationId"] as String, scope, signatures)
@@ -90,14 +89,15 @@ internal data class ReceivedApproval(
 
 /**
  * Prüfung des Freigabenachweises (SPEC-041 c) bis e), SPEC-463 Nr. 6 und 7) gegen die eigene `INSTALLATION_ID` und die
- * Allowlist des Mandanten, die die Komposition übergibt; sie ist zugleich die Schlüsselhistorie beim Laden. Jede
- * Abweisung ist eine [BlfException] mit dem Code nach SPEC-041 e).
+ * übernommene Allowlist des Mandanten. Beim Laden wird jede Unterschrift über die Schlüsselhistorie geprüft.
+ * Die explizite Altschlüsselquelle trägt unversionierte Belege. Jede Abweisung trägt den Code nach SPEC-041 e).
  *
- * Grenze: ohne dieselbe Person (SPEC-041 c) zweiter Satz) und ohne Übernahme der Allowlist (SPEC-336).
+ * Grenze: Prüfung desselben Principals, ohne dieselbe Person (SPEC-041 c) zweiter Satz).
  */
 internal class PackageApprovals(
     private val installationId: String,
-    private val allowlist: (TenantId) -> List<AllowlistEntry>,
+    private val legacyKeys: (TenantId) -> List<AllowlistEntry>,
+    private val allowlist: TenantAllowlist? = null,
 ) {
     init {
         require(INSTALLATION_ID.matches(installationId)) {
@@ -122,6 +122,7 @@ internal class PackageApprovals(
      * Liefert den Nachweis mit den bisher festgehaltenen und den neuen Unterschriften.
      */
     fun receive(
+        tx: Transaction,
         tenantId: TenantId,
         read: ReadPackage,
         approval: PackageApproval,
@@ -155,15 +156,16 @@ internal class PackageApprovals(
             approval.digest,
             approval.approvalPolicyVersion,
         )
+        val source = current(tx, tenantId)
         val added = listOf(ApprovalRole.AUTHOR to approval.author, ApprovalRole.APPROVER to approval.approver)
             .mapNotNull { (role, signature) -> signature?.let { role to it } }
             .filter { (role, signature) -> held.none { it.matches(role, signature) } }
             .map { (role, signature) ->
-                val entry = admitted(tenantId, signature.keyId, signature.signedAt, now)
+                val entry = admitted(source.entries, signature.keyId, signature.signedAt, now)
                 verify(entry, tuple.bytes(role, signature.signedAt), signature.signature)
                 ReceivedSignature(
                     role, signature.keyId, approval.approvalPolicyVersion, signature.signedAt, signature.signature,
-                    checkNotNull(entry.principal), now.toString(),
+                    checkNotNull(entry.principal), now.toString(), source.version.takeIf { it > 0 },
                 )
             }
         return ReceivedApproval(installationId, approval.scope, held + added)
@@ -174,14 +176,30 @@ internal class PackageApprovals(
      * Zeitpunkt [now] und zu ihrem `signedAt`; verschiedene öffentliche Schlüssel, auch unter zwei `keyId`, und
      * verschiedene Principals, verglichen mit jeder festgehaltenen und der heutigen Zuordnung.
      */
-    fun checkActivation(tenantId: TenantId, stand: RuleStand, received: ReceivedApproval, now: Instant) {
+    fun <T> ordered(tenantId: TenantId, work: () -> T): T =
+        if (allowlist == null) work() else allowlist.ordered(tenantId, work)
+
+    fun requireActivationReady(tenantId: TenantId) {
+        if (allowlist?.canActivate(tenantId) == false) {
+            throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "Übernahme der Freigeberliste ausstehend")
+        }
+    }
+
+    fun checkActivation(
+        tx: Transaction,
+        tenantId: TenantId,
+        stand: RuleStand,
+        received: ReceivedApproval,
+        now: Instant,
+    ) {
         checkBinding(tenantId, received)
         val (author, approver) = ApprovalRole.entries.map { role ->
             received.signatures.lastOrNull { it.role == role }
                 ?: throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "Unterschrift ${role.name} fehlt")
         }
+        val current = current(tx, tenantId).entries
         val entries = listOf(author, approver).map { signature ->
-            admitted(tenantId, signature.keyId, signature.signedAt, now).also {
+            admitted(current, signature.keyId, signature.signedAt, now).also {
                 verify(
                     it,
                     tuple(stand, received, signature).bytes(signature.role, signature.signedAt),
@@ -190,7 +208,9 @@ internal class PackageApprovals(
             }
         }
         val (authorKey, approverKey) = entries
-        if (keyValue(authorKey) == keyValue(approverKey)) {
+        val authorValue = ApprovalKeys.value(ApprovalKeys.publicKey(authorKey))
+        val approverValue = ApprovalKeys.value(ApprovalKeys.publicKey(approverKey))
+        if (authorValue == approverValue) {
             throw BlfException(
                 ErrorCode.RULE_PACKAGE_NOT_APPROVED,
                 "derselbe Schlüssel für beide Rollen, auch unter zwei keyId",
@@ -212,24 +232,39 @@ internal class PackageApprovals(
      * Beim Laden (SPEC-041 d), SPEC-185 Anm. 2): Bindung und jede festgehaltene Unterschrift gegen die
      * Schlüsselhistorie.
      */
-    fun checkLoad(tenantId: TenantId, stand: RuleStand, received: ReceivedApproval) {
+    fun checkLoad(tx: Transaction, tenantId: TenantId, stand: RuleStand, received: ReceivedApproval) {
         checkBinding(tenantId, received)
         if (ApprovalRole.entries.any { role -> received.signatures.none { it.role == role } }) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Unterschrift fehlt")
         }
         received.signatures.forEach { signature ->
-            val entry = allowlist(tenantId).singleOrNull { it.keyId == signature.keyId }
-                ?: throw BlfException(
-                    ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
-                    "${stand.packageId}: Schlüssel unbekannt",
-                )
-            verify(
-                entry,
-                tuple(stand, received, signature).bytes(signature.role, signature.signedAt),
-                signature.signature,
-            )
+            val bytes = tuple(stand, received, signature).bytes(signature.role, signature.signedAt)
+            checkHistoricalSignature(tx, tenantId, signature, bytes)
         }
     }
+
+    private fun checkHistoricalSignature(
+        tx: Transaction,
+        tenantId: TenantId,
+        signature: ReceivedSignature,
+        bytes: ByteArray,
+    ) {
+        val version = signature.allowlistVersion
+        val entries = if (version == null) legacyKeys(tenantId) else {
+            allowlist?.historical(tx, tenantId, version)?.entries.orEmpty()
+        }
+        val candidates = if (allowlist == null) {
+            listOfNotNull(entries.singleOrNull { it.keyId == signature.keyId })
+        } else {
+            entries.filter { it.keyId == signature.keyId && it.principal == signature.principal }
+        }
+        if (candidates.none { verified(it, bytes, signature.signature) }) {
+            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Schlüssel oder Signatur unbestätigt")
+        }
+    }
+
+    private fun current(tx: Transaction, tenantId: TenantId): AdoptedAllowlist =
+        allowlist?.current(tx, tenantId) ?: AdoptedAllowlist(0, legacyKeys(tenantId))
 
     private fun checkBinding(tenantId: TenantId, received: ReceivedApproval) {
         if (received.installationId != installationId || received.scope != TransactionScope.Tenant(tenantId)) {
@@ -254,8 +289,8 @@ internal class PackageApprovals(
      * Zugelassener Schlüssel (SPEC-041 c) und e), SPEC-185 Anm. 2): genau ein Eintrag zum `keyId`, nicht widerrufen,
      * [now] und `signedAt` in `validFrom` bis `validUntil`, mit Principal.
      */
-    private fun admitted(tenantId: TenantId, keyId: String, signedAt: String, now: Instant): AllowlistEntry {
-        val entry = allowlist(tenantId).singleOrNull { it.keyId == keyId }
+    private fun admitted(entries: List<AllowlistEntry>, keyId: String, signedAt: String, now: Instant): AllowlistEntry {
+        val entry = entries.singleOrNull { it.keyId == keyId }
             ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Schlüssel nicht in der Allowlist")
         val signed = Instant.parse(signedAt)
         val revoked = entry.revokedAt?.let { it <= now } ?: false
@@ -271,47 +306,22 @@ internal class PackageApprovals(
      * ungültige Unterschrift.
      */
     private fun verify(entry: AllowlistEntry, bytes: ByteArray, signature: String) {
-        val valid = try {
-            val key = publicKey(entry)
-            Signature.getInstance(if (entry.algorithm == KeyAlgorithm.ED25519) "Ed25519" else "SHA256withECDSA").run {
-                initVerify(key)
-                update(bytes)
-                verify(decode(signature))
-            }
-        } catch (failure: GeneralSecurityException) {
-            false
-        } catch (failure: IllegalArgumentException) {
-            false
-        }
-        if (!valid) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Unterschrift ungültig")
-    }
-
-    private fun publicKey(entry: AllowlistEntry): PublicKey {
-        val spec = X509EncodedKeySpec(decode(entry.publicKey))
-        return when (entry.algorithm) {
-            KeyAlgorithm.ED25519 -> KeyFactory.getInstance("Ed25519").generatePublic(spec)
-            KeyAlgorithm.ECDSA_P256 -> (KeyFactory.getInstance("EC").generatePublic(spec) as ECPublicKey).also {
-                if (it.params.curve != P256.curve || it.params.order != P256.order)
-                    throw GeneralSecurityException("keine Kurve P-256")
-            }
+        if (!verified(entry, bytes, signature)) {
+            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "Unterschrift ungültig")
         }
     }
 
-    /** Der Schlüssel als Wert (Punkt der Kurve), unabhängig von der Kodierung, in der die Allowlist ihn führt. */
-    private fun keyValue(entry: AllowlistEntry): Any = when (val key = publicKey(entry)) {
-        is EdECPublicKey -> key.point.let { it.isXOdd to it.y }
-        is ECPublicKey -> key.w
-        else -> throw GeneralSecurityException("Schlüsselart nicht zugelassen")
-    }
-
-    /**
-     * Base64 in kanonischer Form (SPEC-463 Nr. 6 c)): mit Auffüllzeichen, und die Kodierung der Bytes ergibt den Wert;
-     * sonst `IllegalArgumentException`.
-     */
-    private fun decode(base64: String): ByteArray {
-        val bytes = Base64.getDecoder().decode(base64)
-        require(Base64.getEncoder().encodeToString(bytes) == base64) { "Base64 nicht in kanonischer Form" }
-        return bytes
+    private fun verified(entry: AllowlistEntry, bytes: ByteArray, signature: String): Boolean = try {
+        val key = ApprovalKeys.publicKey(entry)
+        Signature.getInstance(if (entry.algorithm == KeyAlgorithm.ED25519) "Ed25519" else "SHA256withECDSA").run {
+            initVerify(key)
+            update(bytes)
+            verify(ApprovalKeys.decode(signature))
+        }
+    } catch (_: GeneralSecurityException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
     }
 
     private fun isSignedAt(text: String): Boolean = SIGNED_AT.matches(text) &&
@@ -321,8 +331,5 @@ internal class PackageApprovals(
         val INSTALLATION_ID = Regex("[A-Za-z0-9_-]{1,64}")
         val VERSION = Regex("[A-Za-z0-9._-]{1,64}")
         val SIGNED_AT = Regex("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z")
-        val P256: ECParameterSpec = AlgorithmParameters.getInstance("EC")
-            .apply { init(ECGenParameterSpec("secp256r1")) }
-            .getParameterSpec(ECParameterSpec::class.java)
     }
 }

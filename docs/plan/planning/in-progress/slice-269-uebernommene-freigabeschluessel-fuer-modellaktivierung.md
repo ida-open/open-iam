@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md).
 
-**Berührte Spec-Stellen:** SPEC-041 · SPEC-123 · SPEC-185 · SPEC-336 · SPEC-441 · SPEC-446 · SPEC-463.
+**Berührte Spec-Stellen:** SPEC-041 · SPEC-123 · SPEC-185 · SPEC-249 · SPEC-336 · SPEC-441 · SPEC-445 ·
+SPEC-446 · SPEC-463.
 
 **Verantwortlich:** Codex (Zweig slice-269).
 
@@ -69,6 +70,15 @@ leere Liste, ungültige Listen, gesperrte und gelöschte Mandanten, konkurrieren
 Übernahme und Rollback nach Auditfehler ab. `PackageApprovals` verwendet
 kanonische Ed25519- und P-256-Schlüsselformen. `ALLOWLIST_CHANGE` erfasst im
 Audit die hinzugefügten, entfernten und geänderten Schlüsselkennungen.
+
+Die historische Schlüsselquelle des bisherigen Kataloganschlusses verifiziert unversionierte Belege. Die Prüfung
+bindet den Schlüssel an den gespeicherten Principal und die Signatur. Bei einem gemischten Beleg wird jede Signatur
+auf dem zu ihr gehörenden Weg gelesen. Der aktuelle Stand kommt aus der Übernahme über `AllowlistPort`.
+Die Messsteuerung nutzt den Port nach Mandantenanlage. Replikate lesen die gesamte Historie aus PostgreSQL.
+
+Die Kettenorakel der Messung und der bestehenden Durchstiche beziehen den gespeicherten Audit-Payload beim Nachrechnen
+jedes Glieds ein. Neu beobachtet werden die vollständige Standdifferenz, die Abweisung ungültiger Listen, der wirksame
+Schlüsselstand an zwei Instanzen sowie die Folge eines fehlgeschlagenen Audit-Schreibens.
 
 ## 4. Trigger
 

@@ -26,8 +26,8 @@ import kotlin.system.exitProcess
  *
  * - `umgebung`: Version und Einstellungen der Datenbank.
  * - `laden <db> <anzahl>`: legt die Datenbank an und den Bestand allein über die Ports der `Basiskomposition`
- *   (Regelpaket über `RuleCatalogPort` mit dem Nachweis einer neuen `Freigabe`, deren öffentliche Schlüssel sie für die
- *   Replikate in [Freigeber] ablegt; Identitäten über `ObjectCommandPort`; den Mandanten, für den kein Driving Port
+ *   (Freigeber-Schlüssel über `AllowlistPort`; Regelpaket über `RuleCatalogPort` mit dem Nachweis einer neuen
+ *   `Freigabe`; Identitäten über `ObjectCommandPort`; den Mandanten, für den kein Driving Port
  *   besteht, über `TenantRegistry` wie der Durchstich). Danach zählt sie die offenen Aufträge und die Kettenglieder;
  *   die Kette prüft erst [Pruefung] nach jedem Lauf.
  * - `vorbereiten <quelle> <db>`: legt `<db>` als Kopie von `<quelle>` neu an.
@@ -101,15 +101,14 @@ object Steuerung {
         val mandant = "t-messung"
         val beginn = System.nanoTime()
         val freigabe = Freigabe()
-        Freigeber.schreiben(freigabe.eintraege)
         Basiskomposition(
             { DriverManager.getConnection(url(db)) },
-            allowlist = freigabe.allowlist,
             persistence = PersistenceSettings(connections = LADE_FAEDEN),
         ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 app.tenants.insert(tx, Tenant(TenantId(mandant), TenantState.ACTIVE, 1, Instant.EPOCH))
             }
+            app.allowlistPort.apply(TransactionScope.Tenant(TenantId(mandant)), freigabe.eintraege)
             val paket = Basiskomposition.anzeigename()
             val stand = app.rules.submit(kontext(mandant), paket, freigabe.nachweis(TenantId(mandant), paket)).stand
             app.rules.activate(kontext(mandant), stand.packageId, stand.version, stand.digest)
@@ -131,7 +130,7 @@ object Steuerung {
             val groesse = Pruefung.abfragen(v, "SELECT pg_size_pretty(pg_database_size(current_database()))") { it.getString(1) }.single()
             println(
                 "LADEN db=$db identitaeten=$anzahl dauer_s=${f(dauer, 1)} je_s=${f(anzahl / dauer, 0)} faeden=$LADE_FAEDEN " +
-                    "auftraege_offen=$offen kettenglieder=$glieder groesse=$groesse weg=RuleCatalogPort,ObjectCommandPort",
+                    "auftraege_offen=$offen kettenglieder=$glieder groesse=$groesse weg=AllowlistPort,RuleCatalogPort,ObjectCommandPort",
             )
             if (offen != anzahl) {
                 println("LADEN FEHL: $offen offene Aufträge statt $anzahl")

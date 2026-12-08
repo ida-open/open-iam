@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
+import io.github.pt9912.openiam.blf.api.AllowlistPort
 import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BindingKind
@@ -26,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
+import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
@@ -85,6 +87,7 @@ import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 
 /**
@@ -102,6 +105,8 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
  * bestimmt zur Verwendung die Referenz. [targetBindings] führt die konfigurierten Ziele.
  * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
  * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
+ * Der Katalog nimmt ein Paket mit Freigabenachweis für [installationId] und dem über [allowlistPort] übernommenen
+ * Mandantenstand an (SPEC-041, SPEC-336). [allowlist] liefert historische Schlüssel vorhandener unversionierter Belege.
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
  * (SPEC-441 Nr. 2 h)); [connections] öffnet eine neue Verbindung, [close] schließt den Vorrat, und [lease] umhüllt die
  * Leihe, etwa für eine Messung.
@@ -154,9 +159,12 @@ class Basiskomposition(
         configured.copy(target = BetreibergebundenesZiel(configured.target, configured.ref(), operatorBindings))
     }
     private val processAudit = ProcessStepAudit(audit)
+    private val initialized = AtomicBoolean()
+    private val tenantAllowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
+    val allowlistPort: AllowlistPort = tenantAllowlist
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
-        allowlist, counters,
+        tenantAllowlist, counters, legacyKeys = allowlist,
     )
     private val stands = RuleStands(catalog, AssignmentGate.DECLARATIONS)
 
@@ -206,7 +214,10 @@ class Basiskomposition(
     )
 
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
-    override fun close() = pool.close()
+    override fun close() {
+        initialized.set(false)
+        pool.close()
+    }
 
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
     fun worker(
@@ -223,6 +234,10 @@ class Basiskomposition(
 
     /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
     fun provisioningWorker() = ProvisioningWorker(provisioningWork)
+
+    init {
+        initialized.set(true)
+    }
 
     companion object {
         /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */

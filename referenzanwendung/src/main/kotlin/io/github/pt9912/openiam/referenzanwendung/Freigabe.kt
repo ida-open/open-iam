@@ -22,8 +22,8 @@ import java.util.Base64
 
 /**
  * Ersteller und Freigebender der Referenzanwendung (SPEC-041): je ein Ed25519-Schlüsselpaar, das diese Instanz beim
- * Anlegen erzeugt; der private Teil liegt allein im Speicher. [allowlist] nennt beide öffentlichen Schlüssel mit ihren
- * Principals für jeden Mandanten und ist die Allowlist, die die Komposition dem Katalog übergibt; [nachweis] unterschreibt
+ * Anlegen erzeugt; der private Teil liegt allein im Speicher. [eintraege] enthält beide öffentlichen Schlüssel
+ * mit ihren Principals für die Übergabe an den Betreiber-Port. [nachweis] unterschreibt
  * ein Paket für einen Mandanten der Installation [installationId] (SPEC-463 Nr. 6); gelesen wird es mit den
  * [deklarationen] der Befehle.
  *
@@ -40,7 +40,7 @@ class Freigabe(
     /** Beide Einträge, gleich für jeden Mandanten. */
     val eintraege: List<AllowlistEntry> = listOf(eintrag(ERSTELLER, ersteller), eintrag(FREIGEBER, freigebender))
 
-    /** Allowlist je Mandant für die Komposition: [eintraege] in jedem. */
+    /** Historische Schlüsselliste für Belege aus der Referenzkomposition mit derselben Freigabe. */
     val allowlist: (TenantId) -> List<AllowlistEntry> = { eintraege }
 
     /** Nachweis für [paket] im Mandanten [tenantId]; [freigabe] falsch lässt die Unterschrift des Freigebenden weg. */

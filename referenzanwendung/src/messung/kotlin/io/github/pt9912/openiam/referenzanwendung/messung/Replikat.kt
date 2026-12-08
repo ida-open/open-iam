@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * hält ihn mit dem Erscheinen von `stopp` an und schreibt danach `ausleihen-<n>.csv` und zuletzt `fertig-<n>`
  * (Aufträge, die `runDue` als verarbeitet meldet, den letzten Fehler des Workers und die Werte der Grundeinstellung).
  *
- * Die Allowlist der Komposition liest es aus [Freigeber], abgelegt von `laden` der Steuerung.
+ * Das Replikat liest den übernommenen Freigeberstand über seinen Katalog aus der Datenbank.
  *
  * Umgebung: `MESSUNG_JDBC_URL`, `MESSUNG_REPLIKAT` (Nummer), `MESSUNG_SIGNAL` (Verzeichnis).
  */
@@ -29,11 +29,9 @@ object Replikat {
         val nummer = umgebung("MESSUNG_REPLIKAT").toInt()
         val signal = File(umgebung("MESSUNG_SIGNAL"))
 
-        val allowlist = Freigeber.lesen()
         lateinit var verbindungen: MessendeVerbindungen
         val app = Basiskomposition(
             { DriverManager.getConnection(url) },
-            allowlist = { allowlist },
             lease = { vorrat -> MessendeVerbindungen(vorrat).also { verbindungen = it } },
         )
         val verarbeitet = AtomicInteger()

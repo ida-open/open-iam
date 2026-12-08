@@ -7,7 +7,7 @@ import java.nio.file.Path
 /** Schemaquellen des gemeinsamen Aufbaus für Durchstich und Messung. */
 object Referenzschema {
     private val module = listOf(
-        "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
+        "blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
     )
 
     @JvmStatic
