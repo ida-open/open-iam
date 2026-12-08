@@ -101,7 +101,8 @@ internal class OperatorBindingRecords(private val records: RecordStore) {
     }
 
     private fun bindingRow(binding: OperatorBinding) = Record(mapOf(
-        "binding_id" to TypedValue.Text(binding.bindingId), "payload" to TypedValue.Text(OperatorBindingCodec.write(binding)),
+        "binding_id" to TypedValue.Text(binding.bindingId),
+        "payload" to TypedValue.Text(OperatorBindingCodec.write(binding)),
     ))
 
     private fun revision(version: Long) = Record(mapOf("version" to TypedValue.Integer(version)))

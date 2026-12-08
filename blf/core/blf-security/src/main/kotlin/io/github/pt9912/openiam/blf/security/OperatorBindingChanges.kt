@@ -49,8 +49,8 @@ internal class OperatorBindingChanges(
         singleHolder = (before.keys + after.keys).sorted().flatMap(::declarationChanges),
     )
 
-    private fun declarations(bindings: Map<String, OperatorBinding>) = bindings.values.filter { it.singleHolder != null }
-        .map { it.bindingId to declarationKey(it) }.toSet()
+    private fun declarations(bindings: Map<String, OperatorBinding>) = bindings.values
+        .filter { it.singleHolder != null }.map { it.bindingId to declarationKey(it) }.toSet()
 
     private fun declarationKey(binding: OperatorBinding) = Triple(
         binding.targetId, binding.adapterType, binding.singleHolder?.objectClass,

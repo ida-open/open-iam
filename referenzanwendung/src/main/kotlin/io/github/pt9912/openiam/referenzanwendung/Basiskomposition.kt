@@ -83,6 +83,7 @@ import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 
 /**
  * Basiskomposition der Referenzanwendung in einem JVM-Prozess: verdrahtet Kern, Policy, Katalog der Regelpakete,
@@ -94,9 +95,9 @@ import java.util.UUID
  * Worker ([worker], [processWorker]) verarbeiten die Aufträge und Instanzen aller Mandanten aus derselben Datenbank. Die
  * Schranke meldet jede Änderung einer Zuweisung an [desiredState], mit [assignmentParticipant] statt dessen an diesen.
  * Ein Ziel in [targets] gilt allein in dem Mandanten, den seine Bindung nennt (SPEC-453 Nr. 1). Die Komposition nimmt
- * den `SecretProvider` [secrets] an und reicht ihn an die Connectoren der Ziele; nennt ein Ziel eine Referenz und ist
- * kein Provider angebunden oder kennt der [DateiSecretProvider] sie nicht, endet der Bau mit `PORT_NOT_CONFIGURED`
- * (SPEC-095 f) (2), SPEC-187 Nr. 13), bevor die Datenhaltung berührt ist; [targetBindings] führt die gebundenen Ziele.
+ * den `SecretProvider` [secrets] an und reicht ihn an die Connectoren der Ziele. Verlangt ein Ziel einen Provider,
+ * endet der Bau bei fehlendem Port mit `PORT_NOT_CONFIGURED` (SPEC-095 f) (2)). Die übernommene Betreiberbindung
+ * bestimmt zur Verwendung die Referenz. [targetBindings] führt die konfigurierten Ziele.
  * Der Katalog nimmt ein Paket nur mit Freigabenachweis für [installationId] an (SPEC-041); die Freigeber-Schlüssel je
  * Mandant nennt [allowlist], ohne Angabe ist sie leer, und kein Paket wird angenommen.
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
@@ -148,8 +149,7 @@ class Basiskomposition(
     val operatorBindings = AdoptOperatorBindings(unitOfWork, records, tenants, counters, audit, clock,
         sourceProfiles, targetRemoval)
     val targetBindings: List<ProvisioningTargetBinding> = configuredTargets.map { configured ->
-        val target = configured.copy(access = configured.access.copy(secretRefs = emptyList()))
-        target.copy(target = BetreibergebundenesZiel(configured.target, target.ref(), operatorBindings))
+        configured.copy(target = BetreibergebundenesZiel(configured.target, configured.ref(), operatorBindings))
     }
     private val processAudit = ProcessStepAudit(audit)
     private val catalog = RulePackageCatalog(
@@ -269,8 +269,8 @@ class Basiskomposition(
         /**
          * Ziel `keycloak` der Referenzanwendung im Mandanten [tenantId]: Realm `openiam-ziel`, Abgleich über `username` aus `email`, ein Konto
          * allein mit Zuordnung (`ENTITLED`), Positivliste die Realm-Rolle `viewer`, die Client-Rolle `reader` des Clients
-         * `reports-app` und die Gruppe `/berichte`. Die Zugangsdaten nennt die Bindung als Referenz [secret]; den Wert
-         * liefert der `SecretProvider` der Komposition, mit dem [binden] den [KeycloakTarget] baut. Vertrauensanker,
+         * `reports-app` und die Gruppe `/berichte`. Den Wert der übernommenen Referenz liefert der `SecretProvider`
+         * der Komposition. Vertrauensanker,
          * Zeitgrenzen und Rückrufprüfung gehen an den Connector; das Schreibbudget der Provisionierung übernimmt
          * [timeouts]. Die Komposition prüft den Zugang vor der Verwendung anhand der angenommenen Betreiberbindung.
          * Ziele mehrerer Mandanten verwenden getrennte installationsweit eindeutige [targetId].
@@ -280,12 +280,11 @@ class Basiskomposition(
             endpoint: Endpoint,
             trustAnchors: KeyStore? = null,
             timeouts: TargetTimeouts = TargetTimeouts(),
-            secret: SecretRef = KEYCLOAK_SECRET,
             revocation: RevocationCheck = RevocationCheck.REQUIRE,
             targetId: String = KEYCLOAK_TARGET_ID,
             bindingId: String = targetId,
-        ) = ZielKonfiguration(listOf(secret)) { secrets ->
-            keycloakBinding(tenantId, endpoint, secret, targetId, bindingId,
+        ) = ZielKonfiguration(requiresSecrets = true) { secrets ->
+            keycloakBinding(tenantId, endpoint, targetId, bindingId,
                 KeycloakTarget(secrets, trustAnchors, timeouts, revocation))
         }
 
@@ -298,42 +297,34 @@ class Basiskomposition(
             bindingId: String = targetId,
         ): OperatorBinding = OperatorBinding(
             tenantId, bindingId, BindingKind.TARGET, "keycloak", targetId = targetId,
-            endpoints = listOf(io.github.pt9912.openiam.blf.api.Endpoint(endpoint.scheme, endpoint.host, endpoint.port)),
+            endpoints = listOf(BindingEndpoint(endpoint.scheme, endpoint.host, endpoint.port)),
             secretRefs = listOf(secret),
         )
 
-        /**
-         * Bindet die Konfigurationen [targets] an den Provider [secrets]. Nennt eine Konfiguration eine Referenz und
-         * ist [secrets] null, oder kennt ein [DateiSecretProvider] sie nicht, ist es `PORT_NOT_CONFIGURED`.
-         */
+        /** Bindet die Konfigurationen an den Provider und prüft Ziel- und Bindungskennungen. */
         fun binden(targets: List<ZielKonfiguration>, secrets: SecretProvider?): List<ProvisioningTargetBinding> {
-            targets.forEach { requireProvider(it, secrets) }
+            if (secrets == null && targets.any { it.requiresSecrets }) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
             val configured = targets.map { it.bind(secrets ?: NO_SECRETS) }
-            if (configured.map { it.targetId }.toSet().size != configured.size) {
-                throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, "Doppelte Zielkennung")
+            if (configured.any { !validTarget(it) } || configured.map { it.targetId }.toSet().size != configured.size) {
+                throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID)
             }
             return configured
         }
 
-        private fun requireProvider(target: ZielKonfiguration, secrets: SecretProvider?) {
-            val missing = when {
-                target.secretRefs.isEmpty() -> null
-                secrets == null -> target.secretRefs.first()
-                secrets is DateiSecretProvider -> target.secretRefs.firstOrNull { !secrets.knows(it) }
-                else -> null
+        private fun validTarget(target: ProvisioningTargetBinding): Boolean = target.targetId.isNotBlank() &&
+            BINDING_ID.matches(target.access.bindingId) && target.access.secretRefs.isEmpty() &&
+            target.access.endpoints.isNotEmpty() && target.access.endpoints.all {
+                it.scheme.isNotBlank() && it.host.isNotBlank() && it.port in 1..MAX_PORT
             }
-            if (missing != null) {
-                val name = "${missing.scope}/${missing.name}"
-                throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Referenz $name ohne Provider")
-            }
-        }
+
+        private val BINDING_ID = Regex("[A-Za-z0-9_-]{1,64}")
+        private const val MAX_PORT = 65_535
 
         private val NO_SECRETS = SecretProvider { error("kein SecretProvider angebunden") }
 
         private fun keycloakBinding(
             tenantId: TenantId,
             endpoint: Endpoint,
-            secret: SecretRef,
             targetId: String,
             bindingId: String,
             target: KeycloakTarget,
@@ -362,7 +353,7 @@ class Basiskomposition(
                         TargetGrant("GROUP", "/berichte"),
                     ),
                 ),
-                access = TargetAccess(bindingId, listOf(endpoint), listOf(secret)),
+                access = TargetAccess(bindingId, listOf(endpoint), emptyList()),
                 target = target,
                 timeouts = target.timeouts,
             )

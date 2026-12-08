@@ -9,7 +9,6 @@ import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
-import java.nio.file.Path
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -74,13 +73,12 @@ class BasiskompositionTest {
         }
 
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-        assertEquals("Referenz referenzanwendung/keycloak-ziel ohne Provider", failure.message)
     }
 
     @Test
     fun `ein Ziel ohne Referenz braucht keinen Provider`() {
         val bound = Basiskomposition.keycloak(TenantId("t-1"), endpoint).bind(provider)
-        val withoutReference = ZielKonfiguration(emptyList()) { bound }
+        val withoutReference = ZielKonfiguration(requiresSecrets = false) { bound }
 
         assertEquals(listOf(bound), Basiskomposition.binden(listOf(withoutReference), null))
     }
@@ -88,7 +86,7 @@ class BasiskompositionTest {
     @Test
     fun `die Komposition reicht ihren Provider an die Zielkonfiguration`() {
         var received: SecretProvider? = null
-        val target = ZielKonfiguration(listOf(Basiskomposition.KEYCLOAK_SECRET)) {
+        val target = ZielKonfiguration(requiresSecrets = true) {
             received = it
             Basiskomposition.keycloak(TenantId("t-1"), endpoint).bind(it)
         }
@@ -99,28 +97,12 @@ class BasiskompositionTest {
     }
 
     @Test
-    fun `eine Referenz ohne Pfad im Provider der Referenzanwendung endet den Bau mit PORT_NOT_CONFIGURED`() {
+    fun `die Startkonfiguration verlangt keine Referenz im Dateiprovider`() {
         val files = DateiSecretProvider(emptyMap())
-
-        val failure = assertThrows<BlfException> {
-            Basiskomposition(
-                untouched,
-                secrets = files,
-                targets = listOf(Basiskomposition.keycloak(TenantId("t-1"), endpoint)),
-            )
-        }
-
-        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-    }
-
-    @Test
-    fun `eine Referenz mit Pfad im Provider der Referenzanwendung bindet das Ziel`() {
-        val file = SecretFile(Path.of("zugang.json"), SecretKind.CLIENT_CREDENTIALS)
-        val files = DateiSecretProvider(mapOf(Basiskomposition.KEYCLOAK_SECRET to file))
-
         val bindings = Basiskomposition.binden(listOf(Basiskomposition.keycloak(TenantId("t-1"), endpoint)), files)
 
         assertEquals(listOf(TenantId("t-1")), bindings.map { it.tenantId })
+        assertEquals(emptyList<SecretRef>(), bindings.single().access.secretRefs)
     }
 
     @Test
@@ -135,25 +117,22 @@ class BasiskompositionTest {
     }
 
     @Test
-    fun `eine abgeleitete Zielkonfiguration nennt dieselben Referenzen und braucht denselben Provider`() {
+    fun `eine abgeleitete Zielkonfiguration braucht denselben Provider`() {
         val derived = Basiskomposition.keycloak(TenantId("t-1"), endpoint).mit { it.copy(targetId = "anders") }
 
-        assertEquals(listOf(Basiskomposition.KEYCLOAK_SECRET), derived.secretRefs)
         val failure = assertThrows<BlfException> { Basiskomposition.binden(listOf(derived), null) }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
         assertEquals("anders", derived.bind(provider).targetId)
     }
 
     @Test
-    fun `die Referenz des Ziels keycloak steht in der Konfiguration und in der Bindung`() {
+    fun `die Referenz des Ziels keycloak steht im Betreiberstand`() {
         val own = SecretRef("test", "anderes-ziel")
+        val tenant = TenantId("t-1")
+        val configuration = Basiskomposition.keycloak(tenant, endpoint)
+        val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secret = own)
 
-        val configuration = Basiskomposition.keycloak(TenantId("t-1"), endpoint, secret = own)
-
-        assertEquals(listOf(own), configuration.secretRefs)
-        assertEquals(listOf(own), configuration.bind(provider).access.secretRefs)
-        val file = SecretFile(Path.of("x"), SecretKind.PASSWORD)
-        val files = DateiSecretProvider(mapOf(Basiskomposition.KEYCLOAK_SECRET to file))
-        assertThrows<BlfException> { Basiskomposition.binden(listOf(configuration), files) }
+        assertEquals(emptyList<SecretRef>(), configuration.bind(provider).access.secretRefs)
+        assertEquals(listOf(own), binding.secretRefs)
     }
 }

@@ -21,9 +21,11 @@ import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.OperatorBindingPort
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RestoreNotice
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -84,12 +86,16 @@ class AdoptOperatorBindings(
         val correlation = UUID.randomUUID().toString()
         val adoption = Adoption(tenantId, bindings.associateBy { it.bindingId }, removed, actor, changedBy, correlation)
         try {
+            inTenant(tenantId) { requireActiveTenant(it, tenantId, LockMode.NONE) }
             validation.check(tenantId, bindings, removed)
             retryConflicts { adopt(adoption) }
         } catch (_: AcceptedNoChange) {
             // Die im No-op angelegte Versionszeile ist zurückgerollt.
         } catch (_: InvalidOperatorBinding) {
             reject(adoption)
+        } catch (failure: TenantUnavailable) {
+            ready.remove(tenantId)
+            throw failure
         } catch (_: RuntimeException) {
             unavailable(tenantId)
         }
@@ -106,14 +112,22 @@ class AdoptOperatorBindings(
     fun activeTarget(tenantId: TenantId, targetId: String, bindingId: String, adapterType: String): OperatorBinding? =
         restoreGate.read {
             if (tenantId !in ready) return@read null
-            val binding = inTenant(tenantId) { store.stand(it, tenantId, LockMode.SHARED).bindings[bindingId] }
-            binding?.takeIf {
-                tenantId in ready && it.kind == BindingKind.TARGET && it.targetId == targetId && it.adapterType == adapterType
-            }
+            val stand = inTenant(tenantId) { tx ->
+                if (tenants.find(tx, tenantId, LockMode.SHARED)?.state != TenantState.ACTIVE) return@inTenant null
+                store.stand(tx, tenantId, LockMode.SHARED)
+            } ?: return@read null
+            val binding = stand.bindings[bindingId]
+            if (tenantId !in ready) return@read null
+            binding?.takeIf { it.kind == BindingKind.TARGET && it.targetId == targetId && it.adapterType == adapterType }
+                ?: throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID)
         }
 
     /** Freigabe für den Löschlauf, dessen Transaktion auch die zugehörigen Mandantendatensätze entfernt. */
-    fun releaseClaims(tx: Transaction, tenantId: TenantId, limit: Int): Int = store.releaseClaims(tx, tenantId, limit)
+    fun releaseClaims(tx: Transaction, tenantId: TenantId, limit: Int): Int {
+        val scope = tx.scope
+        if (scope is TransactionScope.Tenant && scope.tenantId != tenantId) throw ScopeViolation()
+        return store.releaseClaims(tx, tenantId, limit)
+    }
 
     override fun applyRestore(restore: RestoreNotice) {
         restoreGate.write {
@@ -140,6 +154,7 @@ class AdoptOperatorBindings(
     private fun adopt(tx: Transaction, adoption: Adoption, plan: Plan) {
         val tenantId = adoption.tenantId
         counters.lock(tx, tenantId, CounterKey.Rights, plan.mode)
+        requireActiveTenant(tx, tenantId, LockMode.SHARED)
         val initialized = store.initialize(tx, tenantId)
         val stand = store.stand(tx, tenantId, LockMode.EXCLUSIVE)
         if (stand.version != plan.version) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
@@ -181,9 +196,13 @@ class AdoptOperatorBindings(
             retryConflicts {
                 inTenant(adoption.tenantId) { tx ->
                     counters.lock(tx, adoption.tenantId, CounterKey.Rights, CounterMode.SHARED)
+                    requireActiveTenant(tx, adoption.tenantId, LockMode.SHARED)
                     audit.append(tx, tx.scope, listOf(event(adoption)))
                 }
             }
+        } catch (failure: TenantUnavailable) {
+            ready.remove(adoption.tenantId)
+            throw failure
         } catch (_: RuntimeException) {
             unavailable(adoption.tenantId)
         }
@@ -202,6 +221,14 @@ class AdoptOperatorBindings(
         reasonCode = if (change == null) ErrorCode.OPERATOR_BINDING_INVALID.name else null,
         bindingChange = change,
     )
+
+    private fun requireActiveTenant(tx: Transaction, tenantId: TenantId, lock: LockMode) {
+        when (tenants.find(tx, tenantId, lock)?.state) {
+            TenantState.ACTIVE -> Unit
+            null, TenantState.DELETED -> throw TenantUnavailable(ErrorCode.TENANT_UNKNOWN)
+            TenantState.SUSPENDED, TenantState.DELETION_PENDING -> throw TenantUnavailable(ErrorCode.TENANT_SUSPENDED)
+        }
+    }
 
     private fun unavailable(tenantId: TenantId): Nothing {
         ready.remove(tenantId)
@@ -237,6 +264,8 @@ class AdoptOperatorBindings(
     private data class Plan(val version: Long, val mode: CounterMode)
 
     private class AcceptedNoChange : RuntimeException()
+
+    private class TenantUnavailable(code: ErrorCode) : BlfException(code)
 
     private companion object {
         const val DEFAULT_MAX_ATTEMPTS = 3

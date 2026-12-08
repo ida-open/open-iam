@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditSingleHolderTransition
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BindingKind
@@ -24,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
@@ -50,7 +52,9 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger
@@ -81,7 +85,8 @@ class OperatorBindingPostgresTest {
 
     @BeforeAll
     fun prepare(@TempDir work: Path) {
-        url = installDerivedSchema("operator_binding_probe", PostgresSchema.derive(emptyList(), javaClass.classLoader, modules), work)
+        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, modules)
+        url = installDerivedSchema("operator_binding_probe", schema, work)
     }
 
     @BeforeEach
@@ -146,7 +151,7 @@ class OperatorBindingPostgresTest {
         val reachedAudit = CountDownLatch(1)
         val release = CountDownLatch(1)
         val waitingPid = CompletableFuture<Int>()
-        val first = adoption(audit = AuditWriter { tx, scope, events ->
+        val first = adoption(audit = auditWriter { tx, scope, events ->
             reachedAudit.countDown()
             check(release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
             if (rollback) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
@@ -179,6 +184,28 @@ class OperatorBindingPostgresTest {
                 release.countDown()
             }
         }
+    }
+
+    @Test
+    fun `ein fehlender Mandant hinterlaesst auch nach Restore keinen reaktivierbaren Stand`() {
+        val missing = TenantId("unregistered")
+        val port = adoption()
+        val binding = target(missing)
+        assertEquals(ErrorCode.TENANT_UNKNOWN, outcome { port.apply(missing, listOf(binding), emptyList()) })
+        assertNull(version(missing))
+        assertTrue(port.adopted(missing).isEmpty())
+        assertTrue(claims().isEmpty())
+        assertTrue(events(missing).isEmpty())
+
+        port.applyRestore(RestoreNotice("missing-tenant", Instant.EPOCH, emptyMap()))
+        uow.execute(TransactionScope.Installation) { tx ->
+            tenants.insert(tx, Tenant(missing, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+        port.apply(B, listOf(target(B)), emptyList())
+        assertEquals(ErrorCode.OPERATOR_BINDING_INVALID, outcome { port.apply(missing, listOf(binding), emptyList()) })
+        assertEquals(listOf(B.value), claims().values.toList())
+        assertNull(port.activeTarget(missing, "target", "binding", "keycloak"))
+        assertNull(version(missing))
     }
 
     @Test
@@ -241,19 +268,72 @@ class OperatorBindingPostgresTest {
             assertEquals(2L, version(A))
             assertEquals(3, warnings.size)
             assertTrue(warnings.all { it.parameters.toList() == listOf("target", "entity") })
-            port.apply(A, listOf(second.copy(singleHolder = null)), emptyList())
+            val replacement = second.copy(bindingId = "replacement")
+            port.apply(A, listOf(replacement), listOf(second.bindingId))
             assertEquals(2L, revision(A))
-            assertEquals(AuditSingleHolderTransition.entries, events(A).mapNotNull { it.draft.bindingChange }
-                .flatMap { it.singleHolder }.map { it.change })
+            port.apply(A, listOf(replacement.copy(singleHolder = null)), emptyList())
+            assertEquals(3L, revision(A))
+            val changes = events(A).mapNotNull { it.draft.bindingChange }.flatMap { it.singleHolder }
+            assertEquals(listOf("DECLARED", "CHANGED", "WITHDRAWN", "DECLARED", "WITHDRAWN"),
+                changes.map { it.change.name })
+            assertTrue(changes.filter { it.change == AuditSingleHolderTransition.WITHDRAWN }
+                .all { it.justification == null })
         } finally {
             logger.removeHandler(collector)
+        }
+    }
+
+    @Test
+    fun `eine spaetere lokale Stoerung kann nicht hinter einem fruehen Commit verschwinden`() {
+        val afterCommit = CountDownLatch(1)
+        val publishCommit = CountDownLatch(1)
+        val secondStarts = CountDownLatch(1)
+        val successfulWrite = ThreadLocal<Boolean>()
+        val writes = AtomicInteger()
+        val transaction = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                val result = uow.execute(scope, work)
+                if (successfulWrite.get() == true) {
+                    successfulWrite.remove()
+                    afterCommit.countDown()
+                    check(publishCommit.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                }
+                return result
+            }
+        }
+        val port = adoption(transaction, auditWriter { tx, scope, drafts ->
+            if (drafts.single().tenantId == A) {
+                if (writes.incrementAndGet() != 1) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+                successfulWrite.set(true)
+            }
+            writer.append(tx, scope, drafts)
+        })
+        val binding = target(A)
+        Executors.newFixedThreadPool(2).use { pool ->
+            val first = pool.submit<ErrorCode?> { outcome { port.apply(A, listOf(binding), emptyList()) } }
+            try {
+                assertTrue(afterCommit.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                val second = pool.submit<ErrorCode?> {
+                    secondStarts.countDown()
+                    outcome { port.apply(A, listOf(binding.copy(technicalAccounts = listOf("account"))), emptyList()) }
+                }
+                assertTrue(secondStarts.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertThrows<TimeoutException> { second.get(500, TimeUnit.MILLISECONDS) }
+                publishCommit.countDown()
+                assertNull(first.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, second.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertNull(port.activeTarget(A, "target", "binding", "keycloak"))
+                assertEquals(listOf(binding), port.adopted(A))
+            } finally {
+                publishCommit.countDown()
+            }
         }
     }
 
     private inner class Fixture : OperatorBindingSourceFixture, TargetRemovalParticipant {
         private val named = HashMap<Pair<TenantId, String>, MutableList<String>>()
         private val fail = AtomicBoolean()
-        private val audit = AuditWriter { tx, scope, events ->
+        private val audit = auditWriter { tx, scope, events ->
             if (fail.compareAndSet(true, false)) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
             writer.append(tx, scope, events)
         }
@@ -296,10 +376,16 @@ class OperatorBindingPostgresTest {
         }
     }
 
+    private fun auditWriter(action: (Transaction, TransactionScope, List<AuditEventDraft>) -> Unit): AuditWriter =
+        object : AuditWriter {
+            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) =
+                action(tx, scope, events)
+        }
+
     private fun connect() = DriverManager.getConnection(url)
 
     private fun adoption(
-        transaction: PostgresUnitOfWork = uow,
+        transaction: UnitOfWork = uow,
         audit: AuditWriter = writer,
         removal: TargetRemovalParticipant? = null,
     ) = AdoptOperatorBindings(transaction, records, tenants, counters, audit, clock, PROFILES, removal)

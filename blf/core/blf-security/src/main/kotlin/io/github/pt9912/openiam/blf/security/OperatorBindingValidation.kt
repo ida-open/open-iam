@@ -22,8 +22,9 @@ internal class OperatorBindingValidation(profiles: Map<String, OperatorSourcePro
     fun check(tenantId: TenantId, bindings: List<OperatorBinding>, removed: Set<String>) {
         val ids = bindings.map(OperatorBinding::bindingId)
         val targetIds = bindings.filter { it.kind == BindingKind.TARGET }.map(OperatorBinding::targetId)
-        if ((ids + removed).any { !BINDING_ID.matches(it) } || ids.size != ids.toSet().size || ids.any { it in removed } ||
-            targetIds.size != targetIds.toSet().size || bindings.any { !valid(it, tenantId) }
+        val invalidIds = (ids + removed).any { !BINDING_ID.matches(it) } ||
+            ids.size != ids.toSet().size || ids.any { it in removed }
+        if (invalidIds || targetIds.size != targetIds.toSet().size || bindings.any { !valid(it, tenantId) }
         ) throw InvalidOperatorBinding()
         val secrets = bindings.flatMap(OperatorBinding::secretRefs).toSet()
         if (bindings.any { binding -> binding.referenceSecretRefs.orEmpty().any { it in secrets } }) {
@@ -33,7 +34,9 @@ internal class OperatorBindingValidation(profiles: Map<String, OperatorSourcePro
 
     private fun valid(binding: OperatorBinding, tenantId: TenantId): Boolean =
         binding.tenantId == tenantId && Charsets.UTF_8.newEncoder().canEncode(OperatorBindingCodec.write(binding)) &&
-            (binding.secretRefs + binding.referenceSecretRefs.orEmpty()).all { it.scope.isNotBlank() && it.name.isNotBlank() } &&
+            (binding.secretRefs + binding.referenceSecretRefs.orEmpty()).all {
+                it.scope.isNotBlank() && it.name.isNotBlank()
+            } &&
             binding.endpoints.all { it.scheme.isNotBlank() && it.host.isNotBlank() && it.port in 1..MAX_PORT } &&
             when (binding.kind) {
                 BindingKind.SOURCE -> validSource(binding)
@@ -48,7 +51,9 @@ internal class OperatorBindingValidation(profiles: Map<String, OperatorSourcePro
     }
 
     private fun validTarget(binding: OperatorBinding): Boolean {
-        if (binding.targetId.isNullOrBlank() || binding.adapterType.isBlank() || binding.endpoints.isEmpty()) return false
+        if (binding.targetId.isNullOrBlank() || binding.adapterType.isBlank() || binding.endpoints.isEmpty()) {
+            return false
+        }
         val declaration = binding.singleHolder ?: return true
         return SINGLE_HOLDER_CLASSES[binding.adapterType] == declaration.objectClass &&
             JUSTIFICATION.matches(declaration.justification)

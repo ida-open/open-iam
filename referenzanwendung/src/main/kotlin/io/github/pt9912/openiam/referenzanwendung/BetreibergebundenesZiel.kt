@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
@@ -36,11 +38,17 @@ internal class BetreibergebundenesZiel(
         if (request.tenantId != configured.tenantId || request.targetId != configured.targetId ||
             request.access != configured.access
         ) throw AccessDenied(VIOLATION)
-        val binding = operatorBindings.activeTarget(
-            configured.tenantId, configured.targetId, configured.access.bindingId, connector.targetType,
-        ) ?: throw AccessDenied(RETRYABLE)
+        val binding = try {
+            operatorBindings.activeTarget(configured.tenantId, configured.targetId, configured.access.bindingId,
+                connector.targetType)
+        } catch (failure: BlfException) {
+            if (failure.code != ErrorCode.CONNECTOR_CONFIGURATION_INVALID) throw failure
+            throw AccessDenied(VIOLATION)
+        } ?: throw AccessDenied(RETRYABLE)
         if (configured.access.endpoints.any { address ->
-                binding.endpoints.none { it.scheme == address.scheme && it.host == address.host && it.port == address.port }
+                binding.endpoints.none {
+                    it.scheme == address.scheme && it.host == address.host && it.port == address.port
+                }
             }
         ) throw AccessDenied(VIOLATION)
         return request.copy(access = configured.access.copy(secretRefs = binding.secretRefs))
@@ -50,6 +58,6 @@ internal class BetreibergebundenesZiel(
 
     private companion object {
         val RETRYABLE = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE)
-        val VIOLATION = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "BINDING_VIOLATION")
+        val VIOLATION = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, ErrorCode.CONNECTOR_CONFIGURATION_INVALID.name)
     }
 }

@@ -106,7 +106,7 @@ class KeycloakDurchstichTest {
     }
 
     private fun keycloak(tenant: TenantId) = Basiskomposition.keycloak(
-        tenant, endpoint, anchors, timeouts, secret = secretRef(tenant), targetId = targetId(tenant),
+        tenant, endpoint, anchors, timeouts, targetId = targetId(tenant),
     )
 
     private fun targetId(tenant: TenantId) = "keycloak-${tenant.value}"

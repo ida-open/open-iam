@@ -1,16 +1,11 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.SecretProvider
-import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
 
-/**
- * Konfiguration eines Ziels der Basiskomposition: nennt die Referenzen seiner Zugangsdaten ([secretRefs]) und baut die
- * Bindung samt Connector aus dem `SecretProvider` der Komposition ([bind]). Die Komposition ruft [bind] erst, wenn jede
- * Referenz einen angebundenen Provider hat (SPEC-095 f) (2)).
- */
+/** Baut den Connector für das Ziel aus dem Provider der Komposition. */
 class ZielKonfiguration(
-    val secretRefs: List<SecretRef>,
+    val requiresSecrets: Boolean,
     private val binder: (SecretProvider) -> ProvisioningTargetBinding,
 ) {
     /** Bindung mit einem Connector, der [secrets] trägt. */
@@ -18,5 +13,5 @@ class ZielKonfiguration(
 
     /** Dieselbe Konfiguration, deren Bindung [change] abwandelt. */
     fun mit(change: (ProvisioningTargetBinding) -> ProvisioningTargetBinding): ZielKonfiguration =
-        ZielKonfiguration(secretRefs) { change(binder(it)) }
+        ZielKonfiguration(requiresSecrets) { change(binder(it)) }
 }

@@ -72,7 +72,7 @@ class ProzessTest {
         clock = clock,
         secrets = unused,
         targets = mandanten.all.map {
-            Basiskomposition.keycloak(it, endpoint, secret = secretRef(it), targetId = targetId(it))
+            Basiskomposition.keycloak(it, endpoint, targetId = targetId(it))
         },
         assignmentParticipant = participant,
         allowlist = freigabe.allowlist,

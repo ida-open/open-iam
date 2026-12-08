@@ -575,7 +575,9 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   Verhalten, nennt Ihre Dokumentation sie. Kann er sie nicht erfüllen, scheitert `REQUIRED` stets, und versandt wird
   nur mit der [Abweichung](betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung). Der Adapter weicht
   nie aus eigener Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
-- `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework. Einen
+- `IdentitySource`: Die Komposition meldet den eigenen `adapterType` mit Ortsprüfung und Angabe zur Netznutzung
+  für die Betreiberübergabe an. Das Profil muss dem Adaptervertrag entsprechen. Für CSV und SuccessFactors sind
+  die Profile eingebaut. Die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework. Einen
   Datensatz, dessen Werte Sie nicht eindeutig bestimmen können, kennzeichnen Sie mit `defect`. `position` ist die Stelle
   des Datensatzes in der Folge von `records()`: Die erste ist 1, jede folgende um 1 größer, keine fehlt und keine kommt
   doppelt vor, auch nicht bei einem Datensatz mit `defect`. Bricht das Lesen ab, melden Sie `SOURCE_UNAVAILABLE`, nie
