@@ -51,7 +51,7 @@ ohne Audit-Ereignis; danach ist der Principal wieder erreichbar.
 benannt); `POL-CT-20` und `POLICY_MAX_DURATION` als „nicht auswertbar“ aus der Closure von
 [`slice-163`](../done/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) (Review F-2 c)).
 
-**Fehlergrenze aus [`slice-193`](../in-progress/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md):**
+**Fehlergrenze aus [`slice-193`](../done/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md):**
 Beim Autorisierungsschritt unterscheidet der Lesefehler-Fall den gewöhnlichen Ausfall von einer weitergereichten
 `TransactionFailed` sowie `ScopeViolation` und `Error` (`SPEC-382` Nr. 1 b), `SPEC-441`).
 Auslöser ist die Umsetzung der Lesesicht am Schritt. Der Fall führt die fehlerhafte Wiedergabe als
