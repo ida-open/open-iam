@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `DISCARDED` sowohl ohne Statusfilter als auch mit dem passenden Filter (SPEC-489 Nr. 2).
 
 **Übernimmt:** G-8 aus
-[Slice 173](../open/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md).
+[Slice 173](../next/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md).
 Die Festlegung liegt mit `67ac02a1` vor; der Enum-Wert ist vorhanden.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
