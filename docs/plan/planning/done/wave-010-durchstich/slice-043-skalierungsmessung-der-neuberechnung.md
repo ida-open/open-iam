@@ -6,7 +6,7 @@
 
 **Welle:** [wave-010-durchstich](wave-010-durchstich.md)
 **Archiviert mit:** wave-010-durchstich · **Geschlossen:** 2026-12-02
-**Hervorgegangen:** [slice-049](../../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) ·
+**Hervorgegangen:** [slice-049](../../in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) ·
 [`BEO-ALL/auslassung-ohne-benennung`](../../observations/BEO-ALL/auslassung-ohne-benennung/observation.md) ·
 [`BEO-ALL/aussage-ueber-den-messumfang-hinaus`](../../observations/BEO-ALL/aussage-ueber-den-messumfang-hinaus/observation.md) ·
 [`BEO-ALL/beleg-und-gelaufener-stand-getrennt`](../../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/observation.md) ·
