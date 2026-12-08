@@ -47,7 +47,7 @@ stehen fest und sind an Rückführung und Wiederaufnahme von Läufen belegt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `G-167-3`, `G-167-4` sowie die Punkte 6 und 7 folgen in
-  [Slice 240](./slice-240-freigabe-und-ausfuehrung-der-rueckfuehrung-pruefen.md).
+  [Slice 240](../in-progress/slice-240-freigabe-und-ausfuehrung-der-rueckfuehrung-pruefen.md).
 - `G-217-1` und `G-217-4` folgen in
   [Slice 239](../done/slice-239-identitaetskontext-der-rueckfuehrung-pruefen.md).
 - Der Spezifikationstext entsteht vor dem Build. Der Slice liefert die Fälle und keine produktiven Adapter.
