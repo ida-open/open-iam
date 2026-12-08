@@ -68,7 +68,7 @@
   <testcase classname="memory.deputy" name="DEP-SC-05 (Teil)"/>
   <testcase classname="memory.deputy" name="DEP-SC-06 (Teil)"/>
   <testcase classname="memory.deputy" name="DEP-SC-07 (Teil)"/>
-  <testcase classname="memory.deputy" name="DEP-SC-08 (Teil)"/>
+  <testcase classname="memory.deputy" name="DEP-SC-08"/>
   <testcase classname="memory.deputy" name="DEP-SC-09"/>
   <testcase classname="memory.deputy" name="DEP-SC-10 (Teil)"/>
   <testcase classname="memory.deputy" name="DEP-SC-11 (Teil)"/>
@@ -82,13 +82,13 @@
   <testcase classname="memory.sod-exception" name="SOD-SC-06 (Teil)"/>
   <testcase classname="memory.sod-exception" name="SOD-SC-07 (Teil)"/>
   <testcase classname="memory.sod-exception" name="SOD-SC-08 (Teil)"/>
-  <testcase classname="memory.sod-exception" name="SOD-SC-09"/>
+  <testcase classname="memory.sod-exception" name="SOD-SC-09 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-01 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-02 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-03 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-04"/>
   <testcase classname="memory.access-report" name="RPT-SC-05 (Teil)"/>
-  <testcase classname="memory.access-report" name="RPT-SC-06 (Teil)"/>
+  <testcase classname="memory.access-report" name="RPT-SC-06"/>
   <testcase classname="memory.access-report" name="RPT-SC-07 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-08 (Teil)"/>
   <testcase classname="memory.access-report" name="RPT-SC-09 (Teil)"/>
