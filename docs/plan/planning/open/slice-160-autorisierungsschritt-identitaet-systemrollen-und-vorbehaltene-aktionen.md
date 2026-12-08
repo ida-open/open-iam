@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-382` Nr. 2 c) bis e), Nr. 3, Nr. 4 und Nr. 8 · `SPEC-383` · `SPEC-393` · `SPEC-500`
 (`SRP-CT`)
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer, Zweig `slice-160`).
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-03.
 
@@ -40,8 +40,9 @@ zu fragen; bei einer vorbehaltenen Aktion (`SPEC-383`) ohne die Systemrolle `sec
 bestimmt der Schritt je Entscheidung über `SystemRoleProvider` und trägt sie in `Subject.systemRoles`. Ein Systemkontext
 erhält nie eine vorbehaltene Aktion (`SPEC-382` Nr. 4).
 
-Dazu gehört der Ausfall des Providers am Schritt, `POL-CT-20` (`SPEC-382` Nr. 8): Wirft `SystemRoleProvider` oder
-überschreitet der Aufruf `POLICY_MAX_DURATION` (`SPEC-393`), ist das „nicht auswertbar“ nach `SPEC-382` Nr. 1 b) — der
+Dazu gehört der Ausfall des Providers am Schritt, `POL-CT-20` (`SPEC-382` Nr. 8): Wirft `SystemRoleProvider`,
+überschreitet der Aufruf `POLICY_MAX_DURATION` (`SPEC-393`) oder liefert der Provider keine Menge, gilt die Policy
+nach `SPEC-382` Nr. 3 als nicht auswertbar. Der
 Schritt endet mit `POLICY_UNAVAILABLE`, nie mit `ACCESS_DENIED` oder `ALLOW`, ohne Frage an den Port, ohne Wirkung und
 ohne Audit-Ereignis; danach ist der Principal wieder erreichbar.
 
@@ -83,10 +84,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ist wie eine fehlende Berechtigung der Operation erfasst.
 - [ ] Der Schritt fragt `SystemRoleProvider` je Entscheidung und füllt `Subject.systemRoles`; eine vorbehaltene Aktion
       ohne `security-officer` endet mit `ACCESS_DENIED`, in einem Systemkontext immer; bei Ausfall des Providers trägt
-      der Principal die Rolle nie (`SRP-CT-03`); bei Wurf oder Zeitüberschreitung des Providers endet der Schritt mit
-      `POLICY_UNAVAILABLE` (`POL-CT-20`, `SPEC-382` Nr. 8).
+      der Principal die Rolle nie (`SRP-CT-03`); bei Wurf, Zeitüberschreitung oder fehlender Menge endet der Schritt
+      mit `POLICY_UNAVAILABLE` (`SPEC-382` Nr. 3, `POL-CT-20`).
 - [ ] Je Weg ein Fall im Test des Schritts — nicht aktive Identität, vorbehaltene Aktion mit und ohne Rolle,
-      Systemkontext, Ausfall des Providers (Wurf und Überschreitung von `POLICY_MAX_DURATION`) —, jeder rot unter dem
+      Systemkontext, Ausfall des Providers (Wurf, Überschreitung von `POLICY_MAX_DURATION`, fehlende Menge),
+      jeder rot unter dem
       Bruch seiner Sicherung (Mutationsprobe).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -122,10 +124,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md)
-liegt in
-`done/`, `wave-003-persistenz` ist eröffnet, kein Slice in `in-progress/` ändert `DefaultAuthorizationStep`, und der
-Architect hat die Lücke geschlossen, die `SPEC-382` Nr. 3 lässt: Nr. 3 sagt, wer die Rolle zuteilt, nicht, womit der
-Schritt abweist, wenn der Provider nicht antwortet.
+liegt in `done/`, `wave-003-persistenz` ist eröffnet und kein anderer Slice in `in-progress/` ändert
+`DefaultAuthorizationStep`. `SPEC-382` Nr. 3 legt die Abweisung bei Ausfall des Providers fest.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -154,8 +154,8 @@ dasteht.
   — **Ausgang:** bei Closure.
 - Heute setzt `resolve` die Identität nie; die Prüfung im Schritt ist bis `wave-005-iam` ohne Aufrufer und allein durch
   die Fälle belegt — **Ausgang:** bei Closure.
-- Die Abweisung bei Ausfall des Providers ist in der Spezifikation offen (siehe §4); ohne Antwort des Architects
-  erfindet der Slice keinen Code (`BEO-ALL/auslassung-ohne-benennung`) — **Ausgang:** bei Closure.
+- Eine fehlende Menge und eine leere Menge haben unterschiedliche Folgen. `POL-CT-20` belegt den Ausfall und die
+  Wiederkehr, der Fall der vorbehaltenen Aktion belegt die reguläre leere Menge. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
