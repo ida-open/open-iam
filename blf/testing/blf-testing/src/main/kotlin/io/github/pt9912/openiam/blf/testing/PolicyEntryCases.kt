@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.RoleGrant
 import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -26,7 +28,7 @@ import io.github.pt9912.openiam.blf.testing.PolicyFixtures.second
 internal object PolicyEntryCases {
     val cases = listOf(
         ContractCase("POL-CT-01", ::deniesWithoutDetermination),
-        ContractCase("POL-CT-02", ::failsWhenUnavailable),
+        ContractCase("POL-CT-02", { missingFindFailureControl(it.dataSource) }, ::failsWhenUnavailable),
         ContractCase("POL-CT-03", ::revocationActsAtOnceInEveryInstance),
         ContractCase("POL-CT-04", ::separatesTenants),
         ContractCase("POL-CT-05", ::deniesAnInactiveIdentity),
@@ -50,19 +52,46 @@ internal object PolicyEntryCases {
         }
     }
 
-    /** Nicht auswertbar: `FAILED` mit `POLICY_UNAVAILABLE`, nie `ALLOW`, auch nicht für eine zuvor erlaubte Frage. */
+    /** Ausfall von Festlegungen oder Lesesicht: `FAILED` mit `POLICY_UNAVAILABLE` oder gewöhnliche Ausnahme. */
     private fun failsWhenUnavailable(subject: PolicySubject) = with(subject) {
+        checkFindFailure(subject)
         determinations.determine(A, allow("object.read"))
         val question = request(A, "object.read", objectOf())
         expectOutcome("vor dem Ausfall", decide(question), Outcome.ALLOW)
         determinations.setAvailable(false)
-        oracle(tryDecide(question).endsUnavailable()) { "decide bei nicht auswertbaren Festlegungen ist nicht FAILED" }
-        oracle(tryDecideBatch(A, listOf(question)).endsUnavailable(1)) {
-            "decideBatch bei nicht auswertbaren Festlegungen ist nicht FAILED"
-        }
+        val single = observePolicyOutage("decide") { tryDecide(question) }
+        oracle(single.endsUnavailable()) { "decide bei nicht auswertbaren Festlegungen ist nicht FAILED" }
+        val batch = observePolicyOutage("decideBatch") { tryDecideBatch(A, listOf(question)) }
+        oracle(batch.endsUnavailable(1)) { "decideBatch bei nicht auswertbaren Festlegungen ist nicht FAILED" }
         val installation = InstallationPolicyRequest("tenant.manage", principal, PolicyFixtures.call())
-        oracle(tryDecideInstallation(installation).endsUnavailable()) {
-            "decideInstallation bei nicht auswertbaren Festlegungen ist nicht FAILED"
+        val decision = observePolicyOutage("decideInstallation") { tryDecideInstallation(installation) }
+        oracle(decision.endsUnavailable()) { "decideInstallation bei nicht auswertbaren Festlegungen ist nicht FAILED" }
+    }
+
+    /** Ein gewöhnlicher Lesefehler ist Ausfall. Fehler der Transaktion und der Laufzeit verlassen die Operation. */
+    private fun checkFindFailure(subject: PolicySubject) = with(subject) {
+        val control = dataSource as? PolicyFindFailureControl ?: return
+        val id = contractId(30)
+        determinations.determine(A, allow("object.update").copy(attributeId = "level"))
+        unitOfWork.inTenant(A) { tx ->
+            seed.insert(tx, A, ObjectInstance(A, id, TYPE, OBJECT_SCHEMA, 1, mapOf("level" to TypedValue.Integer(3))))
+        }
+        val question = request(A, "object.update", objectOf(id))
+        expectOutcome("vor dem Lesefehler", decide(question), Outcome.ALLOW)
+        try {
+            control.setFindFailure(IllegalStateException("Datenhaltung nicht lesbar"))
+            val result = observePolicyOutage("entscheidender Aufruf mit Lesefehler") { tryDecide(question) }
+            oracle(result.endsUnavailable()) { "Lesefehler ergibt weder POLICY_UNAVAILABLE noch eine Ausnahme" }
+            val boundaries = listOf(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE), ScopeViolation(), Error())
+            for (failure in boundaries) {
+                control.setFindFailure(failure)
+                val resultOfCall = runCatching { tryDecide(question) }
+                oracle(resultOfCall.exceptionOrNull() === failure) {
+                    "Lesen mit ${failure::class.java.simpleName} verlässt die Entscheidung nicht unverändert"
+                }
+            }
+        } finally {
+            control.setFindFailure(null)
         }
     }
 

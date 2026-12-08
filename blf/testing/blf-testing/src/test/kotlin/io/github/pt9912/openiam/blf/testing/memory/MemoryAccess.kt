@@ -94,7 +94,17 @@ class MemoryCursorKeys(private val defect: PolicyDefect?) : CursorKeyVault {
         }
         if (defect == PolicyDefect.KEY_CURRENT_IGNORES_TENANT) lastPut?.let { return keys.getValue(it) }
         if (defect == PolicyDefect.KEY_CURRENT_FOREIGN_WITHOUT_OWN && tenantId !in current) return keys.values.first()
-        return keys.getValue(tenantId to current.getValue(tenantId))
+        return keys.getValue(tenantId to (current[tenantId] ?: missingCurrent(tenantId)))
+    }
+
+    private fun missingCurrent(tenantId: TenantId): Nothing {
+        when (defect) {
+            PolicyDefect.KEY_PROVISIONS_WHEN_MISSING -> put(tenantId, CursorKey("generated", ByteArray(KEY_BYTES)))
+            PolicyDefect.KEY_ERROR_WHEN_MISSING -> throw Error("Fehler der Laufzeit")
+            PolicyDefect.KEY_EXPOSES_MATERIAL_WHEN_MISSING -> error(keys.values.first().key.toHexString())
+            else -> Unit
+        }
+        error("Kein aktueller Cursor-Schlüssel")
     }
 
     @Synchronized

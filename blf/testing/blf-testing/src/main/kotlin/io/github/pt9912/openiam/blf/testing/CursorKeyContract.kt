@@ -94,8 +94,8 @@ object CursorKeyContract {
 
     /**
      * `ISO-01`: Dieselbe `keyId` in A und B mit verschiedenem Schlüssel, ein Schlüssel nur in B, `current` je Mandant
-     * in der Reihenfolge, in der die Schlüssel abgelegt sind. Ein Mandant ohne Schlüssel erhält keinen eines anderen:
-     * Welche Form `current` für ihn hat, legt die Spezifikation nicht fest.
+     * in der Reihenfolge, in der die Schlüssel abgelegt sind. `current` ohne Schlüssel endet auch wiederholt mit
+     * einer gewöhnlichen Ausnahme ohne Schlüsselmaterial (SPEC-387 Nr. 7 c)).
      */
     private fun readsStayInTheTenant(subject: CursorKeySubject) = with(subject) {
         val sharedInA = key("key-shared", 7)
@@ -110,9 +110,16 @@ object CursorKeyContract {
         oracle(provider.byId(A, onlyInB.keyId) == null) { "byId($A) liefert den Schlüssel nur in $B" }
         oracle(same(provider.current(A), sharedInA)) { "current($A) nennt nicht den Schlüssel von $A" }
         oracle(same(provider.current(B), onlyInB)) { "current($B) nennt nicht den zuletzt abgelegten von $B" }
-        val foreign = listOf(sharedInA, sharedInB, onlyInB)
-        runCatching { provider.current(WITHOUT_KEYS) }.getOrNull()?.let { current ->
-            oracle(foreign.none { same(current, it) }) { "current($WITHOUT_KEYS) liefert einen fremden Schlüssel" }
+        val foreignKeys = listOf(sharedInA, sharedInB, onlyInB)
+        repeat(2) {
+            val what = "current($WITHOUT_KEYS), Versuch ${it + 1}"
+            val attempt = attemptWithException(what, includeErrorMessage = false) { provider.current(WITHOUT_KEYS) }
+            val failure = attempt.exceptionOrNull()
+            oracle(failure != null) { "$what liefert einen Schlüssel statt einer Ausnahme" }
+            val diagnostic = failure?.stackTraceToString().orEmpty()
+            oracle(foreignKeys.none { containsKeyMaterial(diagnostic, it) }) {
+                "$what nennt Schlüsselmaterial in der Ausnahme"
+            }
         }
     }
 
@@ -140,11 +147,12 @@ object CursorKeyContract {
         oracle(provider.byId(A, thirdInB.keyId) == null) { "byId($A) kennt den neuen Schlüssel von $B" }
     }
 
-    /**
-     * Der Aufruf endet mit einer `Exception`. Ein `java.lang.Error` ist `ERROR`, nicht `FAIL`: Ob er den Fall
-     * verletzt, legt die Spezifikation für diesen Port nicht fest (Lesart von SPEC-382 Nr. 1 b), die der Architect
-     * noch entscheidet, `slice-193` G-163-2).
-     */
+    private fun containsKeyMaterial(diagnostic: String, key: CursorKey): Boolean =
+        diagnostic.contains(key.key.contentToString()) ||
+            diagnostic.contains(key.key.toHexString(), ignoreCase = true) ||
+            diagnostic.contains(java.util.Base64.getEncoder().encodeToString(key.key))
+
+    /** Bei nicht erreichbarer Verwahrung endet der Aufruf mit einer `Exception`; `Error` ergibt `ERROR` (SPEC-087). */
     private fun refuses(what: String, call: () -> CursorKey?) {
         val attempt = attemptWithException(what, call)
         oracle(attempt.isFailure) { "$what liefert bei nicht erreichbarer Verwahrung ${attempt.getOrNull()}" }

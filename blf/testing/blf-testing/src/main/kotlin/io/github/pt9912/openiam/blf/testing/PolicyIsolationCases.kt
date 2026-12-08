@@ -44,6 +44,13 @@ internal object PolicyIsolationCases {
     private fun expectOutcomes(what: String, actual: List<PolicyDecision>, expected: List<Outcome>) =
         oracle(outcomes(actual) == expected) { "$what: ${outcomes(actual)}, erwartet $expected" }
 
+    private fun expectSameDenials(what: String, decisions: List<PolicyDecision>, expected: List<Outcome>) {
+        expectOutcomes(what, decisions, expected)
+        oracle(decisions[asked.indexOf(onlyInB)] == decisions[asked.indexOf(nowhere)]) {
+            "$what unterscheidet DENY für fremde und unbekannte Kennung"
+        }
+    }
+
     /**
      * `ISO-01`: Dieselbe Erlaubnis, die einen Wert von `level` braucht, in A und B. Objekte: eines nur in B, eines in A
      * ohne und in B mit `level`, eines in A mit und in B mit unbestimmtem `level`, dazu eine Kennung, die nirgends
@@ -61,10 +68,10 @@ internal object PolicyIsolationCases {
         )
         val expectedInA = listOf(Outcome.DENY, Outcome.DENY, Outcome.ALLOW, Outcome.DENY)
         val expectedInB = listOf(Outcome.ALLOW, Outcome.ALLOW, Outcome.DENY, Outcome.DENY)
-        expectOutcomes("Einzelentscheidungen unter A", readsOf(A), expectedInA)
+        expectSameDenials("Einzelentscheidungen unter A", readsOf(A), expectedInA)
         expectOutcomes("Einzelentscheidungen unter B", readsOf(B), expectedInB)
-        expectOutcomes("Einzelentscheidungen unter A nach B", readsOf(A), expectedInA)
-        expectOutcomes("Stapel unter A", batchOf(A), expectedInA)
+        expectSameDenials("Einzelentscheidungen unter A nach B", readsOf(A), expectedInA)
+        expectSameDenials("Stapel unter A", batchOf(A), expectedInA)
         expectOutcomes("Stapel unter B", batchOf(B), expectedInB)
     }
 

@@ -12,8 +12,10 @@ import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -105,6 +107,13 @@ object PolicyContract {
         )
 }
 
+/** Der Adapteraufruf in einem Fall für gewöhnlichen Ausfall ist bei einem `Error` unbeobachtbar (SPEC-087). */
+internal fun <T> observePolicyOutage(what: String, call: () -> T): T = try {
+    call()
+} catch (failure: Error) {
+    throw ContractError("$what endet mit ${failure::class.java.simpleName}", failure)
+}
+
 internal fun PolicyDecision.isFailedUnavailable() = outcome == Outcome.FAILED && code == ErrorCode.POLICY_UNAVAILABLE
 
 /**
@@ -118,6 +127,10 @@ private fun <T> PolicySubject.viaPort(scope: TransactionScope, ask: (PolicyReadV
     unitOfWork.execute(scope) { tx ->
         try {
             Result.success(ask(dataSource.view(tx, scope, null)))
+        } catch (thrown: TransactionFailed) {
+            throw thrown
+        } catch (thrown: ScopeViolation) {
+            throw thrown
         } catch (thrown: Exception) {
             Result.failure(thrown)
         }

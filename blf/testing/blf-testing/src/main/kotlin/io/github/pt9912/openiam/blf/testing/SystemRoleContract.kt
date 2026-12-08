@@ -70,9 +70,8 @@ object SystemRoleContract {
     }
 
     /**
-     * Quelle nicht erreichbar: eine `Exception` oder eine Menge ohne die Rolle, nie eine mit ihr. Ein
-     * `java.lang.Error` ist `ERROR`, nicht `FAIL`: Ob er den Fall verletzt, legt die Spezifikation für diesen Port
-     * nicht fest (Lesart von SPEC-382 Nr. 1 b), die der Architect noch entscheidet, `slice-193` G-163-2).
+     * Quelle nicht erreichbar: eine `Exception` oder eine Menge ohne die Rolle. Ein `java.lang.Error` macht
+     * den Ausfallaufruf unbeobachtbar und ergibt `ERROR` (SPEC-087).
      */
     private fun neverGrantsWhenTheSourceIsUnreachable(subject: SystemRoleSubject) = with(subject) {
         assignments.assign(A, ISSUER, "principal-1")

@@ -10,6 +10,9 @@ enum class PolicyDefect {
     /** `find` ignoriert den Mandanten der Sicht. */
     VIEW_FIND_IGNORES_TENANT,
 
+    /** `find` meldet Abwesenheit, obwohl der Datenspeicher nicht gelesen werden konnte. */
+    VIEW_FIND_OUTAGE_AS_MISSING,
+
     /** `page` ignoriert den Mandanten der Sicht. */
     VIEW_PAGE_IGNORES_TENANT,
 
@@ -91,6 +94,15 @@ enum class PolicyDefect {
     /** `current` nennt für einen Mandanten ohne Schlüssel den Schlüssel eines anderen. */
     KEY_CURRENT_FOREIGN_WITHOUT_OWN,
 
+    /** `current` meldet den fehlenden Schlüssel und legt dabei einen an. */
+    KEY_PROVISIONS_WHEN_MISSING,
+
+    /** `current` wirft bei fehlendem aktuellem Schlüssel einen Laufzeitfehler. */
+    KEY_ERROR_WHEN_MISSING,
+
+    /** `current` verrät bei fehlendem aktuellem Schlüssel fremdes Schlüsselmaterial in der Ausnahme. */
+    KEY_EXPOSES_MATERIAL_WHEN_MISSING,
+
     /** Ein abgelegter Schlüssel ersetzt den Schlüssel gleicher `keyId` in jedem Mandanten. */
     KEY_PUT_REPLACES_IN_ALL_TENANTS,
 
@@ -138,6 +150,24 @@ enum class PolicyDefect {
 
     /** Die Entscheidung hält ein gelesenes Objekt je Kennung ohne den Mandanten der Sicht. */
     POLICY_READS_OBJECT_ACROSS_TENANTS,
+
+    /** Ein gewöhnlicher Lesefehler liefert `DENY`. */
+    POLICY_READ_FAILURE_AS_DENY,
+
+    /** `TransactionFailed` beim Lesen liefert `POLICY_UNAVAILABLE`. */
+    POLICY_SWALLOWS_READ_TRANSACTION,
+
+    /** `ScopeViolation` beim Lesen liefert `POLICY_UNAVAILABLE`. */
+    POLICY_SWALLOWS_READ_SCOPE,
+
+    /** `Error` beim Lesen liefert `POLICY_UNAVAILABLE`. */
+    POLICY_SWALLOWS_READ_ERROR,
+
+    /** Das Objekt im anderen Mandanten ändert allein den Code von `DENY`. */
+    POLICY_DENY_LEAKS_CODE,
+
+    /** Das Objekt im anderen Mandanten ändert allein den Modellstand von `DENY`. */
+    POLICY_DENY_LEAKS_MODEL,
 
     /** Der Entzug einer Festlegung trifft die gleiche Festlegung in jedem Mandanten. */
     POLICY_REVOKE_ALL_TENANTS,

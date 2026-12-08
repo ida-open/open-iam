@@ -14,13 +14,15 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ViewRelation
+import io.github.pt9912.openiam.blf.testing.PolicyFindFailureControl
 import java.util.UUID
 
 /** `PolicyDataSource` im Speicher über den Objekten und Beziehungen derselben Datenhaltung. */
 class MemoryPolicyData(
     private val defect: PolicyDefect?,
     private val determinations: MemoryDeterminations,
-) : PolicyDataSource {
+) : PolicyDataSource, PolicyFindFailureControl {
+    private var findFailure: Throwable? = null
     private var frozen: Pair<List<Pair<String, ObjectInstance>>, List<RelationInstance>>? = null
 
     private fun stand(tx: Transaction): Pair<List<Pair<String, ObjectInstance>>, List<RelationInstance>> {
@@ -31,17 +33,21 @@ class MemoryPolicyData(
         return frozen ?: live.also { frozen = it }
     }
 
+    override fun setFindFailure(failure: Throwable?) {
+        findFailure = failure
+    }
+
     override fun view(tx: Transaction, scope: TransactionScope, restricted: RestrictedRelationSource?): PolicyReadView {
         val failing = defect == PolicyDefect.POLICY_VIEW_THROWS_ON_OUTAGE && !determinations.available
         check(!failing) { "Sicht nicht erreichbar" }
         val (objects, relations) = stand(tx)
         val tenant = (scope as? TransactionScope.Tenant)?.tenantId
         val sees = tenant != null || defect == PolicyDefect.VIEW_INSTALLATION_SEES_TENANTS
-        return MemoryPolicyView(scope, tx, defect, restricted, tenant, sees, objects, relations)
+        return MemoryPolicyView(scope, tx, defect, restricted, tenant, sees, objects, relations) { findFailure }
     }
 }
 
-private class MemoryPolicyView(
+internal class MemoryPolicyView(
     override val scope: TransactionScope,
     override val transaction: Transaction,
     private val defect: PolicyDefect?,
@@ -50,6 +56,7 @@ private class MemoryPolicyView(
     private val sees: Boolean,
     private val objects: List<Pair<String, ObjectInstance>>,
     private val relations: List<RelationInstance>,
+    private val findFailure: () -> Throwable?,
 ) : PolicyReadView {
     private val byId: Comparator<UUID> =
         if (defect == PolicyDefect.VIEW_PAGE_SIGNED_ORDER) Comparator(::signed) else unsignedUuidOrder
@@ -75,8 +82,17 @@ private class MemoryPolicyView(
         return instance.copy(properties = properties)
     }
 
-    override fun find(typeId: String, objectId: UUID): ObjectInstance? =
-        visibleObjects(typeId, defect == PolicyDefect.VIEW_FIND_IGNORES_TENANT).firstOrNull { it.id == objectId }
+    override fun find(typeId: String, objectId: UUID): ObjectInstance? {
+        findFailure()?.let { failure ->
+            if (defect == PolicyDefect.VIEW_FIND_OUTAGE_AS_MISSING) return null
+            throw failure
+        }
+        return visibleObjects(typeId, defect == PolicyDefect.VIEW_FIND_IGNORES_TENANT).firstOrNull { it.id == objectId }
+    }
+
+    fun knowsForeignObject(typeId: String?, objectId: UUID?): Boolean = objects.any { (owner, instance) ->
+        owner != tenant?.value && instance.typeId == typeId && instance.id == objectId
+    }
 
     override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> {
         val ordered = visibleObjects(typeId, defect == PolicyDefect.VIEW_PAGE_IGNORES_TENANT)

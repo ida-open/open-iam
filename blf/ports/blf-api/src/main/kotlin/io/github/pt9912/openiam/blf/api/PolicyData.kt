@@ -11,6 +11,8 @@ data class ViewRelation(val relation: RelationInstance, val dormant: Boolean)
 /**
  * Lesesicht der Operation (SPEC-388 Nr. 7, SPEC-385 Nr. 10): gilt allein in der Transaktion [transaction] und liest
  * allein [scope]. Unbestimmte Werte stehen als [UndeterminedValue], pseudonymisierte als [PseudonymizedValue].
+ * Ein Lesefehler wirft eine Ausnahme. Für [TransactionFailed] und [ScopeViolation] gilt der Transaktionsvertrag
+ * (SPEC-382 Nr. 1 b), SPEC-441 Nr. 2).
  */
 interface PolicyReadView {
     val scope: TransactionScope

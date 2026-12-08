@@ -118,9 +118,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`SystemAccess.kt`, `Authorization.kt`, `PolicyData.kt`) | update | KDoc für fehlenden aktuellen Schlüssel, nicht lesbare Sicht und vollständige Entscheidung; Signaturen bleiben gleich |
-| `blf/testing/blf-testing/src/main` (`CursorKeyContract`, `PolicyContract`, `PolicyEntryCases`, `PolicyIsolationCases`, `PolicyDataSourceContract`) | update | Beobachtungen zu Schlüssel, fehlgeschlagenem `find`, Transaktionsgrenze und Antwortgleichheit |
-| `blf/testing/blf-testing/src/test` (Policy-Verletzungskatalog und Speicheradapter) | update | Gegenproben für Fallback, implizite Provisionierung, `Error`, Preisgabe über `code` oder `model` und als fehlend gelesene Daten |
+| `blf-api` (`SystemAccess`, `Authorization`, `PolicyData`) | update | KDoc zum geltenden Vertrag |
+| `blf-testing` (CursorKey-, Policy- und PolicyDataSource-Fälle) | update | Schlüssel, Lesefehler, Antwortgleichheit |
+| `blf-testing` (Policy-Verletzungskatalog und Speicheradapter) | update | Gezielte Gegenproben der drei Verträge |
 | `harness/README.md` §Sensors | update | Scope der Vertragsfälle nachziehen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -131,7 +131,8 @@ Aussagen-Berührung steht hier gar nicht.
 - **G-163-2:** `PDS-CT-01` beobachtet eine in der offenen Sicht injizierte Lesestörung am Rückgabekanal von `find`.
   Die Injektion hat eine optionale Facette und der Fall weist die ausgelassene Beobachtung als `Teil` aus.
   `POL-CT-02` beobachtet Ausfall beim Bilden der Sicht, Ausfall im Port und einen gewöhnlichen Lesefehler;
-  Transaktionsfehler und `Error` bleiben außerhalb des Hinnahmekanals.
+  `TransactionFailed`, `ScopeViolation` und `Error` tragen getrennte Gegenproben. `POL-CT-18` wendet dieselbe
+  Einstufung für einen unerwarteten `Error` an.
 - **G-163-3:** `ISO-01` vergleicht die vollständigen `DENY`-Antworten zu fremder und unbekannter Kennung nach
   Einzelaufruf, nach Abfragen in beiden Mandanten und im Stapel. Die Modellfälle der Abfragen bleiben bestehen.
 

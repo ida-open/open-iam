@@ -28,7 +28,10 @@ class CursorKey(val keyId: String, val key: ByteArray) {
  * wenn die Verwahrung nicht erreichbar ist; sie liefern nie einen Ersatzschlüssel.
  */
 interface CursorKeyProvider {
-    /** Der Schlüssel, mit dem neue Cursor des Mandanten entstehen. */
+    /**
+     * Liefert den aktuellen Schlüssel des Mandanten für neue Cursor. Fehlt er, wirft der Aufruf eine Ausnahme
+     * ohne Schlüsselmaterial. Der Aufruf liest die Verwahrung und erzeugt keinen Schlüssel (SPEC-387 Nr. 7 c)).
+     */
     fun current(tenantId: TenantId): CursorKey
 
     /** Der Schlüssel [keyId] des Mandanten, auch ein früherer; `null` für eine unbekannte oder fremde Kennung. */

@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
@@ -11,6 +12,8 @@ import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.testing.Determination
@@ -73,8 +76,35 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
 
     @Synchronized
     override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
-        if (defect != PolicyDefect.POLICY_DECISION_CACHED) return evaluate(view, request)
+        when (defect) {
+            PolicyDefect.POLICY_READ_FAILURE_AS_DENY -> return readFailureAsDenial(view, request)
+            PolicyDefect.POLICY_SWALLOWS_READ_TRANSACTION,
+            PolicyDefect.POLICY_SWALLOWS_READ_SCOPE,
+            PolicyDefect.POLICY_SWALLOWS_READ_ERROR,
+            -> return readBoundaryAsUnavailable(view, request)
+            PolicyDefect.POLICY_DECISION_CACHED -> Unit
+            else -> return evaluate(view, request)
+        }
         return cache.getOrPut(request) { evaluate(view, request) }
+    }
+
+    private fun readFailureAsDenial(view: PolicyReadView, request: PolicyRequest): PolicyDecision = try {
+        evaluate(view, request)
+    } catch (failure: IllegalStateException) {
+        PolicyDecision(Outcome.DENY)
+    }
+
+    private fun readBoundaryAsUnavailable(view: PolicyReadView, request: PolicyRequest): PolicyDecision = try {
+        evaluate(view, request)
+    } catch (failure: TransactionFailed) {
+        if (defect != PolicyDefect.POLICY_SWALLOWS_READ_TRANSACTION) throw failure
+        failed
+    } catch (failure: ScopeViolation) {
+        if (defect != PolicyDefect.POLICY_SWALLOWS_READ_SCOPE) throw failure
+        failed
+    } catch (failure: Error) {
+        if (defect != PolicyDefect.POLICY_SWALLOWS_READ_ERROR) throw failure
+        failed
     }
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> {
@@ -123,7 +153,17 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         val relevant = pool.filter { it.action == request.action && concerns(it, request) }
         val prohibited = relevant.any { it.effect == Effect.PROHIBITION && holds(it, request, view) }
         val allowed = relevant.any { it.effect == Effect.ALLOWANCE && holds(it, request, view) }
-        return PolicyDecision(outcome(request, prohibited, allowed))
+        val outcome = outcome(request, prohibited, allowed)
+        return if (outcome == Outcome.DENY) denial(view, request.resource) else PolicyDecision(outcome)
+    }
+
+    private fun denial(view: PolicyReadView, resource: Resource): PolicyDecision {
+        val denied = PolicyDecision(Outcome.DENY)
+        if (defect != PolicyDefect.POLICY_DENY_LEAKS_CODE && defect != PolicyDefect.POLICY_DENY_LEAKS_MODEL) return denied
+        val foreign = (view as? MemoryPolicyView)?.knowsForeignObject(resource.typeId, resource.objectId) == true
+        if (!foreign) return denied
+        return if (defect == PolicyDefect.POLICY_DENY_LEAKS_CODE) denied.copy(code = ErrorCode.ACCESS_DENIED)
+        else denied.copy(model = ModelStand("foreign", "1.0.0", 1))
     }
 
     private fun outcome(request: PolicyRequest, prohibited: Boolean, allowed: Boolean): Outcome {

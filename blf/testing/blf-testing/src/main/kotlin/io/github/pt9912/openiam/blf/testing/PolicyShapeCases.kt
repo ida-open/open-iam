@@ -148,7 +148,8 @@ internal object PolicyShapeCases {
         )
         expectOutcome("Prozess bei Erlaubnis ohne process", decide(asProcess), Outcome.DENY)
         determinations.setAvailable(false)
-        oracle(tryDecide(asProcess).endsUnavailable()) { "die Frage eines Prozesses bei Ausfall ist nicht FAILED" }
+        val decision = observePolicyOutage("decide für den Prozess") { tryDecide(asProcess) }
+        oracle(decision.endsUnavailable()) { "die Frage eines Prozesses bei Ausfall ist nicht FAILED" }
     }
 
     /** Verbot bzw. allein Erlaubnis, die den Wert braucht; Anfrage `NEW` mit dem Attribut in `proposedProtected`. */

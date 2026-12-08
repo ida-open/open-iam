@@ -104,6 +104,11 @@ data class ModelStand(val packageId: String, val version: String, val sequence: 
 /** Stand, dessen Prüfung beim Laden scheiterte (SPEC-382 Nr. 1 b)). */
 data class RejectedStand(val packageId: String, val version: String, val digest: String)
 
+/**
+ * Entscheidung der Policy (SPEC-382 Nr. 1). Bei `DENY` sind alle Felder für eine fremde und eine unbekannte
+ * Objektkennung bei sonst gleicher Anfrage gleich. [model] bezeichnet den ausgewerteten Stand im Geltungsraum
+ * der Anfrage und folgt den Sichtbarkeitsregeln der Operation. [rejectedStand] gehört zum Ladefehler bei `FAILED`.
+ */
 data class PolicyDecision(
     val outcome: Outcome,
     val code: ErrorCode? = null,

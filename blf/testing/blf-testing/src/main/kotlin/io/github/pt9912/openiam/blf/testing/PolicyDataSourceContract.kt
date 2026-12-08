@@ -10,7 +10,9 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -19,6 +21,17 @@ import io.github.pt9912.openiam.blf.api.ViewRelation
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import java.util.UUID
+
+/**
+ * Optionale Facette von [PolicyDataSource] für die Vertragsfälle. [setFindFailure] steuert den Objektlesefehler;
+ * der Aufbau öffnet weiter Sichten und löst den Fehler erst bei `find` aus. `null` stellt den Lesepfad wieder her.
+ */
+fun interface PolicyFindFailureControl {
+    fun setFindFailure(failure: Throwable?)
+}
+
+internal fun missingFindFailureControl(source: PolicyDataSource): String? =
+    if (source is PolicyFindFailureControl) null else "Lesefehler bei find ist in diesem Aufbau nicht injizierbar"
 
 /**
  * Aufbau der Fälle von `PolicyDataSource`: die `UnitOfWork`, die Sicht und die Speicher desselben Adapters
@@ -61,7 +74,10 @@ object PolicyDataSourceContract {
         runCases(PORT_ID, adapterId, factory, cases)
 
     private val cases = listOf(
-        ContractCase("PDS-CT-01", ::objectsStayInTheTenant),
+        ContractCase("PDS-CT-01", { missingFindFailureControl(it.dataSource) }) { subject ->
+            objectsStayInTheTenant(subject)
+            findThrowsWhenUnreadable(subject)
+        },
         ContractCase("PDS-CT-02", ::relationsPageWithoutGapsAndDuplicates),
         ContractCase("PDS-CT-03", ::dormantFollowsTheSource),
         ContractCase("PDS-CT-04", ::undeterminedAndPseudonymizedStayWhatTheyAre),
@@ -100,6 +116,25 @@ object PolicyDataSourceContract {
             val paged = collectObjects(view).map { it.id }
             oracle(paged == expected) { "page unter A liefert $paged, erwartet $expected (aufsteigend, einmal)" }
             oracle(view.page(OBJECT_TYPE, high, PAGE).isEmpty()) { "page hinter der letzten Kennung liefert Objekte" }
+        }
+    }
+
+    /** Eine geöffnete Sicht unterscheidet einen Lesefehler von der Abwesenheit eines zuvor gelesenen Objekts. */
+    private fun findThrowsWhenUnreadable(subject: PolicyDataSourceSubject) = with(subject) {
+        val control = dataSource as? PolicyFindFailureControl ?: return
+        view(A) { view ->
+            val id = contractId(1)
+            oracle(view.find(OBJECT_TYPE, id) != null) { "find liefert das vorbereitete Objekt nicht" }
+            control.setFindFailure(IllegalStateException("Datenhaltung nicht lesbar"))
+            try {
+                val attempt = attemptWithException("find", includeErrorMessage = false) { view.find(OBJECT_TYPE, id) }
+                val failure = attempt.exceptionOrNull()
+                oracle(failure != null && failure !is TransactionFailed && failure !is ScopeViolation) {
+                    "find bei nicht lesbarer Datenhaltung liefert keine gewöhnliche Ausnahme"
+                }
+            } finally {
+                control.setFindFailure(null)
+            }
         }
     }
 
