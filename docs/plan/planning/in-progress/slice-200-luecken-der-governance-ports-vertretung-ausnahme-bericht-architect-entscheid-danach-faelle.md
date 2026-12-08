@@ -147,25 +147,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Fragen 1 bis 6 und 8 bis 11 aus §1 sind entschieden — als Festlegung in `SPEC-412`, `SPEC-311`, `SPEC-313`,
+- [x] Die Fragen 1 bis 6 und 8 bis 11 aus §1 sind entschieden — als Festlegung in `SPEC-412`, `SPEC-311`, `SPEC-313`,
       `SPEC-314` und `SPEC-288` oder als bestätigte Lesart (Architect, Lastenheft zuerst, mit Lesart-Kennzeichnung je
       Lücke); eine Lücke, die der Architect hinter den Port legt, steht mit dieser Angabe in §7. Frage 7 trägt
       `slice-183`. Dazu Punkt 12: Die doppelte Überschrift `### SPEC-367` ist behoben.
-- [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls (`DEP-SC`, `SOD-SC`, `RPT-SC`)
+- [x] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls (`DEP-SC`, `SOD-SC`, `RPT-SC`)
       in `open-iam-testing` mit einer Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen oder
       deren Aufbau die Operation ruft; die Teil-Vermerke und Lesarten von `slice-194` fallen weg, wo die Festlegung sie
       schließt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
+- [x] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -258,13 +258,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Architect entscheidet eine Lücke anders, als ein Szenario von `slice-194` sie liest (etwa `DEP-SC-08` zu Frage 2
-  oder `RPT-SC-06` zur Ordnung); Fälle und Doubles von `slice-194` sind dann nachzuziehen — **Ausgang:** bei Closure.
+  oder `RPT-SC-06` zur Ordnung); Fälle und Doubles von `slice-194` sind dann nachzuziehen — **Ausgang:** eingetreten
+  und behoben. Die Fälle folgen der festgelegten Abweisung und Berichtsortierung.
 - Eine Festlegung ist am Port nicht sichtbar (etwa Beginn und Schritt von `version`, wenn das Double sie fest setzt);
-  sie steht als Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
+  sie steht als Teil-Vermerk statt als Fall — **Ausgang:** weiter offen mit Träger. Die produktive SoD-Folgeversion
+  und Rollenzuteilung gehören in wave-005-iam.
 - Die Entscheide zu den Fragen 3 (Version), 4 und 9 fallen von denen zu `slice-197` (Fragen 3, 7, 10) auseinander
-  (verschiedene Muster für dieselbe Klasse von Datensätzen) — **Ausgang:** bei Closure.
+  (verschiedene Muster für dieselbe Klasse von Datensätzen) — **Ausgang:** entfallen. Die Versions- und Seitengrenzen
+  folgen den etablierten Mustern aus slice-197.
 - Der Entscheid zu Lücke 5 von `slice-183` ändert die Form von `GovernanceFixture` (Frage 7), und die Szenarien dieses
-  Slice sind nachzuziehen — **Ausgang:** bei Closure.
+  Slice sind nachzuziehen — **Ausgang:** entfallen. Die Fälle verwenden vorhandene Fixture-Rechte aus slice-183.
 
 ## 7. Closure-Notiz
 
@@ -280,12 +283,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Vertretungsfälle prüfen Kontext, objektgebundene Leserechte, Abweisungen und beide
+  Versionsabweichungen. SoD-Fälle prüfen die Anlegeversion und den fachlichen Personenbezug. Der Bericht
+  ordnet `ACCESS` vor `ROLE` und prüft die Schlüsselfolge der gemischten Sicht.
+- **Was ging anders als geplant:** Das Review ergänzte die öffentlich einstellbaren Objekt-Rechte und den Fall mit
+  Leserecht allein
+  für dieselbe unbekannte Kennung. Die Gegenprobe für eine niedrigere Version bestätigt den unveränderten Stand.
+  Die nachfolgenden SoD-Versionen und die Zuteilung von Systemrollen sind Produktionsnachweise.
+- **Nachweis:** `make gates` und die drei Durchstich-Targets endeten auf `6bb85616` mit Exit 0.
+  [Code-Review](../../../reviews/2026-12-08-slice-200-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-200-code-review-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-200-verifikation.md).
+- **Steering-Loop-Eintrag:** Die Kombination aus Schreibrecht, freier Leseerlaubnis und objektgebundener Leseerlaubnis
+  entscheidet über die Existenzaussage. Das Orakel baut jede Stufe am selben Objektbezug auf.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` führt den Beleg dieses Slice.
+- **Folge-Slices:** `wave-005-iam` trägt die Systemrollen-Bindung, persistierte SoD-Folgeversion und die produktiven
+  Zustandsfehler. `slice-205` nutzt dieselben Grundregeln für Versions- und Listengrenzen.
+- **Risiken aus §6:** Die Ausgänge stehen bei den einzelnen Risiken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
