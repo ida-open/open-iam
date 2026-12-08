@@ -11,8 +11,7 @@ vorprobe_replikat() {
 			mkdir "$signal/aufnahme" ;;
 		ohne-ziel)
 			aktiv=(-e "MESSUNG_MARKEN_LAUF=$fall")
-			mkdir "$signal/aufnahme"
-			chmod a-w "$signal/aufnahme" ;;
+			: >"$signal/aufnahme" ;;
 		dump)
 			aktiv=(-e "MESSUNG_MARKEN_LAUF=$fall")
 			mkdir "$signal/aufnahme" ;;
@@ -31,7 +30,6 @@ vorprobe_replikat() {
 	worker_rc="$(docker wait "$id")" || die "Replikatprobe $fall ohne Prozessstatus"
 	docker logs "$id"
 	docker rm "$id" >/dev/null
-	if [ "$fall" = ohne-ziel ]; then chmod u+w "$signal/aufnahme"; fi
 	vorprobe_ergebnis "$fall" "$signal" "$rc" "$worker_rc"
 	diagnose_export "$signal" "$marken/$fall"
 	echo "REPLIKAT-GEGENPROBE $fall steuerung=$rc worker=$worker_rc"
@@ -53,24 +51,37 @@ vorprobe_ergebnis() {
 		aus)
 			[ "$rc" -eq 0 ] && [ "$worker_rc" -eq 0 ] && [ ! -e "$signal/aufnahme" ] || die "Aus-Probe fehlerhaft" ;;
 		ohne-jfr|ohne-ziel)
-			[ "$rc" -eq 2 ] && [ "$worker_rc" -ne 0 ] && [ -f "$signal/fertig-1" ] &&
-				[ ! -f "$signal/bereit-1" ] && [ ! -f "$signal/start" ] || die "Aufnahmefehler vor Freigabe nicht erkannt" ;;
+			local erwartung='fehler=java.lang.IllegalStateException: JFR nicht verfügbar'
+			if [ "$fall" = ohne-ziel ]; then erwartung='fehler=java.nio.file.FileSystemException: .*: Not a directory'; fi
+			if [ "$rc" -ne 2 ] || [ "$worker_rc" -eq 0 ] || [ -f "$signal/bereit-1" ] || [ -f "$signal/start" ] ||
+				! grep -Exq "$erwartung" "$signal/fertig-1"; then
+				die "Aufnahmefehler vor Freigabe nicht erkannt: $fall"
+			fi ;;
 		dump)
-			[ "$rc" -eq 2 ] && [ "$worker_rc" -eq 0 ] && grep -qx 'fehler=-' "$signal/fertig-1" &&
-				grep -qx 'status=FEHLER' "$signal/aufnahme/marker-1.manifest" &&
-				tail -1 "$MESSUNG_ARBEIT/ergebnisse.tsv" | awk -F '\t' '$7 == "PASS" && $14 == 0 {ok=1} END {exit !ok}' ||
-				die "Dump-Fehler und fachliches Ergebnis nicht getrennt" ;;
+			if [ "$rc" -ne 2 ] || [ "$worker_rc" -ne 0 ] || ! grep -qx 'fehler=-' "$signal/fertig-1" ||
+				! grep -qx 'status=FEHLER' "$signal/aufnahme/marker-1.manifest" ||
+				! awk -F '\t' 'NR == 2 {digest=$6}
+					NR > 1 && $6 == digest && $7 == "PASS" && $14 == 0 && $15 == 0 {ok++}
+					END {exit !(NR == 3 && ok == 2)}' "$MESSUNG_ARBEIT/ergebnisse.tsv"; then
+				die "Dump-Fehler und fachliches Ergebnis nicht getrennt"
+			fi ;;
 	esac
 }
 
 diag_vorprobe() {
-	local fall
+	local fall mutante ursprung="$MESSUNG_ARBEIT/markenvorprobe" rohbeleg="$marken/markenvorprobe"
 	mkdir "$marken"
 	bash "$root/tools/repo/durchstich-schema.sh" "$MESSUNG_ARBEIT" legacy
 	steuerung laden bestand_a 2 || die "Laden der Vorprobe gescheitert"
 	steuerung vorbereiten bestand_a lauf || die "Bestandskopie der Markerprobe gescheitert"
-	mkdir "$MESSUNG_ARBEIT/markenvorprobe"
+	mkdir "$ursprung"
 	steuerung markenvorprobe lauf /arbeit/markenvorprobe || die "Markerprobe gescheitert"
+	mkdir "$rohbeleg"
+	cp "$ursprung"/marker-1.{jfr,manifest} "$rohbeleg/"
+	for mutante in fehlender-chunk lesbare-luecke; do
+		mkdir "$rohbeleg/$mutante"
+		cp "$ursprung/$mutante"/marker-1.{jfr,manifest} "$rohbeleg/$mutante/"
+	done
 	for fall in aus ohne-jfr ohne-ziel dump; do
 		steuerung vorbereiten bestand_a lauf || die "Bestandskopie der Replikatprobe gescheitert"
 		mkdir -p "$MESSUNG_ARBEIT/signal/$fall"
