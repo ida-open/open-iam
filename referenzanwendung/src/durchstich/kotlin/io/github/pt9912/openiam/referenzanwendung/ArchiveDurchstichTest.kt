@@ -229,8 +229,8 @@ class ArchiveDurchstichTest {
     @Test
     @Order(5)
     fun `direkt eingetragene Serverblätter unterliegen Schlüsselprofil und REQUIRE`() {
-        val config = fixture.configuration()
-        fun start(anchors: KeyStore) = PostgresArchive(config, fixture.secrets, ArchiveTlsProfile(anchors))
+        fun start(anchors: KeyStore) =
+            PostgresArchive(fixture.configuration(), fixture.secrets, ArchiveTlsProfile(anchors))
 
         start(fixture.anchorsWithLeaf())
         val weak = fixture.leafWithWeakRsa()
