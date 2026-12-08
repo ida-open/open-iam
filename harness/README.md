@@ -198,9 +198,9 @@ Die Datenbankfälle für `make durchstich` prüfen Adapter-CHECKs, Record-Verlet
 Schlüssel über Transaktionsscopes der Installation, Mandantensperren und -fristen, Ledger, Rechtezähler,
 Audit-Feldgruppen in Kette und Archiv, Aussteller, Outbox, Neuberechnung und Prozess-CAS. Die Betreiberübernahme
 prüft installationsweite Claims, unbekannte Mandanten über Restore hinweg, Audit-Rollback, den Rechtezähler und die
-lokale Reihenfolge der Freigabe. Der Keycloak-Zugang prüft eine individuelle Datei-Referenz und trennt eine fehlende
-lokale Übernahme, einen leeren Erststand und einen Restore im anderen Replikat von einer unzulässigen Zielkonfiguration
-vor der Secret-Auflösung.
+lokale Reihenfolge der Freigabe. Die aktive Bindungsabfrage prüft die Entwertung durch Restore in einem anderen Replikat.
+Der Keycloak-Zugang prüft eine individuelle Datei-Referenz und unterscheidet fehlende lokale Übernahme, leeren Erststand,
+unzulässige Zielkonfiguration und fremden Zielmandanten vor der Secret-Auflösung.
 
 ### Sensor-Belege
 
