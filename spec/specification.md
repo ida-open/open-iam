@@ -1534,7 +1534,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    Außerhalb dieser Datenhaltung liegen die Ablage (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411), der eigene
    Bestand einer eigenen Umsetzung des `PolicyPort` und der Zustand von Broker und Workflow-Engine.
 2. **Schemaressourcen:** Jedes Modul mit Datensätzen im `RecordStore` liefert deren Tabellen als Ressource im Format
-   nach SPEC-470 unter `META-INF/open-iam/schema/<Artefaktname>.yaml`; Tabellen eines Kern-Moduls tragen den Präfix
+   nach SPEC-470 Nr. 9 unter `META-INF/open-iam/schema/<Artefaktname>.yaml`. Die Ressource deklariert Tabellen,
+   Spalten, Schlüssel, Indizes und Fremdschlüssel ohne SQL-Ausdrücke. Tabellen eines Kern-Moduls tragen den Präfix
    `blf_`, die eines IAM-Moduls `iam_`, Tabellen ohne Mandant `blf_installation_` (SPEC-256 Nr. 11). Spalten legt das
    Modul fest; Schlüssel, Eindeutigkeit und Indizes nennt der Abschnitt der Datensätze bzw. Nr. 5. Der Adapter liest die
    Ressourcen aus dem Classpath, ohne eine Klasse eines Moduls zu laden, und bedient im `RecordStore` allein die darin
@@ -11143,7 +11144,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236); Bindungen des Betreibers (SPEC-357); Autorisierungsschritt, `AuditWriter`, `CommandLedger` und `OperatorDeclarations` (SPEC-440 Nr. 6); Umsetzung von `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` und `AuditRecovery` (SPEC-481, SPEC-482, SPEC-484) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung |
 | `blf-policy` | BLF-Kern: ausgelieferte Umsetzung der Policy mit Berechtigungsmodell, Prüffällen, Prüfung auf eigene Vorteile und Berechtigungsabfragen (SPEC-382 bis SPEC-388); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, Adapter, eigener Datenbestand; Pflichtabhängigkeit eines anderen Moduls |
 | `blf-testing` | Werkzeug: Testkit/Conformance der BLF-Linie; Port-Contract-Fixtures der Ports in `blf-api` und Contract-Szenarien ihrer Driving Ports (SPEC-078, SPEC-299 Nr. 2); die Fälle der Ports in `open-iam-api` liegen in `open-iam-testing` (SPEC-110) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit; jede Abhängigkeit auf ein IAM-Modul |
-| `blf-persistence-postgresql` | Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung der Schemadatei, SPEC-256; Isolation je Mandant, SPEC-300 Nr. 5); jedes weitere Datenbankprodukt ist ein eigener Adapter, dessen Konformität die Port-Contract-Fixtures belegen (SPEC-299 Nr. 3) | Outbound-Ports, JDBC und interner YAML-1.2-Parser für Schemaressourcen (SPEC-470) | Rückabhängigkeit des Kerns |
+| `blf-persistence-postgresql` | Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung der Schemadatei, SPEC-256; Isolation je Mandant, SPEC-300 Nr. 5); jedes weitere Datenbankprodukt ist ein eigener Adapter, dessen Konformität die Port-Contract-Fixtures belegen (SPEC-299 Nr. 3) | Outbound-Ports, JDBC und interner Parser für YAML-1.2-Schemaressourcen (SPEC-470 Nr. 9) | Rückabhängigkeit des Kerns |
 | `blf-archive-postgresql` | Driven Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns; Abhängigkeit auf `blf-persistence-postgresql`; DDL |
 | `blf-observability-otel` | Driven Adapter für OTel (SPEC-455) | `ObservabilityPort` (`blf-api`) und OTel | Pflicht für reine Kern-Auswertung |
 | `blf-messaging-kafka` | Driven Adapter für Apache Kafka (SPEC-430; Consumer als Driving Adapter, SPEC-279 Nr. 2 b)) | Messaging-Ports (SPEC-429) und Kafka | Pflicht für den Betrieb in einem JVM-Prozess |
@@ -21147,7 +21148,8 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
 3. **Dialekt:** Der Dialekt des Persistenzadapters `blf-persistence-postgresql` ist PostgreSQL; er ist eine feste
    Eigenschaft des Adapters und kein Parameter, und die Spaltentypen je Typ des Formats stehen in SPEC-470 Nr. 4. Jeder
    Persistenzadapter gibt seinen Dialekt an. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt
-   mit eigener Zuordnung der Spaltentypen und weist seine Konformität nach SPEC-298 Nr. 2 nach.
+   mit eigener Zuordnung der Spaltentypen und weist seine Konformität nach SPEC-298 Nr. 2 nach. Die SQL-Ausdrücke
+   der ausgegebenen Schemadatei erzeugt allein der Adapter aus den Typen und seinen eigenen Vorgaben (SPEC-470 Nr. 5).
 4. **Erweiterungsattribute:** Für ein Erweiterungsattribut (SPEC-253 Nr. 8) gelten dieselben Datentypen, Ergänzungen und
    Abbildungen wie bei jedem Attribut; seine Spalte heißt `a_<attributeId>` (also `a_x_<name>`, SPEC-256 Nr. 2).
 
@@ -21257,8 +21259,10 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    Schemas ist der Digest nach Nr. 6, nicht dieses Feld) und `tables`. Das Grundschema des Adapters führt die Tabellen
    seiner Ports (Mandanten, Outbox, Audit, Neuberechnungsaufträge, Vermerke und offene Urheber der Neuberechnung nach
    SPEC-386 Nr. 8 und Nr. 9, Löschprotokoll, Tresor, Rechtezähler nach SPEC-386 Nr. 6, Aufzeichnungen der `commandId`
-   in `blf_command` nach SPEC-443). Es liegt als versionierte Ressource im Adapter (Format nach SPEC-470), trägt den
-   Präfix `blf_` und ist Teil derselben Datei und desselben Digests. Module mit Datensätzen im `RecordStore`
+   in `blf_command` nach SPEC-443). Seine Tabellen liegen als versionierte Ressource im Adapter
+   (SPEC-470 Nr. 9), tragen den Präfix `blf_` und sind Teil derselben Datei und desselben Digests.
+   Die SQL-Ausdrücke für Constraints dieser Tabellen ergänzt der Adapter bei der Ableitung aus eigenen typisierten
+   Vorgaben. Module mit Datensätzen im `RecordStore`
    (SPEC-446), Kern-Module mit dem Präfix `blf_` wie IAM-Module mit dem Präfix `iam_` (etwa `open-iam-identity` mit dem
    Lebenszyklus der Identität, SPEC-224, und `open-iam-provisioning` mit den Aufträgen), liefern ihr Grundschema (die
    Datensätze ohne Typbezug) als eigene Ressource (SPEC-446 Nr. 2) und die IAM-Module ihre Objekttypen als
@@ -21341,7 +21345,8 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
      Objekts entfernt sie vor dem Objekt (SPEC-240 Nr. 1). Die Zeilen unter einem widerrufenen oder kompromittierten
      `MAC`-Schlüssel bleiben, solange er lesbar ist (SPEC-236 Nr. 3 a)); erst die Entfernung nach seiner Vernichtung
      nimmt sie weg (SPEC-241).
-10. **CHECK eines `ENUM`:** Je Spalte vom Datentyp `ENUM` führt `constraints` ihrer Tabelle genau einen Eintrag
+10. **CHECK eines `ENUM`:** Der Adapter erzeugt den Ausdruck aus der Werteliste des Snapshots. Je Spalte
+    vom Datentyp `ENUM` führt `constraints` ihrer Tabelle genau einen Eintrag
     `{ name: ck_<spalte>, type: check, expression: "<spalte> IN ('<wert>', …)" }`, also `ck_a_<attributeId>`.
     - a) Die Werte stehen aufsteigend nach der Bytefolge ihrer Namen in UTF-8 mit `', '` zwischen zwei Werten. Der Name
       ist je Tabelle eindeutig (Nr. 4). `ck_a_<attributeId>` hat höchstens 45 Byte (SPEC-262).
@@ -21364,8 +21369,9 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
 ### SPEC-470 — Schemaformat der Schemadatei
 Technische Ausführung von [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) und
 [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung). Dieser Abschnitt legt das Schemaformat `1.0`
-vollständig fest. Es gilt für die Schemadatei (SPEC-256), die Grundschema-Ressourcen des Persistenzadapters und der
-Module (SPEC-256 Nr. 1, SPEC-446 Nr. 2) und die Schemadatei des Ablage-Adapters (SPEC-411 Nr. 4). Das Format ist eines
+vollständig fest. Es gilt für die Schemadatei (SPEC-256) und die Schemadatei des Ablage-Adapters
+(SPEC-411 Nr. 4). Die Grundschema-Ressourcen des Adapters und der Module (SPEC-256 Nr. 1, SPEC-446 Nr. 2)
+folgen dem Quellenprofil nach Nr. 9. Das Format ist eines
 dieses Frameworks; kein Dokument außerhalb dieser Spezifikation legt es aus. Was der Abschnitt nicht nennt, gehört nicht
 zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie jede andere.
 1. **Kodierung:** Eine Datei ist genau ein Dokument in YAML 1.2, in UTF-8 ohne Byte Order Mark. Sie führt keine
@@ -21409,8 +21415,9 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
    Einen Typ für Bytefolgen führt das Format nicht: Ein Grundschema hält sie als `text` in Base64url ohne
    Auffüllzeichen; wer die Bytes eines JSON-Dokuments erhalten muss, hält es als `text`.
 5. **Constraints:** Jeder Eintrag in `constraints` führt `name` und `type`; die Menge der Arten ist geschlossen.
-   - a) `check`: zusätzlich `expression`, ein SQL-Ausdruck im Dialekt des Adapters, der Spalten ohne Anführungszeichen
-     nennt und weder `"` noch `\` noch ein Zeilenende enthält.
+   - a) `check`: zusätzlich `expression`, ein vom Adapter erzeugter SQL-Ausdruck in der ausgegebenen
+     Schemadatei. Er gehört zum Dialekt des Adapters, nennt Spalten ohne Anführungszeichen und enthält weder
+     `"` noch `\` noch ein Zeilenende. Die benannten Spalten gehören zur betreffenden Tabelle (Nr. 3 c)).
    - b) `foreign_key`: zusätzlich `columns` (Spalten dieser Tabelle) und `references` mit `table`, `columns` und
      `on_delete`. `references.columns` nennt genau die Spalten des Primärschlüssels der Zieltabelle in dessen
      Reihenfolge, und `columns` nennt ebenso viele Spalten in der entsprechenden Reihenfolge; ein Verweis auf andere
@@ -21478,10 +21485,12 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
    oder Wert und eine geänderte Bedeutung ergeben eine neue Version; eine Datei mit einer anderen Version weist das
    Framework beim Lesen ab. Eine geänderte Ableitung oder Schreibweise ändert den Digest (SPEC-256 Nr. 6), nicht die
    Version.
-9. **Prüfung:** Gültig ist eine Datei, die Nr. 1 bis Nr. 6 und Nr. 8 erfüllt. Die Ableitung (SPEC-256) liest aus jeder
-   Grundschema-Ressource allein `tables`, gleich in welcher Schreibweise, und schreibt das Ergebnis kanonisch. Ist eine
-   Ressource ungültig oder kommt ein Tabellen- oder Indexname in zwei Quellen vor, scheitert die Ableitung und gibt
-   keine Datei aus.
+9. **Quellenprofil und Prüfung:** Die Grundschema-Ressourcen des Adapters und der Module folgen Nr. 1 bis Nr. 6
+   und Nr. 8. In `constraints` führen sie allein `foreign_key`. Jeder Eintrag `type: check` ist in einer Ressource
+   ungültig. Der Adapter erzeugt CHECKs aus Snapshots (SPEC-256 Nr. 10) und eigenen typisierten Vorgaben
+   (SPEC-256 Nr. 1). Er prüft deren Spalten und Typen vor der Ausgabe. Gültige Grundschema-Ressourcen liest er
+   unabhängig von ihrer Schreibweise und schreibt das Ergebnis kanonisch. Ist eine Ressource ungültig oder kommt
+   ein Tabellen- oder Indexname in zwei Quellen vor, scheitert die Ableitung und gibt keine Datei aus.
 
 ### SPEC-297 — zurückgezogen
 Die Strukturprüfung der Datenbank und der Port `SchemaStructureReader` sind kein Teil des Frameworks: Das Framework

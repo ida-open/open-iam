@@ -1,4 +1,4 @@
-# Slice slice-264: CHECK-Spalten beim Ableiten des PostgreSQL-Schemas prüfen
+# Slice slice-264: CHECK-Ausdrücke im PostgreSQL-Adapter erzeugen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -14,9 +14,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung),
 [ADR-0028](../../adr/0028-persistenzschema-ableitung-der-schemadatei.md),
-[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
+[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
+[ADR-0096](../../adr/0096-sql-ausdruecke-allein-im-postgresql-adapter.md).
 
-**Berührte Spec-Stellen:** `SPEC-256` Nr. 6 · `SPEC-470` Nr. 3 c), Nr. 5 a) und Nr. 9.
+**Berührte Spec-Stellen:** `SPEC-254` Nr. 3 · `SPEC-256` Nr. 1, 6 und 10 · `SPEC-446` Nr. 2 ·
+`SPEC-470` Nr. 3 c), Nr. 5 a) und Nr. 9.
 
 **Verantwortlich:** Codex (Zweig slice-264).
 
@@ -26,21 +28,23 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 ## 1. Ziel und Abgrenzung
 
-Die PostgreSQL-Schemaableitung prüft SQL-Ausdrücke aus `check` und bindet deren Spaltenbezüge an die
-deklarierende Tabelle. Sie gibt gültige Ausdrücke unverändert in kanonischer Form aus und weist ungültige
-Ressourcen ohne Datei und Digest ab. Der Befund F-1 aus dem unabhängigen Review von `slice-251` ist der Auslöser.
+Die PostgreSQL-Schemaableitung liest Tabellenressourcen nach dem dialektfreien Quellenprofil.
+Die ausgegebene Schemadatei führt die aus Snapshots und typisierten Adaptervorgaben erzeugten CHECK-Ausdrücke.
+Der Befund F-1 aus dem unabhängigen Review von `slice-251` ist der Auslöser.
 
 Die Prüfung der tatsächlich eingerichteten Datenbankstruktur liegt bei der Anwendung (SPEC-297).
 
 ## 2. Definition of Done
 
-- [ ] Der zur PostgreSQL-Hauptversion passende Parser prüft die Syntax eines einzelnen Ausdrucks auf JDK 21 und 25.
-      Die Ableitung läuft ohne Datenbank, DDL, Netz und zusätzliche Installation beim Anwender.
-- [ ] Spaltenbezüge werden in jedem gültigen Ausdruck erkannt, auch unter Funktionen, Casts und qualifizierten
-      Namen. Unbekannte oder fremde Spalten werden mit Tabellen- und Constraint-Anker abgewiesen. Gültige
-      Ausdrücke mit Literalen, Typnamen und `EXTRACT` bleiben im kanonischen Ergebnis erhalten.
-- [ ] Herkunft und Version des Parsers und seiner Abhängigkeiten sind belegt. Reproduzierbare Bytes und
-      DDL-Anwendung auf leerer PostgreSQL sind am produktiven Ableitungspfad geprüft.
+- [ ] Der gemeinsame Ressourcenleser weist CHECK-Einträge mit Ressourcen-, Tabellen- und Constraint-Anker ab.
+      Die Ableitung gibt bei einer ungültigen Ressource keine Datei und keinen Digest aus. Die Registrierung
+      der RecordStore-Installationstabellen nimmt die Ressource ebenfalls nicht an.
+- [ ] Der PostgreSQL-Adapter erzeugt den ENUM-CHECK und die Regel `singleton = TRUE` des Installationskopfs
+      aus typisierten Vorgaben. Datentyp und Spaltenzugehörigkeit sind geprüft. Namen und kanonische Bytes
+      der beiden bisherigen Formen bleiben gleich. Die Ableitung läuft auf beiden gepinnten JDKs offline.
+- [ ] Der PostgreSQL-Durchstich wendet die ausgegebene Datei über den vorhandenen d-migrate-Pfad an.
+      PostgreSQL nimmt je einen zulässigen Wert an und weist einen Wert außerhalb der ENUM-Liste sowie
+      `singleton = FALSE` ab. Der Adapter meldet weiterhin den Constraint-Namen einer Schreibverletzung.
 - [ ] Alle Gates und Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
 - [ ] Closure-Notiz, Lerneintrag, Beobachtung und Ausgänge der Risiken liegen vor.
 
@@ -48,36 +52,37 @@ Die Prüfung der tatsächlich eingerichteten Datenbankstruktur liegt bei der Anw
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-persistence-postgresql` | update | Syntaxbaum und Prüfung der Tabellenbindung von CHECK-Spalten |
-| Parser-Pin und Artefaktherkunft | neu | Dialekt, JDK-Matrix, Lizenz und prüfbare Quelle |
-| Tests und Durchstich | update | Positivfälle und Mutationen mit fremden oder unbekannten Spalten |
-| `harness/README.md` | update | Sensorbindung für die erweiterte Ressourcenprüfung |
+| Spezifikation und Folge-ADR mit `Supersedes ADR-0028` | update / neu | Quellenprofil und Adapterausgabe festlegen |
+| `blf-persistence-postgresql` | update | YAML-Eingangsgrenze, typisierte CHECKs und PostgreSQL-Rendering |
+| Tests, Durchstich und Sensorbindung | update | Eingangsgrenze und wirksame Ausgabeformen gegen PostgreSQL belegen |
+| Laufzeit- und Build-Eingänge des Parser-Prototyps | entfernen | Die Ableitung verarbeitet keinen eingelesenen SQL-Ausdruck |
 
-Der Prototyp führt die Grammatik für PostgreSQL 19.0 als Wasm mit Endive 1.2.0 auf beiden gepinnten JDKs aus.
-Der Quell-Tag von Tree-sitter Postgres wurde mit dem veröffentlichten SSH-Fingerabdruck
-`SHA256:fRmn65hWRHRCJUuX6tbMn7sysVwG0nc/mI0xA97E3eg` verifiziert. Die Integrationsprüfung vergleicht
-die reproduzierbaren Wasm-Bytes und prüft die als Gradle-Abhängigkeiten verwendeten Artefakte.
-[Tree-sitter Postgres 19.0.0](https://github.com/gmr/tree-sitter-postgres/releases/tag/v19.0.0)
+Die Adapter-Basisressource führt die vorhandenen Spalten des Installationskopfs. Der Adapter ergänzt den
+benannten CHECK durch eine typisierte Boolean-Regel. Der Enum-CHECK nutzt die validierte Liste des Snapshots.
+Der Renderer bildet allein diese typisierten Vorgaben auf die kanonische `expression` ab.
+Die Regression prüft beide Ausgabeformen und den bestehenden Digest. Die Eingangsgegenprobe nutzt bewusst
+auch einen fachlich und syntaktisch gültigen SQL-Ausdruck als unzulässigen Ressourceninhalt.
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): Der Ableitungspfad und der reale Datenbanknachweis aus `slice-251` liegen auf
-`main`. Ein Parserkandidat für PostgreSQL 19 ist benannt.
+Die Welle ist eröffnet und der Ableitungspfad aus `slice-251` liegt auf `main`. Die Neuplanung des aktiven
+Slice verwendet die fortgeschriebene Spezifikation und ADR-0096 nach ihrer Annahme.
 
-- `in-progress` → `next`: Ein für den Pin benötigtes Build-Artefakt ist separat lieferbar.
-- `in-progress` → `open`: Das benötigte Artefakt ist weder mit geprüfter Herkunft verfügbar noch reproduzierbar.
+- `in-progress` → `next`: Ein ausgeliefertes Modul benötigt einen eigenen portablen Constraint-Typ.
+- `in-progress` → `open`: Eine veröffentlichte Modulressource setzt den bisherigen Eingangsvertrag voraus
+  und ihr Migrationsweg ist ungeklärt.
 
 ## 5. Closure-Trigger
 
-Ausdruckssyntax, Spaltenbindung und unveränderte Bytes sind nachgewiesen. Rote Gegenproben und der Lerneintrag
-sind unabhängig verifiziert.
+Die Ressourcenabweisung, die beiden kanonischen Ausgabeformen und die reale CHECK-Wirkung sind unabhängig
+verifiziert. Lerneintrag und Entscheidung liegen vor.
 
 ## 6. Risiken und offene Punkte
 
-- Ein Scanner klassifiziert Typnamen, Funktionsargumente oder Bezeichner in Literalen als Datenbankspalten.
-  Der Vergleich am Syntaxbaum und positive Proben decken diese Formen ab. **Ausgang:** bei Closure.
-- Die PostgreSQL-Hauptversion des eingesetzten Parsers hinkt der des Datenbank-Pins hinterher. Die geprüfte
-  Grammatik und der Datenbank-Pin werden im Nachweis gemeinsam benannt. **Ausgang:** bei Closure.
+- Ein Umweg übernimmt einen gelesenen SQL-Ausdruck. Der legitime Ausdruck als negative YAML-Fixture hält
+  genau diese Grenze. **Ausgang:** bei Closure.
+- Die Boolean-Regel des Installationskopfs fehlt nach der typisierten Ergänzung. Rohkatalog und der Versuch
+  mit `FALSE` prüfen Name und Wirkung. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -88,6 +93,6 @@ Offen bis zur Closure.
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos).
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` betrifft die
-Spaltenbindung unter verschachtelten Ausdrücken.
+Spaltenbindung und die Eingangsgrenze.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

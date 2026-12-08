@@ -57,7 +57,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-261](open/slice-261-pseudonymtresor-in-postgresql.md) | Pseudonymtresor in PostgreSQL | SPEC-236 · SPEC-256 Nr. 7 · SPEC-441 |
 | [slice-262](done/slice-262-mandantensatz-und-sperrhistorie-in-postgresql.md) | Mandantensatz und Sperrhistorie in PostgreSQL | SPEC-301 · SPEC-441 Nr. 3 |
 | [slice-263](open/slice-263-rechtezaehler-im-neuberechnungslauf.md) | Rechtezähler im Neuberechnungslauf | SPEC-386 Nr. 1 und Nr. 6 · SPEC-203 Nr. 2 |
-| [slice-264](in-progress/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Spalten beim Ableiten des PostgreSQL-Schemas prüfen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
+| [slice-264](in-progress/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Ausdrücke im PostgreSQL-Adapter erzeugen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
 | [slice-265](open/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) | Alle Audit-Feldgruppen in PostgreSQL fortschreiben | SPEC-123 · SPEC-441 Nr. 7 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
@@ -86,7 +86,8 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   [slice-016](done/wave-009-spec-review/slice-016-review-lieferung-nachweis.md) M-6 und
   [slice-017](done/wave-009-spec-review/slice-017-review-qualitaet-randbedingungen.md) M-11.
   Der Datenbanknachweis verwendet die abgeleitete Datei auf einer leeren Datenbank und prüft Datenbankabweisung,
-  wirksamen Index und zwei Mandanten. `slice-264` prüft die Spaltenbezüge der CHECK-Ausdrücke aus den Ressourcen.
+  wirksamen Index und zwei Mandanten. `slice-264` belegt dialektfreie Schemaressourcen und die im PostgreSQL-Adapter
+  erzeugten CHECKs der kanonischen Ausgabe.
   [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung)
 - **Audit und Autorisierung.** `blf-security` trägt die Audit-Kette und `IssuerKeyRecordPort`, der sie liest
   (SPEC-480 Nr. 6 f)). Der Audit-Schreiber kodiert die Feldgruppen aus `slice-186` und `slice-236` bis
