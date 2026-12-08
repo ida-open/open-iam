@@ -159,7 +159,9 @@ object TenantRegistryContract {
         val stale = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 2) }
         oracle(!stale && find(tenantId) == withLocks) { "update mit veralteter version wirkte oder meldete true" }
         val fresh = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 3) }
-        oracle(fresh && find(tenantId) == resumed) { "update mit passender version speicherte den Satz nicht unverändert" }
+        oracle(fresh && find(tenantId) == resumed) {
+            "update mit passender version speicherte den Satz nicht unverändert"
+        }
         val again = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 3) }
         oracle(!again) { "update mit der version vor dem letzten update meldete true" }
     }

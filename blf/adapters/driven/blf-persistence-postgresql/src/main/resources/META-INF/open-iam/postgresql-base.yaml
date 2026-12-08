@@ -191,12 +191,12 @@ tables:
     primary_key: [tenant_id, job_id]
   blf_tenant:
     columns:
-      deletion_due_at: { timezone: true, type: datetime }
-      erasure_started_at: { timezone: true, type: datetime }
+      deletion_due_at: { type: text }
+      erasure_started_at: { type: text }
       key_destruction_pending: { type: boolean }
       locks: { required: true, type: text }
       recorded_destroyed_keys: { type: json }
-      since: { required: true, timezone: true, type: datetime }
+      since: { required: true, type: text }
       state: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }

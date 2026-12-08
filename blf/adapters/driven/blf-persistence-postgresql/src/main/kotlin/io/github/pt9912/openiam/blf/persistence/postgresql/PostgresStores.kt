@@ -58,9 +58,10 @@ import java.util.concurrent.ConcurrentHashMap
  * Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3). Die Advisory-Sperre erhält die Reihenfolge der wartenden
  * Zugriffe des Adapters. Die Zeilensperre hält den gelesenen Satz bis zum Ende der Transaktion.
  * `locks` steht in der Spalte `locks` als Text: je Eintrag `from|until` (ISO-8601, `until` leer, solange die Sperre
- * gilt), Einträge durch `;` getrennt. Das Grundschema speichert Zeitpunkte als `timestamptz` und die geordneten
- * Schlüsselkennungen als JSON-Array. Die Text- und Array-Spalten bestehender Kompositionen bleiben lesbar und
- * schreibbar. Ein fehlendes Feld steht als SQL-NULL.
+ * gilt), Einträge durch `;` getrennt. Die Übergangs- und Löschzeitpunkte stehen als genauer ISO-UTC-Text, die
+ * geordneten Schlüsselkennungen als JSON-Array. Der Lesepfad nimmt auch gespeicherte `timestamptz`-Werte an.
+ * Die vorhandene SQL-Array-Spalte für Schlüsselkennungen bleibt les- und schreibbar. Ein fehlendes Feld steht
+ * als SQL-NULL.
  */
 class PostgresTenantRegistry : TenantRegistry {
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
