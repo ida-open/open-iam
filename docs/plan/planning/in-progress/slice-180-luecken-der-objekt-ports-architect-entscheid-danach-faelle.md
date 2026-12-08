@@ -111,14 +111,42 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`Objects.kt`, `Errors.kt`, `Persistence.kt`) | update, soweit die Festlegung es verlangt | Formen und Codes nach der Festlegung; KDoc |
-| `blf/testing/blf-testing/src/main` (`ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectQueryScenarios.kt`, `RelationQueryScenarios.kt`, `ObjectStoreContract.kt`, `RelationStoreContract.kt`) | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst |
-| `blf/testing/blf-testing/src/test` (`memory/`, `ObjectPortDefect.kt`) | update | Doubles folgen der Festlegung; Einbauten im Katalog |
-| `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
-| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| `blf-api`: `Objects.kt`, `Persistence.kt` | update | KDoc zum Lese-, Lösch- und Speichervertrag; keine neue Signatur |
+| `blf-testing`: `ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt` | update | G-1 sowie G-4 bis G-6, bestehende OCP-Fälle |
+| `blf-testing`: `ObjectQueryScenarios.kt`, `RelationQueryScenarios.kt` | update | G-2, G-3, G-9 und vorhandene OQP-Kennungen |
+| `blf-testing`: `ObjectStoreContract.kt`, `RelationStoreContract.kt` | update | G-8 in `PERS-CT-04` |
+| `blf-testing`: `memory/`, `ObjectPortViolationTest.kt`, `ContractViolationTest.kt` | update | Double und genaue Fallmengen der Gegenproben |
+| `docs/user/eigenen-adapter-schreiben.md`, `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Katalog, beobachtbare Grenzen und Sensor-Bindung |
+| `stempel/` | update | schreibt der Lauf der betroffenen Einheit |
 
-Der Implementer ergänzt die Zeilen, sobald die Festlegung steht, und schreibt sie **vor** dem ersten Code-Commit: Welche
-der Lücken eine Signatur ändert und welche allein ein Verhalten festlegt, sagt erst sie.
+- **G-1 · OCP-SC-08:** Ein vorhandener, lesbarer Endpunkt hat den anderen deklarierten Typ. Je Ende isoliert bleibt
+  die Relation unverändert und die Antwort ist `RELATION_INVALID`. Ein gezielter Einbau unterscheidet die beiden
+  Typprüfungen. Der vorhandene Fall mit fehlender Quelle bleibt getrennt.
+- **G-2 · OQP-SC-04 und OQP-SC-06:** Formfehler und fehlende Berechtigung werden mit gültiger Gegenprobe kombiniert.
+  Ein syntaktisch zulässiger, unbekannter Typ bleibt ohne Recht verborgen, und ungültige Seiteneingaben ändern
+  weder diesen Ausgang noch die Abweisung eines unlesbaren Relationsendes.
+- **G-3 · OQP-SC-06:** Eine unsichtbare Relation liegt vor und eine nach den sichtbaren Treffern. Beide Richtungen,
+  nach Quelle und Ziel, prüfen Seitengröße und Folgecursor anhand der sichtbaren Kennungen. Gegenproben zählen
+  versteckte Einträge gegen das Budget oder erzeugen ihretwegen einen Cursor.
+- **G-4 · OCP-SC-05:** Fehlende, nicht zur Quelle gehörende und im anderen Mandanten gespeicherte Relationen stehen
+  mit voller bzw. eingeschränkter Typleseberechtigung gegen dasselbe Orakel je Berechtigungsstufe. Danach bleiben
+  die Relationen und der Stand des Quellobjekts intakt.
+- **G-5 · OCP-SC-05, OCP-SC-08 und OCP-SC-09:** Bei expliziten Relationsänderungen kann der Aufbau
+  die Leseberechtigung am Ziel unabhängig von der Änderungsberechtigung wählen. Eine fehlende Zielberechtigung
+  wird fachlich abgewiesen, auch beim Entfernen im Update. Die vorhandene Gegenprobe zum automatischen Entfernen
+  beim Objektlöschen bleibt in `OCP-SC-07`. Die Interaktion der Autorisierung mit der Policy erfolgt im Kern.
+- **G-6 · OCP-SC-07:** Nach `delete` mit ausgehenden Relationen ist die Ergebnisliste leer. Ein Einbau projiziert
+  gelöschte Relationen zurück in die Ergebnisliste. Entscheidungen ausgeführter Regelpakete kann die Objekt-Fixture
+  nicht vorbereiten; der Teil-Vermerk verweist auf die Umsetzung in `wave-004-kern`.
+- **G-7:** Bestehende Kennungen im Testkit stimmen mit der auf `main` veröffentlichten Zuordnung überein.
+- **G-8 · PERS-CT-04:** Je ein Fall hält ein Objekt mit ausgehender Relation fest und weist eine Relation ohne
+  Quelle ab. Gegenproben lassen genau das jeweils geprüfte Ende unberücksichtigt.
+- **G-9 · OQP-SC-02, OQP-SC-06, PERS-CT-20 und ISO-01:** Bestehende Proben der streng exklusiven
+  Startposition laufen weiter. Der Katalog behält die Gegenprobe zur Existenzpflicht bei.
+
+Die Negative- und Boundary-Kriterien der verknüpften Anforderungen sind hier durch Berechtigungsisolation,
+Versionskonflikte, Kardinalität, Referenzen, Seitenbildung und die Gegenproben der öffentlichen Kataloge vertreten.
+Produktive Transaktion, Audit, Regelwirkung und ABI-Bericht gehören den im Plan genannten Trägern.
 
 **Speicher-Regeln zu G-8 und G-9.** `SPEC-441` Nr. 4 bindet die Ausgabe von `ObjectStore.delete` und
 `RelationStore.insert` an beide Fremdschlüssel-Enden nach `SPEC-256` Nr. 3. Objekt- und Relationsseiten beginnen an
@@ -201,5 +229,9 @@ nicht mehr.
 `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert): die DoD sagt nur zu, was die Spezifikation am Port festlegt;
 `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert): je Zusage ein Fall mit Einbau, der ihn rot färbt;
 `BEO-ALL/uebergebener-befund-ohne-traeger` (offen): was dieser Plan benennt, trägt eine Kennung in `open/`.
+
+**Sicht und Gate:** Der spezifizierte Anwendungsfall entscheidet Berechtigung und Beziehungsregeln. Am Speicher
+sind Fremdschlüssel und Wirkung der Transaktion prüfbar. Die vorhandenen GF-Verträge behalten ihre
+öffentlichen Typen, Kataloge und Fehlercodes. `make contract-test` meldet die Vertragsfälle mit ihren Grenzen.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
