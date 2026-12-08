@@ -1,20 +1,9 @@
 #!/usr/bin/env bash
-# skalierungsmessung.sh — Skalierungsmessung der Neuberechnung (SPEC-203 Nr. 2) mit einem und zwei Worker-Replikaten.
-# Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe]
-#   Vorgaben: 10000 Auftraege, 5 Laeufe je Konfiguration. Die Replikate laufen auf der Grundeinstellung der
-#   Basiskomposition; das Protokoll nennt je Lauf Faeden, Uebernahme und Vorrat der Verbindungen (SPEC-203 Nr. 2 e)).
-#   <protokolldatei>.rechte.csv enthaelt je Lauf und Replikat Rechtezaehler-Versuche samt Commit-Zeitpunkten
-#   und Commit-Kennzeichen.
-# Zusage: baut den Klassenpfad ohne Netz (gradle.sh messung) und startet Datenbank, Replikate und Steuerung aus
-# referenzanwendung/compose-messung.yaml im internen Netz. Der Bestand entsteht einmal ueber die Ports; je Lauf
-# folgen abwechselnd einer mit einem und einer mit zwei Replikaten, jeder auf einer frischen Kopie des Bestands,
-# danach die Gegenprobe der Pruefung und die Auswertung. Das Protokoll nennt Commit, Rechner, Images, jede Zuteilung,
-# fremde Container, Last und Auslastung jedes Kerns je Lauf. Die Umgebung wird beim Ende entfernt, samt Volume, auch
-# nach einem Fehler; Projektname je Aufruf.
-# Kerne: MESSUNG_KERNE (Vorgabe 1,2,3) fuer Datenbank und Replikate, MESSUNG_KERN_STEUERUNG (Vorgabe 4).
-# Exit 0: jeder Lauf ohne Befund und jede Gegenprobe richtig; Exit 1: ein Lauf mit Befund oder eine Gegenprobe falsch;
-# Exit 2: nicht ausfuehrbar. Die Quote laesst den Aufruf nicht scheitern, sie steht in der Auswertung.
-# Grenze: Ein Image, das lokal fehlt, holt Compose beim Start aus dem Netz; die Messung selbst laeuft im internen Netz.
+# Skalierungsmessung (SPEC-203 Nr. 2) der produktiven Profile A (SHARED) und B (ADVANCE).
+# Je Bestand ein und zwei Replikate abwechselnd auf Kopien desselben über Driving Ports erzeugten Stands.
+# Das Protokoll und seine CSV-/TSV-Dateien bleiben auch bei Befund oder Abbruch erhalten.
+# Exit 0: gültiges Raster ohne Befund. Exit 1: fachlicher Befund, Gegenprobe oder A-Quote.
+# Exit 2: unvollständiger oder nicht ausführbarer Lauf. Images kommen aus dem gepinnten Compose-Setup.
 set -Eeuo pipefail
 
 # Der Aufruf nennt das Skript mit Verzeichnisanteil.
@@ -28,9 +17,11 @@ die() {
 protokoll="${1:-}"
 [ -n "$protokoll" ] || die "Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe]"
 rechte_csv="$protokoll.rechte.csv"
+katalog_csv="$protokoll.katalog.csv"
+laeufe_tsv="$protokoll.laeufe.tsv"
 anzahl="${2:-10000}"
 laeufe="${3:-5}"
-case "$anzahl$laeufe" in *[!0-9]*) die "auftraege und laeufe sind ganze Zahlen" ;; esac
+[[ "$anzahl" =~ ^[1-9][0-9]*$ && "$laeufe" =~ ^[1-9][0-9]*$ ]] || die "auftraege und laeufe sind positive ganze Zahlen"
 
 export MESSUNG_KERNE="${MESSUNG_KERNE:-1,2,3}"
 export MESSUNG_KERN_STEUERUNG="${MESSUNG_KERN_STEUERUNG:-4}"
@@ -43,6 +34,9 @@ project="openiam-messung-$$-$RANDOM"
 compose=(docker compose --progress quiet -p "$project" --profile lauf -f "$root/referenzanwendung/compose-messung.yaml")
 
 cleanup() {
+	if [ -f "$MESSUNG_ARBEIT/ergebnisse.tsv" ]; then
+		cp "$MESSUNG_ARBEIT/ergebnisse.tsv" "$laeufe_tsv"
+	fi
 	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
 	rm -rf "$MESSUNG_ARBEIT"
 }
@@ -65,69 +59,92 @@ fremde_container() {
 	docker ps --format '{{.Names}}' | awk -v p="$project" 'index($0, p) != 1 { n++; l = l " " $0 } END { print n + 0 l }'
 }
 
-steuerung() {
-	"${compose[@]}" run --rm -T steuerung "$@"
-}
-
 zuteilung() {
 	docker inspect -f '{{.Name}} image={{.Config.Image}} cpuset={{.HostConfig.CpusetCpus}} speicher={{.HostConfig.Memory}}' "$@"
 }
 
-status=0
-
-# Die Spalten kommen aus Ausleihe.KOPF. Zeitpunkte sind monotone Nanosekunden, 0 bezeichnet einen ausgebliebenen Schritt.
-rechte_exportieren() {
-	local name="$1" signal="$2"
-	awk -F, -v lauf="$name" '
-		FNR == 1 {
-			delete spalte
-			for (i = 1; i <= NF; i++) spalte[$i] = i
-			if (!("rechte_modus" in spalte && "rechte_angefragt" in spalte && "rechte_erhalten" in spalte &&
-			      "replikat" in spalte && "art" in spalte && "commit_beginn" in spalte &&
-			      "commit_ende" in spalte && "festgeschrieben" in spalte)) exit 2
-			next
-		}
-		$(spalte["rechte_modus"]) != "" {
-			print lauf, $(spalte["replikat"]), $(spalte["art"]), $(spalte["rechte_modus"]),
-			      $(spalte["rechte_angefragt"]), $(spalte["rechte_erhalten"]),
-			      $(spalte["commit_beginn"]), $(spalte["commit_ende"]), $(spalte["festgeschrieben"])
-		}' OFS=, "$signal"/ausleihen-*.csv >>"$rechte_csv"
+steuerung() {
+	local id rc
+	id="$("${compose[@]}" run -d -T steuerung "$@")" || die "Steuerung $1 startet nicht"
+	echo "ZUTEILUNG steuerung schritt=$1"
+	zuteilung "$id" | sed 's/^/  /'
+	docker logs -f "$id"
+	rc="$(docker wait "$id")"
+	docker rm "$id" >/dev/null
+	return "$rc"
 }
 
-# lauf <wiederholung> <replikate>
+status=0
+
+# Übernimmt jede Rohzeile einschließlich Ausleihen, Claims, Commit und Rollback ohne Sperrmarker.
+exportieren() {
+	local name="$1" dir="$2" paar="$3" konfiguration="$4" profil="$5"
+	local datei io
+	for io in ausleihen katalog; do
+		local ziel="$rechte_csv" kopf
+		if [ "$io" = katalog ]; then ziel="$katalog_csv"; fi
+		for datei in "$dir"/"$io"-*.csv; do
+			[ -f "$datei" ] || continue
+			read -r kopf <"$datei"
+			if [ ! -s "$ziel" ]; then
+				printf 'lauf,profil,paar,replikate,%s\n' "$kopf" >"$ziel"
+			fi
+			[ "$(head -n1 "$ziel")" = "lauf,profil,paar,replikate,$kopf" ] || die "CSV-Kopf in $name"
+			awk -v prefix="$name,$profil,$paar,$konfiguration," 'NR > 1 {print prefix $0}' "$datei" >>"$ziel"
+		done
+	done
+}
+
 lauf() {
-	local name="lauf$1-r$2" signal="$MESSUNG_ARBEIT/signal/lauf$1-r$2" ids=() id r rc=0
-	steuerung vorbereiten bestand lauf || die "Kopie des Bestands fuer $name gescheitert"
+	local profil="$1" komposition="$2" paar="$3" konfiguration="$4"
+	local name="$1-lauf$3-r$4" signal="$MESSUNG_ARBEIT/signal/$1-lauf$3-r$4" ids=() id r rc=0 worker_rc
+	steuerung vorbereiten "bestand_${profil,,}" lauf || die "Kopie des Bestands fuer $name gescheitert"
 	mkdir -p "$signal"
-	for ((r = 1; r <= $2; r++)); do
-		id="$("${compose[@]}" run -d --rm -T -e MESSUNG_REPLIKAT="$r" \
+	for ((r = 1; r <= konfiguration; r++)); do
+		id="$("${compose[@]}" run -d -T -e MESSUNG_REPLIKAT="$r" -e MESSUNG_PROFIL="$komposition" \
 			-e MESSUNG_SIGNAL="/arbeit/signal/$name" replikat)" || die "Replikat $r fuer $name startet nicht"
 		ids+=("$id")
 	done
-	echo "ZUTEILUNG $name:"
+	echo "ZUTEILUNG $name"
 	zuteilung "${ids[@]}" | sed 's/^/  /'
 	echo "FREMDE_CONTAINER $(fremde_container)"
 	echo "LAST_VOR $(</proc/loadavg)"
 	kerne_stand >"$MESSUNG_ARBEIT/vor"
-	steuerung messen lauf "$name" "$2" "$anzahl" "/arbeit/signal/$name" || rc=$?
+	steuerung messen "$profil" "$paar" "$konfiguration" "$anzahl" lauf "/arbeit/signal/$name" || rc=$?
 	kerne_stand >"$MESSUNG_ARBEIT/nach"
 	echo "LAST_NACH $(</proc/loadavg)"
 	echo "AUSLASTUNG$(auslastung "$MESSUNG_ARBEIT/vor" "$MESSUNG_ARBEIT/nach")"
-	# Ein Replikat endet nach seiner Datei fertig-<n>; ein schon entfernter Container ist kein Fehler.
-	docker wait "${ids[@]}" >/dev/null 2>&1 || true
+	exportieren "$name" "$signal" "$paar" "$konfiguration" "$profil"
+	for id in "${ids[@]}"; do
+		docker logs "$id"
+		if [ "$rc" -le 1 ]; then
+			worker_rc="$(docker wait "$id")"
+			[ "$worker_rc" -eq 0 ] || rc=2
+		fi
+	done
+	echo "LAUF_EXIT $name $rc"
 	case "$rc" in
-	0|1) rechte_exportieren "$name" "$signal" || die "Rechtezaehler-Versuche fuer $name nicht exportierbar" ;;
-	*) die "Lauf $name nicht ausfuehrbar (Exit $rc)" ;;
+		0|1) docker rm "${ids[@]}" >/dev/null ;;
+		*) die "Lauf $name nicht ausfuehrbar (Exit $rc)" ;;
 	esac
-	rm -rf "$signal"
-	if [ "$rc" -eq 1 ]; then status=1; fi
+	[ "$rc" -eq 0 ] || status=1
+}
+
+profil_laden() {
+	local profil="$1" komposition="$2" kommando="$3"
+	bash "$root/tools/repo/durchstich-schema.sh" "$MESSUNG_ARBEIT" "$komposition" >"$MESSUNG_ARBEIT/schema-image"
+	echo "SCHEMA profil=$profil erzeuger=$(<"$MESSUNG_ARBEIT/schema-image") sha256=$(sha256sum "$MESSUNG_ARBEIT/schema.yaml" | cut -d' ' -f1)"
+	steuerung "$kommando" "bestand_${profil,,}" "$anzahl" || die "Laden von Profil $profil gescheitert"
 }
 
 haupt() {
-	printf '%s\n' lauf,replikat,art,rechte_modus,rechte_angefragt,rechte_erhalten,commit_beginn,commit_ende,festgeschrieben \
-		>"$rechte_csv"
+	: >"$rechte_csv"
+	: >"$katalog_csv"
+	rm -f "$laeufe_tsv"
 	echo "RECHTE_CSV $rechte_csv"
-	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl laeufe=$laeufe"
+	echo "KATALOG_CSV $katalog_csv"
+	echo "LAEUFE_TSV $laeufe_tsv"
+	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_je_profil=$laeufe"
 	echo "DATUM $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1)"
 	echo "COMMIT $(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD -- referenzanwendung tools/repo blf iam ||
 		echo ' (Arbeitsbaum geaendert)')"
@@ -143,29 +160,37 @@ haupt() {
 		die "Bau gescheitert"
 	}
 	echo "KLASSENPFAD $(cd "$MESSUNG_KLASSENPFAD" && printf "%s " ./*.jar)"
-	bash "$root/tools/repo/durchstich-schema.sh" "$MESSUNG_ARBEIT" >/dev/null || die "Schemaerzeugung gescheitert"
-
 	"${compose[@]}" up -d --wait postgres >/dev/null 2>&1 || die "Datenbank startet nicht"
-	echo "ZUTEILUNG datenbank:"
+	echo "ZUTEILUNG datenbank"
 	zuteilung "$("${compose[@]}" ps -q postgres)" | sed 's/^/  /'
 	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
 	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
-	steuerung laden bestand "$anzahl" || die "Laden gescheitert"
 
-	local i
-	for ((i = 1; i <= laeufe; i++)); do
-		lauf "$i" 1
-		lauf "$i" 2
+	profil_laden A legacy laden
+	profil_laden B modell modell-laden
+	local p komposition i rc
+	for p in A B; do
+		komposition=legacy
+		if [ "$p" = B ]; then komposition=modell; fi
+		for ((i = 1; i <= laeufe; i++)); do
+			lauf "$p" "$komposition" "$i" 1
+			lauf "$p" "$komposition" "$i" 2
+		done
+		rc=0
+		steuerung gegenprobe "$p" "bestand_${p,,}" lauf "$anzahl" || rc=$?
+		case "$rc" in
+			0) ;;
+			1) status=1 ;;
+			*) die "Gegenprobe $p nicht ausfuehrbar (Exit $rc)" ;;
+		esac
 	done
-
-	local rc=0
-	steuerung gegenprobe lauf "$anzahl" || rc=$?
+	rc=0
+	steuerung auswerten "$anzahl" "$laeufe" || rc=$?
 	case "$rc" in
-	0) ;;
-	1) status=1 ;;
-	*) die "Gegenprobe nicht ausfuehrbar (Exit $rc)" ;;
+		0) ;;
+		1) status=1 ;;
+		*) die "Auswertung nicht ausfuehrbar (Exit $rc)" ;;
 	esac
-	steuerung auswerten || die "Auswertung gescheitert"
 	echo "ENDE $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1) status=$status"
 	exit "$status"
 }

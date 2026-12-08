@@ -8,12 +8,14 @@ import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import io.github.pt9912.openiam.referenzanwendung.BlfModelComposition
 import io.github.pt9912.openiam.referenzanwendung.BlfModelMeasurement
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.sql.Connection
 import java.sql.DriverManager
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Ein Worker-Replikat der Messung: eine `Basiskomposition` mit ihrem `RecalculationWorker` in Grundeinstellung (Fäden
+ * Ein Worker-Replikat der Messung bindet je Profil einen `RecalculationWorker` in Grundeinstellung (Fäden
  * nach SPEC-511, Wartezeit nach SPEC-512, Übernahme nach SPEC-510) und dem Vorrat der Verbindungen in Grundeinstellung
  * (SPEC-441 Nr. 2 h)); jede Ausleihe des Vorrats ist gemessen.
  *
@@ -32,38 +34,62 @@ object Replikat {
         val nummer = umgebung("MESSUNG_REPLIKAT").toInt()
         val signal = File(umgebung("MESSUNG_SIGNAL"))
 
-        lateinit var verbindungen: MessendeVerbindungen
-        val app = aufbau(url) { vorrat -> MessendeVerbindungen(vorrat).also { verbindungen = it } }
-        val verarbeitet = AtomicInteger()
-        val port = BackgroundWorkPort { work, scope -> app.recalculation.runDue(work, scope).also { verarbeitet.addAndGet(it.processed) } }
-        val worker = RecalculationWorker(port)
-
-        File(signal, "bereit-$nummer").writeText("${ProcessHandle.current().pid()}\n")
-        warten(File(signal, "start"))
-        worker.start()
-        warten(File(signal, "stopp"))
-        worker.close()
-        app.komposition.close()
-
-        File(signal, "ausleihen-$nummer.csv").printWriter().use { aus ->
-            aus.println(Ausleihe.KOPF)
-            verbindungen.ausleihen.forEach { aus.println(it.zeile(nummer)) }
+        try {
+            ausfuehren(url, nummer, signal)
+        } catch (fehler: Exception) {
+            fertig(signal, nummer, 0, fehlerText(fehler), "-")
+            throw fehler
         }
-        val fehler = worker.lastFailure.get()?.let { "${it::class.java.name}: ${it.message}" } ?: "-"
-        File(signal, "fertig-$nummer").writeText(
-            "verarbeitet=${verarbeitet.get()}\nfehler=$fehler\ngrundeinstellung=${grundeinstellung(app.persistence)}\n",
-        )
     }
 
-    private fun aufbau(url: String, lease: (() -> Connection) -> () -> Connection): Aufbau {
+    private fun ausfuehren(url: String, nummer: Int, signal: File) {
+        lateinit var verbindungen: MessendeVerbindungen
+        val katalog = Katalogmessung()
+        val app = aufbau(url, katalog) { vorrat -> MessendeVerbindungen(vorrat).also { verbindungen = it } }
+        app.komposition.use {
+            val verarbeitet = AtomicInteger()
+            val port = BackgroundWorkPort { work, scope ->
+                app.recalculation.runDue(work, scope).also { verarbeitet.addAndGet(it.processed) }
+            }
+            val worker = RecalculationWorker(port)
+            File(signal, "bereit-$nummer").writeText("${ProcessHandle.current().pid()}\n")
+            warten(File(signal, "start"))
+            worker.start()
+            try {
+                while (!File(signal, "stopp").exists() && worker.lastFailure.get() == null) Thread.sleep(100)
+            } finally {
+                worker.close()
+            }
+            File(signal, "ausleihen-$nummer.csv").printWriter().use { aus ->
+                aus.println(Ausleihe.KOPF)
+                verbindungen.ausleihen.forEach { aus.println(it.zeile(nummer)) }
+            }
+            File(signal, "katalog-$nummer.csv").writeText(katalog.zeilen(nummer).joinToString("\n", postfix = "\n"))
+            val fehler = worker.lastFailure.get()?.let(::fehlerText) ?: "-"
+            fertig(signal, nummer, verarbeitet.get(), fehler, grundeinstellung(app.persistence))
+        }
+    }
+
+    private fun fertig(signal: File, nummer: Int, verarbeitet: Int, fehler: String, einstellung: String) {
+        val temporaer = File(signal, ".fertig-$nummer")
+        temporaer.writeText("verarbeitet=$verarbeitet\nfehler=$fehler\ngrundeinstellung=$einstellung\n")
+        Files.move(temporaer.toPath(), File(signal, "fertig-$nummer").toPath(),
+            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    private fun fehlerText(fehler: Throwable): String =
+        "${fehler::class.java.name}: ${fehler.message}".replace('\n', ' ').replace('\r', ' ')
+
+    private fun aufbau(url: String, katalog: Katalogmessung, lease: (() -> Connection) -> () -> Connection): Aufbau {
         val connect = { DriverManager.getConnection(url) }
         return when (System.getenv("MESSUNG_PROFIL") ?: "legacy") {
             "legacy" -> {
-                val app = Basiskomposition(connect, lease = lease)
+                val app = Basiskomposition(connect, lease = lease, workerCatalog = katalog::binden)
                 Aufbau(app, app.recalculation, app.persistence)
             }
             "modell" -> {
-                val app = BlfModelComposition(connect, BlfModelMeasurement.INSTALLATION, lease = lease)
+                val app = BlfModelComposition(connect, BlfModelMeasurement.INSTALLATION,
+                    lease = lease, workerCatalog = katalog::binden)
                 Aufbau(app, app.recalculation, app.persistence)
             }
             else -> error("Unbekanntes Messprofil")

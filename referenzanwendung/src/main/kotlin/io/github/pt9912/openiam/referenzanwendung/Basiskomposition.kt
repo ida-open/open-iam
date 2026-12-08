@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
 import io.github.pt9912.openiam.blf.api.AuditChainStore
@@ -132,6 +133,7 @@ class Basiskomposition(
     sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
     targetRemoval: TargetRemovalParticipant? = null,
     registry: TypeRegistry? = null,
+    workerCatalog: (CatalogView) -> CatalogView = { it },
 ) : AutoCloseable {
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
@@ -171,7 +173,7 @@ class Basiskomposition(
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist,
     )
-    private val stands = RuleStands(catalog, AssignmentGate.DECLARATIONS)
+    private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, processAudit)

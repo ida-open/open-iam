@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyPort
@@ -61,6 +62,7 @@ class BlfModelComposition(
     val installationId: String,
     val persistence: PersistenceSettings = PersistenceSettings(),
     lease: (() -> Connection) -> () -> Connection = { it },
+    workerCatalog: (CatalogView) -> CatalogView = { it },
     clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
     private val pool = PostgresConnectionPool(connections, persistence)
@@ -88,7 +90,7 @@ class BlfModelComposition(
         unitOfWork, records, authorization, audit, REGISTRY.snapshots, declarations,
         clock, installationId, allowlist, counters, modelCompiler = policy,
     )
-    private val stands = RuleStands(catalog, declarations)
+    private val stands = RuleStands(workerCatalog(catalog), declarations)
     private val rights = RecalculationRightsSource { tx, tenant ->
         val (stand, attributes) = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)

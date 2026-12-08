@@ -97,9 +97,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/messung/` (Quellsatz `messung`): Steuerung, Prüfung, Gegenprobe | update | zweiter Bestand; Zählung der Ereignisse je Zurückschreiben für rechterelevante Aufträge, jeder neue Befund mit Fall in der Gegenprobe |
-| `tools/repo/skalierungsmessung.sh`, `referenzanwendung/compose-messung.yaml` | update | Wahl des Bestands; Zeile `ZUTEILUNG` der Steuerung |
-| `repo.mk`, `harness/README.md` | update | Parameter des Targets und seine Zeile |
+| `referenzanwendung/src/messung/` und beide Referenzkompositionen | update | beide Bestände, SQL-Orakel, echte Paket-Ladeprüfung und Transaktionsmessung |
+| `tools/repo/skalierungsmessung.sh`, `repo.mk`, `harness/README.md` | update | Replikatraster, Roh-CSV/TSV, Zuteilung und Exit-Codes |
 | Messbericht und Protokolle unter `docs/plan/adr/belege/0023/`, Zeile im `README.md` | neu bzw. update | [MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md) |
 
 Ansatz:

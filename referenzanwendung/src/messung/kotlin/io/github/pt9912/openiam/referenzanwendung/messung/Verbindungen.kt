@@ -32,6 +32,9 @@ class Ausleihe(val angefordert: Long) {
     @Volatile var rechteErhalten = 0L
     @Volatile var commitBeginn = 0L
     @Volatile var commitEnde = 0L
+    @Volatile var rollbackBeginn = 0L
+    @Volatile var rollbackEnde = 0L
+    @Volatile var schreibtOutbox = false
     @Volatile var geschlossen = 0L
     @Volatile var festgeschrieben = false
     @Volatile var uebernahme = false
@@ -39,18 +42,19 @@ class Ausleihe(val angefordert: Long) {
     val art: Art
         get() = when {
             uebernahme -> Art.UEBERNAHME
-            kopfErhalten != 0L -> Art.SCHREIBEN
+            schreibtOutbox -> Art.SCHREIBEN
             else -> Art.SONSTIGE
         }
 
     fun zeile(replikat: Int): String = listOf(
         replikat, art, angefordert, erhalten, kopfAngefragt, kopfErhalten, commitBeginn, commitEnde, geschlossen,
         if (festgeschrieben) 1 else 0, rechteModus?.name.orEmpty(), rechteAngefragt, rechteErhalten,
+        rollbackBeginn, rollbackEnde,
     ).joinToString(",")
 
     companion object {
         const val KOPF = "replikat,art,angefordert,erhalten,kopf_angefragt,kopf_erhalten,commit_beginn,commit_ende," +
-            "geschlossen,festgeschrieben,rechte_modus,rechte_angefragt,rechte_erhalten"
+            "geschlossen,festgeschrieben,rechte_modus,rechte_angefragt,rechte_erhalten,rollback_beginn,rollback_ende"
     }
 }
 
@@ -60,8 +64,9 @@ class Ausleihe(val angefordert: Long) {
  * ein.
  *
  * Kopplung: Die Sperre am Kettenkopf erkennt die Messung an der Anweisung `FROM blf_audit_head ... FOR UPDATE` aus
- * `PostgresAuditLog`, die Übernahme an `SKIP LOCKED` aus `PostgresRecalculationStore.due`. Ändert sich eine der
- * beiden, zählt die Messung die Transaktion als `SONSTIGE`. Den ersten Rechtezähler und seinen Modus erkennt sie
+ * `PostgresAuditLog`, die Übernahme an `SKIP LOCKED` und das Zurückschreiben am Outbox-Insert.
+ * Eine zurückschreibende Transaktion ohne erkannten Kettenkopf bricht die Messung ab.
+ * Den ersten Rechtezähler und seinen Modus erkennt sie
  * am Kommentar `rights:MODUS` aus `PostgresCounterStore`. `rechte_erhalten` bleibt bei einer gescheiterten
  * Sperranforderung 0. `festgeschrieben` bestätigt den Commit der Ausleihe.
  */
@@ -81,6 +86,7 @@ class MessendeVerbindungen(private val quelle: () -> Connection) : () -> Connect
                 "prepareStatement" -> {
                     val sql = args!![0] as String
                     if (sql.contains("SKIP LOCKED")) ausleihe.uebernahme = true
+                    if (sql.startsWith("INSERT INTO blf_outbox")) ausleihe.schreibtOutbox = true
                     val anweisung = aufrufen(method, verbindung, args) as PreparedStatement
                     val modus = RECHTE_MARKER.find(sql)?.groupValues?.get(1)?.let(CounterMode::valueOf)
                     when {
@@ -95,6 +101,10 @@ class MessendeVerbindungen(private val quelle: () -> Connection) : () -> Connect
                     ausleihe.commitEnde = Uhr.jetzt()
                     ausleihe.festgeschrieben = true
                     null
+                }
+                "rollback" -> {
+                    ausleihe.rollbackBeginn = Uhr.jetzt()
+                    aufrufen(method, verbindung, args).also { ausleihe.rollbackEnde = Uhr.jetzt() }
                 }
                 "close" -> {
                     try {
