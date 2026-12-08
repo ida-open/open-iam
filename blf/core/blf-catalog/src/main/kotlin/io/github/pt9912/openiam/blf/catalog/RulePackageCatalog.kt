@@ -309,6 +309,11 @@ class RulePackageCatalog(
             } while (after != null)
         }.sortedBy { it.packageId }
 
+    /**
+     * Allein ein je aktivierter Stand: zu `(packageId, version)` gibt es davon höchstens einen (SPEC-041 g) (3)).
+     * Geladen wird er nach der Prüfung von Digest, Bindung und Unterschriften (SPEC-041 d)); sonst
+     * `RULE_PACKAGE_INTEGRITY_FAILED` bzw. `RULE_PACKAGE_SCOPE_MISMATCH`.
+     */
     override fun standContent(
         tx: Transaction,
         tenantId: TenantId,

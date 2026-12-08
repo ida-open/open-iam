@@ -20,17 +20,17 @@ internal class RecalculationPreparation(
     internal data class Inputs(val active: List<RuleStand>, val rights: RecalculationRights)
 
     internal data class Prepared(
-        val inputs: Inputs,
+        val inputs: Inputs?,
         val objectVersion: Long?,
         val changed: ObjectInstance?,
         val mode: CounterMode,
     )
 
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
+        if (stored == null) return Prepared(null, null, null, CounterMode.SHARED)
         val active = stands.active(tx, job.tenantId).sortedBy { it.stand.packageId }
         val rights = rights.current(tx, job.tenantId)
         val inputs = Inputs(active.map { it.stand }, rights)
-        if (stored == null) return Prepared(inputs, null, null, CounterMode.SHARED)
         val stand = stands.of(tx, job.tenantId, job.ruleVersion)
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
         val values = stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { it.effect as? Effect.SetCalculated }

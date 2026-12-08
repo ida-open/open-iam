@@ -174,7 +174,8 @@ class RecalculationRunner(
         val tenantId = job.tenantId
         counters.lock(tx, tenantId, CounterKey.Rights, prepared?.mode ?: CounterMode.SHARED)
         if (!active(tx, tenantId)) throw InactiveTenant()
-        if (prepared != null && prepared.inputs != preparation.current(tx, tenantId)) throw changed()
+        val inputs = prepared?.inputs
+        if (inputs != null && inputs != preparation.current(tx, tenantId)) throw changed()
         val current = jobs.find(tx, tenantId, job.jobId, forUpdate = true) ?: throw Fenced()
         if (!held(job, current)) throw Fenced()
         if (prepared == null) throw changed()

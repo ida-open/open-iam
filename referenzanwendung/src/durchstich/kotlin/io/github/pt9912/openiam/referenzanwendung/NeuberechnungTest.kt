@@ -259,7 +259,9 @@ class NeuberechnungTest {
     fun `PostgreSQL laesst geteilte Worker parallel laufen und die wartende Aktivierung hat Vorrang`() {
         val tenant = tenant()
         install(app, tenant)
-        val replacement = submit(app, tenant, Basiskomposition.anzeigenameMitRolle())
+        val replacementFile = Basiskomposition.anzeigename().decodeToString()
+            .replace("\"version\": \"1.0.0\"", "\"version\": \"1.0.1\"").encodeToByteArray()
+        val replacement = submit(app, tenant, replacementFile)
         val previous = listOf("Ada", "Grace", "Katherine").mapIndexed { index, given ->
             create(app, tenant, given, "Lovelace", "sperre-$index")
         }
@@ -329,20 +331,18 @@ class NeuberechnungTest {
         var writeAttempt = false
         return Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, args ->
             try {
-                method.invoke(connection, *(args ?: emptyArray())).also {
-                    when (method.name) {
-                        "prepareStatement" -> if ((args?.firstOrNull() as? String)?.contains("/* rights:") == true) {
-                            writeAttempt = true
-                        }
-                        "commit" -> writeAttempt = false
-                        "rollback" -> if (writeAttempt) {
-                            rollbacks.incrementAndGet()
-                            writeAttempt = false
-                        }
-                        else -> Unit
+                val result = method.invoke(connection, *(args ?: emptyArray()))
+                when (method.name) {
+                    "prepareStatement" -> if ((args?.firstOrNull() as? String)?.contains("/* rights:") == true) {
+                        writeAttempt = true
                     }
-                    Unit
+                    "commit" -> writeAttempt = false
+                    "rollback" -> if (writeAttempt) {
+                        rollbacks.incrementAndGet()
+                        writeAttempt = false
+                    }
                 }
+                result
             } catch (failure: InvocationTargetException) {
                 throw failure.targetException
             }

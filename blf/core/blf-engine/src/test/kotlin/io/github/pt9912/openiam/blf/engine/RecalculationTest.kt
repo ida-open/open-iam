@@ -396,6 +396,20 @@ class RecalculationTest {
         assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
     }
 
+    @Test
+    fun `bei entferntem Objekt schliesst der Worker den Auftrag unter geteilter Sperre ab`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val modes = mutableListOf<CounterMode>()
+        val rights = RecalculationRightsSource { _, _ -> error("kein Attribut wird zurückgeschrieben") }
+        val runner = runner(rights = rights, counter = observedRights(modes))
+        val taken = runner.claim(a)!!.single()
+        state.objects.remove(Triple(a, "identity", created.objectId))
+        assertEquals(JobOutcome.COMPLETED, runner.process(taken))
+        assertEquals(listOf(CounterMode.SHARED, CounterMode.SHARED), modes)
+        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single().status)
+    }
+
     private fun observedRights(modes: MutableList<CounterMode>) = object : CounterStore by SharedCounter {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
             check(counter == CounterKey.Rights)
