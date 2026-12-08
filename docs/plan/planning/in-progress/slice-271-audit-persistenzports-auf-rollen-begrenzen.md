@@ -15,7 +15,7 @@
 **Berührte Spec-Stellen:** SPEC-082 · SPEC-123 · SPEC-222 · SPEC-440 Nr. 6 · SPEC-441 Nr. 7 · SPEC-480 Nr. 6 f) ·
 SPEC-481 · SPEC-482
 
-**Verantwortlich:** Codex.
+**Verantwortlich:** Codex (Zweig slice-271).
 
 **Autor:** Codex (Architect/Planner). **Datum:** 2026-12-08.
 
