@@ -10,6 +10,9 @@ BEGIN
         OR EXISTS (SELECT 1 FROM iam_provisioning_order WHERE char_length(correlation_id) > 128) THEN
         RAISE EXCEPTION 'Korrelationskennung überschreitet 128 Zeichen' USING ERRCODE = '22001';
     END IF;
+    IF EXISTS (SELECT 1 FROM blf_process_instance WHERE char_length(tenant_id) > 64) THEN
+        RAISE EXCEPTION 'Prozessmandant überschreitet 64 Zeichen' USING ERRCODE = '22001';
+    END IF;
     IF EXISTS (SELECT 1 FROM blf_process_instance
                WHERE trigger_occurred_at !~ '(Z|[+-][0-9]{2}:[0-9]{2})$') THEN
         RAISE EXCEPTION 'Auslösezeitpunkt erfordert eine UTC-Abweichung' USING ERRCODE = '22007';
@@ -17,6 +20,7 @@ BEGIN
 
     -- Tag und Rest bleiben einzeln exakt. Die Zeitrechnung verwendet eine UTC-Kalenderzeit.
     ALTER TABLE blf_process_instance
+        ALTER COLUMN tenant_id TYPE varchar(64),
         ALTER COLUMN instance_id TYPE uuid USING instance_id::uuid,
         ALTER COLUMN trigger_event_id TYPE uuid USING trigger_event_id::uuid,
         ALTER COLUMN subject_id TYPE uuid USING subject_id::uuid,

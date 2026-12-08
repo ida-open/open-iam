@@ -124,7 +124,8 @@ bei Typwechseln `USING`. Der PostgreSQL-Adapter trägt die dialektspezifische Ko
 beschränkt Ausdrücke auf Bezeichner wie `CAST` und `TIMESTAMP`. Die für exakte Epoch-Millisekunden nötigen
 `INTERVAL`- und UTC-Ausdrücke fehlen. Der Adapter liefert dafür `postgresql-record-types.sql` als atomaren
 Vorschritt vor dem d-migrate-Abgleich mit dem neutralen Zielschema. Der Vorschritt übernimmt Prozesskennungen,
-Prozess- und IAM-Zeitwerte, die strukturierten JSON-Spalten und die vier Korrelationsspalten. Er sperrt die
+den Prozessmandanten, Prozess- und IAM-Zeitwerte, die strukturierten JSON-Spalten und die vier Korrelationsspalten.
+Er sperrt die
 betroffenen Tabellen bis zum Ende und weist Überlänge, ungültige Casts und normalisierte Schlüsselduplikate ab.
 
 **Prozess und Korrelation.** `instance_id`, `trigger_event_id` und `subject_id` sind UUID. Die vorhandenen Felder

@@ -24,6 +24,8 @@ class PostgresRecordMigrationDurchstichTest {
             connection.createStatement().use { statement ->
                 statement.executeQuery("SELECT * FROM blf_process_instance").use { rows ->
                     assertTrue(rows.next())
+                    assertEquals("bestandsmandant", rows.getString("tenant_id"))
+                    assertEquals(64, rows.metaData.getPrecision(rows.findColumn("tenant_id")))
                     assertEquals(UUID.fromString(PROCESS), rows.getObject("instance_id", UUID::class.java))
                     assertEquals(UUID.fromString(TRIGGER), rows.getObject("trigger_event_id", UUID::class.java))
                     assertNull(rows.getObject("subject_id"))
@@ -62,7 +64,7 @@ class PostgresRecordMigrationDurchstichTest {
                 statement.execute("UPDATE blf_installation_audit_event SET correlation_id = '$correlation'")
                 statement.execute("""
                     INSERT INTO blf_process_instance
-                    SELECT upper(instance_id), trigger_event_id, subject_id, trigger_occurred_at, results,
+                    SELECT tenant_id, upper(instance_id), trigger_event_id, subject_id, trigger_occurred_at, results,
                         correlation_id, next_run_at, lease_until, causes, 'andere-definition' FROM blf_process_instance
                 """.trimIndent())
             }
@@ -76,7 +78,7 @@ class PostgresRecordMigrationDurchstichTest {
             statement.execute("SET TIME ZONE 'America/New_York'")
             statement.execute(LEGACY)
             statement.execute("""
-                INSERT INTO blf_process_instance VALUES ('$PROCESS', '$TRIGGER', NULL, '$TRIGGER_AT', '[3,1,2]',
+                INSERT INTO blf_process_instance VALUES ('bestandsmandant', '$PROCESS', '$TRIGGER', NULL, '$TRIGGER_AT', '[3,1,2]',
                     '$correlation', $NEGATIVE, NULL, '$causes', 'test');
                 INSERT INTO blf_audit VALUES ('$correlation');
                 INSERT INTO blf_installation_audit_event VALUES ('$correlation');
@@ -125,10 +127,10 @@ class PostgresRecordMigrationDurchstichTest {
         val CORRELATION_TABLES = listOf("blf_process_instance", "blf_audit", "blf_installation_audit_event", "iam_provisioning_order")
         val LEGACY = """
             CREATE TABLE blf_process_instance (
-                instance_id text PRIMARY KEY, trigger_event_id text NOT NULL, subject_id text,
+                tenant_id text NOT NULL, instance_id text NOT NULL, trigger_event_id text NOT NULL, subject_id text,
                 trigger_occurred_at text NOT NULL, results text NOT NULL, correlation_id text NOT NULL,
                 next_run_at bigint NOT NULL, lease_until bigint, causes text NOT NULL, definition_id text NOT NULL,
-                UNIQUE (definition_id, trigger_event_id)
+                PRIMARY KEY (tenant_id, instance_id), UNIQUE (tenant_id, definition_id, trigger_event_id)
             );
             CREATE TABLE blf_audit (correlation_id text NOT NULL);
             CREATE TABLE blf_installation_audit_event (correlation_id text NOT NULL);
