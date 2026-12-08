@@ -19643,6 +19643,8 @@ Technische Ausführung der gemeinsamen Regeln von
     - d) `exemptions` verlangt `inventory.read` (Nr. 2) und nennt die Ausnehmungen des Ziels aufsteigend nach
       `exemptionId`, auch die beendeten (`state` `ENDED`, SPEC-364 Nr. 6); `justification` und `externalId` fehlen, wo
       sie entfernt wurden oder die Ablage sie nicht führt (SPEC-364 Nr. 7).
+    - e) Die Driving-Contract-Szenarien (SPEC-299 Nr. 2 b)) verwenden `portId` `inventory` und Kennungen der Form
+      `INV-SC-nn` für die sieben Operationen aus dieser Nummer.
 12. **Vertrag `MatchAttributeDirectory`** (Nr. 1 b)): Die Operation läuft in der Transaktion `tx` des Aufrufers
     (SPEC-441 Nr. 2 b)):
 
