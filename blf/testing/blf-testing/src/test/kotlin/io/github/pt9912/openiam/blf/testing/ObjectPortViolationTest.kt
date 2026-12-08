@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect
+import io.github.pt9912.openiam.blf.testing.memory.memoryObjectPorts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
 /**
@@ -11,18 +13,20 @@ import org.junit.jupiter.api.TestFactory
  * je Verletzung der Port, in den sie eingespielt ist, und genau die Szenarien, die rot werden müssen. Die Menge ist
  * gleich, nicht Teilmenge: ein weiteres rotes Szenario nennt eine Kopplung, ein fehlendes ein Szenario, das die
  * Zusage nicht prüft. Eine Kopplung ist gewollt, wo ein Szenario den Zustand, den eine andere Zusage herstellt, als
- * Aufbau braucht: Jedes Szenario legt Objekte mit `create` an und ändert sie mit der erwarteten Version 1
- * (`CMD_CREATE_STARTS_AT_ZERO`), die erwartete Version einer Änderung baut auf `update` auf, und die Relationen eines
- * Szenarios bauen auf `createRelation` und der Version 1 der Relation auf. `OCP-SC-17` bis `-19` bauen zusätzlich auf
+ * Aufbau braucht: OCP-SC-01 bis -19 prüfen die anfängliche Version 1 (`CMD_CREATE_STARTS_AT_ZERO`). Die
+ * erwartete Versionsänderung baut auf `update` auf, und die Relationen eines Szenarios bauen auf `createRelation`
+ * und der Version 1 der Relation auf. `OCP-SC-17` bis `-19` bauen zusätzlich auf
  * die Fehler vor der Pseudonymisierung (`CMD_CREATE_RIGHT_UNCHECKED`, `CMD_UPDATE_RIGHT_UNCHECKED`,
  * `CMD_UNKNOWN_ATTRIBUTE_ACCEPTED`, `CMD_VERSION_UNCHECKED`, `CMD_VERSION_ONLY_LOWER_REJECTED`,
  * `CMD_RELATION_TARGET_MISSING_NOT_FOUND`) und auf die Relation der Anlage und der Änderung
- * (`CMD_CREATE_IGNORES_RELATIONS`, `CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES`) auf.
+ * (`CMD_CREATE_IGNORES_RELATIONS`, `CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES`) auf. OCP-SC-20 bis -25
+ * beobachten den Objekt- und Relationsstand bei Pseudonymisierungsfehlern. OCP-SC-26 baut auf dem Vergleich und der
+ * erfolgten Aufzeichnung eines Befehls auf.
  */
 class ObjectPortViolationTest {
     private class Violation(val portId: String, val defect: ObjectPortDefect, val failing: Set<String>)
 
-    private val every = (1..19).toList().toIntArray()
+    private val startsAtOne = (1..19).toList().toIntArray()
 
     private fun cmd(defect: ObjectPortDefect, vararg scenarios: Int) =
         Violation(ObjectCommandScenarios.PORT_ID, defect, scenarios.map { "OCP-SC-%02d".format(it) }.toSet())
@@ -54,9 +58,9 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_CID_LENGTH_129, 13),
         cmd(ObjectPortDefect.CMD_CID_EMPTY_ACCEPTED, 13),
         cmd(ObjectPortDefect.CMD_CID_MIN_2, 13),
-        cmd(ObjectPortDefect.CMD_CID_NOT_RECORDED, 14),
-        cmd(ObjectPortDefect.CMD_CID_CONFLICT_IGNORED, 14),
-        cmd(ObjectPortDefect.CMD_CID_REPLAY_REAPPLIES, 14),
+        cmd(ObjectPortDefect.CMD_CID_NOT_RECORDED, 14, 26),
+        cmd(ObjectPortDefect.CMD_CID_CONFLICT_IGNORED, 14, 26),
+        cmd(ObjectPortDefect.CMD_CID_REPLAY_REAPPLIES, 14, 26),
         cmd(ObjectPortDefect.CMD_CID_SHARED_ACROSS_OPERATIONS, 14),
         cmd(ObjectPortDefect.CMD_CID_SHARED_ACROSS_PRINCIPALS, 14),
         cmd(ObjectPortDefect.CMD_CID_IGNORES_ISSUER, 14),
@@ -79,18 +83,18 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_SCHEMA_VERSION_UNCHECKED, 1, 12),
         cmd(ObjectPortDefect.CMD_SCHEMA_VERSION_MUTATES, 1),
         cmd(ObjectPortDefect.CMD_RESULT_SCHEMA_VERSION_EMPTY, 1, 3),
-        cmd(ObjectPortDefect.CMD_CREATE_STARTS_AT_ZERO, *every),
-        cmd(ObjectPortDefect.CMD_CREATE_IGNORES_RELATIONS, 2, 10, 17, 18, 19),
+        cmd(ObjectPortDefect.CMD_CREATE_STARTS_AT_ZERO, *startsAtOne),
+        cmd(ObjectPortDefect.CMD_CREATE_IGNORES_RELATIONS, 2, 10, 17, 18, 19, 20, 21, 22, 23, 24, 25),
         cmd(ObjectPortDefect.CMD_CREATE_RESULT_NO_RELATIONS, 2, 10),
         cmd(ObjectPortDefect.CMD_CREATE_RELATIONS_BUMP_VERSION, 2, 6, 10),
-        cmd(ObjectPortDefect.CMD_UPDATE_NO_VERSION_BUMP, 3, 4, 5, 6, 12, 14, 16, 17),
-        cmd(ObjectPortDefect.CMD_UPDATE_BUMPS_BY_TWO, 3, 4, 5, 6, 12, 14, 16, 17),
+        cmd(ObjectPortDefect.CMD_UPDATE_NO_VERSION_BUMP, 3, 4, 5, 6, 12, 14, 16, 17, 21, 23, 26),
+        cmd(ObjectPortDefect.CMD_UPDATE_BUMPS_BY_TWO, 3, 4, 5, 6, 12, 14, 16, 17, 21, 23, 26),
         cmd(ObjectPortDefect.CMD_UPDATE_NOOP_BUMPS, 3, 5, 10),
         cmd(ObjectPortDefect.CMD_UPDATE_NULL_ABSENT_BUMPS, 3),
         cmd(ObjectPortDefect.CMD_UPDATE_NULL_KEEPS_VALUE, 3, 17),
-        cmd(ObjectPortDefect.CMD_UPDATE_DROPS_UNNAMED, 3, 4, 5, 17),
-        cmd(ObjectPortDefect.CMD_UPDATE_RELATION_BUMPS_VERSION, 5, 10),
-        cmd(ObjectPortDefect.CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES, 5, 17, 18, 19),
+        cmd(ObjectPortDefect.CMD_UPDATE_DROPS_UNNAMED, 3, 4, 5, 17, 21, 23),
+        cmd(ObjectPortDefect.CMD_UPDATE_RELATION_BUMPS_VERSION, 5, 10, 21),
+        cmd(ObjectPortDefect.CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES, 5, 17, 18, 19, 20, 21, 23, 26),
         cmd(ObjectPortDefect.CMD_VERSION_UNCHECKED, 4, 6, 7, 14, 17, 18, 19),
         cmd(ObjectPortDefect.CMD_VERSION_ONLY_LOWER_REJECTED, 4, 6, 7, 14, 17, 18, 19),
         cmd(ObjectPortDefect.CMD_VERSION_ONLY_HIGHER_REJECTED, 4, 6),
@@ -168,36 +172,47 @@ class ObjectPortViolationTest {
         qry(ObjectPortDefect.QRY_LIST_IGNORES_TYPE, 2),
         qry(ObjectPortDefect.QRY_RELATION_TYPE_IGNORED, 5),
         qry(ObjectPortDefect.QRY_RELATIONS_TYPE_IGNORED, 6),
-        cmd(ObjectPortDefect.CMD_PSEUDO_FALLS_BACK_TO_CLEAR_TEXT, 17, 18, 19),
-        cmd(ObjectPortDefect.CMD_PSEUDO_FAILURE_KEEPS_PARTIAL_STATE, 17, 18, 19),
-        cmd(ObjectPortDefect.CMD_PSEUDO_UNAVAILABLE_IS_REPLAYED, 17, 18, 19),
-        cmd(ObjectPortDefect.CMD_PSEUDO_MESSAGE_NAMES_CLEAR_TEXT, 17, 18, 19),
+        cmd(ObjectPortDefect.CMD_PSEUDO_PROVIDER_FAILURE_UNMAPPED, 20),
+        cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_FAILURE_UNMAPPED, 21, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_ROW_IGNORED, 22),
+        cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_ROW_END_IGNORED, 22),
+        cmd(ObjectPortDefect.CMD_PSEUDO_REUSE_WITHOUT_VAULT, 22, 23),
+        cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_BUDGET_ROLLED_BACK, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_ROW_ESCAPES_TRANSACTION, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_LOOKUP_CONFLICT_NOT_RETRIED, 25),
+        cmd(ObjectPortDefect.CMD_PSEUDO_LOOKUP_CONFLICT_RETRIED_TWICE, 25),
+        cmd(ObjectPortDefect.CMD_PSEUDO_REPLAY_WITHOUT_RECORDED_MAC, 26),
+        cmd(ObjectPortDefect.CMD_PSEUDO_REPLAY_WITH_CURRENT_MAC, 26),
+        cmd(ObjectPortDefect.CMD_PSEUDO_FALLS_BACK_TO_CLEAR_TEXT, 17, 18, 19, 22, 23, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_FAILURE_KEEPS_PARTIAL_STATE, 17, 18, 19, 20, 21, 22, 23, 24, 25),
+        cmd(ObjectPortDefect.CMD_PSEUDO_UNAVAILABLE_IS_REPLAYED, 17, 18, 19, 20, 21, 22, 23, 24, 25),
+        cmd(ObjectPortDefect.CMD_PSEUDO_MESSAGE_NAMES_CLEAR_TEXT, 17, 18, 19, 20, 21, 22, 23, 24, 25),
         cmd(ObjectPortDefect.CMD_PSEUDO_BEFORE_PERMISSION, 17, 18, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_BEFORE_VERSION, 17, 18, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_BEFORE_SCHEMA, 17, 18, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_BEFORE_RELATIONS, 17, 18, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_COMMAND_MAC_BEFORE_CHECKS, 17),
-        cmd(ObjectPortDefect.CMD_PSEUDO_REQUIRES_KEY_FOR_RETAINED, 17),
+        cmd(ObjectPortDefect.CMD_PSEUDO_REQUIRES_KEY_FOR_RETAINED, 17, 21, 23),
         cmd(ObjectPortDefect.CMD_PSEUDO_REQUIRES_KEY_FOR_REMOVAL, 17),
-        cmd(ObjectPortDefect.CMD_PSEUDO_STABLE_NEEDS_VAULT, 17),
+        cmd(ObjectPortDefect.CMD_PSEUDO_STABLE_NEEDS_VAULT, 17, 23),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_OLD_VAULT_BLOCKS, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_RETIRED_KEY_ACCEPTED, 17),
-        cmd(ObjectPortDefect.CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS, 17, 18, 19),
+        cmd(ObjectPortDefect.CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS, 17, 18, 19, 22, 24),
         cmd(ObjectPortDefect.CMD_PSEUDO_NO_ACTIVE_MAC_ACCEPTED, 17),
         cmd(ObjectPortDefect.CMD_PSEUDO_TOKENIZED_WITHOUT_MAC, 17),
-        cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_NOT_NEEDED, 17),
+        cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_NOT_NEEDED, 17, 22, 23),
         cmd(ObjectPortDefect.CMD_PSEUDO_REVOKED_KEY_ACCEPTED, 17),
         cmd(ObjectPortDefect.CMD_PSEUDO_COMPROMISED_KEY_ACCEPTED, 17),
         cmd(ObjectPortDefect.CMD_PSEUDO_DESTROYED_KEY_ACCEPTED, 17),
         cmd(ObjectPortDefect.CMD_PSEUDO_SHORT_KEY_ACCEPTED, 17),
         cmd(ObjectPortDefect.CMD_PSEUDO_SHORT_KEY_BOUNDARY, 17),
-        cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_UNCHECKED, 18),
-        cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_ONE_EARLY, 18),
-        cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_ONE_LATE, 18),
+        cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_UNCHECKED, 18, 22, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_ONE_EARLY, 18, 22, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_ONE_LATE, 18, 22, 24),
         cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_ALSO_ON_REUSE, 18),
         cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_ALSO_DETERMINISTIC, 18),
         cmd(ObjectPortDefect.CMD_PSEUDO_LIMIT_SHARED_ACROSS_TENANTS, 18),
-        cmd(ObjectPortDefect.CMD_PSEUDO_NEW_KEY_KEEPS_LIMIT, 18),
+        cmd(ObjectPortDefect.CMD_PSEUDO_NEW_KEY_KEEPS_LIMIT, 18, 24),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_RETIRED_IGNORED, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_REVOKED_IGNORED, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_COMPROMISED_IGNORED, 19),
@@ -207,6 +222,18 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_DESTROYED_COUNTS, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_ONLY_STABLE, 19),
     )
+
+    @Test
+    fun `fehlende Fehlersteuerung steht bei genau den abhängigen Szenarien`() {
+        val report = ObjectCommandScenarios.run(ObjectPortMemoryContracts.ADAPTER) {
+            val subject = memoryObjectPorts(null)
+            val plain = object : ObjectPortFixture by subject.fixture {}
+            ObjectPortsSubject(subject.commands, subject.queries, plain)
+        }
+        report.assertPassed()
+        val affected = report.cases.filter { it.partial.orEmpty().contains("Fixture ohne Ausfallsteuerung") }
+        assertEquals(setOf("OCP-SC-20", "OCP-SC-21", "OCP-SC-24", "OCP-SC-25"), affected.map { it.fixtureId }.toSet())
+    }
 
     @TestFactory
     fun `eine eingespielte Verletzung faerbt genau die Szenarien rot, die ihre Zusage pruefen`() = violations.map {

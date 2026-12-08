@@ -17,8 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-236` Nr. 5, Nr. 7 a) und Nr. 8 · `SPEC-246` · `SPEC-237` Nr. 4 · `SPEC-242`
-(`PSEUDO-E2E-011`) · `SPEC-443` Nr. 3
+**Berührte Spec-Stellen:** `SPEC-236` Nr. 5, 7 und 8 · `SPEC-246` · `SPEC-237` Nr. 4 · `SPEC-242`
+(`PSEUDO-E2E-011`) · `SPEC-443` Nr. 3 bis 5
 
 **Verantwortlich:** Codex (Zweig `slice-225`)
 
@@ -93,7 +93,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/testing/blf-testing/src/main` (`ObjectPseudonymFixture`, `ObjectPseudonymScenarios`, `ObjectPseudonymFailureScenarios`) | update | Additive Fehler- und Konfliktsteuerung, Portfälle und Grenzen der Abdeckung |
-| `blf/testing/blf-testing/src/test` (`MemoryObjectPseudonyms`, `MemoryObjectVault`, `MemoryObjectCommands`, `ObjectWorld`, `ObjectPortDefect`, `ObjectPortViolationTest`) | update | Siegelzeile und Tresor teilen eine Speichertransaktion, Providerbudget bleibt außerhalb. Das Command-Ledger speichert die MAC-ID und den maskierten Vergleichsinhalt. |
+| `blf/testing/blf-testing/src/test` (`MemoryObjectPseudonyms`, `MemoryObjectVault`, `MemoryObjectCommands`, `ObjectWorld`, `ObjectPortDefect`, `ObjectPortMemoryContracts`, `ObjectPortViolationTest`) | update | Siegelzeile und Tresor teilen eine Speichertransaktion, Providerbudget bleibt außerhalb. Das Command-Ledger speichert die MAC-ID und den maskierten Vergleichsinhalt. |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Die neu gebundenen Fälle und die Grenze des Speicherbelegs |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
@@ -105,7 +105,9 @@ Aussagen-Berührung steht hier gar nicht.
 | OCP-SC-23 | Neu genannter bekannter TOKENIZED-Klartext braucht den aktiven VAULT. Ohne VAULT gelingen deterministische Werte und unveränderte Tokenfortführung bei verwendbarem MAC. |
 | OCP-SC-24 | Ein fehlgeschlagenes Einfügen rollt den ersten Zeileneintrag zurück. Das verbrauchte Seal-Budget fehlt auch danach. |
 | OCP-SC-25 | Ein doppelter Suchschlüssel führt beim erneuten Versuch zum bekannten Gewinner. Zwei Fehler enden ohne Mutation. |
-| OCP-SC-26 | Ein lesbarer früherer MAC lässt Replay zu. Nach seinem Ende durch Vernichtung bleibt die gespeicherte Antwort unerreichbar. Ein neuer Befehl nutzt den aktiven MAC. |
+| OCP-SC-26 | Ein lesbarer früherer MAC lässt Replay zu. Nach seiner Vernichtung bleibt die gespeicherte Antwort unerreichbar. Ein neuer Befehl nutzt den aktiven MAC. |
+
+Gelesen wurden auch `SPEC-235` Nr. 3 und 4, `SPEC-240` Nr. 1 und `SPEC-440` Nr. 5.
 
 Fehler liefern `PSEUDONYMIZATION_UNAVAILABLE` ohne Klartext in der Antwort. Anlagen, Objektversion samt
 Eigenschaften und neue Relationen bleiben bei einem Fehler unverändert. Gezielte Gegenproben stellen den

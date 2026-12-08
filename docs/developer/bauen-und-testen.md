@@ -262,6 +262,13 @@ vor und liefern die konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. D
 frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING` nach `resume`
 lesbar bleibt.
 
+Die Pseudonymisierungsfälle `OCP-SC-17` bis `OCP-SC-26` lesen die Wirkung über Objekt- und Relationsports.
+`ObjectPseudonymFixture` erweitert den Aufbau von `ObjectCommandScenarios.run` um gezielte Fehler von
+Provider- oder Tresor-Aufrufen und doppelte Suchschlüssel. Bei einem konkurrierenden Eintrag liefert die Fixture
+dessen erwartete Tokenform. Der Bericht weist die fehlende Beobachtung bei Adaptern ohne diese Fehlersteuerung aus.
+Der Speicherbeleg prüft die Siegelzeile und das verbrauchte Providerbudget nach einem Abbruch. Persistierte
+Tresoreinträge in der Produkttransaktion, Audit, Ereignis und Log gehören zu `PSEUDO-E2E-011`.
+
 `LifecycleScenarios.runWithParticipants(adapterId) { ... }` führt unter `framework-lifecycle` die Basis- und
 Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem
 `FrameworkLifecycle`, der Basis-Fixture und einer `LifecycleParticipationFixture`. Deren `bind` übergibt die
