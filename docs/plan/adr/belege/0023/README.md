@@ -159,3 +159,8 @@ sind kein Messwert.
 für beide Bestände, die Messgrenze und den Betreiberentscheid. Die
 [Protokolle und Rohdaten](skalierung-slice-049/README.md) enthalten den Stand für beide Sperrmodi
 und den Nachweis der realen Regelpaket-Ladeprüfung.
+
+## Zeitzerlegung des parallelisierbaren Neuberechnungsbestands
+
+Der [Messbericht zu Slice 274](messbericht-slice-274.md) wertet die bereits veröffentlichten A-Rohdaten aus.
+[Auswertung und Gegenprobe](skalierung-slice-274/README.md) halten Prüfsummen, Rechenweg und Zeitgrenzen fest.
