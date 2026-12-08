@@ -367,6 +367,9 @@ enum class EntryDefect {
     /** Der Bericht nennt `brokerConsumers` nicht. */
     LIFE_REPORT_DROPS_CONSUMERS,
 
+    /** Der Initialisierungsbericht übernimmt die Erklärung eines Prozesses ohne gebundenen Broker. */
+    LIFE_REPORT_UNBOUND_CONSUMERS,
+
     /** Der Bericht nennt `auditVerification` auch ohne `RestoreNotice`. */
     LIFE_VERIFICATION_WITHOUT_RESTORE,
 

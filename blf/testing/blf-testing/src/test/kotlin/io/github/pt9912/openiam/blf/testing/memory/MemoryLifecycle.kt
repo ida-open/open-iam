@@ -251,6 +251,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     private fun buildReport(request: InitializationRequest): InitializationReport {
         val restoreId = request.restore?.restoreId.takeIf { defect != EntryDefect.LIFE_REPORT_DROPS_RESTORE_ID }
         val consumers = request.brokerConsumers?.consumerIds
+            .takeIf { registeredConsumers != null || defect == EntryDefect.LIFE_REPORT_UNBOUND_CONSUMERS }
             .takeIf { defect != EntryDefect.LIFE_REPORT_DROPS_CONSUMERS }
         return InitializationReport(
             archive = archiveConfiguration?.takeUnless { it.enabled }?.justification?.let { ArchiveReport.Disabled(it) }

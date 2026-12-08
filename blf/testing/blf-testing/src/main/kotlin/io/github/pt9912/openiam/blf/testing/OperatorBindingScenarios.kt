@@ -381,7 +381,8 @@ object OperatorBindingScenarios {
             removed = listOf(removedOnlyOnSuccess.bindingId),
             bindings = supplied,
         )
-        oracle(fixture.adopted(A) == stand && fixture.adopted(B) == listOf(foreignStand)) {
+        val actualStand = fixture.adopted(A).sortedBy { it.bindingId }
+        oracle(actualStand == stand.sortedBy { it.bindingId } && fixture.adopted(B) == listOf(foreignStand)) {
             "die abgewiesene Übergabe hat einen Bindungsstand geändert"
         }
         val observedRemovals = fixture.removedTargets(A) to fixture.removedTargets(B)

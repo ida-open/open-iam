@@ -114,8 +114,9 @@ Eingänge außerhalb des Hashes können bei einer Stichprobe in `make test` sich
 Die Wiederholungsfälle der Pseudonymisierung prüfen `commandId`. Die Audit-Fälle lesen getrennte Ketten für
 Mandanten- und Installationsereignisse. `BackgroundWorkScenarios` beobachtet `ISSUER_REJECTION_SUMMARY` mit fälligen
 Zählerzeilen der Installation. `BGW-SC-04` prüft ruhende Läufe und mit zusätzlicher Fixture den getrennt vorbereiteten
-Schlüsselabgleich. `FLC-SC-04` beobachtet mit der Konfigurations-Fixture Fehler von Ablage und Broker-Verbrauchern,
-`OBP-SC-11` die neutrale Abweisung einer Bindung mit abweichender Mandantenkennung, `BLR-SC-07` Pfad und Code zweier
+Schlüsselabgleich. Mit der Konfigurations-Fixture beobachtet `FLC-SC-04` die getrennten Fehler von Ablage und
+Broker-Verbrauchern. `FLC-SC-08` prüft den Bericht bei einer Erklärung ohne Broker-Bindung.
+`OBP-SC-11` prüft die neutrale Abweisung einer Bindung mit abweichender Mandantenkennung, `BLR-SC-07` Pfad und Code zweier
 Schema-Befunde und `UVP-SC-04` die Textform des Vorschau-Digests.
 Von `TGT-CT` trägt der Bericht die Fälle, die der Port von `open-iam-api` heute trägt
 (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13` und `-15` stehen aus,
