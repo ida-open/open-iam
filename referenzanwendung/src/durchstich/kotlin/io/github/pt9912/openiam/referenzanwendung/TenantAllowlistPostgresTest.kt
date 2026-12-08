@@ -27,6 +27,7 @@ import java.security.spec.ECGenParameterSpec
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.Base64
+import java.util.HexFormat
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
@@ -34,7 +35,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.assertThrows
 
 /** Übernahme, Freigabe und Schlüsselhistorie über die Referenzkomposition mit PostgreSQL (SPEC-336). */
@@ -87,6 +90,37 @@ class TenantAllowlistPostgresTest {
                 List(bad.size) { ErrorCode.ALLOWLIST_INVALID.name },
                 events.filter { it.outcome == "REJECTED" }.map { it.reasonCode },
             )
+        }
+    }
+
+    @TestFactory
+    fun `Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht`(): List<DynamicTest> {
+        val ec = ecKey()
+        val cases = listOf(
+            "P-256 neben der Kurve" to replacePoint(ec, ByteArray(64)),
+            "Ed25519 y ausserhalb des Felds" to edPoint("edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"),
+            "Ed25519 y ohne x" to edPoint("0200000000000000000000000000000000000000000000000000000000000000"),
+            "Ed25519 x=0 mit gesetztem Bit" to edPoint("0100000000000000000000000000000000000000000000000000000000000080"),
+            "Ed25519 neutrales Element" to edPoint("0100000000000000000000000000000000000000000000000000000000000000"),
+            // Der Basispunkt mit der Addition des Punkts (0, -1) hat einen Torsionsanteil.
+            "Ed25519 gemischte Ordnung" to edPoint("9599999999999999999999999999999999999999999999999999999999999999"),
+        )
+        return cases.map { (name, entry) ->
+            DynamicTest.dynamicTest(name) { rejectPoint(freigabe.eintraege + ec, entry) }
+        }
+    }
+
+    private fun rejectPoint(accepted: List<AllowlistEntry>, rejected: AllowlistEntry) {
+        app().use { application ->
+            val tenant = tenant(application)
+            val port = application.allowlistPort
+            port.apply(tenant, accepted)
+
+            assertCode(ErrorCode.ALLOWLIST_INVALID) { port.apply(tenant, listOf(rejected)) }
+            assertEquals(AllowlistState(1, false), port.apply(tenant, accepted))
+            val stand = submit(application, tenant, "1.0.0")
+            assertEquals(stand, activate(application, tenant, stand))
+            assertEquals(listOf("EXECUTED", "REJECTED"), allowlistEvents(application, tenant).map { it.outcome })
         }
     }
 
@@ -198,6 +232,28 @@ class TenantAllowlistPostgresTest {
     }
 
     @Test
+    fun `ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam`() {
+        app().use { application ->
+            val tenant = tenant(application)
+            val port = application.allowlistPort
+            port.apply(tenant, freigabe.eintraege)
+            val stand = submit(application, tenant, "1.0.0")
+            activate(application, tenant, stand)
+
+            val actorWithInvalidAuditValue = Actor("https://idp.example", 0xD800.toChar().toString())
+            assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+                port.apply(tenant, other.eintraege, actorWithInvalidAuditValue)
+            }
+            assertEquals(listOf(1L), allowlistEvents(application, tenant).map { it.objectRef.version })
+            assertEquals(stand, load(application, tenant, stand))
+            assertCode(ErrorCode.RULE_PACKAGE_NOT_APPROVED) { activate(application, tenant, stand) }
+            assertEquals(AllowlistState(1, false), port.apply(tenant, freigabe.eintraege))
+            val next = submit(application, tenant, "1.0.1")
+            assertEquals(next, activate(application, tenant, next))
+        }
+    }
+
+    @Test
     fun `Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln`() {
         app(legacyKeys = freigabe.eintraege).use { application ->
             val tenant = tenant(application)
@@ -247,6 +303,15 @@ class TenantAllowlistPostgresTest {
             keyId = "ec", algorithm = KeyAlgorithm.ECDSA_P256,
             publicKey = Base64.getEncoder().encodeToString(key.public.encoded),
         )
+    }
+
+    private fun edPoint(encodedPoint: String): AllowlistEntry =
+        replacePoint(freigabe.eintraege.first(), HexFormat.of().parseHex(encodedPoint))
+
+    private fun replacePoint(entry: AllowlistEntry, point: ByteArray): AllowlistEntry {
+        val bytes = Base64.getDecoder().decode(entry.publicKey)
+        point.copyInto(bytes, bytes.size - point.size)
+        return entry.copy(publicKey = Base64.getEncoder().encodeToString(bytes))
     }
 
     private fun submit(application: Basiskomposition, scope: TransactionScope.Tenant, version: String): RuleStand {

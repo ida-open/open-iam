@@ -88,8 +88,23 @@ class TenantAllowlist(
         entries: List<AllowlistEntry>?,
         actor: Actor,
     ): AllowlistState? {
+        requireActive(tx, scope.tenantId)
+        return try {
+            applyToActiveTenant(tx, scope, entries, actor)
+        } catch (failure: TransactionFailed) {
+            throw failure
+        } catch (failure: RuntimeException) {
+            throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE, failure)
+        }
+    }
+
+    private fun applyToActiveTenant(
+        tx: Transaction,
+        scope: TransactionScope.Tenant,
+        entries: List<AllowlistEntry>?,
+        actor: Actor,
+    ): AllowlistState? {
         val tenantId = scope.tenantId
-        requireActive(tx, tenantId)
         val before = current(tx, tenantId)
         if (entries == null) {
             append(tx, scope, SYSTEM, before.version, null)

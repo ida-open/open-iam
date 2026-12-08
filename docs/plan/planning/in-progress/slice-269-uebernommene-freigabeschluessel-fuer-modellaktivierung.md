@@ -68,7 +68,7 @@ Unterschriften referenzieren den Schlüsselstand zum Empfang. Aktivierung prüft
 den aktuellen Stand, Laden den zum Empfang gebundenen Schlüssel. Gegenproben decken die erste
 leere Liste, ungültige Listen, gesperrte und gelöschte Mandanten, konkurrierende
 Übernahme und Rollback nach Auditfehler ab. `PackageApprovals` verwendet
-kanonische Ed25519- und P-256-Schlüsselformen. `ALLOWLIST_CHANGE` erfasst im
+kanonische Ed25519- und P-256-Schlüsselformen und prüft die öffentlichen Kurvenpunkte. `ALLOWLIST_CHANGE` erfasst im
 Audit die hinzugefügten, entfernten und geänderten Schlüsselkennungen.
 
 Die historische Schlüsselquelle des bisherigen Kataloganschlusses verifiziert unversionierte Belege. Die Prüfung

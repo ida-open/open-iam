@@ -8,8 +8,10 @@ import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.interfaces.ECPublicKey
 import java.security.interfaces.EdECPublicKey
+import java.security.spec.ECFieldFp
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.ECParameterSpec
+import java.security.spec.ECPoint
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
@@ -29,7 +31,24 @@ internal object ApprovalKeys {
     private fun canonicalKeyValue(entry: AllowlistEntry): Any {
         val key = publicKey(entry)
         require(key.encoded.contentEquals(decode(entry.publicKey))) { "Schlüssel nicht in kanonischer SPKI-Form" }
+        val pointValid = when (key) {
+            is EdECPublicKey -> Ed25519PublicPoint.isValid(key.point)
+            is ECPublicKey -> validP256Point(key)
+            else -> false
+        }
+        require(pointValid) { "Ungültiger öffentlicher Kurvenpunkt" }
         return value(key)
+    }
+
+    private fun validP256Point(key: ECPublicKey): Boolean {
+        val point = key.w
+        if (point == ECPoint.POINT_INFINITY) return false
+        val curve = key.params.curve
+        val p = (curve.field as ECFieldFp).p
+        val x = point.affineX
+        val y = point.affineY
+        if (x.signum() < 0 || x >= p || y.signum() < 0 || y >= p) return false
+        return (y * y).mod(p) == (x * x * x + curve.a * x + curve.b).mod(p)
     }
 
     fun publicKey(entry: AllowlistEntry): PublicKey {
@@ -37,12 +56,16 @@ internal object ApprovalKeys {
         return when (entry.algorithm) {
             KeyAlgorithm.ED25519 -> KeyFactory.getInstance("Ed25519").generatePublic(spec)
             KeyAlgorithm.ECDSA_P256 -> (KeyFactory.getInstance("EC").generatePublic(spec) as ECPublicKey).also {
-                if (it.params.curve != P256.curve || it.params.order != P256.order) {
+                if (!sameParameters(it.params, P256)) {
                     throw GeneralSecurityException("keine Kurve P-256")
                 }
             }
         }
     }
+
+    private fun sameParameters(left: ECParameterSpec, right: ECParameterSpec): Boolean =
+        left.curve == right.curve && left.generator == right.generator &&
+            left.order == right.order && left.cofactor == right.cofactor
 
     /** Der Schlüssel als Kurvenpunkt, unabhängig von seiner Darstellung. */
     fun value(key: PublicKey): Any = when (key) {
