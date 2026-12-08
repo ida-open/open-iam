@@ -64,24 +64,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Signaturstand der Ports liegt nach der Festlegung des Architect auf `main`, ist aus dem Quelltext ableitbar,
+- [x] Der Signaturstand der Ports liegt nach der Festlegung des Architect auf `main`, ist aus dem Quelltext ableitbar,
       und eine Prüfung weist eine Abweichung zwischen Stand und Quelltext ab; die Zeile in `harness/README.md` §Sensors
       steht, falls ein Target entsteht.
-- [ ] `make contract-test` führt jeden Driven Port der geschlossenen Liste mit `portId` und mindestens einem Fall, endet
+- [x] `make contract-test` führt jeden Driven Port der geschlossenen Liste mit `portId` und mindestens einem Fall, endet
       bei einem Port ohne Fall oder einer `portId` ohne Port mit Exit `2`. `OWN-ADAPTER-01`, `-02`, `-04`, der
       Fall zum fehlenden Katalog von `-05` und der getrennte Consumer für `-06` laufen. Die Anwenderdokumentation
       führt je Port Art, Modul und Vertrag. Der Abgleich weist auch fehlende, doppelte oder falsch zugeordnete
       Kennungen der Modulverträge gemäß der Festlegung aus `slice-226` ab.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -155,18 +155,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Signaturstand ändert sich mit einem späten Slice der Welle; er entsteht darum erst nach allen Port-Slices (§4) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Der Textstand wurde nach den letzten Port-Slices erzeugt.
 - Die Entscheidung zum Textstand steht auf `Accepted`
   ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-  Der Textstand und seine Prüfung bleiben Lieferpunkte dieses Slice — **Ausgang:** bei Closure.
+  Der Textstand und seine Prüfung bleiben Lieferpunkte dieses Slice.
+  **Ausgang:** entfallen. Die Entscheidung trägt die ausgelieferte Textform.
 - Der Textstand meldet einen Fehlalarm (Umbruch, neuer Import, geänderter Ausdruck nach `=`, umgeordnete Operationen)
   und sieht Binärform, Kotlin-Metadaten und den Inhalt eines Typs hinter einem Namen nicht (`SPEC-532` Nr. 9); ein
-  Parser ist nicht Teil des Slice — **Ausgang:** bei Closure.
+  Parser ist nicht Teil des Slice — **Ausgang:** weiter offen für neue Fälle der lexikalischen Ableitung,
+  getragen durch den Trigger der ADR.
 - Der Stand wird abgelegt, aber nie gegen den Quelltext gehalten (`BEO-ALL/tragende-stelle-ohne-fall`); die Prüfung
-  steht in §2 — **Ausgang:** bei Closure.
+  steht in §2 — **Ausgang:** entfallen. Quelltextänderung und fehlende Probe wurden getrennt nachgewiesen.
 - Ein Port der Liste ohne Fall bleibt unentdeckt, weil die Liste im Testkit von Hand gepflegt wird
-  (`BEO-ALL/abschliessende-liste-unvollstaendig`); die Liste wird gegen `SPEC-279` Nr. 1 gehalten — **Ausgang:** bei
-  Closure.
+  (`BEO-ALL/abschliessende-liste-unvollstaendig`); die Liste wird gegen `SPEC-279` Nr. 1 gehalten.
+  **Ausgang:** eingetreten und behoben. Der Gate-Leser weist die mutierte Registrierung ab.
 
 ## 7. Closure-Notiz
 
@@ -182,12 +184,33 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Signaturstand führt die Kotlin-Hauptquellen von `blf-api` und `open-iam-api`.
+  Der unabhängige Schreib-Check liefert bytegleichen Text. Eine geänderte öffentliche Signatur erzeugt den
+  erwarteten Diff mit Exit 1. Bei einer fehlenden Selbstprobe meldet das Skript Exit 2.
+- **Was ging anders als geplant:** Die Auswertung trennt Fehler in einem Vertragsfall von der Struktur des
+  Katalogs. Die entfernte Runner-Registrierung wird nach dem Testlauf mit Namen erkannt. Je Port wurden auch
+  eine verlorene Katalogzeile und eine erhaltene Registrierung ohne Fall aus einem realen Bericht abgewiesen.
+- **Steering-Loop-Eintrag:** Der Vertragsbericht behält die Registrierungszeilen bis zur Katalogprüfung. So
+  unterscheiden die Diagnose und ihre Gegenproben einen fehlenden Eintrag, eine leere Registrierung, ein
+  doppeltes Fixture und eine falsche Zuordnung.
+- **Beobachtungs-Register:** Beleg in `BEO-ALL/abschliessende-liste-unvollstaendig` zur Kopplung zwischen
+  Runner-Registrierung, Berichtsstruktur und Sollverzeichnis.
+- **Folge-Slices:** `slice-161` ergänzt `POL-CT-06` nach dem Autorisierungsschritt und zieht den
+  Policy-Verbraucher nach. `wave-008-release` führt den Release-ABI-Vergleich samt den zugehörigen
+  Gegenproben von `OWN-ADAPTER-03` und `OWN-ADAPTER-05`.
+- **Risiken aus §6:** Die Ausgänge sind an den jeweiligen Risiken eingetragen.
+- **Nachweis:** Auf `d6a8cb647806b8d7b8afc18d7f8115c672719790`
+  meldete `make gates` Exit 0. Das Katalog-Gate meldete
+  556 bestandene Fälle (404 BLF und 152 IAM). Die zwei getrennten Maven-Verbraucher prüften die vier
+  Adapterbeispiele auf beiden gepinnten JDKs. Die JUnit-Berichte weisen je Testkit
+  und JDK einen grünen Test aus.
+  Die einzigen gewollt roten Vertragsfall-Kennungen lauten `SPV-CT-03`, `BLR-SC-06`, `POL-CT-05` und `SRC-CT-03`.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` liefen mit
+  73, 13 und einem Test jeweils ohne Fehler auf demselben Quellstand.
+- **Review und Verifikation:** [Signaturen](../../../reviews/2026-12-08-slice-147-signaturen-nachschau-r3.md),
+  [Katalog](../../../reviews/2026-12-08-slice-147-katalog-finale-nachschau.md),
+  [Build](../../../reviews/2026-12-08-slice-147-finaler-build-review.md) und
+  [Verifikation](../../../reviews/2026-12-08-slice-147-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
