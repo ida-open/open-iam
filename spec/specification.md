@@ -16107,7 +16107,8 @@ die Prüfung und die Ausnahmen in `open-iam-access`, Genehmigung der Ausnahmen u
      Regel `(packageId, sodRuleId)` und diese Identitäten: Sie deckt einen Konflikt allein, wenn jede Identität, an der
      eine der beteiligten Rollen liegt oder entstehen soll, und bei einer Benennung die benannte Dienstidentität in
      `identityIds` steht. Eine später zur Person gekommene Identität braucht eine neue Ausnahme.
-   - c) Die Genehmigung legt die Ausnahme in `ACTIVE` an. Gültig ist sie, solange `now` < `validUntil` und die Person
+   - c) Die Genehmigung legt die Ausnahme in `ACTIVE` mit `version = 1` an. Jede gespeicherte Zustandsänderung
+     erhöht `version` genau um eins. Gültig ist sie, solange `now` < `validUntil` und die Person
      der genannten Identität `personId` ist; die Zeitsteuerung setzt sie danach auf `EXPIRED` (SPEC-315). Widerruf und
      Verlängerung gibt es nicht; eine neue Ausnahme ist möglich (Lesart der Spezifikation zu
      [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod) c): Es nennt das Ende, keinen Widerruf; ob es einen geben
@@ -16429,7 +16430,8 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    `representedIdentityId` ist die vertretene, `deputyIdentityId` die vertretende Identität, `appointedBy` ein
    `ActorRecord` (SPEC-348 Nr. 4). `appointedAs` ist `SELF`, wenn die dem Festlegenden zugeordnete Identität die
    vertretene ist, sonst `MANAGER`. Eine Vertretung gilt für das Genehmigen von Zugriffsanfragen und das Rezertifizieren
-   zugleich.
+   zugleich. Eine neue Vertretung beginnt mit `version = 1`. Jede gespeicherte Zustandsänderung erhöht `version`
+   genau um eins; eine Wiederholung nach Nr. 2 übernimmt das Ergebnis der ersten Ausführung.
 2. **Port:** Der Driving Port `DeputyPort` (`open-iam-api`, Umsetzung `open-iam-governance`):
 
    ```text
@@ -16455,14 +16457,18 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
      `DISABLED` mit `LEFT` noch `DELETED` und ohne fälligen Austritt; `validTo` ist Pflicht und liegt nach `validFrom`
      (ohne Angabe `now`) und nach `now`. `validTo` − `validFrom` ist höchstens `DEPUTYSHIP_MAX_DURATION` (SPEC-433), als
       Vielfaches von 24 Stunden, mit dem Wert zum Zeitpunkt des Festlegens; eine spätere Änderung kürzt keine bestehende
-      Vertretung. Das gilt für jeden Festlegenden.
+      Vertretung. `validFrom` darf vor `now` liegen. Die Vertretung entsteht mit dem Commit, und ihre Wirkung
+      nach Nr. 5 beginnt frühestens damit. Lesart zu
+      [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) l): Der rückdatierte Beginn ändert
+      keine Entscheidungen vor der Festlegung. Das gilt für jeden Festlegenden.
    - c) **Überschneidung** (`DEPUTYSHIP_CONFLICT`): Je vertretener Identität überschneiden sich die Gültigkeiten
      `[validFrom, validTo)` ihrer Vertretungen im Zustand `ACTIVE` nicht. Eine Identität darf mehrere vertreten.
 4. **Beenden und Ende:**
    - a) Beenden (`ENDED`, `TERMINATED`) darf, wem die vertretene oder die vertretende Identität zugeordnet ist, ohne
      Erlaubnis der Policy, und die wirksame Vorgesetzte der vertretenen mit `deputy.end`; sonst `ACCESS_DENIED`. Es ist
-     keine entscheidende Handlung, wirkt mit dem Commit und ist an einer nicht `ACTIVE` Vertretung
-     `DEPUTYSHIP_STATE_INVALID`.
+     keine entscheidende Handlung und wirkt mit dem Commit. Nach Berechtigung und Existenzprüfung nach SPEC-126
+     ist eine nicht `ACTIVE` Vertretung `DEPUTYSHIP_STATE_INVALID`; bei einer `ACTIVE` Vertretung ist ein abweichendes
+     `expectedVersion` `OBJECT_VERSION_CONFLICT`. Beide Fehler lassen Stand und Version unverändert.
    - b) Der Übergang einer der beiden Identitäten nach `DISABLED` mit `LEFT` oder nach `DELETED` und ihr Löschen setzen
      in derselben Transaktion jede ihrer Vertretungen auf `ENDED` mit `LIFECYCLE` (Verträge
      `IdentityLifecycleParticipant`, SPEC-341 Nr. 1 b), und `IdentityRemovalParticipant`, SPEC-314 Nr. 1); sie lebt bei
@@ -16521,6 +16527,10 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    `RECERTIFICATION_CHANGE` `representedIdentityId` und `deputyshipId`, auch abgewiesene. Jede Änderung erzeugt
    `DeputyshipChanged.v1` (SPEC-333) mit den Urhebern (`COMMAND`, `SCHEDULE`, SPEC-402). `get` und `list` liefern der
    vertretenen und der vertretenden Person ihre eigenen Vertretungen, anderen allein mit `deputy.read`.
+   `list(identityId)` ohne `deputy.read` ist für eine Kennung, die nicht die dem Aufrufer zugeordnete Identität ist,
+   `ACCESS_DENIED`, vor jeder Aussage zur Existenz. Das gilt auch, wenn die eigene Identität in einer Vertretung
+   zur genannten Identität steht. Lesart zu [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) l):
+   Die Kennung in der Abfrage bezeichnet die Person, deren Vertretungen abgefragt werden.
 8. **Nebenläufigkeit, Mandant, Löschen und Restore:** Festlegen, Beenden, Ablauf, jeder Übergang des Lebenszyklus, jedes
    Setzen der Vorgesetzten der vertretenen Identität und jede Entscheidung in Vertretung erhöhen die
    `assignmentRevision` der vertretenen, der vertretenden und der festlegenden Identität (SPEC-341 Nr. 9); so zählt nach
@@ -16581,7 +16591,9 @@ Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberic
    Zuweisung einer `PLANNED`-Identität) und `ACTIVE`; eine Zuweisung mit `validTo` ≤ Abrufzeit gilt als beendet und
    fehlt, auch vor dem Lauf der Zeitsteuerung.
 5. **Export:** `AccessReport { tenantId, generatedAt, filter, entries[] }` als JSON (UTF-8), Einträge aufsteigend nach
-   `identityId`, `kind`, `roleId` bzw. `offerId`, `assignmentId`, aus einem konsistenten Lesestand. Alle Sichten und der
+   `identityId`, `kind` (`ACCESS` vor `ROLE`), `roleId` bzw. `offerId`, `assignmentId`, aus einem konsistenten
+   Lesestand. Lesart zu [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte): Für `kind` gilt die Reihenfolge
+   seiner Textwerte. Alle Sichten und der
    Export tragen dieselben Einträge. Die Sichten werden mit `cursor` und `limit` seitenweise geliefert (SPEC-288).
 6. **Audit:** Abrufe sind keine Änderungen; eine Abweisung protokolliert das Log ohne Personendaten (SPEC-128).
 7. **Abgeleitete Rechte** aus Beziehungen oder Bedingungen eines Berechtigungsmodells enthält der Bericht nicht, außer
