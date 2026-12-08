@@ -172,26 +172,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Fragen 1, 3 bis 22 aus §1 sind entschieden — als Festlegung in `SPEC-408`, `SPEC-483`, `SPEC-119`,
+- [x] Die Fragen 1, 3 bis 22 aus §1 sind entschieden — als Festlegung in `SPEC-408`, `SPEC-483`, `SPEC-119`,
       `SPEC-348`, `SPEC-288` und `SPEC-314` oder als bestätigte Lesart (Architect, Lastenheft zuerst, mit
       Lesart-Kennzeichnung je Lücke); eine Lücke, die der Architect hinter den Port legt, steht mit dieser Angabe in
       §7. Frage 2 ist von der Spezifikation entschieden (`SPEC-126`, `SPEC-483` Nr. 5) und braucht keinen Entscheid.
-- [ ] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls (`MAP-SC`, `ADP-SC`, `POR-SC`)
+- [x] Je Festlegung, die am Port sichtbar ist, ein Fall oder eine Schärfung eines Falls (`MAP-SC`, `ADP-SC`, `POR-SC`)
       in `open-iam-testing` mit einer Verletzung, die ihn und nur die Szenarien färbt, die dieselbe Zusage prüfen; dazu
       der Fall „unbekannte Kennung ohne Berechtigung ist `ACCESS_DENIED`“ für `decide` und `resumeDerivation`; die
       Teil-Vermerke und Lesarten von `slice-195` und `slice-204` fallen weg, wo die Festlegung sie schließt; wo ein
       Code fehlt (`ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`), bleibt der Vermerk (§1).
-- [ ] Doku und Register: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
+- [x] Doku und Register: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -265,18 +265,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Architect entscheidet eine Lücke anders, als ein Szenario von `slice-195` sie liest (etwa `ADP-SC-10` zu
-  Frage 8 oder `POR-SC-04` zu Frage 7); Fälle und Doubles von `slice-195` sind dann nachzuziehen — **Ausgang:** bei
-  Closure.
-- Eine Festlegung ist am Port nicht sichtbar (etwa die Version einer beendeten Änderung, wenn das Double sie fest
-  setzt); sie steht als Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
-- Die Entscheide zu den Fragen 1, 5 und 7 fallen von denen zu `slice-197` und `slice-200` auseinander (verschiedene
-  Muster für dieselbe Klasse von Datensätzen und Listen) — **Ausgang:** bei Closure.
-- Der Architect entscheidet eine der Fragen 11 bis 22 anders, als ein Szenario von `slice-204` sie liest
-  (`POR-SC-07` bis `POR-SC-16`, etwa Ordnung von `items` oder Ziele mit bestehender Freigabe); Fälle und Doubles von
-  `slice-204` sind dann nachzuziehen — **Ausgang:** bei Closure.
-- Der Fall „unbekannte Kennung ohne Berechtigung“ liegt schon in `slice-195` gebaut vor, und Punkt 2 der DoD nennt ihn
-  zusätzlich — **Ausgang:** bei Closure (der Fall wird nicht doppelt gebaut).
+- Eine Festlegung ändert ein Szenario von `slice-195` — **Ausgang:** eingetreten und behoben. Die Fälle
+  unterscheiden Eigenablehnung und Vieraugen-Freigabe sowie die beiden Leserechte der Neuableitung.
+- Eine Festlegung ist am Port nicht sichtbar — **Ausgang:** weiter offen für die im Bericht genannten
+  Produktionswirkungen und Felder. Für die beobachtbare Endversion dient die nächste Konfliktprobe. Die optionale
+  Beobachtung der Freigabe erfasst den handelnden Principal und die tatsächlich sichtbaren Ziel- und Kontodaten.
+- Datensatz- und Fehlerreihenfolge unterscheiden sich von `slice-197` und `slice-200` — **Ausgang:** entfallen.
+  Die Fälle verwenden die jeweils spezifizierten Leserechte, Versionen und fachlichen Zustände.
+- Eine Festlegung ändert ein Szenario von `slice-204` — **Ausgang:** eingetreten und behoben. `POR-SC-07` bis
+  `POR-SC-16` prüfen die Ordnung, Versionsgrenze, Zustände und Zeitabschnitte der ausgeführten Operationen.
+- Unbekannte Kennung ohne Berechtigung könnte doppelt belegt sein — **Ausgang:** entfallen. Die bestehenden
+  Fallkennungen und bereits vorhandenen positiven und negativen Aufbauten werden fortgeführt.
 
 ## 7. Closure-Notiz
 
@@ -292,12 +291,30 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Vertragsfälle unterscheiden Datenzugriff, Typentscheidung und Objektberechtigung.
+  Die leere Auftragsmenge setzt eine berechtigte Quelle voraus. Getrennte Quellobjekte desselben Typs belegen
+  die beiden eigenständigen Leserechte. Kontofreigaben werden als Zielmenge beobachtet, während die Befehlswiederholung
+  die geordnete Eingabe berücksichtigt. Die autorisierte Person entscheidet über den Auftrag einer eigenständigen
+  Identität mit gleich lautendem Personenmerkmal, wenn keine kanonische Verbindung besteht. Die Beobachtungs-Fixture
+  kontrolliert den handelnden Principal und die aufgesetzten Daten von Ziel, Paar und Konto.
+- **Was ging anders als geplant:** Der Review entkoppelte Typberechtigung von gespeicherten Aufträgen und erweiterte die
+  beobachteten Felder der Kontofreigabe. Die Gegenproben unterscheiden ein leeres fachliches Resultat von einem
+  fehlenden Recht und verändern einzelne Werte bei unveränderter Existenz.
+- **Nachweis:** `make gates` endete auf `136b529a` mit Exit 0. Die drei Durchstiche liefen auf dem
+  Vorgänger `567519d0` erfolgreich. Bis zum Gate-Stand änderten sich in `open-iam-testing` nur
+  `ProvisioningOrderContract.kt`, `ProvisioningOrderCatalog.kt`, `MemoryProvisioningOrders.kt` und das
+  KDoc in `AccessFixture.kt`. Die Belegdateien schrieb der jeweilige Gate-Lauf.
+  [Erstreview](../../../reviews/2026-12-08-slice-205-code-review.md) ·
+  [Letzte Nachschau](../../../reviews/2026-12-08-slice-205-code-review-r5.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-205-verifikation.md).
+- **Steering-Loop-Eintrag:** Rechte am Quelltyp werden mit bereits bekannten Quellen und leerem Auftragsbestand
+  beobachtet. Verschiedene autorisierte Objekte desselben Typs prüfen die beiden Rechte unabhängig von der Liste.
+- **Beobachtungs-Register:** Neuer Beleg in `BEO-ALL/pflichtfall-widerspricht-der-zusage`.
+- **Folge-Slices:** [`slice-248`](../open/slice-248-produktive-neuableitung-und-auftragsentscheidungen-belegen.md)
+  trägt die produktiven Nachweise aus Frage 10. `slice-220` benutzt die geklärten Zielkonfigurationen in der
+  eigenen Fixture für den Bestandsaufnahme-Port.
+- **Risiken aus §6:** Die Restgrenzen sind im Vertragsbericht und in den Voraussetzungen der Produktions-Slices
+  beschrieben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
