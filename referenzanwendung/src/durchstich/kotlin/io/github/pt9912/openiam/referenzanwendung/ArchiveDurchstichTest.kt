@@ -102,6 +102,30 @@ class ArchiveDurchstichTest {
         archive.append(second)
         assertEquals(listOf(config.writer, config.writer, config.writer, config.writer), resolved)
 
+        assertDatabaseRoleRights()
+        val originalCredentials = Files.readString(fixture.writerFile)
+        val invalidPassword = "synthetic-rotation-canary"
+        try {
+            Files.writeString(fixture.writerFile, CanonicalJson.write(mapOf(
+                "clientId" to ArchivePostgresFixture.WRITER, "clientSecret" to invalidPassword,
+            )))
+            val failure = assertThrows<BlfException> { archive.list(a, category, null, 2) }
+            assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, failure.code)
+            assertTrue(invalidPassword !in failure.message.orEmpty())
+            assertNull(failure.cause)
+        } finally {
+            Files.writeString(fixture.writerFile, originalCredentials)
+        }
+        assertEquals(listOf(first), archive.list(a, category, null, 2).entries)
+        archive.purge(a)
+        archive.purge(a)
+        assertEquals(listOf(config.writer, config.purger, config.purger), resolved.takeLast(3))
+        assertEquals(emptyList<MarkEntry>(), archive.list(a, category, null, 2).entries)
+        assertEquals(listOf(second), archive.list(b, category, null, 2).entries)
+        assertEquals(listOf(deletion), archive.list(a, epoch, null, 1).entries)
+    }
+
+    private fun assertDatabaseRoleRights() {
         fixture.roleConnection(ArchivePostgresFixture.WRITER).use { writer ->
             writer.createStatement().use { statement ->
                 assertTrue(statement.executeQuery("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()").use {
@@ -127,26 +151,6 @@ class ArchiveDurchstichTest {
                 )) assertEquals("42501", assertThrows<SQLException> { statement.execute(sql) }.sqlState)
             }
         }
-        val originalCredentials = Files.readString(fixture.writerFile)
-        val invalidPassword = "synthetic-rotation-canary"
-        try {
-            Files.writeString(fixture.writerFile, CanonicalJson.write(mapOf(
-                "clientId" to ArchivePostgresFixture.WRITER, "clientSecret" to invalidPassword,
-            )))
-            val failure = assertThrows<BlfException> { archive.list(a, category, null, 2) }
-            assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, failure.code)
-            assertTrue(invalidPassword !in failure.message.orEmpty())
-            assertNull(failure.cause)
-        } finally {
-            Files.writeString(fixture.writerFile, originalCredentials)
-        }
-        assertEquals(listOf(first), archive.list(a, category, null, 2).entries)
-        archive.purge(a)
-        archive.purge(a)
-        assertEquals(listOf(config.writer, config.purger, config.purger), resolved.takeLast(3))
-        assertEquals(emptyList<MarkEntry>(), archive.list(a, category, null, 2).entries)
-        assertEquals(listOf(second), archive.list(b, category, null, 2).entries)
-        assertEquals(listOf(deletion), archive.list(a, epoch, null, 1).entries)
     }
 
     @Test
