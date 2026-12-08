@@ -131,7 +131,7 @@ internal object ProvisioningOrderCatalog {
         BatchDefect.PERMISSION_UNCHECKED to listOf(8, 9, 10),
         BatchDefect.READ_PERMISSION_ACCEPTED to listOf(8, 10),
         BatchDefect.MAPPING_NOT_REQUIRED to listOf(8),
-        BatchDefect.EMPTY_SET_NEEDS_NO_PERMISSION to listOf(8),
+        BatchDefect.EMPTY_SET_NEEDS_NO_PERMISSION to listOf(8, 9),
         BatchDefect.FOREIGN_TENANT to listOf(8),
         BatchDefect.ORDER_PERMISSION_IGNORED to listOf(8, 9),
         BatchDefect.NONE_PERMITTED_AS_RESULT to listOf(8),

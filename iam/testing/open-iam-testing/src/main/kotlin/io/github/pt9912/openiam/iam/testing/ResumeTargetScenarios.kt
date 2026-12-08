@@ -169,6 +169,10 @@ internal object ResumeTargetScenarios {
 
     private fun emptyNeedsAnIdentity(run: OrderRun) {
         run.fixture.storedMapping("empty")
+        val unidentified = run.caller.context(identified = false)
+        expectCode(ErrorCode.ACCESS_DENIED, "resumeTarget prüft auch bei leerer Menge zuerst die Berechtigung") {
+            run.resume("empty", unidentified)
+        }
         expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "resumeTarget braucht auch bei leerer Menge eine Identität") {
             run.resume("empty", run.caller.context(ORDER_DECIDE, identified = false))
         }
