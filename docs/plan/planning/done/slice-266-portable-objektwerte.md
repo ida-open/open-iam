@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 registrierten Attributtyps und der vorhandene Objekt-Portpfad belegt den Wert und seine Validierung.
 
 Die Registry-Abbildung für PostgreSQL, Live-/Historienwerte, native Suche, Formen und Löschgrenzen trägt
-[slice-257](../next/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md). Slice 181 trägt die
+[slice-257](../in-progress/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md). Slice 181 trägt die
 allgemeinen Objekt- und Relationspfade. Der vorhandene Objekteingang nutzt in diesem Slice die vollständigen
 `propertyDefinitions`. Die Träger für die Regelsprache, für berechnete Werte und für den Transport stehen in §3.
 Der skalare Zielvertrag und seine mehrwertige Differenzform folgen SPEC-364 und SPEC-450.
@@ -192,7 +192,7 @@ dasteht.
   beobachten zugleich, dass ein Konflikt keine erneute Policy-Frage auslöst.
 - **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall`, mit dem reproduzierbaren
   Textlisten-Replay-Konflikt.
-- **Folge-Slice:** [slice-257](../next/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md)
+- **Folge-Slice:** [slice-257](../in-progress/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md)
   bindet den PostgreSQL-Objektspeicher produktiv an das abgeleitete Registry-Schema.
 - **Risiken aus §6:** Beide mit Signaturvergleich, bestehenden Replay-Digests und gezielten
   Gegenproben geprüft.
