@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ClearValue
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -22,6 +23,12 @@ interface ReidentificationIdentityObservations {
      * Das Lesen des Zählers greift auf keine Zuordnung zu.
      */
     fun identityLookupCount(): Long
+}
+
+/** Optionale Aufrufzähler der Rückführungs-Fixture zur Prüfreihenfolge nach SPEC-239 Nr. 4 b). */
+interface ReidentificationResolutionObservations {
+    /** Anzahl aller Versuche am [backend], einschließlich abgewiesener Aufrufe des Backends. */
+    fun resolutionCallCount(backend: ResolutionOutage): Long
 }
 
 /**
@@ -147,7 +154,7 @@ object ReidentificationScenarios {
 
     private val scenarios = listOf(
         ContractCase("PSEUDO-E2E-006.1", SEEN, ::requestApproveExecute),
-        ContractCase("PSEUDO-E2E-006.2", SEEN, ::selfApprovalIsDenied),
+        ContractCase("PSEUDO-E2E-006.2", SEEN, ::distinguishesSelfApprovalAndRejection),
         ContractCase("PSEUDO-E2E-006.3", SEEN, ::grantsExpire),
         ContractCase("PSEUDO-E2E-006.4", SEEN, ::executesOnce),
         ContractCase("PSEUDO-E2E-006.5", SEEN, ::needsThePermission),
@@ -184,12 +191,16 @@ object ReidentificationScenarios {
 
     private fun expectDenied(code: ErrorCode, what: String, call: () -> Any?) = expectCode(code, what, call)
 
-    /** A fordert an, B gibt frei, A führt aus: der Klartext erscheint in der Antwort der Ausführung. */
+    /** Anforderung und Freigabe führen die Principal-Paare. Die Ausführung liefert die freigegebenen Werte. */
     private fun requestApproveExecute(subject: ReidentificationSubject) = with(Actors(subject)) {
+        val otherIssuer = subject.fixture.principal(tenantId, approver.principalId, setOf(APPROVE), issuer = "review-issuer")
         val grantId = request()
         val requested = subject.port.read(requester, grantId)
         oracle(requested.status == GrantStatus.REQUESTED && requested.requestedBy.principalId == "requester") {
             "die Freigabe nach request ist ${requested.status} von ${requested.requestedBy.principalId}"
+        }
+        oracle(requested.requestedBy == ActorRecord(requester.issuer, requester.principalId)) {
+            "requestedBy enthält ohne Identitätsverwaltung allein Aussteller und Principal-Kennung"
         }
         oracle(requested.approvedBy == null && requested.usedAt == null) {
             "die Freigabe trägt vor der Entscheidung approvedBy oder usedAt"
@@ -197,11 +208,15 @@ object ReidentificationScenarios {
         oracle(requested.expiresAt == requested.requestedAt.plus(subject.fixture.grantTtl)) {
             "expiresAt ist requestedAt plus REIDENTIFICATION_GRANT_TTL nicht"
         }
-        decide(approver, grantId)
-        val approved = subject.port.read(approver, grantId)
+        decide(otherIssuer, grantId)
+        val approved = subject.port.read(otherIssuer, grantId)
         oracle(approved.status == GrantStatus.APPROVED && approved.approvedBy?.principalId == "approver") {
             "die Freigabe nach decide ist ${approved.status}, approvedBy ${approved.approvedBy?.principalId}"
         }
+        oracle(
+            approved.requestedBy == requested.requestedBy &&
+                approved.approvedBy == ActorRecord(otherIssuer.issuer, otherIssuer.principalId),
+        ) { "die Freigabe behält requestedBy und führt das Principal-Paar von approvedBy" }
         val result = subject.port.execute(requester, grantId)
         val expected = plain.mapValues { ClearValue(it.value) }
         oracle(result.values == expected) { "execute liefert nicht den Klartext der Attribute der Freigabe" }
@@ -211,14 +226,28 @@ object ReidentificationScenarios {
         }
     }
 
-    /** Selbstfreigabe durch A: `REIDENTIFICATION_DENIED`, die Freigabe bleibt `REQUESTED`. */
-    private fun selfApprovalIsDenied(subject: ReidentificationSubject) = with(Actors(subject)) {
+    /** Der Anfordernde kann mit dem Entscheidungsrecht fristgerecht ablehnen. Seine Freigabe wird abgewiesen. */
+    private fun distinguishesSelfApprovalAndRejection(subject: ReidentificationSubject) = with(Actors(subject)) {
         val both = subject.fixture.principal(A, "requester", setOf(REQUEST, APPROVE))
         val grantId = request()
         expectDenied(ErrorCode.REIDENTIFICATION_DENIED, "decide durch den Anfordernden") { decide(both, grantId) }
         oracle(status(grantId) == GrantStatus.REQUESTED) { "die abgewiesene Selbstfreigabe ändert den Zustand" }
         expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "execute einer nicht freigegebenen Anforderung") {
             subject.port.execute(requester, grantId)
+        }
+        expectDenied(ErrorCode.ACCESS_DENIED, "Selbst-REJECT ohne Entscheidungsrecht") {
+            decide(requester, grantId, GrantDecision.REJECT)
+        }
+        oracle(status(grantId) == GrantStatus.REQUESTED) { "die unberechtigte Ablehnung ändert den Zustand" }
+        decide(both, grantId, GrantDecision.REJECT)
+        val rejected = subject.port.read(requester, grantId)
+        oracle(rejected.status == GrantStatus.REJECTED && rejected.approvedBy == null) {
+            "die eigene Anfrage muss abgelehnt sein und darf keinen Freigebenden tragen"
+        }
+        val expiring = request()
+        subject.fixture.advance(subject.fixture.grantTtl)
+        expectDenied(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "Selbst-REJECT bei expiresAt") {
+            decide(both, expiring, GrantDecision.REJECT)
         }
     }
 

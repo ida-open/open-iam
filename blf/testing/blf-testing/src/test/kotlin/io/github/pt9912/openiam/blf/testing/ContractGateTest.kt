@@ -133,21 +133,24 @@ class ContractGateTest {
     }
 
     @Test
-    fun `die Rückführung führt die Kontextfälle auch mit der bisherigen Fixture aus`() {
+    fun `die Rückführung führt die Fälle auch mit der bisherigen Fixture aus`() {
         val portId = ReidentificationScenarios.PORT_ID
-        val fixtureId = "PSEUDO-E2E-006.20"
-        val limitation = ReidentificationPersonScenarios.NO_LOOKUP_OBSERVATION
-        val withObservations = report.cases.single { it.portId == portId && it.fixtureId == fixtureId }
-        assertTrue(limitation !in withObservations.partial.orEmpty())
-
+        val limitations = mapOf(
+            "PSEUDO-E2E-006.20" to ReidentificationPersonScenarios.NO_LOOKUP_OBSERVATION,
+            "PSEUDO-E2E-006.16" to ReidentificationCodeScenarios.NO_RESOLUTION_OBSERVATION,
+        )
         val legacyReport = ReidentificationScenarios.run("memory-legacy-fixture") {
             val memory = MemoryReidentification(null)
             val legacy = object : ReidentificationFixture by memory {}
             ReidentificationSubject(memory, legacy)
         }
         legacyReport.assertPassed()
-        val withoutObservations = legacyReport.cases.single { it.fixtureId == fixtureId }
-        assertTrue(limitation in withoutObservations.partial.orEmpty())
+        for ((fixtureId, limitation) in limitations) {
+            val withObservations = report.cases.single { it.portId == portId && it.fixtureId == fixtureId }
+            val withoutObservations = legacyReport.cases.single { it.fixtureId == fixtureId }
+            assertTrue(limitation !in withObservations.partial.orEmpty())
+            assertTrue(limitation in withoutObservations.partial.orEmpty())
+        }
     }
 
     @Test

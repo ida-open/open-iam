@@ -263,6 +263,18 @@ enum class PseudonymDefect {
     /** Die Freigabe durch den Anfordernden selbst wird angenommen. */
     REID_SELF_APPROVAL,
 
+    /** Das Double weist die Ablehnung durch den Anfordernden ab. */
+    REID_SELF_REJECTED,
+
+    /** Die Ablehnung durch einen anderen Principal derselben Person wird abgewiesen. */
+    REID_SAME_PERSON_REJECTED,
+
+    /** Der Anfordernde erhält ohne Identitätsverwaltung eine künstliche Identitätskennung. */
+    REID_PLAIN_REQUESTED_IDENTITY,
+
+    /** Der Freigebende erhält ohne Identitätsverwaltung eine künstliche Personenkennung. */
+    REID_PLAIN_APPROVED_PERSON,
+
     /** Die Freigabe läuft ab `requestedAt` und beginnt mit der Freigabe nicht neu. */
     REID_EXPIRY_FROM_REQUEST,
 
@@ -551,6 +563,9 @@ enum class PseudonymDefect {
 
     /** Der Ausfall geht der Berechtigung von `execute` vor. */
     REID_UNAVAILABLE_BEFORE_PERMISSION,
+
+    /** Die Auflösung läuft vor der Zustandsprüfung; die anschließende Abweisung behält ihren Fehlercode. */
+    REID_RESOLUTION_BEFORE_STATE_WITH_SAME_CODE,
 
 
     /** Die Wiederholung liefert das Ergebnis ohne die Berechtigung der Wiederholung. */
