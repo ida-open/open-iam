@@ -30,7 +30,7 @@ atomar mit der Wirkung. Der Adapter speichert die kanonischen Ereignisinhalte ve
 Kettenprüfung benötigten Felder aus PostgreSQL.
 
 Der Leseweg mit Cursor, Prüfpunkten und Archivpräfix gehört zu
-[slice-253](../open/slice-253-auditkette-und-ausstellerschluessel-lesen.md).
+[slice-253](../in-progress/slice-253-auditkette-und-ausstellerschluessel-lesen.md).
 Die Zähleraggregation und der Worker haben ihre Träger in Wave 004 und Wave 005. Initialisierung und OIDC-Erzeuger
 der Richtlinienereignisse bleiben bei ihren eigenen Slices. Diese Lieferung trägt `policyChange` für vorbereitete
 Ereignisse an beiden Ketten; andere bislang unkodierte optionale Gruppen bleiben bei ihren Erzeugern.
