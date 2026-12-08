@@ -298,11 +298,10 @@ class RecordViolation(val table: String, val constraint: String) : RuntimeExcept
 
 /**
  * Datensätze der Module (SPEC-446 Nr. 3). `key` sind die Werte des Primärschlüssels ohne `tenant_id` in dessen
- * Reihenfolge; `Record` führt `tenant_id` nicht. Tabellen mit dem Präfix `blf_installation_` verwenden `tenantId = null`
- * in jeder Transaktion erreicht. Für andere Tabellen gilt der Mandant im Geltungsraum der Transaktion.
- * Ein Schreiben, das Primärschlüssel, einen eindeutigen Index,
- * Fremdschlüssel oder `required` verletzt, wirft [RecordViolation]; `insertIfAbsent` liefert bei belegtem
- * Primärschlüssel `false`.
+ * Reihenfolge; `Record` führt `tenant_id` nicht. Tabellen mit dem Präfix `blf_installation_` verwenden
+ * `tenantId = null` und sind aus jeder Transaktion erreichbar. Für andere Tabellen gilt der Mandant im Geltungsraum
+ * der Transaktion. Ein Schreiben, das Primärschlüssel, einen eindeutigen Index, Fremdschlüssel oder `required`
+ * verletzt, wirft [RecordViolation]; `insertIfAbsent` liefert bei belegtem Primärschlüssel `false`.
  */
 interface RecordStore {
     /** Mit `lock` ungleich `NONE` sperrt `get` den Schlüssel bis zum Ende der Transaktion, auch ohne Datensatz. */
