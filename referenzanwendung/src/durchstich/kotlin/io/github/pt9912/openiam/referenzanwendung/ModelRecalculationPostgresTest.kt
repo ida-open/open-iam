@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -52,6 +53,7 @@ class ModelRecalculationPostgresTest {
     private lateinit var tenant: TenantId
     private lateinit var scope: TransactionScope.Tenant
     private lateinit var setup: BlfModelMeasurement
+    private lateinit var keys: Freigabe
     private lateinit var app: BlfModelComposition
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
@@ -68,11 +70,41 @@ class ModelRecalculationPostgresTest {
         tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
         scope = TransactionScope.Tenant(tenant)
         app = BlfModelComposition(::connect, BlfModelMeasurement.INSTALLATION)
-        setup = BlfModelMeasurement(app, tenant)
+        keys = Freigabe(BlfModelMeasurement.INSTALLATION)
+        setup = BlfModelMeasurement(app, tenant, keys)
     }
 
     @AfterEach
     fun closePool() = app.close()
+
+    @Test
+    fun `signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus`() {
+        setup.initialize()
+        val id = create(1)
+        val context = setup.context()
+        val model = modelWithWritePermission(id)
+        val stand = app.catalog.submit(context, model, keys.nachweis(tenant, model)).stand
+        app.catalog.activate(context, stand.packageId, stand.version, stand.digest)
+        val beforeRevision = revision()
+        val pending = listed()
+        val open = causes(id)
+        val before = events()
+        val update = ObjectUpdate("aenderung", TYPE, id, 1, mapOf("x_given_name" to TypedValue.Text("Ada")))
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { app.objects.update(context, update) }.code)
+        assertEquals(1L, version(id))
+        assertEquals(beforeRevision, revision())
+        assertEquals(pending, listed())
+        assertEquals(open, causes(id))
+        assertEquals(before, events())
+        val rejected = written(id)
+        assertEquals("REJECTED", rejected.outcome)
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE.name, rejected.reasonCode)
+        assertNull(rejected.rightsChange)
+        val noOp = update.copy(commandId = "identisch", properties = mapOf("x_given_name" to TypedValue.Text("Vorname1")))
+        assertEquals(1L, app.objects.update(context, noOp).version)
+    }
+
+    private fun events() = app.unitOfWork.execute(scope) { tx -> outbox.unhandled(tx, tenant, 100).map { it.eventId } }
 
     @Test
     fun `geteilte Kontrolle und Modellwechsel zur ersten relevanten Bestimmung haben verschiedene Zaehlerwirkung`() {

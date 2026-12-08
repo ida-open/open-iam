@@ -143,6 +143,7 @@ class ObjectComponent(
             checkSchemaVersion(snapshot, command.schemaVersion, rejection)
             val digest = digestForWrite(content, protected)
             val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, properties)
+            checkModelInputWrite(tx, null, created, rejection)
             storeObject(snapshot) { objects.insert(tx, tenantId, created) }
             write(tx, Writer.of(caller), null, created) { reply ->
                 val recorded = questions.map {
@@ -198,11 +199,20 @@ class ObjectComponent(
                     version = stored.version + 1,
                     properties = merged,
                 )
+                checkModelInputWrite(tx, stored, changed, rejection)
                 if (!storeObject(snapshot) { objects.update(tx, tenantId, changed, command.expectedVersion) }) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
                 write(tx, Writer.of(caller), stored, changed) { record(tx, key, digest, questions, it) }
             }
+        }
+    }
+
+    private fun checkModelInputWrite(
+        tx: Transaction, before: ObjectInstance?, after: ObjectInstance, rejection: RejectionTarget,
+    ) {
+        if (recalculation?.changesModelInput(tx, before, after) == true) {
+            throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
         }
     }
 

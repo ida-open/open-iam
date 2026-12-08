@@ -61,18 +61,18 @@ internal class RecalculationPreparation(
         return readDependencies(relevant, graph)
     }
 
-    private fun readDependencies(start: Set<AttributeRef>, graph: List<RuleDependency>): Set<AttributeRef> {
-        val references = start.toMutableSet()
-        val byOutput = graph.groupBy { it.writes }
-        val toVisit = ArrayDeque(start)
-        while (toVisit.isNotEmpty()) {
-            for (rule in byOutput[toVisit.removeFirst()].orEmpty()) {
-                rule.reads.filterTo(toVisit) { references.add(it) }
-            }
-        }
-        return references
-    }
-
     private fun attributes(byType: Map<String, Set<String>>): List<AttributeRef> =
         byType.flatMap { (type, attributes) -> attributes.map { AttributeRef(type, it) } }
+}
+
+internal fun readDependencies(start: Set<AttributeRef>, graph: List<RuleDependency>): Set<AttributeRef> {
+    val references = start.toMutableSet()
+    val byOutput = graph.groupBy { it.writes }
+    val toVisit = ArrayDeque(start)
+    while (toVisit.isNotEmpty()) {
+        for (rule in byOutput[toVisit.removeFirst()].orEmpty()) {
+            rule.reads.filterTo(toVisit) { references.add(it) }
+        }
+    }
+    return references
 }

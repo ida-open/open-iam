@@ -131,6 +131,11 @@ Identitäten bleibt bei der allgemeinen Policy. Können die wirksamen
 Einschränkungen im Messprofil nicht gegen dessen reale Ports durchgesetzt
 werden, braucht der Guard als eigener Vorläufer einen weiteren Slice.
 
+Die neutrale Komposition weist Objektbefehle ab, wenn sich unter dem aktiven Modell
+ein direkter oder indirekter Eingabewert mit Rechtewirkung ändert und eine
+vollständige Vorschau samt Vergleich der eigenen Vorteile fehlt. Unveränderte
+Eingaben und die Anlage im versionierten Kontrollmodell bleiben zulässig.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`):

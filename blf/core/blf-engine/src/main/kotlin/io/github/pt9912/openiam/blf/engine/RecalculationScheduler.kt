@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.rules.AttributeRef
 import java.util.UUID
 
 /**
@@ -25,7 +26,19 @@ class RecalculationScheduler(
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
     private val trackOpenInputs: Boolean = false,
+    private val commandRights: RecalculationRightsSource? = null,
 ) {
+    /** Die neutrale Komposition weist rechtewirksame Befehle ohne vollständige Vorschau ab. */
+    internal fun changesModelInput(tx: Transaction, before: ObjectInstance?, after: ObjectInstance): Boolean {
+        val attributes = commandRights?.current(tx, after.tenantId)?.model?.attributesByType.orEmpty()
+        if (attributes.isEmpty()) return false
+        val read = attributes.flatMap { (type, ids) -> ids.map { AttributeRef(type, it) } }.toSet()
+        val dependencies = readDependencies(read, stands.active(tx, after.tenantId).flatMap { it.graph })
+        return dependencies.any {
+            it.typeId == after.typeId && before?.properties?.get(it.attributeId) != after.properties[it.attributeId]
+        }
+    }
+
     fun schedule(
         tx: Transaction,
         tenantId: TenantId,

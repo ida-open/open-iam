@@ -89,16 +89,18 @@ class BlfModelComposition(
         clock, installationId, allowlist, counters, modelCompiler = policy,
     )
     private val stands = RuleStands(catalog, declarations)
-    val objects = ObjectComponent(
-        unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
-        emptyList(), clock, recalculation = RecalculationScheduler(stands, jobs, clock, trackOpenInputs = true),
-        ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
-    )
     private val rights = RecalculationRightsSource { tx, tenant ->
         val (stand, attributes) = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         RecalculationRights(ModelRecalculationRights(stand, attributes), emptyMap())
     }
+    val objects = ObjectComponent(
+        unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
+        emptyList(), clock, recalculation = RecalculationScheduler(
+            stands, jobs, clock, trackOpenInputs = true, commandRights = rights,
+        ),
+        ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
+    )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
     )
