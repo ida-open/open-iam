@@ -54,17 +54,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PERS-CT-16` prüft für eine vorhandene Kette in `audit-chain-store` den unbekannten Cursor und Schritte nach
+- [x] `PERS-CT-16` prüft für eine vorhandene Kette in `audit-chain-store` den unbekannten Cursor und Schritte nach
       einem gültigen Cursor. Der gezielte Mutant, der den unbekannten Cursor als Kettenanfang behandelt, färbt den Fall.
-- [ ] Der Port deklariert die neutrale Speicher-Ausnahme und ihre KDoc. Die Doku nennt die Bindung des Vertragsfalls.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Der Port deklariert die neutrale Speicher-Ausnahme und ihre KDoc. Die Doku nennt die Bindung des Vertragsfalls.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das
       in §7. Die Anzahl folgt aus den Belegen im Register.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
 
 ## 3. Plan (vor Code)
@@ -109,9 +109,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Adapter setzt eine unbekannte Position mit dem Anfang der Kette gleich — **Ausgang:** bei Closure.
+- Ein Adapter setzt eine unbekannte Position mit dem Anfang der Kette gleich — **Ausgang:** entfallen
+  für das Vertragsdouble, dessen Gegenprobe mit `PERS-CT-16` scheitert. `wave-003-persistenz` prüft
+  den produktiven Persistenzadapter beim Bau von `AuditChainStore`.
 - Die Umwandlung hinter der Driving-Berechtigungsprüfung bleibt ohne produktiven Leser unbeobachtbar
-  — **Ausgang:** bei Closure.
+  — **Ausgang:** weiter offen bis zur produktiven Audit-Abfrage in `wave-004-kern`. Dort belegt der
+  Driving-Fall die neutrale Abbildung hinter der Autorisierung nach `SPEC-481` Nr. 3.
 
 ## 7. Closure-Notiz
 
@@ -127,12 +130,19 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `PERS-CT-16` liest ab einem vorhandenen Archivcursor weiter. Er beobachtet dieselbe
+  neutrale Ausnahme für einen entfernten, unbekannten und einer fremden Kette zugehörigen Cursor. Der gezielte
+  Gegenadapter setzt den fehlenden Cursor dem Kettenanfang gleich und färbt den Fall.
+- **Was ging anders als geplant:** Die Audit-Dokumentation wurde nach den Änderungen aus `slice-187` ergänzt.
+- **Nachweis:** `make gates` und die drei Durchstiche endeten auf `cc290c57` mit Exit 0.
+  [Review](../../../reviews/2026-12-08-slice-242-code-review.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-242-verifikation.md).
+- **Steering-Loop-Eintrag:** Ein einzelner negativer Cursorfall kann verschiedene Abweisungsursachen nicht
+  vergleichen. Das Orakel liest die drei neutralen Antworten in derselben Kette und kontrolliert danach ihren Stand.
+- **Beobachtungs-Register:** Keine neue Beobachtung. Die im Plan benannte Grenze steht bei den Folgearbeiten.
+- **Folge-Slices:** `wave-003-persistenz` trägt `PERS-CT-16` beim produktiven Speicheradapter.
+  `wave-004-kern` trägt die Abbildung der Ausnahme nach der Zugangsprüfung beim Bau von `AuditQueryPort`.
+- **Risiken aus §6:** Das Vertragsdouble hält die Cursorgrenze. Die Roadmap trägt die beiden produktiven Prüfungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
