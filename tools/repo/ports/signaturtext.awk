@@ -28,12 +28,20 @@ function bracket(c,    opening) {
     }
 }
 
+function literalMarks(count,    tags) {
+    while (count-- > 0) tags = tags "#"
+    return tags
+}
+
 # Eine Template-Einfügung bleibt opak. Die geschachtelten geschweiften Klammern bestimmen ihr Ende.
-function literal(c, following, three) {
+function literal(c, following, three, tail) {
     if (interpolation) {
         if (c == "\"") fail("Anführungszeichen in einer Template-Einfügung")
-        if (c == "{") interpolation++
-        if (c == "}") interpolation--
+        if (templateEscape) templateEscape = 0
+        else if (templateChar && c == "\\") templateEscape = 1
+        else if (c == "'") templateChar = !templateChar
+        else if (!templateChar && c == "{") interpolation++
+        else if (!templateChar && c == "}") interpolation--
     } else if (escaped) {
         escaped = 0
     } else if (mode != "raw" && c == "\\") {
@@ -43,9 +51,10 @@ function literal(c, following, three) {
         put(following, "##")
         return 2
     } else if (mode == "raw" && three == "\"\"\"") {
-        put(three, "###")
+        match(tail, /^"+/)
+        put(substr(tail, 1, RLENGTH), literalMarks(RLENGTH))
         mode = ""
-        return 3
+        return RLENGTH
     } else if ((mode == "string" && c == "\"") || (mode == "char" && c == "'")) {
         mode = ""
     }
@@ -66,7 +75,7 @@ function scan(line,    i, c, two, three) {
             else if (two == "*/") { comment--; i += 2 }
             else i++
         } else if (mode != "") {
-            i += literal(c, two, three)
+            i += literal(c, two, three, substr(line, i))
         } else if (two == "//") {
             break
         } else if (two == "/*") {
@@ -93,15 +102,18 @@ function scan(line,    i, c, two, three) {
     if (mode == "string" || mode == "char") fail("nicht abgeschlossenes Literal")
 }
 
-function annotationEnd(code,    depth, i, c) {
-    if (!match(code, /^@[[:alnum:]_.:]+/)) return 0
-    i = RLENGTH + 1
+function annotationEnd(code,    depth, i, c, opening, closing) {
+    if (substr(code, 1, 2) == "@[") i = 2
+    else if (match(code, /^@[[:alnum:]_.:]+/)) i = RLENGTH + 1
+    else return 0
     while (substr(code, i, 1) == " ") i++
-    if (substr(code, i, 1) != "(") return i - 1
+    opening = substr(code, i, 1)
+    if (opening != "(" && opening != "[") return i - 1
+    closing = opening == "(" ? ")" : "]"
     for (; i <= length(code); i++) {
         c = substr(code, i, 1)
-        if (c == "(") depth++
-        if (c == ")" && --depth == 0) return i
+        if (c == opening) depth++
+        if (c == closing && --depth == 0) return i
     }
     return 0
 }
@@ -131,10 +143,10 @@ function blockStart(code, start, privateEntry,    i, c, depth, equals) {
         if (c == "(" || c == "[") depth++
         else if (c == ")" || c == "]") depth--
         else if (depth == 0 && c == "=") equals = 1
-        else if (depth == 0 && c == "{") return (!equals || privateEntry) ? i : 0
-        else if (depth == 0 && c == "}") return 0
+        else if (depth == 0 && c == "{") return (!equals || privateEntry) ? i : -1
+        else if (depth == 0 && c == "}") return -1
     }
-    return 0
+    return equals ? -1 : 0
 }
 
 function emit(value, code,    i, head, modifiers, hidden, strip, start, stop, rest, result) {
@@ -145,6 +157,13 @@ function emit(value, code,    i, head, modifiers, hidden, strip, start, stop, re
         sub(/^ +/, "", value)
         sub(/^ +/, "", code)
         if (!length(value)) return
+    }
+    if (pendingCode != "") {
+        if (substr(code, 1, 1) == "{") {
+            value = pendingText "\n" value
+            code = pendingCode " " code
+        } else if (!pendingHidden) print pendingText
+        pendingText = pendingCode = ""
     }
     i = afterAnnotations(code)
     head = substr(code, i)
@@ -162,7 +181,13 @@ function emit(value, code,    i, head, modifiers, hidden, strip, start, stop, re
         return
     }
     start = blockStart(code, i, hidden)
-    if (!start) {
+    if (start == 0) {
+        pendingText = value
+        pendingCode = code
+        pendingHidden = hidden
+        return
+    }
+    if (start < 0) {
         if (!hidden) print value
         return
     }
@@ -179,8 +204,8 @@ function emit(value, code,    i, head, modifiers, hidden, strip, start, stop, re
 
 function readSource(file,    status, line, joined, joinedMarks, joinNext, rawBefore) {
     source = file
-    lineNumber = hiddenBlock = round = square = comment = interpolation = escaped = 0
-    stack = mode = ""
+    lineNumber = hiddenBlock = round = square = comment = interpolation = escaped = templateEscape = templateChar = 0
+    stack = mode = pendingText = pendingCode = ""
     print "datei " file
     while ((status = (getline line < file)) > 0) {
         lineNumber++
@@ -197,6 +222,7 @@ function readSource(file,    status, line, joined, joinedMarks, joinNext, rawBef
     close(file)
     if (comment || mode != "" || length(stack)) fail("Quelle enthält einen nicht abgeschlossenen Bereich")
     if (joinNext) emit(joined, joinedMarks)
+    if (pendingCode != "" && !pendingHidden) print pendingText
 }
 
 BEGIN { print "format 1" }

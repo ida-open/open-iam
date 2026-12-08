@@ -126,7 +126,7 @@ TEXT
         orakel "SIG-05 $art" 0 pruefen "$probe"
     done
 
-    for art in fehlt unlesbar format klammer kommentar baum java diff; do
+    for art in fehlt unlesbar format klammer kommentar baum java template diff; do
         pruefbaum "$grund"
         case $art in
             fehlt) rm "$probe/$stand" ;;
@@ -145,6 +145,11 @@ TEXT
                 mkdir -p "$probe/iam/ports/open-iam-api/src/main/java"
                 printf 'class Fremd {}\n' > "$probe/iam/ports/open-iam-api/src/main/java/Fremd.java"
                 ;;
+            template)
+                cat >> "$probe/$port" <<'KOTLIN'
+val template = "${'}' + "abc"}"
+KOTLIN
+                ;;
             diff) PATH="$tmp/leer" orakel SIG-06 2 pruefen "$probe"; continue ;;
         esac
         orakel "SIG-06 $art" 2 pruefen "$probe"
@@ -154,7 +159,7 @@ TEXT
     cat > "$probe/$blf/Rand.kt" <<'KOTLIN'
 package p
 
-@Marker
+@[Marker OtherMarker]
 private fun hidden() {
     val a = "{ // /*"
 }
@@ -170,6 +175,26 @@ val limit = compute(
     1,
 ) + 2 // x
 const val RAW = """ } // """
+val quoted = """A""""
+val charTemplate = "${'{'}"
+
+class LineBreaks {
+    fun publicCall(): Int
+    {
+        return 7
+    }
+
+    private fun hiddenCall(): Int
+    {
+        return 8
+    }
+
+    val value: Int
+        get()
+        {
+            return 9
+        }
+}
 KOTLIN
     cat > "$tmp/rand-soll" <<'TEXT'
 datei blf/ports/blf-api/src/main/kotlin/p/Rand.kt
@@ -179,6 +204,15 @@ fun call( a: Int, b: String, ): Result
 }
 val limit = compute( 1, ) + 2
 const val RAW = """ } // """
+val quoted = """A""""
+val charTemplate = "${'{'}"
+class LineBreaks {
+fun publicCall(): Int
+{}
+val value: Int
+get()
+{}
+}
 TEXT
     orakel SIG-08 0 schreiben "$probe"
     sed -n '/^datei .*\/Rand.kt$/,/^modul /{ /^modul /!p; }' "$probe/$stand" > "$tmp/rand-ist"

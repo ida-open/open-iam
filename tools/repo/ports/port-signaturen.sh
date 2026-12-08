@@ -72,7 +72,11 @@ case $1 in
         tmp=$(mktemp -d) || die "kein Arbeitsverzeichnis"
         trap 'rm -rf -- "$tmp"' EXIT
         source "$here/signaturprobe.sh"
-        selbstprobe
+        (
+            set -E
+            trap 'die "Aufbau der Selbstprobe scheitert"' ERR
+            selbstprobe
+        )
         pruefen "$root"
         ;;
     *) die "unbekannter Modus $1" ;;
