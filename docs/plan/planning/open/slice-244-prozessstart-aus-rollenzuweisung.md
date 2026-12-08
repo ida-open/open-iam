@@ -35,8 +35,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Im lokalen Pfad startet `RoleAssignmentChanged.v1` aus der Outbox eine Prozessinstanz aus einer passenden
 wirksamen Prozessdefinition am auslösenden Objekt `identity`.
 
-**Übernimmt:** [slice-071](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) §2 und §6, Instanzanlage mit passender wirksamer Definition
-aus [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-31b.
+**Übernimmt:** [slice-071](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) §2 und §6.
+Der Nachweis gilt für die Instanzanlage mit passender wirksamer Definition.
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) führt sie als R-31b.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -70,9 +71,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update zum lokalen Ereignisstart, falls die öffentliche Beschreibung berührt ist.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das
+      in §7. Die Anzahl folgt aus den Belegen im Register.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
 
 ## 3. Plan (vor Code)
 
@@ -95,8 +97,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet und
-[slice-071](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) liegt in `done/`. Der Planner stimmt Datei-Berührungen mit
-[slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
+[slice-071](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) liegt in `done/`.
+Der Planner stimmt Datei-Berührungen mit [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
 [slice-062](slice-062-pruefungen-von-kern-und-regelpaket.md) ab.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -114,8 +116,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die zwei Liefer-Punkte sind auf dem Prüfstand in §2 mit ihren Fällen belegt und die Gates auf dem Hauptzweig grün.
-Die unabhängige Verifikation bestätigt die Instanzanlage und die Grenzen der Definitionsauswahl. Der Lerneintrag steht in
-§7 und das Review belegt die Auflösung von R-31b.
+Die unabhängige Verifikation bestätigt die Instanzanlage und die Grenzen der Definitionsauswahl.
+Der Lerneintrag steht in §7 und das Review belegt die Auflösung von R-31b.
 
 ## 6. Risiken und offene Punkte
 

@@ -329,7 +329,8 @@ unbestimmte Werte). Die Umsetzung der vier Ports trägt `wave-004-kern`.
 - **Beobachtungs-Register (`../observations/`):** `BEO-ALL/tragende-stelle-ohne-fall` (Review F-1, F-3, F-4) und
   `BEO-ALL/dod-sagt-ungebautes-zu` (Verifikation V-2) traten wieder auf; die Funde stehen als Datei unter
   `evidence/`.
-- **Folge-Slices:** `slice-147`, `slice-196`, `slice-198`, `slice-243`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Folge-Slices:** `slice-147`, `slice-196`, `slice-198`, `slice-243`.
+  Die übrigen Punkte stehen mit Träger und Trigger in §6.
 - **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
