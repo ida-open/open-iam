@@ -84,6 +84,7 @@ tables:
     columns:
       archived: { required: true, type: boolean }
       deleted_at: { required: true, timezone: true, type: datetime }
+      deleted_at_submicro: { type: biginteger }
       entry_key: { required: true, type: text }
       object_id: { type: uuid }
       tenant_id: { max_length: 64, required: true, type: text }

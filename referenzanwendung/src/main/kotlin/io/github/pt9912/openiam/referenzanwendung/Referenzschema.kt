@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -9,6 +11,10 @@ object Referenzschema {
     private val module = listOf(
         "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
     )
+
+    /** Vollständiges Schema für dieselbe Registry, die die produktive Komposition bindet. */
+    fun registry(registry: TypeRegistry): PostgresSchemaFile =
+        PostgresSchema.derive(registry.snapshots, javaClass.classLoader, module)
 
     @JvmStatic
     fun main(args: Array<String>) {

@@ -80,6 +80,7 @@ enum class ErrorCode {
     POLICY_RELATION_TARGET_MISSING,
     OBJECT_REFERENCED,
     RELATION_INVALID,
+    MANAGED_TYPE_WRITE_REJECTED,
 
     /** Kontext und Eingabe nennen verschiedene Mandanten, oder der Mandantenclaim enthält mehrere Werte (SPEC-302). */
     TENANT_CONTEXT_AMBIGUOUS,

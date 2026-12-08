@@ -111,7 +111,7 @@ internal fun PreparedStatement.bindRecord(index: Int, value: RecordValue?) {
 /** Kanonische JSON-Form für exakte Dezimalwerte des PostgreSQL-RecordStore. */
 private fun canonicalRecordJson(text: String): String = recordJson(JsonReader.read(text))
 
-private fun recordJson(value: Any?): String = when (value) {
+internal fun recordJson(value: Any?): String = when (value) {
     is Map<*, *> -> value.entries.sortedBy { it.key as String }.joinToString(",", "{", "}") {
         "${CanonicalJson.write(it.key)}:${recordJson(it.value)}"
     }

@@ -17,8 +17,8 @@ import java.util.UUID
  * Enden der Relationen anlegt. Den Zustand stellt jeder Fall über `insert` her und liest ihn über `find`, `between`,
  * `bySource` und `byTarget`; der Aufrufer legt die Mandanten [ContractTenants.A] und [ContractTenants.B] an.
  *
- * Der Aufrufer deklariert den Typ `contract-object` und die Relationsarten `contract-relation` und
- * `contract-relation-single` (`max` 1) von `contract-object` nach `contract-object`, mit Fremdschlüsseln auf den Typ.
+ * Der Aufrufer deklariert den Typ `contract_object` und die Relationsarten `contract_relation` und
+ * `contract_relation_single` (`max` 1) von `contract_object` nach `contract_object`, mit Fremdschlüsseln auf den Typ.
  */
 class RelationStoreSubject(val unitOfWork: UnitOfWork, val store: RelationStore, val objects: ObjectStore)
 
@@ -57,7 +57,7 @@ object RelationStoreContract {
     /** Legt die Objekte mit den Kennungen [ids] im Mandanten an: die Enden der Relationen. */
     private fun RelationStoreSubject.seed(tenantId: TenantId, vararg ids: UUID) =
         unitOfWork.inTenant(tenantId) { tx ->
-            ids.forEach { objects.insert(tx, tenantId, contractObject(it, 1, "Ende", tenantId)) }
+            ids.forEach { objects.insert(tx, tenantId, contractObjectWith(it, 1, "Ende", tenantId = tenantId)) }
         }
 
     private fun RelationStoreSubject.seed(tenantId: TenantId, vararg numbers: Long) =

@@ -119,3 +119,9 @@ internal fun identifier(name: String): String {
 }
 
 private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,62}")
+
+/** Benannte Serverfelder der PostgreSQL-Fehlermeldung unabhängig von der Sprache des Servers. */
+internal fun SQLException.serverField(getter: String): String? = runCatching {
+    val message = javaClass.getMethod("getServerErrorMessage").invoke(this)
+    message?.javaClass?.getMethod(getter)?.invoke(message) as String?
+}.getOrNull()

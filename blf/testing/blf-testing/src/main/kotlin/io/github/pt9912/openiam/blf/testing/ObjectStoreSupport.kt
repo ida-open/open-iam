@@ -19,13 +19,13 @@ internal const val MAX_PAGE_CALLS = 20
 internal val OBJECT_OLDEST: Instant = Instant.parse("2026-12-01T08:00:00Z")
 
 internal fun ObjectStoreSubject.find(tenantId: TenantId, id: UUID) =
-    unitOfWork.read(tenantId) { tx -> store.find(tx, tenantId, OBJECT_TYPE, id, false) }
+    unitOfWork.read(tenantId) { tx -> store.find(tx, tenantId, STORE_OBJECT_TYPE, id, false) }
 
 internal fun ObjectStoreSubject.versions(tenantId: TenantId, id: UUID) =
-    unitOfWork.read(tenantId) { tx -> store.versions(tx, tenantId, OBJECT_TYPE, id) }
+    unitOfWork.read(tenantId) { tx -> store.versions(tx, tenantId, STORE_OBJECT_TYPE, id) }
 
 internal fun ObjectStoreSubject.page(tenantId: TenantId, after: UUID?, limit: Int) =
-    unitOfWork.read(tenantId) { tx -> store.page(tx, tenantId, OBJECT_TYPE, after, limit) }
+    unitOfWork.read(tenantId) { tx -> store.page(tx, tenantId, STORE_OBJECT_TYPE, after, limit) }
 
 internal fun ObjectStoreSubject.pending(tenantId: TenantId, limit: Int = OBJECT_LIMIT) =
     unitOfWork.read(tenantId) { tx -> store.pendingDeletions(tx, tenantId, limit) }
@@ -40,7 +40,7 @@ internal fun ObjectStoreSubject.byFormValues(
     limit: Int,
     values: List<TypedValue>,
 ) = unitOfWork.read(tenantId) { tx ->
-    store.pageByValue(tx, tenantId, OBJECT_TYPE, attributeId, ValueMatch.FORM_TABLE, values, after, limit)
+    store.pageByValue(tx, tenantId, STORE_OBJECT_TYPE, attributeId, ValueMatch.FORM_TABLE, values, after, limit)
 }
 
 internal fun ObjectStoreSubject.byForm(tenantId: TenantId, vararg forms: String) =
@@ -55,7 +55,7 @@ internal fun ObjectStoreSubject.byColumn(
 ) =
     unitOfWork.read(tenantId) { tx ->
         store.pageByValue(
-            tx, tenantId, OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(TypedValue.Text(value)), after, limit,
+            tx, tenantId, STORE_OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(TypedValue.Text(value)), after, limit,
         )
     }
 

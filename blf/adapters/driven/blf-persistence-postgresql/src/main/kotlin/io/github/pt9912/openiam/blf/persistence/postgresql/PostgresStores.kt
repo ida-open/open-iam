@@ -14,8 +14,10 @@ import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordViolation
+import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -787,21 +789,16 @@ class PostgresRecordStore private constructor(private val installationTables: Se
      */
     private fun violation(table: String, primaryKey: String, failure: SQLException): RecordViolation? {
         val constraint = when (failure.sqlState) {
-            UNIQUE_VIOLATION_STATE -> serverField(failure, "getConstraint")?.let {
+            UNIQUE_VIOLATION_STATE -> failure.serverField("getConstraint")?.let {
                 if (it == primaryKey) "primary_key" else it
             }
             RESTRICT_VIOLATION_STATE, FOREIGN_KEY_VIOLATION_STATE, CHECK_VIOLATION_STATE ->
-                serverField(failure, "getConstraint")
-            NOT_NULL_VIOLATION_STATE -> serverField(failure, "getColumn")
+                failure.serverField("getConstraint")
+            NOT_NULL_VIOLATION_STATE -> failure.serverField("getColumn")
             else -> null
         }
         return constraint?.let { RecordViolation(table, it) }
     }
-
-    private fun serverField(failure: SQLException, getter: String): String? = runCatching {
-        val message = failure.javaClass.getMethod("getServerErrorMessage").invoke(failure)
-        message?.javaClass?.getMethod(getter)?.invoke(message) as String?
-    }.getOrNull()
 
     /** Spalten des Index [index] der Tabelle ohne `tenant_id`, in dessen Reihenfolge. */
     private fun indexColumns(
@@ -862,7 +859,10 @@ class PostgresRecordStore private constructor(private val installationTables: Se
  * seinem Namen, den SPEC-256 Nr. 4 aus einem Hash ableitet, sondern an seinen Spalten im Katalog der Datenbank; der
  * Schlüssel der Relation (`relation_id`) ist es nicht.
  */
-class PostgresRelationStore : RelationStore {
+class PostgresRelationStore(snapshots: Collection<SchemaSnapshot>? = null) : RelationStore {
+    private val relations: Map<String, RelationDefinition>? =
+        snapshots?.flatMap { it.relationDefinitions }?.associateBy { it.relationId }?.toSortedMap()
+
     override fun find(
         tx: Transaction,
         tenantId: TenantId,
@@ -890,10 +890,11 @@ class PostgresRelationStore : RelationStore {
     override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
         val connection = tx.jdbc(tenantId)
         if (relation.tenantId != tenantId) throw ScopeViolation()
-        val maxOne = uniqueSourceIndexes(connection, table(relation.relationTypeId))
+        val relationTable = table(relation.relationTypeId)
+        val maxOne = maxOneIndexes(connection, relation.relationTypeId, relationTable)
         try {
             connection.prepareStatement(
-                "INSERT INTO ${table(relation.relationTypeId)} (tenant_id, relation_id, source_id, target_id, " +
+                "INSERT INTO $relationTable (tenant_id, relation_id, source_id, target_id, " +
                     "version) VALUES (?, ?, ?, ?, ?)",
             ).use {
                 it.setString(1, tenantId.value)
@@ -907,8 +908,16 @@ class PostgresRelationStore : RelationStore {
             if (isInvalidRelation(failure, maxOne)) {
                 throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
             }
+            if (relations != null && failure.sqlState == UNIQUE_VIOLATION) {
+                throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, relationTypeId = relation.relationTypeId)
+            }
             throw failure
         }
+    }
+
+    private fun maxOneIndexes(connection: Connection, relationId: String, table: String): Set<String> {
+        val definition = relations?.getValue(relationId) ?: return uniqueSourceIndexes(connection, table)
+        return if (definition.max == 1) setOf(RegisteredTableNames.index(table, "source_id", true)) else emptySet()
     }
 
     /**
@@ -927,13 +936,9 @@ class PostgresRelationStore : RelationStore {
             it.executeQuery().use { rows -> buildSet { while (rows.next()) add(rows.getString(1)) } }
         }
 
-    /**
-     * Der Name des verletzten Index steht in Anführungszeichen in der Meldung des Servers, in jeder Sprache; der
-     * Treiber liegt allein zur Laufzeit im Klassenpfad.
-     */
     private fun isInvalidRelation(failure: SQLException, maxOne: Set<String>): Boolean =
-        failure.sqlState == FOREIGN_KEY_VIOLATION ||
-            (failure.sqlState == UNIQUE_VIOLATION && maxOne.any { "\"$it\"" in failure.message.orEmpty() })
+        failure.sqlState in FOREIGN_KEY_VIOLATIONS ||
+            (failure.sqlState == UNIQUE_VIOLATION && failure.serverField("getConstraint") in maxOne)
 
     override fun delete(
         tx: Transaction,
@@ -969,22 +974,21 @@ class PostgresRelationStore : RelationStore {
         limit: Int,
     ): List<RelationInstance> = select(tx, tenantId, relationTypeId, "source_id", sourceId, after, limit)
 
-    /**
-     * Entfernt höchstens [limit] Relationen des Mandanten aus allen Tabellen `rel_*` und nennt ihre Zahl. Die Tabellen
-     * nennt der Katalog der Datenbank.
-     */
+    /** Löscht je Tabelle eine einmal anhand des fachlichen Schlüssels ausgewählte Menge. */
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         val connection = tx.jdbc(tenantId)
-        val tables = connection.prepareStatement(
-            "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND " +
-                "table_name LIKE 'rel\\_%' ORDER BY table_name",
-        ).use { it.executeQuery().use { rows -> buildList { while (rows.next()) add(identifier(rows.getString(1))) } } }
+        require(limit > 0) { "limit muss positiv sein" }
+        val tables = relations?.keys?.map(::table) ?: legacyTables(connection)
         var removed = 0
         for (table in tables) {
             if (removed >= limit) break
-            removed += connection.prepareStatement(
-                "DELETE FROM $table WHERE ctid IN (SELECT ctid FROM $table WHERE tenant_id = ? LIMIT ?)",
-            ).use {
+            val sql = """
+                WITH batch AS MATERIALIZED (
+                    SELECT tenant_id, relation_id FROM $table WHERE tenant_id = ?
+                    ORDER BY relation_id LIMIT ? FOR UPDATE
+                ) DELETE FROM $table WHERE (tenant_id, relation_id) IN (SELECT tenant_id, relation_id FROM batch)
+            """.trimIndent()
+            removed += connection.prepareStatement(sql).use {
                 it.setString(1, tenantId.value)
                 it.setInt(2, limit - removed)
                 it.executeUpdate()
@@ -992,6 +996,11 @@ class PostgresRelationStore : RelationStore {
         }
         return removed
     }
+
+    private fun legacyTables(connection: Connection): List<String> = connection.prepareStatement(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND " +
+            "table_name LIKE 'rel\\_%' ORDER BY table_name",
+    ).use { it.executeQuery().use { rows -> buildList { while (rows.next()) add(identifier(rows.getString(1))) } } }
 
     /** Relationen mit `column` gleich [value], aufsteigend nach `relation_id`; für `relation_id` höchstens eine. */
     private fun select(
@@ -1028,11 +1037,14 @@ class PostgresRelationStore : RelationStore {
         }
     }
 
-    private fun table(relationTypeId: String): String = identifier("rel_$relationTypeId")
+    private fun table(relationTypeId: String): String {
+        require(relations == null || relationTypeId in relations) { "nicht registrierter Relationstyp" }
+        return RegisteredTableNames.relations(relationTypeId)
+    }
 
     private companion object {
         const val COLUMNS = "relation_id, source_id, target_id, version"
-        const val FOREIGN_KEY_VIOLATION = "23503"
+        val FOREIGN_KEY_VIOLATIONS = setOf("23001", "23503")
         const val UNIQUE_VIOLATION = "23505"
     }
 }

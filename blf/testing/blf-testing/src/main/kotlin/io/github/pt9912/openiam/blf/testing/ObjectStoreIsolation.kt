@@ -142,7 +142,7 @@ internal object ObjectStoreIsolation {
             )
         }
         fun remove(limit: Int) = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-            store.removeForms(tx, A, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, limit)
+            store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, limit)
         }
         val removed = listOf(remove(2), remove(2), remove(2))
         oracle(removed == listOf(2, 1, 0)) { "removeForms mit limit 2 nannte $removed statt [2, 1, 0]" }
@@ -174,8 +174,8 @@ internal object ObjectStoreIsolation {
             oracle(!store.update(tx, A, contractObjectWith(onlyB, 2, "von A"), 1)) {
                 "update unter A änderte eine Kennung nur in B"
             }
-            oracle(!store.delete(tx, A, OBJECT_TYPE, onlyB, 1)) { "delete unter A löschte eine Kennung nur in B" }
-            oracle(store.removeForms(tx, A, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, LIMIT) == 0) {
+            oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, onlyB, 1)) { "delete unter A löschte eine Kennung nur in B" }
+            oracle(store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, LIMIT) == 0) {
                 "removeForms unter A entfernte Formen von B"
             }
             store.confirmArchived(tx, A, DeletionEntry(A, onlyB, OLDEST))
@@ -230,10 +230,10 @@ internal object ObjectStoreIsolation {
         oracle(find(A, inA) != null && find(B, inB) != null) {
             "derselbe Wert in A und B ist je Mandant nicht einmal zulässig"
         }
-        expectViolation("zweiter Wert in A", StoreViolationCode.UNIQUENESS_VIOLATED, OBJECT_TYPE, CODE_ATTRIBUTE) {
+        expectViolation("zweiter Wert in A", StoreViolationCode.UNIQUENESS_VIOLATED, STORE_OBJECT_TYPE, CODE_ATTRIBUTE) {
             insert(A, contractId(92), "A2", "dup")
         }
-        expectViolation("zweite Form in A", StoreViolationCode.UNIQUENESS_VIOLATED, OBJECT_TYPE, FORM_ATTRIBUTE) {
+        expectViolation("zweite Form in A", StoreViolationCode.UNIQUENESS_VIOLATED, STORE_OBJECT_TYPE, FORM_ATTRIBUTE) {
             insert(A, contractId(93), "A3", "other", "dup")
         }
         oracle(find(A, contractId(92)) == null && find(A, contractId(93)) == null) {

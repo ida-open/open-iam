@@ -96,6 +96,7 @@ class ObjectComponent(
     ledger: CommandLedger? = null,
     counters: CounterStore? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
+    private val isManagedType: (String) -> Boolean = { false },
 ) : ObjectCommandPort, ObjectQueryPort {
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -123,6 +124,7 @@ class ObjectComponent(
             authorization.authorize(tx, caller, listOf(question))
             val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            if (isManagedType(snapshot.typeId)) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
             checkKnown(snapshot, properties.keys, rejection)
             checkCommandValues(properties)
             checkValues(snapshot, properties)
@@ -160,6 +162,7 @@ class ObjectComponent(
             authorization.authorize(tx, caller, listOf(question))
             val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            if (isManagedType(snapshot.typeId)) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             if (stored.version != command.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
             checkKnown(snapshot, properties.keys, rejection)
