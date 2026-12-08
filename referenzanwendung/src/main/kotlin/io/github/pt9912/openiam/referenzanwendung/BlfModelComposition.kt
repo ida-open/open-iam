@@ -22,7 +22,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainSto
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
@@ -47,7 +47,7 @@ class BlfModelComposition(
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
     private val records = PostgresRecordStore(javaClass.classLoader, MODULES)
-    private val store = PostgresObjectStore()
+    private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
@@ -82,7 +82,7 @@ class BlfModelComposition(
         private val REGISTRY = TypeRegistry.register(listOf(NeutralTypes))
         val snapshot = checkNotNull(REGISTRY.snapshot(TYPE))
 
-        fun schema() = PostgresSchema.derive(listOf(snapshot), BlfModelComposition::class.java.classLoader, MODULES)
+        fun schema() = PostgresSchema.derive(REGISTRY.snapshots, BlfModelComposition::class.java.classLoader, MODULES)
     }
 }
 

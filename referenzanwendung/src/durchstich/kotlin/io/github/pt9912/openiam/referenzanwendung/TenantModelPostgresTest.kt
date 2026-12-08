@@ -17,7 +17,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -156,8 +156,9 @@ class TenantModelPostgresTest {
 
     private fun seed() {
         app.unitOfWork.execute(scope) { tx ->
-            PostgresObjectStore().insert(tx, tenant, ObjectInstance(tenant, OBJECT_ID, TYPE,
-                BlfModelComposition.snapshot.version, 1, properties))
+            val snapshot = BlfModelComposition.snapshot
+            val store = PostgresRegisteredObjectStore(listOf(snapshot))
+            store.insert(tx, tenant, ObjectInstance(tenant, OBJECT_ID, TYPE, snapshot.version, 1, properties))
         }
     }
 
