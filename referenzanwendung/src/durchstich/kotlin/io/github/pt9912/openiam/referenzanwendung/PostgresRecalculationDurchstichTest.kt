@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -15,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
@@ -150,6 +152,22 @@ class PostgresRecalculationDurchstichTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `ein Vermerk speichert die Pseudonymform unterscheidbar von gleichlautendem Text`() {
+        val db = Database(derivedDatabase("recalculation_baseline"))
+        val form = "D1.contract-key.c2VhbGVk"
+        val block = RecalculationBlock(a, id(71), "name", PseudonymizedValue(form), emptyList(), escaped, now, 1)
+        val text = block.copy(baseline = TypedValue.Text(form), version = 2)
+        db.inTenant(a) { assertTrue(store.putBlock(it, a, block, null)) }
+        assertEquals(block, db.inTenant(a) { store.findBlock(it, a, block.objectId, block.attributeId) })
+        db.inTenant(a) { assertTrue(store.putBlock(it, a, text, block.version)) }
+        assertEquals(text, db.inTenant(a) { store.findBlock(it, a, block.objectId, block.attributeId) })
+        assertThrows(IllegalArgumentException::class.java) {
+            db.inTenant(a) { store.putBlock(it, a, text.copy(baseline = UndeterminedValue, version = 3), text.version) }
+        }
+        assertEquals(text, db.inTenant(a) { store.findBlock(it, a, block.objectId, block.attributeId) })
     }
 
     private fun contract(db: Database, adapterId: String) {
