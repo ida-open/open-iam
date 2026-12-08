@@ -1,6 +1,6 @@
 # ADR-0087: Ein abweichender Aussteller wird erst angenommen, wenn die Kette des Mandanten das Ereignis trägt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-03
 
@@ -136,3 +136,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | Entwurf aus Befund `NS5-H-1` |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |

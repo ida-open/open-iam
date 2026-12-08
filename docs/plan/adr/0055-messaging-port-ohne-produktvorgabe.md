@@ -1,6 +1,6 @@
 # ADR-0055: Messaging-Port ohne Produktvorgabe mit Adaptern für Kafka und NATS
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-28
 
@@ -192,3 +192,4 @@ Kafka und NATS.
 | 2026-11-28 | Proposed | — |
 | 2026-12-03 | Nachzug, weiter Proposed: Weg zurück zur Zustellung im Prozess nach [ADR-0079](0079-rueckkehr-zur-zustellung-im-prozess-als-angabe-des-betreibers.md) | — |
 | 2026-12-03 | Nachzug, weiter Proposed: Verbraucher neben dem Broker nur mit ausdrücklicher Erklärung nach [ADR-0082](0082-verbraucher-neben-dem-messaging-adapter-nur-mit-ausdruecklicher-erklaerung.md) | — |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |

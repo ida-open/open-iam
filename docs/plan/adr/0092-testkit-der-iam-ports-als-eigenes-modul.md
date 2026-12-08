@@ -1,6 +1,6 @@
 # ADR-0092: Testkit der IAM-Ports als eigenes Modul `open-iam-testing`
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-03
 
@@ -145,6 +145,7 @@ Die Entscheidung wird erneut geprüft, wenn eine dieser Bedingungen eintritt:
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | [slice-148](../planning/done/slice-148-testkit-modul-der-iam-ports.md) |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

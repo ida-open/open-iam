@@ -1,6 +1,6 @@
 # ADR-0091: Signaturstand der Ports als Textstand aus dem Quelltext
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-03
 
@@ -111,6 +111,7 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-03 | Proposed | — |
 | 2026-12-03 | Proposed, überarbeitet nach dem Zweitlesen (Form des Stands, Selbstprobe, Bezug) | — |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

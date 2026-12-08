@@ -1,6 +1,6 @@
 # ADR-0072: Wirken auf dem neuesten Stand, außer er betrifft einen hinzugekommenen Urheber
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -191,6 +191,7 @@ Die Durchstich-Targets sind kein Teil von `make gates`; ihren Pflichtlauf regelt
 | 2026-12-02 | Überarbeitet, weiter Proposed: Option F verworfen, Option G gewählt | `docs/reviews/2026-12-02-adr-0072-nachschau.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
 | 2026-12-02 | Überarbeitet, weiter Proposed: Maß des Vorteils durch Betroffenheit ersetzt, Fortschreiben, Prüfung vor `NO_EFFECT`, Wegwechsel geregelt | `docs/reviews/2026-12-02-adr-0072-nachschau-2.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
 | 2026-12-02 | Überarbeitet, weiter Proposed: Lesarten L-1 (B und C) und L-2 (C) nach Entscheidung des Operators; eigene Versionen, `commandId` | `docs/reviews/2026-12-02-adr-0072-nachschau-3.md` (Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig) |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
