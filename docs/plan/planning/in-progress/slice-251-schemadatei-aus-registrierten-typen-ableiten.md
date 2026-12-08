@@ -32,7 +32,7 @@ eine leere PostgreSQL-Datenbank an und belegt die Wirkung für zwei Mandanten.
 
 - Die Anwendung des DDL erfolgt im Nachweis. Die Ableitung selbst hat keinen Datenbankzugriff.
 - Die Schemaressourcen der IAM-Module liefert
-  [slice-053](../in-progress/slice-053-commandledger-verletzungen-und-schemaressource.md).
+  [slice-053](../done/slice-053-commandledger-verletzungen-und-schemaressource.md).
   Der Adapter liest die Ressourcen über den Classpath. Er braucht dazu keine Abhängigkeit zu IAM-Modulen.
 - Die Flyway-Ausführung, Parität aller Kompositionen und der Release-Nachweis gehören nach SPEC-282 und SPEC-283
   zur Referenzanwendung. Dieser Slice trägt den reproduzierbaren Adapter-Nachweis an echter PostgreSQL.

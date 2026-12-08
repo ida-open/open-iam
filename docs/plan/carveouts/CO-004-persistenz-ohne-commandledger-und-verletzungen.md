@@ -14,7 +14,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 Speicherform. Die Einbindung des Verifiers und die Governance-Lesart liegen in `wave-004-kern`.
 
 **Beleg für die aufgelösten Teile 1 bis 3:**
-[slice-053](../planning/in-progress/slice-053-commandledger-verletzungen-und-schemaressource.md)
+[slice-053](../planning/done/slice-053-commandledger-verletzungen-und-schemaressource.md)
 §7 und [Verifikation](../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md).
 
 **Abgedeckte Befunde:** [`slice-039`](../planning/done/wave-010-durchstich/slice-039-identitaet-bis-zur-datenbank.md)
