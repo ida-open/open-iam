@@ -1,8 +1,8 @@
 # Messbericht zu Slice 274 — Zeitzerlegung der Neuberechnung
 
-Die größte wiederkehrende Differenz in Bestand A liegt innerhalb des Zurückschreibens, zwischen den beobachteten
-Sperraufrufen und neben dem JDBC-Commit. Pro bestätigtem Schreib-Commit steigt diese übrige Schreibzeit im Median
-von **1,416 auf 2,385 ms**. Die sonstigen Verbindungsabschnitte steigen von **2,216 auf 2,682 ms**. Beide Größen
+Die größte wiederkehrende Differenz in Bestand A liegt in der übrigen Schreibzeit. Sie ergibt sich aus der
+Schreibtransaktionszeit abzüglich der beiden gemessenen Sperrwarteintervalle und des JDBC-Commits. Pro bestätigtem
+Schreib-Commit steigt sie im Median von **1,416 auf 2,385 ms**. Die sonstigen Verbindungsabschnitte steigen von **2,216 auf 2,682 ms**. Beide Größen
 steigen in allen fünf Paaren. Die Marker grenzen diese Abschnitte ein. Die einzelnen SQL-Operationen und ihre
 Serverwartezeiten bleiben offen.
 
