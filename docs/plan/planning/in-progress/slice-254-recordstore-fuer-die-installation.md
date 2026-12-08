@@ -44,14 +44,14 @@ in `slice-249` setzt die Schlüsselsperre voraus, soweit er auf einem noch fehle
 
 ## 2. Definition of Done
 
-- [ ] Die Port-Signaturen und betroffenen Aufrufer, Testdoubles und Vertragsfälle halten die Mandanten- und
+- [x] Die Port-Signaturen und betroffenen Aufrufer, Testdoubles und Vertragsfälle halten die Mandanten- und
       Installationsformen. Der Signaturstand ist aus den Quellen erneuert und `make port-signaturen-check` ist grün.
-- [ ] Der PostgreSQL-Adapter belegt Lesen, Einfügen, Ändern, Löschen, Listen und Zählen in der Installation
+- [x] Der PostgreSQL-Adapter belegt Lesen, Einfügen, Ändern, Löschen, Listen und Zählen in der Installation
       in derselben Transaktion wie einen Mandantendatensatz. Der Adapter weist falsche Paarungen und Installationsnamen
       außerhalb der gebundenen Modulressourcen vor dem Datenzugriff ab. Die Gegenprobe erreicht eine vorhandene
       Adaptertabelle ohne Moduldeklaration.
-- [ ] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
-- [ ] Unabhängiges Review, Verifikation und Closure-Notiz mit Lerneintrag liegen vor.
+- [x] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
+- [x] Unabhängiges Review, Verifikation und Closure-Notiz mit Lerneintrag liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -77,11 +77,28 @@ Signaturprüfung, Datenbankprobe und unabhängige Verifikation liegen vor. Die C
 ## 6. Risiken und offene Punkte
 
 - Eine falsche Mandantenpaarung erreicht den SQL-Aufruf. Die Gegenprobe beobachtet die Abweisung vor der
-  Datenhaltung (`BEO-ALL/tragende-stelle-ohne-fall`). **Ausgang:** bei Closure.
+  Datenhaltung (`BEO-ALL/tragende-stelle-ohne-fall`). **Ausgang: entfallen.** Die falsche Paarung wird vor JDBC
+  abgewiesen. Die Rücknahme des Wächters erreicht die Schlüsselaufbereitung und macht den Datenbankfall rot.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Die sieben Installationsoperationen, ihr Zusammenspiel mit dem Mandantenpfad und der
+  Port-Signaturstand sind belegt.
+- **Was ging anders als geplant:** Die Gegenprobe an einer vorhandenen Adaptertabelle schließt die Lücke zu einer rein
+  namensbasierten Zulassung. Das Testkit weist auch eine pauschale Abweisung aller Installationsaufrufe nach.
+- **Steering-Loop-Eintrag:** Geschärfter Sensor im PostgreSQL-Durchstich. Der Versuch mit der vorhandenen Audit-Tabelle
+  prüft die tatsächlich gebundene Modulressource.
+  liegt in
+  `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PostgresSchemaDurchstichTest.kt`
+- **Beobachtungs-Register:**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-254.md).
+- **Folge-Slices:** `slice-249` nutzt den Installationspfad. `slice-053` trägt weitere Modulressourcen und `slice-059`
+  die Schlüsselsperre für fehlende Datensätze.
+- **Risiken aus §6:** Die Ausgänge stehen bei den Einträgen.
+- **Nachweise auf `main` (`e38f43e4`):** `make gates` mit 556 grünen Port-Vertragsfällen und Stempelcheck.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` jeweils mit Exit 0.
+  [Nachschau](../../../reviews/2026-12-08-slice-254-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-254-verifikation.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
