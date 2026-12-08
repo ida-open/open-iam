@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-258).
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -42,7 +42,13 @@ Speicher.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-persistence-postgresql` und Outbox-Vertragsfälle | update | Produktiver Datenhaltungspfad und kontrastierende PostgreSQL-Fälle nach `SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9` |
+| `blf-persistence-postgresql` und Outbox-Vertragsfälle | update | Produktiver Datenhaltungspfad und PostgreSQL-Fälle nach `SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9` |
+| `postgresql-base.yaml` und `durchstich.sql` | update | Abgeleitetes Grundschema und vorhandene Outbox-Daten für denselben Port anbinden |
+| `harness/README.md` | update | Bindung des Datenbank-Durchstichs für Outbox und Anschluss an die Komposition |
+
+Die Seitengrenze ordnet nach Ereigniszeit und den vorzeichenlosen Bytes der Ereigniskennung. Der Löschvergleich
+schließt den Zeitpunkt `sentUntil` ein. Die Datenbankfälle prüfen auch Zeitpunkte innerhalb einer Mikrosekunde.
+Der Versand entfernt die Nutzinhalte atomar und lässt die für `trace` zugesagten Felder stehen.
 
 ## 4. Trigger
 
