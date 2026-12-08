@@ -1,0 +1,79 @@
+# Slice slice-256: CommandStore in PostgreSQL
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
+
+**Bezug:**
+[LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
+[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
+
+**Berührte Spec-Stellen:** `SPEC-443` · `SPEC-441` Nr. 8 und Nr. 9 · `SPEC-256` Nr. 1.
+
+**Verantwortlich:** —
+
+**Autor:** Codex. **Datum:** 2026-12-08.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** PostgreSQL speichert `CommandRecord` unter seinem vollständigen Schlüssel, sperrt ihn auch vor
+Anlage einer Zeile und setzt Aufbewahrung, Löschen pro Aufrufer und Entfernen von Inhaltsdigests durch.
+
+`CommandLedger`, der Inhaltsvergleich und die Abfolge der erneuten Berechtigung bleiben bei
+[slice-053](../open/slice-053-commandledger-verletzungen-und-schemaressource.md).
+
+## 2. Definition of Done
+
+- [ ] Der produktive `CommandStore` speichert und liest alle Felder eines Datensatzes. Zwei Transaktionen mit
+      demselben, anfangs fehlenden Schlüssel belegen die Sperre und die Sichtbarkeit nach Commit.
+- [ ] Datenbankfälle prüfen die strikte Zeitgrenze, Löschung je Aufrufer und Mandant, Digest-Entzug ohne
+      Änderung der übrigen Felder und die Geltungsraum-Abweisung nach `PERS-CT-17` und `PERS-CT-19`.
+- [ ] `make gates` und die drei Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [ ] Closure-Notiz, Lerneintrag und Ausgänge der Risiken liegen vor.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-persistence-postgresql` | neu | Produktiver `CommandStore`, gebunden an `blf_command` in der Grundschema-Ressource |
+| PostgreSQL-Fälle im Durchstich | neu | Idempotenzspeicher, Zeitgrenze, Sperre und Mandantengrenze nach SPEC-441 |
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): Die Welle ist eröffnet, Port und Grundschema-Ressource liegen auf `main` und
+kein anderer Lauf ändert das Sperrverfahren des Speichers.
+
+- `in-progress` → `next`: Der Ledger-Pfad verlangt eine zusätzliche Änderung des öffentlichen Ports.
+- `in-progress` → `open`: Der Adapter kann den nicht vorhandenen Schlüssel nicht bis zum Transaktionsende sperren.
+
+## 5. Closure-Trigger
+
+Vertrags- und Konkurrenzfälle auf PostgreSQL bestehen, ihre Gegenproben und der Lerneintrag sind verifiziert.
+
+## 6. Risiken und offene Punkte
+
+- Die Aufbewahrung vergleicht nur ganze Sekunden und entfernt einen Grenzdatensatz. Die Gegenprobe setzt dieselbe
+  Grenze mit Mikrosekunden auf beiden Seiten. **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*`, Default des Repos.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/schluessel-ohne-dimension-des-datenmodells` trägt die
+Gegenprobe über Aufrufer, Operation, Kennung und Mandant.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

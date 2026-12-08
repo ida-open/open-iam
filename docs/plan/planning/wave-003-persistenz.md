@@ -49,13 +49,15 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-253](open/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
 | [slice-254](in-progress/slice-254-recordstore-fuer-die-installation.md) | RecordStore für die Installation | SPEC-446, SPEC-532 |
 | [slice-255](in-progress/slice-255-rechte-und-paketzaehler-in-postgresql.md) | Rechte- und Paketzähler in PostgreSQL | SPEC-386, SPEC-441 |
+| [slice-256](open/slice-256-commandstore-in-postgresql.md) | CommandStore in PostgreSQL | SPEC-441, SPEC-443 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
 - **PostgreSQL und Mandanten.** `blf-persistence-postgresql` trägt Transaktionen, Speicher, Schemadatei und
-  Mandantentrennung. Beim Schnitt des Speicheradapters sind die offenen Teile von `CounterStore`, `CommandStore`
-  und `AuditChainStore` sowie `Tenant.locks` zuzuordnen. Dessen Spalte `blf_tenant.locks` speichert
-  `from|until;…`, einschließlich des ALTER in `durchstich.sql`. Vertragsfall `PERS-CT-09` prüft Vorrang der
+  Mandantentrennung. `slice-255`, `slice-256` und `slice-253` tragen
+  `CounterStore`, `CommandStore` und `AuditChainStore`. `Tenant.locks` bleibt beim Mandantenspeicher.
+  Dessen Spalte `blf_tenant.locks` speichert `from|until;…`, einschließlich des ALTER in `durchstich.sql`.
+  Vertragsfall `PERS-CT-09` prüft Vorrang der
   wartenden ausschließlichen Sperre, Zeilensperren je Schlüssel und Wiedereintritt des Halters (SPEC-446 Nr. 3 d)).
   [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) belegt den Vorrang für die Zählersperre
   als Advisory-Lock. Den Vorrang der Zeilensperren prüft der Adapter. Quellen
