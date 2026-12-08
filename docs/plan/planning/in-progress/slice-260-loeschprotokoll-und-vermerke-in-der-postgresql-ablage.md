@@ -58,6 +58,7 @@ Ablage.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-archive-postgresql` | neu | Beide Ablageports, Rollenauflösung, TLS-Verbindung und Veröffentlichung des Schemas |
+| `blf-api`, Port-Signaturstand | update | Deklariert den vorhandenen Spezifikationscode `TRANSPORT_CONFIGURATION_INVALID` |
 | Ablage-Vertragsfälle und Datenbank-Durchstich | update | Rollen, Ordnung, Ausfall und dauerhafte Commit-Wirkung |
 | `referenzanwendung/compose.yaml` und Test-PKI | update | Zweite Instanz mit eigenem Volume, Eigentümer und TLS |
 | `harness/README.md` | update | Bindung des Datenbank-Durchstichs |
@@ -67,6 +68,11 @@ Die Schreibrolle darf beide Tabellen lesen und ergänzen. Die Bereinigungsrolle 
 Der Eigentümer richtet Schema und Rechte ein. Der Adapter prüft beim Start das Fehlen von `blf_tenant`
 in der Ablagedatenbank und die Lesbarkeit seiner beiden Tabellen. Er prüft dies mit der Schreibrolle.
 Der Verbindungsaufbau bindet `verify-full` und die Socket-Fabrik des effektiven Profils `archive`.
+Die Datumsfelder bleiben `datetime` mit Zeitzone. PostgreSQL hält sechs Nachkommastellen; der additive
+Nanosekundenrest ergänzt den logischen `Instant` wie beim `CommandStore` aus
+[slice-256](../done/slice-256-commandstore-in-postgresql.md). Der spezifizierte Index auf Mandant, `deleted_at`
+und Schlüssel bleibt erhalten. Abfrage und Cursor vergleichen den Rest zwischen `deleted_at` und `entry_key`,
+sodass `since` und Zeitreihenfolge innerhalb einer Mikrosekunde dieselbe Grenze haben.
 
 ## 4. Trigger
 
