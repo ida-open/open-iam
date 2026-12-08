@@ -42,6 +42,9 @@ import io.github.pt9912.openiam.iam.testing.memory.TargetConfigDefect
 import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessWorld
+import io.github.pt9912.openiam.iam.testing.memory.InventoryDefect
+import io.github.pt9912.openiam.iam.testing.memory.MemoryInventoryPort
+import io.github.pt9912.openiam.iam.testing.memory.MemoryInventoryWorld
 import io.github.pt9912.openiam.iam.testing.memory.AssignmentDefect
 import io.github.pt9912.openiam.iam.testing.memory.GrantDefect
 import io.github.pt9912.openiam.iam.testing.memory.MemoryAccessGrants
@@ -242,9 +245,15 @@ internal object MemoryContracts {
         return TargetRef(TenantId("contract-a"), "target-1", 1, mapping, access)
     }
 
+    fun inventory(defect: InventoryDefect? = null, page: PageDefect? = null): ContractReport =
+        InventoryContract.run(ADAPTER_ID) {
+            val world = MemoryInventoryWorld()
+            InventorySubject(MemoryInventoryPort(world, defect, page), world)
+        }
+
     fun runAll(): ContractReport = listOf(
         references(), source(), driving(), target(), roleCatalog(), roleAssignment(), accessOffer(), accessGrant(),
         deputy(), sodException(), accessReport(), accessRequest(), recertification(), targetMapping(), targetAdoption(),
-        provisioningOrder(),
+        provisioningOrder(), inventory(),
     ).reduce(ContractReport::plus)
 }
