@@ -7101,7 +7101,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 | `waitUntil` | `wait_until` | Ende der Frist eines Warteschritts, sonst ohne Wert |
 | `leaseVersion`, `leaseUntil` | `lease_version`, `lease_until` | Übernahme und Fencing |
 | `executionPending` | `execution_pending` | offener Aufruf an den Prozess-Adapter, sonst ohne Wert |
-| `results`, `awaited`, `causes`, `traceContext` | `results`, `awaited`, `causes`, `trace_context` (`json`) | SPEC-462, SPEC-402, SPEC-455 |
+| `results`, `awaited`, `traceContext` | `results`, `awaited`, `trace_context` (`json`) | SPEC-462, SPEC-455 |
+| `causes` | `causes` (`text`) | Kanonisches JSON-Dokument des `CauseSet` (SPEC-402, SPEC-470 Nr. 4) |
 
 12. **Vertragsfälle** (`portId` `process-execution`, SPEC-078; `make contract-test`): Das Testkit stellt für
     `ProcessStepPort` einen Ersatz mit vorgegebenen Antworten und Aufrufjournal, der Aufrufer die Engine.
@@ -13013,8 +13014,9 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
    Ist der Typ `account` registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`).
 7. **Persistenz** über `RecordStore` mit der Schemaressource von `open-iam-provisioning` (SPEC-446 Nr. 2), `tenant_id`
    an erster Stelle, außer in der Sperre gemeinsamer Zielobjekte, die keinem Mandanten gehört (SPEC-137 Nr. 12). Jede
-   Spalte trägt den Namen ihres Felds in `snake_case`. `desired`, `causes`, `verification`, `subjectPersonIds`,
-   `traceContext` sowie `confirmedBy` in `iam_account_release` sind `json`.
+   Spalte trägt den Namen ihres Felds in `snake_case`. `desired`, `verification`, `subjectPersonIds`, `traceContext`
+   sowie `confirmedBy` in `iam_account_release` sind `json`. `causes` ist das kanonische JSON-Dokument des `CauseSet`
+   (SPEC-402) im Spaltentyp `text` nach SPEC-470 Nr. 4.
 
    | Tabelle | Schlüssel nach `tenant_id` | Eindeutigkeit und Indizes |
    |---|---|---|
