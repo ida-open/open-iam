@@ -10,7 +10,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** Teil 4b. Die übrigen Audit-Feldgruppen und ihre Behandlung im Verifier.
 
 **Folge-Slice:**
-[slice-265](../planning/open/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) trägt die PostgreSQL-
+[slice-265](../planning/next/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) trägt die PostgreSQL-
 Speicherform. Die Einbindung des Verifiers und die Governance-Lesart liegen in `wave-004-kern`.
 
 **Beleg für die aufgelösten Teile 1 bis 3:**
@@ -72,7 +72,7 @@ wenn alle Teile aufgelöst sind.
    `governance` hat die Struktur nach `SPEC-314` Nr. 4 b) samt `transition` und kommt aus `blf_audit` verlustfrei
    zurück, und `ChainedAuditWriter.content` folgt `SPEC-123` Manipulationserkennung a) (1) bis (3) für diese Felder.
 4b. **Rest der Audit-Form:**
-   [slice-265](../planning/open/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) trägt die Speicherform.
+   [slice-265](../planning/next/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) trägt die Speicherform.
    Die Lesart zu leeren Objekten und Listen liegt in `wave-004-kern`.
    Ein Ereignis der Installation mit `installationId` und eigener Kettenwurzel sowie die übrigen Felder von
    `AuditEvent` nach `SPEC-123` (`decisionId`, `evaluations`, `lifecycle`,
