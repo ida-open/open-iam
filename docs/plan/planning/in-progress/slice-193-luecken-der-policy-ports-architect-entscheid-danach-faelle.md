@@ -90,8 +90,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Signaturen und KDoc von `CursorKeyProvider`, `PolicyDecision` und der Sicht der Policy entsprechen der Festlegung
   zu G-163-1 bis G-163-3; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung
   der Stelle im Bericht).
-  `ISO-01` `current(WITHOUT_KEYS)` fasst allein `Exception`: eine Ausnahme ist als Hinnahme erlaubt, ein `Error` färbt
-  den Fall (Verletzung im Katalog), sonst bleibt die Probe nach dem Entscheid mit `runCatching` stehen.
+  `ISO-01` prüft `current(WITHOUT_KEYS)` fachlich. Eine gewöhnliche Ausnahme ist zulässig, ein `Error` ergibt
+  `FAIL` und hat eine Verletzung im Katalog.
 - [ ] `CKP-CT`, `POL-CT` und `PDS-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog `PolicyDefect`), darunter der Fall zum
       Lesen der Sicht bei Ausfall (G-163-2); `ISO-01` prüft für `DENY` die festgelegte Form statt allein `outcome`. Eine
@@ -125,16 +125,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 - **G-163-1:** `ISO-01` ruft `current` ohne Schlüssel wiederholt auf. Beide Versuche enden mit einer gewöhnlichen
-  Ausnahme. Rückgabe eines Schlüssels und `Error` sind getrennte Verletzungen. `byId` behält seine eigenen Nullproben.
-  Der Abfrage-Aufbau stellt seinen Schlüsselprovider nicht bereit; der Speicherdouble bildet Cursor ohne Schlüssel.
-  Die Produktionsgrenze „Folgecursor benötigt“ bleibt als solche im Bericht sichtbar.
+  Ausnahme. Rückgabe eines Schlüssels und `Error` sind getrennte fachliche Verletzungen. `byId` behält seine
+  eigenen Nullproben. Der Abfrage-Aufbau stellt seinen Schlüsselprovider nicht bereit; das Speicherdouble bildet
+  Cursor ohne Schlüssel. `wave-004-kern` trägt den offenen Nachweis zu einem fehlenden Ausgangsschlüssel
+  für einen benötigten Folgecursor. Auslöser ist der Aufbau der produktiven Berechtigungsabfrage mit Cursor-Kodierung.
 - **G-163-2:** `PDS-CT-01` beobachtet eine in der offenen Sicht injizierte Lesestörung am Rückgabekanal von `find`.
   Die Injektion hat eine optionale Facette und der Fall weist die ausgelassene Beobachtung als `Teil` aus.
   `POL-CT-02` beobachtet Ausfall beim Bilden der Sicht, Ausfall im Port und einen gewöhnlichen Lesefehler;
   `TransactionFailed`, `ScopeViolation` und `Error` tragen getrennte Gegenproben. `POL-CT-18` wendet dieselbe
   Einstufung für einen unerwarteten `Error` an.
 - **G-163-3:** `ISO-01` vergleicht die vollständigen `DENY`-Antworten zu fremder und unbekannter Kennung nach
-  Einzelaufruf, nach Abfragen in beiden Mandanten und im Stapel. Die Modellfälle der Abfragen bleiben bestehen.
+  Einzelaufruf, nach Abfragen in beiden Mandanten und im Stapel. Eine optionale Facette von `PolicyDeterminations`
+  setzt unterschiedliche Modellstände in A und B. Die zugehörigen Antworten müssen den Stand ihres Geltungsraums
+  nennen; ein Gegenadapter liefert für beide `DENY` aus A denselben Stand aus B. Die bisherigen Konstruktoren und
+  Adapter bleiben verwendbar; bei Aufbauten ohne Modellsteuerung nennt der Fall die Herkunft im Teil-Vermerk.
 
 **G-163-2 festgelegt.** `SPEC-382` Nr. 1 b) bindet den Ausfall der Lesesicht an `POLICY_UNAVAILABLE` und belässt
 Transaktionsfehler beim Vertrag der Transaktion. `SPEC-087` bindet das Testverdikt `ERROR` für die benannten
