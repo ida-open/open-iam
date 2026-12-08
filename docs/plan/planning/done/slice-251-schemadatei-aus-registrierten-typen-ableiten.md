@@ -68,7 +68,7 @@ von Maven Central. Die Signaturen von JAR und POM wurden mit dem Fingerabdruck
 überein. Die Modulmatrix und die Kanten-Allowlist führen die Bibliothek als interne Abhängigkeit des Adapters.
 Der PostgreSQL-Prüfpfad verwendet den bestehenden Compose-Einstieg. Die produktive Zuordnung der vom Schema
 abgeleiteten Spalten zu den Speicheroperationen gehört zum Speicherschnitt in §4 der Welle.
-[slice-264](slice-264-check-spalten-im-postgresql-schema-pruefen.md) trägt die Abweisung von CHECKs
+[slice-264](../in-progress/slice-264-check-spalten-im-postgresql-schema-pruefen.md) trägt die Abweisung von CHECKs
 aus den Ressourcen und den Nachweis der im Adapter erzeugten und wirksamen CHECK-Ausdrücke.
 
 ## 4. Trigger
