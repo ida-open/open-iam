@@ -60,6 +60,14 @@ enum class PseudonymDefect {
     /** Der Tresor nimmt den Mandanten aus dem Kontext statt aus dem Aufruf. */
     VAULT_CONTEXT_TENANT_WINS,
 
+    VAULT_SCOPE_NOT_CHECKED,
+    VAULT_INSERT_ACCEPTS_ZERO_REFS,
+    VAULT_INSERT_ACCEPTS_NEGATIVE_REFS,
+    VAULT_INSERT_REJECTS_ONE_REF,
+    VAULT_ERASE_ACCEPTS_ZERO_LIMIT,
+    VAULT_ERASE_ACCEPTS_NEGATIVE_LIMIT,
+    VAULT_ERASE_REJECTS_LIMIT_ONE,
+
     /** `get` nimmt das Token ohne den Attributkontext. */
     VAULT_GET_IGNORES_ATTRIBUTE,
 
@@ -131,9 +139,13 @@ enum class PseudonymDefect {
 
     /** `activeKeyId` nennt auch einen ruhenden Schlüssel als aktiven. */
     ACTIVE_KEY_IGNORES_RETIREMENT,
+    RETIRED_KEY_BECOMES_UNREADABLE,
 
     /** `activeKeyId` nennt auch einen vernichteten Schlüssel als aktiven. */
     ACTIVE_KEY_IGNORES_DESTRUCTION,
+
+    /** `activeKeyId` meldet auch einen Schlüssel unter der Mindestlänge. */
+    ACTIVE_KEY_IGNORES_SIZE,
 
     /** `activeKeyId` liefert einen leeren Text, wenn kein Schlüssel aktiv ist. */
     ACTIVE_KEY_EMPTY_WHEN_NONE,

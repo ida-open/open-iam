@@ -1,8 +1,11 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ArchiveReport
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerConsumers
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.DeliveryReturn
+import io.github.pt9912.openiam.blf.api.DurabilityReport
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.FindingSeverity
@@ -60,6 +63,18 @@ interface LifecycleFixture {
     fun leaveKeysUnloaded(tenantId: TenantId?)
 }
 
+/**
+ * Konfigurationsmittel für die beobachtbare Prüfung von Ablage und Verbrauchern durch `initialize`
+ * (SPEC-428 Nr. 3 a), SPEC-411 Nr. 10, SPEC-492 Nr. 8).
+ */
+interface LifecycleConfigurationFixture : LifecycleFixture {
+    /** Schaltet die Ablage mit der angegebenen Begründung ab oder bindet sie mit [enabled] wieder an. */
+    fun configureArchive(enabled: Boolean, justification: String?)
+
+    /** Bindet einen Broker mit Standard-Dauerhaftigkeit und den angemeldeten Verbrauchern; `null` löst die Bindung. */
+    fun configureBrokerConsumers(registered: Set<String>?)
+}
+
 /** Aufbau der Szenarien von `FrameworkLifecycle`: der Driving Port und die Fixture dahinter. */
 class LifecycleSubject(
     val port: FrameworkLifecycle,
@@ -69,7 +84,7 @@ class LifecycleSubject(
 
 /**
  * Szenarien des Driving Ports `FrameworkLifecycle` (SPEC-428 Nr. 1, Nr. 2, Nr. 4, Nr. 5, Nr. 7), soweit sie am Port
- * sichtbar sind; `portId` [PORT_ID]. Die Fixture-Kennung `FLC-SC-nn` zählt die Szenarien des Abschnitts.
+ * sichtbar sind; `portId` [PORT_ID] und Kennungen `FLC-SC-nn` (SPEC-428 Nr. 9).
  */
 object LifecycleScenarios {
     const val PORT_ID = "framework-lifecycle"
@@ -91,11 +106,11 @@ object LifecycleScenarios {
         ContractCase("FLC-SC-01", SEEN, ::refusesBeforeInitialize),
         ContractCase("FLC-SC-02", SEEN, ::initializesOnce),
         ContractCase("FLC-SC-03", SEEN, ::refusesAnotherRequestAfterReady),
-        ContractCase("FLC-SC-04", SEEN, ::failsBackToCreated),
+        ContractCase("FLC-SC-04", ::configurationCoverage, ::failsBackToCreated),
         ContractCase("FLC-SC-05", SEEN, ::shutsDownAndCountsUnfinishedWork),
         ContractCase("FLC-SC-06", SEEN, ::shutsDownWithoutOpenWork),
         ContractCase("FLC-SC-07", SEEN, ::refusesAnInitializationDuringInitializing),
-        ContractCase("FLC-SC-08", SEEN, ::reportsTheRequest),
+        ContractCase("FLC-SC-08", ::restoreReportCoverage, ::reportsTheRequest),
         ContractCase("FLC-SC-09", SEEN, ::verifiesEveryChainOfTheRestoredSet),
         ContractCase("FLC-SC-10", SEEN, ::reportsAFindingOfATenantWithoutFailing),
         ContractCase("FLC-SC-11", SEEN, ::reportsAFindingOfTheInstallationWithoutFailing),
@@ -110,8 +125,17 @@ object LifecycleScenarios {
         oracle(actual == expected) { "$what: state ist $actual statt $expected" }
     }
 
-    private fun LifecycleSubject.expectStateInvalid(what: String, request: InitializationRequest) =
-        expectCode(ErrorCode.INITIALIZATION_STATE_INVALID, what) { port.initialize(request) }
+    private fun LifecycleSubject.expectStateInvalid(what: String, request: InitializationRequest) {
+        val failure = attemptWithException(what) { port.initialize(request) }.exceptionOrNull()
+        oracle(failure is BlfException && failure.code == ErrorCode.INITIALIZATION_STATE_INVALID &&
+            failure !is InitializationFailed) {
+            "$what liefert $failure statt INITIALIZATION_STATE_INVALID als Zustandsfehler"
+        }
+    }
+
+    private fun configurationCoverage(subject: LifecycleSubject): String =
+        if (subject.fixture is LifecycleConfigurationFixture) SEEN
+        else "$SEEN; die Konfiguration der Ablage und der Verbraucher wurde nicht übergeben"
 
     /** Vor `initialize` ist `state` `CREATED`, und jeder andere Driving Port ist `NOT_INITIALIZED`. */
     private fun refusesBeforeInitialize(subject: LifecycleSubject) = with(subject) {
@@ -121,6 +145,7 @@ object LifecycleScenarios {
 
     /** `initialize` bringt `READY`; der zweite Aufruf mit derselben Anfrage liefert den ersten Bericht. */
     private fun initializesOnce(subject: LifecycleSubject) = with(subject) {
+        (fixture as? LifecycleConfigurationFixture)?.configureBrokerConsumers(null)
         val report = port.initialize(initial)
         expectState(LifecycleState.READY, "nach initialize")
         fixture.probe()
@@ -128,6 +153,10 @@ object LifecycleScenarios {
             "der Bericht ohne Angabe nennt restoreId oder brokerConsumers"
         }
         oracle(report.auditVerification == null) { "der Bericht ohne RestoreNotice nennt auditVerification" }
+        oracle(report.deliveryReturn == null) { "der Bericht ohne beantragte Rückkehr nennt deliveryReturn" }
+        if (fixture is LifecycleConfigurationFixture) {
+            oracle(report.brokerDurability == null) { "der Bericht ohne Messaging-Adapter nennt brokerDurability" }
+        }
         val again = port.initialize(initial)
         oracle(again == report) { "der zweite Aufruf liefert nicht den ersten Bericht: $again statt $report" }
         expectState(LifecycleState.READY, "nach dem zweiten initialize")
@@ -143,6 +172,8 @@ object LifecycleScenarios {
 
     /** Ein Fehler nennt Code und Gegenstand, lässt `CREATED`; dieselbe Komposition ruft erneut und gelingt. */
     private fun failsBackToCreated(subject: LifecycleSubject) = with(subject) {
+        val configuration = fixture as? LifecycleConfigurationFixture
+        configuration?.configureBrokerConsumers(null)
         val failures = listOf(
             InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "UnitOfWork"),
             InitializationFailed(
@@ -165,9 +196,42 @@ object LifecycleScenarios {
             expectState(LifecycleState.CREATED, "nach dem Fehler ${failure.code}")
             expectNotInitialized("ein Aufruf eines anderen Ports nach dem Fehler ${failure.code}")
         }
-        port.initialize(initial)
+        if (configuration == null) port.initialize(initial) else checksConfiguration(configuration)
         expectState(LifecycleState.READY, "nach dem erneuten Aufruf")
         fixture.probe()
+    }
+
+    private fun LifecycleSubject.checksConfiguration(configuration: LifecycleConfigurationFixture) {
+        configuration.configureArchive(enabled = false, justification = null)
+        expectConfigurationFailure(initial, ErrorCode.ARCHIVE_CONFIGURATION_INVALID, "archive.disabledJustification")
+        val justification = "DEC-2030-01"
+        configuration.configureArchive(enabled = false, justification = justification)
+        configuration.configureBrokerConsumers(setOf("registered"))
+        val invalidConsumer = InitializationRequest(brokerConsumers = BrokerConsumers(listOf("different")))
+        expectConfigurationFailure(invalidConsumer, ErrorCode.EVENT_CONFIGURATION_INVALID, "brokerConsumers")
+        val valid = InitializationRequest(brokerConsumers = BrokerConsumers(listOf("registered")))
+        val report = port.initialize(valid)
+        oracle(report.archive == ArchiveReport.Disabled(justification) && report.pendingArchiveEntries >= 0L) {
+            "der Bericht nennt die Abschaltung der Ablage oder den Zähler ihrer ausstehenden Einträge nicht"
+        }
+        oracle(report.brokerDurability == DurabilityReport.Required && report.brokerConsumers == listOf("registered")) {
+            "der Bericht nennt Standard-Dauerhaftigkeit und erklärten Verbraucher des Brokers nicht"
+        }
+    }
+
+    private fun LifecycleSubject.expectConfigurationFailure(
+        request: InitializationRequest,
+        code: ErrorCode,
+        parameter: String,
+    ) {
+        val failure = attemptWithException("initialize mit ungültiger Konfiguration $parameter") {
+            port.initialize(request)
+        }.exceptionOrNull()
+        oracle(failure is InitializationFailed && failure.code == code && failure.parameter == parameter) {
+            "initialize meldet $failure statt InitializationFailed mit $code und Parameter $parameter"
+        }
+        expectState(LifecycleState.CREATED, "nach dem Konfigurationsfehler $code")
+        expectNotInitialized("ein Aufruf eines anderen Ports nach dem Fehler $code")
     }
 
     /** `shutdown` zählt die offene Arbeit in `unfinished`, setzt `CLOSED`; ein weiterer Aufruf wirkt nicht. */
@@ -209,17 +273,23 @@ object LifecycleScenarios {
         fixture.probe()
     }
 
-    /** Der Bericht nennt `restoreId` und die erklärten Verbraucher der Anfrage. */
+    private fun restoreReportCoverage(subject: LifecycleSubject): String =
+        if (subject.fixture is LifecycleConfigurationFixture) SEEN
+        else "$SEEN; die Erklärung ohne gebundenen Broker wurde nicht geprüft"
+
+    /** Der Bericht nennt `restoreId` und lässt die Erklärung ohne gebundenen Broker aus. */
     private fun reportsTheRequest(subject: LifecycleSubject) = with(subject) {
         val upper = TenantId("Z-Audit")
         val lower = TenantId("a-Audit")
         val restore = RestoreNotice("restore-1", started, mapOf(lower.value to 3L), installationSequence = 7L)
-        val request = InitializationRequest(restore = restore, brokerConsumers = BrokerConsumers(listOf("c1", "c2")))
         fixture.restoredTenants(listOf(lower, upper))
-        val report = port.initialize(request)
+        val configuration = fixture as? LifecycleConfigurationFixture
+        configuration?.configureBrokerConsumers(null)
+        val consumers = configuration?.let { BrokerConsumers(listOf("c1", "c2")) }
+        val report = port.initialize(InitializationRequest(restore = restore, brokerConsumers = consumers))
         oracle(report.restoreId == "restore-1") { "der Bericht nennt restoreId ${report.restoreId} statt restore-1" }
-        oracle(report.brokerConsumers == listOf("c1", "c2")) {
-            "der Bericht nennt brokerConsumers ${report.brokerConsumers} statt [c1, c2]"
+        if (configuration != null) {
+            oracle(report.brokerConsumers == null) { "der Bericht nennt Verbraucher ohne gebundenen Broker" }
         }
         val chainOrder = verificationsOf(report).keys.toList()
         oracle(chainOrder == listOf(upper, lower, null)) {

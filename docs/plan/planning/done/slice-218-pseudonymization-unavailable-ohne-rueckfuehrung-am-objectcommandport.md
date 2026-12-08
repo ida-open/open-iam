@@ -160,7 +160,7 @@ Dateien in `open/` (Stand der Closure).
   wie in `slice-170` §1.
 - `SPEC-242` `PSEUDO-E2E-011`, erste Hälfte (Aufruf von Provider oder Tresor scheitert): `SPEC-236` Nr. 5 und Nr. 8
   entscheiden; die Fixture baut nur den Schlüsselstand. Träger:
-  [slice-225](../open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) (Titel
+  [slice-225](../in-progress/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) (Titel
   „Weitere Ursachen von `PSEUDONYMIZATION_UNAVAILABLE` am `ObjectCommandPort`“; Start: `slice-218` in `done/` und
   `slice-169` hat `G-218-1` bis `G-218-4` entschieden). Gegenstand: Ausfall von Provider und Tresor, Vorrang der
   Siegelzeile (`SPEC-236` Nr. 7 a), neuer Schlüssel aktiv, Abgleich noch nicht gelaufen, dazu die Wiederverwendung eines
@@ -207,7 +207,7 @@ dasteht.
 
 **Lücken der Spezifikation, die der Lauf fand (Frage an den Architect):** `G-218-1` bis `G-218-4` stehen mit
 Begründung und Vorschlagstexten in Ziel, DoD und „Berührte Spec-Stellen“ von
-[`slice-169`](../in-progress/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
+[`slice-169`](../done/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
 (Träger, Stand der Closure); hier steht allein die Kennung:
 
 - `G-218-1` (Lesart `L-218-1`): welche Mutation welchen Schlüsselzweck braucht. Nur die erste Hälfte ist offen (ein
@@ -276,10 +276,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/dod-wortlaut-hinter-dem-ziel` (F-4) und `BEO-ALL/kommentar-beschreibt-nicht-den-code` (V-2, V-4); keine
   neue Klasse. Nicht angefallen: `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine neue Zeile über 120 Zeichen).
 - **Folge-Slices:** Angelegt in `open/`, in `wave-002-ports` und vor `slice-147`:
-  [slice-225](../open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md)
+  [slice-225](../in-progress/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md)
   (Ausfall von Provider und Tresor, Siegelzeile, zurückgerollte Siegelung, zweimal doppelter Suchschlüssel,
   Wiederholung mit vernichtetem `MAC`-Schlüssel; Start nach `slice-218` und der Antwort zu `slice-169`).
-  [slice-169](../in-progress/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
+  [slice-169](../done/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
   trägt jetzt `G-218-1` bis `G-218-4` in Ziel, DoD, „Berührte Spec-Stellen“, Plan, Trigger und Risiken, mit den
   Vorschlagstexten; die Roadmap trägt die Umplanung im Drift-Log. Kein Slice ist verschoben.
 - **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · entfallen).

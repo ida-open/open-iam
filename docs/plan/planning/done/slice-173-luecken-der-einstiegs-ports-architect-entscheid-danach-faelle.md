@@ -90,22 +90,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Typen, KDoc und Szenarien der Einstiegs-Ports entsprechen der Festlegung zu den Lücken der Liste in §1; jede
+- [x] Typen, KDoc und Szenarien der Einstiegs-Ports entsprechen der Festlegung zu den Lücken der Liste in §1; jede
       Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung der Stelle im Bericht).
-- [ ] Je Festlegung, die am Port sichtbar ist, ein Fall, grün gegen ein vertragskonformes Testdouble und rot gegen
+- [x] Je Festlegung, die am Port sichtbar ist, ein Fall, grün gegen ein vertragskonformes Testdouble und rot gegen
       eines mit Verletzung (Katalog `EntryDefect`); darunter die Art der Ausnahme bei `INITIALIZATION_STATE_INVALID`
       (G-14), `more` im gesperrten Mandanten (G-12) und die Einheit von `PSEUDONYMIZATION_RUN` (V-4).
       Eine Festlegung, die der Architect hinter den Port legt, steht mit dieser Angabe in §7.
-- [ ] `make gates` grün; Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für
+- [x] `make gates` grün; Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für
       Adapter-Autoren ändert.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -118,10 +118,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`Lifecycle.kt`, `OperatorBindings.kt`, `UndeterminedValues.kt`, `Runtime.kt`, `Errors.kt`) | update | Formen und Codes nach der Festlegung; KDoc |
+| `blf/ports/blf-api/src/main` (`Lifecycle.kt`, `OperatorBindings.kt`, `UndeterminedValues.kt`, `Runtime.kt`, `Work.kt`, `Errors.kt`) | update | Formen und Codes nach der Festlegung; KDoc |
 | `blf/testing/blf-testing/src/main` | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst |
 | `blf/testing/blf-testing/src/test` | update | Doubles folgen der Festlegung; Katalog `EntryDefect` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
+| `harness/README.md` | update | Berichtsgrenzen und zusätzliche Einstiegsszenarien im Sensor-Vertrag |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 Die zusätzliche Fixture-Schnittstelle für den Schlüsselabgleich lässt bestehende Fixture-Implementierungen
@@ -159,11 +160,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegung ändert die Signatur einer Operation oder eines Typs, nachdem `slice-147` den Signaturstand abgelegt
-  hat — **Ausgang:** bei Closure.
-- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
-- Der Slice wächst über drei Liefer-Punkte, weil die Lücken mehrere Ports treffen — **Ausgang:** bei Closure.
+- Die Festlegung ändert den bereits abgelegten Signaturstand — **Ausgang:** entfallen. `slice-147` schreibt
+  ihn nach den Einstiegs-Slices. Neue Fehlercodes und Fixture-Fähigkeiten gehen in die jeweiligen öffentlichen Module.
+- Eine Sicherung hält ohne rote Gegenprobe — **Ausgang:** eingetreten und behoben für die beobachteten Fälle.
+  Die produktiven Konfigurationsschritte, die vollständige Digest-Berechnung und weitere Hintergrundarbeit
+  bleiben gemäß den Teil-Vermerken beim Bau der Laufzeit.
+- Der Slice wächst über drei Liefer-Punkte — **Ausgang:** entfallen. Die bereits spezifizierten Typen, davon
+  abhängigen Orakel und Dokumentation bilden den geplanten Lieferumfang.
 
 ## 7. Closure-Notiz
 
@@ -179,14 +182,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** G-8 geht an
+- **Was hat funktioniert:** Restore-Bericht, Ausnahmeform, wechselseitige Mandantenprüfung und Digest-Textform
+  stehen als tatsächlich beobachtete Werte in den Fällen. Der getrennt vorbereitete Abgleich läuft, wenn die
+  zusätzliche Fixture ihn bereitstellt, auch bei ruhenden Läufen. Die Fälle prüfen die getroffenen Zustände
+  und Codes ohne eine Rangfolge unabhängiger Konfigurationsfehler vorauszusetzen.
+- **Was ging anders als geplant:** Die Nachschau trennte das Archiv-Orakel von der Broker-Konfiguration und
+  die Basisfixture von der zusätzlichen Broker-Fixture. Die Betreiber-Abweisung vergleicht den vollständigen
+  Stand nach Bindungskennung. Bei zwei alten Mutanten reagiert zusätzlich `OBP-SC-11`, weil er denselben
+  Änderungs- oder Audit-Verstoß beobachtet.
+- **Nachweis:** `make gates` endete auf `3b4c6ea7` mit Exit 0. Die drei Durchstiche waren auf `90e7fc3c` grün.
+  Bis zum Gate-Stand änderte sich nur die Erwartungsmenge in `ObjectPortViolationTest.kt`.
+  [Erstreview](../../../reviews/2026-12-08-slice-173-code-review.md) ·
+  [Letzte Nachschau](../../../reviews/2026-12-08-slice-173-code-review-r5.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-173-verifikation.md).
+- **Steering-Loop-Eintrag:** Bei zwei unabhängig fehlerfähigen Parametern erhält der jeweils andere Parameter
+  einen nachweislich gültigen Aufbau. Ein Basisadapter bekommt nur die Anfragen seiner belegten Fähigkeiten.
+- **Beobachtungs-Register:** Neuer Beleg in `BEO-ALL/pflichtfall-widerspricht-der-zusage`.
+- **Folge-Slices:** G-8 steht in
   [`slice-241`](../done/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md).
-  Weitere Folge-Slices offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+  `wave-004-kern` trägt die produktiven Initialisierungsschritte und die kanonischen Bytes von `previewDigest`
+  beim Bau von `UndeterminedValuePort`. Die echte Zielkonfiguration folgt in `wave-005-iam`.
+- **Risiken aus §6:** Die noch nicht am Port beobachtbaren Anteile stehen in den Teil-Vermerken. Die tatsächliche
+  Wirkung weiterer Hintergrundarbeitsarten gehört zu ihren jeweiligen Laufzeitpfaden.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

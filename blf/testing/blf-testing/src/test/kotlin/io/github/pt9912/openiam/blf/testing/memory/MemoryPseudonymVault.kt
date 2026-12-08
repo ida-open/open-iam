@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.PseudonymVault
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -13,6 +14,17 @@ import io.github.pt9912.openiam.blf.api.VaultLookup
 class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVault {
     private fun owner(tenantId: TenantId, context: AttributeContext) =
         if (defect == PseudonymDefect.VAULT_CONTEXT_TENANT_WINS) context.tenantId else tenantId
+
+    private fun checkScope(tx: Transaction, tenantId: TenantId) {
+        if (defect != PseudonymDefect.VAULT_SCOPE_NOT_CHECKED) tx.requireScope(tenantId)
+    }
+
+    private fun checkScope(tx: Transaction, tenantId: TenantId, context: AttributeContext) {
+        checkScope(tx, tenantId)
+        if (defect != PseudonymDefect.VAULT_CONTEXT_TENANT_WINS && context.tenantId != tenantId) {
+            throw ScopeViolation()
+        }
+    }
 
     private fun slot(tenantId: TenantId, context: AttributeContext, token: String) =
         Key("vault", tenantId.value, context to token)
@@ -29,7 +41,7 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
     private fun erase(tx: Transaction, key: Key) = tx.memory().remove(key)
 
     private fun stored(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? {
-        tx.requireScope(tenantId)
+        checkScope(tx, tenantId, context)
         val owner = owner(tenantId, context)
         if (defect == PseudonymDefect.VAULT_GET_IGNORES_ATTRIBUTE) {
             return rows(tx, owner).values.firstOrNull { it.token == token && it.context.typeId == context.typeId }
@@ -44,7 +56,7 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
         keyId: String,
         mac: ByteArray,
     ): VaultEntry? {
-        tx.requireScope(tenantId)
+        checkScope(tx, tenantId, context)
         val ignoreKeyId = defect == PseudonymDefect.VAULT_FIND_IGNORES_KEY_ID
         val found = rows(tx, owner(tenantId, context)).values.firstOrNull { entry ->
             entry.context == context &&
@@ -93,14 +105,22 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, entry: VaultEntry) {
-        tx.requireScope(tenantId)
+        checkScope(tx, tenantId, entry.context)
+        val count = entry.refCount
+        val validCount = when (defect) {
+            PseudonymDefect.VAULT_INSERT_ACCEPTS_ZERO_REFS -> count >= 0
+            PseudonymDefect.VAULT_INSERT_ACCEPTS_NEGATIVE_REFS -> count != 0L
+            PseudonymDefect.VAULT_INSERT_REJECTS_ONE_REF -> count > 1
+            else -> count > 0
+        }
+        require(validCount) { "refCount muss positiv sein" }
         if (duplicate(tx, tenantId, entry)) {
             if (defect == PseudonymDefect.VAULT_DUPLICATE_SILENT) return
             throw uniqueness(entry.context)
         }
         val first = defect == PseudonymDefect.VAULT_KEEPS_FIRST_LOOKUP_ONLY
         val lookups = if (first) entry.lookups.take(1) else entry.lookups
-        write(tx, slot(tenantId, entry.context, entry.token), copy(entry, lookups = lookups))
+        write(tx, slot(owner(tenantId, entry.context), entry.context, entry.token), copy(entry, lookups = lookups))
     }
 
     private fun copy(
@@ -139,7 +159,7 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
 
     private fun releasable(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? {
         if (defect != PseudonymDefect.VAULT_RELEASE_IGNORES_ATTRIBUTE) return stored(tx, tenantId, context, token)
-        tx.requireScope(tenantId)
+        checkScope(tx, tenantId, context)
         return rows(tx, owner(tenantId, context)).values.firstOrNull { it.token == token }
     }
 
@@ -175,7 +195,14 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
-        tx.requireScope(tenantId)
+        checkScope(tx, tenantId)
+        val validLimit = when (defect) {
+            PseudonymDefect.VAULT_ERASE_ACCEPTS_ZERO_LIMIT -> limit >= 0
+            PseudonymDefect.VAULT_ERASE_ACCEPTS_NEGATIVE_LIMIT -> limit != 0
+            PseudonymDefect.VAULT_ERASE_REJECTS_LIMIT_ONE -> limit > 1
+            else -> limit > 0
+        }
+        require(validLimit) { "limit muss positiv sein" }
         val all = defect == PseudonymDefect.VAULT_ERASE_ALL_TENANTS
         val held = rows(tx, tenantId, all).keys.toList()
         val bound = when (defect) {
@@ -184,7 +211,7 @@ class MemoryPseudonymVault(private val defect: PseudonymDefect?) : PseudonymVaul
             PseudonymDefect.VAULT_ERASE_ONE_UNDER_LIMIT -> maxOf(limit - 1, 0)
             else -> limit
         }
-        val removed = held.take(bound)
+        val removed = held.take(bound.coerceAtLeast(0))
         removed.forEach { erase(tx, it) }
         return if (defect == PseudonymDefect.VAULT_ERASE_COUNT_IS_LIMIT) limit else removed.size
     }

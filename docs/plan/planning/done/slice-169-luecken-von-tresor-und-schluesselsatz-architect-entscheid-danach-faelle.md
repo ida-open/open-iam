@@ -56,7 +56,7 @@ sichtbar ist:
   (`SPEC-236` Nr. 5 und 7). `OCP-SC-17` und `OCP-SC-19` unterscheiden fehlenden oder unbrauchbaren
   `MAC`-Bestand von einem fehlenden `VAULT`-Schlüssel außerhalb des Siegelpfads. `OCP-SC-18` belegt die
   Siegelungsgrenze. Die Siegelzeile und Token-Wiederverwendung trägt
-  [Slice 225](../open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md).
+  [Slice 225](../in-progress/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md).
 - **G-218-2:** `OCP-SC-17` prüft die widersprüchliche Sicht mit als aktiv genanntem Schlüssel und `retiredAt`.
   Die Lesbarkeit eines ruhenden Schlüssels bleibt Gegenkontrolle (`SPEC-236` Nr. 3 und 5).
 - **G-218-4:** Neue Befehle erreichen den MAC ihres Befehlsinhalts nach Berechtigung, Version und Schema.
@@ -83,10 +83,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Signaturen und KDoc von `PseudonymVault` und `PseudonymKeyProvider` entsprechen der Festlegung zu G-165-1,
+- [x] Signaturen und KDoc von `PseudonymVault` und `PseudonymKeyProvider` entsprechen der Festlegung zu G-165-1,
       G-165-3, G-165-4 und G-165-5; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist
       belegt (Kennung der Stelle im Bericht).
-- [ ] `VLT-CT` und `PKP-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
+- [x] `VLT-CT` und `PKP-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog `PseudonymDefect`); `ISO-01`, `ISO-02`
       und `ISO-06` prüfen für den Kontext mit fremdem `tenantId` die festgelegte Form statt „kein Ergebnis oder
       Ausnahme“, und `ISO-03` prüft für `addRef`, `release` und `reseal` unter dem eigenen Mandanten die Form nach
@@ -96,17 +96,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Orakel und Teil-Vermerk von `OCP-SC-17` bis `-19` der Festlegung. Jeder sichtbare Fehler hat einen Fall und
       eine Gegenprobe in `ObjectPortDefect`. Eine Festlegung ohne
       Wirkung am Port steht mit dieser Angabe in §7.
-- [ ] Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für Adapter-Autoren
+- [x] Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für Adapter-Autoren
       ändert.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -121,13 +121,31 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api/src/main` (`PseudonymVault.kt`, `PseudonymKeys.kt`) | update | Form von `eraseTenant`, `insert`, `activeKeyId` und der Aufrufe mit fremdem Kontext nach der Festlegung; KDoc |
 | `blf/testing/blf-testing/src/main` (`PseudonymVaultContract.kt`, `PseudonymKeyContract.kt`) | update | Fälle zu `limit`, `refCount`, Wahl des aktiven Schlüssels (soweit am Port sichtbar); `ISO-01`, `-02`, `-03`, `-06` prüfen die festgelegte Form |
-| `blf/testing/blf-testing/src/test` (`MemoryPseudonymVault.kt`, `MemoryKeyProviders.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`) | update | Doubles folgen der Festlegung; Katalog `PseudonymDefect`: je Festlegung ein Einbau |
+| `blf/testing/blf-testing/src/test` (`MemoryPseudonymVault.kt`, `MemoryKeyProviders.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`) | update | Tresorvalidierung, lesbare ruhende Schlüssel und Gegenproben |
 | `blf/testing/blf-testing` (`ObjectPseudonymScenarios`, `ObjectPortDefect`, `memory/MemoryObjectPseudonyms`) | update | Orakel, Teil-Vermerk und Verletzungen von `OCP-SC-17` bis `-19` nach der Festlegung zu `G-218-1` bis `G-218-4` |
-| `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
+| `harness/README.md`, `docs/user/eigenen-adapter-schreiben.md` | update | Vertrag der Ports und Sensorbindung der geschärften Fälle |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Die Festlegungen schärfen das Verhalten und die Fehlerformen. Die bestehenden Aufrufsignaturen tragen die Fälle.
-Der Implementer konkretisiert vor Code die Gegenproben und die Wirkung auf die jeweiligen Testkitsensoren.
+Die bestehenden Aufrufsignaturen tragen die Fälle. `VLT-CT-06` prüft `0`, `-1` und `1` für `refCount`
+und `limit` mit passenden Mandanten. Gegenproben nehmen die 0 und die negative Eingabe je Operation an oder
+weisen die 1 ab. `ISO-01`, `ISO-02` und `ISO-06` trennen `ScopeViolation` mit abweichendem Kontext von `null`
+bei einer passenden Suche. `ISO-03` prüft beide Geltungsräume, abweichenden Kontext und Aufrufmandant, sowie
+die unbekannten Einträge mit passenden Mandanten. Eine Gegenprobe umgeht die Kontextprüfung des Tresors.
+`PKP-CT-05` prüft die Lesbarkeit ruhender Schlüssel. Die Einrichtung mehrerer zugleich als aktiv bestimmter
+Schlüssel ist kein öffentlicher Aufbau des Testkits.
+
+`OCP-SC-17` liefert aktive, ruhende und widersprüchlich als aktiv bezeichnete Schlüssel in getrennten
+Provider-Sichten. Die Fälle prüfen die Priorität von Berechtigung, Version, Schema und Relationsziel beim
+neuen Aufruf. Vorgezogene Schlüsselprüfung, Annahme eines ruhenden aktiven Schlüssels und ein Schlüsselzwang
+bei Fortführung oder Entfernung sind gesonderte Gegenproben. `OCP-SC-19` prüft den fehlenden früheren
+`VAULT`-Schlüssel bei beiden Attributarten und hält den jeweils benötigten aktiven Schlüssel bereit.
+`OCP-SC-18` behält die Prüfung an der Siegelungsgrenze. Die Siegelzeile, Wiederverwendung oder der
+Inhaltsvergleich bei einer Wiederholung tragen die Folgeszenarien von `slice-225`.
+
+Gelesen wurden `SPEC-235` Nr. 4 und 7, `SPEC-236` Nr. 3 bis 8, `SPEC-237` Nr. 4,
+`SPEC-304` Nr. 1, `SPEC-441` Nr. 2 g), `SPEC-440` Nr. 5 und `SPEC-443` Nr. 3 bis 5.
+Der Repo-Lauf prüft Dokumentation, Architektur und SOLID. `make gates` fährt die Testmatrix mit den vorhandenen
+Fallkennungen und dem genauen Mutationskatalog. Die produktive Persistenz und die weiteren Ausfallpfade folgen §1.
 
 ## 4. Trigger
 
@@ -162,12 +180,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Signaturstand abgelegt hat —
-  **Ausgang:** bei Closure.
-- Die Vorrangprüfung unterscheidet den neuen Aufruf von der Wiederholung. Eine Gegenprobe kann beide Pfade vermischen
-  und dadurch die erwartete Fehlermenge verändern — **Ausgang:** bei Closure.
-- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+- Die Festlegung ändert die Signatur einer Operation nach dem ersten Textstand — **Ausgang:** entfallen.
+  Der Port behält seine Aufrufsignaturen, der Textstand entsteht in `slice-147`.
+- Vorrangprüfung und Wiederholung vermischen ihre Gegenproben — **Ausgang:** entfallen. `OCP-SC-17` prüft
+  ausdrücklich neue Aufrufe. `slice-225` führt die erneute Aufzeichnungsauswertung mit vernichtetem Schlüssel.
+- Schlüsselwahl ohne Gegenprobe — **Ausgang:** eingetreten und behoben. `PKP-CT-05` unterscheidet den Schlüssel
+  unter und an der Mindestlänge. Die widersprüchliche lokale Festlegung bleibt an der vorhandenen Fixture-Grenze.
 
 ## 7. Closure-Notiz
 
@@ -183,12 +201,27 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Vertragsfälle unterscheiden Scope-Verletzung von ungültigen Zahlen und zeigen
+  den kleinsten positiven Wert. Ruhende Schlüssel bleiben im jeweils vereinbarten Lesepfad nutzbar. Neue Befehle
+  prüfen ihren Inhalt erst nach Berechtigung, Version, Schema und den übrigen aufgesetzten Vorbedingungen.
+- **Was ging anders als geplant:** Der Review fand die fehlende Mindestlängengrenze der aktiven Schlüsselwahl.
+  Das Orakel beobachtet den vorhandenen Mandanten mit ruhendem Vorgänger und unterscheidet 127 von 128 Bit.
+  Der Probelauf zeigte zusätzlich bei vier alten Objekt-Mutanten den Fall `OCP-SC-17`. Die Nachschau bestätigt
+  diese vier Änderungen am Katalog und die Fehlerklassifizierung für die Mindestlängenprobe.
+- **Nachweis:** `make gates` endete auf `3b4c6ea7` mit Exit 0. Die drei Durchstiche waren auf `90e7fc3c` grün.
+  Bis zum Gate-Stand änderte sich nur die Erwartungsmenge in `ObjectPortViolationTest.kt`.
+  [Erstreview](../../../reviews/2026-12-08-slice-169-code-review.md) ·
+  [Letzte Nachschau](../../../reviews/2026-12-08-slice-169-code-review-r5.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-169-verifikation.md).
+- **Steering-Loop-Eintrag:** Die Schlüsselwahl benötigt einen erreichbaren Bestand mit genau einem Kandidaten
+  unter der Schwelle und eine anschließende erfolgreiche Kontrolle mit zulässiger Länge.
+- **Beobachtungs-Register:** Neuer Beleg in `BEO-ALL/pflichtfall-widerspricht-der-zusage`.
+- **Folge-Slices:** `slice-225` belegt Siegelzeile, ausgefallenen Provider oder Tresor, Token-Wiederverwendung
+  und die Wiederholung mit vernichtetem MAC-Schlüssel. Die produktive Verwahrung und der Tresoradapter folgen
+  in `wave-003-persistenz`. Der kontrollierte produktive Lauf in `wave-004-kern` prüft die verbleibende Grenze
+  der widersprüchlichen Aktivierung einer Verwahrung.
+- **Risiken aus §6:** Die Fälle prüfen die gesetzten beobachtbaren Zustände. Für den VAULT-Pfad bleibt die
+  getrennte Gegenprobe im Aufbau mit Siegelzeile bei `slice-225`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -203,7 +236,14 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert):
 die DoD sagt nur zu, was die Festlegung trägt und am Port sichtbar ist; `BEO-ALL/tragende-stelle-ohne-fall`
-(verkörpert): je Festlegung ein Fall mit Einbau im Katalog; `BEO-ALL/randwert-ohne-fall` (verkörpert): `limit` und
-`refCount` sind Ränder und bekommen einen Fall, sobald sie festgelegt sind.
+(verkörpert): je Festlegung ein Fall mit Einbau im Katalog. `BEO-ALL/randwert-ohne-fall` (verkörpert) trägt die
+Prüfungen für `limit` und `refCount` unterhalb und auf der Grenze.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+
+- **Konventionen-Dichte:** Öffentliche Port-KDoc, Fallkennungen und Sensorbindung folgen den bestehenden Konventionen.
+- **Phase-Reife:** Port-Signaturen und Runner stehen. Der Slice schärft Verhalten und Belege in der Port-Welle.
+- **Evidenz-/Diskrepanz-Risiko:** Fehlerart, Datenhaltung und konkurrierende Rechte-, Versions- oder Schemafehler
+  sind je Eingabepfad auseinanderzuhalten. Die Gegenproben prüfen die erwarteten Fallmengen.
+- **Reconciliation-Aufwand:** Es gibt keinen produktiven Adapter in diesem Slice. Das Testkit hält die beobachtbare
+  Port-Sicht, die übrigen Ausfallpfade hat `slice-225`.

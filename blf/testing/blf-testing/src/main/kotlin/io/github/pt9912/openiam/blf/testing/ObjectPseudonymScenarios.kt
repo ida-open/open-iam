@@ -1,10 +1,16 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import io.github.pt9912.openiam.blf.testing.PseudonymModel.ALIAS
 import io.github.pt9912.openiam.blf.testing.PseudonymModel.EMAIL
+import io.github.pt9912.openiam.blf.testing.PseudonymModel.PERSON
 import io.github.pt9912.openiam.blf.testing.PseudonymModel.PHONE
 import java.time.Instant
 
@@ -12,18 +18,15 @@ import java.time.Instant
  * Szenarien `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung (SPEC-242 `PSEUDO-E2E-011`, SPEC-235 Nr. 4, SPEC-236
  * Nr. 3 bis Nr. 5, SPEC-246), `OCP-SC-17` bis `OCP-SC-19`: je Ursache ein Fall. Gilt der Fehler, ist die Mutation
  * ohne Wirkung und ohne Klartext in der Meldung, und dieselbe Mutation mit derselben `commandId` gelingt nach der
- * Wiederherstellung (SPEC-443 Nr. 5). Die Fehler früherer Schritte gehen vor (SPEC-235 Nr. 4), außer bei einem nicht
- * nutzbaren `MAC`-Schlüssel: Dort lässt das Orakel beide Reihenfolgen zu (SPEC-440 Nr. 5 c) gegen SPEC-235 Nr. 4).
- * Eine Mutation ohne pseudonymisierten Wert ist vom Schlüsselstand nicht betroffen (Lesart aus SPEC-235 Nr. 7 a),
- * SPEC-236 Nr. 7 a) und SPEC-443 Nr. 3).
+ * Wiederherstellung (SPEC-443 Nr. 5). Bei neuen Befehlen gehen die Fehler früherer Schritte dem MAC für den
+ * Befehlsinhalt und der Pseudonymisierung voraus (SPEC-440 Nr. 5). Den benötigten Schlüsselzweck bestimmt die
+ * Mutation nach SPEC-236 Nr. 5.
  */
 internal object ObjectPseudonymScenarios {
     private const val SEEN = "ohne Tresoreintrag, Ereignis, Audit und Log, ohne Ausfall eines Aufrufs von Provider " +
         "und Tresor, Siegelzeile (SPEC-236 Nr. 7), zurückgerollte Siegelung, doppelten Suchschlüssel und " +
-        "Wiederholung mit vernichtetem MAC-Schlüssel, Wiederverwendung eines Tokens ohne aktiven VAULT-Schlüssel " +
-        "und Entfernen eines Werts ohne Schlüssel; offen: die Reihenfolge von UNAVAILABLE gegenüber Berechtigung, " +
-        "Version, Schema und Relationsziel bei nicht nutzbarem MAC-Schlüssel (SPEC-440 Nr. 5 c) gegen SPEC-235 " +
-        "Nr. 4), ein als aktiv genannter Schlüssel mit retiredAt, ein fehlender VAULT-Schlüssel in keys"
+        "Wiederholung mit vernichtetem MAC-Schlüssel der Aufzeichnung sowie Token-Wiederverwendung ohne den " +
+        "aktiven VAULT-Schlüssel nach SPEC-236 Nr. 7"
 
     val cases: List<ContractCase<ObjectPortsSubject>> = listOf(
         ContractCase("OCP-SC-17", SEEN, ::refusesWithoutAnActiveKey),
@@ -38,16 +41,17 @@ internal object ObjectPseudonymScenarios {
 
     /** Wie der Schlüssel des Zwecks nicht aktiv ist, auch wenn der Provider ihn nennt (SPEC-236 Nr. 3 und Nr. 5). */
     private enum class Shortage(val named: Boolean, val change: (PseudonymKeyState) -> PseudonymKeyState) {
-        NONE_ACTIVE(false, { it.copy(revokedAt = epoch) }),
-        REVOKED_NAMED(true, { it.copy(revokedAt = epoch) }),
-        COMPROMISED_NAMED(true, { it.copy(compromisedFrom = epoch) }),
-        DESTROYED_NAMED(true, { it.copy(destroyedAt = epoch) }),
+        NONE_ACTIVE(false, { it.copy(revokedAt = it.validFrom.plusSeconds(1)) }),
+        RETIRED_NAMED(true, { it.copy(retiredAt = it.validFrom.plusSeconds(1)) }),
+        REVOKED_NAMED(true, { it.copy(revokedAt = it.validFrom.plusSeconds(1)) }),
+        COMPROMISED_NAMED(true, { it.copy(compromisedFrom = it.validFrom.plusSeconds(1)) }),
+        DESTROYED_NAMED(true, { it.copy(destroyedAt = it.validFrom.plusSeconds(1)) }),
         SHORT_NAMED(true, { it.copy(bits = BELOW_MINIMUM_BITS) }),
     }
 
     /**
-     * Kein aktiver Schlüssel: Der Provider nennt keinen, oder einen mit `revokedAt`, `compromisedFrom`, `destroyedAt`
-     * oder unter 128 Bit (SPEC-244), für `MAC` und für `VAULT`; ein Schlüssel mit genau 128 Bit ist aktiv.
+     * Fehlender aktiver Schlüssel oder aktive Provider-Angabe mit `retiredAt`, `revokedAt`, `compromisedFrom`,
+     * `destroyedAt` oder zu kurzer Länge (SPEC-244). Die Fehlerprüfung betrifft `MAC` und `VAULT`.
      */
     private fun refusesWithoutAnActiveKey(subject: ObjectPortsSubject) = with(subject) {
         val context = declarePseudonymModel()
@@ -60,7 +64,7 @@ internal object ObjectPseudonymScenarios {
             if (!shortage.named) book.deactivate(purpose)
             book.push()
             probe.refuses(what)
-            probe.precedes(what, lenient = purpose == KeyPurpose.MAC)
+            probe.precedes(what)
             probe.plain(what)
             book.replaceActive(purpose)
             probe.succeeds(what)
@@ -69,6 +73,44 @@ internal object ObjectPseudonymScenarios {
         book.push(record = true)
         listOf(EMAIL, PHONE).forEach {
             PseudonymProbe(subject, context, it, "shortest-$it").succeeds("Schlüssel mit 128 Bit, $it")
+        }
+        checksThePurposeForExistingValues(subject, context, book)
+    }
+
+    private fun checksThePurposeForExistingValues(
+        subject: ObjectPortsSubject,
+        context: SecurityContext,
+        book: KeyBook,
+    ) = with(subject) {
+        val creation = ObjectCreation(
+            commandId(), PERSON, mapOf(EMAIL to text("carried-email"), PHONE to text("carried-phone")),
+        )
+        val existing = commands.create(context, creation).objectId
+        val before = queries.get(context, PERSON, existing)
+        listOf(EMAIL, PHONE).forEach { attribute ->
+            val value = before.properties[attribute]
+            oracle(value is PseudonymizedValue && value.form.startsWith(PseudonymModel.formPrefix(attribute))) {
+                "der Ausgangswert für $attribute ist kein Pseudonym"
+            }
+        }
+        book.deactivate(KeyPurpose.VAULT)
+        book.push()
+        val stable = PseudonymProbe(subject, context, EMAIL, "without-vault")
+        stable.succeeds("stabiles Attribut ohne aktiven VAULT-Schlüssel")
+        book.deactivate(KeyPurpose.MAC)
+        book.push()
+        val alias = ALIAS to text("carried")
+        val change = ObjectUpdate(commandId(), PERSON, existing, before.version, mapOf(alias))
+        commands.update(context, change)
+        val carried = queries.get(context, PERSON, existing)
+        oracle(carried.version == before.version + 1 && carried.properties == before.properties + alias) {
+            "die Änderung ohne neue Klarwerte erhält die beiden Formen nicht"
+        }
+        val removal = ObjectUpdate(commandId(), PERSON, existing, carried.version, mapOf(EMAIL to null, PHONE to null))
+        commands.update(context, removal)
+        val removed = queries.get(context, PERSON, existing)
+        oracle(removed.version == carried.version + 1 && removed.properties == mapOf(alias)) {
+            "die Entfernung ohne aktive Schlüssel entfernt nicht beide Formen oder ändert weitere Daten"
         }
     }
 
@@ -161,6 +203,19 @@ internal object ObjectPseudonymScenarios {
                 book.restore(key)
             }
         }
+        ignoresAnUnneededVaultKey(subject, context, book)
+    }
+
+    private fun ignoresAnUnneededVaultKey(subject: ObjectPortsSubject, context: SecurityContext, book: KeyBook) {
+        val former = book.activeId(KeyPurpose.VAULT)
+        book.push(record = true)
+        book.replaceActive(KeyPurpose.VAULT)
+        book.alter(former) { it.copy(retiredAt = it.validFrom.plusSeconds(1)) }
+        book.push(record = true)
+        val probes = listOf(EMAIL, PHONE).map { PseudonymProbe(subject, context, it, "missing-vault-$it") }
+        book.drop(former)
+        book.push()
+        probes.forEach { it.succeeds("früherer VAULT-Schlüssel fehlt, aktiver Siegelschlüssel vorhanden") }
     }
 
     private const val MINIMUM_BITS = 128

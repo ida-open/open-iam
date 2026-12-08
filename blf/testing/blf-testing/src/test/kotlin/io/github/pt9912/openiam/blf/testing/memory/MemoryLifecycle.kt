@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.ArchiveReport
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.DeliveryReturnReport
+import io.github.pt9912.openiam.blf.api.DurabilityReport
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Finding
 import io.github.pt9912.openiam.blf.api.FindingCode
@@ -16,11 +18,11 @@ import io.github.pt9912.openiam.blf.api.ShutdownReport
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.testing.InitializationHold
-import io.github.pt9912.openiam.blf.testing.LifecycleFixture
+import io.github.pt9912.openiam.blf.testing.LifecycleConfigurationFixture
 import java.time.Duration
 
 /** `FrameworkLifecycle` im Speicher, mit beobachtbaren Schnittstellen und Haltepunkten der Fixture. */
-class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, LifecycleFixture {
+class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, LifecycleConfigurationFixture {
     internal val participation = MemoryLifecycleParticipation(this, defect)
 
     private var state = LifecycleState.CREATED
@@ -30,6 +32,10 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     private var hold: LifecycleHold? = null
     private var open = 0
     private var reports = 0
+    private var archiveConfiguration: ArchiveConfiguration? = null
+    private var registeredConsumers: Set<String>? = null
+
+    private class ArchiveConfiguration(val enabled: Boolean, val justification: String?)
     private var restored: List<TenantId> = emptyList()
     private val tampered = HashSet<TenantId?>()
     private val unloaded = HashSet<TenantId?>()
@@ -47,6 +53,17 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     @Synchronized
     override fun failNextInitialization(failure: InitializationFailed) {
         injected = failure
+    }
+
+    @Synchronized
+    override fun configureArchive(enabled: Boolean, justification: String?) {
+        archiveConfiguration = ArchiveConfiguration(enabled, justification)
+        participation.configureArchive(enabled, emptyList())
+    }
+
+    @Synchronized
+    override fun configureBrokerConsumers(registered: Set<String>?) {
+        registeredConsumers = registered?.toSet()
     }
 
     @Synchronized
@@ -104,7 +121,11 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         return report
     }
 
-    private fun invalid(): Nothing = throw BlfException(ErrorCode.INITIALIZATION_STATE_INVALID)
+    private fun invalid(): Nothing {
+        val code = ErrorCode.INITIALIZATION_STATE_INVALID
+        if (defect == EntryDefect.LIFE_STATE_INVALID_AS_INITIALIZATION_FAILED) throw InitializationFailed(code)
+        throw BlfException(code)
+    }
 
     private fun again(request: InitializationRequest): InitializationReport {
         val sameRequest = request == firstRequest
@@ -124,6 +145,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
             throw if (defect == EntryDefect.LIFE_FAILURE_DROPS_SUBJECT) InitializationFailed(failure.code) else failure
         }
         val read = try {
+            checkConfiguration(request)
             participation.prepare(request)
         } catch (failure: InitializationFailed) {
             state = LifecycleState.CREATED
@@ -206,12 +228,35 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         return if (defect == EntryDefect.LIFE_VERIFICATION_DUPLICATES_CHAIN) dropped + dropped.take(1) else dropped
     }
 
+    private fun checkConfiguration(request: InitializationRequest) {
+        val config = archiveConfiguration
+        if (config != null && !config.enabled && config.justification == null) {
+            val code = if (defect == EntryDefect.LIFE_ARCHIVE_RETURNS_MESSAGING_CODE) {
+                ErrorCode.MESSAGING_CONFIGURATION_INVALID
+            } else ErrorCode.ARCHIVE_CONFIGURATION_INVALID
+            throw InitializationFailed(code, parameter = "archive.disabledJustification")
+        }
+        val registered = registeredConsumers ?: return
+        val declaration = request.brokerConsumers?.consumerIds
+        if (declaration == null && registered.isEmpty()) return
+        if (declaration != null && declaration.isNotEmpty() && declaration.toSet() == registered &&
+            declaration.size == registered.size
+        ) return
+        val code = if (defect == EntryDefect.LIFE_CONSUMERS_RETURN_MESSAGING_CODE) {
+            ErrorCode.MESSAGING_CONFIGURATION_INVALID
+        } else ErrorCode.EVENT_CONFIGURATION_INVALID
+        throw InitializationFailed(code, parameter = "brokerConsumers")
+    }
+
     private fun buildReport(request: InitializationRequest): InitializationReport {
         val restoreId = request.restore?.restoreId.takeIf { defect != EntryDefect.LIFE_REPORT_DROPS_RESTORE_ID }
         val consumers = request.brokerConsumers?.consumerIds
+            .takeIf { registeredConsumers != null || defect == EntryDefect.LIFE_REPORT_UNBOUND_CONSUMERS }
             .takeIf { defect != EntryDefect.LIFE_REPORT_DROPS_CONSUMERS }
         return InitializationReport(
-            archive = participation.archiveReport(),
+            archive = archiveConfiguration?.takeUnless { it.enabled }?.justification?.let { ArchiveReport.Disabled(it) }
+                ?: participation.archiveReport(),
+            brokerDurability = registeredConsumers?.let { DurabilityReport.Required },
             pendingArchiveEntries = if (defect == EntryDefect.LIFE_REPORT_NOT_KEPT) reports++.toLong() else 0L,
             deliveryReturn = request.deliveryReturn?.let { DeliveryReturnReport.Returned(it.justification) },
             brokerConsumers = consumers,

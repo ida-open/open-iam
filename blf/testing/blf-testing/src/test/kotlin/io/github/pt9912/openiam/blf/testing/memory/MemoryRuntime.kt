@@ -304,7 +304,10 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
                 unknown to "UNKNOWN_ATTRIBUTE", wrongType to "TYPE_MISMATCH", removal to "NOT_NULLABLE",
                 duplicate to "NOT_UNIQUE",
             )
-                .filter { it.first }.map { SchemaViolation("properties.$attribute", it.second) }
+                .filter { it.first }.map { (_, code) ->
+                    val path = if (defect == RT_VALIDATE_WRONG_VIOLATION_PATH) attribute else "properties.$attribute"
+                    SchemaViolation(path, if (defect == RT_VALIDATE_WRONG_VIOLATION_CODE) "INVALID" else code)
+                }
         }
 
     /** Ein deklariertes Attribut: Wahrheitswert oder Text, mit `@Indexed` oder `@Unique` (SPEC-253 Nr. 3) oder ohne. */

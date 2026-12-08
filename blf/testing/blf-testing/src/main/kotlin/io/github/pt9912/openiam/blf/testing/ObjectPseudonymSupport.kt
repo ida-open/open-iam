@@ -179,20 +179,14 @@ internal class PseudonymProbe(
         }
     }
 
-    /**
-     * Die Fehler der Schritte vor der Pseudonymisierung bleiben, was sie sind (SPEC-235 Nr. 4, SPEC-440 Nr. 5). Bei
-     * einem `MAC`-Schlüssel, der nicht nutzbar ist, legt die Spezifikation die Reihenfolge nicht eindeutig
-     * (SPEC-440 Nr. 5 c) mit SPEC-443 Nr. 3 gegen SPEC-235 Nr. 4): [lenient] lässt dann auch
-     * `PSEUDONYMIZATION_UNAVAILABLE` zu.
-     */
-    fun precedes(what: String, lenient: Boolean = false) {
+    /** Die früheren Fehler eines neuen Befehls gehen der MAC-Bildung und Pseudonymisierung vor (SPEC-440 Nr. 5). */
+    fun precedes(what: String) {
         val nobody = subject.fixture.principal(A, "nobody", ObjectRights(readTypes = setOf(PseudonymModel.PERSON)))
         val fresh = { subject.commandId() }
         fun expectEarlier(code: ErrorCode, label: String, call: () -> Any?) {
             val failure = runCatching(call).exceptionOrNull()
-            val allowed = if (lenient) setOf(code, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) else setOf(code)
-            oracle(failure is BlfException && failure.code in allowed) {
-                "$label ($what) endet mit ${failure ?: "einem Ergebnis"}, erwartet $allowed"
+            oracle(failure is BlfException && failure.code == code) {
+                "$label ($what) endet mit ${failure ?: "einem Ergebnis"}, erwartet $code"
             }
         }
         expectEarlier(ErrorCode.ACCESS_DENIED, "create ohne Recht") {
@@ -214,7 +208,7 @@ internal class PseudonymProbe(
         }
     }
 
-    /** Eine Mutation ohne pseudonymisierten Wert ist vom Schlüsselstand nicht betroffen (Lesart `L-218-1`). */
+    /** Eine Mutation mit ausschließlich nicht pseudonymisierten Angaben braucht keinen Schlüssel (SPEC-236 Nr. 5). */
     fun plain(what: String) {
         val item = subject.create(context, "plain").objectId
         oracle(subject.queries.get(context, ObjectModel.ITEM, item).version == 1L) {

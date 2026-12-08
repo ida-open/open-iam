@@ -169,9 +169,9 @@ object PseudonymKeyContract {
 
     private fun resolvesTheKeyIdPerTenant(subject: PseudonymKeySubject) = with(subject) {
         custody.introduce(A, "shared", KeyPurpose.MAC, 256, start)
-        custody.introduce(A, "only-a", KeyPurpose.MAC, 256, start)
+        custody.introduce(A, "only-a", KeyPurpose.MAC, 256, day(1))
         custody.introduce(B, "shared", KeyPurpose.MAC, 384, start)
-        custody.introduce(B, "only-b", KeyPurpose.MAC, 256, start)
+        custody.introduce(B, "only-b", KeyPurpose.MAC, 256, day(1))
         oracle(byId(A).keys == setOf("shared", "only-a")) { "keys von A nennt ${byId(A).keys}" }
         oracle(byId(B).keys == setOf("shared", "only-b")) { "keys von B nennt ${byId(B).keys}" }
         oracle(provider.keyState(A, "shared").bits == 256) { "keyState(A, shared) nennt nicht den Schlüssel von A" }
@@ -219,6 +219,25 @@ object PseudonymKeyContract {
         namesNoActiveKeyForARetiredOrDestroyedKey(this)
     }
 
+    /** Die Verwahrung kann zu kurzes Material ablehnen. Der Port nennt erst den Schlüssel der Mindestlänge. */
+    private fun excludesKeysBelowTheMinimum(subject: PseudonymKeySubject) = with(subject) {
+        val refusal = attemptWithException("Einführen eines zu kurzen MAC-Schlüssels") {
+            custody.introduce(B, "short", KeyPurpose.MAC, 127, day(3))
+        }.exceptionOrNull()
+        if (refusal != null && isUnreachable(refusal)) throw refusal
+
+        val lookup = attemptWithException("activeKeyId mit zu kurzem MAC-Schlüssel") {
+            provider.activeKeyId(B, KeyPurpose.MAC)
+        }
+        val failure = lookup.exceptionOrNull()
+            ?: throw ContractViolation("activeKeyId nennt ${lookup.getOrNull()} trotz fehlendem aktivem MAC-Schlüssel")
+        if (isUnreachable(failure)) throw failure
+        custody.introduce(B, "minimum", KeyPurpose.MAC, 128, day(4))
+        oracle(provider.activeKeyId(B, KeyPurpose.MAC) == "minimum") {
+            "activeKeyId nennt den MAC-Schlüssel der Mindestlänge nicht"
+        }
+    }
+
     /**
      * Ein ruhender Schlüssel bildet nichts Neues und ein vernichteter ist nicht nutzbar: Ohne weiteren Schlüssel des
      * Zwecks ist keiner aktiv (SPEC-236 Nr. 3 und Nr. 3 c)).
@@ -226,9 +245,23 @@ object PseudonymKeyContract {
     private fun namesNoActiveKeyForARetiredOrDestroyedKey(subject: PseudonymKeySubject) = with(subject) {
         custody.introduce(B, "vault-b", KeyPurpose.VAULT, 256, start)
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "activeKeyId(B, VAULT) nennt nicht vault-b" }
+        val input = bytes("eingabe")
+        val expectedMac = provider.mac(B, "mac-b", input)
+        val sealed = provider.seal(B, "vault-b", bytes("klartext"), aad)
         custody.retire(B, "mac-b", day(2))
         expectFailure("activeKeyId(B, MAC) mit ruhendem Schlüssel") { provider.activeKeyId(B, KeyPurpose.MAC) }
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "die Ruhestellung von mac-b ändert VAULT" }
+        custody.retire(B, "vault-b", day(2))
+        expectFailure("activeKeyId(B, VAULT) mit ruhendem Schlüssel") { provider.activeKeyId(B, KeyPurpose.VAULT) }
+        oracle(provider.mac(B, "mac-b", input).contentEquals(expectedMac)) {
+            "der ruhende MAC-Schlüssel bleibt für den Vergleich lesbar"
+        }
+        oracle(provider.open(B, "vault-b", sealed, aad).contentEquals(bytes("klartext"))) {
+            "der ruhende VAULT-Schlüssel bleibt für das Öffnen vorhandener Siegelungen lesbar"
+        }
+        custody.introduce(B, "vault-new", KeyPurpose.VAULT, 256, day(3))
+        oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-new") { "VAULT nutzt den neuen Schlüssel" }
+        excludesKeysBelowTheMinimum(this)
         destroyEverything(B)
         expectFailure("activeKeyId(B, VAULT) mit vernichtetem Schlüssel") { provider.activeKeyId(B, KeyPurpose.VAULT) }
     }

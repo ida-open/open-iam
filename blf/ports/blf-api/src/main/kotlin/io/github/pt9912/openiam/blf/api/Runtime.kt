@@ -27,7 +27,10 @@ data class ValidationRequest(
         "ValidationRequest(typeId=$typeId, objectId=$objectId, correlationId=$correlationId)"
 }
 
-/** Verletzung des Schemas am Pfad [path] (SPEC-456). */
+/**
+ * Textkennung und Pfad eines Schema-Befunds. Für ein unbekanntes Attribut lautet [code] `UNKNOWN_ATTRIBUTE`,
+ * bei unzulässigem Typ `TYPE_MISMATCH`; [path] ist jeweils `properties.<attributeId>` (SPEC-456 Nr. 2 a)).
+ */
 data class SchemaViolation(val path: String, val code: String)
 
 /** Abweisung einer Regel `REJECT` des Stands [rulePackageVersion] von [packageId] (SPEC-461 Nr. 3 b)). */

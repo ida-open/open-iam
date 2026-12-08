@@ -8,7 +8,9 @@ enum class LifecycleState { CREATED, INITIALIZING, READY, SHUTTING_DOWN, CLOSED 
 
 /**
  * Angabe des Betreibers, dass die Datenhaltung zurückgesetzt wurde (SPEC-428 Nr. 6): [restoreId] besteht aus 1 bis 64
- * Zeichen `[A-Za-z0-9_-]`. [lastKnownSequences] nennt je `tenantId` die letzte bekannte `sequence` der Kette.
+ * Zeichen `[A-Za-z0-9_-]`. Ein anderer Text ist eine [IllegalArgumentException] bei der Konstruktion.
+ * [lastKnownSequences] ordnet der textuellen `tenantId` die letzte bekannte `sequence` ihrer Kette zu.
+ * Die Sequenz der Installationskette steht in [installationSequence].
  */
 data class RestoreNotice(
     val restoreId: String,
@@ -75,6 +77,7 @@ data class TokenKeyDeviation(val issuer: String, val value: Int, val defaultValu
  * Bericht von `initialize` (SPEC-428 Nr. 1). [unreachable] nennt die Ports, die die Initialisierung nicht erreichte.
  * [auditVerification] steht allein mit `RestoreNotice`: je Mandant eine Prüfung, für die Kette der Installation eine
  * mit `tenantId` leer (SPEC-482 Nr. 5); ein Befund lässt die Initialisierung nicht scheitern.
+ * [brokerDurability] fehlt ohne Messaging-Adapter, [deliveryReturn] ohne beantragte Rückkehr, [restoreId] ohne Restore.
  */
 data class InitializationReport(
     val archive: ArchiveReport,
@@ -95,7 +98,8 @@ data class ShutdownReport(val unfinished: Int)
 
 /**
  * Fehler von `initialize` (SPEC-428 Nr. 4): Code und Gegenstand der Ursache, ohne Secrets und Werte. [port] nennt den
- * Port bei `PORT_NOT_CONFIGURED`, [parameter] den Konfigurationswert, [target] das Ziel beim Messaging.
+ * Port bei `PORT_NOT_CONFIGURED`, [parameter] den Bezeichner der fehlerhaften Konfiguration. [target] und [tenantId]
+ * benennen Ziel und Mandant bei der Prüfung gegen wirksame Abbildungen (SPEC-453 Nr. 2).
  */
 class InitializationFailed(
     code: ErrorCode,
@@ -109,8 +113,9 @@ class InitializationFailed(
  * Driving Port der Initialisierung (SPEC-428; Umsetzung `blf-engine`). Das Framework startet nicht selbst: Die
  * Komposition ruft [initialize] je Prozess genau einmal (SPEC-428 Nr. 1). Ein Fehler der Schritte ist
  * [InitializationFailed] und lässt [state] auf `CREATED` (SPEC-428 Nr. 4). Ein Aufruf während `INITIALIZING`, nach
- * `CLOSED` oder nach `READY` mit anderer Anfrage ist eine [BlfException] mit `INITIALIZATION_STATE_INVALID`; [state]
- * bleibt, wie er ist (SPEC-428 Nr. 5).
+ * `CLOSED` oder nach `READY` mit anderer Anfrage wirft eine [BlfException] mit `INITIALIZATION_STATE_INVALID`.
+ * [InitializationFailed] bezeichnet einen gescheiterten Schritt. Beim Zustandsfehler bleibt [state] erhalten, und
+ * es läuft kein Schritt der Initialisierung (SPEC-428 Nr. 5).
  *
  * Die Komposition bindet [InitializationParticipant] ausdrücklich und übergibt den Teilnehmern ihre Abhängigkeiten.
  */

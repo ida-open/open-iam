@@ -149,6 +149,33 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
         return formed
     }
 
+    fun checkEarlyCommandMac(tenantId: TenantId, typeId: String, properties: Map<String, TypedValue>) {
+        if (d(CMD_PSEUDO_COMMAND_MAC_BEFORE_CHECKS) && properties.keys.any { it in modes(typeId) }) {
+            requireMac(stock(tenantId), ::unavailableWithoutPayload)
+        }
+    }
+
+    fun checkUnchangedOrRemoved(
+        tenantId: TenantId,
+        typeId: String,
+        stored: Set<String>,
+        changes: Map<String, TypedValue?>,
+    ) {
+        val affected = when (defect) {
+            CMD_PSEUDO_REQUIRES_KEY_FOR_RETAINED -> stored - changes.keys
+            CMD_PSEUDO_REQUIRES_KEY_FOR_REMOVAL -> stored intersect changes.filterValues { it == null }.keys
+            else -> return
+        }
+        val modes = modes(typeId)
+        val values = affected.mapNotNull(modes::get)
+        if (values.isNotEmpty()) requireMac(stock(tenantId), ::unavailableWithoutPayload)
+        if (PseudonymizationMode.TOKENIZED in values) {
+            requireUsable(stock(tenantId), KeyPurpose.VAULT, ::unavailableWithoutPayload)
+        }
+    }
+
+    private fun unavailableWithoutPayload(): Nothing = throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+
     private fun stableForm(
         tenantId: TenantId,
         context: List<String>,
@@ -156,6 +183,7 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
         unavailable: () -> Nothing,
     ): TypedValue {
         if (d(CMD_PSEUDO_LIMIT_ALSO_DETERMINISTIC)) consumeSeal(tenantId, stock, unavailable)
+        if (d(CMD_PSEUDO_STABLE_NEEDS_VAULT)) requireUsable(stock, KeyPurpose.VAULT, unavailable)
         val mac = Integer.toHexString(context.hashCode())
         return PseudonymizedValue("D1.${stock.active[KeyPurpose.MAC] ?: "none"}.$mac")
     }
@@ -206,22 +234,24 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
         requireUsable(stock, KeyPurpose.MAC, unavailable)
     }
 
-    /** Der aktive Schlüssel des [purpose] ist bestimmbar, in `keys` genannt und weder widerrufen noch zu kurz. */
+    /** Der aktive Schlüssel steht verwendbar und hinreichend lang in der gemeldeten Provider-Sicht. */
     private fun requireUsable(stock: KeyStock, purpose: KeyPurpose, unavailable: () -> Nothing) {
         val state = stock.active[purpose]?.let(stock::state) ?: unavailable()
+        val retired = state.retiredAt != null && !d(CMD_PSEUDO_RETIRED_KEY_ACCEPTED)
         val revoked = state.revokedAt != null && !d(CMD_PSEUDO_REVOKED_KEY_ACCEPTED)
         val compromised = state.compromisedFrom != null && !d(CMD_PSEUDO_COMPROMISED_KEY_ACCEPTED)
         val destroyed = state.destroyedAt != null && !d(CMD_PSEUDO_DESTROYED_KEY_ACCEPTED)
         val minimum = if (d(CMD_PSEUDO_SHORT_KEY_BOUNDARY)) MINIMUM_BITS + 1 else MINIMUM_BITS
         val short = state.bits < minimum && !d(CMD_PSEUDO_SHORT_KEY_ACCEPTED)
-        if (revoked || compromised || destroyed || short) unavailable()
+        if (retired || revoked || compromised || destroyed || short) unavailable()
     }
 
     /** Ein erfasster, gebrauchter und nicht vernichteter `MAC`-Schlüssel fehlt in `keys` (SPEC-236 Nr. 4 und Nr. 5). */
     private fun requireRecordedKeys(stock: KeyStock, unavailable: () -> Nothing) {
         val listed = stock.keys.map { it.keyId }.toSet()
         val used = stock.recorded.filterValues {
-            it.purpose == KeyPurpose.MAC && (!it.destroyed || d(CMD_PSEUDO_MISSING_DESTROYED_COUNTS)) && usedBy(it)
+            val needed = it.purpose == KeyPurpose.MAC || d(CMD_PSEUDO_MISSING_OLD_VAULT_BLOCKS)
+            needed && (!it.destroyed || d(CMD_PSEUDO_MISSING_DESTROYED_COUNTS)) && usedBy(it)
         }.keys
         val counted = if (d(CMD_PSEUDO_MISSING_UNRECORDED_COUNTS)) used + stock.seen else used
         if (counted.any { it !in listed }) unavailable()

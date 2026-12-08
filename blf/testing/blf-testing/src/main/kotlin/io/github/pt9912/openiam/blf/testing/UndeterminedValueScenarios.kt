@@ -90,8 +90,9 @@ object UndeterminedValueScenarios {
     private const val DEFAULT_LIMIT = 100
     private const val SEEN = "ohne die Bedingung nach SPEC-348 Nr. 2, die Person eines Urhebers und einen gebundenen " +
         "Urheber (FOUR_EYES_VIOLATION), OWN_ADVANTAGE_REJECTED, die Audit-Ereignisse der Abweisungen, die Folgen " +
-        "(Nr. 5), Restore (Nr. 6), die Kodierung von previewDigest und die Fehler des Ports, die Nr. 1 bis Nr. 4 " +
-        "nicht nennen"
+        "(Nr. 5), Restore (Nr. 6), die kanonische Eingabe von previewDigest und die Fehler des Ports, " +
+        "die Nr. 1 bis Nr. 4 nicht nennen"
+    private val digestForm = Regex("[0-9a-f]{64}")
     private val low = UUID(0L, 1L)
     private val mid = UUID(0L, 2L)
     private val high = UUID(Long.MIN_VALUE, 3L)
@@ -266,13 +267,15 @@ object UndeterminedValueScenarios {
         oracle(preview.value == TypedValue.Text("v1") && preview.ruleStand == stand && preview.blockVersion == 8L) {
             "preview nennt Wert ${preview.value}, Regelstand ${preview.ruleStand}, blockVersion ${preview.blockVersion}"
         }
-        oracle(
-            preview.previewDigest.isNotEmpty() &&
-                port.preview(context, low, "a").previewDigest == preview.previewDigest,
-        ) {
+        oracle(digestForm.matches(preview.previewDigest)) {
+            "previewDigest ist kein SHA-256-Text mit 64 kleingeschriebenen Hexadezimalzeichen"
+        }
+        oracle(port.preview(context, low, "a").previewDigest == preview.previewDigest) {
             "zwei Vorschauen ohne Änderung der Eingaben nennen nicht denselben previewDigest"
         }
-        oracle(port.preview(context, mid, "a").value == null) { "preview nennt einen Wert, den die Regel nicht setzt" }
+        val absent = port.preview(context, mid, "a")
+        oracle(absent.value == null) { "preview nennt einen Wert, den die Regel nicht setzt" }
+        oracle(digestForm.matches(absent.previewDigest)) { "previewDigest ohne value hat nicht die SHA-256-Textform" }
         oracle(
             fixture.valueOf(A, withValue) == null &&
                 fixture.hasMark(A, withValue) &&

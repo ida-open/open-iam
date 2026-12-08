@@ -23,18 +23,21 @@ class VaultEntry(
  * Driven Port des Tresors (SPEC-236 Nr. 1): jede Operation nimmt `tenantId` und läuft in der Transaktion des
  * Aufrufers, sodass ein Eintrag bei Abbruch verschwindet. Der Tresor hält den Klartext nur gesiegelt.
  *
- * „Ausnahme“ heißt eine Ausnahme ohne festen Typ: Das Framework liest weder Typ noch Meldung und behandelt sie als
- * `PSEUDONYMIZATION_UNAVAILABLE`; die Meldung trägt weder Klartext noch Schlüsselmaterial (SPEC-236 Nr. 8).
+ * Ein zum Geltungsraum unpassender Aufrufmandant oder ein abweichender [AttributeContext.tenantId] ergibt
+ * [ScopeViolation] vor Zugriff auf die Datenhaltung. Die Kontextprüfung gilt auch in `INSTALLATION` und für einen
+ * Kontext in [VaultEntry]. Meldungen nennen keine betroffenen Mandantenkennungen, Daten oder Schlüsselkennungen.
+ * Das Framework behandelt Ausfälle ohne definierten Ausnahmetyp als `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 8).
  */
 interface PseudonymVault {
-    /** Der Eintrag zu einem Suchschlüssel `(context, keyId, mac)`; `null` für einen unbekannten, keine Ausnahme. */
+    /** Der Eintrag zu einem Suchschlüssel `(context, keyId, mac)`; bei gültigem Geltungsraum `null` für unbekannte. */
     fun find(tx: Transaction, tenantId: TenantId, context: AttributeContext, keyId: String, mac: ByteArray): VaultEntry?
 
-    /** Der Eintrag zu `(context, token)`; `null` für einen unbekannten, keine Ausnahme. */
+    /** Der Eintrag zu `(context, token)`; bei gültigem Geltungsraum `null` für unbekannte. */
     fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry?
 
     /**
-     * Legt den Eintrag mit seinem `refCount` an. Trifft er `(context, token)` oder einen Suchschlüssel
+     * Legt den Eintrag mit seinem `refCount` an. Ein `refCount` unter 1 ergibt [IllegalArgumentException] vor
+     * Zugriff auf die Datenhaltung. Trifft der Eintrag `(context, token)` oder einen Suchschlüssel
      * `(context, keyId, mac)` eines vorhandenen Eintrags, wirft er [StoreViolation] mit
      * [StoreViolationCode.UNIQUENESS_VIOLATED], `typeId` und `attributeId` des Kontexts; nichts wird angelegt.
      */
@@ -64,6 +67,9 @@ interface PseudonymVault {
         lookups: List<VaultLookup>,
     )
 
-    /** Entfernt höchstens [limit] Einträge des Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr besteht. */
+    /**
+     * Entfernt höchstens [limit] Einträge des Mandanten und nennt ihre Zahl. Bei gültigem [limit] meldet 0 einen
+     * leeren Tresor des Mandanten. Ein [limit] unter 1 ergibt [IllegalArgumentException] vor Zugriff.
+     */
     fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }

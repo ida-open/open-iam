@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.PseudonymVault
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -224,9 +225,35 @@ object PseudonymVaultContract {
         oracle(get(A, context(A), "t-x") == null && find(A, context(A), "k1", "m-x") == null) {
             "get oder find für einen unbekannten Eintrag im leeren Tresor liefert einen Eintrag"
         }
+        rejectsNonPositiveBounds()
         unknownEntryChangesNothing()
         resealOntoALookupOfAnotherEntry()
         eraseTenantHonoursTheLimit()
+    }
+
+    private fun PseudonymVaultSubject.rejectsNonPositiveBounds() {
+        val existing = entry(A, "t-bound", "m-bound", refCount = 1)
+        insert(A, existing)
+        for (invalid in listOf(0, -1)) {
+            val rejected = entry(A, "t-invalid", "m-invalid", refCount = invalid.toLong())
+            expectInvalidBound("insert mit refCount $invalid") { insert(A, rejected) }
+            expectInvalidBound("eraseTenant mit limit $invalid") { erase(A, invalid) }
+            expectEntry("Eintrag nach abgewiesenen Grenzen", existing, get(A, context(A), existing.token))
+            expectNone("Token mit abgewiesenem refCount", A, context(A), rejected.token)
+            oracle(find(A, context(A), "k1", "m-invalid") == null) {
+                "insert legt den Suchschlüssel zu einer abgewiesenen Anzahl an"
+            }
+        }
+        val removed = erase(A, 1)
+        oracle(removed == 1) { "eraseTenant mit limit 1 nennt $removed bei einem Eintrag" }
+        expectNone("Eintrag nach eraseTenant mit limit 1", A, context(A), existing.token)
+    }
+
+    private fun expectInvalidBound(what: String, call: () -> Unit) {
+        val failure = runCatching(call).exceptionOrNull()
+        oracle(failure is IllegalArgumentException && failure !is ScopeViolation) {
+            "$what: ${failure?.javaClass?.simpleName ?: "Erfolg"} statt IllegalArgumentException"
+        }
     }
 
     /**
@@ -235,7 +262,7 @@ object PseudonymVaultContract {
      */
     private fun PseudonymVaultSubject.expectUnknown(what: String, work: (PseudonymVault, Transaction) -> Unit) {
         val failure = runCatching { unitOfWork.inTenant(A) { tx -> work(vault, tx) } }.exceptionOrNull()
-        oracle(failure != null) { "$what für einen unbekannten Eintrag endet ohne Ausnahme" }
+        oracle(failure is Exception && failure !is ScopeViolation) { "$what für Unbekanntes endet mit $failure" }
         val message = failure?.message.orEmpty()
         oracle(!message.contains(SECRET_SEAL) && !message.contains(SECRET_MAC)) {
             "$what: die Meldung nennt Siegelung oder Suchschlüssel"
@@ -332,8 +359,8 @@ object PseudonymVaultContract {
         expectEntry("get unter A", inA, get(A, context(A), "t-shared"))
         expectNone("get unter A eines Tokens nur in B", A, context(A), "t-only-b")
         expectNone("get unter A eines Tokens nur in einem anderen Kontext", A, context(A, "attr-2"), "t-shared")
-        expectNotFound("get unter A mit dem Kontext von B") { get(A, context(B), "t-only-b") }
-        expectNotFound("get unter A mit dem Kontext von B, Token in beiden") { get(A, context(B), "t-shared") }
+        expectVaultScope("get unter A mit dem Kontext von B") { get(A, context(B), "t-only-b") }
+        expectVaultScope("get unter A mit dem Kontext von B, Token in beiden") { get(A, context(B), "t-shared") }
     }
 
     /** Dieselben Suchschlüssel in A und B: unter A nur der Treffer aus A. */
@@ -344,31 +371,82 @@ object PseudonymVaultContract {
         insert(B, inB)
         expectEntry("find unter A", inA, find(A, context(A), "k1", "m-same"))
         expectEntry("find unter B", inB, find(B, context(B), "k1", "m-same"))
-        expectNotFound("find unter A mit dem Kontext von B") {
+        expectVaultScope("find unter A mit dem Kontext von B") {
             unitOfWork.read(A) { tx -> vault.find(tx, A, context(B), "k1", bytes("m-same")) }
         }
     }
 
-    /**
-     * `addRef`, `release` und `reseal` unter A für einen Eintrag, den nur B trägt: wie nicht vorhanden, B unverändert.
-     */
+    /** Ein fehlender Eintrag und ein `ScopeViolation` für widersprüchliche Mandanten bleiben unterscheidbar. */
     private fun changesStayInTheTenant(subject: PseudonymVaultSubject) = with(subject) {
         val inB = entry(B, "t-only-b", "m-b", refCount = 2)
         insert(B, inB)
-        val ctx = listOf(context(A), context(B))
-        for (c in ctx) {
-            runCatching { unitOfWork.inTenant(A) { tx -> vault.addRef(tx, A, c, "t-only-b") } }
-            runCatching { unitOfWork.inTenant(A) { tx -> vault.release(tx, A, c, "t-only-b") } }
-            runCatching {
-                unitOfWork.inTenant(A) { tx ->
-                    vault.reseal(tx, A, c, "t-only-b", "vk-2", bytes("fremd"), listOf(VaultLookup("k9", bytes("m9"))))
-                }
+        val own = context(A)
+        expectUnknown("addRef unter A für unbekannten Eintrag") { v, tx -> v.addRef(tx, A, own, inB.token) }
+        expectUnknown("reseal unter A für unbekannten Eintrag") { v, tx -> resealForeign(v, tx, A, own, inB.token) }
+        unitOfWork.inTenant(A) { tx -> vault.release(tx, A, own, inB.token) }
+        rejectsDifferentContext(inB)
+        rejectsDifferentTransactionTenant(inB)
+        expectEntry("get in B nach abgewiesenen Aufrufen", inB, get(B, inB.context, inB.token))
+        expectEntry("find in B nach abgewiesenen Aufrufen", inB, find(B, inB.context, "k1", "m-b"))
+        expectNone("passender Aufruf unter A nach Abweisungen", A, own, inB.token)
+    }
+
+    private fun PseudonymVaultSubject.rejectsDifferentContext(inB: VaultEntry) {
+        val extra = entry(B, "t-forbidden", "m-forbidden")
+        val operations: Map<String, (Transaction) -> Unit> = mapOf(
+            "get" to { vault.get(it, A, inB.context, inB.token) },
+            "find" to { vault.find(it, A, inB.context, "k1", bytes("m-b")) },
+            "insert" to { vault.insert(it, A, extra) },
+            "addRef" to { vault.addRef(it, A, inB.context, inB.token) },
+            "release" to { vault.release(it, A, inB.context, inB.token) },
+            "reseal" to { resealForeign(vault, it, A, inB.context, inB.token) },
+        )
+        for (scope in listOf(TransactionScope.Tenant(A), TransactionScope.Installation)) {
+            for ((name, operation) in operations) expectVaultScope("$name mit Kontext B unter A in $scope") {
+                unitOfWork.execute(scope, operation)
             }
         }
-        expectEntry("get in B nach Änderungen unter A", inB, get(B, context(B), "t-only-b"))
-        expectEntry("find in B nach Änderungen unter A", inB, find(B, context(B), "k1", "m-b"))
-        oracle(get(A, context(A), "t-only-b") == null) { "ein Aufruf unter A legt einen Eintrag in A an" }
+        expectNone("Token der abgewiesenen Anlage in A", A, context(A), extra.token)
+        expectNone("Token der abgewiesenen Anlage in B", B, inB.context, extra.token)
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            expectEntry("passender Aufruf in INSTALLATION", inB, vault.get(tx, B, inB.context, inB.token))
+        }
     }
+
+    private fun PseudonymVaultSubject.rejectsDifferentTransactionTenant(inB: VaultEntry) {
+        val operations: Map<String, (Transaction) -> Unit> = mapOf(
+            "get" to { vault.get(it, B, inB.context, inB.token) },
+            "find" to { vault.find(it, B, inB.context, "k1", bytes("m-b")) },
+            "insert" to { vault.insert(it, B, entry(B, "t-forbidden", "m-forbidden")) },
+            "addRef" to { vault.addRef(it, B, inB.context, inB.token) },
+            "release" to { vault.release(it, B, inB.context, inB.token) },
+            "reseal" to { resealForeign(vault, it, B, inB.context, inB.token) },
+            "eraseTenant" to { vault.eraseTenant(it, B, 1) },
+        )
+        for ((name, operation) in operations) expectVaultScope("$name mit Aufrufmandant B in TENANT(A)") {
+            unitOfWork.inTenant(A, operation)
+        }
+    }
+
+    private fun resealForeign(
+        vault: PseudonymVault,
+        tx: Transaction,
+        tenantId: TenantId,
+        context: AttributeContext,
+        token: String,
+    ) = vault.reseal(
+        tx, tenantId, context, token, "vk-private", bytes(SECRET_SEAL),
+        listOf(VaultLookup("k-private", bytes(SECRET_MAC))),
+    )
+
+    private fun expectVaultScope(what: String, call: () -> Unit) = expectScopeViolation(
+        what,
+        listOf(
+            A.value, B.value, "t-only-b", "t-forbidden", "m-b", "m-forbidden", "vk-private", "k-private",
+            SECRET_SEAL, SECRET_MAC,
+        ),
+        call,
+    )
 
     /** Dieselben Werte in A und B sind je Mandant einmal zulässig; das zweite Mal in A wird abgewiesen. */
     private fun keysAreUniquePerTenant(subject: PseudonymVaultSubject) = with(subject) {
@@ -398,8 +476,8 @@ object PseudonymVaultContract {
                     expectNone("get unter B von t-$attribute", B, c, "t-$attribute")
                     oracle(find() == null) { "find unter B von m-$attribute liefert einen Eintrag statt null" }
                 } else {
-                    expectNotFound("get unter B von t-$attribute") { get(B, c, "t-$attribute") }
-                    expectNotFound("find unter B von m-$attribute", find)
+                    expectVaultScope("get unter B von t-$attribute") { get(B, c, "t-$attribute") }
+                    expectVaultScope("find unter B von m-$attribute") { find() }
                 }
             }
         }
