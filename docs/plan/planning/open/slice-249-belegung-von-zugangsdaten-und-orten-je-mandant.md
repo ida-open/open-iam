@@ -70,7 +70,8 @@ Diese Pläne tragen je ihren eigenen Prüfgegenstand.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice. `SPEC-357` Nr. 2 a)
-und Nr. 3 legen die Belegung fest. Der vorhandene PostgreSQL-Pfad liefert die Testumgebung. Dieser Slice
+und Nr. 3 legen die Belegung fest. `slice-254` hat den Installationspfad des `RecordStore` geliefert.
+Der vorhandene PostgreSQL-Pfad liefert die Testumgebung. Dieser Slice
 liefert die Übernahmetransaktion sowie die Ressource und Einbindung von `blf_installation_binding_claim`.
 
 - `in-progress` → `next`, wenn der Zuschnitt außer dem Träger der Belegung und den betroffenen Kompositionseinstiegen

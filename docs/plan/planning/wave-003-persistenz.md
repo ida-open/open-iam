@@ -47,6 +47,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-251](in-progress/slice-251-schemadatei-aus-registrierten-typen-ableiten.md) | Schemadatei aus registrierten Typen | SPEC-256, SPEC-470 |
 | [slice-252](open/slice-252-audit-ketten-in-postgresql-schreiben.md) | Audit-Ketten in PostgreSQL schreiben | `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441` |
 | [slice-253](open/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
+| [slice-254](open/slice-254-recordstore-fuer-die-installation.md) | RecordStore für die Installation | SPEC-446, SPEC-532 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
