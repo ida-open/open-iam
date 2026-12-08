@@ -11,13 +11,18 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
 
-**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) (Scope);
+**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
 [ADR-0028](../../adr/0028-persistenzschema-ableitung-der-schemadatei.md),
 [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md),
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
-[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
+[ADR-0096](../../adr/0096-sql-ausdruecke-allein-im-postgresql-adapter.md).
 
-**Berührte Spec-Stellen:** `SPEC-470` · `SPEC-446` · `SPEC-042` · `SPEC-454` · `SPEC-124` · `SPEC-268`
+**Berührte Spec-Stellen:** `SPEC-042` · `SPEC-124` · `SPEC-268` · `SPEC-402` · `SPEC-441` · `SPEC-446` ·
+`SPEC-451` · `SPEC-454` · `SPEC-470`
 
 **Verantwortlich:** Codex (Zweig slice-059).
 
@@ -90,7 +95,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` und `RecordStore`-Testkit | update | Bereits spezifizierte Persistenzwertformen und Bindung der Vertragsfälle |
+| `blf-api`, Attributpfade und Testdoubles | update | Persistenzwertformen und bestehende Attributtypgrenzen |
 | PostgreSQL-`RecordStore` | update | Typgerechte SQL-Bindung und transaktionsgebundene Sperren |
 | `blf-process`, vorhandene IAM-Wege, Schemadateien und Referenz-SQL | update | Typisierte Schreiber und Bestandsmigration |
 | PostgreSQL-Durchstich und Sensorbindung | update | Schlüsselwartefolge, SQL-Rohwerte und weiterhin ausführbarer Arbeitsweg |

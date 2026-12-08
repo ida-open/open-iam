@@ -10,10 +10,16 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import java.sql.Connection
 
 /** Alle RecordStore-Operationen verwenden den vollständigen Schlüssel im selben Sperrnamensraum. */
-internal class RecordLocks(private val connection: Connection, private val tenantId: TenantId?, private val table: String) {
+internal class RecordLocks(
+    private val connection: Connection,
+    private val tenantId: TenantId?,
+    private val table: String,
+) {
     fun acquire(key: List<TypedValue>, mode: LockMode) {
         if (mode == LockMode.NONE) return
-        val identity = CanonicalJson.write(listOf("open-iam/record/v1", table, tenantId?.value, key.map(::recordLockValue)))
+        val identity = CanonicalJson.write(
+            listOf("open-iam/record/v1", table, tenantId?.value, key.map(::recordLockValue)),
+        )
         val number = Sha256.hex(identity).take(16).toULong(16).toLong()
         val function = if (mode == LockMode.SHARED) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"
         connection.prepareStatement("SELECT $function(?)").use {
@@ -22,7 +28,7 @@ internal class RecordLocks(private val connection: Connection, private val tenan
         }
     }
 
-    /** Liefert die gelesene Seite, nachdem ihre fortbestehenden Schlüssel in der verlangten Reihenfolge gesperrt sind. */
+    /** Liefert die Seite nach Sperre ihrer fortbestehenden Schlüssel in der gewählten Reihenfolge. */
     fun page(mode: LockMode, columns: List<String>, read: () -> List<Record>): List<Record> {
         if (mode == LockMode.NONE) return read()
         repeat(PAGE_ATTEMPTS) {

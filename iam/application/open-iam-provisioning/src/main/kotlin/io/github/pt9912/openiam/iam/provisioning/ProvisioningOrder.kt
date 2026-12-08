@@ -169,7 +169,8 @@ object ProvisioningRecords {
             bindingId = f.text("binding_id"),
             subjectTypeId = f.text("subject_type_id"),
             subjectId = UUID.fromString(f.text("subject_id")),
-            subjectPersonIds = (JsonReader.read((f["subject_person_ids"] as RecordValue.Json).value) as List<*>).map { it as String },
+            subjectPersonIds = (JsonReader.read((f["subject_person_ids"] as RecordValue.Json).value) as List<*>)
+                .map { it as String },
             desiredVersion = f.long("desired_version"),
             mappingVersion = f.long("mapping_version"),
             desired = TargetObjectJson.read((f["desired"] as RecordValue.Json).value),

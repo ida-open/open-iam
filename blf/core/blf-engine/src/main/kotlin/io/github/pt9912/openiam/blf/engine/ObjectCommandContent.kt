@@ -82,7 +82,8 @@ internal class ObjectCommandContent(
         is TypedValue.Text -> value.value
         is TypedValue.Bool -> value.value
         is TypedValue.Integer -> value.value
-        is PseudonymizedValue, UndeterminedValue, is RecordValue -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        is PseudonymizedValue, UndeterminedValue, is RecordValue ->
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         null -> null
     }
 
