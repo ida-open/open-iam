@@ -5,7 +5,7 @@
 
 **Gegenstand:** `3b4c6ea732b30c9044bba88053af745798844f92`. Die gemeinsame Prüfung trägt die Änderungen
 aus `slice-169` und `slice-173`. Gegenstand dieses Berichts sind die Einstiegs-Ports und ihr Testkit aus
-`slice-173). Die Quell- und Laufbelege lagen in getrennten Arbeitsbäumen.
+`slice-173`. Die Quell- und Laufbelege lagen in getrennten Arbeitsbäumen.
 
 ## Eingangs-Kontext
 
