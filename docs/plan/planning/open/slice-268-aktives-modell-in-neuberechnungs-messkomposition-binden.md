@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** SPEC-041 · SPEC-123 · SPEC-203 Nr. 2 · SPEC-382 · SPEC-384 bis 386 ·
 SPEC-388 · SPEC-402 · SPEC-463.
 
-**Verantwortlich:** —.
+**Verantwortlich:** Codex.
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
