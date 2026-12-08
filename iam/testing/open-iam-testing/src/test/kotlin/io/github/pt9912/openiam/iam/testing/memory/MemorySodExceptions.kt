@@ -25,6 +25,7 @@ import java.util.UUID
 /** Eingespielte Verletzung von `SodExceptionPort` (SPEC-311, SPEC-314 Nr. 2); ohne sie gilt der Vertrag. */
 enum class SodDefect {
     EXPIRES_EARLY,
+    INITIAL_VERSION_ZERO,
     SKIPS_EXPIRATION,
     NO_EXPIRATION_NOTICE,
     EXPIRATION_NOTICE_WITHOUT_CONFLICT,
@@ -99,6 +100,7 @@ class MemorySodExceptions(
     private val paging: PageDefect? = null,
 ) : SodExceptionPort {
     private val commands = CommandGuard<SodExceptionView>(command)
+    private val initialVersion = if (defect == SodDefect.INITIAL_VERSION_ZERO) 0L else 1L
 
     init {
         world.onActivation = ::detect
@@ -159,7 +161,8 @@ class MemorySodExceptions(
             world.access.nextId(), identity, personId,
             if (on(SodDefect.IDENTITY_IDS_ONLY_NAMED)) listOf(identity) else identities,
             packageId, ruleId, text, grantedBy(c), world.now, until,
-            if (on(SodDefect.STATE_NOT_ACTIVE)) SodExceptionState.EXPIRED else SodExceptionState.ACTIVE, 1L,
+            if (on(SodDefect.STATE_NOT_ACTIVE)) SodExceptionState.EXPIRED else SodExceptionState.ACTIVE,
+            initialVersion,
         )
         world.exceptions[entry.id] = entry
         evidence(entry, "APPROVE", c)

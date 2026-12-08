@@ -181,7 +181,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `DeputyContract.kt`, `MemoryDeputies.kt` | update | Berechtigung vor Existenzaussagen, Konflikt, Version, Gültigkeit |
 | `SodExceptionContract.kt`, `MemorySodExceptions.kt` | update | Anfangsstand und Personenbezug einer Ausnahme |
 | `AccessReportContract.kt`, `MemoryAccessReports.kt` | update | Reihenfolge und gleiches Orakel für Seite und Export |
-| `GovernanceCatalog.kt` | update | Mengengleichheit der durch die Gegenproben gefärbten Szenarien |
+| `GovernanceCatalog.kt`, `ContractGateTest.kt` | update | Fallmengen der Gegenproben und der Teil-Vermerke |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Sensor-Bindung |
 | `stempel/` | update | schreibt der Lauf der betroffenen Prüfeinheit |
 

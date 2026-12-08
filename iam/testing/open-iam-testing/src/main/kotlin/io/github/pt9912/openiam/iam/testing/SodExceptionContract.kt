@@ -44,13 +44,11 @@ object SodExceptionContract {
         factory,
         listOf(
             ContractCase("SOD-SC-01", ::approves).partial(
-                "ohne version und Audit (SOD_EXCEPTION_CHANGE); ohne die Menge von identityIds: ob eine zweite " +
-                    "Identität der Art PERSON derselben Person dazugehört, ist offen (Architect-Frage 8, slice-200)",
+                "ohne Audit (SOD_EXCEPTION_CHANGE)",
             ),
             ContractCase("SOD-SC-02", ::checksTheOrder).partial(
                 "ohne die Zuteilung allein an die Systemrolle security-officer und ohne den Vergleich mit den " +
-                    "Zustimmenden einer zugehörigen Anfrage (SPEC-311 Nr. 4 a), Nr. 5 b)); nicht geprüft, Lesart " +
-                    "offen: eine zweite Identität der Art PERSON derselben Person (Architect-Frage 8, slice-200)",
+                    "Zustimmenden einer zugehörigen Anfrage (SPEC-311 Nr. 4 a), Nr. 5 b))",
             ),
             ContractCase("SOD-SC-03", ::checksTheInput).partial(
                 "$NO_CODE; ohne DELETED, SOD_EXCEPTION_MAX_DURATION ungleich 90 Tage und die Person nach einem " +
@@ -64,16 +62,21 @@ object SodExceptionContract {
                     "die Ordnung nach den weiteren Spalten des Schlüssels und das Nachholen nach einem Ausfall " +
                     "(SPEC-311 Nr. 6, SPEC-316)",
             ),
-            ContractCase("SOD-SC-06", ::expires).partial("ohne Mehrdeutigkeit der PERSON und Gruppengröße"),
+            ContractCase("SOD-SC-06", ::expires).partial(
+                "ohne Gruppengröße und Version des abgelaufenen Datensatzes in der Konfliktsicht",
+            ),
             ContractCase("SOD-SC-07", ::recordsException).partial("ohne abgewiesene Genehmigung"),
             ContractCase("SOD-SC-08", ::endsOnDeparture).partial(
-                "ohne Lesen des Zustands vor der Rückkehr, Löschen und Wechsel der Verantwortlichen",
+                "ohne Lesen des Zustands vor der Rückkehr, die Version in der Konfliktsicht, " +
+                    "Löschen und Wechsel der Verantwortlichen",
             ),
-            ContractCase("SOD-SC-09", ::expiresWithoutConflict),
+            ContractCase("SOD-SC-09", ::expiresWithoutConflict).partial(
+                "ohne die Version des abgelaufenen Datensatzes",
+            ),
         ),
     )
 
-    private class Run(subject: SodExceptionSubject, aliasesShareIdentity: Boolean = false) {
+    private class Run(subject: SodExceptionSubject) {
         val fixture = subject.fixture
         val port = subject.port
         val cast: Cast
@@ -82,7 +85,7 @@ object SodExceptionContract {
 
         init {
             fixture.reset()
-            cast = Cast(fixture, aliasesShareIdentity)
+            cast = Cast(fixture, aliasesShareIdentity = true)
         }
 
         /** Die Genehmigende, die Person mit der Ausnahme samt Dienstidentität und eine zweite Genehmigende. */
@@ -140,10 +143,12 @@ object SodExceptionContract {
         val view = run.approve(until = until, justification = "because")
         oracle(view.identityId == run.person.identityId && view.packageId == PACKAGE && view.sodRuleId == RULE &&
             view.justification == "because" && view.validUntil == until) { "approve: $view" }
-        oracle(view.state == SodExceptionState.ACTIVE && view.grantedAt == FIXED_NOW) { "Zustand nach approve: $view" }
-        oracle(view.identityIds.containsAll(listOf(run.person.identityId, run.service))) {
-            "identityIds: ${view.identityIds}"
+        oracle(view.state == SodExceptionState.ACTIVE && view.grantedAt == FIXED_NOW && view.version == 1L) {
+            "Zustand nach approve: $view"
         }
+        val identities = setOf(run.person.identityId, run.service)
+        oracle(view.personId == run.person.identityId && view.identityIds.size == identities.size &&
+            view.identityIds.toSet() == identities) { "Person und identityIds: $view" }
         val by = view.grantedBy
         oracle(by.issuer == ISSUER && by.principalId == run.officer.name && by.identityId == run.officer.identityId &&
             by.personId != null) { "grantedBy: $by" }
@@ -204,6 +209,9 @@ object SodExceptionContract {
         }
         val four = ErrorCode.FOUR_EYES_VIOLATION
         expectCode(four, "approve für die eigene Identität") { run.approve(on = run.officer.identityId) }
+        expectCode(four, "approve für die eigene Person durch ihren zweiten Principal") {
+            run.approve(on = run.officer.identityId, ctx = run.cast.sameAsProposer.context(APPROVE))
+        }
         expectCode(four, "approve für die Dienstidentität der eigenen Person") { run.approve(on = ownService) }
         expectCode(four, "approve für die eigene Identität mit abgelehnter Eingabe") {
             run.approve(on = run.officer.identityId, justification = "")
@@ -396,7 +404,7 @@ object SodExceptionContract {
             early.exceptionId != current.exceptionId) { "Ausnahme nach der Hinzunahme: ${mine()}" }
     }
     private fun expires(subject: SodExceptionSubject) {
-        val run = Run(subject, aliasesShareIdentity = true)
+        val run = Run(subject)
         val person = run.fresh()
         val roleIds = run.roles.take(2)
         run.rule(RULE, "v1", *roleIds.toTypedArray())
@@ -448,7 +456,7 @@ object SodExceptionContract {
     }
 
     private fun recordsException(subject: SodExceptionSubject) {
-        val run = Run(subject, aliasesShareIdentity = true)
+        val run = Run(subject)
         val person = run.fresh()
         run.rule(RULE, "v1", run.roles[0], run.roles[1])
         val start = AccessObservations(run.fixture)
@@ -465,7 +473,7 @@ object SodExceptionContract {
     }
 
     private fun endsOnDeparture(subject: SodExceptionSubject) {
-        val run = Run(subject, aliasesShareIdentity = true)
+        val run = Run(subject)
         val person = run.fresh()
         run.rule(RULE, "v1", run.roles[0], run.roles[1])
         val exception = run.approve(on = person.identityId)
@@ -492,7 +500,7 @@ object SodExceptionContract {
     }
 
     private fun expiresWithoutConflict(subject: SodExceptionSubject) {
-        val run = Run(subject, aliasesShareIdentity = true)
+        val run = Run(subject)
         val person = run.fresh()
         val roleIds = run.roles.take(2)
         run.rule(RULE, "v1", *roleIds.toTypedArray())

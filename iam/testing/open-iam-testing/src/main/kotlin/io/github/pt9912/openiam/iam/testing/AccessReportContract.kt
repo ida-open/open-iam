@@ -56,9 +56,7 @@ object AccessReportContract {
             ContractCase("RPT-SC-03", ::showsTheState).partial("ohne validFrom und validTo eines Zugriffs"),
             ContractCase("RPT-SC-04", ::needsThePermission),
             ContractCase("RPT-SC-05", ::isEmptyAndChangesNothing).partial("ohne Audit und Log (SPEC-313 Nr. 6)"),
-            ContractCase("RPT-SC-06", ::ordersAndPages).partial(
-                "ohne die Ordnung von kind über beide Arten (SPEC-313 Nr. 5)",
-            ),
+            ContractCase("RPT-SC-06", ::ordersAndPages),
             ContractCase("RPT-SC-07", ::exports).partial("ohne die Form des JSON und den konsistenten Lesestand"),
             ContractCase("RPT-SC-08", ::carriesTheVersion).partial(
                 "ohne die version eines Zugriffs gegen anderes als den Anfangswert",
@@ -71,7 +69,7 @@ object AccessReportContract {
         ),
     )
 
-    private class Run(subject: AccessReportSubject, aliasesShareIdentity: Boolean = false) {
+    private class Run(subject: AccessReportSubject) {
         val fixture = subject.fixture
         val port = subject.port
         val cast: Cast
@@ -79,7 +77,7 @@ object AccessReportContract {
 
         init {
             fixture.reset()
-            cast = Cast(fixture, aliasesShareIdentity)
+            cast = Cast(fixture, aliasesShareIdentity = true)
             fixture.declareRelation(AccessRelation("rel.a", "document"))
             fixture.declareRelation(AccessRelation("rel.b", "document"))
         }
@@ -361,8 +359,12 @@ object AccessReportContract {
         oracle(access == access.sortedWith(byOfferThenId) && access.size == 6) {
             "Ordnung der Zugriffe nach Angebot und assignmentId: ${access.map { it.offerId to it.assignmentId }}"
         }
+        val mixed = access + own.of(ReportEntryKind.ROLE)
+        oracle(own == mixed) { "byIdentity ordnet ACCESS vor ROLE: $own" }
         val paged = run.all { cursor, limit -> run.byIdentity(identities[1], cursor = cursor, limit = limit) }
-        oracle(paged == own) { "die Seiten von byIdentity ergeben den Bericht: $paged" }
+        oracle(paged == mixed) { "die Seiten von byIdentity ergeben den Bericht: $paged" }
+        val filter = AccessReportFilter(identities[1], null, null)
+        oracle(run.port.export(run.ctx, filter).entries == mixed) { "der Export ordnet ACCESS vor ROLE" }
         limitsTheViews(run, r1)
     }
 
@@ -448,7 +450,7 @@ object AccessReportContract {
         oracle(run.byRole(run.roles[1]).items.single().version == 12L) { "version in byRole" }
     }
     private fun carriesOriginsAndExceptions(subject: AccessReportSubject) {
-        val run = Run(subject, aliasesShareIdentity = true)
+        val run = Run(subject)
         val roles = run.roles.take(2)
         val rule = SodRuleSeed("report-package", "report-rule", roles, "v1")
         run.fixture.sodRule(rule)
@@ -475,8 +477,10 @@ object AccessReportContract {
         val identityEntries = run.byIdentity().items
         val roleEntries = roles.map { run.byRole(it).items.single() }
         val access = run.byOffer(run.offerA.offerId).items.single()
-        oracle(identityEntries == roleEntries.sortedWith(compareBy(UNSIGNED_ID_ORDER) { requireNotNull(it.roleId) }) +
-            access) { "die Sichten enthalten nicht dieselben Einträge in der Reihenfolge ROLE, ACCESS" }
+        val byRoleId = roleEntries.sortedWith(compareBy(UNSIGNED_ID_ORDER) { requireNotNull(it.roleId) })
+        oracle(identityEntries == listOf(access) + byRoleId) {
+            "die Sichten enthalten nicht dieselben Einträge in der Reihenfolge ACCESS, ROLE"
+        }
         val filter = AccessReportFilter(run.subject, null, null)
         oracle(run.port.export(run.ctx, filter).entries == identityEntries) { "der Export weicht von der Sicht ab" }
         oracle(roleEntries.all { it.exceptions == exceptions }) { "die Rollen zeigen unpassende SoD-Ausnahmen" }
@@ -487,7 +491,7 @@ object AccessReportContract {
     }
 
     private fun carriesGrantValidity(subject: AccessReportSubject) {
-        val run = Run(subject, aliasesShareIdentity = true)
+        val run = Run(subject)
         val from = FIXED_NOW.minusSeconds(30)
         val to = FIXED_NOW.plusSeconds(60)
         val grant = run.fixture.grant(run.subject, "rel.a", run.target(1), from, to)

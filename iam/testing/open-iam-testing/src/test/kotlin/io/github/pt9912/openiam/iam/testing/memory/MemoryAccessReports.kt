@@ -67,6 +67,7 @@ enum class ReportDefect {
     VALID_FROM_DROPPED,
     ASSIGNMENT_ID_IS_ROLE_ID,
     ORDER_WITHOUT_ASSIGNMENT_ID,
+    ROLE_BEFORE_ACCESS,
     EXPORT_NO_FIELD_ACCEPTED,
     EXPORT_TWO_FIELDS_ACCEPTED,
     EXPORT_TENANT_WRONG,
@@ -177,8 +178,9 @@ class MemoryAccessReports(
 
     private fun order(entries: List<AccessReportEntry>): List<AccessReportEntry> {
         val id: Comparator<UUID> = if (paging == PageDefect.SIGNED_ORDER) naturalOrder() else UNSIGNED_ID_ORDER
+        val accessFirst = !on(ReportDefect.ROLE_BEFORE_ACCESS)
         val comparator = compareBy<AccessReportEntry, UUID>(id) { it.identityId }
-            .thenBy { it.kind.ordinal }
+            .thenBy { (it.kind == ReportEntryKind.ACCESS) != accessFirst }
             .thenBy(nullsFirst(id)) { it.roleId ?: it.offerId }
             .let { if (on(ReportDefect.ORDER_WITHOUT_ASSIGNMENT_ID)) it else it.thenBy(id) { e -> e.assignmentId } }
         return if (paging == PageDefect.UNSORTED) entries else entries.sortedWith(comparator)

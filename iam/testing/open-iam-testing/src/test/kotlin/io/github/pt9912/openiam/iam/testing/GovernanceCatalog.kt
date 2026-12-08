@@ -17,6 +17,12 @@ internal object GovernanceCatalog {
     /** `deputy`. */
     val deputies: Map<DeputyDefect, Set<String>> = mapOf(
         DeputyDefect.EXPIRES_EARLY to listOf(10),
+        DeputyDefect.INITIAL_VERSION_ZERO to listOf(1, 7),
+        DeputyDefect.AUTOMATIC_VERSION_UNCHANGED to listOf(10, 11, 12),
+        DeputyDefect.APPOINT_REVEALS_UNREADABLE_IDENTITY to listOf(3),
+        DeputyDefect.PAST_START_REJECTED to listOf(5),
+        DeputyDefect.END_VERSION_BEFORE_STATE to listOf(7),
+        DeputyDefect.LIST_FOREIGN_EMPTY to listOf(8),
         DeputyDefect.SKIPS_DEPUTY_EXPIRATION to listOf(10, 13),
         DeputyDefect.DEPUTY_IGNORES_DEPARTURE to listOf(11),
         DeputyDefect.DEPUTY_IGNORES_APPOINTER_HOLD to listOf(11),
@@ -53,7 +59,7 @@ internal object GovernanceCatalog {
         DeputyDefect.DURATION_FROM_NOW to listOf(5, 8),
         DeputyDefect.RESULT_PARTIES_SWAPPED to listOf(1, 2, 4, 13),
         DeputyDefect.RESULT_VALID_TO_SHIFTED to listOf(1, 5, 6, 10, 12, 13),
-        DeputyDefect.APPOINTED_AT_EPOCH to listOf(1),
+        DeputyDefect.APPOINTED_AT_EPOCH to listOf(1, 5),
         DeputyDefect.FROM_IGNORED to listOf(1, 2, 5, 6, 7, 8, 9, 12),
         DeputyDefect.OVERLAP_UNCHECKED to listOf(6),
         DeputyDefect.OVERLAP_ENDS_INCLUSIVE to listOf(6, 8, 12),
@@ -94,6 +100,7 @@ internal object GovernanceCatalog {
     /** `sod-exception`. */
     val sodExceptions: Map<SodDefect, Set<String>> = mapOf(
         SodDefect.EXPIRES_EARLY to listOf(6),
+        SodDefect.INITIAL_VERSION_ZERO to listOf(1),
         SodDefect.SKIPS_EXPIRATION to listOf(6, 7, 9),
         SodDefect.NO_EXPIRATION_NOTICE to listOf(6),
         SodDefect.EXPIRATION_NOTICE_WITHOUT_CONFLICT to listOf(9),
@@ -163,6 +170,7 @@ internal object GovernanceCatalog {
     /** `access-report`. */
     val reports: Map<ReportDefect, Set<String>> = mapOf(
         ReportDefect.GRANT_VALIDITY_DROPPED to listOf(10),
+        ReportDefect.ROLE_BEFORE_ACCESS to listOf(6, 9),
         ReportDefect.EXPIRED_GRANT_SHOWN to listOf(10),
         ReportDefect.REPORT_REMOVES_EXPIRED_RELATION to listOf(10),
         ReportDefect.PREEXISTING_MISSING to listOf(9),
@@ -211,7 +219,7 @@ internal object GovernanceCatalog {
         ReportDefect.EXPORT_TENANT_WRONG to listOf(7),
         ReportDefect.EXPORT_GENERATED_AT_WRONG to listOf(7),
         ReportDefect.EXPORT_FILTER_DROPPED to listOf(7),
-        ReportDefect.EXPORT_WITHOUT_ACCESS to listOf(7, 9),
+        ReportDefect.EXPORT_WITHOUT_ACCESS to listOf(6, 7, 9),
     ).mapValues { (_, n) -> numbers("RPT-SC", *n.toIntArray()) }
 
     /** Die `commandId` von `deputy` (`DEP-SC-09`): jede Verletzung färbt allein dieses Szenario. */
@@ -225,9 +233,8 @@ internal object GovernanceCatalog {
         if (it == CommandDefect.SHARED_BETWEEN_OPERATIONS) emptySet() else numbers("SOD-SC", 4)
     }
 
-    /** Die Seiten von `deputy` (`DEP-SC-08`); die Reihenfolge von Berechtigung und `limit` bleibt offen (Frage 2). */
-    val deputyPages: Map<PageDefect, Set<String>> = (PageDefect.entries - PageDefect.LIMIT_BEFORE_PERMISSION)
-        .associateWith { numbers("DEP-SC", 8) }
+    /** Die Seiten von `deputy` (`DEP-SC-08`) einschließlich Berechtigung vor `limit`. */
+    val deputyPages: Map<PageDefect, Set<String>> = PageDefect.entries.associateWith { numbers("DEP-SC", 8) }
 
     /**
      * Die Seiten von `sod-exception`: `limit` und Cursor; die Ordnung färbt `SodDefect`. `LIMIT_AFTER_EXISTENCE` fehlt:
