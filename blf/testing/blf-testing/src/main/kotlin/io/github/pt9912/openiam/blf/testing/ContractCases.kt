@@ -110,7 +110,7 @@ private fun describe(failure: Throwable): String =
  * `IOException` in der Ursachenkette einer Ausnahme, die den Fall verlässt (SPEC-087: nicht erreichbare Infrastruktur).
  * Die Fälle der Fehlerinjektion fangen ihre `TransactionFailed` selbst; sie erreichen diese Prüfung nicht.
  */
-private fun isUnreachable(failure: Throwable): Boolean =
+internal fun isUnreachable(failure: Throwable): Boolean =
     generateSequence(failure) { it.cause?.takeIf { cause -> cause !== it } }.take(16).any {
         it is ContractError || it is java.io.IOException ||
             (it is TransactionFailed && it.kind != TransactionFailed.Kind.CONFLICT)
