@@ -127,8 +127,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Rechtezähler ist im produktiven Neuberechnungslauf nachgewiesen.
 [slice-263](../done/slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die Anbindung und Messpunkte nach
-`SPEC-386` Nr. 6. Die gemessene Komposition kann ein Modell aktivieren und daraus die Relevanz von
-`x_display_name` bestimmen.
+`SPEC-386` Nr. 6. [slice-268](slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) belegt produktiv die
+beiden signierten
+Mandantenmodellstände, ihre Auswahl von `SHARED` bzw. `ADVANCE` und die zulässige Erstbestimmung im Worker.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

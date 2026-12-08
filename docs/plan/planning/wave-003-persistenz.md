@@ -60,6 +60,9 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-264](done/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Ausdrücke im PostgreSQL-Adapter erzeugen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
 | [slice-265](done/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) | Alle Audit-Feldgruppen in PostgreSQL fortschreiben | SPEC-123 · SPEC-441 Nr. 7 |
 | [slice-266](in-progress/slice-266-portable-objektwerte.md) | Portable Objektwerte nach registriertem Datentyp | SPEC-001 · SPEC-254 · SPEC-440 |
+| [slice-267](open/slice-267-signierten-mandantenmodellstand-aktivieren.md) | Signierten Mandantenmodellstand aktivieren | SPEC-041 · SPEC-384 · SPEC-385 |
+| [slice-268](open/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
+| [slice-269](open/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
@@ -118,7 +121,9 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   [slice-169](done/wave-002-ports/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md).
 
 - **Rechtezähler und Skalierung.** `slice-255` liefert den Rechtezähler nach SPEC-386 Nr. 6.
-  `slice-263` bindet den Zähler im produktiven Neuberechnungslauf vor `slice-049`.
+  `slice-263` bindet den Zähler im produktiven Neuberechnungslauf. `slice-269` übernimmt die
+  Freigeberliste des Mandanten, `slice-267` aktiviert das signierte Modell. `slice-268` bindet das
+  aktive Modell an Policy und Worker, einschließlich der belegten Erstbestimmung nach SPEC-386.
   Beim Schnitt sind `slice-049`, `slice-053` und
   [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) zu lesen. Für den Digest der
   `commandId` gilt `slice-017` M-13. Die Messung übernimmt aus `slice-043` die Zeile `ZUTEILUNG`, die Fäden je
@@ -146,11 +151,14 @@ Die folgenden Einträge aus dem [Beobachtungs-Register](observations/README.md) 
 - `wave-002-ports` liefert Ports, Vertragstests und Signaturstand. Die Adapter dieser Welle liefern die
   Datenhaltung und den Autorisierungsschritt für `wave-004-kern`.
 - `wave-006-adapter` kann seit Abschluss von Wave 002 parallel laufen.
-- `slice-049` startet nach dem Nachweis des Rechtezählers im produktiven Neuberechnungslauf aus `slice-263`.
+- `slice-269` geht `slice-267` voraus. `slice-268` folgt auf `slice-267` und `slice-263`.
+  `slice-049` startet nach dem produktiven Nachweis der beiden Modellstände in `slice-268`.
 
 ## 6. Out-of-Scope für diese Welle
 
-- Die übrige Kern- und Policy-Logik gehört zu `wave-004-kern`, die IAM-Anwendungsfälle zu `wave-005-iam`.
+- Die allgemeine Modell- und Sprachabdeckung und die Umstellung des vollständigen Referenzwegs trägt
+  [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) in `wave-004-kern`.
+  Die IAM-Anwendungsfälle gehören zu `wave-005-iam`.
 - Der Migrationsschritt der Referenzanwendung mit Generator-Pin, Flyway und E2E-Parität gehört zu
   `wave-007-kompositionen`. Diese Welle liefert dafür die abgeleitete Datei und ihren PostgreSQL-Nachweis.
 - Die Skalierungsmessung dieser Welle liefert den Adapter-Befund. Das releasebindende Last-Gate liegt

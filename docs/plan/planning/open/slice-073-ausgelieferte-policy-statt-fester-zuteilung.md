@@ -38,6 +38,13 @@ auswertet (`SPEC-384`); ohne aktives Modell verweigert sie alles, worüber sie e
 ist heute deny-by-default, also kein Rechte-Loch, aber nicht die ausgelieferte Policy. Der Slice gehört zum Umfang von
 `wave-004-kern`, die die Policy baut; die Roadmap führt ihn dort.
 
+Wave 003 liefert die Modellaktivierung für das Messprofil in
+[slice-267](slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
+[slice-268](slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker. Dieser Slice
+übernimmt diese Grundlage und
+stellt die vollständige Referenzkomposition mit den weiteren Modellformen und dem allgemeinen
+Vorteils- und Autorisierungsweg um.
+
 Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 auf.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
