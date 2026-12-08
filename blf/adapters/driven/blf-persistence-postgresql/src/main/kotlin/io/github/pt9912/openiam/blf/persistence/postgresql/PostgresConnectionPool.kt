@@ -60,7 +60,9 @@ class PostgresConnectionPool(
 
     private fun awaitFree(): Slot {
         val slot = try {
-            free.poll(wait, TimeUnit.NANOSECONDS)
+            messmarke(PostgresMarke.POOL_WAIT, ergebnis = { if (it == null) "TIMEOUT" else "OK" }) {
+                free.poll(wait, TimeUnit.NANOSECONDS)
+            }
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             throw SQLException(
@@ -85,13 +87,18 @@ class PostgresConnectionPool(
         if (held != null && !held.failed && nanoTime() - held.openedAt <= maxLifetime && valid(held.connection))
             return held
         discard(slot)
-        return fresh().also { slot.held = it }
+        return fresh(replacement = true).also { slot.held = it }
     }
 
-    private fun fresh(): Held = Held(open(), nanoTime())
+    private fun fresh(replacement: Boolean = false): Held {
+        val connection = if (replacement) messmarke(PostgresMarke.POOL_OPEN) { open() } else open()
+        return Held(connection, nanoTime())
+    }
 
     private fun valid(connection: Connection): Boolean = try {
-        connection.isValid(CHECK_TIMEOUT_SECONDS)
+        messmarke(PostgresMarke.POOL_VALIDATE, ergebnis = { if (it) "OK" else "INVALID" }) {
+            connection.isValid(CHECK_TIMEOUT_SECONDS)
+        }
     } catch (ignored: SQLException) {
         false
     }

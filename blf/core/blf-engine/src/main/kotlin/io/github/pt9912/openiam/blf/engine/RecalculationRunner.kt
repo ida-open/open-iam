@@ -117,7 +117,11 @@ class RecalculationRunner(
      * Übernimmt fällige Aufträge des Mandanten in einer Transaktion; `null`, wenn die Arbeit im Mandanten ruht.
      * Geliefert werden die übernommenen mit ihrer neuen `leaseVersion`.
      */
-    fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? = persistence {
+    fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? =
+        messmarke(EngineMarke.QUEUE_CLAIM, ergebnis = { if (it.isNullOrEmpty()) "EMPTY" else "OK" },
+            anzahl = { it.orEmpty().size }) { claimJobs(tenantId, unknownIsError) }
+
+    private fun claimJobs(tenantId: TenantId, unknownIsError: Boolean): List<RecalculationJob>? = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
@@ -149,11 +153,16 @@ class RecalculationRunner(
     }
 
     /** Verarbeitet einen von [claim] übernommenen Auftrag. */
-    fun process(job: RecalculationJob): JobOutcome = try {
+    fun process(job: RecalculationJob): JobOutcome =
+        messmarke(EngineMarke.JOB, ergebnis = JobOutcome::name) { processJob(job) }
+
+    private fun processJob(job: RecalculationJob): JobOutcome = try {
         val scope = TransactionScope.Tenant(job.tenantId)
         retryConflicts {
-            val prepared = unitOfWork.execute(scope) { tx -> prepare(tx, job) }
-            unitOfWork.execute(scope) { tx -> complete(tx, job, prepared) }
+            messmarke(EngineMarke.JOB_ATTEMPT, ergebnis = JobOutcome::name) {
+                val prepared = unitOfWork.execute(scope) { tx -> prepare(tx, job) }
+                unitOfWork.execute(scope) { tx -> complete(tx, job, prepared) }
+            }
         }
     } catch (inactive: InactiveTenant) {
         JobOutcome.RESTING

@@ -20,7 +20,10 @@ import java.sql.SQLException
 class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork {
     private val active = ThreadLocal<JdbcTransaction?>()
 
-    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T =
+        messmarke(PostgresMarke.TX) { ausfuehren(scope, work) }
+
+    private fun <T> ausfuehren(scope: TransactionScope, work: (Transaction) -> T): T {
         check(active.get() == null) { "verschachtelte Transaktionen gibt es nicht (SPEC-441 Nr. 2 b))" }
         val connection = try {
             connections()
@@ -51,7 +54,7 @@ class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork
 
     private fun commit(connection: Connection) {
         try {
-            connection.commit()
+            messmarke(PostgresMarke.JDBC_COMMIT) { connection.commit() }
         } catch (failure: SQLException) {
             val kind = classify(failure).kind
             throw TransactionFailed(

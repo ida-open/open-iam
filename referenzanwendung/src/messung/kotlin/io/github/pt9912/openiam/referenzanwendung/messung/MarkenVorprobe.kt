@@ -1,0 +1,113 @@
+package io.github.pt9912.openiam.referenzanwendung.messung
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.SQLException
+import java.time.Duration
+import jdk.jfr.consumer.RecordingFile
+
+/** Nutzt eine isolierte Kopie eines über die Ports erzeugten A-Bestands mit einem Auftrag. */
+internal object MarkenVorprobe {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val verzeichnis = Path.of(args[1])
+        val verbindung = { DriverManager.getConnection(args[0]) }
+        val aufnahme = Messaufnahme.starten(verzeichnis, "Vorprobe", 1)
+        try {
+            pool(verbindung)
+            queue(verbindung)
+        } finally {
+            check(aufnahme.beenden()) { "Vorprobe konnte die Aufnahme nicht schließen" }
+        }
+        val daten = Markendaten.lesen(verzeichnis, "Vorprobe", 1)
+        pruefePool(daten)
+        pruefeQueue(daten)
+        luecke(verzeichnis)
+        println("MARKEN-VORPROBE Poolgrenzen, Claims, Auftrag, Versuch, TX und JFR-Vollständigkeit PASS")
+    }
+
+    private fun pool(verbinden: () -> Connection) {
+        lateinit var erste: Connection
+        var oeffnungen = 0
+        val quelle = {
+            verbinden().also { if (++oeffnungen == 1) erste = it }
+        }
+        PostgresConnectionPool(quelle, PersistenceSettings(connections = 1, connectionWait = Duration.ofMillis(120))).use { pool ->
+            val tx = PostgresUnitOfWork(pool)
+            pool().use {
+                val timeout = runCatching { tx.execute(TransactionScope.Installation) { error("Slot ist belegt") } }
+                check((timeout.exceptionOrNull() as? TransactionFailed)?.kind == TransactionFailed.Kind.UNAVAILABLE)
+                try {
+                    Thread.currentThread().interrupt()
+                    check(runCatching { pool() }.exceptionOrNull() is SQLException)
+                } finally {
+                    Thread.interrupted()
+                }
+            }
+            erste.close()
+            tx.execute(TransactionScope.Installation) { Unit }
+            check(oeffnungen == 2)
+        }
+    }
+
+    private fun queue(verbinden: () -> Connection) {
+        val tenant = TenantId("t-messung")
+        Basiskomposition(verbinden).use { app ->
+            val auftrag = checkNotNull(app.recalculation.claim(tenant)).single()
+            check(app.recalculation.process(auftrag) == JobOutcome.COMPLETED)
+            check(checkNotNull(app.recalculation.claim(tenant)).isEmpty())
+            val unbekannt = runCatching { app.recalculation.claim(TenantId("t-fehlt")) }.exceptionOrNull()
+            check((unbekannt as? BlfException)?.code == ErrorCode.TENANT_UNKNOWN)
+        }
+    }
+
+    private fun pruefePool(daten: List<Marke>) {
+        val wait = daten.filter { it.operation == "POOL_WAIT" }
+        val timeout = wait.single { it.status == "TIMEOUT" }
+        check(timeout.dauer >= Duration.ofMillis(120).toNanos())
+        check(wait.count { it.status == "INTERRUPTED" } == 1)
+        val invalid = daten.single { it.operation == "POOL_VALIDATE" && it.status == "INVALID" }
+        val ersatz = daten.single { it.operation == "POOL_OPEN" }
+        check(invalid.ende <= ersatz.start && invalid.faden == ersatz.faden)
+        check(daten.any { it.operation == "POOL_VALIDATE" && it.status == "OK" })
+        val tx = daten.filter { it.operation == "TX" }
+        check(tx.any { it.status == "FAILED" && it.start <= timeout.start && it.ende >= timeout.ende })
+        check(daten.any { it.operation == "JDBC_COMMIT" && it.status == "OK" })
+    }
+
+    private fun pruefeQueue(daten: List<Marke>) {
+        val claims = daten.filter { it.operation == "QUEUE_CLAIM" }
+        check(claims.map { it.status to it.anzahl }.toSet() == setOf("OK" to 1, "EMPTY" to 0, "FAILED" to -1))
+        val job = daten.single { it.operation == "JOB" && it.status == "COMPLETED" }
+        val versuch = daten.single { it.operation == "JOB_ATTEMPT" && it.status == "COMPLETED" }
+        check(job.start <= versuch.start && job.ende >= versuch.ende && job.faden == versuch.faden)
+        check(daten.count { it.operation == "TX" && it.start >= versuch.start && it.ende <= versuch.ende } == 2)
+    }
+
+    private fun luecke(verzeichnis: Path) {
+        val original = verzeichnis.resolve("marker-1.jfr")
+        val falsch = Files.createDirectory(verzeichnis.resolve("lesbare-luecke"))
+        Files.copy(verzeichnis.resolve("marker-1.manifest"), falsch.resolve("marker-1.manifest"),
+            StandardCopyOption.REPLACE_EXISTING)
+        RecordingFile(original).use { datei ->
+            datei.write(falsch.resolve("marker-1.jfr")) { event ->
+                event.eventType.name != "openiam.RecalculationEngine" || event.getLong("folge") != 1L
+            }
+        }
+        val fehler = runCatching { Markendaten.lesen(falsch, "Vorprobe", 1) }.exceptionOrNull()
+        check(fehler?.message == "Fehlende oder doppelte Folge in Engine")
+    }
+}
