@@ -110,7 +110,9 @@ Nr. 1, `ISO-01` je Vertrag und `CVP-CT-01` für die Vorschau), die `blf-api` und
 Der Bericht nennt `ruleId`, `portId`, `modul` und ggf. einen Teil-Vermerk. Die vorhandenen Fälle
 laufen gegen Testdoubles (der Test-Task des Testkits fährt sie in
 `make test`, `herkunft` nennt die Herkunft je Modul). `laufstatus` hält den aktuellen Testabschluss fest. Erst bei
-Exit 0 werden die Modulberichte zusammengeführt. Ein übernommener Bericht gilt für den Eingang des Hashes.
+Exit 0 des Testlaufs prüft der Leser je Driven Port und Modulvertrag Registrierung, Linie und Fälle, bevor er die
+Modulberichte zusammenführt. Der Test-Task bindet die Vertragsbeispiele in einem Maven-Verbraucher mit den aktuellen
+Prüfarbeitsartefakten. Ein übernommener Bericht gilt für den Eingang des Hashes.
 Eingänge außerhalb des Hashes können bei einer Stichprobe in `make test` sichtbar werden.
 `DeputyPort` prüft die Existenzaussage bei objektgebundenem Leserecht und die Abweisung beider Versionsränder.
 Die Wiederholungsfälle der Pseudonymisierung prüfen `commandId`. `ObjectCommandPort` prüft Fehleraufrufe von

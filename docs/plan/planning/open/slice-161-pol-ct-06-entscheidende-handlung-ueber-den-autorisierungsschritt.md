@@ -89,6 +89,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-testing` (`ContractGateTest`, `PolicyDefect`) | update | Soll-Liste mit `POL-CT-06`; Verletzung, unter der der Fall rot wird |
 | Test der gewählten entscheidenden Handlung | update | der Schritt gegen die Zuordnung aus `open-iam-identity` |
 
+- Das Maven-Verbraucherbeispiel für `OWN-ADAPTER-04` übernimmt `POL-CT-06` in seine Soll-Fallliste, sobald es die
+  echte Schritt-Fixture der entscheidenden Handlung aufrufen kann. Das Beispiel prüft den zusätzlichen Positivfall
+  und behält die gezielte Verletzung für `POL-CT-05`.
 - Welche entscheidende Handlung den Fall trägt, wählt der Bau aus `SPEC-348` Nr. 1; die Wahl steht in §3 der
   Plan-Fortschreibung.
 

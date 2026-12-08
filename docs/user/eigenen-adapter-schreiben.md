@@ -201,16 +201,38 @@ und Entfernen einzelner Knoten.
    Ausgangszustand herzustellen und zu lesen, für mindestens zwei Mandanten; die Testinstanz; für Fehler- und
    Idempotenzfälle die angebotene Fehlerinjektion. Für `outbox-store` gehören dazu die Mittel `OutboxRows`: die Zeilen
    lesen, erfahren, ob eine Zeile ihren Nutzinhalt noch führt, und eine Zeile ohne gültiges `CauseSet` schreiben.
-3. Lesen Sie das Ergebnis. Jeder Fall legt Ausgangszustand, Aufruf und Ergebnis fest (Ergebnis oder Fehler, Zustand,
-   Audit, Outbox, gegebenenfalls Wiederholung). Für gleiche fachliche
-   Eingaben gelten gleiche Invarianten; technische Kennungen und Uhrzeiten werden normalisiert verglichen. Der Einstieg
-   meldet jedes Ergebnis an Ihren Testlauf.
+3. Rufen Sie auf dem zurückgegebenen `ContractReport` die Methode `assertPassed()` auf. Sie lässt Ihren Test bei
+   jedem gescheiterten oder nicht beobachtbaren Fall fehlschlagen. Jeder Fall legt Ausgangszustand, Aufruf und
+   Ergebnis fest (Antwort oder Fehler, Zustand, Audit, Outbox, gegebenenfalls Wiederholung). Technische Kennungen
+   und Uhrzeiten werden normalisiert verglichen.
 
 **Erfolg:** Alle Fälle bestehen, auch die [Isolationsfälle](#nachschlagen-isolationsfälle). Ein Port ohne Fall oder ohne
 Isolations-Fall ist ein Fehler Ihres Prüfaufbaus. Der mitgelieferte Adapter besteht dieselben Fälle.
 
 **Wenn es scheitert:** Der Bericht nennt Fall, Adapter und Ergebnis. Beheben Sie und wiederholen Sie. Erst dann kommt
 der Adapter in eine Komposition.
+
+### Beispiel für einen Secret-Speicher
+
+Die öffentliche Fabrik übergibt je Fall eine frische Umsetzung von `SecretProvider` und die dazugehörige
+`SecretVault` der Fixture. Im folgenden Test stellt `neuerTestaufbau()` Ihren Provider und den mit ihm verbundenen
+Tresor auf. Der Vertrag liest Werte, beobachtet einen Wechsel und prüft das Verhalten bei einem Ausfall.
+
+```kotlin
+import io.github.pt9912.openiam.blf.testing.SecretProviderContract
+import io.github.pt9912.openiam.blf.testing.SecretProviderSubject
+import org.junit.jupiter.api.Test
+
+class TresorVertrag {
+    @Test
+    fun vertragsfaelle() {
+        SecretProviderContract.run("mein-tresor") {
+            val (provider, tresor) = neuerTestaufbau()
+            SecretProviderSubject(provider, tresor)
+        }.assertPassed()
+    }
+}
+```
 
 ### Audit-Ketten nachweisen
 
@@ -361,6 +383,11 @@ bereitet die zusätzliche Fixture separat vor. Die Fälle beobachten die Wirkung
 ## Fehler beheben
 
 Suchen Sie das [Fehlerbild](#nachschlagen-fehlerbilder), beheben Sie die Ursache und wiederholen Sie den Lauf.
+
+Das Beispiel zu `PolicyPort` (`OWN-ADAPTER-04`) prüft die verfügbaren Fälle des direkten Portaufrufs im
+Maven-Verbraucher. `POL-CT-06` prüft den Autorisierungsschritt mit Identitätszuordnung und einer entscheidenden
+Handlung. Diese Fixture folgt mit der entsprechenden Handlung der Anwendungsschicht.
+[Vertrag von `PolicyPort`](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt).
 
 ## Nachschlagen: Ports und Module
 

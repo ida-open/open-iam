@@ -41,6 +41,7 @@ internal fun policybeleg(): String {
             )
         }
     }
+    // POL-CT-06 braucht die Identitätszuordnung und entscheidende Handlung des Autorisierungsschritts.
     val fixtures = numbered("POL-CT", 19) - "POL-CT-06" + listOf("ISO-01", "ISO-03")
     return beleg("OWN-ADAPTER-04", run(false), run(true), fixtures, "POL-CT-05")
 }

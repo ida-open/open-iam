@@ -64,7 +64,8 @@ private class BeispielLaufzeit(private val leakPlainRejections: Boolean) : Busin
 
     private data class Principal(val tenant: TenantId, val name: String)
     private val spaces = mutableMapOf<TenantId, Space>()
-    private val setup = mutableMapOf<TenantId, Space>()
+    private val persisted = mutableMapOf<TenantId, Long>()
+    private val fixtureWrites = mutableMapOf<TenantId, Long>()
     private val objectReaders = mutableMapOf<Principal, Set<UUID>>()
     private var ready = true
 
@@ -76,9 +77,14 @@ private class BeispielLaufzeit(private val leakPlainRejections: Boolean) : Busin
 
     private fun space(tenant: TenantId) = spaces[tenant] ?: Space()
 
-    private fun setUp(tenant: TenantId, current: Space) {
-        setup[tenant] = current
+    private fun persist(tenant: TenantId, current: Space) {
         spaces[tenant] = current
+        persisted[tenant] = persisted.getOrDefault(tenant, 0) + 1
+    }
+
+    private fun setUp(tenant: TenantId, current: Space) {
+        persist(tenant, current)
+        fixtureWrites[tenant] = fixtureWrites.getOrDefault(tenant, 0) + 1
     }
 
     override fun seedObject(tenantId: TenantId, id: UUID, version: Long, properties: Map<String, TypedValue>) {
@@ -91,13 +97,8 @@ private class BeispielLaufzeit(private val leakPlainRejections: Boolean) : Busin
         setUp(tenantId, space.copy(packages = space.packages + (pack.packageId to pack)))
     }
 
-    override fun writes(tenantId: TenantId): Long {
-        val before = setup[tenantId] ?: Space()
-        val current = space(tenantId)
-        val rows = (before.rows.keys + current.rows.keys).count { before.rows[it] != current.rows[it] }
-        val packs = (before.packages.keys + current.packages.keys).count { before.packages[it] != current.packages[it] }
-        return rows.toLong() + packs
-    }
+    override fun writes(tenantId: TenantId): Long =
+        persisted.getOrDefault(tenantId, 0) - fixtureWrites.getOrDefault(tenantId, 0)
 
     override fun principal(
         tenantId: TenantId,
