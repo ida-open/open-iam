@@ -140,7 +140,7 @@ class Basiskomposition(
     private val processAudit = ProcessStepAudit(audit)
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
-        allowlist,
+        allowlist, counters,
     )
     private val stands = RuleStands(catalog, AssignmentGate.DECLARATIONS)
 
@@ -184,7 +184,10 @@ class Basiskomposition(
     val rules: RuleCatalogPort = catalog
 
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
-    val recalculation = RecalculationRunner(unitOfWork, tenants, jobs, objectStore, stands, objects, clock, claimSize, leaseDuration)
+    val recalculation = RecalculationRunner(
+        unitOfWork, tenants, jobs, objectStore, stands, objects, clock, counters, ReferenceRecalculationRights(targetBindings),
+        claimSize, leaseDuration,
+    )
 
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
     override fun close() = pool.close()

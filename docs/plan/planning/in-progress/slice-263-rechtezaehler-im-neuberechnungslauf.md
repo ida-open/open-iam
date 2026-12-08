@@ -50,7 +50,8 @@ Die anderen schreibenden Anwendungsfälle übernehmen die Sperren in ihren produ
 |---|---|---|
 | `blf-engine`, Neuberechnung und Vorbereitung der Objektänderung | update | Sperrmodus und Versionsvergleich vor der Mutation |
 | `blf-catalog`, Aktivierung | update | Aktiver Paketstand wechselt unter demselben Rechtezähler wie der Worker |
-| Referenzkomposition und Durchstich | update | Produktiver Zähler, reale Paketaktivierung und Messpunkte |
+| `blf-persistence-postgresql` | update | Modusmarkierung an der ersten Rechtezähler-Anweisung |
+| Referenzkomposition, Durchstich und Messquellsatz | update | Produktiver Zähler, reale Paketaktivierung und Versuchsprotokoll |
 | `harness/README.md` | update | Geänderte Sensorbindung |
 
 **Versionsquellen.** `CatalogView.activeStands` liefert die nach Paketkennung sortierte Liste aus Kennung,
@@ -76,7 +77,8 @@ den wartenden Aktivierer und den nachfolgenden Worker an ihren PostgreSQL-Sperre
 vorbereitete Worker verwirft den ersten Schreibversuch. Gegenproben entziehen Aktivierungssperre,
 Versionsvergleich und Rollback. Die Messung erfasst pro Versuch Modus, Sperranforderung, Erhalt der Sperre
 und Commit mit Ergebnis. Fehlgeschlagene Versuche und erfolgreich festgeschriebene Erhöhungen bleiben unterscheidbar.
-Der produktive dynamische Versionswechsel im Durchstich ist die Regelpaketaktivierung.
+Der produktive dynamische Versionswechsel im Durchstich ist die Regelpaketaktivierung. Eine Modellumschaltung im
+Speichertest prüft getrennt den Wechsel von geteiltem zum erhöhenden Modus und die Abweisung unlesbarer Stände.
 
 Die Vorbereitung liest den Auftrag und das Objekt ohne Zeilensperren. Der Schreibversuch gleicht Auftrag und
 Objekt an ihren gesperrten Versionen ab und verwendet die vorbereiteten Werte. Der Konfliktversuch umfasst beide

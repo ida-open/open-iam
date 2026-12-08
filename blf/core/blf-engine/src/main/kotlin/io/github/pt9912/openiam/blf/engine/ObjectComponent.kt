@@ -331,30 +331,15 @@ class ObjectComponent(
     }
 
     /**
-     * Schreibt die berechneten Werte [values] an [stored] zurück, in der Transaktion des Aufrufers, als neue Version
-     * mit Outbox, Mitschreibenden, Aufträgen und Audit-Ereignis `OBJECT_UPDATE` mit dem Stand der Regel (SPEC-004,
-     * SPEC-123 a)). Fragt die Policy nicht (SPEC-382 Nr. 5 f)) und wertet keine Validierung aus (SPEC-461 Nr. 3 e)).
-     * Ein fehlender Wert entfernt das Attribut. Ohne Änderung schreibt sie nichts und liefert `false`.
+     * Schreibt die vorbereitete berechnete Version [changed] an das gesperrte [stored] zurück.
+     * Outbox, Mitschreibende, Aufträge und Audit-Ereignis gehören zur Transaktion des Aufrufers (SPEC-004, SPEC-123).
      */
     internal fun writeBack(
         tx: Transaction,
         job: RecalculationJob,
         stored: ObjectInstance,
-        values: Map<String, TypedValue?>,
-    ): Boolean {
-        val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
-        check(values.keys.all { snapshot.attributes[it]?.calculated == true }) { "allein berechnete Attribute" }
-        val merged = stored.properties.toMutableMap()
-        values.forEach { (attributeId, value) ->
-            if (value == null) merged.remove(attributeId) else merged[attributeId] = value
-        }
-        checkValues(snapshot, merged)
-        if (merged == stored.properties) return false
-        val changed = stored.copy(
-            schemaVersion = snapshot.version,
-            version = stored.version + 1,
-            properties = merged,
-        )
+        changed: ObjectInstance,
+    ) {
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
         write(
             tx,
@@ -362,7 +347,18 @@ class ObjectComponent(
             stored,
             changed,
         )
-        return true
+    }
+
+    internal fun calculatedChange(stored: ObjectInstance, values: Map<String, TypedValue?>): ObjectInstance? {
+        val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+        check(values.keys.all { snapshot.attributes[it]?.calculated == true }) { "allein berechnete Attribute" }
+        val merged = stored.properties.toMutableMap()
+        values.forEach { (attributeId, value) ->
+            if (value == null) merged.remove(attributeId) else merged[attributeId] = value
+        }
+        checkValues(snapshot, merged)
+        if (merged == stored.properties) return null
+        return stored.copy(schemaVersion = snapshot.version, version = stored.version + 1, properties = merged)
     }
 
     private fun checkValues(snapshot: SchemaSnapshot, values: Map<String, TypedValue>) {

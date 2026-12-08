@@ -10,6 +10,9 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -216,9 +219,19 @@ internal class CatalogFixture {
         }
     }
 
+    private val counters = object : CounterStore {
+        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+            check(counter == CounterKey.Rights)
+            return 0
+        }
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+    }
+
     /** Katalog mit [installationId]; die Allowlist liest er bei jedem Zugriff aus [allowlist]. */
     fun catalog(installationId: String = INSTALLATION) = RulePackageCatalog(
-        unitOfWork, records, authorization, writer, listOf(IDENTITY), ProcessDeclarations(emptyList()), { now }, installationId, { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() },
+        unitOfWork, records, authorization, writer, listOf(IDENTITY), ProcessDeclarations(emptyList()), { now }, installationId,
+        { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() }, counters,
     )
 
     fun context(vararg permissions: String = arrayOf("rulepackage.submit", "rulepackage.activate")) = SecurityContext(

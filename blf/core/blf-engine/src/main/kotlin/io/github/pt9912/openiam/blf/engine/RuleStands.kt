@@ -40,6 +40,9 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
     fun active(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
         catalog.activeStands(tx, tenantId).map { stand -> loaded[key(tenantId, stand)] ?: load(tx, tenantId, stand) }
 
+    internal fun activeVersions(tx: Transaction, tenantId: TenantId) =
+        catalog.activeStands(tx, tenantId).sortedBy { it.packageId }
+
     /**
      * Den entgegengenommenen Stand `ruleVersion`, auch einen nicht mehr aktiven; `null`, wenn der Katalog ihn nicht
      * führt.
@@ -79,5 +82,5 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
     }
 
     private fun key(tenantId: TenantId, stand: RuleStand) =
-        "$tenantId|${stand.packageId}|${stand.version}|${stand.digest}"
+        "$tenantId|${stand.packageId}|${stand.version}|${stand.digest}|${stand.sequence}"
 }

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung.messung
 
+import io.github.pt9912.openiam.blf.api.CounterMode
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
@@ -26,6 +27,9 @@ class Ausleihe(val angefordert: Long) {
     @Volatile var erhalten = 0L
     @Volatile var kopfAngefragt = 0L
     @Volatile var kopfErhalten = 0L
+    @Volatile var rechteModus: CounterMode? = null
+    @Volatile var rechteAngefragt = 0L
+    @Volatile var rechteErhalten = 0L
     @Volatile var commitBeginn = 0L
     @Volatile var commitEnde = 0L
     @Volatile var geschlossen = 0L
@@ -41,12 +45,12 @@ class Ausleihe(val angefordert: Long) {
 
     fun zeile(replikat: Int): String = listOf(
         replikat, art, angefordert, erhalten, kopfAngefragt, kopfErhalten, commitBeginn, commitEnde, geschlossen,
-        if (festgeschrieben) 1 else 0,
+        if (festgeschrieben) 1 else 0, rechteModus?.name.orEmpty(), rechteAngefragt, rechteErhalten,
     ).joinToString(",")
 
     companion object {
         const val KOPF = "replikat,art,angefordert,erhalten,kopf_angefragt,kopf_erhalten,commit_beginn,commit_ende," +
-            "geschlossen,festgeschrieben"
+            "geschlossen,festgeschrieben,rechte_modus,rechte_angefragt,rechte_erhalten"
     }
 }
 
@@ -57,7 +61,9 @@ class Ausleihe(val angefordert: Long) {
  *
  * Kopplung: Die Sperre am Kettenkopf erkennt die Messung an der Anweisung `FROM blf_audit_head ... FOR UPDATE` aus
  * `PostgresAuditLog`, die Übernahme an `SKIP LOCKED` aus `PostgresRecalculationStore.due`. Ändert sich eine der
- * beiden, zählt die Messung die Transaktion als `SONSTIGE`.
+ * beiden, zählt die Messung die Transaktion als `SONSTIGE`. Den ersten Rechtezähler und seinen Modus erkennt sie
+ * am Kommentar `rights:MODUS` aus `PostgresCounterStore`. `rechte_erhalten` bleibt bei einer gescheiterten
+ * Sperranforderung 0. `festgeschrieben` bestätigt den Commit der Ausleihe.
  */
 class MessendeVerbindungen(private val quelle: () -> Connection) : () -> Connection {
     val ausleihen = ConcurrentLinkedQueue<Ausleihe>()
@@ -76,7 +82,12 @@ class MessendeVerbindungen(private val quelle: () -> Connection) : () -> Connect
                     val sql = args!![0] as String
                     if (sql.contains("SKIP LOCKED")) ausleihe.uebernahme = true
                     val anweisung = aufrufen(method, verbindung, args) as PreparedStatement
-                    if (sql.contains("FROM blf_audit_head") && sql.contains("FOR UPDATE")) kopf(anweisung, ausleihe) else anweisung
+                    val modus = RECHTE_MARKER.find(sql)?.groupValues?.get(1)?.let(CounterMode::valueOf)
+                    when {
+                        modus != null -> rechte(anweisung, ausleihe, modus)
+                        sql.contains("FROM blf_audit_head") && sql.contains("FOR UPDATE") -> kopf(anweisung, ausleihe)
+                        else -> anweisung
+                    }
                 }
                 "commit" -> {
                     ausleihe.commitBeginn = Uhr.jetzt()
@@ -97,6 +108,17 @@ class MessendeVerbindungen(private val quelle: () -> Connection) : () -> Connect
             }
         } as Connection
 
+    private fun rechte(anweisung: PreparedStatement, ausleihe: Ausleihe, modus: CounterMode): PreparedStatement =
+        Proxy.newProxyInstance(PreparedStatement::class.java.classLoader, arrayOf(PreparedStatement::class.java)) { _, method, args ->
+            if (method.name == "execute" && ausleihe.rechteModus == null) {
+                ausleihe.rechteModus = modus
+                ausleihe.rechteAngefragt = Uhr.jetzt()
+                aufrufen(method, anweisung, args).also { ausleihe.rechteErhalten = Uhr.jetzt() }
+            } else {
+                aufrufen(method, anweisung, args)
+            }
+        } as PreparedStatement
+
     private fun kopf(anweisung: PreparedStatement, ausleihe: Ausleihe): PreparedStatement =
         Proxy.newProxyInstance(PreparedStatement::class.java.classLoader, arrayOf(PreparedStatement::class.java)) { _, method, args ->
             if (method.name == "executeQuery") {
@@ -108,6 +130,9 @@ class MessendeVerbindungen(private val quelle: () -> Connection) : () -> Connect
                 aufrufen(method, anweisung, args)
             }
         } as PreparedStatement
+    private companion object {
+        val RECHTE_MARKER = Regex("""\/\* rights:(SHARED|EXCLUSIVE|ADVANCE) \*/$""")
+    }
 }
 
 /** Ruft [method] am Ziel auf und gibt eine Ausnahme des Ziels unverändert weiter. */

@@ -9,6 +9,9 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -16,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.Resource
@@ -60,6 +64,8 @@ import java.util.UUID
  * aller aktiven Stände werden mit dem neuen zusammen geprüft (SPEC-461 Nr. 2 a)); dann wird er `PUBLISHED`, der bisher
  * aktive `RETIRED`.
  *
+ * Die Aktivierung erhöht den Rechtezähler vor Mandant und Katalogschlüssel. Die Annahme eines Entwurfs und das
+ * Audit einer Abweisung sperren ihn geteilt. Eine Wiederholung der aktiven Version rollt ihre Erhöhung zurück.
  * `standContent` ist das Laden: Digest der gespeicherten Form, Bindung und Unterschriften (SPEC-041 d)).
  *
  * Jede Abweisung nach der Berechtigung rollt zurück und erfasst danach `RULE_PACKAGE_CHANGE` mit `REJECTED` in eigener
@@ -80,6 +86,7 @@ class RulePackageCatalog(
     private val clock: Clock,
     installationId: String,
     allowlist: (TenantId) -> List<AllowlistEntry>,
+    private val counters: CounterStore,
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : RuleCatalogPort, CatalogView {
@@ -197,52 +204,69 @@ class RulePackageCatalog(
                 "Kennung hat nicht die Form nach SPEC-463 Nr. 1 a) und 4",
             )
         }
-        return transaction(tenantId) { tx ->
-            val caller = authorization.resolve(tx, context, LockMode.SHARED)
-            authorization.authorize(tx, caller, listOf(Question(ACTIVATE, Resource(ResourceKind.TENANT, null))))
-            val rejection = Rejection(caller, packageId, version = null)
-            records.get(tx, tenantId, SEQUENCE, listOf(text(COUNTER)), LockMode.EXCLUSIVE)
-            val receipt =
-                records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
-                ?: throw rejection.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "kein entgegengenommener Stand")
-            val sequence = long(receipt, "sequence")
-            val stand = RuleStand(packageId, version, digest, sequence)
-            val stateKey = listOf(text("package:$packageId"))
-            val state = records.get(tx, tenantId, STATE, stateKey, LockMode.EXCLUSIVE)
-            if (
-                state != null &&
-                state.fields["active_digest"] == text(digest) &&
-                state.fields["active_version"] == text(version)
-            ) {
-                return@transaction stand
+        return try {
+            transaction(tenantId, CounterMode.ADVANCE) { tx ->
+                val caller = authorization.resolve(tx, context, LockMode.SHARED)
+                authorization.authorize(tx, caller, listOf(Question(ACTIVATE, Resource(ResourceKind.TENANT, null))))
+                activate(tx, caller, packageId, version, digest)
             }
-            checkActivation(tx, tenantId, stand, receipt, state, Rejection(caller, packageId, sequence))
-            val changes = Record(
-                mapOf(
-                    "package_id" to text(packageId), "active_version" to text(version), "active_digest" to text(digest),
-                    "active_sequence" to TypedValue.Integer(sequence),
-                    "highest_sequence" to TypedValue.Integer(sequence),
-                    "revision" to TypedValue.Integer((state?.let { long(it, "revision") } ?: 0) + 1),
-                ),
-            )
-            if (state == null) {
-                records.insert(tx, tenantId, STATE, Record(mapOf("state_key" to stateKey.single()) + changes.fields))
-            } else {
-                val expected = Record(mapOf("revision" to state.fields.getValue("revision")))
-                check(records.update(tx, tenantId, STATE, stateKey, expected, changes)) {
-                    "Zustand ohne Sperre geändert"
-                }
-                lifecycle(tx, tenantId, packageId, text(state, "active_version"), text(state, "active_digest"), RETIRED)
-            }
-            lifecycle(tx, tenantId, packageId, version, digest, PUBLISHED)
-            audit.append(
-                tx,
-                TransactionScope.Tenant(tenantId),
-                listOf(event(caller, packageId, sequence, "EXECUTED", null)),
-            )
-            stand
+        } catch (same: AlreadyActive) {
+            same.stand
         }
     }
+
+    private fun activate(
+        tx: Transaction,
+        caller: Caller,
+        packageId: String,
+        version: String,
+        digest: String,
+    ): RuleStand {
+        val tenantId = caller.tenantId
+        val rejection = Rejection(caller, packageId, version = null)
+        records.get(tx, tenantId, SEQUENCE, listOf(text(COUNTER)), LockMode.EXCLUSIVE)
+        val receipt =
+            records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
+            ?: throw rejection.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "kein entgegengenommener Stand")
+        val sequence = long(receipt, "sequence")
+        val stand = RuleStand(packageId, version, digest, sequence)
+        val stateKey = listOf(text("package:$packageId"))
+        val state = records.get(tx, tenantId, STATE, stateKey, LockMode.EXCLUSIVE)
+        if (
+            state != null &&
+            state.fields["active_digest"] == text(digest) &&
+            state.fields["active_version"] == text(version)
+        ) {
+            throw AlreadyActive(stand)
+        }
+        checkActivation(tx, tenantId, stand, receipt, state, Rejection(caller, packageId, sequence))
+        val changes = Record(
+            mapOf(
+                "package_id" to text(packageId), "active_version" to text(version), "active_digest" to text(digest),
+                "active_sequence" to TypedValue.Integer(sequence),
+                "highest_sequence" to TypedValue.Integer(sequence),
+                "revision" to TypedValue.Integer((state?.let { long(it, "revision") } ?: 0) + 1),
+            ),
+        )
+        if (state == null) {
+            records.insert(tx, tenantId, STATE, Record(mapOf("state_key" to stateKey.single()) + changes.fields))
+        } else {
+            val expected = Record(mapOf("revision" to state.fields.getValue("revision")))
+            check(records.update(tx, tenantId, STATE, stateKey, expected, changes)) {
+                "Zustand ohne Sperre geändert"
+            }
+            lifecycle(tx, tenantId, packageId, text(state, "active_version"), text(state, "active_digest"), RETIRED)
+        }
+        lifecycle(tx, tenantId, packageId, version, digest, PUBLISHED)
+        audit.append(
+            tx,
+            TransactionScope.Tenant(tenantId),
+            listOf(event(caller, packageId, sequence, "EXECUTED", null)),
+        )
+        return stand
+    }
+
+    private class AlreadyActive(val stand: RuleStand) : RuntimeException()
 
     /** Prüfungen vor der Aktivierung nach dem schon aktiven Stand (SPEC-041 c) bis f), g) (3), SPEC-461 Nr. 2 a)). */
     private fun checkActivation(
@@ -269,23 +293,22 @@ class RulePackageCatalog(
     }
 
     override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> =
-        records.find(tx, tenantId, STATE, RecordQuery(limit = LIMIT)).records
-            .filter { it.fields["active_digest"] != null }
-            .map {
-                RuleStand(
-                    text(it, "package_id"),
-                    text(it, "active_version"),
-                    text(it, "active_digest"),
-                    long(it, "active_sequence"),
-                )
-            }
-            .sortedBy { it.packageId }
+        buildList {
+            var after: RecordCursor? = null
+            do {
+                val page = records.find(tx, tenantId, STATE, RecordQuery(after = after, limit = LIMIT))
+                page.records.filter { it.fields["active_digest"] != null }.forEach { record ->
+                    add(RuleStand(
+                        text(record, "package_id"),
+                        text(record, "active_version"),
+                        text(record, "active_digest"),
+                        long(record, "active_sequence"),
+                    ))
+                }
+                after = page.next
+            } while (after != null)
+        }.sortedBy { it.packageId }
 
-    /**
-     * Allein ein je aktivierter Stand: zu `(packageId, version)` gibt es davon höchstens einen (SPEC-041 g) (3)).
-     * Geladen wird er nach der Prüfung von Digest, Bindung und Unterschriften (SPEC-041 d)); sonst
-     * `RULE_PACKAGE_INTEGRITY_FAILED` bzw. `RULE_PACKAGE_SCOPE_MISMATCH`.
-     */
     override fun standContent(
         tx: Transaction,
         tenantId: TenantId,
@@ -432,13 +455,23 @@ class RulePackageCatalog(
     /**
      * Wie die Object-Komponente: Abweisung zurückrollen, Ereignis in neuer Transaktion, dann der Code (SPEC-442 Nr. 1).
      */
-    private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T {
+    private fun <T> transaction(
+        tenantId: TenantId,
+        mode: CounterMode = CounterMode.SHARED,
+        work: (Transaction) -> T,
+    ): T {
         val rejected = try {
-            return attempts(tenantId, work)
+            return attempts(tenantId) { tx ->
+                counters.lock(tx, tenantId, CounterKey.Rights, mode)
+                work(tx)
+            }
         } catch (rejection: AuditedRejection) {
             rejection
         }
-        attempts(tenantId) { tx -> audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejected.event)) }
+        attempts(tenantId) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejected.event))
+        }
         throw rejected.failure
     }
 

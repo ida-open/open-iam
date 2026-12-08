@@ -24,7 +24,7 @@ class PostgresCounterStore : CounterStore {
             CounterKey.Rights -> CounterSlot(tenantId, null)
             is CounterKey.Package -> CounterSlot(tenantId, counter.packageId)
         }
-        if (mode != CounterMode.READ) slot.acquire(connection, mode == CounterMode.SHARED)
+        if (mode != CounterMode.READ) slot.acquire(connection, mode)
         val current = slot.read(connection)
         if (expected != null && current != expected) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         if (mode != CounterMode.ADVANCE) return current
@@ -55,12 +55,14 @@ class PostgresCounterStore : CounterStore {
     private class CounterSlot(private val tenantId: TenantId, private val packageId: String?) {
         private val sql = if (packageId == null) RIGHTS else PACKAGE
 
-        fun acquire(connection: Connection, shared: Boolean) {
-            val function = if (shared) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"
+        fun acquire(connection: Connection, mode: CounterMode) {
+            val function = if (mode == CounterMode.SHARED) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"
             val kind = if (packageId == null) "rights" else "package"
             val key = Sha256.hex("open-iam/counter/v1\u0000$kind\u0000${tenantId.value}\u0000${packageId.orEmpty()}")
                 .take(16).toULong(16).toLong()
-            connection.prepareStatement("SELECT $function(?)").use { statement ->
+            // MessendeVerbindungen erkennt die Rechtezähler-Anweisungen am Moduskommentar.
+            val marker = if (packageId == null) " /* rights:$mode */" else ""
+            connection.prepareStatement("SELECT $function(?)$marker").use { statement ->
                 statement.setLong(1, key)
                 statement.execute()
             }

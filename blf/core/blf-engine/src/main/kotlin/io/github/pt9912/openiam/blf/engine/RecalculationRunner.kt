@@ -4,6 +4,9 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -19,7 +22,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.blf.model.Effect
 import java.time.Duration
 import kotlin.random.Random
 
@@ -37,27 +39,30 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
  * eigene `leaseVersion`. Scheitert das Compare-and-Set, rollt das Zurückschreiben mit zurück, und das Ergebnis ist
  * verworfen. Ein Fehler setzt den Auftrag nach `PENDING` mit Backoff nach `PROVISIONING_BACKOFF` bzw. ab [maxAttempts]
  * nach `QUARANTINED`. In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)): Übernahme,
- * Verarbeitung und Fehlerpfad lesen den Mandantensatz geteilt gesperrt in ihrer eigenen Transaktion, vor dem Auftrag
- * und dem Objekt, und ändern in einem ruhenden Mandanten nichts. Jede Transaktion läuft bei `CONFLICT` erneut,
- * insgesamt höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)); erst danach gilt ein Versuch des Auftrags als
- * gescheitert.
+ * Verarbeitung und Fehlerpfad sperren zuerst den Rechtezähler, dann den Mandantensatz. Die Verarbeitung gleicht
+ * den vorbereiteten Stand nach den Sperren ab. Ein Konflikt beginnt mit frischer Vorbereitung. Jede Operation
+ * versucht ihre Transaktion höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)).
  *
- * Grenze: ohne Verlängern der Lease, ohne Prüfung auf Vorteile und Rechtezähler (SPEC-004 h)), ohne `NOT_INITIALIZED`.
+ * Die Lease hat die bei Übernahme gesetzte Dauer. Die Prüfung auf eigene Vorteile gehört zum Policy-Pfad.
  */
 class RecalculationRunner(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
     private val jobs: RecalculationStore,
     private val objects: ObjectStore,
-    private val stands: RuleStands,
+    stands: RuleStands,
     private val writer: ObjectComponent,
     private val clock: Clock,
+    private val counters: CounterStore,
+    rights: RecalculationRightsSource,
     private val claimSize: Int = RECALCULATION_CLAIM_SIZE,
     private val leaseDuration: Duration = ORDER_LEASE_DURATION,
     private val maxAttempts: Int = MAX_RECALC_ATTEMPTS,
     private val random: Random = Random.Default,
     private val transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
 ) : BackgroundWorkPort {
+    private val preparation = RecalculationPreparation(stands, rights, writer)
+
     init {
         require(claimSize >= 1) { "claimSize ist mindestens 1 (SPEC-510)" }
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1" }
@@ -108,6 +113,7 @@ class RecalculationRunner(
      */
     fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
             if (tenant == null || tenant.state == TenantState.DELETED) {
                 if (unknownIsError) throw BlfException(ErrorCode.TENANT_UNKNOWN) else return@retrying null
@@ -137,36 +143,53 @@ class RecalculationRunner(
     }
 
     /** Verarbeitet einen von [claim] übernommenen Auftrag. */
-    fun process(job: RecalculationJob): JobOutcome {
-        val outcome = try {
-            retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
-                if (!active(tx, job.tenantId)) return@retrying JobOutcome.RESTING
-                val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
-                if (current == null || current.status != RecalculationStatus.IN_PROGRESS)
-                    return@retrying JobOutcome.DISCARDED
-                val stand = stands.of(tx, job.tenantId, job.ruleVersion)
-                    ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
-                val stored = objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = true)
-                if (stored != null) {
-                    val values = stand.rules
-                        .filter { it.typeId == stored.typeId }
-                        .mapNotNull { it.effect as? Effect.SetCalculated }
-                        .associate { effect -> effect.attributeId to Evaluator.evaluate(effect.value, stored) }
-                    writer.writeBack(tx, current, stored, values)
-                }
-                val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)
-                if (!jobs.update(tx, job.tenantId, done, expectedLeaseVersion = job.leaseVersion)) throw Fenced()
-                JobOutcome.COMPLETED
-            }
-        } catch (fenced: Fenced) {
-            JobOutcome.DISCARDED
-        } catch (failure: RuntimeException) {
-            if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
-                JobOutcome.DISCARDED
-            else fail(job)
+    fun process(job: RecalculationJob): JobOutcome = try {
+        val scope = TransactionScope.Tenant(job.tenantId)
+        retryConflicts {
+            val prepared = unitOfWork.execute(scope) { tx -> prepare(tx, job) }
+            unitOfWork.execute(scope) { tx -> complete(tx, job, prepared) }
         }
-        return outcome
+    } catch (inactive: InactiveTenant) {
+        JobOutcome.RESTING
+    } catch (fenced: Fenced) {
+        JobOutcome.DISCARDED
+    } catch (failure: RuntimeException) {
+        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
+            JobOutcome.DISCARDED
+        else fail(job)
     }
+
+    private fun prepare(tx: Transaction, job: RecalculationJob): RecalculationPreparation.Prepared? {
+        val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = false) ?: return null
+        if (!held(job, current)) return null
+        val stored = objects.find(tx, current.tenantId, current.typeId, current.objectId, forUpdate = false)
+        return preparation.prepare(tx, current, stored)
+    }
+
+    private fun complete(
+        tx: Transaction,
+        job: RecalculationJob,
+        prepared: RecalculationPreparation.Prepared?,
+    ): JobOutcome {
+        val tenantId = job.tenantId
+        counters.lock(tx, tenantId, CounterKey.Rights, prepared?.mode ?: CounterMode.SHARED)
+        if (!active(tx, tenantId)) throw InactiveTenant()
+        if (prepared != null && prepared.inputs != preparation.current(tx, tenantId)) throw changed()
+        val current = jobs.find(tx, tenantId, job.jobId, forUpdate = true) ?: throw Fenced()
+        if (!held(job, current)) throw Fenced()
+        if (prepared == null) throw changed()
+        val stored = objects.find(tx, tenantId, current.typeId, current.objectId, forUpdate = true)
+        if (stored?.version != prepared.objectVersion) throw changed()
+        if (stored != null && prepared.changed != null) writer.writeBack(tx, current, stored, prepared.changed)
+        val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)
+        if (!jobs.update(tx, tenantId, done, expectedLeaseVersion = job.leaseVersion)) throw Fenced()
+        return JobOutcome.COMPLETED
+    }
+
+    private fun held(job: RecalculationJob, current: RecalculationJob): Boolean =
+        current.status == RecalculationStatus.IN_PROGRESS && current.leaseVersion == job.leaseVersion
+
+    private fun changed() = TransactionFailed(TransactionFailed.Kind.CONFLICT)
 
     /**
      * Setzt den Auftrag nach `PENDING` mit Backoff bzw. nach `QUARANTINED`, per Compare-and-Set auf die `leaseVersion`
@@ -174,10 +197,10 @@ class RecalculationRunner(
      */
     private fun fail(job: RecalculationJob): JobOutcome = try {
         retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
+            counters.lock(tx, job.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, job.tenantId)) return@retrying JobOutcome.RESTING
             val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
-            if (current == null || current.status != RecalculationStatus.IN_PROGRESS)
-                return@retrying JobOutcome.DISCARDED
+            if (current == null || !held(job, current)) return@retrying JobOutcome.DISCARDED
             val next = if (current.attempts >= maxAttempts) {
                 current.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
             } else {
@@ -211,11 +234,14 @@ class RecalculationRunner(
     /**
      * Führt [work] aus und bei `CONFLICT` erneut, insgesamt höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)).
      */
-    private fun <T> retrying(scope: TransactionScope, work: (Transaction) -> T): T {
+    private fun <T> retrying(scope: TransactionScope, work: (Transaction) -> T): T =
+        retryConflicts { unitOfWork.execute(scope, work) }
+
+    private fun <T> retryConflicts(work: () -> T): T {
         var attempt = 1
         while (true) {
             try {
-                return unitOfWork.execute(scope, work)
+                return work()
             } catch (failed: TransactionFailed) {
                 if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= transactionAttempts) throw failed
                 attempt++
@@ -230,6 +256,7 @@ class RecalculationRunner(
     }
 
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
+    private class InactiveTenant : RuntimeException("Mandant ruht")
 
     companion object {
         /** `RECALCULATION_CLAIM_SIZE` (SPEC-510): Aufträge je Übernahme. */

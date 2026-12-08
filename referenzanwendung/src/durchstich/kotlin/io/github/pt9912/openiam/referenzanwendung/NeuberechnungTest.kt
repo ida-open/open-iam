@@ -30,18 +30,26 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
+import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
+import java.util.Properties
 import java.util.UUID
 import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -50,7 +58,7 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Regelpaket und dauerhafte Neuberechnung gegen PostgreSQL (LH-FA-03): Das Paket der Referenzanwendung wird übergeben
  * und aktiviert, Anlage und Änderung einer Identität legen im Commit Aufträge an, der Worker schreibt `x_display_name`
- * zurück. Jeder Fall arbeitet in eigenen Mandanten; ein Worker läuft allein innerhalb seines Falls.
+ * zurück. Jeder Fall arbeitet in eigenen Mandanten.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NeuberechnungTest {
@@ -214,6 +222,7 @@ class NeuberechnungTest {
         val stand = app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), file, freigabe = false)).stand
         val code = assertThrows<BlfException> { app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest) }.code
         assertEquals(ErrorCode.RULE_PACKAGE_NOT_APPROVED, code)
+        assertEquals(0L, rightsRevision(tenant), "eine abgewiesene Aktivierung erhöht den Zähler nicht")
         assertEquals(
             listOf("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", "EXECUTED" to null, "REJECTED" to "RULE_PACKAGE_NOT_APPROVED"),
             chain(tenant).map { it.outcome to it.reasonCode },
@@ -244,6 +253,100 @@ class NeuberechnungTest {
             List(40) { 1 },
             query("SELECT attempts FROM blf_recalculation_job WHERE tenant_id = ?", tenant) { it.getInt(1) },
         )
+    }
+
+    @Test
+    fun `PostgreSQL laesst geteilte Worker parallel laufen und die wartende Aktivierung hat Vorrang`() {
+        val tenant = tenant()
+        install(app, tenant)
+        val replacement = submit(app, tenant, Basiskomposition.anzeigenameMitRolle())
+        val previous = listOf("Ada", "Grace", "Katherine").mapIndexed { index, given ->
+            create(app, tenant, given, "Lovelace", "sperre-$index")
+        }
+        val jobs = app.recalculation.claim(TenantId(tenant))!!.associateBy { it.objectId }
+        val notified = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val participant = MutationParticipant { _, _, changes ->
+            if (changes.single().after.id == previous.first().objectId) {
+                notified.countDown()
+                check(release.await(30, TimeUnit.SECONDS)) { "Freigabe der haltenden Transaktion fehlt" }
+            }
+        }
+        val label = "recalc-$tenant"
+        val rollbacks = AtomicInteger()
+        Basiskomposition(connections, allowlist = freigabe.allowlist, furtherParticipants = listOf(participant)).use { holder ->
+            Basiskomposition({ namedConnection("$label-activate") }, allowlist = freigabe.allowlist).use { activator ->
+                Basiskomposition({ namedConnection("$label-stale", rollbacks) }, allowlist = freigabe.allowlist).use { stale ->
+                    Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+                        val held = threads.submit(Callable { holder.recalculation.process(jobs.getValue(previous[0].objectId)) })
+                        try {
+                            assertTrue(notified.await(10, TimeUnit.SECONDS), "erster Worker hält die geteilte Sperre")
+                            val parallel = threads.submit(Callable { app.recalculation.process(jobs.getValue(previous[1].objectId)) })
+                            assertEquals(JobOutcome.COMPLETED, parallel.get(10, TimeUnit.SECONDS))
+                            val activate = threads.submit(Callable {
+                                activator.rules.activate(context(tenant), replacement.packageId, replacement.version, replacement.digest)
+                            })
+                            awaitAdvisoryWait("$label-activate", "ExclusiveLock")
+                            val last = threads.submit(Callable { stale.recalculation.process(jobs.getValue(previous[2].objectId)) })
+                            awaitAdvisoryWait("$label-stale", "ShareLock")
+                            release.countDown()
+                            assertEquals(replacement, activate.get(10, TimeUnit.SECONDS))
+                            assertEquals(JobOutcome.COMPLETED, last.get(10, TimeUnit.SECONDS))
+                            assertEquals(JobOutcome.COMPLETED, held.get(10, TimeUnit.SECONDS))
+                        } finally {
+                            release.countDown()
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(1, rollbacks.get(), "der mit alter Paketliste vorbereitete Schreibversuch rollt zurück")
+        assertEquals(2L, rightsRevision(tenant))
+        assertEquals(listOf("Ada Lovelace", "Grace Lovelace", "Katherine Lovelace"), previous.map {
+            assertEquals(2L, identity(tenant, it.objectId).second)
+            identity(tenant, it.objectId).first
+        })
+        assertEquals(replacement, app.rules.activate(context(tenant), replacement.packageId, replacement.version, replacement.digest))
+        assertEquals(2L, rightsRevision(tenant), "idempotente Aktivierung hält die bisherige Revision")
+    }
+
+    private fun rightsRevision(tenant: String): Long =
+        query("SELECT revision FROM blf_policy_revision WHERE tenant_id = ?", tenant) { it.getLong(1) }.singleOrNull() ?: 0L
+
+    private fun awaitAdvisoryWait(name: String, mode: String) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        val sql = "SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid " +
+            "WHERE a.application_name = ? AND l.locktype = 'advisory' AND l.mode = ? AND NOT l.granted)"
+        while (!query(sql, name, mode) { it.getBoolean(1) }.single()) {
+            check(System.nanoTime() < deadline) { "PostgreSQL meldet keinen wartenden $mode für $name" }
+            Thread.sleep(10)
+        }
+    }
+
+    private fun namedConnection(name: String, rollbacks: AtomicInteger? = null): Connection {
+        val connection = DriverManager.getConnection(jdbcUrl, Properties().apply { setProperty("ApplicationName", name) })
+        if (rollbacks == null) return connection
+        var writeAttempt = false
+        return Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, args ->
+            try {
+                method.invoke(connection, *(args ?: emptyArray())).also {
+                    when (method.name) {
+                        "prepareStatement" -> if ((args?.firstOrNull() as? String)?.contains("/* rights:") == true) {
+                            writeAttempt = true
+                        }
+                        "commit" -> writeAttempt = false
+                        "rollback" -> if (writeAttempt) {
+                            rollbacks.incrementAndGet()
+                            writeAttempt = false
+                        }
+                        else -> Unit
+                    }
+                    Unit
+                }
+            } catch (failure: InvocationTargetException) {
+                throw failure.targetException
+            }
+        } as Connection
     }
 
     @Test

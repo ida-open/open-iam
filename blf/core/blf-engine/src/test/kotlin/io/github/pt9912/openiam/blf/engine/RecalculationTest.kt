@@ -7,7 +7,11 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
@@ -17,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
@@ -49,6 +54,7 @@ class RecalculationTest {
                     AttributeDeclaration("family_name", AttributeType.TEXT, required = true),
                     AttributeDeclaration("email", AttributeType.TEXT, required = false),
                     AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
+                    AttributeDeclaration("search_name", AttributeType.TEXT, required = false, calculated = true),
                 ).associateBy { it.attributeId },
             ),
         ),
@@ -57,6 +63,7 @@ class RecalculationTest {
     private val clock = io.github.pt9912.openiam.blf.api.Clock { now }
     private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val jobs = InMemoryJobs(state)
+    private val noRights = RecalculationRightsSource { _, _ -> RecalculationRights(null, emptyMap()) }
     private val scheduler = RecalculationScheduler(stands, jobs, clock)
     private val component = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), InMemoryAudit(state), catalog,
@@ -66,9 +73,11 @@ class RecalculationTest {
 
     private fun runner(
         maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
+        rights: RecalculationRightsSource = noRights,
+        counter: CounterStore = SharedCounter,
         beforeFind: (TenantId) -> Unit = {},
     ) = RecalculationRunner(
-        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, stands, component, clock,
+        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, stands, component, clock, counter, rights,
         leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
     )
 
@@ -245,8 +254,8 @@ class RecalculationTest {
     fun `der Lauf ueber alle Mandanten fragt allein die aktiven`() {
         val tenants = InMemoryTenants(tenantStates)
         RecalculationRunner(
-            unitOfWork, tenants, jobs, objects, stands, component, clock, leaseDuration = Duration.ofSeconds(30),
-            random = Random(7),
+            unitOfWork, tenants, jobs, objects, stands, component, clock, SharedCounter, noRights,
+            leaseDuration = Duration.ofSeconds(30), random = Random(7),
         ).runDue(BackgroundWork.RECALCULATION, WorkScope.AllTenants)
 
         assertEquals(listOf<TenantState?>(TenantState.ACTIVE), tenants.listed)
@@ -322,10 +331,77 @@ class RecalculationTest {
         create()
         catalog.active.clear()
         var finds = 0
-        val runner = runner { tenant -> if (tenant == a && ++finds == 3) tenantStates[a] = TenantState.SUSPENDED }
+        val runner = runner { tenant -> if (tenant == a && ++finds == 2) tenantStates[a] = TenantState.SUSPENDED }
         val taken = runner.claim(a)!!.single()
         assertEquals(JobOutcome.RESTING, runner.process(taken))
         assertEquals(taken, jobsOf(a).single())
+    }
+
+    @Test
+    fun `der neue Modellstand aendert den Sperrmodus und dieselben Werte erhoehen nicht erneut`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val modes = mutableListOf<CounterMode>()
+        val counter = observedRights(modes)
+        val model = ModelRecalculationRights(ModelStand("policy", "2", 2), mapOf("identity" to setOf("display_name")))
+        var reads = 0
+        val rights = RecalculationRightsSource { _, _ -> RecalculationRights(model.takeIf { ++reads > 1 }, emptyMap()) }
+        val runner = runner(rights = rights, counter = counter)
+        val taken = runner.claim(a)!!.single()
+        assertEquals(JobOutcome.COMPLETED, runner.process(taken))
+        assertEquals(listOf(CounterMode.SHARED, CounterMode.SHARED, CounterMode.ADVANCE), modes)
+        assertEquals(4, reads)
+        assertEquals(2L, stored(created).version)
+
+        val repeated = jobsOf(a).single().copy(jobId = UUID.randomUUID(), causeVersion = 2, status = RecalculationStatus.PENDING)
+        state.jobs[a to repeated.jobId] = repeated
+        assertEquals(JobOutcome.COMPLETED, runner.process(runner.claim(a)!!.single()))
+        assertEquals(listOf(CounterMode.SHARED, CounterMode.SHARED), modes.takeLast(2))
+        assertEquals(2L, stored(created).version)
+    }
+
+    @Test
+    fun `eine Zielabbildung macht die transitive Eingabe einer Berechnung relevant`() {
+        val chained = """
+            {"formatVersion": "1", "packageId": "kette", "version": "1.0.0", "schemaRefs": ["identity"],
+             "rules": [
+               {"ruleId": "anzeige", "typeId": "identity", "effect": {"kind": "SET_CALCULATED_ATTRIBUTE",
+                "attributeId": "display_name", "value": {"op": "attr", "source": "resource", "name": "given_name"}}},
+               {"ruleId": "suche", "typeId": "identity", "effect": {"kind": "SET_CALCULATED_ATTRIBUTE",
+                "attributeId": "search_name", "value": {"op": "attr", "source": "resource", "name": "display_name"}}}
+             ]}
+        """.trimIndent()
+        catalog.activate(a, chained)
+        val created = create()
+        val modes = mutableListOf<CounterMode>()
+        val target = TargetRecalculationRights(3, mapOf("identity" to setOf("search_name")))
+        val rights = RecalculationRightsSource { _, _ -> RecalculationRights(null, mapOf("directory" to target)) }
+        val runner = runner(rights = rights, counter = observedRights(modes))
+        assertEquals(JobOutcome.COMPLETED, runner.process(runner.claim(a)!!.single()))
+        assertEquals(listOf(CounterMode.SHARED, CounterMode.ADVANCE), modes)
+        assertEquals(TypedValue.Text("Ada"), stored(created).properties["display_name"])
+        assertNull(stored(created).properties["search_name"])
+    }
+
+    @Test
+    fun `ein unlesbares aktives Modell setzt zurueck und schreibt keine berechneten Werte`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val modes = mutableListOf<CounterMode>()
+        val rights = RecalculationRightsSource { _, _ -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE) }
+        val runner = runner(rights = rights, counter = observedRights(modes))
+        assertEquals(JobOutcome.RETRY, runner.process(runner.claim(a)!!.single()))
+        assertEquals(listOf(CounterMode.SHARED, CounterMode.SHARED), modes)
+        assertEquals(1L, stored(created).version)
+        assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
+    }
+
+    private fun observedRights(modes: MutableList<CounterMode>) = object : CounterStore by SharedCounter {
+        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+            check(counter == CounterKey.Rights)
+            modes += mode
+            return 0
+        }
     }
 
     @Test
@@ -374,7 +450,10 @@ class RecalculationTest {
         }
         assertThrows<IllegalArgumentException> { RecalculationWorker(port, threads = 0) }
         assertThrows<IllegalArgumentException> {
-            RecalculationRunner(unitOfWork, InMemoryTenants(tenantStates), jobs, objects, stands, component, clock, claimSize = 0)
+            RecalculationRunner(
+                unitOfWork, InMemoryTenants(tenantStates), jobs, objects, stands, component, clock,
+                SharedCounter, noRights, claimSize = 0,
+            )
         }
         RecalculationWorker(port, threads = 1, idleWait = Duration.ofMillis(1)).close()
     }

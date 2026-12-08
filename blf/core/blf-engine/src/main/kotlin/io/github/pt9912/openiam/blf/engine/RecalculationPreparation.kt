@@ -1,0 +1,68 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.Effect
+import io.github.pt9912.openiam.blf.rules.AttributeRef
+import io.github.pt9912.openiam.blf.rules.RuleDependency
+
+internal class RecalculationPreparation(
+    private val stands: RuleStands,
+    private val rights: RecalculationRightsSource,
+    private val writer: ObjectComponent,
+) {
+    internal data class Inputs(val active: List<RuleStand>, val rights: RecalculationRights)
+
+    internal data class Prepared(
+        val inputs: Inputs,
+        val objectVersion: Long?,
+        val changed: ObjectInstance?,
+        val mode: CounterMode,
+    )
+
+    fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
+        val active = stands.active(tx, job.tenantId).sortedBy { it.stand.packageId }
+        val rights = rights.current(tx, job.tenantId)
+        val inputs = Inputs(active.map { it.stand }, rights)
+        if (stored == null) return Prepared(inputs, null, null, CounterMode.SHARED)
+        val stand = stands.of(tx, job.tenantId, job.ruleVersion)
+            ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
+        val values = stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { it.effect as? Effect.SetCalculated }
+            .associate { it.attributeId to Evaluator.evaluate(it.value, stored) }
+        val changed = writer.calculatedChange(stored, values)
+        if (changed == null) return Prepared(inputs, stored.version, null, CounterMode.SHARED)
+        val relevant = relevantAttributes(rights, active.flatMap { it.graph })
+        val advance = values.keys.any { attribute ->
+            stored.properties[attribute] != changed.properties[attribute] &&
+                AttributeRef(stored.typeId, attribute) in relevant
+        }
+        return Prepared(inputs, stored.version, changed, if (advance) CounterMode.ADVANCE else CounterMode.SHARED)
+    }
+
+    fun current(tx: Transaction, tenantId: TenantId) =
+        Inputs(stands.activeVersions(tx, tenantId), rights.current(tx, tenantId))
+
+    /** Rückwärts über die Schreibkante schließt jeder Pfad auch die Eingaben seiner Berechnung ein. */
+    private fun relevantAttributes(rights: RecalculationRights, graph: List<RuleDependency>): Set<AttributeRef> {
+        val relevant = mutableSetOf(AttributeRef("role", "permissions"))
+        rights.model?.attributesByType?.let { relevant.addAll(attributes(it)) }
+        rights.targets.values.forEach { relevant.addAll(attributes(it.attributesByType)) }
+        val byOutput = graph.groupBy { it.writes }
+        val toVisit = ArrayDeque(relevant)
+        while (toVisit.isNotEmpty()) {
+            for (rule in byOutput[toVisit.removeFirst()].orEmpty()) {
+                rule.reads.filterTo(toVisit) { relevant.add(it) }
+            }
+        }
+        return relevant
+    }
+
+    private fun attributes(byType: Map<String, Set<String>>): List<AttributeRef> =
+        byType.flatMap { (type, attributes) -> attributes.map { AttributeRef(type, it) } }
+}
