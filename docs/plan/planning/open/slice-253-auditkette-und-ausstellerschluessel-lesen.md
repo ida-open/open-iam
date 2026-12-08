@@ -28,7 +28,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Ziel:** Der PostgreSQL-Adapter liest Audit-Ketten einschließlich Prüfpunkten und Archivpräfix. Der Leseweg für
 `IssuerKeyRecordPort` findet den zuständigen Stand der RSA-Mindestbitzahl im richtigen Mandanten.
 
-Schreiben und kanonische Audit-Kodierung trägt [slice-252](slice-252-audit-ketten-in-postgresql-schreiben.md).
+Schreiben und kanonische Audit-Kodierung trägt
+[slice-252](../in-progress/slice-252-audit-ketten-in-postgresql-schreiben.md).
 Den periodischen Verifier und die Aufbewahrungs-Orchestrierung trägt Wave 004.
 
 ## 2. Definition of Done
@@ -49,7 +50,8 @@ Den periodischen Verifier und die Aufbewahrungs-Orchestrierung trägt Wave 004.
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): [slice-252](slice-252-audit-ketten-in-postgresql-schreiben.md) ist abgeschlossen.
+**Start** (`next` → `in-progress`):
+[slice-252](../in-progress/slice-252-audit-ketten-in-postgresql-schreiben.md) ist abgeschlossen.
 Die Archiveinbindung für den Audit-Leseweg hat einen ausführbaren Vertrag.
 
 - `in-progress` → `next`: Der produktive Vertrag braucht einen eigenständig lieferbaren zusätzlichen Schnitt.
