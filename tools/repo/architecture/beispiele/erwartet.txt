@@ -1,5 +1,4 @@
-# Erwartete Befunde der Beispiele (tools/repo/architecture-fixtures.sh, SPEC-082; Menge: ADR-0069 Nr. 4 fuer B01 bis
-# B19, ADR-0073 Nr. 1 fuer B20 bis B28 und B30 bis B31, SPEC-441 Nr. 10 a) fuer B29).
+# Erwartete Befunde des Architektur-Beispielsatzes (tools/repo/architecture-fixtures.sh, SPEC-082, ADR-0073).
 # Form: B<nr> pfad:zeile: regel — je Beispiel die Zeilen seiner Dateien; verglichen als Multimenge.
 B01 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B01Spring.kt:3: app-impurity
 B02 blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/beispiel/B02Micronaut.kt:3: app-impurity

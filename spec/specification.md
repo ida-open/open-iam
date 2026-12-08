@@ -8355,8 +8355,9 @@ einem IAM-Modul der Anwendungsschicht oder einem Lesepfad außerhalb von `ARC-06
 zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen;
 `architecture-check` weist `ARCH-NEG-03`, `-04`, `-05`, `-07`, `-11`, `-19`, `-20` und den Teil Logik von `ARCH-NEG-12`
 nicht ab: `-03` bis `-05` halten die Port-Contracts und die Prüfung der API-Kompatibilität, `-07` (SPEC-035, `HEX-06`)
-das fachliche Review, der Teil Logik von `-12` ein Test, bis dahin das Review, `-11`, `-19` und `-20` das Review, bis
-die Regel samt Beispiel in `.a-check.yml` steht.
+das fachliche Review, für Logik in Typmodulen (`-12`) ebenfalls das fachliche Review. Ein Test kann diese Grenze
+mindern, sobald er die erlaubte Typform prüft. Für beide Grenzen wird die Prüfmöglichkeit neu bewertet, sobald ein
+Verstoß dem Review entgeht. `-11`, `-19` und `-20` hält das Review, bis die Regel samt Beispiel in `.a-check.yml` steht.
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
@@ -8425,7 +8426,7 @@ SPEC-080.
 | `ARCH-NEG-10` | Koordinate einer Client-Bibliothek eines Provisionierungsziels in der Build-Datei eines Fachmoduls |
 | `ARCH-NEG-12` | je Typmodul ein ausgeschriebener Name eines nach SPEC-076 d) gesperrten JDK-Typs |
 | `ARCH-NEG-14` bis `ARCH-NEG-16` | je ein Import: Kern zu Adapter, Driving zu Driven Adapter, Driven zu Driving Adapter |
-| `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access` |
+| `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access`; dazu der Teilname nach SPEC-441 Nr. 10 a) in `blf-policy` |
 | `ARCH-NEG-18` | Kante in der Build-Datei von `open-iam-access` zu `open-iam-governance` |
 | `ARCH-NEG-21` | Import einer Klasse aus `blf-engine` in `open-iam-domain` |
 | `ARCH-NEG-22` | Import einer Klasse aus `open-iam-provisioning` in einem Connector |

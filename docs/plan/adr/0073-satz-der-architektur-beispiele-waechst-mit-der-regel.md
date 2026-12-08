@@ -1,6 +1,6 @@
 # ADR-0073: Der Satz der Architektur-Beispiele wächst mit der Regel
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -162,6 +162,7 @@ Beispiele 1 bis 19 als heutiger Bestand sowie ein Lauf und kein Beispiel für da
 | 2026-12-02 | Proposed | Querbefund 1 der Durchsicht der ADRs vor der Annahme-Runde |
 | 2026-12-02 | Überarbeitet nach Durchsicht, weiter Proposed: Nr. 1 gilt für verbietende Zeilen ab der Annahme, ein Beispiel je Fall statt je Variante, Träger im Reviewer-Skill; Nr. 3 mit den Ausgängen gemindert, akzeptiert, offen und dem Stempel eines Tests, der Quelltext liest; Nr. 4 entfällt (folgt aus [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 b)); Folgepflichten zu Zahl, Spezifikation und Index; Review kein Eintrag der Fitness Function | Review-Report [`2026-12-02-adr-0073.md`](../../reviews/2026-12-02-adr-0073.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-02 | Wortlaut zu Nr. 3 a) angeglichen, weiter Proposed | Review-Report [`2026-12-02-adr-0073-nachschau.md`](../../reviews/2026-12-02-adr-0073-nachschau.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-08 | Accepted | Ausdrückliche Freigabe des Operators für die vorliegende Fassung |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

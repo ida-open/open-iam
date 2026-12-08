@@ -55,6 +55,12 @@ der Typmodule. Jeder Diff an `.a-check.yml` oder an der Sollform ist eine Änder
 `exclude` oder ein Regex-Zweig für eine einzelne Datei, ein Symbol oder eine verbotene Kante ist eine Ausnahme und
 unzulässig.
 
+Eine neue oder geänderte verbietende Zeile unter `tech`, `constructs` oder in der Allowlist unter `shapes` erhält
+im selben Slice ein Beispiel, wenn sie einen bisher unbelegten Fall nach `SPEC-082` prüfbar macht. Das Beispiel
+trifft genau diese Zeile. Fall und erwarteter Befund stehen in der Spezifikation und in der Befundmenge.
+Das Review liest die Zuordnung nach Nr. 1 der
+[ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
+
 ## Beispiele
 
 `make architecture-fixtures` (in `make gates`) legt `tools/repo/architecture/beispiele/baum/` über eine Kopie dessen,
@@ -63,8 +69,8 @@ Zeilen `pfad:zeile: regel` mit `tools/repo/architecture/beispiele/erwartet.txt`;
 Beispiel. Eine Build-Datei im Baum ersetzt die des Moduls ganz; jedes Beispiel bringt die Klassen mit, auf die es zeigt.
 Danach endet das Aufrufskript für sechs Schreibweisen von `allow` und `markers.ignore_symbols` (ungequotet, in doppelten
 und einfachen Anführungszeichen, als Escape, als Flow-Mapping) vor dem Start von a-check mit Exit 2 (Schlüsselprobe).
-Der Bestand ist fest: `erwartet.txt` führt genau die Kennungen B01 bis B<n> (`n` ist `beispiele_soll` im Skript), jede
-Datei `B<nr>*` im Baum gehört zu einer dieser Kennungen, jede Build-Datei im Baum steht in einer erwarteten Zeile.
+Der Lauf prüft die Kennungen B01 bis B<n> aus `erwartet.txt` gegen `beispiele_soll` im Skript. Er ordnet jede Datei
+`B<nr>*` im Baum einer Kennung zu und prüft, dass jede Build-Datei im Baum in einer erwarteten Zeile steht.
 Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures):
 
 | Nr. | Fall | Datei (Modul) | Befund |
@@ -151,3 +157,10 @@ Die akzeptierten Negative aus
 9. **Zeile unter `shapes` eines neuen Moduls:** Fehlt sie, prüft `make architecture-check` die Build-Datei des Moduls
    nicht und meldet nichts. Für `blf-testing` und `open-iam-testing` meldet es allein `make architecture-fixtures`: Das
    Beispiel des Moduls (Nr. 30, 31) verliert seinen erwarteten Befund. Für ein Modul ohne Beispiel meldet es kein Gate.
+
+Für Regeln außerhalb des Ausdrucksvermögens von a-check hält
+[ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
+Nr. 3 drei Ausgänge fest. Ein Test mindert die Grenze mit nachgewiesenen Eingängen. Eine akzeptierte Regel
+hat Begründung und Wiedervorlage und steht gegebenenfalls im Reviewer-Skill. Ein offener Test bekommt seinen
+Träger im Lifecycle. Kundenspezifische Entscheidungen in Connectoren und Logik in Typmodulen hält das Review.
+Ein vom Review übersehener Verstoß löst die erneute Bewertung der Prüfmöglichkeit aus.

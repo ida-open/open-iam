@@ -105,9 +105,12 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   außerhalb von `EventWriter` (`SPEC-440` Nr. 6 h)), ein Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus
   einem Connector, einem IAM-Modul oder einem Lesepfad außerhalb von `ARC-061` (`ARCH-NEG-11`), ein Import eines
   Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`), ein Zugriff auf `AuditLog` oder
-  `AuditChainStore` außerhalb der Audit-Kette und, ab der Annahme von ADR-0073, eine neue verbietende Zeile in
-  `.a-check.yml` (`tech`, `constructs`, Allowlist unter `shapes`) für einen Fall ohne Beispiel in `SPEC-082`. Der
-  Reviewer sucht sie im Diff; ein Verstoß ist HIGH (ADR-Verstoß), fehlt nur das Beispiel, MEDIUM.
+  `AuditChainStore` außerhalb der Audit-Kette. Der Reviewer sucht diese Regeln im Diff. Ein übersehener Verstoß
+  löst die erneute Bewertung aus ([ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 b)).
+- **Beispiel zur verbietenden Zeile** — Für neue oder geänderte Verbote in `tech`, `constructs` und der Allowlist
+  unter `shapes` prüft das Review die Zuordnung nach [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1.
+  Für einen bisher unbelegten, jetzt prüfbaren Fall gehören Spec-Fall, Beispiel für genau diese Zeile und erwarteter
+  Befund in denselben Slice. Ein fehlendes Beispiel ist MEDIUM.
 
 **LOW** — *mit Konventions-Anker* (ADR, Hard Rule, Linter-Regel, Eintrag im
 Reviewer-Skill): stilistisch unschön ohne semantische Auswirkung, einmalige

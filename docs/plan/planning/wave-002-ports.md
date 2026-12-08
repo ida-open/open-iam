@@ -63,8 +63,8 @@ Abhängigkeit auf `blf-policy`, Architektur-Ausnahme nach `SPEC-080`)
   `Proposed`-ADR deckt, folgt dem Ausgang des Schritts im Command `implement-slice` (Beobachtung
   `abweichung-gedeckt-von-proposed-adr`). Die Zeile im Drift-Log der Roadmap hält die Abweichung fest.
   Dazu kommt [ADR-0073](../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md), nicht eine der ADRs der
-  Roadmap-Zeile: Sie steht auf `Proposed` und deckt die Beispiele B20 bis B28 von `slice-146`. Trigger: ihre Annahme;
-  wird sie anders angenommen, ist das Nacharbeit an diesen Beispielen.
+  Roadmap-Zeile. Bei der Eröffnung stand sie auf `Proposed`. Der Operator nahm sie am 2026-12-08 in dieser Fassung
+  an. Ihre Entscheidung über den wachsenden Beispielsatz deckt die Beispiele B20 bis B28 von `slice-146`.
 
 ## 3. Closure-Trigger (Welle schließt)
 
