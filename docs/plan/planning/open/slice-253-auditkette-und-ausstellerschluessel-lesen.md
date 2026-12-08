@@ -32,12 +32,17 @@ Schreiben und kanonische Audit-Kodierung trägt
 [slice-252](../in-progress/slice-252-audit-ketten-in-postgresql-schreiben.md).
 Den periodischen Verifier und die Aufbewahrungs-Orchestrierung trägt Wave 004.
 
+Die PostgreSQL-Datenform der auditierbaren Kennungen gehört zum gemeinsamen Schreib- und Lesepfad.
+Der Durchstich belegt, dass ein gültiger I-JSON-Text mit U+0000 in `actor.principalId` und `objectRef.id`
+exakt zurücklesbar bleibt und der Hash die ursprünglichen Werte belegt.
+
 ## 2. Definition of Done
 
 - [ ] `AuditChainStore` liest die Kette mit Fortsetzung über das Archivpräfix und behandelt einen unbekannten
       Cursor neutral. `PERS-CT-16` läuft gegen PostgreSQL.
 - [ ] `IssuerKeyRecordPort` liest den passenden Eintrag für Mandant, Aussteller und Mindestbitzahl aus Online-Speicher
       und Archiv. Die Fälle unterscheiden Abwesenheit und `PERSISTENCE_UNAVAILABLE`.
+- [ ] Schreib- und Lesepfad halten die exakten Fachwerte der auditierbaren Kennungen bei U+0000.
 - [ ] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
 - [ ] Review und Verifikation sind belegt. Die Closure hält Lerneintrag, Risiken und Beobachtungen fest.
 
