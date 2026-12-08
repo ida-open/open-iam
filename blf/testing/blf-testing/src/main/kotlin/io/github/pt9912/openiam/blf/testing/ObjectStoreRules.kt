@@ -201,6 +201,7 @@ internal object ObjectStoreRules {
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, entry(low, 3600)) }
         oracle(pending(A) == ordered) { "ein zweites recordDeletion änderte die ausstehenden Einträge: ${pending(A)}" }
 
+        submicrosecondsPrecedeUuid(ordered)
         val rest = ordered.drop(1)
         unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, ofTenant) }
         oracle(pending(A) == rest) { "confirmArchived entfernte nicht genau den ersten Eintrag: ${pending(A)}" }
@@ -213,6 +214,22 @@ internal object ObjectStoreRules {
         oracle(pending(A) == rest) { "ein bestätigter Eintrag wurde durch recordDeletion erneut ausstehend" }
 
         eraseCountsObjects(rest, ofTenant)
+    }
+
+    /** Zwei Zeitpunkte im selben PostgreSQL-Mikrointervall behalten ihre Reihenfolge vor der UUID. */
+    private fun ObjectStoreSubject.submicrosecondsPrecedeUuid(existing: List<DeletionEntry>) {
+        val later = DeletionEntry(A, byteId(0x10, 5), OLDEST.plusNanos(900))
+        val earlier = DeletionEntry(A, byteId(0xff, 5), OLDEST.plusNanos(100))
+        unitOfWork.inTenant(A) { tx ->
+            store.recordDeletion(tx, A, later)
+            store.recordDeletion(tx, A, earlier)
+            store.recordDeletion(tx, A, earlier.copy(deletedAt = later.deletedAt))
+        }
+        oracle(pending(A) == existing + listOf(earlier, later)) { "Löschprotokoll verliert den Rest der Mikrosekunde" }
+        unitOfWork.inTenant(A) { tx ->
+            store.confirmArchived(tx, A, earlier.copy(deletedAt = later.deletedAt))
+            store.confirmArchived(tx, A, later)
+        }
     }
 
     private fun ObjectStoreSubject.eraseCountsObjects(rest: List<DeletionEntry>, confirmed: DeletionEntry) {

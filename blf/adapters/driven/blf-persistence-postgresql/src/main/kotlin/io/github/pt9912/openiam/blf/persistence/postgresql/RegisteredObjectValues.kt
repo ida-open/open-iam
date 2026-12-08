@@ -69,15 +69,17 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
             check(calculated) { "historischer Wert hat keinen Zustand" }
             return UndeterminedValue
         }
-        return when (definition.dataType) {
-            DataType.TEXT, DataType.ENUM, DataType.UUID -> text(value as String)
-            DataType.INTEGER -> TypedValue.Integer(value as Long)
-            DataType.BOOLEAN -> TypedValue.Bool(value as Boolean)
-            DataType.DECIMAL -> ObjectValue.Decimal(if (value is Long) BigDecimal.valueOf(value) else value as BigDecimal)
-            DataType.DATE -> ObjectValue.Date(LocalDate.parse(value as String))
-            DataType.DATETIME -> ObjectValue.DateTime(Instant.parse(value as String))
-            DataType.LIST -> list(value as List<*>)
-        }
+        return knownHistoryValue(value)
+    }
+
+    private fun knownHistoryValue(value: Any): ObjectValue = when (definition.dataType) {
+        DataType.TEXT, DataType.ENUM, DataType.UUID -> text(value as String)
+        DataType.INTEGER -> TypedValue.Integer(value as Long)
+        DataType.BOOLEAN -> TypedValue.Bool(value as Boolean)
+        DataType.DECIMAL -> ObjectValue.Decimal(if (value is Long) BigDecimal.valueOf(value) else value as BigDecimal)
+        DataType.DATE -> ObjectValue.Date(LocalDate.parse(value as String))
+        DataType.DATETIME -> ObjectValue.DateTime(Instant.parse(value as String))
+        DataType.LIST -> list(value as List<*>)
     }
 
     private fun text(value: String): TypedValue = if (definition.pseudonymization == Pseudonymization.NONE) {
