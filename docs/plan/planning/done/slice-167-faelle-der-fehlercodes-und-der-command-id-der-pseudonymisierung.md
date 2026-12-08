@@ -250,7 +250,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-6 betraf den Plan, nicht einen Kommentar im Code),
   `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (siehe §6).
 - **Folge-Slices:** Angelegt in `open/`, alle in `wave-002-ports` und vor `slice-147`:
-  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
+  [`slice-216`](../in-progress/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
   (`G-167-1` bis `G-167-4`: Architect-Entscheid, danach Fälle),
   [`slice-217`](../done/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md)
   (`G-167-5`: Person je Zuordnung),
