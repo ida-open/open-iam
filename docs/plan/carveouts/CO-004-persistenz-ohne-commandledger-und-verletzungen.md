@@ -46,7 +46,8 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
 
 - Der Modulvertrag `CommandLedger` (`SPEC-440` Nr. 6, `SPEC-443`) steht mit Deklaration in `blf-api`,
   Umsetzung in `blf-security` und Anschluss der Aufrufer bei `slice-053` in `wave-003-persistenz`.
-  Anlage, Änderung und Zurückschreiben laufen damit nicht als versionierte Commands ([LH-FA-03.a](../../../spec/specification.md#lh-fa-03a--recalculation),
+  Anlage, Änderung und Zurückschreiben laufen damit ohne versionierte Commands
+  ([LH-FA-03.a](../../../spec/specification.md#lh-fa-03a--recalculation),
   [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) Nr. 3). Eine wiederholte Anlage oder Änderung
   mit derselben `commandId` wird nicht als Wiederholung erkannt; das Zurückschreiben bleibt über die Version des
   Objekts abgesichert. Ebenso laufen die Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` ohne Ledger; eine
