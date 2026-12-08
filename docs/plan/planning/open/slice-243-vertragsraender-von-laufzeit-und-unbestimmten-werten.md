@@ -1,0 +1,168 @@
+# Slice slice-243: Vertragsränder von Laufzeit und unbestimmten Werten
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+
+**Bezug:**
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework);
+[LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik);
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
+[ADR-0007](../../adr/0007-deploymentunabhaengiges-framework.md),
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-403` · `SPEC-456` · `SPEC-238` · `SPEC-428` · `SPEC-299` · `SPEC-441`
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner). **Datum:** 2026-12-08.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Fälle von `BusinessLogicRuntime` und `UndeterminedValuePort` belegen die Form und Reihenfolge ihrer
+Antworten sowie die fachlichen Unterschiede bei gleichzeitig möglichen Abweisungen. Die bestehenden öffentlichen
+Portsignaturen führen die Fälle.
+
+**Übernimmt:** G-171-3, G-171-4, G-171-6, G-196-1 und G-196-2 aus `slice-198` sowie die Anteile dieser Ports an
+G-171-5 und G-171-8. Die Entscheidung steht in `f2d662f4`. `SPEC-428` Nr. 2 a) und b) tragen G-196-2 bereits.
+
+- `SPEC-456` ordnet Berechtigung vor Versions- und Existenzaussagen, unterscheidet eine ungültige Versionskennung
+  und einen nie aktivierten Stand und bindet Trace und Wirkungen an die signierte Paketliste. `validate` liefert
+  leere `decisions`, eine Auswertung ohne Simulation leere `rejections`.
+- `SPEC-238` bindet die Adressverwendung `OTHER` vor die Indexprüfung. `SPEC-428` setzt `NOT_INITIALIZED` vor
+  die Mandantenprüfung. Kombinierte Aufrufe und Einzelkontrollen beobachten beide Ränder.
+- `SPEC-403` legt die Reihenfolge der UUID und des Attributnamens, die beiden Pflichtteile des Cursors und die
+  getrennten Rechte für Vorschau und Bestätigung fest. Das produktive Audit trägt den bestätigenden Principal
+  nach SPEC-123.
+- `SPEC-299` Nr. 7 führt `BLR-SC-nn` und `UVP-SC-nn`. Das Orakel von `OWN-ADAPTER-02` bindet eine
+  eingespielte Verletzung an genau die Szenarien, die diese Zusage prüfen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Freigabeschlüssel und Betreiberbindung verbleiben in `slice-198`.
+- `previewDigest` und `schemaViolations` für die Lücken G-9 und G-10 trägt `slice-173`.
+- Die Regelauswertung, Audit-Erzeugung und produktive Laufzeit trägt `wave-004-kern`.
+- Das isolierte Beispielprojekt von `OWN-ADAPTER-02` entsteht mit `slice-147`; hier steht das Orakel.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] `BLR-SC` prüft die beobachtbare Trace-Form sowie die Fehlerreihenfolge aus §1 mit Einzelkontrollen und
+      Gegenproben. Die vorhandenen Szenariokennungen und die Katalog-Zuordnung bleiben eindeutig.
+- [ ] `UVP-SC` belegt Sortierung, Cursor und Bestätigungsrechte. Unbeobachtbare Felder tragen Teil-Vermerk,
+      Träger und Auslöser. Die Sensor-Doku folgt der aktualisierten Fallbindung.
+
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das in §7.
+
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-testing` · `RuntimeScenarios`, `UndeterminedValueScenarios` | update | Trace, Kontext, Cursor und Bestätigung nach SPEC-456/238/428/403 |
+| `blf-testing` · Speicheradapter, Kataloge und Erwartungsmengen | update | Gegenproben zu den jeweils beobachtbaren Zusagen |
+| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Fallbindung und nachweisbare Grenzen |
+| `stempel/` | update | schreibt der Lauf der betroffenen Einheit |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `f2d662f4` ist auf `main`, `slice-171`, `slice-173` und `slice-196`
+liegen in `done/`. Sobald ein laufender Slice dieselben Testkit-Dateien berührt, wird erst sein Lauf abgeschlossen.
+Der Slice geht `slice-147` voraus.
+
+**Rückführungen — vorab benennen:**
+
+- `in-progress` → `next`: Ein Fall verlangt eine weitere Portfamilie.
+- `in-progress` → `open`: Eine der Festlegungen aus §1 wird wieder geöffnet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD erfüllt, unabhängige Prüfung und grüne Laufbelege liegen vor, und §7 enthält den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Reihenfolge eines gleichartigen Paares von Trace- oder Cursorwerten bleibt im Aufbau ununterscheidbar
+  — **Ausgang:** bei Closure.
+- Der Bestätigungsfall kann den produktiven Audit-Akteur nicht lesen — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` trägt den
+Abgleich der kombinierten Fehlerfälle mit der Prioritätsregel. `BEO-ALL/spec-luecke-ohne-traeger` trägt den
+benannten Anschluss an die produktive Laufzeit.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

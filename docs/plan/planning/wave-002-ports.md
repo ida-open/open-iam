@@ -79,6 +79,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Der Trigger-Audit der ADRs der Roadmap-Zeile ist gelaufen: Für jede, die bei der Eröffnung `Proposed` war, steht
   der Stand und, wo sie anders angenommen wurde, der Slice mit der Nacharbeit in der Closure-Notiz; dasselbe gilt für
   [ADR-0073](../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
+- Der Carveout-Audit [`slice-245`](open/slice-245-carveout-audit-wave-002-ports.md) ist nach M2 abgeschlossen. Sein
+  Audit-Block steht in
+  `done/wave-002-ports-results.md` vor der Wellen-Ablage.
 - Closure-Notiz `wave-002-ports-results.md` mit Lerneintrag.
 
 ## 4. Slices in dieser Welle
@@ -148,7 +151,7 @@ vergessen wird.
 | [slice-195](done/slice-195-szenarien-der-ports-von-provisionierung-und-bestandsaufnahme.md) | Szenarien von `TargetMappingPort`, `TargetAdoptionPort` und `ProvisioningOrderPort` (`read`, `list`, `decide`) | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-196](done/slice-196-errorcodes-der-mandantenmehrdeutigkeit-und-der-gleichheitsauswahl-in-blf-api.md) | Fehlercodes der Mandantenmehrdeutigkeit und der Gleichheitsauswahl in `blf-api` | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) |
 | [slice-197](done/slice-197-luecken-der-rollen-zuweisungs-angebots-und-grant-ports-architect-entscheid-danach-faelle.md) | Lücken der Rollen-, Zuweisungs-, Angebots- und Grant-Ports: Architect-Entscheid, danach Fälle | [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-52](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
-| [slice-198](open/slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) | Lücken der Einstiegs-Ports aus `slice-171`: Architect-Entscheid, danach Fälle | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-198](open/slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) | Allowlist und Betreiberbindung | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-199](done/slice-199-szenarien-von-accessrequestport-und-recertificationport-mit-fixture-fuer-stufen-kampagne-und-zeit.md) | Szenarien von `AccessRequestPort` und `RecertificationPort` in `open-iam-testing`, mit Fixture für Stufen, Kampagne und Zeit | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-42](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-200](in-progress/slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md) | Lücken der Governance-Ports (Vertretung, Ausnahme, Bericht): Architect-Entscheid, danach Fälle | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-201](done/slice-201-zeitsteuerung-lebenszyklus-audit-und-ereignisse-der-governance-ports-szenarien.md) | Szenarien zu Zeitsteuerung, Lebenszyklus, Audit und Ereignissen von `DeputyPort`, `SodExceptionPort` und `AccessReportPort` in `open-iam-testing` | [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-41](../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-43](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
@@ -164,6 +167,7 @@ vergessen wird.
 | [slice-240](done/slice-240-freigabe-und-ausfuehrung-der-rueckfuehrung-pruefen.md) | Freigabe und Ausführung der Rückführung prüfen | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-241](done/slice-241-verworfene-neuberechnungsauftraege-in-der-liste-pruefen.md) | `DISCARDED` in der Port-Liste der Neuberechnungsaufträge (G-8) | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) |
 | [slice-242](open/slice-242-unbekannte-cursor-am-auditchainstore-abweisen.md) | Neutraler unbekannter Cursor im Audit-Kettenspeicher | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [slice-243](open/slice-243-vertragsraender-von-laufzeit-und-unbestimmten-werten.md) | Vertragsränder von Laufzeit und unbestimmten Werten | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-12](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [slice-217](done/slice-217-person-je-zuordnung-in-der-fixture-der-rueckfuehrung-dieselbe-person-und-identity-context-mismatch.md) | Person je Zuordnung in der Fixture der Rückführung: dieselbe Person und `IDENTITY_CONTEXT_MISMATCH` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-218](done/slice-218-pseudonymization-unavailable-ohne-rueckfuehrung-am-objectcommandport.md) | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückführung: Fälle von `PSEUDO-E2E-011` am `ObjectCommandPort` | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | [slice-219](done/slice-219-wiederholung-einer-command-id-bei-gesperrtem-mandanten-geloeschtem-objekt-und-aufbewahrung-am-laufport.md) | Wiederholung einer `commandId` bei gesperrtem Mandanten, gelöschtem Objekt und Aufbewahrung am Laufport | [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
@@ -171,6 +175,7 @@ vergessen wird.
 | [slice-226](done/slice-226-vertraege-der-rechtepruefung-modellpruefung-und-zugriffsdaten-festlegen.md) | Öffentliche Modulverträge der Rechteprüfung, Modellprüfung und Zugriffsdaten mit Isolationsfällen festlegen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) |
 | [slice-227](done/slice-227-stempel-nach-fehlgeschlagenem-gradle-lauf-erhalten.md) | Gültige Altbelege nach fehlerhaftem Testlauf erhalten | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-228](done/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md) | Modelltests in ein internes Gradle-Projekt verlagern und Stempelübernahme belegen | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| [slice-245](open/slice-245-carveout-audit-wave-002-ports.md) | Carveout-Audit nach M2 vor der Wellen-Ablage | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
@@ -245,8 +250,9 @@ doppelte Überschrift `### SPEC-367` aus der Verifikation von `slice-197`; Archi
 gebauten Ports“) kommt `slice-201` (Szenarien zu Zeitsteuerung `EXPIRED`, Lebenszyklus und Wechsel der Vorgesetzten,
 Audit und Ereignissen, Meldung nach Ablauf einer Ausnahme und den Berichtsfeldern von `DeputyPort`, `SodExceptionPort`
 und `AccessReportPort`, die `slice-194` nicht fährt); die Antworten zu `slice-200` ändern Szenarien, die er trägt.
-Aus dem Review von `slice-196` (F-2) nimmt `slice-198` die Lücken `G-196-1` und `G-196-2`
-(Prüfreihenfolge von `addressUse` `OTHER` und von `NOT_INITIALIZED` am Driving Port von `BusinessLogicRuntime`) auf.
+Aus dem Review von `slice-196` (F-2) trägt `slice-243` die Prüfreihenfolge der Adressverwendung `OTHER`
+und den Nachweis von `NOT_INITIALIZED` vor der Mandantenprüfung am Driving Port der Laufzeit. `slice-198` trägt
+die Übernahme von Freigabeschlüsseln und Betreiberbindungen. Beide Slices gehen `slice-147` voraus.
 
 Aus §3 von `slice-197` („Träger der Reste von Lücke 1“) kommt `slice-202` (Neuberechnungsauftrag, Audit und Ereignisse
 der vier Ports von Zugriff und Rollen, Zeitsteuerung von Zuweisung und Zugriff, Mandanten-Szenario von `access-grant`
@@ -354,7 +360,7 @@ Sie folgen den jeweils benannten Spec-Klärungen, laufen wegen gemeinsamer Testk
 `slice-196` folgt `slice-171` und geht `slice-147` voraus; `slice-197` folgt `slice-178`, geht `slice-147` voraus
 und startet erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-198` folgt `slice-171`,
 geht `slice-147` voraus und startet ebenso erst, wenn die Spezifikation die Lücken geschlossen hat; `slice-196` und
-`slice-198` ändern dieselben Dateien in `blf-testing` und laufen nacheinander; `slice-215` folgt
+`slice-243` ändern dieselben Dateien in `blf-testing` und laufen nacheinander; `slice-215` folgt
 `slice-192`, geht `slice-147` voraus und startet erst, wenn der Architect die Lesart zu `slice-193` G-163-2
 entschieden hat; `slice-179` folgt `slice-175` und
 geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
@@ -363,7 +369,8 @@ geht `slice-147` voraus; `slice-185` bis `slice-187` (Folgen von
 voraus. Sie ändern dieselbe öffentliche Audit-Datei und laufen nacheinander.
 `slice-185` startet nach `slice-186` und dem Entscheid zu G-10. `slice-187` setzt die geschlossenen Lücken der
 Schlüssel- und Prüffamilien um. `slice-242` folgt `slice-187`, trägt den Kettenspeicher und geht `slice-147` voraus.
-`slice-147` folgt allen übrigen und schließt M2; `slice-162` startet mit der
+`slice-147` folgt den übrigen Port-Slices und schließt M2. `slice-245` folgt nach M2 vor der Wellen-Ablage;
+`slice-162` startet mit der
 Festlegung des
 Architects und zieht den Signaturstand nach `SPEC-532` Nr. 6 nach, wenn `slice-147` früher ablegt. `slice-055`
 baut

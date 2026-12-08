@@ -52,7 +52,7 @@ Eingabe des Ports nicht auslösbar ist, steht er als Teil-Vermerk mit Träger st
   solchen Code nennt, steht vor dem Eintrag.
 - Eine Änderung der Spezifikation — nicht nötig, sie entscheidet die drei Codes schon; findet der Lauf einen
   Widerspruch (Status, Auslöser, Prüfreihenfolge), nennt er ihn als Frage an den Architect statt zu wählen.
-- Die übrigen Lücken aus dem Plan von `slice-171` (`G-171-1` bis `G-171-6`, `G-171-8`) — `slice-198`.
+- Die übrigen Lücken aus dem Plan von `slice-171` (`G-171-1` bis `G-171-6`, `G-171-8`) — `slice-198` und `slice-243`.
 
 Was hier steht, ist die Grenze, an der ein wachsender Slice sich messen lässt:
 Wer später etwas mitnimmt, das hier ausgeschlossen war, hat den Plan
@@ -234,8 +234,8 @@ dasteht.
   drei Einträge nicht — **Ausgang:** entfallen; `make gates` und die Tests von `blf-api` sind grün, keine solche
   Stelle fand sich.
 - `G-196-1` (Prüfreihenfolge von `addressUse` `OTHER` gegen `QUERY_ATTRIBUTE_NOT_INDEXED`) und `G-196-2`
-  (`NOT_INITIALIZED` am Driving Port) — **Ausgang:** weiter offen; Träger: `slice-198` (Lücken 8 und 9); Trigger: Start
-  von `slice-198`.
+  (`NOT_INITIALIZED` am Driving Port) — **Ausgang:** weiter offen; Träger: `slice-243`; Trigger: Start des
+  Laufzeit-Falllaufs, bei G-196-2 nach `SPEC-428` Nr. 2 a) und b).
 
 ## 7. Closure-Notiz
 
@@ -253,7 +253,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Gegenstand: Die Fälle zu `PSEUDONYM_QUERY_UNSUPPORTED` und zum Mandantenclaim mit mehreren Werten gehen an die Slices,
 die die Roadmap-Zeilen `wave-004-kern` und `wave-006-adapter` nennen, die Lücken `G-196-1` und `G-196-2` an
-`slice-198`.
+`slice-243`.
 
 - **Was hat funktioniert:** Bau (Implementer-Subagent), Review und Verifikation je in frischem Kontext, die
   Verifikation auf einer anderen Maschine als der Bauer. `make contract-test` führt 384 Fälle PASS; die 13 neuen
@@ -274,7 +274,7 @@ die die Roadmap-Zeilen `wave-004-kern` und `wave-006-adapter` nennen, die Lücke
   verkörpert, deshalb steht kein Feld `liegt in`.
 - **Beobachtungs-Register (`../observations/`):** `BEO-ALL/dod-sagt-ungebautes-zu` (Review F-1, Verifikation V-1)
   trat wieder auf; der Fund steht als Datei unter `evidence/`.
-- **Folge-Slices:** `slice-198`; die übrigen Punkte stehen mit Träger und Trigger in §6.
+- **Folge-Slices:** `slice-198` und `slice-243`; die übrigen Punkte stehen mit Träger und Trigger in §6.
 - **Risiken aus §6:** siehe die Ausgänge dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

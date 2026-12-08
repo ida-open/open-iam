@@ -12241,7 +12241,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    ```
 
    - a) `state` ist eine geschlossene Menge (SPEC-121 Nr. 1) `PENDING`, `APPLIED`, `REJECTED`, `WITHDRAWN`, `EXPIRED`.
-     `requestedBy` und `decidedBy` sind `ActorRecord` (SPEC-348 Nr. 4).
+     `requestedBy` und `decidedBy` sind `ActorRecord` (SPEC-348 Nr. 4). Eine neue Änderung hat `version = 1`.
+     Jeder gespeicherte Zustandsübergang erhöht sie um eins, auch beim Abschließen oder Verfallen der Änderung.
    - b) `mapping` trägt bei `MAPPING` die vollständige Abbildung; `AUTO_ADOPT` ist das Einschalten und trägt keinen
      weiteren Inhalt. Der Inhalt ändert sich nach dem Vorlegen nicht, freigegeben wird genau er.
    - c) `baseVersion` ist die Version des wirksamen Stands, auf dem die Änderung beruht, bei `MAPPING` die
@@ -12293,10 +12294,12 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    | `WITHDRAW` | `PENDING` | `WITHDRAWN` | wie `PROPOSE`, und nur der Principal in `requestedBy` |
 
    Jeder andere Übergang ist `TARGET_CHANGE_STATE_INVALID`. `read`, `openChange` und `readDerivation` verlangen eine der
-   beiden Berechtigungen der Art.
+   beiden Berechtigungen der Art. `readDerivation` prüft die Berechtigung der Operation, dann `limit` nach SPEC-288
+   und dann das Ziel nach Nr. 3 und SPEC-126. Die Berechtigung je Fehleintrag folgt Nr. 7 d) (7).
    - a) **Ausschalten:** `disableAutomaticAdoption` verlangt `provisioning.adoption.configure` und keine Freigabe und
      wirkt sofort. Eine Transaktion schaltet `autoAdopt` mit neuer Version aus, setzt eine offene Änderung der Art
-     `AUTO_ADOPT` auf `EXPIRED` (`DISABLE`) und schreibt das Audit; ist die Einstellung schon aus, bleibt ihre Version.
+     `AUTO_ADOPT` auf `EXPIRED` (`DISABLE`) und schreibt das Audit. Ist die Einstellung schon aus, bleibt ihre
+     Version; eine offene Änderung der Art `AUTO_ADOPT` verfällt auch dann.
      Eine offene Änderung der Abbildung bleibt. Die Prüfung vor jedem schreibenden Aufruf eines Auftrags, der ein Konto
      kraft der Einstellung übernimmt, prüft sie erneut; ist sie aus, endet er mit `SCOPE_VIOLATION` ohne weiteren
      schreibenden Aufruf.
@@ -12309,8 +12312,10 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
      einschließlich des Klassenwechsels (SPEC-452 Nr. 2 i)) und des Streichens einer Client-Rolle (e)), und Mehrnutzer-
      und Service-Account-Rechte (`ROLE_APPROVAL_REQUIRED`, SPEC-309 Nr. 8 d)). Eine Abweisung lässt die Änderung
      `PENDING`.
-   - c) `REJECT`: Berechtigung, Änderung, `expectedVersion`, Zustand, Bedingung nach SPEC-348 Nr. 2 (Identitäten
-     eingebunden).
+   - c) `REJECT`: Berechtigung, Änderung, `expectedVersion`, Zustand, Bedingung nach SPEC-348 Nr. 2 bei
+     eingebundener Identitätsverwaltung. Die berechtigte Person darf auch die von ihr selbst vorgelegte Änderung
+     ablehnen. Ohne Identitätsverwaltung genügt die Berechtigung. Die Ablehnung folgt
+     [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l).
    - d) `WITHDRAW`: Berechtigung, Änderung, `expectedVersion`, Zustand, Principal in `requestedBy`
      (`ACCESS_DENIED`).
    - e) **Streichen einer Client-Rolle** (Ziel `keycloak`,
@@ -12338,7 +12343,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
      `identityId`, die der Mandant führt, oder ist dem Principal des Vorlegenden bei der Freigabe keine vorhandene
      Identität zugeordnet, ist das Ergebnis `IDENTITY_CONTEXT_MISSING`. Derselbe Principal oder dieselbe Person
      (SPEC-348 Nr. 5) sind `FOUR_EYES_VIOLATION`.
-   - b) Ohne Identitätsverwaltung vergleicht das Framework allein `(issuer, principalId)` (`FOUR_EYES_VIOLATION`).
+   - b) Ohne Identitätsverwaltung vergleicht das Framework bei `APPROVE` allein `(issuer, principalId)`
+     (`FOUR_EYES_VIOLATION`).
 7. **Wirksamwerden:** `APPROVE` prüft und schreibt in einer Transaktion den Stand mit der Version `baseVersion` + 1 per
    Compare-and-Set, `state` `APPLIED` und das Audit; bei `MAPPING` nimmt es als erste Anweisung den Rechtezähler
    (SPEC-386 Nr. 6).
@@ -12996,8 +13002,8 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
    Ist der Typ `account` registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`).
 7. **Persistenz** über `RecordStore` mit der Schemaressource von `open-iam-provisioning` (SPEC-446 Nr. 2), `tenant_id`
    an erster Stelle, außer in der Sperre gemeinsamer Zielobjekte, die keinem Mandanten gehört (SPEC-137 Nr. 12). Jede
-   Spalte trägt den Namen ihres Felds in `snake_case`; `desired`, `causes`, `verification`, `subjectPersonIds` und
-   `traceContext` sind `json`.
+   Spalte trägt den Namen ihres Felds in `snake_case`. `desired`, `causes`, `verification`, `subjectPersonIds`,
+   `traceContext` sowie `confirmedBy` in `iam_account_release` sind `json`.
 
    | Tabelle | Schlüssel nach `tenant_id` | Eindeutigkeit und Indizes |
    |---|---|---|
@@ -13037,14 +13043,20 @@ ResumeResult          { items[] { orderId, result: RESUMED | REJECTED, code? }, 
    `causes`; Attributwerte und Pseudonyme verlassen den Port nicht. `superseded` folgt SPEC-451 Nr. 2.
 3. **`read`:** Eine unbekannte Kennung, die eines anderen Mandanten und ein nicht erlaubter Auftrag sind nicht
    unterscheidbar: `ACCESS_DENIED`.
-4. **`list`:** Alle genannten Angaben des Filters gelten zugleich. Geliefert wird aufsteigend nach `orderId`, höchstens
-   `limit` erlaubte Aufträge (SPEC-288); `nextCursor` ist die Kennung des letzten gelieferten und steht nur, wenn danach
+4. **`list`:** Vor der Prüfung von `limit` nach SPEC-288 und vor der Auswertung des Filters braucht der Principal
+   beide Berechtigungen aus Nr. 1 je als `ANY_OF_TYPE` (SPEC-385 Nr. 8) für mindestens einen gemeinsamen Quelltyp.
+   Die Abfrage macht keine gesonderte Existenzaussage über im Filter genannte Ziele oder Subjekte.
+   Alle Filterangaben gelten zugleich. Geliefert wird
+   aufsteigend nach `orderId` (SPEC-441 Nr. 4 e)), höchstens `limit` erlaubte Aufträge (SPEC-288). `nextCursor` ist
+   die Kennung des letzten gelieferten und steht nur, wenn danach
    ein weiterer erlaubter folgt. Nicht erlaubte fehlen, dann ist `restrictedToReadable` wahr.
 5. **`decide`:** in dieser Reihenfolge Berechtigung (`ACCESS_DENIED`, bei einem vorhandenen Auftrag als
    `PROVISIONING_DECISION` mit `REJECTED` erfasst), erwartete Version (`OBJECT_VERSION_CONFLICT`), Zustand
    (`PROVISIONING_ORDER_STATE_INVALID`): `QUARANTINED` bei `RESUME` und `DISCARD`, bei `RENEW` die Voraussetzungen nach
    SPEC-119 Nr. 3 f). Danach die Bedingungen nach SPEC-119 Nr. 3 b) und e), bei `RESUME` auch c). Versions- und
-   Zustandsabweisungen sind kein Audit-Ereignis. `commandId` folgt SPEC-443.
+   Zustandsabweisungen sind kein Audit-Ereignis. Ein Auftrag beginnt mit `version = 1`. Jeder gespeicherte
+   Zustandsübergang erhöht `version` genau um eins. Bei `RENEW` behält der verworfene Auftrag seine Version, da
+   ein neuer Auftrag entsteht (SPEC-119 Nr. 3 f)). `commandId` folgt SPEC-443.
 6. **`resumeTarget`:** wirkt nach SPEC-119 Nr. 3 d) auf die Menge der Aufträge des Ziels in `QUARANTINED` mit
    `RETRIES_EXHAUSTED`.
    - a) Zuerst und auch bei leerer Menge verlangt es `provisioning.order.decide` als `ANY_OF_TYPE` für wenigstens einen
@@ -13055,13 +13067,16 @@ ResumeResult          { items[] { orderId, result: RESUMED | REJECTED, code? }, 
      `PROVISIONING_RESUME_REJECTED`; ein aufgenommener trägt kein `code`.
    - d) Betrifft jeder Auftrag einer nicht leeren Menge die eigene Person (SPEC-119 Nr. 3 e)), ist der Aufruf
      `FOUR_EYES_VIOLATION` ohne Änderung; je Auftrag entsteht `PROVISIONING_DECISION` mit `REJECTED` (SPEC-442).
-   - e) `items` nennt allein die Aufträge, die der Principal lesen darf (Nr. 1); fehlt einer, ist
-     `restrictedToReadable` wahr.
+   - e) `items` nennt aufsteigend nach `orderId` (wie Nr. 4) allein die Aufträge, die der Principal lesen darf
+     (Nr. 1); fehlt einer, ist `restrictedToReadable` wahr. Lesbarkeit ist keine Voraussetzung der Aufnahme.
+     Bei Aufnahme erhöht sich die Version des Auftrags genau um eins (Nr. 5).
    - f) Die Bedingung nach SPEC-119 Nr. 3 b) gilt erst nach der Berechtigung: Ist sie für keinen Auftrag erteilt, lautet
      das Ergebnis `ACCESS_DENIED` (Nr. 6 b)). Verfehlt der Principal danach die Bedingung, endet der Aufruf mit
      `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` ohne `ResumeResult`; je Auftrag der Menge entsteht
-     `PROVISIONING_DECISION` mit `REJECTED` (SPEC-442), und alle bleiben `QUARANTINED`. Die Bedingung geht dem
-     Ausschluss der eigenen Person nach SPEC-119 Nr. 3 e) voraus.
+     `PROVISIONING_DECISION` mit `REJECTED` (SPEC-442), und alle bleiben `QUARANTINED`. Bei leerer Menge folgt die
+     Bedingung auf a), ohne Ereignis je Auftrag. Sind beide erfüllt, ist das Ergebnis dann `items = []` und
+     `restrictedToReadable = false`. Die Bedingung geht dem Ausschluss der eigenen Person nach SPEC-119 Nr. 3 e)
+     voraus.
 7. **Fehler:** `NOT_INITIALIZED`, die Codes nach SPEC-300 Nr. 3, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`,
    `FOUR_EYES_VIOLATION`, `OBJECT_NOT_FOUND`, `ACCOUNT_RELEASE_INVALID`, `PROVISIONING_RESUME_REJECTED`,
    `PROVISIONING_ORDER_STATE_INVALID`, `OBJECT_VERSION_CONFLICT`, `COMMAND_ID_CONFLICT`, `SCHEMA_VALIDATION_FAILED`,
@@ -13077,20 +13092,26 @@ ResumeResult          { items[] { orderId, result: RESUMED | REJECTED, code? }, 
    - b) Die Identität ist `DELETED`, und `targetIds` nennt genau die zu bestätigenden Ziele: die, zu denen sie ein
      `account` oder ein Paar mit Auftrag hat, die nicht nach SPEC-125 i) (1) bestätigt sind und die entweder entfernt
      und nicht neu freigegeben sind (`REMOVED`) oder deren Paar belegt nie verwaltet ist (SPEC-125 i) (3),
-     `NEVER_MANAGED`; ein entferntes Ziel zählt allein als `REMOVED`). Sonst, auch wenn es kein solches Ziel gibt,
-     `ACCOUNT_RELEASE_INVALID`.
+     `NEVER_MANAGED`; ein entferntes Ziel zählt allein als `REMOVED`). Ziele mit wirksamer Freigabe nach e) zählen
+     nicht erneut. `targetIds` enthält jede zu bestätigende Kennung genau einmal, in beliebiger Reihenfolge.
+     Sonst, auch wenn es kein solches Ziel gibt, `ACCOUNT_RELEASE_INVALID`. Eine erneute Bestätigung derselben
+     bereits wirksam freigegebenen Ziele mit anderer `commandId` ist damit ungültig. Die Mengenprüfung dieser Nummer
+     lässt die Reihenfolge offen. Für den Vergleich wiederholter Befehlsinhalte mit derselben `commandId` gilt die
+     Listenreihenfolge nach SPEC-443 Nr. 3.
    - c) Die Bedingung entscheidender Handlungen (SPEC-348 Nr. 2) und `FOUR_EYES_VIOLATION`, wenn die Identität zur
      Person des Principals gehört oder sich dessen Personen mit `subjectPersonIds` eines Auftrags eines genannten Paars
      überschneiden (SPEC-348 Nr. 6), sodass auch eine frühere Verantwortliche ausgeschlossen ist.
    - d) Wirkung in einer Transaktion: je Ziel eine Freigabe `{ identityId, targetId, basis, removedVersion?,
-     confirmedBy, confirmedAt }` und `ACCOUNT_RELEASE` mit `EXECUTED` und den genannten Zielen. Jede Abweisung ist
-     `ACCOUNT_RELEASE` mit `REJECTED`.
+     confirmedBy, confirmedAt }` und `ACCOUNT_RELEASE` mit `EXECUTED` und den genannten Zielen. `confirmedBy`
+     ist der `ActorRecord` des bestätigenden Principals nach SPEC-348 Nr. 4. Jede Abweisung ist `ACCOUNT_RELEASE`
+     mit `REJECTED`.
    - e) Eine Freigabe mit `REMOVED` gilt allein, solange ihr Ziel seit ihr ununterbrochen entfernt ist
      (`removedVersion`, SPEC-357 Nr. 4), eine mit `NEVER_MANAGED` allein, solange das Paar belegt nie verwaltet ist.
      Jede entfällt mit dem Löschen der Identität und, über `DesiredStateParticipant` (SPEC-451 Nr. 6), mit jedem
      Übergang aus `DELETED`. Sie ändert nichts in den Zielen, an Aufträgen oder an `account`.
 10. **`releasableTargets`:** verlangt `provisioning.account.release` an der Identität (`ACCESS_DENIED`), die Identität
-    besteht (`OBJECT_NOT_FOUND`). Es liefert genau die Ziele nach Nr. 9 b) mit `basis`, aufsteigend nach `targetId`,
+    besteht (`OBJECT_NOT_FOUND` nach SPEC-126). Es liefert genau die Ziele nach Nr. 9 b) mit `basis`, aufsteigend
+    nach den UTF-8-Bytes von `targetId`,
     und für eine Identität, die nicht `DELETED` ist, eine leere Liste. Es ist keine entscheidende Handlung, ändert
     nichts und ist nicht auditiert.
 
