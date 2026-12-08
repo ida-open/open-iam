@@ -103,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 | Aufrufer von `PolicyQueryPort` | entfällt | keiner im Repo außer dem Double; kein Modul ruft den Port (`blf-policy` kommt mit `slice-073`) |
 
-- Der Signaturstand ([`slice-147`](../open/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)) zieht nach
+- Der Signaturstand ([`slice-147`](../next/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)) zieht nach
   `SPEC-532` Nr. 6 nach, wenn er vor diesem Slice abgelegt wurde.
 
 **Plan der Szenarien** (`PolicyQueryPort` ist ein Driving Port; Vorbild sind die Szenarien von `BackgroundWorkPort`,
