@@ -61,7 +61,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-265](done/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) | Alle Audit-Feldgruppen in PostgreSQL fortschreiben | SPEC-123 · SPEC-441 Nr. 7 |
 | [slice-266](done/slice-266-portable-objektwerte.md) | Portable Objektwerte nach registriertem Datentyp | SPEC-001 · SPEC-254 · SPEC-440 |
 | [slice-267](done/slice-267-signierten-mandantenmodellstand-aktivieren.md) | Signierten Mandantenmodellstand aktivieren | SPEC-041 · SPEC-384 · SPEC-385 |
-| [slice-268](in-progress/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
+| [slice-268](done/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
 | [slice-269](done/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
 | [slice-270](open/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md) | Skalarer Objekttext verlustfrei in PostgreSQL | SPEC-254 · SPEC-256 · SPEC-470 |
 | [slice-271](in-progress/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) | Explizite Audit-Persistenzports auf ihre Rollen begrenzen | SPEC-082 · SPEC-441 |
