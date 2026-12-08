@@ -217,18 +217,23 @@ object PseudonymKeyContract {
         }
         oracle(provider.keyState(B, "mac-b").destroyedAt == null) { "die Vernichtung in A trifft keyState von B" }
         namesNoActiveKeyForARetiredOrDestroyedKey(this)
-        excludesKeysBelowTheMinimum(this)
     }
 
     /** Die Verwahrung kann zu kurzes Material ablehnen. Der Port nennt erst den Schlüssel der Mindestlänge. */
     private fun excludesKeysBelowTheMinimum(subject: PseudonymKeySubject) = with(subject) {
-        val tenantId = TenantId("contract-short-key")
-        val refusal = runCatching { custody.introduce(tenantId, "short", KeyPurpose.MAC, 127, start) }
-            .exceptionOrNull()
-        if (refusal != null && refusal !is Exception) throw refusal
-        expectFailure("activeKeyId mit zu kurzem MAC-Schlüssel") { provider.activeKeyId(tenantId, KeyPurpose.MAC) }
-        custody.introduce(tenantId, "minimum", KeyPurpose.MAC, 128, day(1))
-        oracle(provider.activeKeyId(tenantId, KeyPurpose.MAC) == "minimum") {
+        val refusal = attemptWithException("Einführen eines zu kurzen MAC-Schlüssels") {
+            custody.introduce(B, "short", KeyPurpose.MAC, 127, day(3))
+        }.exceptionOrNull()
+        if (refusal != null && isUnreachable(refusal)) throw refusal
+
+        val lookup = attemptWithException("activeKeyId mit zu kurzem MAC-Schlüssel") {
+            provider.activeKeyId(B, KeyPurpose.MAC)
+        }
+        val failure = lookup.exceptionOrNull()
+            ?: throw ContractViolation("activeKeyId nennt ${lookup.getOrNull()} trotz fehlendem aktivem MAC-Schlüssel")
+        if (isUnreachable(failure)) throw failure
+        custody.introduce(B, "minimum", KeyPurpose.MAC, 128, day(4))
+        oracle(provider.activeKeyId(B, KeyPurpose.MAC) == "minimum") {
             "activeKeyId nennt den MAC-Schlüssel der Mindestlänge nicht"
         }
     }
@@ -256,6 +261,7 @@ object PseudonymKeyContract {
         }
         custody.introduce(B, "vault-new", KeyPurpose.VAULT, 256, day(3))
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-new") { "VAULT nutzt den neuen Schlüssel" }
+        excludesKeysBelowTheMinimum(this)
         destroyEverything(B)
         expectFailure("activeKeyId(B, VAULT) mit vernichtetem Schlüssel") { provider.activeKeyId(B, KeyPurpose.VAULT) }
     }
