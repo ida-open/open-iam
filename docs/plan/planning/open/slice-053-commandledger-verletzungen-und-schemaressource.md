@@ -116,8 +116,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice in ihrer Slice-Liste;
 damit liegt `wave-002-ports` mit dem Signaturstand von `blf-api` einschließlich `CommandStore` und
-`RecordViolation` in `done/`. Dieser Slice deklariert `CommandLedger` in `blf-api`, implementiert ihn in
-`blf-security` und bindet ihn an die im Ziel genannten Aufrufer an.
+`RecordViolation` in `done/`. Die produktive Schemaableitung aus `slice-251` und der PostgreSQL-`CommandStore`
+aus `slice-256` liegen auf `main`. Dieser Slice deklariert `CommandLedger` in `blf-api`, implementiert ihn in
+`blf-security` und bindet ihn an die im Ziel genannten Aufrufer an. Die Portänderung liefert den neuen
+Signaturstand und die Nachweise der betroffenen Aufrufer.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
