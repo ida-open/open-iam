@@ -7,6 +7,12 @@ aus Docker Compose. Der Lauf erzeugt das Schema aus den gepinnten Modulressource
 auf die Datenbank des Laufs an. Die Durchstichtests verwenden den veröffentlichten JDBC-Port.
 Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung zusammen.
 
+Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Sie prüfen die Objekt- und
+Relationsports darin sowie einen Bestandsausschnitt aus dem ausdrücklichen Legacy-Aufbau. Textlisten speichern
+U+0000-haltige Elemente in PostgreSQL als JSON-Objekt mit Textstücken. Gewöhnliche Textelemente bleiben JSON-Strings.
+Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
+über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.

@@ -39,18 +39,15 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         is ObjectValue.Decimal -> RecordValue.Decimal(value.value).takeIf { definition.dataType == DataType.DECIMAL }
         is ObjectValue.Date -> RecordValue.Date(value.value).takeIf { definition.dataType == DataType.DATE }
         is ObjectValue.DateTime -> RecordValue.DateTime(value.value).takeIf { definition.dataType == DataType.DATETIME }
-        is ObjectValue.TextList -> listValue(value.values, DataType.TEXT)
+        is ObjectValue.TextList -> listValue(value.values.map(::jsonListText), DataType.TEXT)
         is ObjectValue.IntegerList -> listValue(value.values, DataType.INTEGER)
         UndeterminedValue -> null
     }
 
-    fun searchable(value: ObjectValue): RecordValue? {
-        if (definition.dataType == DataType.LIST) return null
-        return try {
-            physical(value)
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+    fun searchable(value: ObjectValue): RecordValue? = try {
+        physical(value)
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     fun live(rows: ResultSet): ObjectValue? = when (definition.dataType) {
@@ -89,7 +86,7 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     }
 
     private fun list(values: List<*>): ObjectValue = when (definition.elementType) {
-        DataType.TEXT -> ObjectValue.TextList(values.map { it as String })
+        DataType.TEXT -> ObjectValue.TextList(values.map(::logicalListText))
         DataType.INTEGER -> ObjectValue.IntegerList(values.map { it as Long })
         else -> error("unbekannter registrierter Listentyp")
     }
@@ -107,9 +104,23 @@ internal fun objectHistoryValue(value: ObjectValue): Any = when (value) {
     is ObjectValue.Decimal -> value.value
     is ObjectValue.Date -> value.value.toString()
     is ObjectValue.DateTime -> value.value.truncatedTo(ChronoUnit.MICROS).toString()
-    is ObjectValue.TextList -> value.values
+    is ObjectValue.TextList -> value.values.map(::jsonListText)
     is ObjectValue.IntegerList -> value.values
     UndeterminedValue -> undetermined
 }
 
 private val undetermined = mapOf("undetermined" to true)
+
+/** JSONB trägt U+0000 in Textlisten über ein Objekt aus den Textstücken zwischen Nullzeichen. */
+private fun jsonListText(value: String): Any =
+    if ('\u0000' in value) mapOf(TEXT_PARTS to value.split('\u0000')) else value
+
+private fun logicalListText(value: Any?): String {
+    if (value is String) return value
+    val encoded = value as Map<*, *>
+    val parts = encoded[TEXT_PARTS] as List<*>
+    check(encoded.size == 1 && parts.size >= 2)
+    return parts.joinToString("\u0000") { it as String }
+}
+
+private const val TEXT_PARTS = "textParts"

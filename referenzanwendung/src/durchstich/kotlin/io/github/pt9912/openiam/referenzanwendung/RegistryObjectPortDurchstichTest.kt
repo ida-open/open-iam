@@ -11,15 +11,14 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
-import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -40,9 +39,7 @@ class RegistryObjectPortDurchstichTest {
     lateinit var work: Path
     private val tenant = TenantId("registry-a")
     private val other = TenantId("registry-b")
-    private val registry = TypeRegistry.register(listOf(
-        IdentityTypeModule(), ReferenceIdentityTypes, ProvisioningTypeModule(), RegistryStoreTestTypes,
-    ))
+    private val registry = Basiskomposition.registry(listOf(ProvisioningTypeModule(), RegistryStoreTestTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val context = SecurityContext(
         "registry-principal", "USER", "https://idp.example", tenant.value, null, setOf("registry-write"),
@@ -111,6 +108,70 @@ class RegistryObjectPortDurchstichTest {
             assertManagedAudit(url)
         }
     }
+
+    @Test
+    fun `LIST vergleicht Elemente in Reihenfolge und bewahrt Nullzeichen und gewoehnliche Markertexte`() {
+        val url = database("registry_list_comparison")
+        val nullText = ObjectValue.TextList(listOf("a\u0000b", "\u0000\u0000"))
+        val markerText = ObjectValue.TextList(listOf("""{"textParts":["a","b"]}""", "\u0000\u0000"))
+        val numbers = ObjectValue.IntegerList(listOf(8L, 3L))
+        val empty = ObjectValue.TextList(emptyList())
+        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
+            tenants(app)
+            val first = app.commands.create(context, listObject("list-one", nullText, numbers)).objectId
+            val second = app.commands.create(context, listObject("list-two", markerText)).objectId
+            val third = app.commands.create(context, listObject("list-three", empty)).objectId
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                assertEquals(listOf(first), columnIds(tx, "labels", nullText))
+                assertEquals(listOf(second), columnIds(tx, "labels", markerText))
+                assertEquals(listOf(third), columnIds(tx, "labels", empty))
+                assertEquals(listOf(first), columnIds(tx, "numbers", numbers))
+                assertTrue(columnIds(tx, "labels", ObjectValue.TextList(nullText.values.reversed())).isEmpty())
+                assertTrue(columnIds(tx, "numbers", ObjectValue.IntegerList(numbers.values.reversed())).isEmpty())
+                assertEquals(nullText, objects.versions(tx, tenant, OBJECT, first).single().properties["labels"])
+                assertEquals(markerText, objects.versions(tx, tenant, OBJECT, second).single().properties["labels"])
+                assertEquals(nullText, objects.find(tx, tenant, OBJECT, first, false)?.properties?.get("labels"))
+                assertEquals(markerText, objects.find(tx, tenant, OBJECT, second, false)?.properties?.get("labels"))
+            }
+        }
+    }
+
+    @Test
+    fun `Spalteneindeutigkeit am Driving Port lehnt Anlage und Aenderung mit Attributpfad ab`() {
+        val url = database("registry_driving_unique")
+        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
+            tenants(app)
+            fun creation(id: String, code: String) = ObjectCreation(id, OBJECT,
+                mapOf("name" to TypedValue.Text(id), "code" to TypedValue.Text(code)))
+            app.commands.create(context, creation("first", "vergeben"))
+            val second = app.commands.create(context, creation("second", "anderer"))
+            val committed = app.queries.get(context, OBJECT, second.objectId)
+            val duplicate = assertThrows<BlfException> { app.commands.create(context, creation("third", "vergeben")) }
+            val update = assertThrows<BlfException> {
+                app.commands.update(context, ObjectUpdate("dup-update", OBJECT, second.objectId, 1,
+                    mapOf("code" to TypedValue.Text("vergeben"))))
+            }
+            for (failure in listOf(duplicate, update)) {
+                assertEquals(ErrorCode.UNIQUENESS_VIOLATED, failure.code)
+                assertEquals("properties.code", failure.message)
+            }
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                assertEquals(2, objects.page(tx, tenant, OBJECT, null, 10).size)
+                assertEquals(listOf(committed), objects.versions(tx, tenant, OBJECT, second.objectId))
+            }
+            assertEquals(committed, app.queries.get(context, OBJECT, second.objectId))
+        }
+    }
+
+    private fun listObject(id: String, text: ObjectValue.TextList, numbers: ObjectValue.IntegerList? = null) =
+        ObjectCreation(id, OBJECT, buildMap {
+            put("name", TypedValue.Text(id))
+            put("labels", text)
+            numbers?.let { put("numbers", it) }
+        })
+
+    private fun columnIds(tx: Transaction, attribute: String, value: ObjectValue): List<UUID> =
+        objects.pageByValue(tx, tenant, OBJECT, attribute, ValueMatch.COLUMN, listOf(value), null, 10).map { it.id }
 
     @Test
     fun `eine innerhalb desselben Mandanten mehrdeutige Objektkennung meldet einen Integritaetsfehler`() {

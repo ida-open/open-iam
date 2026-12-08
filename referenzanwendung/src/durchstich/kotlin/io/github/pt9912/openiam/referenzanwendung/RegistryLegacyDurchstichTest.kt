@@ -9,13 +9,11 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -30,7 +28,7 @@ class RegistryLegacyDurchstichTest {
     @TempDir
     lateinit var work: Path
     private val tenant = TenantId("registry-legacy")
-    private val registry = TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes))
+    private val registry = Basiskomposition.registry()
     private val source = UUID.randomUUID()
     private val target = UUID.randomUUID()
     private val relation = RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", source, target, 1)

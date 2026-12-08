@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
@@ -235,10 +236,12 @@ class Basiskomposition(
         /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */
         const val INSTALLATION_ID = "referenzanwendung"
 
+        /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */
+        fun registry(additionalTypes: List<TypeModuleProvider> = emptyList()): TypeRegistry =
+            TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes)
+
         /** Typ `identity` mit den Erweiterungen der Referenzanwendung: Präfix `x_`, keines Pflicht (SPEC-253 Nr. 8 c)). */
-        val IDENTITY: SchemaSnapshot = checkNotNull(
-            TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes)).snapshot("identity"),
-        )
+        val IDENTITY: SchemaSnapshot = checkNotNull(registry().snapshot("identity"))
 
         /** Berechtigung `iam-admin` legt Identitäten an, ändert und liest sie und übergibt und aktiviert Regelpakete. */
         val GRANTS = listOf("object.create", "object.update", "object.read").map { Grant("iam-admin", it, "identity") } +

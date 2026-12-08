@@ -52,6 +52,8 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -131,7 +133,7 @@ class ObjectComponent(
             checkSchemaVersion(snapshot, command.schemaVersion, rejection)
             val digest = digestForWrite(content, protected)
             val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, properties)
-            objects.insert(tx, tenantId, created)
+            storeObject(snapshot) { objects.insert(tx, tenantId, created) }
             write(tx, Writer.of(caller), null, created) { reply ->
                 record(tx, key, digest, question.copy(resource = Resource(ResourceKind.NEW, command.typeId)), reply)
             }
@@ -182,12 +184,21 @@ class ObjectComponent(
                     version = stored.version + 1,
                     properties = merged,
                 )
-                if (!objects.update(tx, tenantId, changed, command.expectedVersion)) {
+                if (!storeObject(snapshot) { objects.update(tx, tenantId, changed, command.expectedVersion) }) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
                 write(tx, Writer.of(caller), stored, changed) { record(tx, key, digest, question, it) }
             }
         }
+    }
+
+    private inline fun <T> storeObject(snapshot: SchemaSnapshot, work: () -> T): T = try {
+        work()
+    } catch (failure: StoreViolation) {
+        if (failure.code != StoreViolationCode.UNIQUENESS_VIOLATED) throw failure
+        val code = ErrorCode.UNIQUENESS_VIOLATED
+        val attribute = snapshot.propertyDefinitions.firstOrNull { it.attributeId == failure.attributeId }
+        throw BlfException(code, attribute?.let { "properties.${it.attributeId}" } ?: code.name)
     }
 
     private fun resolveWriter(tx: Transaction, context: SecurityContext, tenantId: TenantId): Caller {
