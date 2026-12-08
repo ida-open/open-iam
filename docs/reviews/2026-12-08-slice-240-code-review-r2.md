@@ -25,9 +25,18 @@ R1 umfasst die Vertragsfälle und den Mutationskatalog ab dem Plan-Commit `4ec3a
 **Eingangs-Kontext**
 
 - `slice-240` §1–3, `slice-168` und `slice-216` an der Grenze zum späteren E2E-Nachweis.
-- `LH-FA-33`, `LH-FA-02`, `LH-RB-12`, `ARC-061`, `SPEC-236` Nr. 5, `SPEC-239` Nr. 3–4, `SPEC-348` Nr. 1 und 4–5,
+- [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+  [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+  [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), `ARC-061`, `SPEC-236` Nr. 5,
+  `SPEC-239` Nr. 3–4, `SPEC-348` Nr. 1 und 4–5,
   `SPEC-383`, `SPEC-484` Nr. 1–2.
-- `ADR-0027`, `ADR-0060`, `ADR-0067`, `ADR-0078`, `ADR-0089`, `ADR-0094`, `AGENTS.md` §3–4 und die Kompatibilitäts-
+- [ADR-0027](../plan/adr/0027-pseudonymisierung-im-framework.md),
+  [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md),
+  [ADR-0067](../plan/adr/0067-port-module-und-domain-modelle.md),
+  [ADR-0078](../plan/adr/0078-hingenommene-handlungen-ueber-zwei-nicht-zugeordnete-identitaeten.md),
+  [ADR-0089](../plan/adr/0089-vernichtung-des-tresorschluessels-beim-betreiber-wechsel-der-zeile-wartet.md),
+  [ADR-0094](../plan/adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md), `AGENTS.md` §3–4 und die
+  Kompatibilitäts-
   und Reihenfolge-Befunde aus `slice-239`.
 
 ---
