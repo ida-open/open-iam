@@ -91,10 +91,35 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` · `RuntimeScenarios`, `UndeterminedValueScenarios` | update | Trace, Kontext, Cursor und Bestätigung nach SPEC-456/238/428/403 |
+| `blf-testing` · Runtime- und Undetermined-Szenarien | update | Trace, Kontext, Cursor und Bestätigung nach SPEC-456/238/428/403 |
+| `blf-testing` · `MemoryRuntime`, `MemoryUndeterminedValues` | update | Spec-Form im Speicheradapter und isoliert eingespielte Abweichungen |
 | `blf-testing` · Speicheradapter, Kataloge und Erwartungsmengen | update | Gegenproben zu den jeweils beobachtbaren Zusagen |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Fallbindung und nachweisbare Grenzen |
 | `stempel/` | update | schreibt der Lauf der betroffenen Einheit |
+
+### Prüforakel und Grenzen
+
+| Fall | Kontrollaufbau | Gegenprobe |
+|---|---|---|
+| `BLR-SC-01/02` | Vier Operationen mit passendem, fehlendem und abweichendem Mandanten, vor `READY` und kontrolliert danach | Mandantenprüfung vor Initialisierungsprüfung, fehlende Initialisierungsprüfung |
+| `BLR-SC-03/04` | Die Paketliste führt `d1` vor `a1`. Beide Listen behalten die Paketfolge; der frühere Stand hat ein eigenes Orakel. | Regelkennungen oder Wirkungen sortiert; formungültige Kennung wie nie aktivierte behandelt |
+| `BLR-SC-05/08` | Dieselben Aufrufe mit Recht, Schemaversion und Existenz einzeln sowie überlappend | Versionsprüfung vor Berechtigung; Existenzaussage vor Berechtigung oder Schemaversion |
+| `BLR-SC-06/07` | Gespeichertes Objekt mit zutreffender Abweisungsregel einmal ohne und einmal mit Simulation; `validate` bei zutreffender Entscheidungsregel und in den übrigen Validierungspfaden | Abweisungen bei Auswertung ohne Simulation, Entscheidungen in `validate` |
+| `BLR-SC-12` | `NOTE` ist lesbar und hat keinen Index; `OTHER` und fehlendes Leserecht werden einzeln und kombiniert gestellt | Indexprüfung vor `addressUse` |
+| `UVP-SC-01/02` | UUID mit Vorzeichenbit in beiden Hälften, Attributnamen in UTF-8-Folge über Seitengrenzen; zulässige und fehlerhafte Cursorteile | Vorzeichenvergleich; Case-Folding; Java-Kurzform der UUID und ungeprüfte Attributform |
+| `UVP-SC-03/06/08/09` | Sichtbare Seite mit verborgener Restmenge; fehlender Mandant; Vorschau und Bestätigung mit getrennten Principals und Aktionen | fehlender Kontext durchgelassen, Cursor auf verborgenen Rest, Bestätigung verlangt zusätzlich Read-Aktion |
+
+`OWN-ADAPTER-02` übernimmt für `slice-147` das Orakel von `BLR-SC-06`: Ein Adapter gibt bei der Auswertung ohne
+Simulation die Abweisungen des gespeicherten `FLAG=true` zurück. Die Ergebnisabweichung färbt genau `BLR-SC-06`.
+Das isolierte Beispielprojekt und sein Beleg bleiben Lieferpunkte von `slice-147`.
+
+Die UVP-Fixture stellt den fehlenden Mandanten und die getrennten Aktionen sichtbar. `READY`, weitere
+Mandantenzustände, einzeln beobachtbare Policy-Entscheide für Objekt und Attribut sowie der Audit-Akteur aus
+SPEC-403 Nr. 4 bleiben bei der produktiven Anbindung von `UndeterminedValuePort` in `wave-004-kern`. Auslöser
+ist die Ausführung der Bestätigungs- und Auditpfade; das bestehende Testkit vergleicht Attribut und Regelstand.
+Die wirksamen Grenzen stehen im Vertragsbericht. Die drei Durchstiche werden am festen Code-Commit separat belegt.
+
+**Gelesen wurden:** `SPEC-025`, `SPEC-126`, `SPEC-253`, `SPEC-262`, `SPEC-300`, `SPEC-463` und `SPEC-123`.
 
 ## 4. Trigger
 
