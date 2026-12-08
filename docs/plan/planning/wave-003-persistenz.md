@@ -56,7 +56,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-260](done/slice-260-loeschprotokoll-und-vermerke-in-der-postgresql-ablage.md) | Löschprotokoll und Vermerke in der PostgreSQL-Ablage | SPEC-411 |
 | [slice-261](done/slice-261-pseudonymtresor-in-postgresql.md) | Pseudonymtresor in PostgreSQL | SPEC-236 · SPEC-256 Nr. 7 · SPEC-441 |
 | [slice-262](done/slice-262-mandantensatz-und-sperrhistorie-in-postgresql.md) | Mandantensatz und Sperrhistorie in PostgreSQL | SPEC-301 · SPEC-441 Nr. 3 |
-| [slice-263](in-progress/slice-263-rechtezaehler-im-neuberechnungslauf.md) | Rechtezähler im Neuberechnungslauf | SPEC-386 Nr. 1 und Nr. 6 · SPEC-203 Nr. 2 |
+| [slice-263](done/slice-263-rechtezaehler-im-neuberechnungslauf.md) | Rechtezähler im Neuberechnungslauf | SPEC-386 Nr. 1 und Nr. 6 · SPEC-203 Nr. 2 |
 | [slice-264](done/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Ausdrücke im PostgreSQL-Adapter erzeugen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
 | [slice-265](in-progress/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) | Alle Audit-Feldgruppen in PostgreSQL fortschreiben | SPEC-123 · SPEC-441 Nr. 7 |
 | [slice-266](open/slice-266-portable-objektwerte.md) | Portable Objektwerte nach registriertem Datentyp | SPEC-001 · SPEC-254 · SPEC-440 |
