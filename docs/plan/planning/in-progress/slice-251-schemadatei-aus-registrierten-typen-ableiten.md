@@ -31,7 +31,7 @@ Schemaressourcen die kanonische Datei nach SPEC-470 samt Digest. Der Nachweis we
 eine leere PostgreSQL-Datenbank an und belegt die Wirkung für zwei Mandanten.
 
 - Die Anwendung des DDL erfolgt im Nachweis. Die Ableitung selbst hat keinen Datenbankzugriff.
-- Die Schemaressourcen der IAM-Module liefert [slice-053](slice-053-commandledger-verletzungen-und-schemaressource.md).
+- Die Schemaressourcen der IAM-Module liefert [slice-053](../open/slice-053-commandledger-verletzungen-und-schemaressource.md).
   Der Adapter liest die Ressourcen über den Classpath. Er braucht dazu keine Abhängigkeit zu IAM-Modulen.
 - Die Flyway-Ausführung, Parität aller Kompositionen und der Release-Nachweis gehören nach SPEC-282 und SPEC-283
   zur Referenzanwendung. Dieser Slice trägt den reproduzierbaren Adapter-Nachweis an echter PostgreSQL.
@@ -60,6 +60,13 @@ eine leere PostgreSQL-Datenbank an und belegt die Wirkung für zwei Mandanten.
 
 Beim Start das erwartete Format und die Eingänge am Typkatalog sowie die Akzeptanzfälle aus `slice-016` M-6 und
 `slice-017` M-11 gegen die Roadmap prüfen. Eine reine Umordnung der ENUM-Konstanten muss denselben Digest ergeben.
+
+Die YAML-1.2-Ressourcen liest ausschließlich der PostgreSQL-Adapter mit `org.snakeyaml:snakeyaml-engine:2.10`
+von Maven Central. Die Signaturen von JAR und POM wurden mit dem Fingerabdruck
+`2FC53E6B1F681184F4CCD637F5C81DE10A0B8ECC` geprüft. Die SHA-256-Werte stimmen mit dem Pin des SOLID-Prüfprojekts
+überein. Die Modulmatrix und die Kanten-Allowlist führen die Bibliothek als interne Abhängigkeit des Adapters.
+Der PostgreSQL-Prüfpfad verwendet den bestehenden Compose-Einstieg. Die produktive Zuordnung der vom Schema
+abgeleiteten Spalten zu den Speicheroperationen gehört zum Speicherschnitt in §4 der Welle.
 
 ## 4. Trigger
 
