@@ -179,11 +179,11 @@ dasteht.
 
 - Bestehende Textwerte sind nicht verlustfrei konvertierbar. Der Vorabtest prüft auch Kollisionen durch die
   Gleichheit des neuen SQL-Typs. **Ausgang:** bei Closure.
-- Die physischen Typangaben für `causes` in
+- Die kanonischen Urheberdokumente benötigen den byteerhaltenden Spaltentyp `text` nach SPEC-470 Nr. 4.
   [SPEC-454 Nr. 11](../../../../spec/specification.md#spec-454--prozess-port) und
   [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
-  nennen `json`. Die kanonischen Urheberdokumente benötigen die byteerhaltende Form von SPEC-470 Nr. 4,
-  weil PostgreSQL `jsonb` maskiertes U+0000 abweist. Die Schärfung steht vor Closure aus. **Ausgang:** bei Closure.
+  benennen diese Speicherform ausdrücklich. Die Bestandsprobe prüft Typ, Dokument und Rücklesen über den Codec
+  für Prozessinstanz und Provisionierungsauftrag. **Ausgang:** entfallen durch Abgleich der Feldregeln.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
