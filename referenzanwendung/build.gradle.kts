@@ -31,6 +31,8 @@ val durchstich: SourceSet = sourceSets.create("durchstich") {
     runtimeClasspath += sourceSets.main.get().output
 }
 
+dependencies.add(durchstich.implementationConfigurationName, project(":blf-testing"))
+
 configurations[durchstich.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 configurations[durchstich.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
 configurations[durchstich.implementationConfigurationName].extendsFrom(configurations.implementation.get())

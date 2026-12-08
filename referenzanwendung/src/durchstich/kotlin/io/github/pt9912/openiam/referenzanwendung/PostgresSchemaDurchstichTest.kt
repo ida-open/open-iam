@@ -7,12 +7,10 @@ import io.github.pt9912.openiam.blf.api.Unique
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
-import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.SQLException
-import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -32,15 +30,8 @@ class PostgresSchemaDurchstichTest {
         val second = schemaFromRegisteredTypes()
         assertArrayEquals(first.toByteArray(), second.toByteArray())
         assertEquals(first.persistenceSchemaDigest, second.persistenceSchemaDigest)
-        Files.write(work.resolve("schema.yaml"), first.toByteArray())
-        val ddl = generate()
-        val jdbcUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
-        val database = "schema_ableitung"
-        DriverManager.getConnection(jdbcUrl).use { it.execute("CREATE DATABASE $database") }
-        val query = jdbcUrl.substringAfter('?', "")
-        val probeUrl = "${jdbcUrl.substringBefore('?').substringBeforeLast('/')}/$database?$query"
+        val probeUrl = installDerivedSchema("schema_ableitung", first, work)
         DriverManager.getConnection(probeUrl).use { connection ->
-            connection.execute(ddl)
             checkTenantKeys(connection)
             checkIndex(connection)
         }
@@ -49,25 +40,6 @@ class PostgresSchemaDurchstichTest {
     private fun schemaFromRegisteredTypes() = PostgresSchema.derive(
         TypeRegistry.register(listOf(ProbeModule())).snapshots, javaClass.classLoader, emptyList(),
     )
-
-    private fun generate(): String {
-        val image = checkNotNull(System.getenv("OPENIAM_DURCHSTICH_SCHEMA_GENERATOR")) {
-            "Der gepinnte Schema-Generator fehlt. Einstieg: make durchstich"
-        }
-        val owner = "${Files.getAttribute(work, "unix:uid")}:${Files.getAttribute(work, "unix:gid")}"
-        val process = ProcessBuilder(
-            "docker", "run", "--rm", "--pull", "never", "--network", "none", "--user", owner,
-            "--mount", "type=bind,source=$work,target=/probe", "-w", "/probe", image,
-            "schema", "generate", "--source", "/probe/schema.yaml", "--target", "postgresql", "--output",
-            "/probe/schema.sql", "--deterministic", "--strict",
-        ).redirectErrorStream(true).redirectOutput(work.resolve("generator.log").toFile()).start()
-        if (!process.waitFor(60, TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            error("Schema-Generator hat seine Laufzeit überschritten")
-        }
-        assertEquals(0, process.exitValue(), Files.readString(work.resolve("generator.log")))
-        return Files.readString(work.resolve("schema.sql"))
-    }
 
     private fun checkTenantKeys(connection: Connection) {
         connection.execute(
