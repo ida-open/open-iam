@@ -776,10 +776,12 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - a) Ein angelegtes Objekt und eine angelegte Relation haben `version` 1. Jede Änderung der Werte eines Objekts
      erhöht seine `version` um 1; beim Löschen ist die Version der Löschung die letzte plus 1, auch bei Relationen.
    - b) Eine Relation ändert sich nie. Anlegen und Entfernen einer Relation ändern die `version` ihrer Objekte nicht.
-     Die Quelle hat den Typ, der die Relation deklariert (SPEC-253 Nr. 2).
+     Die Quelle hat den Typ, der die Relation deklariert (SPEC-253 Nr. 2). Ein abweichender Quell- oder Zieltyp
+     führt beim Anlegen zu `RELATION_INVALID`.
    - c) `update`: Ein nicht genanntes Attribut bleibt, `null` entfernt den Wert. `addRelations` und `removeRelations`
      wirken mit den Werten in derselben Transaktion; die Kardinalität (SPEC-125 a)) gilt für den Stand danach, auch
-     `min`.
+     `min`. Eine in `removeRelations` genannte Kennung, die zur angegebenen Quelle nicht gehört oder im
+     Mandanten fehlt, gilt an dieser Quelle als unbekannt. Die Existenzaussage folgt SPEC-126 und Nr. 4 e).
    - d) Gleichen alle genannten Werte den gespeicherten und ändert sich keine Relation, entsteht weder Version noch
      Ereignis noch Audit; das Ergebnis nennt den Stand. Nennt die Änderung ein pseudonymisiertes Attribut, gilt sie
      stets als Änderung, auch für den Befehl eines Prozesses; sie bildet die Gleichheitsformen neu (SPEC-235 Nr. 7 a)).
@@ -787,7 +789,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      zweite an; das Ergebnis nennt die bestehende, ohne Wirkung.
    - f) `delete` entfernt die ausgehenden Relationen des Objekts, auch eine auf sich selbst, in derselben Transaktion,
      je mit Audit und `RelationChanged.v2`, ohne `relation.delete` zu fragen (SPEC-383 Nr. 3); für eingehende gilt
-     SPEC-125 b).
+     SPEC-125 b). Bei `delete` ist `relations` im Ergebnis leer. `decisions` folgt h).
    - g) Ein berechnetes Attribut setzt kein Command (SPEC-253 Nr. 3); nennt es eines, ist das
      `SCHEMA_VALIDATION_FAILED`. Eine `schemaVersion`, die nicht die des Snapshots der Installation ist, weist ohne
      Mutation ab (`UNSUPPORTED_CONTRACT_VERSION`); ohne Angabe gilt dieser.
@@ -818,10 +820,15 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Existenzaussagen folgen SPEC-126.
    - b) `list` liefert Kennung und `version` der Objekte des Typs, die der Principal lesen darf, aufsteigend nach
      Kennung. Vorbedingung, Seitenbildung, `limit` (SPEC-288) und `nextCursor` gelten wie bei der
-     Gleichheitsauswahl (SPEC-238 Nr. 3 c) Schritte (1) und (5)).
+     Gleichheitsauswahl (SPEC-238 Nr. 3 c) Schritte (1) und (5)). Nach der Kontextprüfung prüft der Port die
+     Form von `typeId` bzw. `relationTypeId` nach SPEC-253 sowie bei `listRelations`, dass genau ein
+     Relationsende angegeben ist. Eine ungültige Form führt zu `SCHEMA_VALIDATION_FAILED`. Danach prüft er
+     die Berechtigung vor der Offenlegung, ob der Typ deklariert ist, und vor `cursor` und `limit`. Fehlt sie,
+     endet der Aufruf mit `ACCESS_DENIED`; Existenzaussagen nach Erlaubnis folgen Nr. 3 und SPEC-126.
    - c) Eine Relation ist lesbar, wenn der Principal Quelle und Ziel lesen darf (`object.read`). `listRelations` nennt
      genau eines von `sourceId` und `targetId`; ohne Leserecht an diesem Ende ist es `ACCESS_DENIED`, und Einträge mit
-     nicht lesbarem anderen Ende fehlen. Reihenfolge und `nextCursor` folgen `relationId`.
+     nicht lesbarem anderen Ende fehlen, zählen nicht gegen `limit` und begründen keinen Folgecursor.
+     Reihenfolge und `nextCursor` folgen `relationId` bei den lesbaren Einträgen.
    - d) Eine Relation, deren Deklaration das Lesen über die Objektports ausschließt (SPEC-253 Nr. 10 d)), ist bei
      `getRelation` und `listRelations` `ACCESS_DENIED`; sie liest der Port ihres Moduls mit dessen Berechtigung.
    - e) Bei `getRelation` und `deleteRelation` einer nicht vorhandenen `relationId` gelten die Existenzaussagen nach
@@ -21570,6 +21577,9 @@ Anforderung hinzu.
    | `DeletionLogArchive` | `deletion-log-archive` | `DLA-CT` (SPEC-500) |
    | `DurableMarkArchive` | `durable-mark-archive` | `DMA-CT` (SPEC-500) |
    | `Clock` | `clock` | `CLK-CT` (SPEC-500) |
+
+7. **Szenarien der Driving Ports:** Die Objekt-Ports verwenden `object-command` mit `OCP-SC-nn` und
+   `object-query` mit `OQP-SC-nn` (Nr. 2 b), SPEC-440).
 
 ### SPEC-500 — Vertragsfälle weiterer Driven Ports
 Technische Ausführung von [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität); die Verträge der
