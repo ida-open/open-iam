@@ -59,7 +59,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-263](done/slice-263-rechtezaehler-im-neuberechnungslauf.md) | Rechtezähler im Neuberechnungslauf | SPEC-386 Nr. 1 und Nr. 6 · SPEC-203 Nr. 2 |
 | [slice-264](done/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Ausdrücke im PostgreSQL-Adapter erzeugen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
 | [slice-265](done/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) | Alle Audit-Feldgruppen in PostgreSQL fortschreiben | SPEC-123 · SPEC-441 Nr. 7 |
-| [slice-266](next/slice-266-portable-objektwerte.md) | Portable Objektwerte nach registriertem Datentyp | SPEC-001 · SPEC-254 · SPEC-440 |
+| [slice-266](in-progress/slice-266-portable-objektwerte.md) | Portable Objektwerte nach registriertem Datentyp | SPEC-001 · SPEC-254 · SPEC-440 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 

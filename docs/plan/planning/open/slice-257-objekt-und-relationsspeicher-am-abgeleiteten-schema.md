@@ -68,7 +68,7 @@ sie die in Slice 266 normalisierte Mikrosekunde mit Live-Wert, Historie und Such
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `slice-251` ist abgeschlossen. Die Werte- und Sperrgrundlage aus `slice-059`
-liegt auf `main`. [Slice 266](../next/slice-266-portable-objektwerte.md) belegt die portable Form sämtlicher
+liegt auf `main`. [Slice 266](../in-progress/slice-266-portable-objektwerte.md) belegt die portable Form sämtlicher
 registrierter Objektattribute am Objektport.
 
 - `in-progress` → `next`: Eine Port-Änderung oder eine unabhängig lieferbare Schemaänderung wird separat geplant.
