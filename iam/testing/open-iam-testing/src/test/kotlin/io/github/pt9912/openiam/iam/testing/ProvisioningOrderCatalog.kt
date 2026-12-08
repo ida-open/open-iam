@@ -16,7 +16,7 @@ internal object ProvisioningOrderCatalog {
         rows.associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 
     val defects: Map<OrderDefect, Set<String>> = rows(
-        OrderDefect.ORDER_STARTS_AT_ZERO to listOf(1, 4, 5, 6, 7, 8, 9, 10, 13),
+        OrderDefect.ORDER_STARTS_AT_ZERO to listOf(1, 4),
         OrderDefect.READ_UNCHECKED to listOf(1),
         OrderDefect.READ_DECIDE_PERMISSION_ACCEPTED to listOf(1),
         OrderDefect.READ_FOREIGN_TENANT to listOf(1),
@@ -148,7 +148,7 @@ internal object ProvisioningOrderCatalog {
         BatchDefect.REPLAY_RERUNS to listOf(10),
         BatchDefect.SET_ACROSS_TENANTS to listOf(8),
         BatchDefect.OWN_PERSON_BEFORE_ORDER_PERMISSION to listOf(9),
-        BatchDefect.RESTRICTED_ALWAYS_SET to listOf(7, 8),
+        BatchDefect.RESTRICTED_ALWAYS_SET to listOf(7, 8, 9),
     ).associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 
     /**
@@ -179,8 +179,8 @@ internal object ProvisioningOrderCatalog {
         ReleaseDefect.SET_REGRANTED_LISTED to listOf(11, 13, 14, 15, 16),
         ReleaseDefect.SET_CONFIRMED_REMOVED_LISTED to listOf(11, 13, 14, 15, 16),
         ReleaseDefect.SET_REMOVED_NEVER_AS_NEVER to listOf(11, 13),
-        ReleaseDefect.LIST_OTHER_IDENTITIES to listOf(11, 12),
-        ReleaseDefect.LIST_WRITES to listOf(11),
+        ReleaseDefect.LIST_OTHER_IDENTITIES to listOf(11, 12, 13),
+        ReleaseDefect.LIST_WRITES to listOf(11, 12),
         ReleaseDefect.CONFIRM_UNCHECKED to listOf(15, 16),
         ReleaseDefect.CONFIRM_ORDER_PERMISSION_ACCEPTED to listOf(15, 16),
         ReleaseDefect.CONFIRM_EXISTENCE_BEFORE_PERMISSION to listOf(15),
@@ -194,7 +194,7 @@ internal object ProvisioningOrderCatalog {
         ReleaseDefect.SUBSET_ACCEPTED to listOf(14),
         ReleaseDefect.SUPERSET_ACCEPTED to listOf(14),
         ReleaseDefect.EMPTY_ACCEPTED to listOf(14),
-        ReleaseDefect.ANY_KIND_ACCEPTED to listOf(14),
+        ReleaseDefect.ANY_KIND_ACCEPTED to listOf(13, 14),
         ReleaseDefect.CONDITION_BEFORE_INVALID to listOf(14),
         ReleaseDefect.PERSON_BEFORE_INVALID to listOf(14),
         ReleaseDefect.PERSON_BEFORE_CONDITION to listOf(15),

@@ -172,7 +172,7 @@ internal object AccountReleaseScenarios {
         val caller = r.run.caller
         val actor = Actor(caller.issuer, caller.name)
         r.run.fixture.allow(actor, RELEASE, ResourceRef.Object(r.gone))
-        oracle(r.list(ctx = caller.context()).targets.map { it.targetId } == r.releasable) {
+        oracle(r.list(ctx = caller.context()).targets == expected) {
             "objektbezogene Erlaubnis gibt die freigabefähigen Ziele frei"
         }
         expectCode(ErrorCode.ACCESS_DENIED, "releasableTargets mit eingeschränkter Erlaubnis bei unbekannter Kennung") {
@@ -262,15 +262,15 @@ internal object AccountReleaseScenarios {
     private fun checksScopedPermission(r: ReleaseRun) {
         val caller = r.run.caller
         val actor = Actor(caller.issuer, caller.name)
-        r.run.fixture.allow(actor, RELEASE, ResourceRef.Object(r.gone))
+        val target = "t-8"
+        val identity = r.deletedWith("person-scoped-release", target to PairKind.REMOVED)
+        r.run.fixture.allow(actor, RELEASE, ResourceRef.Object(identity))
         val scoped = caller.context()
-        r.refused(ErrorCode.ACCESS_DENIED, "confirmAccountRelease bei unbekannter Kennung mit beschränkter Erlaubnis") {
-            r.confirm(uuid(0x9ff), ctx = scoped)
-        }
-        r.confirm(ctx = scoped)
-        oracle(r.releases(r.gone, r.releasable).values.all { it != null }) {
-            "objektbezogene Erlaubnis trägt die Freigabe für die Identität"
-        }
+        val unknown = uuid(0x9ff)
+        val what = "confirmAccountRelease bei unbekannter Kennung mit beschränkter Erlaubnis"
+        r.refused(ErrorCode.ACCESS_DENIED, what, unknown) { r.confirm(unknown, listOf(target), scoped) }
+        r.confirm(identity, listOf(target), scoped)
+        oracle(r.run.fixture.release(identity, target) != null) { "die objektbezogene Erlaubnis trägt die Freigabe" }
     }
 
     private fun permissionAndExistence(r: ReleaseRun) {

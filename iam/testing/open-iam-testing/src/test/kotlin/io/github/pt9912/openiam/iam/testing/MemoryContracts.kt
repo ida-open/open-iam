@@ -199,7 +199,7 @@ internal object MemoryContracts {
         batch: BatchDefect? = null,
         release: ReleaseDefect? = null,
     ): ContractReport = ProvisioningOrderContract.run(ADAPTER_ID) {
-        val world = MemoryOrderWorld()
+        val world = MemoryOrderWorld(startVersion = if (defect == OrderDefect.ORDER_STARTS_AT_ZERO) 0 else 1)
         ProvisioningOrderSubject(MemoryProvisioningOrders(world, defect, command, paging, batch, release), world)
     }
 

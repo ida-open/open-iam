@@ -256,12 +256,12 @@ object ProvisioningOrderContract {
         run.decide(resumed, OrderDecision.RESUME)
         val after = run.view(resumed.orderId)
         oracle(after.state == RECONCILING && after.attempts == 0 && after.readRetries == 0 &&
-            after.version > resumed.version && after.targetId == resumed.targetId &&
+            after.version == resumed.version + 1 && after.targetId == resumed.targetId &&
             after.subjectId == resumed.subjectId) { "RESUME: $after" }
         val discarded = run.seed(target = "t-2")
         run.decide(discarded, OrderDecision.DISCARD)
         val gone = run.view(discarded.orderId)
-        oracle(gone.state == DISCARDED && gone.version > discarded.version) { "DISCARD: $gone" }
+        oracle(gone.state == DISCARDED && gone.version == discarded.version + 1) { "DISCARD: $gone" }
         oracle(run.view(resumed.orderId) == after) { "DISCARD ändert einen anderen Auftrag" }
         val denied = ErrorCode.ACCESS_DENIED
         val kept = run.seed(target = "t-3")
@@ -333,8 +333,8 @@ object ProvisioningOrderContract {
         run.decide(newest, OrderDecision.RENEW)
         val renewed = run.list(OrderFilter("t-6", PENDING, null)).items
         oracle(renewed.size == 1 && renewed[0].subjectId == newest.subjectId && renewed[0].attempts == 0 &&
-            renewed[0].orderId != newest.orderId) { "RENEW: $renewed" }
-        oracle(run.view(newest.orderId).state == DISCARDED) { "RENEW ändert den verworfenen Auftrag" }
+            renewed[0].orderId != newest.orderId && renewed[0].version == 1L) { "RENEW: $renewed" }
+        oracle(run.view(newest.orderId) == newest) { "RENEW ändert den verworfenen Auftrag" }
         val again = run.view(newest.orderId)
         run.refused("zweites RENEW desselben Auftrags", again) { run.decide(again, OrderDecision.RENEW) }
         oracle(run.list(OrderFilter("t-6", PENDING, null)).items.size == 1) { "das zweite RENEW legt einen Auftrag an" }

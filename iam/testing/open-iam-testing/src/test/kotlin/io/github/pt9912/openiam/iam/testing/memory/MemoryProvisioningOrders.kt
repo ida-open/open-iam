@@ -50,7 +50,10 @@ class PairEntry(var kind: PairKind, val orderPersons: Set<String>) {
 }
 
 /** Der Zustand der Testdoubles der Aufträge im Speicher, zugleich die Fixture des Aufrufers. */
-class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
+class MemoryOrderWorld(
+    val access: MemoryAccessWorld = MemoryAccessWorld(),
+    val startVersion: Long = 1,
+) :
     ProvisioningOrderTypeFixture, ProvisioningReleaseObservation, AccessFixture by access {
     val orders = LinkedHashMap<UUID, OrderEntry>()
     val mappings = LinkedHashMap<String, Set<String>>()
@@ -102,7 +105,7 @@ class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
     override fun order(seed: OrderSeed, sourceTypeId: String): ProvisioningOrderView {
         val entry = OrderEntry(seed.orderId, seed.targetId, seed.subjectId, seed.state, seed.attempts, seed.readRetries,
             seed.reasonCode,
-            seed.superseded, seed.readable, seed.createdAt, 1, seed.decidable, sourceTypeId)
+            seed.superseded, seed.readable, seed.createdAt, startVersion, seed.decidable, sourceTypeId)
         orders[entry.id] = entry
         return view(entry)
     }
@@ -248,7 +251,6 @@ class MemoryProvisioningOrders(
             attempts = if (on(OrderDefect.VIEW_ATTEMPTS_ZEROED)) 0 else v.attempts,
             readRetries = if (on(OrderDefect.VIEW_READ_RETRIES_SWAPPED)) v.attempts else v.readRetries,
             subjectTypeId = if (on(OrderDefect.VIEW_TYPE_DROPPED)) "" else v.subjectTypeId,
-            version = if (on(OrderDefect.ORDER_STARTS_AT_ZERO) && v.version == 1L) 0 else v.version,
             createdAt = if (on(OrderDefect.VIEW_CREATED_AT_EPOCH)) Instant.EPOCH else v.createdAt,
         )
     }
@@ -435,7 +437,7 @@ class MemoryProvisioningOrders(
             listOf(e)
         }
         for (t in targets) {
-            if (!on(OrderDefect.DECISION_KEEPS_VERSION)) t.version++
+            if (decision != OrderDecision.RENEW && !on(OrderDefect.DECISION_KEEPS_VERSION)) t.version++
             when (decision) {
                 OrderDecision.RESUME -> resume(t)
                 OrderDecision.DISCARD -> if (!on(OrderDefect.DISCARD_KEEPS_STATE)) {
@@ -460,7 +462,8 @@ class MemoryProvisioningOrders(
         val state = if (on(OrderDefect.RENEW_NEW_ORDER_NOT_PENDING)) ProvisioningOrderState.RETRYABLE
         else ProvisioningOrderState.PENDING
         val id = access.nextId()
-        val created = OrderEntry(id, e.targetId, e.subjectId, state, 0, 0, null, false, true, access.now, 1)
+        val created = OrderEntry(id, e.targetId, e.subjectId, state, 0, 0, null, false, true, access.now, world.startVersion,
+            sourceTypeId = e.sourceTypeId)
         world.orders[created.id] = created
     }
 
