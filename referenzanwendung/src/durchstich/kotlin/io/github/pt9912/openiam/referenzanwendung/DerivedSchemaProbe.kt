@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 /** Installiert das aus dem Ableitungsergebnis erzeugte DDL in einer eigenen leeren PostgreSQL-Datenbank. */
 internal fun installDerivedSchema(database: String, schema: PostgresSchemaFile, work: Path): String {
-    require(database.matches(Regex("[a-z_]+"))) { "ungültiger Name der Probedatenbank" }
+    require(database.matches(Regex("[a-z_][a-z0-9_]{0,62}"))) { "ungültiger Name der Probedatenbank" }
     Files.write(work.resolve("schema.yaml"), schema.toByteArray())
     val ddl = generate(work)
     val jdbcUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))

@@ -27,13 +27,7 @@ class PostgresCommandStore : CommandStore {
         checkTenant(tenantId, key)
         val connection = tx.jdbc(tenantId)
         val caller = encodeCaller(key.caller)
-        val lockKey = CanonicalJson.write(
-            listOf("open-iam/command-lock/v1", tenantId.value, caller, key.operation, key.commandId),
-        )
-        connection.prepareStatement("SELECT pg_advisory_xact_lock(?)").use { statement ->
-            statement.setLong(1, Sha256.hex(lockKey).take(16).toULong(16).toLong())
-            statement.execute()
-        }
+        acquire(connection, key, caller)
         return connection.prepareStatement(
             "SELECT created_at, digest, mac_key_id, questions, result, subjects FROM blf_command " +
                 "WHERE tenant_id = ? AND caller = ? AND operation = ? AND command_id = ? FOR UPDATE",
@@ -46,6 +40,8 @@ class PostgresCommandStore : CommandStore {
     override fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord) {
         checkTenant(tenantId, record.key)
         val connection = tx.jdbc(tenantId)
+        val caller = encodeCaller(record.key.caller)
+        acquire(connection, record.key, caller)
         connection.prepareStatement(
             "INSERT INTO blf_command (tenant_id, caller, operation, command_id, created_at, digest, mac_key_id, " +
                 "questions, result, subjects) VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS json), ?, CAST(? AS json)) " +
@@ -53,7 +49,7 @@ class PostgresCommandStore : CommandStore {
                 "created_at = EXCLUDED.created_at, digest = EXCLUDED.digest, mac_key_id = EXCLUDED.mac_key_id, " +
                 "questions = EXCLUDED.questions, result = EXCLUDED.result, subjects = EXCLUDED.subjects",
         ).use { statement ->
-            statement.bindKey(record.key, encodeCaller(record.key.caller))
+            statement.bindKey(record.key, caller)
             statement.setObject(5, record.createdAt.atOffset(ZoneOffset.UTC))
             statement.setString(6, record.digest)
             statement.setString(7, record.macKeyId)
@@ -109,6 +105,16 @@ class PostgresCommandStore : CommandStore {
             statement.setString(1, tenantId.value)
             bind(statement)
             statement.executeUpdate()
+        }
+    }
+
+    private fun acquire(connection: Connection, key: CommandKey, caller: String) {
+        val lockKey = CanonicalJson.write(
+            listOf("open-iam/command-lock/v1", key.tenantId.value, caller, key.operation, key.commandId),
+        )
+        connection.prepareStatement("SELECT pg_advisory_xact_lock(?)").use { statement ->
+            statement.setLong(1, Sha256.hex(lockKey).take(16).toULong(16).toLong())
+            statement.execute()
         }
     }
 
