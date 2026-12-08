@@ -56,7 +56,7 @@ sichtbar ist:
   (`SPEC-236` Nr. 5 und 7). `OCP-SC-17` und `OCP-SC-19` unterscheiden fehlenden oder unbrauchbaren
   `MAC`-Bestand von einem fehlenden `VAULT`-Schlüssel außerhalb des Siegelpfads. `OCP-SC-18` belegt die
   Siegelungsgrenze. Die Siegelzeile und Token-Wiederverwendung trägt
-  [Slice 225](../in-progress/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md).
+  [Slice 225](../done/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md).
 - **G-218-2:** `OCP-SC-17` prüft die widersprüchliche Sicht mit als aktiv genanntem Schlüssel und `retiredAt`.
   Die Lesbarkeit eines ruhenden Schlüssels bleibt Gegenkontrolle (`SPEC-236` Nr. 3 und 5).
 - **G-218-4:** Neue Befehle erreichen den MAC ihres Befehlsinhalts nach Berechtigung, Version und Schema.
