@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -167,7 +168,7 @@ class ProvisionierungsspeicherTest {
                 RecordQuery(
                     index = ProvisioningRecords.DUE_INDEX,
                     equals = listOf(TypedValue.Text(OrderState.PENDING.name)),
-                    to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
+                    to = Bound(RecordValue.DateTime(now), inclusive = true),
                     limit = 10,
                 ),
             ).records

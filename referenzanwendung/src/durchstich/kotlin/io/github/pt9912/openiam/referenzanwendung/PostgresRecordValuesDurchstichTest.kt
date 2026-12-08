@@ -82,6 +82,36 @@ class PostgresRecordValuesDurchstichTest {
     }
 
     @Test
+    fun `PERS-CT-14 vergleicht Text buchstabengenau und UUID nach Wert`() {
+        val tenant = TenantId("correlation")
+        val upper = "A0E1B2C3-D4E5-4678-9123-0123456789AB"
+        val lower = upper.lowercase(java.util.Locale.ROOT)
+        fun correlation(value: String) = Record(mapOf("correlation_id" to text(value), "marker" to text(value)))
+        val upperRecord = correlation(upper)
+        val lowerRecord = correlation(lower)
+        inTenant(tenant) { tx ->
+            assertTrue(store.insertIfAbsent(tx, tenant, CORRELATIONS, upperRecord))
+            assertTrue(store.insertIfAbsent(tx, tenant, CORRELATIONS, lowerRecord))
+            assertFalse(store.insertIfAbsent(tx, tenant, CORRELATIONS, upperRecord))
+        }
+        inTenant(tenant) { tx ->
+            assertEquals(upperRecord, store.get(tx, tenant, CORRELATIONS, listOf(text(upper)), LockMode.EXCLUSIVE))
+            val exactLower = RecordQuery("blf_record_correlation_marker", listOf(text(lower)), limit = 2)
+            assertEquals(listOf(lowerRecord), store.find(tx, tenant, CORRELATIONS, exactLower).records)
+            assertEquals(lowerRecord, independent().execute(TransactionScope.Tenant(tenant)) { other ->
+                store.get(other, tenant, CORRELATIONS, listOf(text(lower)), LockMode.EXCLUSIVE)
+            })
+        }
+        inTenant(tenant) { tx ->
+            val record = Record(mapOf("record_id" to RecordValue.Uuid(UUID.fromString(upper))))
+            val alias = Record(mapOf("record_id" to RecordValue.Uuid(UUID.fromString(lower))))
+            assertTrue(store.insertIfAbsent(tx, tenant, UUIDS, record))
+            assertFalse(store.insertIfAbsent(tx, tenant, UUIDS, alias))
+            assertEquals(record, store.get(tx, tenant, UUIDS, listOf(alias.fields.getValue("record_id")!!), LockMode.NONE))
+        }
+    }
+
+    @Test
     fun `ein fehlender Schlüssel sperrt Anlage und gibt den Schreibweg nach Abort frei`() {
         val tenant = TenantId("missing")
         val other = TenantId("other")
@@ -163,12 +193,15 @@ class PostgresRecordValuesDurchstichTest {
         else store.get(tx, tenant, KEYS, key, mode)
 
     private fun inIndependent(tenant: TenantId, table: String, key: List<TypedValue>) {
-        val other = PostgresUnitOfWork {
-            DriverManager.getConnection(url).also { connection ->
-                connection.createStatement().use { it.execute("SET lock_timeout TO '1s'") }
-            }
+        assertNull(independent().execute(TransactionScope.Tenant(tenant)) { tx ->
+            store.get(tx, tenant, table, key, LockMode.EXCLUSIVE)
+        })
+    }
+
+    private fun independent() = PostgresUnitOfWork {
+        DriverManager.getConnection(url).also { connection ->
+            connection.createStatement().use { it.execute("SET lock_timeout TO '1s'") }
         }
-        assertNull(other.execute(TransactionScope.Tenant(tenant)) { tx -> store.get(tx, tenant, table, key, LockMode.EXCLUSIVE) })
     }
 
     private fun worker(pid: CompletableFuture<Int>) = PostgresUnitOfWork {
@@ -220,6 +253,8 @@ class PostgresRecordValuesDurchstichTest {
         const val VALUES = "blf_record_values"
         const val KEYS = "blf_record_key_probe"
         const val OTHER_KEYS = "blf_record_other_key_probe"
+        const val CORRELATIONS = "blf_record_correlation_probe"
+        const val UUIDS = "blf_record_uuid_probe"
         val TABLES = """
             CREATE TABLE $VALUES (
                 tenant_id text NOT NULL, order_id uuid NOT NULL, label text NOT NULL, amount numeric(18,3) NOT NULL,
@@ -229,6 +264,10 @@ class PostgresRecordValuesDurchstichTest {
             CREATE INDEX blf_record_values_optional ON $VALUES (tenant_id, optional_payload);
             CREATE TABLE $KEYS (tenant_id text, part_a text, part_b text, PRIMARY KEY (tenant_id, part_a, part_b));
             CREATE TABLE $OTHER_KEYS (LIKE $KEYS INCLUDING ALL);
+            CREATE TABLE $CORRELATIONS (tenant_id text, correlation_id varchar(128), marker text NOT NULL,
+                PRIMARY KEY (tenant_id, correlation_id));
+            CREATE UNIQUE INDEX blf_record_correlation_marker ON $CORRELATIONS (tenant_id, marker);
+            CREATE TABLE $UUIDS (tenant_id text, record_id uuid, PRIMARY KEY (tenant_id, record_id));
         """.trimIndent()
     }
 }

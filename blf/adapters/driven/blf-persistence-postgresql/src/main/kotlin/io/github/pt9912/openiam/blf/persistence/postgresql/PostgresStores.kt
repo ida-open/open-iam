@@ -451,12 +451,10 @@ class PostgresObjectStore : ObjectStore {
  * Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an. Der Mandantenpfad liest Tabellen
  * und Schlüssel aus dem Datenbankkatalog. `eraseTenant` wirft nach der Prüfung des Geltungsraums
  * `UnsupportedOperationException`.
- * `get` mit Sperre auf einen Schlüssel ohne Datensatz sperrt in PostgreSQL nichts (`SELECT … FOR
- * UPDATE` trifft keine Zeile), das Port-KDoc von `get` sagt es zu; Constraint und Spalte einer Verletzung liest er aus
- * den Feldern der Servermeldung des Treibers (per Reflexion), kein Test fährt einen Server mit anderer Sprache; fehlt
- * der Name des Constraints, geht die `SQLException` weiter (SQLSTATE 23505 ist dann `CONFLICT`, die übrigen bleiben
- * roh); Werte außer `TEXT`, `BIGINTEGER` und `BOOLEAN` führt `TypedValue` nicht; nach einer [RecordViolation]
- * verweigert PostgreSQL jede weitere Abfrage der Transaktion, der Speicher fügt dem nichts hinzu.
+ * `get`, `find` und Schreibzugriffe sperren den vollständigen Schlüssel mit transaktionsgebundenen PostgreSQL-Sperren.
+ * `get` sperrt auch fehlende Schlüssel. Die physischen Spaltentypen bestimmen Bindung und Rückgabe der Werte.
+ * Constraint und Spalte einer Verletzung stehen in den Feldern der Servermeldung. Fehlt der Name des Constraints,
+ * reicht der Speicher die `SQLException` weiter. Nach einer [RecordViolation] muss die Transaktion zurückrollen.
  */
 class PostgresRecordStore private constructor(private val installationTables: Set<String>) : RecordStore {
     /** Speicher für die vorhandenen Mandantentabellen. */

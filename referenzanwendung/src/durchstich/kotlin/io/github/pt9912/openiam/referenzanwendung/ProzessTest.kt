@@ -188,6 +188,15 @@ class ProzessTest {
         val tenant = tenant()
         create(tenant, "berichte")
         assertEquals(listOf(Instance("rolle_bei_anlage", "RUNNING", "check", 0, "[]")), instances(tenant), "Instanz im Commit der Anlage")
+        assertEquals(listOf("uuid", "uuid", "uuid", "timestamp with time zone", "timestamp with time zone", "jsonb"),
+            query("SELECT pg_typeof(instance_id)::text, pg_typeof(trigger_event_id)::text, pg_typeof(subject_id)::text, " +
+                "pg_typeof(trigger_occurred_at)::text, pg_typeof(next_run_at)::text, pg_typeof(results)::text " +
+                "FROM blf_process_instance WHERE tenant_id = ?", tenant.value) { row ->
+                (1..6).map(row::getString)
+            }.single())
+        assertEquals(listOf("blf_process_instance_due"),
+            query("SELECT indexname FROM pg_indexes WHERE tablename = ? AND indexname = ?",
+                "blf_process_instance", "blf_process_instance_due") { it.getString(1) })
 
         app.processWorker().start().use {
             val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()

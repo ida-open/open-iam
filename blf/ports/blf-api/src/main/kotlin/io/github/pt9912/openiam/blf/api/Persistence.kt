@@ -305,7 +305,6 @@ sealed interface RecordValue : TypedValue {
     data class Json(val value: String) : RecordValue
 }
 
-
 /**
  * Verletzung der Datenhaltung durch ein Schreiben in den `RecordStore` (SPEC-446 Nr. 3 g)): [constraint] ist der Name
  * des Index bzw. des Constraints, `primary_key` für den Primärschlüssel und der Spaltenname für `required`. Die
