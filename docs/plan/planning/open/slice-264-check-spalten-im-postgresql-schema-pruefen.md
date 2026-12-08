@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-256` Nr. 6 · `SPEC-470` Nr. 3 c), Nr. 5 a) und Nr. 9.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-264).
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -53,10 +53,11 @@ Die Prüfung der tatsächlich eingerichteten Datenbankstruktur liegt bei der Anw
 | Tests und Durchstich | update | Positivfälle und Mutationen mit fremden oder unbekannten Spalten |
 | `harness/README.md` | update | Sensorbindung für die erweiterte Ressourcenprüfung |
 
-Der Machbarkeitsnachweis vergleicht den Parser zum gepinnten PostgreSQL 19. Die offizielle
-[tree-sitter-postgres-Release-Linie](https://github.com/gmr/tree-sitter-postgres/releases/tag/v19.0.0)
-bietet eine Grammatik für diese Hauptversion. Die Laufzeit und Integrationsform werden am konkreten Artefakt
-mit Herkunft und den gepinnten JDKs belegt.
+Der Prototyp führt die Grammatik für PostgreSQL 19.0 als Wasm mit Endive 1.2.0 auf beiden gepinnten JDKs aus.
+Der Quell-Tag von Tree-sitter Postgres wurde mit dem veröffentlichten SSH-Fingerabdruck
+`SHA256:fRmn65hWRHRCJUuX6tbMn7sysVwG0nc/mI0xA97E3eg` verifiziert. Die Integrationsprüfung vergleicht
+die reproduzierbaren Wasm-Bytes und prüft die als Gradle-Abhängigkeiten verwendeten Artefakte.
+[Tree-sitter Postgres 19.0.0](https://github.com/gmr/tree-sitter-postgres/releases/tag/v19.0.0)
 
 ## 4. Trigger
 
