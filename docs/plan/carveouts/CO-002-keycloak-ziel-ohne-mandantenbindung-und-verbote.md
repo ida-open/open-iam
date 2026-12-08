@@ -11,7 +11,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 Voreinstellung der Basiskomposition. Mandantenbindung, Verbote und Weiterleitung sind mit `slice-048` aufgelöst, die
 Testinstanz mit `slice-058`.
 
-**Folge-Slice:** [`slice-249`](../planning/next/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md)
+**Folge-Slice:** [`slice-249`](../planning/in-progress/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md)
 für die Belegung je Mandant und
 [`slice-250`](../planning/open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md) für die
 Gegenstellenbindung. Teilbelege sind
