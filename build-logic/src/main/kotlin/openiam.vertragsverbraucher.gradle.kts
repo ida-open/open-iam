@@ -60,7 +60,7 @@ subprojects {
             }
         }
         tasks.withType<GenerateModuleMetadata>().configureEach {
-            onlyIf { name != "generateMetadataFileForVertragPublication" }
+            if (name == "generateMetadataFileForVertragPublication") enabled = false
         }
         tasks.withType<PublishToMavenRepository>().configureEach {
             if (name == "publishVertragPublicationToVertragRepository") {
