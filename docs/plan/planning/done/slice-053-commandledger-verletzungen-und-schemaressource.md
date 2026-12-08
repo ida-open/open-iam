@@ -73,7 +73,7 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
   `ObjectWriter.prepare` in [wave-004-kern](../in-progress/roadmap.md) und der produktiven Policy aus
   [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - Der produktive Tresor hat seinen Adapterträger in
-  [slice-261](../in-progress/slice-261-pseudonymtresor-in-postgresql.md).
+  [slice-261](../done/slice-261-pseudonymtresor-in-postgresql.md).
   Die geschützte Schreibstrecke muss ihn mit dem Objektpfad in [wave-004-kern](../in-progress/roadmap.md) verbinden.
   Die Angleichung von `ProcessCommands` und der restlichen Prozessverträge liegt ebenfalls dort, siehe
   [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
