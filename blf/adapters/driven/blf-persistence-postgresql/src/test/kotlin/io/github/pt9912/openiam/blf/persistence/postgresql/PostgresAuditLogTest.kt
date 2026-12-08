@@ -103,7 +103,7 @@ class PostgresAuditLogTest {
     fun `drift steht als kanonisches JSON in der Spalte drift, ohne drift ohne Wert`() {
         val with = append(draft(null, Drift("kc", "ACCOUNT_REPLACED", count = 2, identityId = "i", found = true)))
 
-        assertTrue(with.sql.contains("governance, drift) VALUES"), with.sql)
+        assertTrue(with.sql.contains("governance, drift, policy_change, payload) VALUES"), with.sql)
         assertEquals(
             """{"count":2,"finding":"ACCOUNT_REPLACED","found":true,"identityId":"i","targetId":"kc"}""",
             with.parameters[21],
@@ -170,13 +170,13 @@ class PostgresAuditLogTest {
     }
 
     @Test
-    fun `ein Ereignis eines anderen Mandanten wird abgewiesen, ohne zu schreiben`() {
+    fun `ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert`() {
         val statements = mutableListOf<Statement>()
         val error = assertThrows(IllegalStateException::class.java) {
             appendAll(draft(tenant = "b"), statements = statements)
         }
 
-        assertEquals("Ereignis eines anderen Mandanten", error.message)
+        assertEquals("Ereignis gehört nicht zur Kette", error.message)
         assertEquals(2, statements.size)
     }
 }

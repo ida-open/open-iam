@@ -710,7 +710,12 @@ class SecurityTest {
             override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
                 seal(AuditHead(null, null)).also { appends += scope to it }
         }
-        val writer = ChainedAuditWriter(log) { Instant.EPOCH }
+        val unconfigured = ChainedAuditWriter(log) { Instant.EPOCH }
+        val configurationFailure = assertThrows<BlfException> {
+            unconfigured.append(installationTx, TransactionScope.Installation, listOf(a))
+        }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, configurationFailure.code)
+        val writer = ChainedAuditWriter(log, "installation-a") { Instant.EPOCH }
 
         assertThrows<IllegalArgumentException> { writer.append(installationTx, scopeB, listOf(b, a)) }
         assertThrows<IllegalArgumentException> {
