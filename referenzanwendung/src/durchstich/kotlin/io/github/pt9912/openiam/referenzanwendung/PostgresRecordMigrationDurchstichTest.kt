@@ -1,21 +1,27 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.sql.SQLException
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.sql.Connection
-import java.sql.DriverManager
-import java.sql.SQLException
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.util.UUID
 
 /** Der PostgreSQL-Vorschritt konvertiert die alten Referenzspalten gemeinsam. */
 class PostgresRecordMigrationDurchstichTest {
     private val correlation = "AbCdEf-".padEnd(128, 'Z')
-    private val causes = """{"actors":[{"principalId":"a\u0000b","issuer":"https://oidc"}],"origins":["COMMAND"]}"""
+    private val expectedCauses = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://oidc", "a\u0000b")))
+    private val causes = CauseSetCodec.write(expectedCauses)
 
     @Test
     fun `Vorschritt hält alte UUID Zeiten und JSON-Werte in einer Nicht-UTC-Sitzung`() {
@@ -32,7 +38,7 @@ class PostgresRecordMigrationDurchstichTest {
                     assertEquals(TRIGGER_AT, rows.getObject("trigger_occurred_at", OffsetDateTime::class.java).toInstant())
                     assertEquals(Instant.ofEpochMilli(NEGATIVE), rows.getObject("next_run_at", OffsetDateTime::class.java).toInstant())
                     assertNull(rows.getObject("lease_until"))
-                    assertEquals(causes, rows.getString("causes"))
+                    assertCauses(rows)
                     assertEquals("jsonb", rows.metaData.getColumnTypeName(rows.findColumn("results")))
                     assertEquals("[3, 1, 2]", rows.getString("results"))
                 }
@@ -46,7 +52,7 @@ class PostgresRecordMigrationDurchstichTest {
                     assertEquals("null", rows.getString("verification"))
                     assertEquals("jsonb", rows.metaData.getColumnTypeName(rows.findColumn("desired")))
                     assertEquals("{\"grants\": [1, 2]}", rows.getString("desired"))
-                    assertEquals(causes, rows.getString("causes"))
+                    assertCauses(rows)
                 }
                 statement.executeQuery("SELECT created_at FROM iam_account_creation").use { rows ->
                     assertTrue(rows.next())
@@ -119,6 +125,13 @@ class PostgresRecordMigrationDurchstichTest {
                 assertEquals("bigint", it.getString(1))
             }
         }
+    }
+
+    private fun assertCauses(rows: ResultSet) {
+        assertEquals("text", rows.metaData.getColumnTypeName(rows.findColumn("causes")))
+        val stored = rows.getString("causes")
+        assertEquals(causes, stored)
+        assertEquals(expectedCauses, CauseSetCodec.read(stored))
     }
 
     private fun assertCorrelation(connection: Connection, table: String) {
