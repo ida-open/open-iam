@@ -36,13 +36,13 @@ Zeilensperren der Objekt- und Record-Speicher verbleiben bei deren Slices.
 
 ## 2. Definition of Done
 
-- [ ] PostgreSQL hält `READ`, `SHARED`, `EXCLUSIVE` und `ADVANCE` je Mandant und fachlichem Zähler. Der Vergleich
+- [x] PostgreSQL hält `READ`, `SHARED`, `EXCLUSIVE` und `ADVANCE` je Mandant und fachlichem Zähler. Der Vergleich
       prüft den Stand vor der Erhöhung, und `eraseTenant` hält das Batch-Limit.
-- [ ] PostgreSQL-Fälle mit getrennten Transaktionen belegen den Vorrang bei `EXCLUSIVE` und `ADVANCE`, den
+- [x] PostgreSQL-Fälle mit getrennten Transaktionen belegen den Vorrang bei `EXCLUSIVE` und `ADVANCE`, den
       Wiedereintritt des Halters und unabhängige Sperren je Mandant, Paketkennung und Zählerart. Weitere Fälle
       belegen Konflikt und Rollback.
-- [ ] `make gates` und die drei Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und Ausgänge der Risiken liegen vor.
+- [x] `make gates` und die drei Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -73,11 +73,28 @@ Vertrags- und Konkurrenzfälle auf PostgreSQL bestehen, ihre Gegenproben und der
 ## 6. Risiken und offene Punkte
 
 - Eine Probe, die nur die Startreihenfolge ihrer Threads beobachtet, belegt keinen Vorrang am wartenden Lock.
-  Der Datenbankfall beobachtet die wartende Sperre vor dem Start des späteren Aufrufs. **Ausgang:** bei Closure.
+  Der Datenbankfall beobachtet die wartende Sperre vor dem Start des späteren Aufrufs. **Ausgang: entfallen.** Der Fall
+  beobachtet die wartende Sperre in `pg_locks`. Die gezielten Rücknahmen ergeben rote Befunde.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Die Rechte- und Paketzähler bestehen am leeren, aus der Grundschema-Ressource aufgebauten
+  PostgreSQL. Die Fälle belegen die Sperrmodi, den konfliktrelevanten Rückgabestand, Rollback und das Löschlimit.
+- **Was ging anders als geplant:** Die Nachschau ergänzte unabhängige Schlüssel und einen exklusiven Zugriff, der nicht
+  erhöht. Die Gegenproben lassen die falschen Sperrmodi, die kollidierenden Schlüssel und die falsche Schematabelle
+  einzeln auffallen.
+- **Steering-Loop-Eintrag:** Geschärfter Sensor im PostgreSQL-Durchstich. Die Folgetransaktion startet, sobald
+  `pg_locks` die ausschließliche Anfrage als wartend meldet.
+  liegt in
+  `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PostgresCounterStoreDurchstichTest.kt`
+- **Beobachtungs-Register:**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-255.md).
+- **Folge-Slices:** `slice-263` bindet den Rechtezähler an den produktiven Neuberechnungslauf für `slice-049`.
+- **Risiken aus §6:** Die Ausgänge stehen bei den Einträgen.
+- **Nachweise auf `main` (`e38f43e4`):** `make gates` mit 556 grünen Port-Vertragsfällen und Stempelcheck.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` jeweils mit Exit 0.
+  [Nachschau](../../../reviews/2026-12-08-slice-255-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-255-verifikation.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
