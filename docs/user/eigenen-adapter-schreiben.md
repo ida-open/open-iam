@@ -127,8 +127,8 @@ umgehen.
    - Die API verwendet `RecordValue` für Felder, Schlüssel, Gleichheitsfilter, Grenzen und Cursor. Binden Sie die
      acht in SPEC-446 deklarierten Wertarten an die entsprechenden Typen Ihres Datenbankprodukts. Eigene
      Implementierungen und Aufrufer mit expliziten lesenden `TypedValue`-Typen stellen auf `RecordValue` um.
-     Bereits kompilierte Aufrufer von Konstruktor oder Wert-Getter von `Bound` bauen neu. Schlüssel vom Typ
-     `List<TypedValue>` können Sie in Kotlin weiter übergeben.
+     Bauen Sie alle Aufrufer neu, die gegen die frühere JVM-Signatur von `Bound` kompiliert wurden.
+     Schlüssel vom Typ `List<TypedValue>` können Sie in Kotlin weiter übergeben.
 2. Leiten Sie Ihr Schema selbst ab: je Typ eine Tabelle, je Relation eine Tabelle, die Grundtabellen (Mandanten, Outbox,
    Audit, Aufträge, Löschprotokoll, Tresor, Datensätze der Module), Indizes aus den Ergänzungen am Feld und die
    Pseudonymisierung. Alle Mandanten teilen es; jede mandantengebundene Tabelle trägt `tenant_id` in Primärschlüssel und
