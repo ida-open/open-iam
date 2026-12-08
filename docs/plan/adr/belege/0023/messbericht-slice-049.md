@@ -6,7 +6,7 @@ Profil B erreichte 69,24 beziehungsweise 84,80 Aufträge je Sekunde. Alle 20 Lau
 PASS. Der Sensor meldete Exit 1.
 
 **Stand:** `3cb76851d3a09796959bdbd6c755f7273ccefb67`.
-**Bezug:** [Slice 049](../../../planning/in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md),
+**Bezug:** [slice-049](../../../planning/done/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md),
 [LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [LH-QA-13](../../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
 [ADR-0023](../../0023-audit-aufbewahrung-und-manipulationserkennung.md),
@@ -173,4 +173,4 @@ In Profil A beträgt der Median der Lauf-p95 für diese Spanne je Schreib-Transa
 Die übrige Schreibzeit nach Abzug der zwei Sperrwarteintervalle und des JDBC-Commits hat Mediane der Laufmittel von
 1,416 bzw. 2,385 ms.
 Diese Abschnitte erfassen zusammengesetzte Arbeit.
-[Slice 274](../../../planning/open/slice-274-skalierungsluecke-im-schreibpfad-eingrenzen.md) zerlegt die Rohdaten.
+`slice-274` zerlegt die Rohdaten.
