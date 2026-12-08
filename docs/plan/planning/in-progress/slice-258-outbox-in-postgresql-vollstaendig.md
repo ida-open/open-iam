@@ -33,11 +33,11 @@ Speicher.
 
 ## 2. Definition of Done
 
-- [ ] Die offenen Operationen einschließlich `markHandled`, `markSent` und `purgeSent` laufen gegen PostgreSQL.
+- [x] Die offenen Operationen einschließlich `markHandled`, `markSent` und `purgeSent` laufen gegen PostgreSQL.
       Nach Versand bleiben die nach SPEC-402 erforderlichen Daten erhalten.
-- [ ] Vertragsfälle belegen unbekannte Kennungen, Wiederholung, Reihenfolge und Tenant-Geltungsraum.
-- [ ] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
+- [x] Vertragsfälle belegen unbekannte Kennungen, Wiederholung, Reihenfolge und Tenant-Geltungsraum.
+- [x] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -77,11 +77,26 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 ## 6. Risiken und offene Punkte
 
 - Ein erfolgreicher Statuswechsel löscht den Digest oder die Urheber. Pflichtfälle prüfen den Datensatz vor und
-  nach Versand. **Ausgang:** bei Closure.
+  nach Versand. **Ausgang:** entfallen.
+  Die PostgreSQL-Pflichtfälle lesen den Digest und dieselben Urheber vor und nach Versand.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Der PostgreSQL-Pfad liefert ausstehende und noch nicht bearbeitete Nachrichten in
+  Vertragsreihenfolge. Versand erhält Digest und Urheber und entfernt die Zustelldaten sowie beide
+  Bearbeitungsfelder.
+- **Was ging anders als geplant:** Die Nachschau trennte die Speicherform für kanonische JSON-Dokumente von
+  strukturiert abgefragten Werten. Die Bereichsregeln für Submikrosekunden stammen aus typisierten Adaptervorgaben.
+- **Steering-Loop-Eintrag:** Ein Statuswechsel braucht Rohwertorakel vor und nach Versand. Die Bereichsprobe
+  verwendet die tatsächlich abgeleitete und installierte Schemadatei.
+- **Beobachtungs-Register:** BEO-ALL/szenario-der-nachweisliste-ohne-fall und BEO-ALL/tragende-stelle-ohne-fall
+  gesichtet.
+- **Folge-Slices:** Die Aufrufer übernehmen die gebauten Postgres-Outbox-Operationen in ihren produktiven
+  Lieferpfaden.
+- **Belege auf `main` (`f4f0eca3`):** `make gates` und die drei Durchstiche.
+  Der PostgreSQL-Lauf enthält 122 bestandene Fälle.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-258-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-wave-003-outbox-neuberechnung-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

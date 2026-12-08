@@ -32,11 +32,11 @@ Stand.
 
 ## 2. Definition of Done
 
-- [ ] Aktivierungsaufträge, offene Urheber und Vermerke sind am produktiven Adapter vollständig lesbar und
+- [x] Aktivierungsaufträge, offene Urheber und Vermerke sind am produktiven Adapter vollständig lesbar und
       schreibbar.
-- [ ] Die produktiven Fälle halten Ordnung, Schlüssel, Versionskonflikte und Mandantengrenze fest.
-- [ ] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
+- [x] Die produktiven Fälle halten Ordnung, Schlüssel, Versionskonflikte und Mandantengrenze fest.
+- [x] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -80,13 +80,27 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 ## 6. Risiken und offene Punkte
 
 - Eine Eingabe mit fehlenden Dimensionen kollidiert mit einer anderen Eingabe. Die Probe belegt unabhängige
-  Schlüssel und die Wiederholung. **Ausgang:** bei Closure.
+  Schlüssel und die Wiederholung. **Ausgang:** entfallen.
+  PostgreSQL hält getrennte Schlüssel auch bei fehlenden Dimensionen und bei Wiederholung.
 - Zwei Abschlüsse desselben Eintrags können eine Kennung verlieren oder einen leeren Eintrag hinterlassen.
-  Die Gegenprobe entfernt die tragende Zeilensperre. **Ausgang:** bei Closure.
+  Die Gegenprobe entfernt die tragende Zeilensperre. **Ausgang:** entfallen.
+  Ohne Zeilensperre bleibt nach beiden Abschlüssen eine bereits abgeschlossene Auftragskennung stehen.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Aufträge, Aktivierungen, offene Urheber und Vermerke erfüllen auf beiden PostgreSQL-
+  Schemata die Verträge für Schlüssel, Seiten, CAS, Nebenläufigkeit und mandantenbegrenzte Löschung.
+- **Was ging anders als geplant:** Der erste Datenbanklauf entfernte in drei Fällen mehr Zeilen als erlaubt. Der
+  Adapter wählt die begrenzten Zeilen jetzt einmal fest aus und löscht genau diese Auswahl.
+- **Steering-Loop-Eintrag:** Eine Löschgrenze muss auch bei einem anderen PostgreSQL-Ausführungsplan gelten.
+  Seitenorakel prüfen fremde Urheber- und Vermerkanker jeweils separat.
+- **Beobachtungs-Register:** BEO-ALL/szenario-der-nachweisliste-ohne-fall und BEO-ALL/tragende-stelle-ohne-fall
+  gesichtet.
+- **Folge-Slices:** Slice 263 übernimmt die Rechtezählerbindung im produktiven Worker.
+- **Belege auf `main` (`f4f0eca3`):** `make gates` und die drei Durchstiche.
+  Der PostgreSQL-Lauf enthält 122 bestandene Fälle.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-259-r3.md) ·
+  [Verifikation](../../../reviews/2026-12-08-wave-003-outbox-neuberechnung-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
