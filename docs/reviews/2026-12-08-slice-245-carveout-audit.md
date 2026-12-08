@@ -10,6 +10,9 @@
 
 **Welle:** wave-002-ports
 
+Der Auditbeleg hält den Block für die unabhängige Prüfung fest. Bei der Wellen-Closure übernimmt der Planner ihn
+in die flache Ergebnisnotiz, bevor `slice-245` und danach die Welle nach `done/` wechseln.
+
 ### Carveout-Audit
 
 **Audit:** `slice-CO-AUDIT-wave-002-ports` (`slice-245`)  
@@ -21,7 +24,7 @@ Sichtung gegen das aktive Register und alle drei Einzelnachweise.
 | Carveout | Ausgang nach Sichtung | Weiterer Trigger und Träger |
 |---|---|---|
 | CO-002 | Aktiv. Mandantenbindung des Keycloak-Ziels, Schutz vor Weiterleitung und Testrollen sind durch `slice-048` und `slice-058` belegt. | `slice-249` weist die eindeutige Belegung von Zugangsdaten und Orten nach. `slice-250` bindet auch den Tokenabruf an die vorgesehene Gegenstelle. |
-| CO-004 | Aktiv. `RecordViolation`, `CommandStore` und die Audit-Deklarationen liegen vor. Der PostgreSQL-Adapter ordnet Fehler bereichsweise zu. Audit-Teil 4 ist mit `slice-055` belegt. | `slice-053` trägt den Ledger, die Primärschlüssel-Abgrenzung und die Schemaressourcen. Der produktive kanonische Audit-Rest samt Lesen folgt in `wave-003-persistenz`, der Prüfpfad mit `AuditVerifier` in `wave-004-kern`. |
+| CO-004 | Aktiv. `RecordViolation`, `CommandStore` und die Audit-Deklarationen liegen vor. Der PostgreSQL-Adapter ordnet die benannten Nicht-Primärschlüssel-Verletzungen bereits zu. Audit-Teil 4 ist mit `slice-055` belegt. | `slice-053` trägt den Ledger, den Fehler bei bereits belegtem Schlüssel samt Abgrenzung zur konkurrierenden Neuanlage und die Schemaressourcen. Der produktive kanonische Audit-Rest samt Lesen folgt in `wave-003-persistenz`, der Prüfpfad mit `AuditVerifier` in `wave-004-kern`. |
 | CO-008 | Aktiv. Die Nachweise für das Ursachenformat, den Abweisungstyp, die Befehlsfelder, den Korrelationsparameter und die optionale Abgleichsform sind im Register eingegrenzt. | `slice-057` trägt R-23 nach dem Spezifikationsnachzug zu [ADR-0072](../plan/adr/0072-entscheiden-und-wirken-in-einer-transaktion.md). `slice-244`, `slice-246`, `slice-247` und die Roadmap-Auslöser zu R-37, R-39, R-40 und R-44 tragen die benannten Restpfade. |
 
 Die drei Carveouts bleiben im dritten Audit einschließlich Anlegewelle ausdrücklich weiter aktiv.

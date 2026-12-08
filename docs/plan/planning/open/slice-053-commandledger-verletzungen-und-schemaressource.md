@@ -73,9 +73,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` laufen über `CommandLedger`.
       Eine Wiederholung mit gleicher Kennung wirkt nicht zweimal, eine mit
       abweichendem Inhalt wird abgewiesen (`SPEC-443`); je Fall rot unter Mutation.
-- [ ] Ein doppeltes `insert` in derselben Transaktion und Verletzungen eines eindeutigen Index, Fremdschlüssels,
-      `check` oder `required` liefern `RecordViolation` mit der Benennung nach `SPEC-446` Nr. 3 g).
-      `PERS-CT-09` ist grün. Beim konkurrierenden Anlegen bleibt `CONFLICT` im zulässigen Weg.
+- [ ] `insert` gegen einen bereits belegten Primärschlüssel liefert `RecordViolation(primary_key)`. Das gilt
+      für einen früher festgeschriebenen Datensatz und einen früheren `insert` derselben Transaktion.
+      Bei belegtem Schlüssel liefert `insertIfAbsent` regulär `false`. Zwei konkurrierende Neuanlagen folgen
+      der Konfliktregel in `SPEC-446` Nr. 3 g). Die übrigen Constraint-Verletzungen liefern `RecordViolation`
+      mit der dort vorgesehenen Benennung. `PERS-CT-09` ist grün.
 - [ ] `iam_identity_lifecycle`, `iam_target_pair`, `iam_provisioning_order` und `iam_role_assignment` stehen in den
       Schemaressourcen von `open-iam-identity`, `open-iam-provisioning` und `open-iam-access`, nicht mehr in
       `referenzanwendung/src/main/resources/schema/durchstich.sql`; `make durchstich`, `make durchstich-keycloak` und
@@ -103,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api` und `blf-security` (`CommandLedger`), `blf-engine` (`ObjectComponent`), `blf-process`, `open-iam-access` (`AssignmentGate`) | neu / update | Commands über das Ledger |
-| `blf-persistence-postgresql` (`PostgresUnitOfWork`) | update | `23505` und übrige Verletzungen als `RecordViolation` |
+| `blf-persistence-postgresql` (`PostgresRecordStore`, `PostgresUnitOfWork`) | update | Aufruferfehler bei bereits belegtem Primärschlüssel und Namen der übrigen Constraints am Speicher abbilden. Die Konfliktklassifikation der Transaktion hält den konkurrierenden Schlüsselpfad. |
 | `open-iam-identity`, `open-iam-provisioning`, `open-iam-access`, Schema der Referenzanwendung | update | Schemaressourcen der Module |
 | Tests | neu / update | je Zusage ein Fall |
 
@@ -121,7 +123,7 @@ damit liegt `wave-002-ports` mit dem Signaturstand von `blf-api` einschließlich
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine der drei Zusagen verlangt eine weitere Port-Deklaration
   neben `CommandLedger` oder die Ableitung der Schemadatei (`SPEC-256`) liegt beim Start noch nicht vor.
-  Dann die Zusage geht dann in einen eigenen Slice. Die übrigen bleiben lieferbar, weil
+  Dann geht die Zusage in einen eigenen Slice. Die übrigen bleiben lieferbar, weil
   [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) je Teil auflöst.
 - `in-progress` → `open` (blockiert — Carveout?): Eine der drei ADRs wird anders angenommen, als dieser Slice sie
   erprobt.

@@ -50,8 +50,8 @@ Der Audit hat vier Pflichtpunkte, darunter die drei Status-Aktionen und den Bele
 - [ ] Jeder Carveout mit vollständig eingetretenem Trigger liegt nach dem reinen Lifecycle-Move in `done/`.
 - [ ] Jeder seit mehr als zwei Wellen aktive Carveout ist ausdrücklich als weiter gültig belegt oder in eine
       vom Architect entschiedene ADR überführt.
-- [ ] Der Auditbeleg hält Prüfstand, Datum, Ausgang und Träger je Carveout fest. Der Planner übernimmt den Block
-      bei der Wellen-Closure in `done/wave-002-ports-results.md` vor dem Wellen-Move.
+- [ ] `done/wave-002-ports-results.md` enthält den geprüften Audit-Block mit Prüfstand, Datum, Belegen und
+      Ausgang je Carveout bereits vor dem Wechsel dieses Slice nach `done/`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -74,6 +74,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/carveouts/` | prüfen, aktualisieren, ggf. ablegen | Vollständigen aktiven Bestand aus dem Register ermitteln und jede Teilbedingung auf dem Hauptzweig verifizieren. |
 | Auditbeleg unter `docs/reviews/` | Audit-Block anlegen | Teiltrigger, Status und Belege für die Wellen-Closure festhalten. |
 | Roadmap, `slice-053` und Folgepläne `slice-249` und `slice-250` | nachziehen | Erreichte Deklarationen und beobachtbare Restbedingungen konkreten Trägern zuordnen. |
+| Beobachtungs-Register | Fund belegen | Den überholten Träger im Starttrigger von `slice-053` dokumentieren. |
 
 ## 4. Trigger
 
@@ -94,10 +95,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Audit-Ausgänge sind im Beleg festgehalten. Review und Verifikation sind abgeschlossen und der Lerneintrag
-steht in §7. Der Planner übernimmt den belegten Audit-Block im Inhalts-Commit der Wellen-Closure in die
-Ergebnisdatei und registriert sie in der Roadmap. `make docs-check` hält diese Paarung. Beide liegen
-vor dem reinen Wellen-Move vor.
+Der vorläufige Auditbeleg ermöglicht Review und Verifikation, während die Welle offen ist. Der Planner übernimmt
+den geprüften Block in die endgültige Ergebnisdatei und registriert sie in der Roadmap. Danach folgt der reine
+Lifecycle-Move dieses Slice und anschließend der reine Wellen-Move. Die Veröffentlichung setzt eine grüne
+Gesamtprüfung, beide Berichte und den Lerneintrag in §7 voraus.
 
 ## 6. Risiken und offene Punkte
 

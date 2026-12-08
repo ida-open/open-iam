@@ -46,8 +46,7 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
 
 - Der Modulvertrag `CommandLedger` (`SPEC-440` Nr. 6, `SPEC-443`) steht mit Deklaration in `blf-api`,
   Umsetzung in `blf-security` und Anschluss der Aufrufer bei `slice-053` in `wave-003-persistenz`.
-  Anlage, Änderung und Zurückschreiben
-  laufen damit nicht als versionierte Commands ([LH-FA-03.a](../../../spec/specification.md#lh-fa-03a--recalculation),
+  Anlage, Änderung und Zurückschreiben laufen damit nicht als versionierte Commands ([LH-FA-03.a](../../../spec/specification.md#lh-fa-03a--recalculation),
   [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) Nr. 3). Eine wiederholte Anlage oder Änderung
   mit derselben `commandId` wird nicht als Wiederholung erkannt; das Zurückschreiben bleibt über die Version des
   Objekts abgesichert. Ebenso laufen die Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` ohne Ledger; eine
@@ -56,7 +55,7 @@ und der Code läuft allein gegen Testinstanzen aus Docker Compose ohne fremde Da
   Fremdschlüssel, `check` und `required` auf `RecordViolation` ab. Bei `insert` mit belegtem Primärschlüssel
   und bei `23505` ohne auslesbaren Constraint reicht der Speicher die `SQLException` an
   `PostgresUnitOfWork` weiter, die sie als `CONFLICT` einstuft. Der Rest nach `SPEC-446` Nr. 3 g) ist die
-  Abgrenzung des zweiten `insert` in derselben Transaktion zum parallelen Anlegen.
+  Abgrenzung eines `insert` gegen bereits belegten Primärschlüssel zur konkurrierenden Neuanlage.
 - Vier Tabellen von IAM-Modulen stehen im Schema der Referenzanwendung statt in einer Schemaressource ihres Moduls
   (`SPEC-446` Nr. 2): `iam_identity_lifecycle` (`open-iam-identity`), `iam_target_pair` und `iam_provisioning_order`
   (`open-iam-provisioning`), `iam_role_assignment` (`open-iam-access`).
@@ -79,9 +78,9 @@ wenn alle Teile aufgelöst sind.
    Zurückschreiben in `ObjectComponent` sowie `ASSIGN_ROLE` und `END_ASSIGNMENT` nutzen die Umsetzung in
    `blf-security`.
 2. **`RecordViolation`** (Träger `slice-053`): Die Datenbankbelege halten die Constraint-Namen nach
-   `SPEC-446` Nr. 3 g), beim eindeutigen Index mit `PERS-CT-09`. Ein zweites `insert` mit belegtem
-   Primärschlüssel in derselben Transaktion liefert `RecordViolation(primary_key)`. `insertIfAbsent`
-   liefert bei belegtem Schlüssel `false`. Im konkurrierenden Schlüsselpfad bleibt `CONFLICT` zulässig.
+   `SPEC-446` Nr. 3 g), beim eindeutigen Index mit `PERS-CT-09`. `insert` gegen einen bereits belegten
+   Primärschlüssel liefert `RecordViolation(primary_key)`, auch bei einem vor der Transaktion festgeschriebenen
+   Datensatz. `insertIfAbsent` liefert regulär `false`. Im konkurrierenden Schlüsselpfad ist `CONFLICT` zulässig.
 3. **Schemaressourcen** (Träger `slice-053`): `referenzanwendung/src/main/resources/schema/durchstich.sql` führt keine
    der vier Tabellen mehr; jede kommt aus der Schemaressource ihres Moduls.
 4. **Audit-Form** (Träger `slice-055`; aufgelöst für die Felder von `AuditEventDraft`, Geschichte 2026-12-03):
@@ -104,7 +103,7 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 | `blf-engine` · `ObjectComponent.kt` | Z. 80 `create`, Z. 95 `update`, Z. 184 `writeBack` | ohne Ledger, ohne `RecalculateObject.v1` (Teil 1) | ja, Z. 58 |
 | `blf-process` · `ProcessKernel.kt` | Z. 273 `context(instance, step)` | Prozessbefehle ohne Ledger (Teil 1) | nein |
 | `open-iam-access` · `AssignmentGate.kt` | Z. 74 `assign`, Z. 111 `end` | ohne Ledger (Teil 1) | nein; Z. 45 nennt andere Grenzen |
-| `blf-persistence-postgresql` · `PostgresStores.kt` und `PostgresUnitOfWork.kt` | `violation` und `CONFLICT_STATES` | Ein zweites `insert` mit belegtem Primärschlüssel und `23505` ohne auslesbaren Constraint liefern `CONFLICT` (Teil 2). | ja, KDoc von `PostgresRecordStore` |
+| `blf-persistence-postgresql` · `PostgresStores.kt` und `PostgresUnitOfWork.kt` | `violation` und `CONFLICT_STATES` | `insert` mit belegtem Primärschlüssel und `23505` ohne auslesbaren Constraint liefern `CONFLICT` (Teil 2). | ja, KDoc von `PostgresRecordStore` |
 | `referenzanwendung/src/main/resources/schema/durchstich.sql` | Z. 74, 185, 198, 239 `CREATE TABLE IF NOT EXISTS iam_…` | Tabellen von IAM-Modulen im Schema der Anwendung (Teil 3) | teilweise: `PostgresStores.kt` Z. 263 nennt Tabellen aus der Datenbank statt aus Schemaressourcen |
 | `blf-security` · `ChainedAuditWriter.kt` | `tenantForEncoding` | verlangt `tenantId` und leere weitere Feldgruppen (Teil 4b) | ja |
 

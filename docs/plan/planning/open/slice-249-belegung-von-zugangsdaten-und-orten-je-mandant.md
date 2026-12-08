@@ -60,20 +60,19 @@ Diese Pläne tragen je ihren eigenen Prüfgegenstand.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-security`, Umsetzung von `OperatorBindingPort.apply` | update | Neu belegte Schlüssel mit `insertIfAbsent` übernehmen, entfallene in derselben Transaktion entfernen, Rollback prüfen. |
-| `blf-persistence-postgresql` und Installationsschema | Anschluss prüfen | `blf_installation_binding_claim`, vorgesehener Schlüssel und Transaktionsbindung nach `SPEC-446` Nr. 5. Vorhandene Schemaableitung verwenden. |
+| `blf-security`-Schemaressource und ihre Einbindung in die PostgreSQL-Komposition | ergänzen | `blf_installation_binding_claim` mit `claim_key` und Index `holder` nach `SPEC-446` Nr. 5 deklarieren. Die Ressource in den produktiven Schemaaufbau einbinden. |
 | `OperatorBindingScenarios.kt` und produktive Testbindung | wiederverwenden / gezielt ergänzen | `SPEC-357` Nr. 2 a) gegen den realen Speicher belegen. Vorhandene Fälle für Werte, Ersatz und Rollback verwenden, Konkurrenz und Lifecycle-Anschlüsse abdecken. |
 | `Basiskomposition.kt` und `BasiskompositionTest.kt` | update | Gemeinsamen Fallback `KEYCLOAK_SECRET` auflösen oder vor Nutzung nach denselben Belegungsregeln begrenzen. Betroffene Referenzwege zusammen mit dem Einstieg prüfen. |
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet. Die produktive
-Übernahmetransaktion und der Installationsspeicher
-für `blf_installation_binding_claim` und ein in der Welle ausführbarer PostgreSQL-Nachweis sind verfügbar.
+**Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice. `SPEC-357` Nr. 2 a)
+und Nr. 3 legen die Belegung fest. Der vorhandene PostgreSQL-Pfad liefert die Testumgebung. Dieser Slice
+liefert die Übernahmetransaktion sowie die Ressource und Einbindung von `blf_installation_binding_claim`.
 
 - `in-progress` → `next`, wenn der Zuschnitt außer dem Träger der Belegung und den betroffenen Kompositionseinstiegen
   weitere ungebundene Schnittstellenarbeit verlangt.
-- `in-progress` → `open`, wenn eine benötigte Transaktions- oder Schemafunktion
-  erst von einem anderen Träger geliefert wird.
+- `in-progress` → `open`, wenn eine im Plan konkret benannte externe Transaktions- oder Schemafunktion ausfällt.
 
 ## 5. Closure-Trigger
 
