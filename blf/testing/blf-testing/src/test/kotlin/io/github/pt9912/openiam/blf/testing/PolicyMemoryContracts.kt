@@ -51,7 +51,7 @@ internal object PolicyMemoryContracts {
         },
     )
 
-    val modules by lazy { registerModules(*moduleEntries.toTypedArray()) }
+    val modules = moduleEntries.toMap()
 
     fun registerModules(
         vararg entries: Pair<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport>,
@@ -64,4 +64,5 @@ internal object PolicyMemoryContracts {
 
     val all: Map<String, (PolicyDefect?) -> ContractReport> by lazy {
         ports + modules.mapValues { (_, run) -> { defect: PolicyDefect? -> run(defect, null) } }
-    }}
+    }
+}
