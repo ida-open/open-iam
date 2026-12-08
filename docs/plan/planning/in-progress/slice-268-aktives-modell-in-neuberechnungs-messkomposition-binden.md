@@ -41,27 +41,27 @@ Beziehungswegen, universeller Vorteilsprüfung und vollständigen Weg-Durchstich
 
 ## 2. Definition of Done
 
-- [ ] Steuerung und Replikate starten dieselbe produktive Basiskomposition mit Policy aus
+- [x] Steuerung und Replikate starten dieselbe produktive Basiskomposition mit Policy aus
       `blf-policy`, Katalogsicht und mandantengebundener Lesesicht auf PostgreSQL-Objekte.
       Kein aktiver Stand bedeutet `DENY`; das signierte Kontrollmodell erlaubt die echte
       Bestandsanlage. Ein signierter Folgestand entscheidet lesend anhand des gespeicherten
       `x_display_name`; der Gegenfall mit anderem Namen wird verweigert.
-- [ ] Eine einzige transaktionale Modellquelle liefert verifizierten Stand und aus dem Ausdruck
+- [x] Eine einzige transaktionale Modellquelle liefert verifizierten Stand und aus dem Ausdruck
       ermittelte Attribute. Vorbereitungs- und Schreibtransaktion prüfen denselben Stand.
       Der kleine Lauf belegt `SHARED` beim Kontrollmodell und `ADVANCE` beim tatsächlich
       geänderten berechneten Wert unter dem Folgemodell. Eine Modellablösung zwischen diesen
       Schritten erzwingt Neubeginn ohne alte Wirkung.
-- [ ] Der Worker prüft die für sein Profil nachweisbare Vorteilsgrenze aus realen Urhebern
+- [x] Der Worker prüft die für sein Profil nachweisbare Vorteilsgrenze aus realen Urhebern
       und Datenstand vor dem Schreiben. Der erfolgreiche relevante Lauf schreibt
       wertfreies `rightsChange` im bestehenden verketteten Audit. Ein verknüpfter,
       unbekannter oder nicht auflösbarer Urheber passiert den begrenzten Workerpfad nur,
       wenn seine Behandlung nach SPEC-386 vollständig nachgewiesen ist. Eine fehlende
       Sicherheitsgrundlage führt zum Abbruch, ohne Wert oder Erfolg zu verbuchen.
-- [ ] `make gates` und der produktive PostgreSQL-Fall sind grün.
-- [ ] Unabhängiger Review und Verifikation sind belegt.
-- [ ] Betroffene Bindung und Anwenderdokumentation sind aktualisiert.
-- [ ] Closure-Notiz, Steering-Loop-Lerneintrag, Register und Risikoausgänge liegen vor.
-- [ ] Die Wellen-Closure prüft die drei Paarungen.
+- [x] `make gates` und der produktive PostgreSQL-Fall sind grün.
+- [x] Unabhängiger Review und Verifikation sind belegt.
+- [x] Betroffene Bindung und Anwenderdokumentation sind aktualisiert.
+- [x] Closure-Notiz, Steering-Loop-Lerneintrag, Register und Risikoausgänge liegen vor.
+- [x] Die Wellen-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -91,7 +91,8 @@ Bestandsaufbau und vor Beginn der gemessenen Worker das signierte Folgemodell.
 So bleibt die Rechtezählerpflicht für die transitiven Eingänge
 `x_given_name` und `x_family_name` erfüllt. Keine beschreibende
 Objektoperation des Messpfads verändert sie unter dem neuen Modell.
-Die Worker laden den übernommenen Schlüsselstand, das Modell und die Regel aus der Datenbank. Suspendierte bzw. fremde
+Die Worker laden den übernommenen Schlüsselstand, das Modell und die Regel aus der Datenbank. Suspendierte bzw.
+fremde
 Mandanten und nicht aktivierte
 Stände zählen nicht als verkürzte Messbasis. Der Bericht weist Modelle,
 Ladeweg und Aktivierungen getrennt von den Replikatzeiten aus.
@@ -160,16 +161,25 @@ Slice 049 kann die zugesagten Vollbestände messen.
 ## 6. Risiken und offene Punkte
 
 - Ein Modellwechsel macht vorbereitete Arbeit ungültig. PostgreSQL-Fall für
-  Neubeginn ohne Wirkung der alten Version. **Ausgang:** bei Closure.
+  Neubeginn ohne Wirkung der alten Version. **Ausgang:** entfallen, Wechsel und Neubeginn sind belegt.
 - Der Lauf lädt Modell und Regel über unterschiedliche Autorisierungswege.
-  Steuerung und Replikat vergleichen den Stand über die verifizierte Quelle.
-  **Ausgang:** bei Closure.
+  Steuerung und Replikat verwenden die verifizierte Modellquelle.
+  **Ausgang:** entfallen, der getrennte Prozesslauf hält Stand und beide ADVANCE-Commits fest.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure. Verbindlicher Folgebeleg ist Slice 049. In
-Wave 004 trägt Slice 073 den Ausbau und die Umstellung des vollständigen
-Referenzwegs. Der Beleg schließt CO-008 R-32 erst mit deren Voraussetzungen.
+- **Was hat funktioniert.** Der produktive PostgreSQL-Fall verwendet signiertes Kontroll- und Folgemodell,
+  Anlage und Urheber aus dem Objektport sowie den Rechtezähler je wirksamer Änderung. Der getrennte Lauf
+  von Steuerung und Replikat bestätigt die beiden Aufträge, den Zähleranstieg und wertfreie Audit-Ereignisse.
+  [Verifikation](../../../reviews/2026-12-08-slice-268-verifikation.md).
+- **Was ging anders als geplant.** Modellladeabweisungen erhalten den konkreten Auditgrund mit dem Retry-CAS.
+  Der begrenzte Objektpfad weist Änderungen eigener Modell-Eingaben ab. Die Gegenproben halten direkte und
+  transitive Modellreferenzen auseinander.
+- **Steering-Loop-Eintrag.** Die Probe für eine Commit-Sperrfolge beobachtet den realen Modellworker, den
+  Job-CAS, die Bereinigung offener Kausalzeilen und den Audit-Kettenkopf in derselben Transaktion.
+- **Beobachtungs-Register.** `BEO-ALL/tragende-stelle-ohne-fall` erhält den Beleg der Sperrfolge.
+- **Folge-Slices.** Slice 049 misst die beiden Vollbestände. Slice 073 trägt in Wave 004 die vollständige
+  Referenzkomposition und die Voraussetzungen zur Auflösung von CO-008 R-32.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
