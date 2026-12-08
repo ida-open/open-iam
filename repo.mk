@@ -175,6 +175,6 @@ PROTOKOLL ?= build/skalierungsmessung.txt
 AUFTRAEGE ?= 10000
 LAEUFE ?= 5
 
-skalierungsmessung: ## Beide Neuberechnungsprofile mit einem und zwei Worker-Replikaten gegen Docker-PostgreSQL; braucht Docker, Images beim ersten Lauf mit Netz — KEIN Gate
+skalierungsmessung: ## Neuberechnung mit einem und zwei Worker-Replikaten gegen PostgreSQL aus Docker Compose; braucht Docker, Images beim ersten Lauf mit Netz — KEIN Gate
 	@mkdir -p "$(dir $(PROTOKOLL))"
 	@bash tools/repo/skalierungsmessung.sh "$(PROTOKOLL)" "$(AUFTRAEGE)" "$(LAEUFE)"
