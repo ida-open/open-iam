@@ -175,12 +175,12 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
     }
 
     private fun validSpki(algorithm: KeyAlgorithm, bytes: ByteArray): Boolean {
-        if (defect == AL_KEY_DER_UNCHECKED) return true
-        val der = if (defect == AL_KEY_TRAILING_DER_ACCEPTED && bytes.lastOrNull() == 0.toByte()) {
-            bytes.copyOf(bytes.size - 1)
-        } else {
-            bytes
-        }
+        if (defect == AL_KEY_DER_UNCHECKED || isCanonicalSpki(algorithm, bytes)) return true
+        return defect == AL_KEY_TRAILING_DER_ACCEPTED && bytes.lastOrNull() == 0.toByte() &&
+            isCanonicalSpki(algorithm, bytes.copyOf(bytes.size - 1))
+    }
+
+    private fun isCanonicalSpki(algorithm: KeyAlgorithm, der: ByteArray): Boolean {
         val parsed = parseKey(algorithm, der) ?: return false
         if (!parsed.encoded.contentEquals(der)) return false
         return when (parsed) {
