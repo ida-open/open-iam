@@ -7,6 +7,8 @@ aus Docker Compose. Der Lauf erzeugt das Schema aus den gepinnten Modulressource
 auf die Datenbank des Laufs an. Die Durchstichtests verwenden den veröffentlichten JDBC-Port.
 Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung zusammen.
 
+Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.
