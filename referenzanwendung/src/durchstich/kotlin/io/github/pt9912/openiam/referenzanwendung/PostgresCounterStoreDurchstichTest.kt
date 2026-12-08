@@ -98,11 +98,46 @@ class PostgresCounterStoreDurchstichTest {
 
     @Test
     fun `wartender Exklusivzugriff hat Vorrang und der Halter kann erneut eintreten`() {
-        val tenant = tenant()
-        for (counter in listOf(rights, catalog)) checkPriority(tenant, counter)
+        for (counter in listOf(rights, catalog)) {
+            checkPriority(tenant(), counter, CounterMode.EXCLUSIVE, expected = 0)
+            checkPriority(tenant(), counter, CounterMode.ADVANCE, expected = 1)
+        }
     }
 
-    private fun checkPriority(tenant: TenantId, counter: CounterKey) {
+    @Test
+    fun `verschiedene Mandanten sperren ihre Rechte- und Paketzähler unabhängig`() {
+        val first = tenant()
+        val second = tenant()
+        for (counter in listOf(rights, catalog)) checkIndependent(first, counter, second, counter)
+    }
+
+    @Test
+    fun `Paketsperren gelten je Paketkennung`() {
+        val tenant = tenant()
+        checkIndependent(tenant, catalog, tenant, CounterKey.Package("other"))
+    }
+
+    @Test
+    fun `Rechtezähler und Paketzähler sperren unabhängig`() {
+        val tenant = tenant()
+        checkIndependent(tenant, rights, tenant, CounterKey.Package(""))
+    }
+
+    private fun checkIndependent(firstTenant: TenantId, first: CounterKey, secondTenant: TenantId, second: CounterKey) {
+        Executors.newSingleThreadExecutor().use { pool ->
+            uow.execute(TransactionScope.Tenant(firstTenant)) { tx ->
+                assertEquals(0L, store.lock(tx, firstTenant, first, CounterMode.EXCLUSIVE))
+                val other = pool.submit<Long> {
+                    uow.execute(TransactionScope.Tenant(secondTenant)) { otherTx ->
+                        store.lock(otherTx, secondTenant, second, CounterMode.EXCLUSIVE)
+                    }
+                }
+                assertEquals(0L, other.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            }
+        }
+    }
+
+    private fun checkPriority(tenant: TenantId, counter: CounterKey, mode: CounterMode, expected: Long) {
         val releaseExclusive = CountDownLatch(1)
         val exclusiveEntered = CountDownLatch(1)
         Executors.newFixedThreadPool(2).use { pool ->
@@ -112,7 +147,7 @@ class PostgresCounterStoreDurchstichTest {
                     val exclusivePid = CompletableFuture<Int>()
                     val exclusive = pool.submit<Long> {
                         withBackend(exclusivePid).execute(TransactionScope.Tenant(tenant)) { workerTx ->
-                            store.lock(workerTx, tenant, counter, CounterMode.ADVANCE).also {
+                            store.lock(workerTx, tenant, counter, mode).also {
                                 exclusiveEntered.countDown()
                                 assertTrue(releaseExclusive.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
                             }
@@ -133,8 +168,9 @@ class PostgresCounterStoreDurchstichTest {
                 assertFalse(shared.isDone)
                 assertEquals(0L, stand(tenant, counter))
                 releaseExclusive.countDown()
-                assertEquals(1L, exclusive.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
-                assertEquals(1L, shared.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertEquals(expected, exclusive.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertEquals(expected, shared.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertEquals(expected, stand(tenant, counter))
             } finally {
                 releaseExclusive.countDown()
             }

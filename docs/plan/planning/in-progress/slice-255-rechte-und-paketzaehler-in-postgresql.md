@@ -38,8 +38,9 @@ Zeilensperren der Objekt- und Record-Speicher verbleiben bei deren Slices.
 
 - [ ] PostgreSQL hält `READ`, `SHARED`, `EXCLUSIVE` und `ADVANCE` je Mandant und fachlichem Zähler. Der Vergleich
       prüft den Stand vor der Erhöhung, und `eraseTenant` hält das Batch-Limit.
-- [ ] Ein PostgreSQL-Fall mit getrennten Transaktionen belegt den Vorrang eines wartenden exklusiven Zugriffs und
-      den Wiedereintritt des Halters. Weitere Fälle belegen Isolation, Konflikt und Rollback.
+- [ ] PostgreSQL-Fälle mit getrennten Transaktionen belegen den Vorrang bei `EXCLUSIVE` und `ADVANCE`, den
+      Wiedereintritt des Halters und unabhängige Sperren je Mandant, Paketkennung und Zählerart. Weitere Fälle
+      belegen Konflikt und Rollback.
 - [ ] `make gates` und die drei Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
 - [ ] Closure-Notiz, Lerneintrag und Ausgänge der Risiken liegen vor.
 
@@ -53,8 +54,8 @@ Zeilensperren der Objekt- und Record-Speicher verbleiben bei deren Slices.
 Der Rechtezähler liegt in `blf_policy_revision`, Paket-Zähler in `blf_package_counter`. Der Adapter nimmt eine
 transaktionsgebundene PostgreSQL-Advisory-Sperre je Mandant und Zählerschlüssel. Der Durchstich verwendet eine eigene
 PostgreSQL-Datenbank mit dem aus der Grundschema-Ressource erzeugten DDL. Eine separate Verbindung beobachtet die
-wartenden Sperren in `pg_locks`. Der Halter fragt erneut an, bevor er freigibt. Der
-wartende exklusive Zugriff erhält danach den Vortritt. Ein Löschbatch verlangt ein positives Limit, damit der
+wartenden Sperren in `pg_locks`. Der Halter fragt erneut an, bevor er freigibt. `EXCLUSIVE` und `ADVANCE` erhalten
+vor der späteren geteilten Anfrage den Vortritt. Ein Löschbatch verlangt ein positives Limit, damit der
 Rückgabewert 0 einen ausgeschöpften Löschlauf bezeichnet (SPEC-301 Nr. 5 b)).
 
 ## 4. Trigger
