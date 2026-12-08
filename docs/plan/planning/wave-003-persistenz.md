@@ -45,6 +45,8 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-160](in-progress/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) | Autorisierungsschritt | SPEC-382, SPEC-383 |
 | [slice-249](open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) | Belegung von Zugangsdaten und Orten je Mandant | SPEC-357 Nr. 2 a) |
 | [slice-251](in-progress/slice-251-schemadatei-aus-registrierten-typen-ableiten.md) | Schemadatei aus registrierten Typen | SPEC-256, SPEC-470 |
+| [slice-252](open/slice-252-audit-ketten-in-postgresql-schreiben.md) | Audit-Ketten in PostgreSQL schreiben | `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441` |
+| [slice-253](open/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
@@ -81,8 +83,9 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   Lesen von `governance`, `drift` und `occurred_at` aus `blf_audit`. Die Regel für das Wachstum der Kette durch
   Abweisungen und die Ausnahmeliste aus
   [slice-129](done/wave-002-ports/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
-  greifen nach Freigabe des Operators. `slice-160` führt die verbleibende Festlegung zum Ausfall des
-  `SystemRoleProvider`. Weitere Quellen
+  sind entschieden. [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) und
+  SPEC-352 tragen Zähler und Sammelereignis. Ihre produktive Anbindung übernehmen Wave 004 und Wave 005.
+  `slice-252` und `slice-253` tragen Schreiben und Lesen der Kette in Wave 003. Weitere Quellen
   [slice-055](done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md) und
   [Archiv der Port-Slices](done/wave-002-ports/archive.zip).
 - **Ablage und Tresor.** `blf-archive-postgresql` übernimmt beim Schnitt des Ablageadapters die Byteordnung über
