@@ -9,19 +9,24 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 /** Installiert das aus dem Ableitungsergebnis erzeugte DDL in einer eigenen leeren PostgreSQL-Datenbank. */
 internal fun installDerivedSchema(database: String, schema: PostgresSchemaFile, work: Path): String {
-    require(database.matches(Regex("[a-z_][a-z0-9_]{0,62}"))) { "ungültiger Name der Probedatenbank" }
     Files.write(work.resolve("schema.yaml"), schema.toByteArray())
     val ddl = generate(work)
+    return createProbeDatabase(database).also { probeUrl ->
+        DriverManager.getConnection(probeUrl).use { connection ->
+            connection.createStatement().use { it.execute(ddl) }
+        }
+    }
+}
+
+/** Legt eine leere Probedatenbank neben der Datenbank des Durchstichs an. */
+internal fun createProbeDatabase(database: String): String {
+    require(database.matches(Regex("[a-z_][a-z0-9_]{0,62}"))) { "ungültiger Name der Probedatenbank" }
     val jdbcUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
     DriverManager.getConnection(jdbcUrl).use { connection ->
         connection.createStatement().use { it.execute("CREATE DATABASE $database") }
     }
     val query = jdbcUrl.substringAfter('?', "")
-    val probeUrl = "${jdbcUrl.substringBefore('?').substringBeforeLast('/')}/$database?$query"
-    DriverManager.getConnection(probeUrl).use { connection ->
-        connection.createStatement().use { it.execute(ddl) }
-    }
-    return probeUrl
+    return "${jdbcUrl.substringBefore('?').substringBeforeLast('/')}/$database?$query"
 }
 
 private fun generate(work: Path): String {

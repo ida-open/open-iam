@@ -115,7 +115,7 @@ class Basiskomposition(
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
-    private val audit = ChainedAuditWriter(PostgresAuditLog(), clock)
+    private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
         allowlist,

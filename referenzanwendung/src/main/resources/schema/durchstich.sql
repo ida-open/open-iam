@@ -73,6 +73,33 @@ CREATE TABLE IF NOT EXISTS blf_audit (
     PRIMARY KEY (tenant_id, sequence)
 );
 
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS payload text NOT NULL DEFAULT '{}';
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS policy_change text;
+
+CREATE TABLE IF NOT EXISTS blf_installation_audit_head (
+    singleton       boolean PRIMARY KEY CHECK (singleton = TRUE),
+    installation_id text    NOT NULL,
+    root_hash       text    NOT NULL,
+    sequence        bigint  NOT NULL,
+    audit_id        uuid,
+    event_hash      text
+);
+
+CREATE TABLE IF NOT EXISTS blf_installation_audit_event (
+    installation_id text        NOT NULL,
+    sequence        bigint      NOT NULL,
+    audit_id        uuid        NOT NULL UNIQUE,
+    action          text        NOT NULL,
+    occurred_at     timestamptz NOT NULL,
+    correlation_id  text        NOT NULL,
+    outcome         text        NOT NULL,
+    previous_hash   text        NOT NULL,
+    event_hash      text        NOT NULL,
+    appended_at     timestamptz NOT NULL,
+    payload         text        NOT NULL,
+    PRIMARY KEY (installation_id, sequence)
+);
+
 CREATE TABLE IF NOT EXISTS iam_identity_lifecycle (
     tenant_id   text    NOT NULL,
     identity_id text    NOT NULL,

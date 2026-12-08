@@ -1,9 +1,5 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
-import io.github.pt9912.openiam.blf.api.AuditEvent
-import io.github.pt9912.openiam.blf.api.AuditHead
-import io.github.pt9912.openiam.blf.api.AuditLog
-import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
@@ -39,7 +35,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
-import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
@@ -529,95 +524,6 @@ class PostgresOutboxStore : OutboxStore {
         CauseSetCodec.read(text)
     } catch (_: BlfException) {
         null
-    }
-}
-
-/**
- * Kette des Audits in `blf_audit` mit Kopf in `blf_audit_head` (SPEC-441 Nr. 7): `append` sperrt den Kopf des Mandanten
- * bis zum Ende der Transaktion; die Reihenfolge der Kette ist die der Commits. Den Hash bildet allein `seal`.
- * `governance` und `drift` stehen als kanonisches JSON ([AuditJson]) in ihren Spalten, ohne Felder ohne Wert; jedes
- * Feld mit Wert, auch ein geschachteltes, kommt unverändert zurück, ein leeres optionales Objekt und eine leere
- * optionale Liste fehlen (SPEC-123 a) (2), SPEC-441 Nr. 7). `occurred_at` trägt den Zeitpunkt in der Form, die in den
- * Hash eingeht (SPEC-268, Millisekunden).
- */
-class PostgresAuditLog : AuditLog {
-    override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
-        val tenantId =
-            (scope as? TransactionScope.Tenant ?: error("das Audit der Installation führt dieser Weg nicht")).tenantId
-        val connection = tx.jdbc(tenantId)
-        ensureHead(connection, tenantId)
-        val (sequence, head) = lockHead(connection, tenantId)
-        val record = seal(head)
-        check(record.event.draft.tenantId == tenantId) { "Ereignis eines anderen Mandanten" }
-        insert(connection, tenantId, sequence + 1, record)
-        advanceHead(connection, tenantId, sequence + 1, record.event)
-        return record
-    }
-
-    private fun ensureHead(connection: Connection, tenantId: TenantId) {
-        connection.prepareStatement(
-            "INSERT INTO blf_audit_head (tenant_id, sequence) VALUES (?, 0) ON CONFLICT (tenant_id) DO NOTHING",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.executeUpdate()
-        }
-    }
-
-    private fun lockHead(connection: Connection, tenantId: TenantId): Pair<Long, AuditHead> =
-        connection.prepareStatement(
-            "SELECT sequence, audit_id, event_hash FROM blf_audit_head WHERE tenant_id = ? FOR UPDATE",
-        ).use {
-            it.setString(1, tenantId.value)
-            it.executeQuery().use { rows ->
-                check(rows.next()) { "Kettenkopf fehlt" }
-                rows.getLong(1) to AuditHead(rows.getObject(2, UUID::class.java), rows.getString(3))
-            }
-        }
-
-    private fun insert(connection: Connection, tenantId: TenantId, sequence: Long, record: AuditRecord) {
-        val event = record.event
-        connection.prepareStatement(
-            "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, " +
-                "object_kind, object_type_id, object_id, object_version, occurred_at, correlation_id, outcome, " +
-                "reason_code, previous_hash, event_hash, appended_at, rule_package_id, rule_package_version, " +
-                "governance, drift) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        ).use {
-            val draft = event.draft
-            it.setString(1, tenantId.value)
-            it.setLong(2, sequence)
-            it.setObject(3, draft.auditId)
-            it.setString(4, draft.actor.issuer)
-            it.setString(5, draft.actor.principalId)
-            it.setString(6, draft.action)
-            it.setString(7, draft.objectRef.kind)
-            it.setString(8, draft.objectRef.typeId)
-            it.setString(9, draft.objectRef.id)
-            draft.objectRef.version?.let { version -> it.setLong(10, version) } ?: it.setNull(10, Types.BIGINT)
-            it.setString(11, AuditJson.timestamp(draft.occurredAt))
-            it.setString(12, draft.correlationId)
-            it.setString(13, draft.outcome)
-            it.setString(14, draft.reasonCode)
-            it.setString(15, event.previousHash)
-            it.setString(16, event.eventHash)
-            it.setTimestamp(17, Timestamp.from(record.appendedAt))
-            it.setString(18, draft.rulePackageId)
-            it.setString(19, draft.rulePackageVersion)
-            it.setString(20, AuditJson.governanceText(draft.governance))
-            it.setString(21, AuditJson.driftText(draft.drift))
-            it.executeUpdate()
-        }
-    }
-
-    private fun advanceHead(connection: Connection, tenantId: TenantId, sequence: Long, event: AuditEvent) {
-        connection.prepareStatement(
-            "UPDATE blf_audit_head SET sequence = ?, audit_id = ?, event_hash = ? WHERE tenant_id = ?",
-        ).use {
-            it.setLong(1, sequence)
-            it.setObject(2, event.draft.auditId)
-            it.setString(3, event.eventHash)
-            it.setString(4, tenantId.value)
-            it.executeUpdate()
-        }
     }
 }
 

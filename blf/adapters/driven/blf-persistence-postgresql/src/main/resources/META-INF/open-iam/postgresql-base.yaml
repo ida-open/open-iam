@@ -20,16 +20,17 @@ tables:
       appended_at: { required: true, timezone: true, type: datetime }
       audit_id: { required: true, type: uuid }
       correlation_id: { max_length: 128, required: true, type: text }
-      drift: { type: json }
+      drift: { type: text }
       event_hash: { required: true, type: text }
-      governance: { type: json }
+      governance: { type: text }
       object_id: { required: true, type: text }
       object_kind: { required: true, type: text }
       object_type_id: { type: text }
       object_version: { type: biginteger }
       occurred_at: { required: true, timezone: true, type: datetime }
       outcome: { required: true, type: text }
-      payload: { required: true, type: json }
+      payload: { required: true, type: text }
+      policy_change: { type: text }
       previous_hash: { required: true, type: text }
       reason_code: { type: text }
       rule_package_id: { type: text }
@@ -103,17 +104,23 @@ tables:
       installation_id: { required: true, type: text }
       occurred_at: { required: true, timezone: true, type: datetime }
       outcome: { required: true, type: text }
-      payload: { required: true, type: json }
+      payload: { required: true, type: text }
       previous_hash: { required: true, type: text }
       sequence: { required: true, type: biginteger }
+    indices:
+      - { columns: [audit_id], name: ux_blf_installation_audit_id, unique: true }
     primary_key: [installation_id, sequence]
   blf_installation_audit_head:
     columns:
       audit_id: { type: uuid }
       event_hash: { type: text }
       installation_id: { required: true, type: text }
+      root_hash: { required: true, type: text }
       sequence: { required: true, type: biginteger }
-    primary_key: [installation_id]
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_audit_singleton, type: check }
+    primary_key: [singleton]
   blf_open_input_cause:
     columns:
       attribute_id: { type: text }

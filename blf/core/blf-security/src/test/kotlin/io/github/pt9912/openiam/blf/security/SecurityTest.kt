@@ -88,6 +88,7 @@ import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -556,13 +557,8 @@ class SecurityTest {
     fun `unkodierte Audit-Inhalte werden vor dem ersten Anhängen abgewiesen`() {
         val existing = draft()
         val unsupported = listOf(
-            existing.copy(tenantId = null, installationId = "contract-installation", action = "AUDIT_CHECKPOINT"),
             existing.copy(action = "LIFECYCLE_CHANGE", lifecycle = LifecycleChange(
                 AuditLifecycleTransition.CREATE, AuditLifecycleState.PLANNED, AuditLifecycleTrigger.PRINCIPAL,
-            )),
-            existing.copy(action = "SECURITY_POLICY_RELAXED", policyChange = PolicyChange(
-                PolicyChangeParameter.TOKEN_RSA_MIN_BITS, "issuer:contract-issuer",
-                PolicyChangeValue.RsaMinBits(3000), PolicyChangeValue.RsaMinBits(4096), "decision-12",
             )),
             existing.copy(action = "TENANT_CHANGE", tenantChange = TenantChange(
                 TenantChangeTransition.CREATE, TenantState.ACTIVE,
@@ -588,6 +584,60 @@ class SecurityTest {
             assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(existing, event)) }
         }
         assertEquals(0, appends)
+    }
+
+    @Test
+    fun `Richtlinienänderung trägt je Kette ihren Geltungsraum und numerische Bitlängen`() {
+        val existing = draft().copy(action = "SECURITY_POLICY_RELAXED", policyChange = PolicyChange(
+            PolicyChangeParameter.TOKEN_RSA_MIN_BITS, "issuer:contract-issuer",
+            PolicyChangeValue.RsaMinBits(3000), PolicyChangeValue.RsaMinBits(4096), "decision-12",
+        ))
+        val installation = existing.copy(tenantId = null, installationId = "contract-installation")
+        val expected = mapOf(
+            "parameter" to "TOKEN_RSA_MIN_BITS", "scope" to "issuer:contract-issuer",
+            "previousValue" to 3000, "newValue" to 4096, "justification" to "decision-12",
+        )
+        val tenantContent = ChainedAuditWriter.content(existing, "previous")
+        val installationContent = ChainedAuditWriter.content(installation, "previous")
+        assertEquals(expected, tenantContent["policyChange"])
+        assertEquals(expected, installationContent["policyChange"])
+        assertEquals("a", tenantContent["tenantId"])
+        assertEquals("contract-installation", installationContent["installationId"])
+        assertFalse("tenantId" in installationContent)
+        assertFalse("installationId" in tenantContent)
+    }
+
+    @Test
+    fun `Audit prüft alle I-JSON-Werte vor dem ersten Append eines Pakets`() {
+        val max = 9_007_199_254_740_991L
+        val valid = draft(ref = ObjectRef("MAPPING", null, "kc", max))
+        val previous = "0".repeat(64)
+        val emitted = mutableListOf<AuditRecord>()
+        val log = object : AuditLog {
+            override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
+                seal(AuditHead(UUID(0, 10), previous)).also { emitted += it }
+        }
+        val writer = ChainedAuditWriter(log) { Instant.EPOCH }
+        writer.append(tx, tx.scope, listOf(valid))
+        // Unabhängiger SHA-256-Vektor für die größte interoperable Ganzzahl als JSON-Zahl.
+        val expected = "4fb78f87e7fd6746e708c7983838827e42757fbd266cc0285fd1970b26c209b7"
+        assertEquals(expected, emitted.single().event.eventHash)
+        val malformed = listOf(
+            valid.copy(objectRef = valid.objectRef.copy(version = max + 1)),
+            valid.copy(objectRef = valid.objectRef.copy(version = -max - 1)),
+            valid.copy(actor = valid.actor.copy(issuer = "\uD800")),
+            valid.copy(governance = Governance("CHANGE", before = mapOf("\uDC00" to emptyList<Long>()))),
+            valid.copy(drift = Drift("target", "COUNT", count = max + 1)),
+        )
+        for (invalid in malformed) {
+            assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(valid, invalid)) }
+        }
+        assertEquals(1, emitted.size)
+        writer.append(tx, tx.scope, listOf(valid.copy(actor = valid.actor.copy(issuer = "supplementary-\uD83D\uDE00"))))
+        assertEquals(2, emitted.size)
+        val legacy = valid.copy(objectRef = valid.objectRef.copy(version = max + 2))
+        val legacyHash = "e35df0f2d9cd104370654073c47a84a15270b22ab19ea8e54773df4da3e02a68"
+        assertEquals(legacyHash, ChainedAuditWriter.eventHash(legacy, previous))
     }
 
     private fun unencodedIdentityChanges(existing: AuditEventDraft): List<AuditEventDraft> {
