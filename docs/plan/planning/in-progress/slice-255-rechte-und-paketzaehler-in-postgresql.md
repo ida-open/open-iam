@@ -51,8 +51,9 @@ Zeilensperren der Objekt- und Record-Speicher verbleiben bei deren Slices.
 | PostgreSQL-Fälle im Durchstich | neu | SPEC-441 Nr. 3: Vergleich, konkurrierende Modi und haltender Wiederaufruf auf echter Datenbank |
 
 Der Rechtezähler liegt in `blf_policy_revision`, Paket-Zähler in `blf_package_counter`. Der Adapter nimmt eine
-transaktionsgebundene PostgreSQL-Advisory-Sperre je Mandant und Zählerschlüssel. Im Durchstich beobachtet eine
-separate Verbindung die wartenden Sperren in `pg_locks`. Der Halter fragt erneut an, bevor er freigibt. Der
+transaktionsgebundene PostgreSQL-Advisory-Sperre je Mandant und Zählerschlüssel. Der Durchstich verwendet eine eigene
+PostgreSQL-Datenbank mit dem aus der Grundschema-Ressource erzeugten DDL. Eine separate Verbindung beobachtet die
+wartenden Sperren in `pg_locks`. Der Halter fragt erneut an, bevor er freigibt. Der
 wartende exklusive Zugriff erhält danach den Vortritt. Ein Löschbatch verlangt ein positives Limit, damit der
 Rückgabewert 0 einen ausgeschöpften Löschlauf bezeichnet (SPEC-301 Nr. 5 b)).
 

@@ -7,7 +7,9 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import java.nio.file.Path
 import java.sql.DriverManager
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -22,33 +24,21 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.io.TempDir
 
 /** Persistenz und Transaktionssperren des PostgreSQL-Zähleradapters nach SPEC-441 Nr. 3. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresCounterStoreDurchstichTest {
-    private val jdbcUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
+    private lateinit var jdbcUrl: String
     private val uow = PostgresUnitOfWork { DriverManager.getConnection(jdbcUrl) }
     private val store = PostgresCounterStore()
     private val rights = CounterKey.Rights
     private val catalog = CounterKey.Package("catalog")
 
     @BeforeAll
-    fun prepare() {
-        DriverManager.getConnection(jdbcUrl).use { connection ->
-            connection.createStatement().use { statement ->
-                statement.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS blf_policy_revision (
-                        tenant_id varchar(64) PRIMARY KEY, revision bigint NOT NULL
-                    );
-                    CREATE TABLE IF NOT EXISTS blf_package_counter (
-                        tenant_id varchar(64) NOT NULL, package_id text NOT NULL, counter_value bigint NOT NULL,
-                        PRIMARY KEY (tenant_id, package_id)
-                    );
-                    """.trimIndent(),
-                )
-            }
-        }
+    fun prepare(@TempDir work: Path) {
+        val schema = PostgresSchema.derive(emptyList(), javaClass.classLoader, emptyList())
+        jdbcUrl = installDerivedSchema("counter_store_probe", schema, work)
     }
 
     @Test
