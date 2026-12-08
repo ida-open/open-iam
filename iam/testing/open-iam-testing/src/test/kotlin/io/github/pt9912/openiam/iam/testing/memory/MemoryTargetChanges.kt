@@ -527,10 +527,10 @@ internal class TargetChangeEngine(
         needRead(c, kind, TargetConfigDefect.OPEN_CHANGE_UNCHECKED)
         target(c, targetId)
         val any = on(TargetConfigDefect.OPEN_CHANGE_OF_OTHER_KIND)
-        return world.changes.values.firstOrNull {
-            it.targetId == targetId && (it.state == TargetChangeState.PENDING ||
-                on(TargetConfigDefect.OPEN_CHANGE_RETURNS_FINISHED)) && (any || it.kind == kind)
-        }?.let(::view)
+        val relevant = world.changes.values.filter { it.targetId == targetId && (any || it.kind == kind) }
+        val pending = relevant.firstOrNull { it.state == TargetChangeState.PENDING }
+        return (pending ?: relevant.lastOrNull().takeIf { on(TargetConfigDefect.OPEN_CHANGE_RETURNS_FINISHED) })
+            ?.let(::view)
     }
 
     private fun released(e: ChangeEntry) =

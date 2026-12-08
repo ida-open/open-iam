@@ -204,10 +204,15 @@ internal class MemoryAccountRelease(
                 world.pairs.keys.filter { it.second == target }.forEach { record(it.first, target, basis, c) }
             }
             if (on(ReleaseDefect.CONFIRM_DISCARDS_ORDERS)) discard(identityId, target)
-            if (on(ReleaseDefect.RELEASE_REMOVES_ACCOUNT)) world.pairs[identityId to target]?.accountPresent = false
-            if (on(ReleaseDefect.RELEASE_REMOVES_TARGET)) world.pairs[identityId to target]?.targetPresent = false
-            if (on(ReleaseDefect.RELEASE_CHANGES_PAIR)) world.pairs[identityId to target]?.kind = PairKind.CONFIRMED
+            changeReleasePair(identityId, target)
         }
+    }
+
+    private fun changeReleasePair(identityId: UUID, target: String) {
+        val pair = world.pairs[identityId to target] ?: return
+        if (on(ReleaseDefect.RELEASE_REMOVES_ACCOUNT)) pair.accountPresent = false
+        if (on(ReleaseDefect.RELEASE_REMOVES_TARGET)) pair.targetPresent = false
+        if (on(ReleaseDefect.RELEASE_CHANGES_PAIR)) pair.kind = PairKind.CONFIRMED
     }
 
     /** Nr. 9 b): `targetIds` nennt genau die zu bestätigenden Ziele; sonst, auch ohne ein solches Ziel, abgewiesen. */
