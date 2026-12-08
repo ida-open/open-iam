@@ -12,7 +12,7 @@ und Verifikation fangen.
 | ID | Titel | Folge-Slice | Trigger | Letzte Prüfung |
 |---|---|---|---|---|
 | [CO-002](CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Keycloak-Ziel ohne Mandantenbindung, Verbote und Pflichteinrichtung | `slice-249`, `slice-250` | Belegung je Mandant und Bindung an die Gegenstelle, CO-002 Trigger 3 | 2026-12-08 |
-| [CO-004](CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form | `slice-053`, `slice-055`, Roadmap W003 und W004 | Ledger, Persistenzverletzung, Schema und produktiver Audit-Rest, CO-004 Teile 1–3 und 4b | 2026-12-08 |
+| [CO-004](CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form | [slice-273](../planning/open/slice-273-audit-verifier-und-kanonische-governance.md) | Produktiver AuditVerifier und Governance-Hashform, CO-004 Teil 4b | 2026-12-08 |
 | [CO-008](CO-008-gebaute-abweichungen-des-durchstichs.md) | Gebaute Abweichungen des Durchstichs (Sammel-Carveout) | je Punkt: `slice-057`, `slice-059`, `slice-062`, `slice-073`, `slice-244`, `slice-246`, `slice-247`; weitere gemäß den Zeilen W003–W006 | je Punkt eigener Trigger; R-23 ab Spec-Reconciliation nach [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) | 2026-12-08 |
 
 ## Aufgelöste Carveouts

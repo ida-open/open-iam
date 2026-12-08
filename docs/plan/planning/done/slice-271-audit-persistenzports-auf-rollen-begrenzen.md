@@ -33,21 +33,21 @@ PostgreSQL-Implementierungen außerhalb ihrer zulässigen Rollen ab. Gewöhnlich
 
 ## 2. Definition of Done
 
-- [ ] Zwei zonengebundene `constructs`-Zeilen prüfen die expliziten Namen `AuditChainStore` und `AuditLog`
+- [x] Zwei zonengebundene `constructs`-Zeilen prüfen die expliziten Namen `AuditChainStore` und `AuditLog`
   einschließlich ihrer konkreten PostgreSQL-Typen. Die bestehenden Architekturregeln bleiben aktiv.
   `AuditWriter`, `AuditQueryPort` und die vorgesehenen Rollen können weiterhin kompiliert und genutzt werden.
-- [ ] SPEC-082 nennt beide Befundfälle mit genauer Sensorgrenze. Der vorhandene Fixture-Satz weist verbotene
+- [x] SPEC-082 nennt beide Befundfälle mit genauer Sensorgrenze. Der vorhandene Fixture-Satz weist verbotene
   explizite Verwendungen, zulässige Rollen und die Randfälle in §3 nach. Je eine Rotprobe entfernt nur die
   zugehörige neue Zeile und verliert den erwarteten Befund. Eine weitere Rotprobe macht die Kompositionsausnahme
   wieder global und verliert die zwei erwarteten Befunde der nicht verdrahtenden Kompositionsdatei.
-- [ ] Sensors, Sensorbeschreibung und zugehörige Review-Regel nennen die neu geprüfte Typgrenze sowie die
+- [x] Sensors, Sensorbeschreibung und zugehörige Review-Regel nennen die neu geprüfte Typgrenze sowie die
   verbleibende Methoden-/Rollenprüfung. Die W003-Notiz verlinkt den Nachweis zum Architekturtrigger aus
   [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) .
-- [ ] `make gates` ist grün.
-- [ ] Unabhängiger Review und Verifikation sind auf dem festen Kandidaten belegt.
-- [ ] Betroffene Dokumentation und Ergebnisse sind verlinkt.
-- [ ] Closure-Notiz mit Steering-Loop-Eintrag, Registersichtung und Risikoausgängen liegt vor.
-- [ ] Die Wellen-Closure prüft Anker-, Folge-Slice- und Register-Paarung.
+- [x] `make gates` ist grün.
+- [x] Unabhängiger Review und Verifikation sind auf dem festen Kandidaten belegt.
+- [x] Betroffene Dokumentation und Ergebnisse sind verlinkt.
+- [x] Closure-Notiz mit Steering-Loop-Eintrag, Registersichtung und Risikoausgängen liegt vor.
+- [x] Die Wellen-Closure prüft Anker-, Folge-Slice- und Register-Paarung.
 
 ## 3. Plan (vor Code)
 
@@ -141,15 +141,26 @@ den Anker für das Trigger-Audit. Die Welle nutzt die dokumentierte Schließung 
 - Ein Rollenpfad fängt legitimen Audit-Lese-/Implementierungscode. Gegenprobe sind die realen Consumer,
   der saubere Produktionsbaum und die positiven Begleitdateien. Ein bestätigter Fall gehört zur ausdrücklichen
   Neubewertung von [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) , bevor ein Scope
-  erweitert wird.
+  erweitert wird. **Ausgang:** entfallen, der geprüfte Produktionsbaum meldet keine Befunde.
 - Namens- und Pfadprüfung belegt keine Empfängerherkunft aus inferierten Werten oder Code in erlaubter Zone.
-  Ausgang bei Closure im Sensor und Reviewer-Skill belegen. Falls eine stärkere Durchsetzung verlangt wird,
-  einen konkreten Träger mit realem Bedarf planen.
+  **Ausgang:** weiter offen als dokumentierte Sensorgrenze. Der Rollenreview prüft diese Aufrufe.
+  Eine stärkere Durchsetzung braucht einen konkreten Fall und eine typauflösende Prüfung.
 
 ## 7. Closure-Notiz
 
-Wird mit beobachtetem Nachweis, Steering-Loop-Eintrag, Registereintrag oder begründeter Leermeldung,
-Folge-Slices und den Ausgängen aus §6 gefüllt.
+- **Was hat funktioniert.** Zwei Regeln weisen explizite Verweise auf die Audit-Persistenztypen außerhalb
+  der vorgesehenen Rollen ab. Die vier reinen Dateiverschiebungen erhalten Pakete und Schnittstellen. Der
+  Produktionsbaum und die positiven Architekturbeispiele bleiben grün. Die Gegenproben halten beide
+  Typregeln und die Verdrahtungsgrenze. [Verifikation](../../../reviews/2026-12-08-slice-271-verifikation.md).
+- **Was ging anders als geplant.** Die erlaubten Beispieldateien haben eine eigene Anwesenheitsprüfung.
+  a-check verwendet Pfadfragmente. Die Spiegelprobe hält diese Grenze fest und zeigt, wo der Rollenreview prüft.
+- **Steering-Loop-Eintrag.** Eine positive Probe ohne erwarteten Befund braucht ein eigenes Anwesenheitsorakel.
+  Die Spiegelprobe scheitert bei Entfernung der Datei auch bei unveränderter Befundmenge.
+- **Beobachtungs-Register.** `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` erhält den Beleg für die
+  Reichweite der Pfadzonen.
+- **Folge-Slices.** Die Umsetzung der Audit-Prüfung und das Aufbewahrungsverfahren folgen ihren
+  produktiven Auslösern. Der Architektur-Nachweis bindet den Trigger aus
+  [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) .
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
