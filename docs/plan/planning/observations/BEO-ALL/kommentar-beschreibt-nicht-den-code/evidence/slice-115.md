@@ -4,4 +4,4 @@
   Kommentar sagt mehr als die Spezifikation (Review F-3, MEDIUM; F-4, LOW). Der Code liegt außerhalb des Slice; die
   Kommentare stehen unter dem Träger `wave-006-adapter`.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-115.md) F-3, F-4.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-3, F-4.

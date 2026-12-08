@@ -6,4 +6,4 @@
   die jedes Modul liest", belegt ist es für Lebenszyklus und Identität (F-10). Die Stellen stehen in Plan und
   Spezifikation, nicht auf einer Anwenderseite; beide sind umformuliert.
 **Quelle:**
-  [Review der Schließung](../../../../../../reviews/2026-12-03-slice-103-schliessung.md) F-8, F-10.
+  [Review der Schließung](../../../../done/wave-002-ports/archive.zip) F-8, F-10.

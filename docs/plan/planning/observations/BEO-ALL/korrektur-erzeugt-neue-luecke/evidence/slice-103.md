@@ -5,4 +5,4 @@
   der Zone ließ in `slice-131` die Empfehlung "Option 1" an der Nummer hängen und den Kopf unvollständig (F-6, F-7).
   Die Korrekturen stehen auf `main` (`c948490e`, `ac62e976`); kein Lauf hat sie nachgelesen.
 **Quelle:**
-  [Review der Schließung](../../../../../../reviews/2026-12-03-slice-103-schliessung.md) F-1, F-2, F-6, F-7.
+  [Review der Schließung](../../../../done/wave-002-ports/archive.zip) F-1, F-2, F-6, F-7.

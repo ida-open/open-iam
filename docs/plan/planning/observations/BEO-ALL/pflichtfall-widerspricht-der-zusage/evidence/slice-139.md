@@ -3,5 +3,5 @@
   „mindestens einmal“ sagen (F-8); `MSG-CT-05` verlangte den Ausschluss fremder Typen, den `SPEC-429` Nr. 6 zulässt
   (V-2). Behoben vor der Closure (Untergrenzen; Lesart `SPEC-429` Nr. 11 j), Fall ohne den Ausschluss, Adapter mit
   Abonnement je Ziel besteht).
-**Quelle:** [Review](../../../../../../reviews/2026-12-03-slice-139.md) F-8;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-139-verifikation.md) V-2.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-8;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-2.

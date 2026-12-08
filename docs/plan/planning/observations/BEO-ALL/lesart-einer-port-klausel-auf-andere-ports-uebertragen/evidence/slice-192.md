@@ -4,4 +4,4 @@
   `CursorKeyProvider` und schrieb „Die Spezifikation entscheidet damit“; `SPEC-500` und `SPEC-382` Nr. 3 nennen den
     Typ nicht. Behoben
   mit der Kennzeichnung als Lesart und der Frage an den Architect.
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-192-review.md) F-1.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-1.

@@ -85,7 +85,8 @@ Slice in `open/`.
 **Stand 2026-12-04:** Die Entscheidung des Menschen liegt vor (NATS, „deine Empfehlungen“): Option 2, Grenze je
 Operationsart bei 1 %; [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) trägt sie in Anforderung und
 Gegenprobe seit Lastenheft 0.100.0 (Träger:
-[slice-129](../done/wave-002-ports/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md) Punkt
+[slice-129](../done/wave-002-ports/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+Punkt
 (c)). Offen ist die Spec-Folge dieses Slice: `SPEC-203` Nr. 1 führt die Fehlerrate noch ohne Zielwert und ohne
 Pflichtfall. Der Slice bleibt in `open/`, bis `slice-070` in `done/` liegt (Reihenfolge oben). Die Festlegung zur
 Fehlerrate, die ein Lauf vorab in `SPEC-203` schrieb, ist zurückgenommen — sie nahm die Entscheidung vorweg.

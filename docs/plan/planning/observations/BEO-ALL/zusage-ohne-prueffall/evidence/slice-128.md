@@ -10,6 +10,6 @@
   tragen kein Akzeptanzkriterium; der Slice schloss Kriterien aus (Review M-2, LOW-2; Zweitlesen M3; Verifikation
   LOW-1). Weiter offen als `LF-128-1`, Träger der Operator.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-128.md) MEDIUM-2;
-  [Zweitlesen](../../../../../../reviews/2026-12-03-slice-128-lastenheft-zweitlesen.md) M3;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-128-verifikation.md) LOW-1.
+  [Review](../../../../done/wave-002-ports/archive.zip) MEDIUM-2;
+  [Zweitlesen](../../../../done/wave-002-ports/archive.zip) M3;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) LOW-1.

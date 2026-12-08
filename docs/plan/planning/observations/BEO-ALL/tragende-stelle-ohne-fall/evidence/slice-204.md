@@ -5,5 +5,5 @@ einem Paar zum genannten Ziel, der Mandantenfilter der Menge von `resumeTarget` 
 Zusage „ändert Ziele und Paare nicht“ bei `confirmAccountRelease` (Review F-4, F-5, F-7, F-8; Verifikation V-4; die
 Mutationen überlebten). Behoben vor der Closure mit je einem Fall und einer Verletzung im Katalog, außer der
 letzten Zusage: sie steht als Frage 21 mit Träger `slice-205`.
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-204-review.md) F-4, F-5, F-7, F-8;
-[Verifikation](../../../../../../reviews/2026-12-04-slice-204-verifikation.md) V-4.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-4, F-5, F-7, F-8;
+[Verifikation](../../../../done/wave-002-ports/archive.zip) V-4.

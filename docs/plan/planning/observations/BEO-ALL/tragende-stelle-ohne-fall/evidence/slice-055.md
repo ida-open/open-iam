@@ -3,5 +3,5 @@
 kein `src/test`, die Fälle liefen allein unter `make durchstich*` (Review F-7,
 [ADR-0071](../../../../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)). Behoben vor der Closure mit
 `AssignmentGateTest` (drei Fälle). Die Klasse ist verkörpert; der Review las die Stelle gegen sie.
-**Quelle:** [Review](../../../../../../reviews/2026-12-03-slice-055.md) F-7;
-[Verifikation](../../../../../../reviews/2026-12-03-slice-055-verifikation.md) V-4.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-7;
+[Verifikation](../../../../done/wave-002-ports/archive.zip) V-4.

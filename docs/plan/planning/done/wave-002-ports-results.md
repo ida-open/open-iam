@@ -251,3 +251,6 @@ Frischer Klon auf `e578e4b081d6fc7101ac8afbe334b5ffac8c9f34`. Die Laufzahlen bez
 - `make gates` übernahm 41 von 44 Prüfeinheiten. Der Vertragsbericht meldete 556 Fälle
   (404 BLF und 152 IAM). Der Signaturstand und die Herkunft der Stempel sind im Gate geprüft.
 - Die drei Durchstiche führten ihre jeweiligen Testprozesse mit PostgreSQL beziehungsweise Keycloak aus.
+  Die XML-Berichte weisen 73, 13 und einen bestandenen Test aus.
+- Das [Archiv](wave-002-ports/archive.zip) enthält die 78 Wellen-Slices, 74 seit dem vorigen Abschluss
+  erledigte wellenlose Slices und 417 Review- und Verifikationsberichte. Die ZIP-Integritätsprüfung war grün.

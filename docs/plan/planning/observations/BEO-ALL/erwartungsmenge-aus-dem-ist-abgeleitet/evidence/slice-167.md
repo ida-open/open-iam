@@ -3,5 +3,5 @@
   die Menge folgt aus der Wirkung, wächst aber mit jedem Szenario, das freigibt, von Hand (Review F-8, INFO,
   hingenommen). Die Verifikation rechnete sechs Mengen am Quelltext der Doubles aus der Wirkung nach, nicht aus dem
   Ergebnis des Laufs.
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-167-review.md) F-8;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-167-verifikation.md) F-7 und Abschnitt Mutationen.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-8;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) F-7 und Abschnitt Mutationen.

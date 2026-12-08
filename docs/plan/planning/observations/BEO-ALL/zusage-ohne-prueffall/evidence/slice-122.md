@@ -8,5 +8,5 @@
   überschnitten sich auch untereinander, ein Code nach Nr. 10 hätte den Fall rot gefärbt (Verifikation V-1, HIGH).
   Neu gefasst in `846b8bbd`: je Teilfall ein eigenes Paar; ungelesen außer vom Architect.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-122.md) F-5, F-6;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-122-verifikation.md) V-1.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-5, F-6;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1.

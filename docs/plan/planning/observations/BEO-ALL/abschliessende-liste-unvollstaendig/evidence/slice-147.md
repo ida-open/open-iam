@@ -4,6 +4,6 @@ Katalogprüfung. Außerdem ließ eine abweichende Adapterkennung das doppelte Fi
 übernimmt vollständige Registrierungszeilen und prüft Soll-Katalog, Herkunft und Fixture-Kennung. Die tatsächliche
 Runner-Mutation mit fehlender Registrierung erreicht nach grünem Testabschluss den Katalogleser und liefert Exit 2.
 **Quelle:**
-[Katalogreview](../../../../../../reviews/2026-12-08-slice-147-katalog-review.md) F-1,
-[Nachschau](../../../../../../reviews/2026-12-08-slice-147-katalog-nachschau.md) F-2 und
-[Verifikation](../../../../../../reviews/2026-12-08-slice-147-verifikation.md).
+[Katalogreview](../../../../done/wave-002-ports/archive.zip) F-1,
+[Nachschau](../../../../done/wave-002-ports/archive.zip) F-2 und
+[Verifikation](../../../../done/wave-002-ports/archive.zip).

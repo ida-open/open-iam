@@ -3,4 +3,4 @@
   Ergebnis; ein Empfänger, der Attribute und Ergebnis nicht trennt, sähe einen Schlüssel mit zwei Werten, das Double
   verdeckte es. Behoben vor der Closure (`spanAttributes` ohne `result`); keine Mutation eines Adapters belegt den
   Fall unter dieser Form (§6).
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-139-verifikation.md) V-4.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-4.

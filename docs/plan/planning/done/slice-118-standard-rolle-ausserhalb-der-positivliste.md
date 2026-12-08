@@ -127,7 +127,8 @@ Zielkonfiguration, der Connector bekommt sie nur über das Abbild.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Kein anderer Lauf steht in `open-iam-provisioning/OrderProcessor.kt` in
-`in-progress/`. [slice-114](../done/wave-002-ports/slice-114-nacharbeit-zu-konto-und-sollzustand.md) liegt dort im Review;
+`in-progress/`. [slice-114](../done/wave-002-ports/slice-114-nacharbeit-zu-konto-und-sollzustand.md) liegt dort im
+Review;
 der Start folgt nach dessen `done/`, damit der spätere den Stand des früheren liest.
 
 **Rückführungen — vorab benennen:**

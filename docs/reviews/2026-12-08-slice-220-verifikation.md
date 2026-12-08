@@ -1,6 +1,0 @@
-# Verifikation von slice-220 — 2026-12-08
-
-> **ARCHIVIERT** — Volltext:
-> `unzip -p docs/plan/planning/done/wave-002-ports/archive.zip docs/reviews/2026-12-08-slice-220-verifikation.md`
-
-**Archiviert mit:** wave-002-ports

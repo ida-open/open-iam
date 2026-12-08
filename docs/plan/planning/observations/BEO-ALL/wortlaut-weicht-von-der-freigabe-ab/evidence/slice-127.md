@@ -7,5 +7,5 @@
   Freigabe“. Die Abweichung ist offen gelegt und steht als `LF-127-2` beim Operator; der Text blieb stehen, die
   DoD-Zeile bleibt offen (Verifikation MEDIUM-1).
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-127-verifikation.md) MEDIUM-1;
-  [Review](../../../../../../reviews/2026-12-03-slice-127.md) MEDIUM-3.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) MEDIUM-1;
+  [Review](../../../../done/wave-002-ports/archive.zip) MEDIUM-3.

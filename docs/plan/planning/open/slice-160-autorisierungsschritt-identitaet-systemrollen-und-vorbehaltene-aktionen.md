@@ -46,12 +46,15 @@ Dazu gehört der Ausfall des Providers am Schritt, `POL-CT-20` (`SPEC-382` Nr. 8
 Schritt endet mit `POLICY_UNAVAILABLE`, nie mit `ACCESS_DENIED` oder `ALLOW`, ohne Frage an den Port, ohne Wirkung und
 ohne Audit-Ereignis; danach ist der Principal wieder erreichbar.
 
-**Herkunft:** [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
+**Herkunft:** [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt
+gebaut“
 (Aufruf von `SystemRoleProvider`, Prüfung vorbehaltener Aktionen) und Verifikation V-1, V-2 (Nr. 2 c) war dort nicht
 benannt); `POL-CT-20` und `POLICY_MAX_DURATION` als „nicht auswertbar“ aus der Closure von
-[`slice-163`](../done/wave-002-ports/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md) (Review F-2 c)).
+[`slice-163`](../done/wave-002-ports/slice-163-isolationsfaelle-der-policy-ports-und-verletzung-bei-ausfall.md)
+(Review F-2 c)).
 
-**Fehlergrenze aus [`slice-193`](../done/wave-002-ports/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md):**
+**Fehlergrenze aus
+[`slice-193`](../done/wave-002-ports/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md):**
 Beim Autorisierungsschritt unterscheidet der Lesefehler-Fall den gewöhnlichen Ausfall von einer weitergereichten
 `TransactionFailed` sowie `ScopeViolation` und `Error` (`SPEC-382` Nr. 1 b), `SPEC-441`).
 Auslöser ist die Umsetzung der Lesesicht am Schritt. Der Fall führt die fehlerhafte Wiedergabe als
@@ -119,7 +122,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md) liegt in
+**Start** (`next` → `in-progress`): [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md)
+liegt in
 `done/`, `wave-003-persistenz` ist eröffnet, kein Slice in `in-progress/` ändert `DefaultAuthorizationStep`, und der
 Architect hat die Lücke geschlossen, die `SPEC-382` Nr. 3 lässt: Nr. 3 sagt, wer die Rolle zuteilt, nicht, womit der
 Schritt abweist, wenn der Provider nicht antwortet.

@@ -4,4 +4,4 @@
   Nacharbeit wuchs über den Kopf hinaus. Die Klasse war schon verkörpert (seit slice-093); der Abgleich vor der
   Behauptung lief nach der Nacharbeit nicht mehr. Der Kopf ist nachgezogen.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-101-verifikation.md) V-5.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-5.

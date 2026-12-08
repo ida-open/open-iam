@@ -3,5 +3,5 @@
   DoD-Zeile sie trug (Review F-5); die Zeile, die die Nacharbeit ergänzte, nannte weniger Mittel als der Code
   (Verifikation F-4). Behoben: die DoD-Zeile in `slice-168` nennt alle Mittel; `slice-217` und `slice-219`
   ergänzen Person, Mandantenzustand, Uhr und Löschen im selben Absatz.
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-167-review.md) F-5;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-167-verifikation.md) F-4.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-5;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) F-4.

@@ -5,4 +5,9 @@
 
 **Welle:** [wave-002-ports](wave-002-ports.md)
 **Archiviert mit:** wave-002-ports · **Geschlossen:** 2026-12-08
-**Hervorgegangen:** [`BEO-ALL/tragende-stelle-ohne-fall`](../../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md) · [slice-205](slice-205-luecken-der-ports-von-provisionierung-und-zielkonfiguration-architect-entscheid-danach-faelle.md) · [slice-220](slice-220-szenarien-des-inventoryport-mit-aufbau-fuer-konten-und-bestandsaufnahme-laeufe.md)
+**Hervorgegangen:**
+[slice-205](slice-205-luecken-der-ports-von-provisionierung-und-zielkonfiguration-architect-entscheid-danach-faelle.md)
+·
+[slice-220](slice-220-szenarien-des-inventoryport-mit-aufbau-fuer-konten-und-bestandsaufnahme-laeufe.md) ·
+[`BEO-ALL/benannt-statt-gebaut-ohne-traeger`](../../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/observation.md) ·
+[`BEO-ALL/tragende-stelle-ohne-fall`](../../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)

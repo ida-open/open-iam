@@ -4,4 +4,4 @@
   Verifikation (`c5ae454a` bis `51a0fcdd`, darunter vier Änderungen an Spezifikation, Anwenderdoku und ADR) las kein
   Kontext. Die Closure zählt sie als Nacharbeit ohne Nachverifikation (§7).
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-102-verifikation.md) Vorbehalt, Stand.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) Vorbehalt, Stand.

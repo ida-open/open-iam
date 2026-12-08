@@ -5,4 +5,7 @@
 
 **Welle:** [wave-002-ports](wave-002-ports.md)
 **Archiviert mit:** wave-002-ports · **Geschlossen:** 2026-12-08
-**Hervorgegangen:** [`BEO-ALL/dod-sagt-ungebautes-zu`](../../observations/BEO-ALL/dod-sagt-ungebautes-zu/observation.md) · [slice-198](slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) · [slice-243](slice-243-vertragsraender-von-laufzeit-und-unbestimmten-werten.md)
+**Hervorgegangen:**
+[slice-198](slice-198-luecken-der-einstiegs-ports-aus-slice-171-architect-entscheid-danach-faelle.md) ·
+[slice-243](slice-243-vertragsraender-von-laufzeit-und-unbestimmten-werten.md) ·
+[`BEO-ALL/dod-sagt-ungebautes-zu`](../../observations/BEO-ALL/dod-sagt-ungebautes-zu/observation.md)

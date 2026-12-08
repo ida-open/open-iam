@@ -3,4 +3,4 @@
   Zeile 3 hing an der Frage zum Lastenheft. Die Haken sind zurückgenommen und stehen erst mit der Closure, belegt durch
   Verifikation und Review.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-101.md) F-8.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-8.

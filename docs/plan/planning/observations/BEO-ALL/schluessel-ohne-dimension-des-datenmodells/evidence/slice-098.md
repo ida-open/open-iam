@@ -4,4 +4,4 @@
   gleicher Nummer wählten dieselbe Datei, und die Prüfung der Liste war durch die Nummer der anderen Linie erfüllt.
   Das Review hatte den Schlüssel nicht gegen Linien gelesen. Behoben: Unterverzeichnis je Linie, Fall mit zwei
   Linien in `SC-17`.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-098-verifikation.md) V-1.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1.

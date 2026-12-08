@@ -108,7 +108,7 @@ Dann entscheidet ein neuer Slice über Option 2 oder 3 mit Freigabe des Operator
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | — |
-| 2026-12-03 | Hinnahme der Begrenzung nachgetragen, die der Slice der Ablage archivierter Nachweise ohne ADR trug | Review [`2026-12-03-slice-098.md`](../../reviews/2026-12-03-slice-098.md) F-5 und Verifikation [`2026-12-03-slice-098-verifikation.md`](../../reviews/2026-12-03-slice-098-verifikation.md) V-2 — der Verweis verfällt mit den Berichten, die Entscheidung bleibt gültig |
+| 2026-12-03 | Hinnahme der Begrenzung nachgetragen, die der Slice der Ablage archivierter Nachweise ohne ADR trug | Review [`2026-12-03-slice-098.md`](../planning/done/wave-002-ports/archive.zip) F-5 und Verifikation [`2026-12-03-slice-098-verifikation.md`](../planning/done/wave-002-ports/archive.zip) V-2 — der Verweis verfällt mit den Berichten, die Entscheidung bleibt gültig |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

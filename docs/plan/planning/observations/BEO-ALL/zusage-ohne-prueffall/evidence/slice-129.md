@@ -7,4 +7,4 @@
   `LF-129-4`, Träger der Operator; sonst trägt ein Pflichtfall der Spezifikation (`SEC-112` bis `SEC-114`,
   `slice-175`).
 **Quelle:**
-  [Zweitlesen](../../../../../../reviews/2026-12-04-slice-129-lastenheft-zweitlesen.md) F-2.
+  [Zweitlesen](../../../../done/wave-002-ports/archive.zip) F-2.

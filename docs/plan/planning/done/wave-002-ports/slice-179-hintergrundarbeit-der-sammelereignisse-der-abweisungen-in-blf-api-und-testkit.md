@@ -5,4 +5,6 @@
 
 **Welle:** [wave-002-ports](wave-002-ports.md)
 **Archiviert mit:** wave-002-ports · **Geschlossen:** 2026-12-08
-**Hervorgegangen:** [`BEO-ALL/abschliessende-liste-unvollstaendig`](../../observations/BEO-ALL/abschliessende-liste-unvollstaendig/observation.md) · [slice-147](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)
+**Hervorgegangen:**
+[slice-147](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) ·
+[`BEO-ALL/abschliessende-liste-unvollstaendig`](../../observations/BEO-ALL/abschliessende-liste-unvollstaendig/observation.md)

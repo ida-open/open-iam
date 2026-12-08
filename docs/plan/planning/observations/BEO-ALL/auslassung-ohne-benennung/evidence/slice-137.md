@@ -3,5 +3,5 @@
 machte `ObjectResult.model` nullbar, ohne es als Lücke zu führen; die Prüfung nach `SPEC-382` Nr. 2 c) fehlte in der
 Liste „Benannt statt gebaut“ (V-2). Behoben: KDoc und §3 nennen die Auslassungen, `slice-160` führt Nr. 2 c). Die Klasse
 war verkörpert; Review und Verifikation fingen sie ab.
-**Quelle:** [Review](../../../../../../reviews/2026-12-03-slice-137-review.md) F-6;
-[Verifikation](../../../../../../reviews/2026-12-03-slice-137-verifikation.md) V-2.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-6;
+[Verifikation](../../../../done/wave-002-ports/archive.zip) V-2.

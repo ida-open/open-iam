@@ -4,5 +4,5 @@
   Version und Schema legt und `SPEC-443` Nr. 3 bei nicht nutzbarem Schlüssel `UNAVAILABLE` nennt; eine Umsetzung mit
   früher Prüfung fiel durch. Behoben: die `MAC`-Zeilen lassen beide Reihenfolgen zu (`lenient`, Mutation M3 der
   Verifikation grün), die Lesart steht als `G-218-4` im Träger `slice-169`.
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-218-review.md) F-1;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-218-verifikation.md) Abgleich F-1 (M3).
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-1;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) Abgleich F-1 (M3).

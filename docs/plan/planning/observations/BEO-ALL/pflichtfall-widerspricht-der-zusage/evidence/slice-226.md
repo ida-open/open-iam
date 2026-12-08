@@ -4,5 +4,5 @@ Transaktionsangaben voraus. Eine Umsetzung, die bei Widerspruch das explizite Ar
 das beschriebene Orakel erfüllen, obwohl der Vertrag `ScopeViolation` vor dem Datenzugriff fordert.
 Die Nacharbeit ergänzt für jeden Vertrag eine Gegenprobe für den widersprüchlichen Geltungsraum.
 Die Umsetzung der Fälle trägt `slice-191`.
-**Quelle:** [Review F-2](../../../../../../reviews/2026-12-07-slice-226-review.md#findings) und
-[Nachschau](../../../../../../reviews/2026-12-07-slice-226-review-r2.md#negativbefunde).
+**Quelle:** [Review F-2](../../../../done/wave-002-ports/archive.zip) und
+[Nachschau](../../../../done/wave-002-ports/archive.zip).

@@ -5,5 +5,5 @@
   die Zeile den Fall führen ließ (Verifikation F-1, MEDIUM). Das Review sah die Zielliste nicht, die die Einarbeitung
   schrieb. Behoben: Das Ziel führt den Fall wie die beiden anderen.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-115-verifikation.md) F-1;
-  [Review](../../../../../../reviews/2026-12-03-slice-115.md) F-1.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) F-1;
+  [Review](../../../../done/wave-002-ports/archive.zip) F-1.

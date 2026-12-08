@@ -5,5 +5,5 @@
   Der Abschnitt nennt die Ausnahme jetzt mit ihrer Grenze. Die Stellen stehen auf einer Anwenderseite, nicht in der
   Spezifikation.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-102.md) F-10;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-102-verifikation.md) V-6.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-10;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-6.

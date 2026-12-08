@@ -3,4 +3,4 @@
 Hauptzweig; `origin/main` trägt seither Kotlin-Änderungen (V-3). Offen bis zum Rebase: Die drei Targets laufen auf dem
 Stand, der in `main` geht, oder der Beleg nennt den Vorgänger mit der Dateiliste. Die Klasse war verkörpert; die
 Verifikation fing sie ab.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-137-verifikation.md) V-3.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-3.

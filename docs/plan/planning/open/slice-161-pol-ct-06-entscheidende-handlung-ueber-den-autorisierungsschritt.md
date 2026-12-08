@@ -39,7 +39,8 @@ ausgelieferten Umsetzung, allen Erlaubnissen und drei Principals — ohne zugeor
 `active` falsch: Das Ergebnis ist `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED`, die Handlung ändert nichts, und die
 Abweisung steht im Audit der Handlung mit `REJECTED`. `ContractGateTest` führt `POL-CT-06` als Soll.
 
-**Herkunft:** [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt gebaut“
+**Herkunft:** [`slice-137`](../done/wave-002-ports/slice-137-policy-ports-und-systemrollen.md), §3 „Benannt statt
+gebaut“
 (`POL-CT-06`); Review F-2, Verifikation V-1 und V-2.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

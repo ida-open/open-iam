@@ -6,5 +6,5 @@
   (alle
   Proposed) und wurden im Plan als geltend geführt (Review F-4). Sie gelten mit der Annahme; die DoD-Zeile 3 bleibt
   bis dahin offen. Keine Abweichung von einer Accepted-ADR, dieselbe Deckung allein durch Proposed.
-**Quelle:** [Review slice-029](../../../../../../reviews/2026-12-03-slice-029.md) F-4; [Verifikation
-  slice-029](../../../../../../reviews/2026-12-03-slice-029-verifikation.md) Zeile 3.
+**Quelle:** [Review slice-029](../../../../done/wave-002-ports/archive.zip) F-4; [Verifikation
+  slice-029](../../../../done/wave-002-ports/archive.zip) Zeile 3.

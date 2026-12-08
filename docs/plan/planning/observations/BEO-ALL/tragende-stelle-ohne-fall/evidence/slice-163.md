@@ -5,5 +5,5 @@
   Mutationen M4 und M5 der Verifikation blieben grün (V-1, behoben mit `POLICY_TRANSACTION_FAILS_ON_OUTAGE`,
   `POLICY_BATCH_TOO_FEW_ON_OUTAGE`, `POLICY_BATCH_TOO_MANY_ON_OUTAGE`). Ein `view.find`, das bei Ausfall wirft, hat
   weiter kein Double (V-2, weiter offen, Träger `slice-193`).
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-163-review.md) F-4;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-163-verifikation.md) V-1, V-2.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-4;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1, V-2.

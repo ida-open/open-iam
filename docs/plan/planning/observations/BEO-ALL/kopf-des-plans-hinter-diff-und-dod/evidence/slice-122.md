@@ -4,5 +4,5 @@
   verschobenen Vertragsfälle (Review F-9); „Benannt statt gebaut“ nannte „Code der Erkennung und der Abweisung“,
   obwohl §1 die Abweisung ausschließt (Verifikation V-2). Behoben; die Klasse war verkörpert (seit slice-093).
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-122.md) F-9;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-122-verifikation.md) V-2.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-9;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-2.

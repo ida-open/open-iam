@@ -5,5 +5,5 @@
   [LH-QA-04](../../../../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
   die Fälle
   `ARCH-NEG-25` und `ARCH-NEG-26` nicht (V-3). Beides nachgezogen.
-**Quelle:** [Review](../../../../../../reviews/2026-12-03-slice-146.md) F-1;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-146-verifikation.md) V-3.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-1;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-3.

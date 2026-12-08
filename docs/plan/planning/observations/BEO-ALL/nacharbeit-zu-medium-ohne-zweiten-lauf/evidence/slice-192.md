@@ -3,4 +3,4 @@
   `attemptWithException`,
   `ContractError`, zwei Verletzungen, Wortlaut von §3) haben allein der Bauer und der Verifier gelesen; die Closure
   verzichtet auf einen Lauf `-r2` und sagt es in §7.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-04-slice-192-verifikation.md) V-1.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1.

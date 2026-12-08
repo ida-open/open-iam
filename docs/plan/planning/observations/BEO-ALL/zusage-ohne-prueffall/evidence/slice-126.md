@@ -7,5 +7,5 @@
   Akzeptanzkriterium; der Slice schloss Kriterien aus (Review F-2, F-3; Verifikation INFO-2). Weiter offen als
   `LF-126-2` und `LF-126-3`, Träger der Operator.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-126.md) F-2, F-3;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-126-verifikation.md) INFO-2.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-2, F-3;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) INFO-2.

@@ -5,4 +5,6 @@
 
 **Welle:** [wave-002-ports](wave-002-ports.md)
 **Archiviert mit:** wave-002-ports · **Geschlossen:** 2026-12-08
-**Hervorgegangen:** [slice-147](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) · [slice-215](slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)
+**Hervorgegangen:**
+[slice-147](slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md) ·
+[slice-215](slice-215-weitere-throwable-hinnahmen-der-vertraege-bei-ausfall-je-stelle-entscheiden.md)

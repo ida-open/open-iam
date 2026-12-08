@@ -3,5 +3,5 @@
 weitere fällig sind“; der Fall hieß „bei genau so vielen wie die Gruppe falsch“ und prüfte zwei Aufträge bei Gruppe 1,
 nicht den Rand (F-3). Der Rand hat jetzt einen Fall (V2 rot); die Abweichung steht in §6 des Slice mit Trigger und
 Träger `wave-005-iam`.
-**Quelle:** [Review](../../../../../../reviews/2026-12-03-slice-072.md) F-3;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-072-verifikation.md) V2.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-3;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V2.

@@ -6,5 +6,5 @@
   verborgene abgebildete Felder; die Begründung des Plans nennt allein das Enddatum, und „ihr“ hat zwei Bezüge.
   Weiter offen als `LF-131-1`, Träger der Operator.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md) F-1;
-  [Zweitlesen](../../../../../../reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md) M-1.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-1;
+  [Zweitlesen](../../../../done/wave-002-ports/archive.zip) M-1.

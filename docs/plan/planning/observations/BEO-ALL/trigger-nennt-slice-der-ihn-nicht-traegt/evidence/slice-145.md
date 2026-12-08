@@ -3,5 +3,5 @@
   `schemaVersion` (Trigger: der Snapshot führt eine Version); Ziel, Tabelle und DoD des Slice nannten den Gegenstand
   nicht, und der Schreiber setzt sie nach dem Slice weiter nicht (Review F-17, Verifikation V-1). Ausgang: Halbsatz in
   `wave-004-kern`, Geschichtszeile in `CO-008`.
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-145.md) F-17;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-145-verifikation.md) V-1.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-17;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1.

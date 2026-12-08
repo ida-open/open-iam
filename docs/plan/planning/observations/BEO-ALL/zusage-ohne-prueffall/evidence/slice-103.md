@@ -4,4 +4,4 @@
   findet statt (Schließung F-1). Zum dritten Mal nach `slice-090` und `slice-092`; die Spezifikation führt den Aufbau
   jetzt über zwei Initialisierungen und nennt, dass kein Fall die zwei Zonen trennt.
 **Quelle:**
-  [Review der Schließung](../../../../../../reviews/2026-12-03-slice-103-schliessung.md) F-1.
+  [Review der Schließung](../../../../done/wave-002-ports/archive.zip) F-1.

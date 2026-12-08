@@ -3,4 +3,4 @@
   Tag der Übernahme schon beendet sein; der Fall blieb mit und ohne das Prüfstück grün, das den Tag je Aufruf neu bildet
   (Schließung F-2). Der Aufbau nennt jetzt `endDate` des vorrangigen Verhältnisses gleich dem Tag der Übernahme.
 **Quelle:**
-  [Review der Schließung](../../../../../../reviews/2026-12-03-slice-103-schliessung.md) F-2.
+  [Review der Schließung](../../../../done/wave-002-ports/archive.zip) F-2.

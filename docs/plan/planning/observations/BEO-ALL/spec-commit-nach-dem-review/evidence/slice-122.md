@@ -4,5 +4,5 @@
   slice-132). Die Verifikation las die ersten drei und fand in ihnen V-1; `846b8bbd` las allein der Architect. Einen
   zweiten Leser einer anderen Maschine gibt es für keinen der vier (Verifikation V-3, LOW); die Frage geht über NATS.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-122.md) F-13;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-122-verifikation.md) V-3.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-13;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-3.

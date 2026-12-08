@@ -6,5 +6,5 @@
   Glossar; weiter offen als `LF-129-5`,
   Träger der Operator. Der Nachzug in der Spezifikation liegt in `slice-175`.
 **Quelle:**
-  [Zweitlesen](../../../../../../reviews/2026-12-04-slice-129-lastenheft-zweitlesen.md) F-6, F-9;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-129-verifikation.md) V-2.
+  [Zweitlesen](../../../../done/wave-002-ports/archive.zip) F-6, F-9;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-2.

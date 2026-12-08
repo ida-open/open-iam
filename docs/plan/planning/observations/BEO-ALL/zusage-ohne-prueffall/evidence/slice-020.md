@@ -3,5 +3,5 @@
   kein Fall von `E2E-049` prüfte die Abwesenheit (L-1); der gesperrte Mandant des erklärten Verbrauchers hatte keinen
   Fall (F-5). Beides behoben nach Review und Verifikation (`SPEC-492` Nr. 8 g) und i)).
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-020.md) F-5;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-020-verifikation.md) L-1.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-5;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) L-1.

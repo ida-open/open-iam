@@ -4,4 +4,4 @@
   den
   zweiten Lauf (Verifikation V-1, MEDIUM); `p3` legt dagegen `ausgabe-lauf1.txt` ab. Benannt sind der Abbruch und die
   Überlappung mit `0030/p2` seither im README von P6, die Ursache bleibt offen.
-**Quelle:** [Verifikation slice-007](../../../../../../reviews/2026-12-03-slice-007-verifikation.md) V-1, V-6.
+**Quelle:** [Verifikation slice-007](../../../../done/wave-002-ports/archive.zip) V-1, V-6.

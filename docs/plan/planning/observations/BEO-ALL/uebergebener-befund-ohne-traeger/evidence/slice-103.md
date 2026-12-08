@@ -6,5 +6,5 @@
   F-10 und F-11.
   Träger jetzt Zeilen der Roadmap (`wave-006-adapter`, `wave-005-iam`), je mit Trigger.
 **Quelle:**
-  [Folgelauf](../../../../../../reviews/2026-12-03-slice-103-nachschau-folgelauf.md) F-10, F-11;
-  [Review der Schließung](../../../../../../reviews/2026-12-03-slice-103-schliessung.md) F-3, F-4, F-5.
+  [Folgelauf](../../../../done/wave-002-ports/archive.zip) F-10, F-11;
+  [Review der Schließung](../../../../done/wave-002-ports/archive.zip) F-3, F-4, F-5.

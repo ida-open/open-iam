@@ -3,4 +3,4 @@
   nach dem Rebase keine Vorfahren von `origin/main` waren); die auffindbaren Logs lagen vor dem genannten Commit
   (V-1). Der Gate-Nachweis `gates-passed.head` trägt den HEAD, nicht einen Lauf-Beleg (V-5). Beides gefahren und mit
   Commit in §7 belegt.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-144-verifikation.md) V-1, V-5.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1, V-5.

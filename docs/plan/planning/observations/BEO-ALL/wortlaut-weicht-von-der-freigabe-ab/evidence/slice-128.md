@@ -7,5 +7,5 @@
   MEDIUM-1, MEDIUM-2). Beide Texte stehen wieder im freigegebenen Wortlaut; die Fragen, ob ein anderer Wortlaut gilt,
   gehen als `LF-128-2` an den Operator.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-128-verifikation.md) MEDIUM-1, MEDIUM-2;
-  [Nachtrag](../../../../../../reviews/2026-12-03-slice-128-nachtrag.md) MEDIUM-1 bis MEDIUM-3.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) MEDIUM-1, MEDIUM-2;
+  [Nachtrag](../../../../done/wave-002-ports/archive.zip) MEDIUM-1 bis MEDIUM-3.

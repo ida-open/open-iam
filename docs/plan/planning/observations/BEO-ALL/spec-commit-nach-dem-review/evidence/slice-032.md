@@ -5,4 +5,4 @@
   [LH-FA-05](../../../../../../../spec/lastenheft.md#lh-fa-05--provisionierung) e), beim Operator); aus dem Zweitlesen
   folgte `f991f306`. Die Verifikation las die ersten drei gegen; der Bericht von w2 liegt nicht im Repo, die Hashes in
   dieser Zeile hält diese Datei.
-**Quelle:** [Verifikation slice-032](../../../../../../reviews/2026-12-03-slice-032-verifikation.md) V-4.
+**Quelle:** [Verifikation slice-032](../../../../done/wave-002-ports/archive.zip) V-4.

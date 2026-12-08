@@ -4,4 +4,4 @@
   Konto-Basis und Namen der Gegenstelle teilten (Verifikation V-1, HIGH; die Verifikation nennt sie „eine neue Lücke,
   nicht Rest eines Findings“, V-3). Das Review sah den Text nicht, den die Einarbeitung schrieb.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-122-verifikation.md) V-1, V-3.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1, V-3.

@@ -3,4 +3,4 @@
 nannte einen Lauf von `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`, und der
 Nachweis von `make gates` deckte den geprüften Stand nicht (Verifikation F-1). Die Closure nennt den Commit auf dem
 Hauptzweig, die Dateiliste seit dem Stand der Verifikation und vier Läufe mit Exit 0.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-072-verifikation.md) F-1.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) F-1.

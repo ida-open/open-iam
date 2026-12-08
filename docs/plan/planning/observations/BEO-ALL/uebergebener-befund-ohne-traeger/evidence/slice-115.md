@@ -4,4 +4,4 @@
   Kommentare im Code mit derselben Annahme (F-3, F-4) hatten keinen Träger. Geschlossen: Die Wellenzeile nennt Umfang,
   Trigger und beide Kommentar-Dateien.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-115.md) F-2, F-3, F-4.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-2, F-3, F-4.

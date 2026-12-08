@@ -4,5 +4,5 @@
   `-019` nannten Testinstanz, Vorab-Eintrag und Abbildung ohne Aufbau oder gegeneinander (Review F-4, MEDIUM); in
   `LDAP-E2E-019` blieb nach der Nacharbeit der Aufbau des Quellobjekts offen (Verifikation V-2, LOW; ergänzt). Ein
   Vorgang zählt einmal; die Aufbau-Lücke ist die Klasse von `slice-100` M-2.
-**Quelle:** [Review slice-032](../../../../../../reviews/2026-12-03-slice-032.md) F-3, F-4; [Verifikation
-  slice-032](../../../../../../reviews/2026-12-03-slice-032-verifikation.md) V-2.
+**Quelle:** [Review slice-032](../../../../done/wave-002-ports/archive.zip) F-3, F-4; [Verifikation
+  slice-032](../../../../done/wave-002-ports/archive.zip) V-2.

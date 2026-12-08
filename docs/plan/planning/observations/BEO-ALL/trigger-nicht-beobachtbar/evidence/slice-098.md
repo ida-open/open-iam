@@ -5,6 +5,6 @@
   nennt die erste zweite Akzeptanz mit anderem `scope` ohne Gegenmaßnahme. Es ist ein Re-Evaluierungs-Trigger einer
   Annahme, kein Start- oder Rückführungs-Trigger.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-098.md)
-  F-5; [Verifikation](../../../../../../reviews/2026-12-03-slice-098-verifikation.md)
+  [Review](../../../../done/wave-002-ports/archive.zip)
+  F-5; [Verifikation](../../../../done/wave-002-ports/archive.zip)
   V-2.

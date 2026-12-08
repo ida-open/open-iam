@@ -5,5 +5,5 @@
   `TENANT_SUSPENDED` (F-9, behoben). Die Wahl der Art der Ausnahme bei `INITIALIZATION_STATE_INVALID` (`BlfException`,
   nicht `InitializationFailed`) hat keinen Fall; ein Double mit der anderen Art besteht (Verifikation V-6, weiter
   offen, Träger `slice-173`).
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-140-review.md) F-2, F-3, F-9;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-140-verifikation.md) V-6.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-2, F-3, F-9;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-6.

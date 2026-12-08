@@ -4,6 +4,6 @@
   Ankers hatten keinen Ausgang (F-3), und der Schlüssel der Ablage kannte keine Versionslinie (Verifikation V-1).
   Alle im Slice behoben.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-098.md)
-  F-1, F-3; [Verifikation](../../../../../../reviews/2026-12-03-slice-098-verifikation.md)
+  [Review](../../../../done/wave-002-ports/archive.zip)
+  F-1, F-3; [Verifikation](../../../../done/wave-002-ports/archive.zip)
   V-1.

@@ -5,5 +5,5 @@
   `runDate` jetzt je Aufruf und gibt es im `TargetRef` mit; ob jede Konstruktion von `TargetRef` in den Verträgen der
   anderen Ziele es nachzieht, hat kein Bericht gelesen.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-102.md) F-1;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-102-verifikation.md) V-1.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-1;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1.

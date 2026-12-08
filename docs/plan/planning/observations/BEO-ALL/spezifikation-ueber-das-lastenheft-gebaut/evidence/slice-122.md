@@ -7,4 +7,4 @@
   [LH-FA-36](../../../../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) b) und c)
   bleibt eine Lesart ohne Antwort des Operators.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-122.md) F-1 bis F-3.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-1 bis F-3.

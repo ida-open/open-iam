@@ -3,4 +3,4 @@
   allein
   die Verifikation, ein Kontext derselben Maschine. Kein zweiter Review las die Korrekturen.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-105-verifikation.md) §2, letzter Punkt.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) §2, letzter Punkt.

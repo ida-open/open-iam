@@ -3,4 +3,4 @@
   die
 Verifikation fuhr sie nicht (V-6). Die Closure fährt sie selbst auf dem Stand, den sie schließt, und nennt Commit und
   Lauf.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-071-verifikation.md) V-6.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-6.

@@ -5,4 +5,4 @@
   `SF-E2E-003` (3) bekam ein Orakel allein für "ohne `seqNumber`" (V-5); der Abschnitt der Anwenderdoku wurde nur zur
   Hälfte nachgezogen (V-6). Die Korrekturen zu V-1, V-4 bis V-6 stehen auf `main`; kein Lauf hat sie nachgelesen.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-102-verifikation.md) V-1, V-4, V-5, V-6.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1, V-4, V-5, V-6.

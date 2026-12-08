@@ -5,4 +5,8 @@
 
 **Welle:** [wave-002-ports](wave-002-ports.md)
 **Archiviert mit:** wave-002-ports · **Geschlossen:** 2026-12-08
-**Hervorgegangen:** [`BEO-ALL/tragende-stelle-ohne-fall`](../../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md) · [slice-199](slice-199-szenarien-von-accessrequestport-und-recertificationport-mit-fixture-fuer-stufen-kampagne-und-zeit.md) · [slice-200](slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md) · [slice-201](slice-201-zeitsteuerung-lebenszyklus-audit-und-ereignisse-der-governance-ports-szenarien.md)
+**Hervorgegangen:**
+[slice-199](slice-199-szenarien-von-accessrequestport-und-recertificationport-mit-fixture-fuer-stufen-kampagne-und-zeit.md) ·
+[slice-200](slice-200-luecken-der-governance-ports-vertretung-ausnahme-bericht-architect-entscheid-danach-faelle.md) ·
+[slice-201](slice-201-zeitsteuerung-lebenszyklus-audit-und-ereignisse-der-governance-ports-szenarien.md) ·
+[`BEO-ALL/tragende-stelle-ohne-fall`](../../observations/BEO-ALL/tragende-stelle-ohne-fall/observation.md)

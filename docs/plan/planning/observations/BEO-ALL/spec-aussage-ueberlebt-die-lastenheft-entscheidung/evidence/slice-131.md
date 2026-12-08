@@ -5,5 +5,5 @@
   c)). Der Träger `LF-131-4` hing an der Antwort zu `LF-131-1` bis `LF-131-3`;
   die Roadmap-Zeile trägt die Korrektur jetzt als erste des Nachzugs.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md) F-4;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors-verifikation.md) V-3.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-4;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-3.

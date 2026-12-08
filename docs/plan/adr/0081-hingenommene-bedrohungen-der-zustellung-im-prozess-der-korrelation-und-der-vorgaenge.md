@@ -206,7 +206,7 @@ Messgröße ist je Punkt ein Fall, bei (e) ein Fall mit Zählung der Einträge j
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-03 | Proposed | — |
-| 2026-12-03 | Nachzug nach Review, weiter Proposed: Stufe und Weg nach [LH-QA-12](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) für die fünf Zeilen „Hoch“, vier weitere Hinnahmen (g bis j), Trigger (a) und (e) mit beobachtbarer Bedingung | Review-Report [`2026-12-03-slice-018.md`](../../reviews/2026-12-03-slice-018.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-03 | Nachzug nach Review, weiter Proposed: Stufe und Weg nach [LH-QA-12](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) für die fünf Zeilen „Hoch“, vier weitere Hinnahmen (g bis j), Trigger (a) und (e) mit beobachtbarer Bedingung | Review-Report [`2026-12-03-slice-018.md`](../planning/done/wave-002-ports/archive.zip) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

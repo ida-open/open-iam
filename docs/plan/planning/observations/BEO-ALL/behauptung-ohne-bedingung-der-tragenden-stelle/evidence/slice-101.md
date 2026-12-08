@@ -5,5 +5,5 @@
   Nr. 2 e) (2) auch die Policy (V-2). Anders als bei den früheren Fällen stehen beide Stellen in der Spezifikation,
   nicht auf einer Anwenderseite; die Form ist gleich: der Satz gilt für den Fall vor Augen des Schreibers.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-101.md) F-1;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-101-verifikation.md) V-2.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-1;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-2.

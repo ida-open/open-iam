@@ -347,8 +347,8 @@ Lastenhefts zuerst (Zeilen von `wave-005-iam` und `wave-006-adapter` der Roadmap
 nach `MR-005` ist für sie nicht vorgesehen. Die Zählung oben ist damit auf die gelesenen Teile beschränkt.
 
 **Nachtrag vom 2026-12-03 (`slice-123`): Stand von `SPEC-298` und `SPEC-405`.** Beide Abschnitte sind gelesen
-([Review](../../../reviews/2026-12-03-slice-123.md), [Zweitlesen](../../../reviews/2026-12-03-slice-123-zweitlesen.md),
-[Verifikation](../../../reviews/2026-12-03-slice-123-verifikation.md)); die Befunde haben Ausgang und Träger im Slice.
+([Review](wave-002-ports/archive.zip), [Zweitlesen](wave-002-ports/archive.zip),
+[Verifikation](wave-002-ports/archive.zip)); die Befunde haben Ausgang und Träger im Slice.
 Die Negativzeile zu
 [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen)
 aus `slice-016` V-1 gilt für `SPEC-298` mit dem Review; die Zuordnung von `SPEC-405` zu dieser Anforderung entfällt

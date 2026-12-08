@@ -3,5 +3,5 @@
   die Nummer beim Koordinator; `git merge-tree` zeigte den Konflikt. Die Reihenfolge ist seitdem entschieden
   (`slice-131` zuerst), beide Abschnitte sagen dasselbe.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors-verifikation.md) V-1;
-  [Zweitlesen](../../../../../../reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md) M-4.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1;
+  [Zweitlesen](../../../../done/wave-002-ports/archive.zip) M-4.

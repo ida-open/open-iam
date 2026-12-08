@@ -3,4 +3,4 @@
   `slice-131`, `a6fff079` Plan) las kein Kontext; der Zonen-Entscheid, der die Linie von `slice-102` F-6 umkehrt,
   hat keinen zweiten Leser einer anderen Maschine. Die Regel trug nicht.
 **Quelle:**
-  [Review der Schließung](../../../../../../reviews/2026-12-03-slice-103-schliessung.md) Vorbehalt, Stand.
+  [Review der Schließung](../../../../done/wave-002-ports/archive.zip) Vorbehalt, Stand.

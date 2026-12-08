@@ -6,5 +6,5 @@
   0.100.0 nennt. Träger:
   `slice-175` und `slice-097`.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-04-slice-129.md) MEDIUM-1;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-129-verifikation.md) V-1, V-5.
+  [Review](../../../../done/wave-002-ports/archive.zip) MEDIUM-1;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1, V-5.

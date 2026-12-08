@@ -5,4 +5,6 @@
 
 **Welle:** [wave-002-ports](wave-002-ports.md)
 **Archiviert mit:** wave-002-ports · **Geschlossen:** 2026-12-08
-**Hervorgegangen:** [`BEO-ALL/pflichtfall-widerspricht-der-zusage`](../../observations/BEO-ALL/pflichtfall-widerspricht-der-zusage/observation.md) · [slice-225](slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md)
+**Hervorgegangen:**
+[slice-225](slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md) ·
+[`BEO-ALL/pflichtfall-widerspricht-der-zusage`](../../observations/BEO-ALL/pflichtfall-widerspricht-der-zusage/observation.md)

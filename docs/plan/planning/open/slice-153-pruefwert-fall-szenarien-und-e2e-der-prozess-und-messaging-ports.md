@@ -34,7 +34,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Fälle und Szenarien, die
-[`slice-139`](../done/wave-002-ports/slice-139-prozess-messaging-und-observability-ports.md) als „Benannt statt gebaut“ führt,
+[`slice-139`](../done/wave-002-ports/slice-139-prozess-messaging-und-observability-ports.md) als „Benannt statt
+gebaut“ führt,
 laufen gegen die Umsetzungen des Kerns: der Prüfwert-Fall `MSG-CT-15` (`SPEC-429` Nr. 11 f)) gegen `MessageIntakePort`
 aus `blf-engine`, die Szenarien `REG-E2E-018` und `SEC-95` gegen `ProcessStepPort` und `E2E-040` und `SEC-93` gegen
 `ProcessInstanceQueryPort` aus `blf-process` (`SPEC-454` Nr. 12 e)).
@@ -98,7 +99,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [`slice-139`](../done/wave-002-ports/slice-139-prozess-messaging-und-observability-ports.md)
+**Start** (`next` → `in-progress`):
+[`slice-139`](../done/wave-002-ports/slice-139-prozess-messaging-und-observability-ports.md)
 liegt in `done/`, und `blf-engine` führt `MessageIntakePort`, `blf-process` `ProcessStepPort` und
 `ProcessInstanceQueryPort` als Umsetzung; kein Slice in `in-progress/` ändert `MessagingContract` oder die Szenarien.
 

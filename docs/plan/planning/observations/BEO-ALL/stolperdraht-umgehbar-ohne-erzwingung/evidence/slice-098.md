@@ -4,6 +4,6 @@
   den Hook als Stolperdraht mit Verweis auf `harness/README.md` §Sensors; `SPEC-071` Nr. 3 d) nennt, dass kein Gate
   den alleinigen Schreiber der Ablage prüft.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-098.md)
-  F-4; [Verifikation](../../../../../../reviews/2026-12-03-slice-098-verifikation.md)
+  [Review](../../../../done/wave-002-ports/archive.zip)
+  F-4; [Verifikation](../../../../done/wave-002-ports/archive.zip)
   V-5.

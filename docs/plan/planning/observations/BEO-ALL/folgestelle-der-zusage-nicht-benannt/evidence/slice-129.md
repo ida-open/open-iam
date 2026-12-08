@@ -4,4 +4,4 @@
   Dokumente (`docs/user/komposition.md`, `docs/user/mandanten-verwalten.md`). Behoben in §6 des Plans und in
   `slice-175`.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-129-verifikation.md) V-2.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-2.

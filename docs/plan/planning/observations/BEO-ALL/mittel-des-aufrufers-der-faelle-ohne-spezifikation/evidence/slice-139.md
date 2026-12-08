@@ -4,4 +4,4 @@
   11 e) und `SPEC-455` Nr. 7; die von `ProcessExecution` (Neustart, Erreichbarkeit, Ersatz von `ProcessStepPort`)
   stehen nicht in `SPEC-454` Nr. 12. Messaging und Observability geschlossen in der Spezifikation; `ProcessExecution`
   hat Träger `slice-153` §6.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-139-verifikation.md) V-5.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-5.

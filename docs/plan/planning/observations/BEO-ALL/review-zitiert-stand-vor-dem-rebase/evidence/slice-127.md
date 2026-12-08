@@ -3,4 +3,4 @@
   `715def2b` und `dab2b682`, und die Reports tragen weder Vorgänger noch Zuordnung (Verifikation MEDIUM-3). Der Inhalt
   ist gleich (Differenz für Lastenheft und Slice-Datei leer); die Zuordnung steht in der Closure-Notiz des Slice.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-127-verifikation.md) MEDIUM-3.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) MEDIUM-3.

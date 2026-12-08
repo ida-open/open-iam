@@ -4,5 +4,5 @@
   vergibt“ ohne Träger. A-5 ist `slice-101` zugeteilt (`SPEC-239` Nr. 2 e), `PSEUDO-E2E-022`); die Lesart-Frage
   trägt der Operator mit dem Trigger „Antwort des Operators“.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-101.md) F-3;
-  [Nachschau](../../../../../../reviews/2026-12-03-slice-103-nachschau.md) A-5.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-3;
+  [Nachschau](../../../../done/wave-002-ports/archive.zip) A-5.

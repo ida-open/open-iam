@@ -3,5 +3,5 @@
   `SPEC-348` Nr. 10 und `SEC-50` (Review F-1); die Einarbeitung des Vorrangs ließ `IDN-E2E-015` zwei Lesarten, eine
   davon mit anderem Code (Verifikation V-2), und das Sequenzbild der Sicht ohne den neuen Schritt (V-5).
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-094.md) F-1;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-094-verifikation.md) V-2, V-5.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-1;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-2, V-5.

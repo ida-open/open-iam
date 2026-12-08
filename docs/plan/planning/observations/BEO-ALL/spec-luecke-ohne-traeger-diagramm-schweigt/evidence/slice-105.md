@@ -4,5 +4,5 @@
   Der Slice schloss die Lücken in der Spezifikation; eine blieb als Lesart-Frage mit Kennung und Trigger weiter offen
   (Verifikation LOW-1: ohne Leser, nun Träger in der Roadmap). Die Regel trug im Review.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-105.md) F-1, F-2;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-105-verifikation.md) LOW-1.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-1, F-2;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) LOW-1.

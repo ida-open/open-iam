@@ -3,5 +3,5 @@
   Zweig diese Commits nicht mehr (Verifikation MEDIUM-3, Nachtrag Vorbehalt). Der letzte Lastenheft-Commit des Slice
   (`fb6e3d51`, Absturz-Satz im freigegebenen Wortlaut) liegt nach dem Nachtrags-Review und steht in keinem Report.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-128-verifikation.md) MEDIUM-3;
-  [Nachtrag](../../../../../../reviews/2026-12-03-slice-128-nachtrag.md).
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) MEDIUM-3;
+  [Nachtrag](../../../../done/wave-002-ports/archive.zip).

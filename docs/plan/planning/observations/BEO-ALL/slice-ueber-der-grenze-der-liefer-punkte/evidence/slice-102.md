@@ -3,4 +3,4 @@
   allein für B-1 bis B-7 und B-13, §4 die Rückführung „zu groß“ ohne Entscheidung. Der Plan ist nach der Verifikation
   auf drei Liefer-Punkte gefasst (Zusammenlegung der Kästchen), der Umfang der Prüfung bleibt der von sechs.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-102-verifikation.md) V-2.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-2.

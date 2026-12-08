@@ -3,4 +3,4 @@
   Wert seit der Einarbeitung von F-4 ausnimmt; die Verifikation fand es (L-2). Behoben im Sicht-Commit nach der
   Verifikation.
 **Quelle:**
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-020-verifikation.md) L-2.
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) L-2.

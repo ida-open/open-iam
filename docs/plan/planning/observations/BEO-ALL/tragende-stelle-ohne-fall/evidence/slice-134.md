@@ -3,4 +3,4 @@
 `RelationStore.insert`, `OutboxStore`, `RecalculationStore` oder `RecordStore`, bleibt jeder Test grün (V-4). Folgenlos
 für die heutigen Fälle; als Grenze mit Trigger in §6 geführt (weiter offen). Die Klasse war verkörpert; die
 Verifikation fing sie ab.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-134-verifikation.md) V-4.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-4.

@@ -4,5 +4,5 @@
   Zone des Tags des Laufs (Verifikation V-3). Träger jetzt `slice-131` (O-1 bis O-3) und die Zeile `wave-008-release`
   der Roadmap (`THR-061`), je mit Trigger.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-102.md) F-3, F-4;
-  [Verifikation](../../../../../../reviews/2026-12-03-slice-102-verifikation.md) V-3.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-3, F-4;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) V-3.

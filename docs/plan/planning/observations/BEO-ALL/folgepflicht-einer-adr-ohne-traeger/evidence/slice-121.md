@@ -6,5 +6,5 @@ Roadmap trug weder die Prüfung von Trigger 3 vor der ersten Übersetzung von `b
 (F-1, F-2), und die Closure der Welle sieht höchstens das erste Release, für die späteren fehlte der Träger (F-3).
 Die Nacharbeit schrieb Halbsätze in die Zeilen `wave-007-kompositionen` und `wave-008-release`; die Lücke eines Release
 ohne Welle bleibt als Grenze mit Trigger (V-1). Die Klasse war verkörpert (seit slice-047).
-**Quelle:** [Review](../../../../../../reviews/2026-12-03-slice-121.md) F-1 bis F-3;
-[Verifikation](../../../../../../reviews/2026-12-03-slice-121-verifikation.md) V-1.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-1 bis F-3;
+[Verifikation](../../../../done/wave-002-ports/archive.zip) V-1.

@@ -3,5 +3,5 @@
   `decide`, nicht an `read` und `execute` (Review F-3, behoben mit je einer Verletzung je Operation); im
   Verwaltungskontext ohne `tenantId` ist das Double lockerer als `SPEC-346` Nr. 3 e), ohne Fall und Vermerk
   (Verifikation F-4, Träger `slice-216` Punkt 8, `G-217-4`).
-**Quelle:** [Review](../../../../../../reviews/2026-12-04-slice-217-review.md) F-3;
-  [Verifikation](../../../../../../reviews/2026-12-04-slice-217-verifikation.md) F-4.
+**Quelle:** [Review](../../../../done/wave-002-ports/archive.zip) F-3;
+  [Verifikation](../../../../done/wave-002-ports/archive.zip) F-4.

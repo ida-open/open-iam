@@ -5,5 +5,5 @@
   nicht das des Bewerbers, das d) und ein Kriterium voraussetzen; „Kennzeichen“ trägt zwei Gegenstände. Weiter offen als
   `LF-131-2`, Träger der Operator.
 **Quelle:**
-  [Review](../../../../../../reviews/2026-12-03-slice-131-lastenheft-aenderungen-zu-den-quelleneigenschaften-von-successfactors.md) F-2;
-  [Zweitlesen](../../../../../../reviews/2026-12-03-slice-131-lastenheft-zweitlesen.md) L-1.
+  [Review](../../../../done/wave-002-ports/archive.zip) F-2;
+  [Zweitlesen](../../../../done/wave-002-ports/archive.zip) L-1.

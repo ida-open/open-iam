@@ -4,4 +4,4 @@
   Träger
 (V-3). Die Closure trägt beide als Halbsatz mit Trigger in die Zeilen `wave-004-kern` und `wave-003-persistenz` der
   Roadmap.
-**Quelle:** [Verifikation](../../../../../../reviews/2026-12-03-slice-071-verifikation.md) V-1, V-3.
+**Quelle:** [Verifikation](../../../../done/wave-002-ports/archive.zip) V-1, V-3.
