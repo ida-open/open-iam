@@ -1,0 +1,63 @@
+
+== --version
+d-migrate version 1.17.0
+
+== A generate mit ./.d-migrate.yaml (default_schema: app) im Arbeitsverzeichnis
+exit 0
+CREATE TABLE "app"."select" (
+
+== B generate mit --config leer-abbildung.yaml (Inhalt {}): die Datei im Arbeitsverzeichnis wirkt nicht
+exit 0
+CREATE TABLE "select" (
+
+== C generate mit D_MIGRATE_CONFIG=leer-abbildung.yaml, ohne --config: die Datei im Arbeitsverzeichnis wirkt nicht
+exit 0
+CREATE TABLE "select" (
+
+== D generate mit --config leer.yaml (0 Byte)
+[ERROR] Failed to parse leer.yaml: top-level YAML must be a mapping
+→ File: leer.yaml
+exit 7
+
+== E migrate (s0 nach s2, eine neue Tabelle): summary im Bericht
+exit 0
+  operationsTotal: 1
+  statementsTotal: 1
+  destructiveCount: 0
+  planFullyRollbackable: true
+
+== F migrate (s0 nach s): Tabelle other entfällt, ohne --allow-destructive
+exit 8
+status: blocked
+exitCode: 8
+  primaryBlockedReason: DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION
+diagnostics: []
+blockers:
+  - reason: DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION
+    operationIds: ["DropTable:TABLE:fa60dac3e149:884fb3712a0f"]
+    diagnosticCodes: []
+diagnostics: []
+
+== G generate mit precision 0 (bad3.yaml): Exit und Bericht
+  ✗ Error [E010]: precision and scale required for decimal type
+Validation failed: 1 error(s), 0 warning(s)
+exit 3
+Bericht: ls: cannot access 'in/Vg.report.yaml': No such file or directory
+
+== H generate ohne precision (bad7.yaml): Exit und Bericht
+exit 7
+Bericht: ls: cannot access 'in/Vh.report.yaml': No such file or directory
+
+== I migrate mit precision 0 (bad3.yaml): Exit und Bericht
+exit 3
+Bericht: status: validation_failed
+Bericht: exitCode: 3
+
+== J validate mit bad7.yaml (ohne precision)
+bad7 validate exit 7
+
+== K Fremdschlüssel: generate nennt fk_<Tabelle>_<Spalte>, migrate lässt ihn unbenannt
+exit 0
+    CONSTRAINT "fk_rel_r_target_id" FOREIGN KEY ("target_id") REFERENCES "obj_a" ("id"),
+exit 0
+    "target_id" UUID NOT NULL REFERENCES "obj_a"("id"),

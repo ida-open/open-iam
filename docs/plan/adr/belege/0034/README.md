@@ -19,6 +19,17 @@ Ausgaben (`.sql`, `.report.yaml`), die ADR-0034 oder dieses `README.md` beim Nam
 erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausgaben, Zugangsdateien und `.d-migrate.yaml`),
 liegt nicht bei; das Skript erzeugt es wieder. P6 ist nicht vergeben.
 
+## Wiederholung mit d-migrate 1.17.0
+
+- [P11](p11-schemaformat-1.17.0/run.out) belegt die Korrekturen der Referenzaktionen und der Schlüsseldiagnose.
+  Das [Skript](p11-schemaformat-1.17.0/run.sh) verwendet die ursprünglichen Katalogerwartungen.
+- [P1, P3, P5 und P7 bis P10 sowie P12](versionswechsel-1.17.0/) sind mit demselben JVM-Image wiederholt.
+  Das [Skript](versionswechsel-1.17.0/run.sh) erhält als Argumente ein Ausgabeverzeichnis und die Probennummern,
+  etwa `bash run.sh /tmp/open-iam-dm117-check 1 3 5 7 8 9 10 12`. Die einzelnen Protokolle enthalten auch
+  erwartete Abweisungen. P7 liest Release-Metadaten bei GitHub und GHCR.
+
+## Proben mit d-migrate 1.16.1
+
 | Probe | Verzeichnis | Inhalt |
 |---|---|---|
 | P1 | [`p1-datei-gegen-datei-1.16.1/`](p1-datei-gegen-datei-1.16.1/) | Datei gegen Datei, ohne Datenbank: Anfangsstand, Folgestände, Rücknahme-Skripte; Ergebnis in `gen.out` |

@@ -1,0 +1,409 @@
+
+== --version
+d-migrate version 1.17.0
+
+== validate s1.yaml
+exit 0
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      7 found
+  Columns:     42 found
+  Indices:     8 found
+  Constraints: 6 found
+
+Results:
+  ✓ Validation passed
+
+Validation passed: 0 warning(s)
+
+== validate s2.yaml
+exit 0
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      11 found
+  Columns:     67 found
+  Indices:     13 found
+  Constraints: 10 found
+
+Results:
+  ✓ Validation passed
+
+Validation passed: 0 warning(s)
+
+== validate ablage.yaml
+exit 0
+Validating schema 'open-iam-archive' v1.0.0...
+
+  Tables:      2 found
+  Columns:     12 found
+  Indices:     1 found
+  Constraints: 0 found
+
+Results:
+  ✓ Validation passed
+
+Validation passed: 0 warning(s)
+
+== generate s1.yaml (Anfangsstand)
+exit 0
+  Bericht:   warnings: 0
+  Bericht:   skipped_objects: 0
+
+== generate ablage.yaml
+exit 0
+  Bericht:   warnings: 0
+  Bericht:   skipped_objects: 0
+
+== migrate s2 gegen file:s1
+exit 0
+  Bericht: status: ok
+  Bericht:   statementsTotal: 25
+  Bericht:   destructiveCount: 0
+  Bericht:   planFullyRollbackable: true
+
+== V2.sql ohne Kommentare
+CREATE TABLE "iam_y_new" (
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "id")
+);
+CREATE TABLE "iam_b_new" (
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "y_id" UUID NOT NULL,
+    PRIMARY KEY ("tenant_id", "id"),
+    CONSTRAINT "fk_iam_b_new_y" FOREIGN KEY ("tenant_id", "y_id") REFERENCES "iam_y_new"("tenant_id", "id") ON DELETE RESTRICT
+);
+CREATE TABLE "obj_badge" (
+    "a_serial" VARCHAR(32) NOT NULL,
+    "id" UUID NOT NULL,
+    "schema_version" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "version" BIGINT NOT NULL,
+    PRIMARY KEY ("tenant_id", "id")
+);
+CREATE UNIQUE INDEX "ux_cd42cd934a094bbd" ON "obj_badge" ("tenant_id", "a_serial");
+CREATE TABLE "rel_holds" (
+    "relation_id" UUID NOT NULL,
+    "source_id" UUID NOT NULL,
+    "target_id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "version" BIGINT,
+    PRIMARY KEY ("tenant_id", "relation_id"),
+    CONSTRAINT "fk_rel_holds_source" FOREIGN KEY ("tenant_id", "source_id") REFERENCES "obj_account"("tenant_id", "id") ON DELETE RESTRICT,
+    CONSTRAINT "fk_rel_holds_target" FOREIGN KEY ("tenant_id", "target_id") REFERENCES "obj_badge"("tenant_id", "id") ON DELETE RESTRICT
+);
+CREATE INDEX "ix_3b3e1a278103893c" ON "rel_holds" ("tenant_id", "target_id");
+CREATE UNIQUE INDEX "ux_97ab2650707818d1" ON "rel_holds" ("tenant_id", "source_id");
+ALTER TABLE "iam_a_ref" ADD COLUMN "other_id" UUID;
+ALTER TABLE "obj_account" ALTER COLUMN "a_name" TYPE VARCHAR(128);
+ALTER TABLE "obj_account" ADD COLUMN "a_x_active" BOOLEAN;
+ALTER TABLE "obj_account" ADD COLUMN "a_x_amount" DECIMAL(10,2);
+ALTER TABLE "obj_account" ADD COLUMN "a_x_birth" DATE;
+ALTER TABLE "obj_account" ADD COLUMN "a_x_code" VARCHAR(32);
+ALTER TABLE "obj_account" ADD COLUMN "a_x_count" BIGINT;
+ALTER TABLE "obj_account" ADD COLUMN "a_x_note" TEXT;
+ALTER TABLE "obj_account" ADD COLUMN "a_x_ref" UUID;
+ALTER TABLE "obj_account" ADD COLUMN "a_x_since" TIMESTAMP WITH TIME ZONE;
+ALTER TABLE "obj_account" ADD COLUMN "a_x_tags" JSONB;
+ALTER TABLE "iam_a_ref" ADD CONSTRAINT "fk_iam_a_ref_other" FOREIGN KEY ("tenant_id", "other_id") REFERENCES "iam_z_target"("tenant_id", "id") ON DELETE RESTRICT;
+ALTER TABLE "obj_account" DROP CONSTRAINT "ck_a_state";
+ALTER TABLE "obj_account" ADD CONSTRAINT "ck_a_state" CHECK (a_state IN ('ACTIVE', 'DISABLED', 'LOCKED'));
+CREATE INDEX "ix_845a56b998c785c6" ON "obj_account" ("tenant_id", "a_name");
+CREATE INDEX "ix_8c3b86b1cf60889e" ON "obj_account" ("tenant_id", "a_birth");
+CREATE UNIQUE INDEX "ux_57fd49c1101d0fc9" ON "obj_account" ("tenant_id", "a_x_code");
+DROP INDEX "ux_845a56b998c785c6";
+
+== migrate s1 gegen file:s1 (unveränderte Datei)
+exit 0
+Anweisungen: 0
+
+== migrate s2 gegen file:s2 (unveränderte Datei)
+exit 0
+Anweisungen: 0
+
+== migrate ablage gegen file:ablage (unveränderte Datei)
+exit 0
+Anweisungen: 0
+
+== PostgreSQL
+18.7
+
+== Anfangsstand: V1.sql anwenden, Katalog vergleichen
+anwenden out/V1.sql auf stand
+exit 0
+Katalog stand = in/erwartet-s1.txt: 42 Spalten, 13 Constraints, 8 Indizes
+
+== Anfangsstand: einzelne Zeilen
+OK | Konto n1 in t1 | erwartet angenommen | angenommen
+OK | Gerät in t1 | erwartet angenommen | angenommen
+OK | Relation in t1 | erwartet angenommen | angenommen
+OK | Relation in t2 auf Objekte von t1 | erwartet abgewiesen | abgewiesen 23503
+OK | zweites Konto n1 in t1 | erwartet abgewiesen | abgewiesen 23505
+OK | Konto n1 in t2 | erwartet angenommen | angenommen
+OK | Wert LOCKED vor der Erweiterung der Werteliste | erwartet abgewiesen | abgewiesen 23514
+OK | zweites Gerät ohne a_code in t1 | erwartet angenommen | angenommen
+OK | Gerät a_code c in t1 | erwartet angenommen | angenommen
+OK | zweites Gerät a_code c in t1 | erwartet abgewiesen | abgewiesen 23505
+OK | zweite Relation derselben Quelle (max 1) | erwartet abgewiesen | abgewiesen 23505
+OK | Löschen eines Geräts mit Relation | erwartet abgewiesen | abgewiesen 23001
+OK | Ziel in t1 | erwartet angenommen | angenommen
+OK | Verweis auf Ziel in t1 | erwartet angenommen | angenommen
+OK | Verweis aus t2 auf Ziel von t1 | erwartet abgewiesen | abgewiesen 23503
+OK | Formzeile in t2 zu Objekt von t1 | erwartet abgewiesen | abgewiesen 23503
+OK | Konto ohne Pflichtspalte a_name | erwartet abgewiesen | abgewiesen 23502
+OK | tenant_id mit 65 Zeichen | erwartet abgewiesen | abgewiesen 22001
+
+== Folgestand: V2.sql auf den Bestand anwenden, Katalog vergleichen
+anwenden out/V2.sql auf stand
+exit 0
+Katalog stand = in/erwartet-s2.txt: 67 Spalten, 21 Constraints, 13 Indizes
+
+== Folgestand: einzelne Zeilen
+OK | Wert LOCKED | erwartet angenommen | angenommen
+OK | zweites Konto n1 in t1 ohne @Unique | erwartet angenommen | angenommen
+OK | a_x_code x in t1 | erwartet angenommen | angenommen
+OK | zweites a_x_code x in t1 | erwartet abgewiesen | abgewiesen 23505
+OK | a_x_code x in t2 | erwartet angenommen | angenommen
+OK | Ausweis in t1 | erwartet angenommen | angenommen
+OK | neue Relation in t1 | erwartet angenommen | angenommen
+OK | neue Relation in t2 auf Objekte von t1 | erwartet abgewiesen | abgewiesen 23503
+OK | Löschen des Ausweises mit Relation | erwartet abgewiesen | abgewiesen 23001
+OK | Löschen eines Ziels mit Verweis (FK aus V1) | erwartet abgewiesen | abgewiesen 23001
+
+== generate s2.yaml als frischer Stand, Katalog vergleichen
+exit 0
+  Bericht:   warnings: 0
+  Bericht:   skipped_objects: 0
+anwenden out/V2frisch.sql auf frisch
+exit 0
+Katalog frisch = in/erwartet-s2.txt: 67 Spalten, 21 Constraints, 13 Indizes
+
+== Ablage: ablage.sql anwenden, Katalog vergleichen
+anwenden out/ablage.sql auf ablage
+exit 0
+Katalog ablage = in/erwartet-ablage.txt: 12 Spalten, 2 Constraints, 1 Indizes
+
+== Verweis auf einen eindeutigen Index: validate und generate
+exit 0
+exit 0
+CREATE TABLE "iam_z_target" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "id")
+);
+CREATE TABLE "iam_a_ref" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    CONSTRAINT "fk_iam_a_ref_code" FOREIGN KEY ("tenant_id", "code") REFERENCES "iam_z_target" ("tenant_id", "code") ON DELETE RESTRICT,
+    PRIMARY KEY ("tenant_id", "id")
+);
+CREATE UNIQUE INDEX "ux_iam_z_target_code" ON "iam_z_target" ("tenant_id", "code");
+anwenden out/fkidx.sql auf fk_generate
+ERROR:  there is no unique constraint matching given keys for referenced table "iam_z_target"
+exit 3
+
+== migrate: Ziel mit Index besteht, der verweisende Typ kommt hinzu
+exit 0
+anwenden out/fkidx-ziel.sql auf fk_ziel
+exit 0
+exit 0
+CREATE TABLE "iam_a_ref" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "id"),
+    CONSTRAINT "fk_iam_a_ref_code" FOREIGN KEY ("tenant_id", "code") REFERENCES "iam_z_target"("tenant_id", "code") ON DELETE RESTRICT
+);
+anwenden out/fkidx-neu.sql auf fk_ziel
+exit 0
+
+== migrate: Ziel besteht ohne Index, Index und verweisender Typ kommen im selben Stand
+exit 0
+anwenden out/fkidx-ohne.sql auf fk_ohne
+exit 0
+exit 0
+CREATE TABLE "iam_a_ref" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "id"),
+    CONSTRAINT "fk_iam_a_ref_code" FOREIGN KEY ("tenant_id", "code") REFERENCES "iam_z_target"("tenant_id", "code") ON DELETE RESTRICT
+);
+CREATE UNIQUE INDEX "ux_iam_z_target_code" ON "iam_z_target" ("tenant_id", "code");
+anwenden out/fkidx-beides.sql auf fk_ohne
+ERROR:  there is no unique constraint matching given keys for referenced table "iam_z_target"
+exit 3
+
+== Überführung (Index als Constraint der Art unique): validate, generate, anwenden, Katalog
+exit 0
+exit 0
+CREATE TABLE "iam_z_target" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    CONSTRAINT "ux_iam_z_target_code" UNIQUE ("tenant_id", "code"),
+    PRIMARY KEY ("tenant_id", "id")
+);
+CREATE TABLE "iam_a_ref" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    CONSTRAINT "fk_iam_a_ref_code" FOREIGN KEY ("tenant_id", "code") REFERENCES "iam_z_target" ("tenant_id", "code") ON DELETE RESTRICT,
+    PRIMARY KEY ("tenant_id", "id")
+);
+anwenden out/fkidx-unique.sql auf fk_unique
+exit 0
+con|iam_a_ref|(pk)|PRIMARY KEY (tenant_id, id)
+con|iam_a_ref|fk_iam_a_ref_code|FOREIGN KEY (tenant_id, code) REFERENCES iam_z_target(tenant_id, code) ON DELETE RESTRICT
+con|iam_z_target|(pk)|PRIMARY KEY (tenant_id, id)
+con|iam_z_target|ux_iam_z_target_code|UNIQUE (tenant_id, code)
+idx|CREATE UNIQUE INDEX ux_iam_z_target_code ON public.iam_z_target USING btree (tenant_id, code)
+OK | Ziel code c in t1 | erwartet angenommen | angenommen
+OK | zweites Ziel code c in t1 | erwartet abgewiesen | abgewiesen 23505
+OK | Verweis aus t2 | erwartet abgewiesen | abgewiesen 23503
+exit 0
+Anweisungen: 0
+
+== Überführung, migrate: Ziel besteht ohne Constraint, Constraint und verweisender Typ kommen im selben Stand
+anwenden out/fkidx-ohne.sql auf fk_unique_ohne
+exit 0
+exit 0
+CREATE TABLE "iam_a_ref" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "id"),
+    CONSTRAINT "fk_iam_a_ref_code" FOREIGN KEY ("tenant_id", "code") REFERENCES "iam_z_target"("tenant_id", "code") ON DELETE RESTRICT
+);
+ALTER TABLE "iam_z_target" ADD CONSTRAINT "ux_iam_z_target_code" UNIQUE ("tenant_id", "code");
+anwenden out/fkidx-unique-beides.sql auf fk_unique_ohne
+ERROR:  there is no unique constraint matching given keys for referenced table "iam_z_target"
+exit 3
+
+== Überführung, migrate: Ziel mit Constraint besteht, der verweisende Typ kommt hinzu
+exit 0
+anwenden out/fkidx-unique-ziel.sql auf fk_unique_ziel
+exit 0
+exit 0
+CREATE TABLE "iam_a_ref" (
+    "code" VARCHAR(16) NOT NULL,
+    "id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "id"),
+    CONSTRAINT "fk_iam_a_ref_code" FOREIGN KEY ("tenant_id", "code") REFERENCES "iam_z_target"("tenant_id", "code") ON DELETE RESTRICT
+);
+anwenden out/fkidx-unique-neu.sql auf fk_unique_ziel
+exit 0
+
+== Gegenprobe 1: s1.yaml ohne required an a_name und ohne timezone an a_since gegen die Erwartung von s1
+geänderte Zeilen: 2
+exit 0
+anwenden out/gegenprobe.sql auf gegenprobe
+exit 0
+17c17
+< col|obj_account|a_name|character varying(64)|notnull
+---
+> col|obj_account|a_name|character varying(64)|null
+20c20
+< col|obj_account|a_since|timestamp with time zone|null
+---
+> col|obj_account|a_since|timestamp without time zone|null
+Katalog gegenprobe weicht von in/erwartet-s1.txt ab
+
+== Gegenprobe 2: unbekannter Schlüssel an Dokument, Tabelle, Spalte, Index und Constraint
+eingefügte Schlüssel: 5
+
+== validate
+exit 0
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      7 found
+  Columns:     42 found
+  Indices:     8 found
+  Constraints: 6 found
+
+Results:
+  ⚠ Warning [UNKNOWN_SCHEMA_KEY]: Unknown schema key at bogus_document
+    → bogus_document
+  ⚠ Warning [UNKNOWN_SCHEMA_KEY]: Unknown schema key at tables.iam_a_ref.constraints[0].bogus_constraint
+    → tables.iam_a_ref.constraints[0].bogus_constraint
+  ⚠ Warning [UNKNOWN_SCHEMA_KEY]: Unknown schema key at tables.obj_account.columns.a_ref.bogus_column
+    → tables.obj_account.columns.a_ref.bogus_column
+  ⚠ Warning [UNKNOWN_SCHEMA_KEY]: Unknown schema key at tables.obj_account.indices[0].bogus_index
+    → tables.obj_account.indices[0].bogus_index
+  ⚠ Warning [UNKNOWN_SCHEMA_KEY]: Unknown schema key at tables.obj_device.bogus_table
+    → tables.obj_device.bogus_table
+
+Validation passed: 5 warning(s)
+
+== generate
+exit 0
+Unterschied zu V1.sql außerhalb der Kommentare:
+  keiner
+#90: Folgestand stimmt mit dem erwarteten Katalog einschließlich ON DELETE RESTRICT überein.
+
+== schema validate --source /in/unbekannt.yaml (erwarteter Exit 0)
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      7 found
+  Columns:     42 found
+  Indices:     8 found
+  Constraints: 6 found
+
+Results:
+  ⚠ Warning [UNKNOWN_SCHEMA_KEY]: Unknown schema key at bogus_document
+    → bogus_document
+
+Validation passed: 1 warning(s)
+exit 0
+
+== schema validate --source /in/unbekannt.yaml --strict (erwarteter Exit 3)
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      7 found
+  Columns:     42 found
+  Indices:     8 found
+  Constraints: 6 found
+
+Results:
+  ✗ Error [UNKNOWN_SCHEMA_KEY]: Unknown schema key at bogus_document
+    → bogus_document
+
+Validation failed: 1 error(s), 0 warning(s)
+exit 3
+
+== schema generate --source /in/unbekannt.yaml --target postgresql --output unknown-generate.sql --report unknown-generate.report.yaml (erwarteter Exit 0)
+  ⚠ Warning [UNKNOWN_SCHEMA_KEY]: Unknown schema key at bogus_document
+DDL written to unknown-generate.sql
+Report written to unknown-generate.report.yaml
+exit 0
+
+== schema migrate --source /in/unbekannt.yaml --target file:/in/s1.yaml --dialect postgresql --output unknown-migrate.sql --report unknown-migrate.report.yaml --report-format yaml (erwarteter Exit 0)
+Warning [UNKNOWN_SCHEMA_KEY]: source: Unknown schema key at bogus_document
+exit 0
+
+== schema generate --source /in/unbekannt.yaml --target postgresql --output unknown-generate.sql --report unknown-generate.report.yaml --strict (erwarteter Exit 3)
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      7 found
+  Columns:     42 found
+  Indices:     8 found
+  Constraints: 6 found
+
+Results:
+
+  ✗ Error [UNKNOWN_SCHEMA_KEY]: Unknown schema key at bogus_document
+    → bogus_document
+Validation failed: 1 error(s), 0 warning(s)
+exit 3
+
+== schema migrate --source /in/unbekannt.yaml --target file:/in/s1.yaml --dialect postgresql --output unknown-migrate.sql --report unknown-migrate.report.yaml --report-format yaml --strict (erwarteter Exit 3)
+source: UNKNOWN_SCHEMA_KEY Unknown schema key at bogus_document
+exit 3
+unknown-generate.report.yaml:    object: "bogus_document"
+unknown-generate.report.yaml:    message: "Unknown schema key at bogus_document"
+unknown-migrate.report.yaml:    message: "source: Unknown schema key at bogus_document"
+#91: Alle drei Befehle melden den Schlüssel, mit --strict jeweils Exit 3.

@@ -1,6 +1,6 @@
 # ADR-0028: Persistenzschema: Ableitung der Schemadatei
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-23
 
@@ -141,9 +141,15 @@ Teilentscheidung 4: Wer legt das Format der Schemadatei fest, und welche Form ha
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Eigene Festlegung in der Spezifikation, YAML mit geschlossener Schlüsselmenge (gewählt)** | Der öffentliche Vertrag ändert sich nur durch das Framework; er steht vollständig im Repository und ist prüfbar; zeilenweise lesbar | Format, Version und Prüfung pflegt das Framework; ein Werkzeug, das die Form nicht liest, braucht eine Überführung, die die Anwendung baut; YAML braucht Regeln gegen mehrdeutige Schreibweisen |
-| B — Das Format eines Fremdwerkzeugs mit dessen Dokumentation als Quelle | Weniger eigener Text; dieses Werkzeug liest die Datei ohne Überführung | Ein Release des Werkzeugs kann den Vertrag des Persistenzadapters ändern; das Framework bevorzugte ein Produkt; die Quelle liegt außerhalb des Repositorys |
+| B — Schemaformat `1.0` von d-migrate mit Anhang F seines Anwenderhandbuchs als normativer Quelle | Weniger eigener Text; d-migrate liest die Datei ohne Überführung | Ein Release des Werkzeugs kann den Vertrag des Persistenzadapters ändern; das Framework bevorzugte ein Produkt; die Quelle liegt außerhalb des Repositorys |
 | C — Eigene Festlegung als kanonisches JSON wie der Snapshot ([`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)) | Eine Regel der Schreibweise für Snapshot und Datei | Ohne Leerraum ist eine Änderung im Diff nicht prüfbar |
 | D — SQL-DDL eines Dialekts als Austauschform | Jedes Datenbankwerkzeug liest es | Das Framework erzeugte DDL, was Teilentscheidung 1 ausschließt; je Dialekt ein anderes Format |
+
+Die Kompatibilitätsprobe P11 in [ADR-0034](0034-migrationsschritt-generator-d-migrate.md) verwendet von Hand
+geschriebene Dateien nach `SPEC-470`. Derselbe erwartete PostgreSQL-Katalog entsteht mit d-migrate `1.17.0` aus dem
+Anfangsskript für den Folgestand und aus der Migration vom Vorgänger. Die Ableitung aus den registrierten Typen
+und die Byte-Gleichheit mit gleichem Digest sind Gegenstand des unten beschriebenen Ableitungstests des
+Persistenzadapters.
 
 ## Konsequenzen
 
@@ -208,3 +214,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-23 | Proposed | — |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |
