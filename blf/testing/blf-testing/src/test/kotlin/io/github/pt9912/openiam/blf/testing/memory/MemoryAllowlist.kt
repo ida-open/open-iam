@@ -50,6 +50,7 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         this.installationId = installationId
     }
     private var failNext = false
+    private var keepStandOnRetry: TransactionScope? = null
 
     @Synchronized
     override fun setReady(ready: Boolean) {
@@ -94,6 +95,10 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         stand.entries = if (defect == AL_MERGES_INSTEAD_OF_REPLACING) merged(before, entries) else entries
         stand.version = nextVersion(stand.version)
         if (defect != AL_CHANGE_NOT_RECORDED) record(scope, "EXECUTED", stand, changedBy, before)
+        if (keepStandOnRetry == scope) {
+            stand.entries = before
+            keepStandOnRetry = null
+        }
         return AllowlistState(stand.version, true)
     }
 
@@ -112,6 +117,7 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
 
     private fun fail(scope: TransactionScope, stand: Stand, entries: List<AllowlistEntry>): Nothing {
         failNext = false
+        keepStandOnRetry = scope.takeIf { defect == AL_FAILURE_RETRY_LEAVES_STAND && stand.entries.isNotEmpty() }
         if (defect == AL_FAILURE_KEEPS_STATE) stand.entries = entries
         if (defect == AL_FAILURE_CONSUMES_VERSION) stand.version++
         if (defect == AL_FAILURE_RECORDS_EVENT) record(scope, "EXECUTED", stand, null, stand.entries)

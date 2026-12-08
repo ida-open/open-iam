@@ -408,13 +408,21 @@ object AllowlistScenarios {
         oracle(fixture.adopted(tenant) == listOf(entry("k1", 1)) && fixture.changes(tenant) == events) {
             "die gescheiterte Übernahme ändert den bestehenden Stand"
         }
-        val next = apply(tenant, entry("k1", 1), entry("k2", 2))
+        val retried = listOf(entry("k1", 1), entry("k2", 2))
+        val next = port.apply(tenant, retried)
         oracle(next.changed && next.version == first.version + 1) {
             "die Übernahme nach dem Fehler liefert version ${next.version} statt ${first.version + 1}"
+        }
+        oracle(fixture.adopted(tenant).sortedBy { it.keyId } == retried) {
+            "die erfolgreiche Wiederholung übernimmt die beantragte Liste nicht"
         }
         val commits = executed(tenant)
         oracle(commits.size == 2 && commits.last().version == next.version) {
             "die beiden erfolgreichen Schreibgänge schreiben je ein Ereignis mit der übernommenen Version"
+        }
+        val change = commits.last()
+        oracle(change.addedKeyIds == setOf("k2") && change.removedKeyIds.isEmpty() && change.changedKeyIds.isEmpty()) {
+            "das Ereignis der erfolgreichen Wiederholung nennt die hinzugefügte Schlüsselkennung nicht eindeutig"
         }
     }
 }

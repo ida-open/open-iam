@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.BindingChange
 import io.github.pt9912.openiam.blf.testing.OperatorBindingSourceFixture
+import java.net.URI
+import java.net.URISyntaxException
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
@@ -206,13 +208,30 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         val location = binding.location
         if (location == null && defect != OB_SOURCE_WITHOUT_LOCATION_ACCEPTED) return true
         if (binding.referenceSecretRefs != null && defect != OB_SOURCE_WITH_REFERENCES_ACCEPTED) return true
-        if (binding.adapterType == "csv" && location != null && defect != OB_CSV_RELATIVE_PATH_ACCEPTED) {
-            return !isAbsolute(location)
+        return when (binding.adapterType) {
+            "csv" -> location != null && defect != OB_CSV_RELATIVE_PATH_ACCEPTED && !isAbsolute(location)
+            "successfactors" -> !validSuccessFactorsLocation(location) || networkSourceInvalid(binding)
+            else -> ownSourceInvalid(binding)
         }
-        val ownProfile = sourceProfiles[binding.adapterType]
-        if (ownProfile != null && defect == OB_CUSTOM_TYPES_REFUSED) return true
-        if (binding.adapterType == "successfactors" || ownProfile == true) return networkSourceInvalid(binding)
-        return false
+    }
+
+    private fun ownSourceInvalid(binding: OperatorBinding): Boolean {
+        val profile = sourceProfiles[binding.adapterType] ?: return false
+        return defect == OB_CUSTOM_TYPES_REFUSED || (profile && networkSourceInvalid(binding))
+    }
+
+    private fun validSuccessFactorsLocation(location: String?): Boolean {
+        if (defect == OB_SUCCESSFACTORS_LOCATION_UNCHECKED) return true
+        if (location == null) return false
+        val uri = try {
+            URI(location)
+        } catch (_: URISyntaxException) {
+            return false
+        }
+        val host = uri.host ?: return false
+        return uri.scheme == "https" && host == host.lowercase() && uri.port == -1 &&
+            uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+            uri.rawPath.matches(Regex("/[^/]+"))
     }
 
     private fun isAbsolute(location: String): Boolean = try {
@@ -256,7 +275,8 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
                 it.bindingId in unknown && (!replaced(it.targetId) || defect == OB_UNKNOWN_ID_REMOVES_REPLACED)
             }
         }
-        return fromStand + fromNaming
+        val matched = if (defect == OB_UNKNOWN_ID_REMOVES_ONE) fromNaming.distinctBy { it.bindingId } else fromNaming
+        return fromStand + matched
     }
 
     private fun sourceRemoves() = defect == OB_SOURCE_REMOVAL_PROPAGATED

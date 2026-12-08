@@ -144,6 +144,9 @@ enum class DrivingDefect {
     /** Ein Fehlschreiber meldet ALLOWLIST_INVALID. */
     AL_FAILURE_WRONG_CODE,
 
+    /** Nach einem Fehlschreiber bleiben die alten Schlüssel auch bei erfolgreicher Wiederholung erhalten. */
+    AL_FAILURE_RETRY_LEAVES_STAND,
+
     /** Die Pakete aller Mandanten gelten für jeden Mandanten. */
     RT_PACKAGES_ACROSS_TENANTS,
 
@@ -242,6 +245,9 @@ enum class DrivingDefect {
     /** Eine CSV-Quelle darf einen relativen Pfad nennen. */
     OB_CSV_RELATIVE_PATH_ACCEPTED,
 
+    /** Die Location einer SuccessFactors-Quelle wird unabhängig von ihrer Form angenommen. */
+    OB_SUCCESSFACTORS_LOCATION_UNCHECKED,
+
     /** Eine Netzquelle darf ohne Endpunkt gebunden werden. */
     OB_NETWORK_WITHOUT_ENDPOINT_ACCEPTED,
 
@@ -316,6 +322,9 @@ enum class DrivingDefect {
 
     /** Eine Kennung ohne Stand entfernt jedes Ziel. */
     OB_UNKNOWN_ID_REMOVES_ALL,
+
+    /** Eine entfernte Kennung ohne Stand entfernt nur das erste Ziel, das sie nennt. */
+    OB_UNKNOWN_ID_REMOVES_ONE,
 
     /** Eine Kennung ohne Stand und ohne Ziel erfasst ein Ereignis. */
     OB_UNKNOWN_ID_RECORDED,

@@ -118,8 +118,8 @@ Mandanten- und Installationsereignisse. `BackgroundWorkScenarios` beobachtet `IS
 Zählerzeilen der Installation. `BGW-SC-04` prüft ruhende Läufe und mit zusätzlicher Fixture den getrennt vorbereiteten
 Schlüsselabgleich. Mit der Konfigurations-Fixture beobachtet `FLC-SC-04` die getrennten Fehler von Ablage und
 Broker-Verbrauchern. `FLC-SC-08` prüft den Bericht bei einer Erklärung ohne Broker-Bindung.
-`ALW-SC` prüft Startversionen, DER-Schlüssel je Algorithmus, den Installations-Scope und den Fehlschreiber.
-`OBP-SC` prüft Listenvergleich, CSV und Netzquellen, wirksame Entfernungskennungen im Audit und atomare Fehlschreiber.
+`ALW-SC` prüft Startversionen, DER-Schlüssel, Installations-Scope und Fehlschreiber mit erfolgreicher Wiederholung.
+`OBP-SC` prüft Listenvergleich, CSV und SuccessFactors-HTTPS, Entfernungskennungen für mehrere Ziele und Fehlschreiber.
 `OBP-SC-11` prüft die neutrale Abweisung einer Bindung mit abweichender Mandantenkennung. `BLR-SC-07` prüft Pfad und
 Code zweier Schema-Befunde, `UVP-SC-04` die Textform des Vorschau-Digests.
 Von `TGT-CT` trägt der Bericht die Fälle, die der Port von `open-iam-api` heute trägt

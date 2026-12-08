@@ -264,12 +264,14 @@ lesbar bleibt.
 
 Die Szenarien `ALW-SC` unterscheiden den leeren Stand mit Version 0, den ersten mit Version 1 und Folgestände.
 Sie verwenden kanonisch kodierte Ed25519- und P-256-Schlüssel und prüfen Form, Algorithmus und Kurve getrennt.
-Ein simulierter Fehlschreiber meldet `PERSISTENCE_UNAVAILABLE` und lässt Stand und Audit intakt.
+Ein simulierter Fehlschreiber meldet `PERSISTENCE_UNAVAILABLE` und lässt Stand und Audit intakt. Die erfolgreiche
+Wiederholung übernimmt die beantragte Liste und erfasst die hinzugefügte Schlüsselkennung.
 `AllowlistInstallationFixture` stellt zusätzlich fehlende, ungültige und gültige `INSTALLATION_ID` in einem frischen
 Aufbau her. Damit prüft `ALW-SC-09` den Vorrang des Konfigurationsfehlers und die Audit-Kennung der Installation.
 
 Die Szenarien `OBP-SC` prüfen gleiche Bindungen je `bindingId` bei vertauschter Listenreihenfolge, die Form der
-CSV- und Netzquellen und die Kennungen wirksamer Zielentfernungen im Audit. Beim Fehlschreiber bleiben vorhandene
+CSV- und Netzquellen einschließlich der HTTPS-Form von SuccessFactors. Nennt eine Kennung mehrere wirksame Ziele,
+werden alle entfernt und das Audit führt die Kennung einmal. Beim Fehlschreiber bleiben vorhandene
 Belegungen erhalten und die beantragten Belegungen frei. `OperatorBindingSourceFixture` registriert zusätzlich
 eigene lokale und netzgebundene Quellenprofile für `OBP-SC-04`. Die Identität eines unter einer reservierten Kennung
 registrierten Adapters ist über `apply` nicht sichtbar (SPEC-358 Nr. 1).

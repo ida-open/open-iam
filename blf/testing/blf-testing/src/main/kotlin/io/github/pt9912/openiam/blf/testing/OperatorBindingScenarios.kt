@@ -270,7 +270,9 @@ object OperatorBindingScenarios {
         oracle(fixture.adopted(A).toSet() == stand.toSet()) {
             "CSV, SuccessFactors und das Ziel ohne Secrets werden nicht gemeinsam übernommen"
         }
-        checkNetworkSource(successFactors, listOf(csv, bare))
+        val others = listOf(csv, bare)
+        checkNetworkSource(successFactors, others)
+        checkSuccessFactorsLocation(successFactors, others)
         checkOwnSourceTypes(stand)
     }
 
@@ -283,6 +285,22 @@ object OperatorBindingScenarios {
             "${network.adapterType} ohne secretRef",
             bindings = others + network.copy(secretRefs = emptyList()),
         )
+    }
+
+    private fun OperatorBindingSubject.checkSuccessFactorsLocation(
+        source: OperatorBinding,
+        others: List<OperatorBinding>,
+    ) {
+        val malformed = mapOf(
+            "lokalem Pfad" to "/data/source.csv",
+            "HTTP" to "http://sf.example/company",
+            "großgeschriebenem Host" to "https://SF.example/company",
+            "fehlender companyId" to "https://sf.example/",
+            "zusätzlichem Pfadsegment" to "https://sf.example/company/extra",
+        )
+        for ((what, location) in malformed) {
+            expectInvalid("SuccessFactors mit $what", bindings = others + source.copy(location = location))
+        }
     }
 
     private fun OperatorBindingSubject.checkOwnSourceTypes(stand: List<OperatorBinding>) {
@@ -404,20 +422,24 @@ object OperatorBindingScenarios {
         oracle(executed().size == count && fixture.removedTargets(A).isEmpty()) {
             "eine Kennung ohne Stand und ohne Ziel, das sie nennt, hat eine Wirkung"
         }
-        fixture.nameTarget(A, "target-7", "sole")
-        apply(A, listOf(source), listOf("sole"))
-        oracle(fixture.removedTargets(A) == listOf("target-7") && executed().size == count + 1) {
-            "die wirksame Kennung ohne Stand löst trotz gleicher Liste keine Zielentfernung mit Ereignis aus"
+        val targetsWithSameBinding = setOf("target-7", "target-6")
+        targetsWithSameBinding.forEach { fixture.nameTarget(A, it, "shared") }
+        apply(A, listOf(source), listOf("shared"))
+        val removed = fixture.removedTargets(A)
+        oracle(removed.size == targetsWithSameBinding.size && removed.toSet() == targetsWithSameBinding) {
+            "die wirksame Kennung ohne Stand entfernt nicht alle Ziele, die sie nennen"
         }
-        oracle(executed().last().removedBindingIds == setOf("sole")) {
-            "das Ereignis der alleinigen Entfernung nennt die wirksame Kennung nicht"
+        oracle(executed().size == count + 1 && executed().last().removedBindingIds == setOf("shared")) {
+            "das Ereignis der gemeinsamen Entfernung führt nicht genau die wirksame Kennung"
         }
 
         fixture.nameTarget(A, "target-9", "gone")
         fixture.nameTarget(A, "target-8", "gone-2")
         val replacement = target(8)
         apply(A, listOf(source, replacement), listOf("gone", "gone-2"))
-        oracle(fixture.removedTargets(A) == listOf("target-7", "target-9")) {
+        val allRemoved = fixture.removedTargets(A)
+        val expected = targetsWithSameBinding + "target-9"
+        oracle(allRemoved.size == expected.size && allRemoved.toSet() == expected) {
             "die gemischte Übernahme entfernt nicht allein das noch nicht ersetzte Ziel"
         }
         val mixed = executed().last()
