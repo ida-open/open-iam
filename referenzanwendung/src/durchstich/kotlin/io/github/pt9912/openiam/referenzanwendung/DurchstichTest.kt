@@ -147,7 +147,9 @@ class DurchstichTest {
         val before = count("blf_audit", tenant)
         val read = context(tenant)
         val policy = GrantPolicy(Basiskomposition.GRANTS)
-        val authorization = DefaultAuthorizationStep(app.tenants, policy, NoPolicyData) { Instant.EPOCH }
+        val authorization = DefaultAuthorizationStep(app.tenants, policy, { _, _, _ ->
+            throw AssertionError("Abweisung entsteht vor der Lesesicht")
+        }) { Instant.EPOCH }
         val identity = CallerIdentity("inactive", IdentityKind.PERSON, false)
         val queries = ObjectComponent(
             app.unitOfWork, PostgresObjectStore(), { _, _, _ -> error("Lesen schreibt kein Ereignis") },
