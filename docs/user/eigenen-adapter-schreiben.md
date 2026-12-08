@@ -395,8 +395,12 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 - `Clock`: `now()` liefert den Zeitpunkt Ihrer Zeitquelle ohne Zwischenspeicher; die Synchronisation der Uhr
   verantworten Sie.
 - `PseudonymVault`: Er schreibt in der Transaktion des Aufrufers und derselben Datenhaltung; Einträge sind je Token und
-  je Suchschlüssel eindeutig, ein Eintrag ohne Verweis wird entfernt, und jeder Mandant ist getrennt. `find` und `get`
-  liefern für einen unbekannten Eintrag `null`. `insert` weist einen Eintrag mit vorhandenem Token oder Suchschlüssel
+  je Suchschlüssel eindeutig, ein Eintrag ohne Verweis wird entfernt, und jeder Mandant ist getrennt. Prüfen Sie den
+  Geltungsraum und den Mandanten des `AttributeContext` vor Zugriff auf die Datenhaltung. Bei einem Widerspruch
+  werfen Sie `ScopeViolation`, auch für einen abweichenden Kontext in `INSTALLATION`. Bei passenden Mandanten
+  liefern `find` und `get` für einen unbekannten Eintrag `null`. `insert` mit `refCount` unter 1 und `eraseTenant`
+  mit `limit` unter 1 ergeben `IllegalArgumentException` vor Zugriff auf die Datenhaltung.
+  `insert` weist einen Eintrag mit vorhandenem Token oder Suchschlüssel
   mit `StoreViolation` und dem Code `UNIQUENESS_VIOLATED` samt `typeId` und `attributeId` des Kontexts ab und legt
   nichts an; `reseal` tut dasselbe für einen neuen Suchschlüssel, den ein anderer Eintrag trägt. `addRef` und `reseal`
   für einen unbekannten Eintrag werfen eine Ausnahme ohne Änderung, `release` kehrt dafür ohne Wirkung zurück.
@@ -408,15 +412,21 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   das Schlüsselmaterial verlässt Ihre Verwahrung nicht. Je Zweck ist genau ein Schlüssel aktiv, nie ein widerrufener
   oder kompromittierter; ein ruhender bleibt lesbar. Ein später eingeführter Schlüssel eines Zwecks trägt ein späteres
   `validFrom` als jeder frühere; daran erkennt das Framework, welcher Tresorschlüssel der neuere ist. `activeKeyId`
-  wirft, wenn für den Zweck kein Schlüssel aktiv ist. `keyState` wirft für einen Schlüssel, den der Mandant nie hatte,
+  wirft, wenn die lokale Verwahrung keinen oder mehrere zugleich als aktiv bestimmte Schlüssel des Zwecks führt.
+  Beim Wechsel dürfen verschiedene Instanzen je eine konsistente Auswahl für `MAC` führen. `keyState` wirft für
+  einen Schlüssel, den der Mandant nie hatte,
   auch für den eines anderen Mandanten, und nennt sonst `keyId`, `purpose`, `bits`, `validFrom` und, soweit gesetzt,
   `retiredAt`, `revokedAt`, `compromisedFrom` und `destroyedAt`; `keys` nennt diesen Stand für jeden Schlüssel, den der
   Mandant je hatte, auch für vernichtete, und wirft, statt eine verkürzte Liste zu liefern. `randomBytes` liefert Zufall
   eines Generators der Klassen DRG.3, DRG.4, DRT.1, PTG.3 oder NTG.1 nach AIS 20/31; den Nachweis führt der Betreiber.
   Änderungen melden Sie nicht: Das Framework liest den Bestand und auditiert, was sich geändert hat. `destroyKeys`
   vernichtet beim Löschen eines Mandanten alle seine Schlüssel und liefert `DESTROYED`; lassen Sie den Betreiber
-  vernichten, liefern Sie `PENDING`, bis er es Ihrem Adapter bestätigt hat. Ohne bestimmbaren aktiven Schlüssel
-  scheitert die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`; siehe [Pseudonymisierung](pseudonymisierung.md).
+  vernichten, liefern Sie `PENDING`, bis er es Ihrem Adapter bestätigt hat. Fehlt für eine Mutation der von ihr
+  benötigte aktive Schlüssel, scheitert sie mit `PSEUDONYMIZATION_UNAVAILABLE`. Das gilt auch für eine Provider-Sicht,
+  die denselben Schlüssel als aktiv und ruhend führt. Ein neuer pseudonymisierter Wert benötigt einen aktiven `MAC`.
+  Beim Siegeln oder Wiederverwenden eines Tresoreintrags ist zusätzlich der aktive `VAULT`-Schlüssel nach `SPEC-236`
+  Nr. 7 nötig. Fortführen oder Entfernen ohne Klartext braucht für diesen Wert keine aktiven Schlüssel, vorhandene
+  notwendige Tresoroperationen bleiben Teil der Transaktion. [Pseudonymisierung](pseudonymisierung.md)
 - `DeletionLogArchive`, `DurableMarkArchive`: `append` ist erst mit dem Commit erfolgreich; nur anfügen, Wiederholungen
   ohne zweite Wirkung; `list` je Mandant seitenweise in der Reihenfolge des Vertrags; `purge` entfernt allein die
   Vermerke eines Mandanten. Unabhängig vom Backup der Datenhaltung

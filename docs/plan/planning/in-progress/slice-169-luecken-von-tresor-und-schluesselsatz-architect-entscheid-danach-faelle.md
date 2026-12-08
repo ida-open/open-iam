@@ -221,7 +221,8 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert):
 die DoD sagt nur zu, was die Festlegung trägt und am Port sichtbar ist; `BEO-ALL/tragende-stelle-ohne-fall`
-(verkörpert): je Festlegung ein Fall mit Einbau im Katalog; `BEO-ALL/randwert-ohne-fall` (verkörpert): Die Fälle prüfen `limit` und `refCount` unterhalb und auf der Grenze.
+(verkörpert): je Festlegung ein Fall mit Einbau im Katalog. `BEO-ALL/randwert-ohne-fall` (verkörpert) trägt die
+Prüfungen für `limit` und `refCount` unterhalb und auf der Grenze.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
 

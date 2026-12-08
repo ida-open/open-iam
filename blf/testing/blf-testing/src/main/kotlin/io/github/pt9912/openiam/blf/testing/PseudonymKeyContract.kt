@@ -169,9 +169,9 @@ object PseudonymKeyContract {
 
     private fun resolvesTheKeyIdPerTenant(subject: PseudonymKeySubject) = with(subject) {
         custody.introduce(A, "shared", KeyPurpose.MAC, 256, start)
-        custody.introduce(A, "only-a", KeyPurpose.MAC, 256, start)
+        custody.introduce(A, "only-a", KeyPurpose.MAC, 256, day(1))
         custody.introduce(B, "shared", KeyPurpose.MAC, 384, start)
-        custody.introduce(B, "only-b", KeyPurpose.MAC, 256, start)
+        custody.introduce(B, "only-b", KeyPurpose.MAC, 256, day(1))
         oracle(byId(A).keys == setOf("shared", "only-a")) { "keys von A nennt ${byId(A).keys}" }
         oracle(byId(B).keys == setOf("shared", "only-b")) { "keys von B nennt ${byId(B).keys}" }
         oracle(provider.keyState(A, "shared").bits == 256) { "keyState(A, shared) nennt nicht den Schlüssel von A" }
@@ -226,9 +226,22 @@ object PseudonymKeyContract {
     private fun namesNoActiveKeyForARetiredOrDestroyedKey(subject: PseudonymKeySubject) = with(subject) {
         custody.introduce(B, "vault-b", KeyPurpose.VAULT, 256, start)
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "activeKeyId(B, VAULT) nennt nicht vault-b" }
+        val input = bytes("eingabe")
+        val expectedMac = provider.mac(B, "mac-b", input)
+        val sealed = provider.seal(B, "vault-b", bytes("klartext"), aad)
         custody.retire(B, "mac-b", day(2))
         expectFailure("activeKeyId(B, MAC) mit ruhendem Schlüssel") { provider.activeKeyId(B, KeyPurpose.MAC) }
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "die Ruhestellung von mac-b ändert VAULT" }
+        custody.retire(B, "vault-b", day(2))
+        expectFailure("activeKeyId(B, VAULT) mit ruhendem Schlüssel") { provider.activeKeyId(B, KeyPurpose.VAULT) }
+        oracle(provider.mac(B, "mac-b", input).contentEquals(expectedMac)) {
+            "der ruhende MAC-Schlüssel bleibt für den Vergleich lesbar"
+        }
+        oracle(provider.open(B, "vault-b", sealed, aad).contentEquals(bytes("klartext"))) {
+            "der ruhende VAULT-Schlüssel bleibt für das Öffnen vorhandener Siegelungen lesbar"
+        }
+        custody.introduce(B, "vault-new", KeyPurpose.VAULT, 256, day(3))
+        oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-new") { "VAULT nutzt den neuen Schlüssel" }
         destroyEverything(B)
         expectFailure("activeKeyId(B, VAULT) mit vernichtetem Schlüssel") { provider.activeKeyId(B, KeyPurpose.VAULT) }
     }

@@ -36,8 +36,9 @@ interface PseudonymKeyProvider {
     fun keys(tenantId: TenantId): List<PseudonymKeyState>
 
     /**
-     * Der aktive Schlüssel des [purpose]; eine Ausnahme, wenn für den Zweck keiner aktiv ist (SPEC-236 Nr. 3), nie ein
-     * leerer Text.
+     * Die Kennung des aktiven Schlüssels des [purpose]. Die lokale Verwahrung wirft bei keinem oder mehreren
+     * zugleich als aktiv bestimmten Schlüsseln dieses Zwecks. Ein ruhender Schlüssel ist lesbar. Verschiedene
+     * Instanzen können beim Wechsel je eine in sich konsistente Wahl melden (SPEC-236 Nr. 3 d) und Nr. 8 h)).
      */
     fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String
 

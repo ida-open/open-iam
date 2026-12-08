@@ -441,6 +441,24 @@ enum class ObjectPortDefect {
     /** Die Pseudonymisierung geht der Prüfung der Relationen voraus. */
     CMD_PSEUDO_BEFORE_RELATIONS,
 
+    /** Nur der MAC des neuen Befehlsinhalts geht vor den fachlichen Prüfungen in die Schlüsselprüfung. */
+    CMD_PSEUDO_COMMAND_MAC_BEFORE_CHECKS,
+
+    /** Fortführung eines vorhandenen Pseudonyms fordert einen aktiven Schlüssel an. */
+    CMD_PSEUDO_REQUIRES_KEY_FOR_RETAINED,
+
+    /** Das Entfernen eines vorhandenen Pseudonyms fordert einen aktiven Schlüssel an. */
+    CMD_PSEUDO_REQUIRES_KEY_FOR_REMOVAL,
+
+    /** Ein neuer stabiler Wert verlangt einen aktiven Siegelschlüssel. */
+    CMD_PSEUDO_STABLE_NEEDS_VAULT,
+
+    /** Ein fehlender früherer VAULT-Schlüssel hält neue Mutationen mit Klartext an. */
+    CMD_PSEUDO_MISSING_OLD_VAULT_BLOCKS,
+
+    /** Die aktive Provider-Angabe eines ruhenden Schlüssels wird akzeptiert. */
+    CMD_PSEUDO_RETIRED_KEY_ACCEPTED,
+
     /** Eine Mutation ohne pseudonymisierten Wert endet bei fehlendem Schlüssel ebenso. */
     CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS,
 
