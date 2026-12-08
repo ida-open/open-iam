@@ -1,0 +1,38 @@
+# `make contract-test` — Vertragsberichte mit Prüfnachweis zusammenführen
+
+## Vertrag
+
+`make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
+Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
+mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
+Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
+
+## Grenze — was das Grün nicht abdeckt
+
+Die Vertragsberichte gelten für die ausgeführten Fälle gegen die Testdoubles der Testkits.
+Teil-Vermerke zeigen die Grenze je Fall. Produktive Adapterpfade belegen die jeweiligen
+Durchstiche. Ein übernommener Bericht gilt für den vom Stempel erfassten Eingang.
+Die Stichprobe in `make test` führt ausgewählte Einheiten erneut aus.
+
+## Ausgabe und Ausgänge
+
+JSON und JUnit XML liegen unter `build/reports/contract-test/`. `laufstatus` hält den aktuellen
+Testabschluss, `herkunft` den Lauf oder die Stempelübernahme je Modul.
+
+| Exit | Bedeutung |
+|---|---|
+| 0 | Testabschluss und geprüfte Vertragsfälle sind erfolgreich. |
+| 1 | Eine Testeinheit oder ein Vertragsfall meldet einen Fehlschlag. |
+| 2 | Der Bericht ist fehlerhaft, unvollständig oder ohne gültigen Nachweis, oder ein Fall meldet einen Ausführungsfehler. |
+
+## Sperren
+
+Eine fehlende oder unpassende Herkunft, ein fehlender Bericht, ein offener Belegentzug und ein
+fehlender oder ungültiger aktueller Testabschluss verhindern den Summennachweis.
+Das [Berichtsskript](../../tools/repo/contract-test.sh) gibt den konkreten Befund aus.
+
+## Bindung
+
+[ADR-0094](../../docs/plan/adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) ·
+[ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
+[LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
