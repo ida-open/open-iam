@@ -138,8 +138,10 @@ Zielkonfiguration belegen die Fälle den Prüfvorrang, Rechte je Quelltyp und Ob
 bei Wiederaufnahme und die Menge der Kontofreigaben. Der Bericht weist produktives Audit, Ereignisse,
 Fehleinträge der Neuableitung, Systemkontext und noch nicht verfügbare Codes als Teil-Vermerke aus. Die optionale
 Lesesicht prüft den vollständigen Bestätigenden, Zielbindung, Paarversion, Kennungen und die Grundfelder des Kontos.
-`InventoryPort` trägt keinen Fall (Träger `slice-220`); Fälle gegen einen
-Adapter mit Datenbank und die Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
+Bei der Bestandsaufnahme belegen die `INV-SC`-Fälle Laufanfrage, angezeigten Bericht, Vorschau und Bestätigung der
+Zuordnung sowie Anlegen, Aufheben und Lesen der Ausnehmungen. Der Bericht hält die fehlenden produktiven Nachweise,
+zusätzlichen Zustandsvarianten und die Codes der späteren Umsetzung als Teil-Vermerke. Datenbankfälle und die
+Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) haben eigene Lieferträger.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
 braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
