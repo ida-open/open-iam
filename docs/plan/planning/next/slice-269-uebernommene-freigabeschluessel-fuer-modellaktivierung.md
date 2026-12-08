@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-041 · SPEC-123 · SPEC-185 · SPEC-336 · SPEC-441 · SPEC-446 · SPEC-463.
 
-**Verantwortlich:** —.
+**Verantwortlich:** Codex.
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -62,7 +62,9 @@ Die Installations-Allowlist folgt beim Modell der Installation.
 
 `AllowlistPort` erhält die Liste nach der Initialisierung ohne Sicherheitskontext.
 Der Anwendung obliegt, wer eine Liste übergeben darf. Der mandantengebundene
-`RecordStore` hält Stand, Revision und Historie. Gegenproben decken die erste
+`RecordStore` hält die versionierten Bestände in `blf_allowlist`. Empfangene
+Unterschriften referenzieren den Schlüsselstand zum Empfang. Aktivierung prüft
+den aktuellen Stand, Laden den zum Empfang gebundenen Schlüssel. Gegenproben decken die erste
 leere Liste, ungültige Listen, gesperrte und gelöschte Mandanten, konkurrierende
 Übernahme und Rollback nach Auditfehler ab. `PackageApprovals` verwendet
 kanonische Ed25519- und P-256-Schlüsselformen. `ALLOWLIST_CHANGE` erfasst im
