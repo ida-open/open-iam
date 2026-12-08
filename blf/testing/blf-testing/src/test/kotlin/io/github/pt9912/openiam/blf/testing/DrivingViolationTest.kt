@@ -210,6 +210,7 @@ class DrivingViolationTest {
         binding(DrivingDefect.OB_SOURCE_WITHOUT_LOCATION_ACCEPTED, "OBP-SC-04"),
         binding(DrivingDefect.OB_CSV_RELATIVE_PATH_ACCEPTED, "OBP-SC-04"),
         binding(DrivingDefect.OB_SUCCESSFACTORS_LOCATION_UNCHECKED, "OBP-SC-04"),
+        binding(DrivingDefect.OB_SUCCESSFACTORS_EMPTY_PORT_ACCEPTED, "OBP-SC-04"),
         binding(DrivingDefect.OB_NETWORK_WITHOUT_ENDPOINT_ACCEPTED, "OBP-SC-04"),
         binding(DrivingDefect.OB_NETWORK_WITHOUT_SECRET_ACCEPTED, "OBP-SC-04"),
         binding(DrivingDefect.OB_CUSTOM_TYPES_REFUSED, "OBP-SC-04"),

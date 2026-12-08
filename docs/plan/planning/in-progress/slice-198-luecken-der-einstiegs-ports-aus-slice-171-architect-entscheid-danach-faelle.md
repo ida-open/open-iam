@@ -105,9 +105,10 @@ Aussagen-Berührung steht hier gar nicht.
   Gegenfall trennt DER-Form, Kodierung, Schlüsselalgorithmus und Kurve.
 - `OBP-SC-02/04/08/10`: Permutation stabiler Bindungs-IDs, isolierte Fehler an ausgelieferten
   CSV- und Netzquellen, eigene Profile über einen optionalen Fixture-Aufbau. Die SuccessFactors-Übergabe
-  prüft die HTTPS-Form mit kleingeschriebenem Host und einem Pfadsegment für die `companyId`.
-  Alle von derselben wirksamen Kennung benannten Ziele werden entfernt, das Audit weist die Kennung
-  einmal aus. Fehlgeschlagenes Schreiben lässt Stand und Ansprüche intakt. `OBP-SC-11` hält die
+  prüft die HTTPS-Form mit kleingeschriebenem Host, ohne Portangabe und mit einem Pfadsegment
+  für die `companyId`. Alle von derselben wirksamen Kennung benannten Ziele werden entfernt.
+  Die Menge entfernter Kennungen des Audit-Ereignisses enthält genau diese Kennung.
+  Fehlgeschlagenes Schreiben lässt Stand und Ansprüche intakt. `OBP-SC-11` hält die
   neutrale Mandantenabweisung aus `slice-173`.
 - `make contract-test` prüft die positiven Speicherläufe und die genauen Treffermengen der
   Gegenadapter. Die produktive Initialisierung und Registrierung sind beim Anschluss in

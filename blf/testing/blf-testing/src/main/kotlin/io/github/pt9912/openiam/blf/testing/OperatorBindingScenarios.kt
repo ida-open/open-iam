@@ -295,6 +295,7 @@ object OperatorBindingScenarios {
             "lokalem Pfad" to "/data/source.csv",
             "HTTP" to "http://sf.example/company",
             "großgeschriebenem Host" to "https://SF.example/company",
+            "leerem Port" to "https://sf.example:/company",
             "fehlender companyId" to "https://sf.example/",
             "zusätzlichem Pfadsegment" to "https://sf.example/company/extra",
         )
