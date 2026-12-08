@@ -2,16 +2,15 @@
 
 **English** | [Deutsch](README.de.md)
 
-Open IAM is planned as an open-source IAM/IGA framework, extensible in business and technical terms, for modelling,
+Open IAM is an open-source IAM/IGA framework in development, extensible in business and technical terms, for modelling,
 running and integrating company-specific business logic on top of a generic business logic framework. It is a library
 framework for Kotlin and Java applications: you embed it into your own application; no separate IAM server is required.
 It is therefore not only a library for software vendors but also a foundation for individually designed enterprise IAM
 systems.
 
-> **Status: specification stage; the code is a first vertical slice, not a release.** There is nothing to install.
-> This repository contains requirements, specification, decisions, planning, guides describing the intended behaviour,
-> the build for all modules, and code for the core, PostgreSQL persistence, provisioning and the Keycloak target that
-> carries one path from identity to target. Those documents are written in German.
+> **Status: in development. The first release is pending.** The port contracts and their signature baseline are in
+> place. The repository includes a PostgreSQL persistence adapter and an executable reference application with a
+> Keycloak provisioning scenario. Requirements, specifications and guides are written in German.
 
 ## What sets it apart
 
@@ -66,14 +65,17 @@ Principles:
 - **Use only what you need.** One BOM per family keeps versions consistent.
 
 The module layout is defined in the [technical specification](spec/specification.md), the structure is shown in the
-[architecture view](spec/architecture.md). The two most recent JDK LTS releases are to be supported.
+[architecture view](spec/architecture.md). The build uses JDK 21 and 25. The default compilation target is JDK 21.
+Module-specific targets are listed in the [JDK configuration](gradle/jvm-targets.properties).
 
 ## Project status
 
 - The requirements specification is a draft and has not been accepted.
-- The architecture decisions in [`docs/plan/adr/`](docs/plan/adr/) carry their status there; most are still proposed.
-- The gates check documents and tools, compile and test the modules, and check architecture and design rules
-  (a-check, Detekt). The API compatibility gate will come with the first release.
+- The [ADR index](docs/plan/adr/README.md) lists the status of each architecture decision.
+- The [ports milestone](docs/plan/planning/done/wave-002-ports-results.md) established the port signature baseline and
+  contract tests. PostgreSQL tests cover object and relation storage, tenant isolation and audit.
+- `make gates` checks documentation, tools, modules, port contracts, port signatures, architecture and design rules.
+  The release API compatibility gate is planned for the first release.
 - The order of work is described in the [roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Guides
@@ -119,9 +121,12 @@ make docs-check
 > `~/.local/bin`. Those versions then apply to **every project** on the machine.
 
 ```bash
-./.viper.sh         # pinned tools, build dependencies, documentation checker and commit-msg hook
+./.viper.sh         # pinned tools, build dependencies, documentation checker and Git hooks
 make gates          # runs without network
 ```
+
+Run `make durchstich-ganzer-weg` to exercise identity creation, rule evaluation, role assignment, provisioning and
+revocation against PostgreSQL and Keycloak. The first run may download the pinned container images.
 
 How the build is set up and tested: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md)
 (German).

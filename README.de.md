@@ -2,16 +2,15 @@
 
 [English](README.md) | **Deutsch**
 
-Open IAM ist als quelloffenes, fachlich und technisch erweiterbares IAM-/IGA-Framework geplant, um
+Open IAM ist ein quelloffenes, fachlich und technisch erweiterbares IAM-/IGA-Framework in Entwicklung. Es dient dazu,
 unternehmensspezifische Geschäftslogik auf Basis eines generischen Business Logic Frameworks zu modellieren,
 auszuführen und zu integrieren. Es ist ein Library-Framework für Kotlin- und Java-Anwendungen: Man bettet es in die
 eigene Anwendung ein; ein eigener IAM-Server ist dafür nicht nötig. Damit ist es nicht nur eine Bibliothek für
 Softwarehersteller, sondern auch eine Grundlage individuell gestaltbarer Enterprise-IAM-Systeme.
 
-> **Stand: Spezifikation; der Code ist ein erster Durchstich, kein Release.** Es gibt nichts zu installieren. Dieses
-> Repository enthält Anforderungen, Spezifikation, Entscheidungen, Planung, Anleitungen zum geplanten Verhalten, den
-> Build aller Module und Code für Kern, PostgreSQL-Persistenz, Provisionierung und das Keycloak-Ziel, der einen Weg von
-> der Identität bis zum Ziel trägt.
+> **Stand: in Entwicklung. Das erste Release steht aus.** Die Port-Verträge und ihr Signaturstand liegen vor.
+> Das Repository enthält einen PostgreSQL-Persistenzadapter und eine ausführbare Referenzanwendung mit einem
+> Provisionierungsszenario für Keycloak.
 
 ## Was es auszeichnet
 
@@ -66,15 +65,17 @@ Grundsätze:
 - **Nur nutzen, was man braucht.** Je Familie hält ein BOM die Versionen konsistent.
 
 Den Modulzuschnitt legt die [Spezifikation](spec/specification.md) fest, die Struktur zeigt die
-[Architektur](spec/architecture.md). Unterstützt werden sollen die zwei jüngsten LTS-Versionen des JDK.
+[Architektur](spec/architecture.md). Der Build verwendet JDK 21 und 25. Standardziel für die Übersetzung ist JDK 21.
+Abweichende Modulziele stehen in der [JDK-Konfiguration](gradle/jvm-targets.properties).
 
 ## Stand des Projekts
 
 - Das Lastenheft ist ein Entwurf und nicht abgenommen.
-- Die Architekturentscheidungen unter [`docs/plan/adr/`](docs/plan/adr/) tragen dort ihren Status; die meisten
-  sind noch vorgeschlagen.
-- Die Gates prüfen Dokumente und Werkzeuge, übersetzen und testen die Module und prüfen Architektur- und
-  Entwurfsregeln (a-check, Detekt). Das Gate zur API-Kompatibilität kommt mit dem ersten Release.
+- Den Stand der einzelnen Architekturentscheidungen führt der [ADR-Index](docs/plan/adr/README.md).
+- Der [Port-Meilenstein](docs/plan/planning/done/wave-002-ports-results.md) belegt Port-Signaturen und Vertragstests.
+  PostgreSQL-Tests decken Objekt- und Relationsspeicher, Mandantentrennung und Audit ab.
+- `make gates` prüft Dokumente, Werkzeuge, Module, Port-Verträge, Port-Signaturen sowie Architektur- und Entwurfsregeln.
+  Das Gate zur API-Kompatibilität ist für das erste Release vorgesehen.
 - Die Reihenfolge steht in der [Roadmap](docs/plan/planning/in-progress/roadmap.md).
 
 ## Anleitungen
@@ -119,9 +120,12 @@ make docs-check
 > `~/.local/bin`. Diese Versionen gelten dann **für alle Projekte** des Rechners.
 
 ```bash
-./.viper.sh         # gepinnte Werkzeuge, Abhängigkeiten des Builds, Doku-Werkzeug und commit-msg-Hook
+./.viper.sh         # gepinnte Werkzeuge, Abhängigkeiten des Builds, Doku-Werkzeug und Git-Hooks
 make gates          # läuft ohne Netz
 ```
+
+`make durchstich-ganzer-weg` prüft Identitätsanlage, Regelauswertung, Rollenzuweisung, Provisionierung und Entzug gegen
+PostgreSQL und Keycloak. Beim ersten Lauf können die gepinnten Container-Images geladen werden.
 
 Wie gebaut und getestet wird: [`docs/developer/bauen-und-testen.md`](docs/developer/bauen-und-testen.md).
 
