@@ -1,0 +1,59 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.model.Sha256
+import java.net.URL
+import java.nio.ByteBuffer
+
+/** Kanonische Schemadatei und ihr Digest nach SPEC-256 Nr. 6. */
+class PostgresSchemaFile internal constructor(private val bytes: ByteArray) {
+    val persistenceSchemaDigest: String = "sha256:${Sha256.hex(bytes)}"
+
+    fun toByteArray(): ByteArray = bytes.copyOf()
+}
+
+/** Leitet PostgreSQL-Schemadateien aus registrierten Typen und versionierten Schemaressourcen ab (SPEC-256). */
+object PostgresSchema {
+    /**
+     * [snapshots] stammen aus der Typregistratur. [resourceArtifacts] nennt die Artefaktnamen der gebundenen
+     * Module mit Schemaressource nach SPEC-446. Aus [classLoader] werden allein diese Ressourcen gelesen.
+     * Eine fehlende oder ungültige Ressource oder eine Namenskollision beendet die Ableitung mit einer Ausnahme.
+     */
+    @JvmStatic
+    fun derive(
+        snapshots: Collection<SchemaSnapshot>,
+        classLoader: ClassLoader,
+        resourceArtifacts: Collection<String>,
+    ): PostgresSchemaFile {
+        val base = checkNotNull(PostgresSchema::class.java.getResource("/META-INF/open-iam/postgresql-base.yaml")) {
+            "Grundschema des PostgreSQL-Adapters fehlt"
+        }
+        val tables = read(base).toMutableMap()
+        tables.addAllTables(SnapshotSchemaTables.derive(snapshots))
+        for (artifact in resourceArtifacts.sorted()) {
+            require(artifactName.matches(artifact)) { "Ungültiger Artefaktname einer Schemaressource: $artifact" }
+            val resource = "META-INF/open-iam/schema/$artifact.yaml"
+            val matches = classLoader.getResources(resource).toList()
+            require(matches.size == 1) {
+                "Genau eine Schemaressource für $artifact erwartet, gefunden: ${matches.size}"
+            }
+            tables.addAllTables(read(matches.single()))
+        }
+        SchemaTableValidation.validate(tables)
+        return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
+    }
+
+    private fun read(url: URL): Map<String, SchemaTable> {
+        val bytes = url.openStream().use { it.readBytes() }
+        val yaml = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+        return SchemaYamlReader.read(yaml, url.toExternalForm())
+    }
+
+    private fun MutableMap<String, SchemaTable>.addAllTables(additions: Map<String, SchemaTable>) {
+        for ((name, table) in additions) {
+            require(putIfAbsent(name, table) == null) { "Tabelle in mehr als einer Schemaquelle vorhanden: $name" }
+        }
+    }
+
+    private val artifactName = Regex("[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
+}

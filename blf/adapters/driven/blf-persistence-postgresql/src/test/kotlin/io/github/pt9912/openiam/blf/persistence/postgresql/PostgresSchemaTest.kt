@@ -1,0 +1,136 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SizeDefinition
+import java.net.URLClassLoader
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.HexFormat
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/** Die Ableitung bindet SPEC-254 und SPEC-256 an die kanonische Ausgabe und die Ressourcenprüfung nach SPEC-470. */
+class PostgresSchemaTest {
+    @TempDir
+    lateinit var root: Path
+
+    @Test
+    fun `Kanonisierung ignoriert die Eingabereihenfolge und ein reines Umordnen einer Werteliste`() {
+        resource("module", module)
+        val snapshot = snapshot(listOf("LOCKED", "ACTIVE"))
+        val first = derive(listOf(snapshot, destination), "module")
+        val secondSnapshot = snapshot(listOf("ACTIVE", "LOCKED")).let {
+            it.copy(propertyDefinitions = it.propertyDefinitions.reversed())
+        }
+        val second = derive(listOf(destination, secondSnapshot), "module")
+        val bytes = first.toByteArray()
+        assertArrayEquals(bytes, second.toByteArray())
+        assertEquals(first.persistenceSchemaDigest, second.persistenceSchemaDigest)
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+        assertEquals("sha256:${HexFormat.of().formatHex(digest)}", first.persistenceSchemaDigest)
+        bytes.fill(0)
+        assertArrayEquals(second.toByteArray(), first.toByteArray())
+    }
+
+    @Test
+    fun `Schema enthält physische Typen und mandantengebundene Schlüssel`() {
+        resource("module", module)
+        val text = derive(listOf(snapshot(listOf("LOCKED", "ACTIVE")), destination), "module")
+            .toByteArray().decodeToString()
+        for (line in listOf(
+            "a_code: { max_length: 24, required: true, type: text }",
+            "a_amount: { precision: 12, scale: 4, type: decimal }",
+            "a_secret: { type: text }",
+            "a_computed: { type: text }",
+            "undetermined_attributes: { type: json }",
+            "a_time: { timezone: true, type: datetime }",
+            "a_day: { type: date }",
+            "a_values: { type: json }",
+            "a_flag: { type: boolean }",
+            "a_x_score: { type: biginteger }",
+            "expression: \"a_state IN ('ACTIVE', 'LOCKED')\", name: ck_a_state",
+            "columns: [tenant_id, source_id]",
+            "references: { columns: [tenant_id, id], on_delete: restrict, table: obj_target }",
+            "primary_key: [tenant_id, id, key_id]",
+            "primary_key: [tenant_id, id, version]",
+            "  iam_test_record:",
+        )) assertTrue(text.contains(line), line)
+        assertTrue(text.endsWith("version: \"1.0.0\"\n"))
+    }
+
+    @Test
+    fun `ungültige Ressourcen und Kollisionen liefern keine Datei`() {
+        val variants = listOf(
+            "falsche Version" to module.replace("'1.0'", "'2.0'"),
+            "unbekannter Schlüssel" to "$module\nunknown: true",
+            "doppelter Schlüssel" to "$module\nname: open-iam",
+            "Dokumentmarke" to "---\n$module",
+            "Anker" to module.replace("open-iam", "&name open-iam"),
+            "Tag" to module.replace("open-iam", "!!str open-iam"),
+            "Mandant fehlt im Schlüssel" to module.replace("[tenant_id, id]", "[id]"),
+            "Installation mit tenant_id" to module.replace("iam_test_record", "blf_installation_test"),
+            "Tabelle kollidiert" to module.replace("iam_test_record", "blf_command"),
+        )
+        for ((label, input) in variants) {
+            resource("invalid", input)
+            assertThrows(IllegalArgumentException::class.java, { derive(emptyList(), "invalid") }, label)
+        }
+        assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "missing") }
+    }
+
+    private fun resource(artifact: String, input: String) {
+        val path = root.resolve("META-INF/open-iam/schema/$artifact.yaml")
+        Files.createDirectories(path.parent)
+        Files.writeString(path, input)
+    }
+
+    private fun derive(snapshots: List<SchemaSnapshot>, vararg modules: String): PostgresSchemaFile =
+        URLClassLoader(arrayOf(root.toUri().toURL()), null).use {
+            PostgresSchema.derive(snapshots, it, modules.toList())
+        }
+
+    private fun snapshot(values: List<String>) = SchemaSnapshot(
+        "test", "sha256:test",
+        listOf(
+            PropertyDefinition("code", DataType.TEXT, required = true, size = SizeDefinition(null, 24), unique = true),
+            PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(12, 4)),
+            PropertyDefinition("secret", DataType.TEXT, size = SizeDefinition(null, 24),
+                pseudonymization = Pseudonymization.DETERMINISTIC),
+            PropertyDefinition("computed", DataType.TEXT, calculated = true),
+            PropertyDefinition("time", DataType.DATETIME),
+            PropertyDefinition("day", DataType.DATE),
+            PropertyDefinition("values", DataType.LIST, elementType = DataType.INTEGER),
+            PropertyDefinition("flag", DataType.BOOLEAN),
+            PropertyDefinition("x_score", DataType.INTEGER, indexed = true),
+            PropertyDefinition("state", DataType.ENUM, enumValues = values),
+        ),
+        listOf(RelationDefinition("test_target", "target", 0, 1)),
+    )
+
+    private val destination = SchemaSnapshot("target", "sha256:target", emptyList(), emptyList())
+
+    private val module = """
+        version: 1.0.0
+        schema_format: '1.0'
+        # Die Eingabe kann Block- und Flussform mischen.
+        name: open-iam
+        tables:
+          iam_test_record:
+            primary_key: [tenant_id, id]
+            columns:
+              id:
+                type: uuid
+                required: true
+              tenant_id: { type: text, required: true, max_length: 64 }
+    """.trimIndent()
+}

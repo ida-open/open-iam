@@ -1,0 +1,131 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.model.Sha256
+
+/** Bildet die physischen Tabellen der registrierten Typen nach SPEC-254 und SPEC-256. */
+internal object SnapshotSchemaTables {
+    fun derive(snapshots: Collection<SchemaSnapshot>): Map<String, SchemaTable> = buildMap {
+        for (snapshot in snapshots) {
+            val name = "obj_${snapshot.typeId}"
+            addTable(name, objectTable(name, snapshot.propertyDefinitions))
+            addTable("${name}_history", historyTable())
+            for (relation in snapshot.relationDefinitions) {
+                addTable("rel_${relation.relationId}", relationTable(name, relation))
+            }
+            for (property in snapshot.propertyDefinitions) {
+                if (property.pseudonymization == Pseudonymization.DETERMINISTIC) {
+                    val formName = "pfm_${digestPrefix("${snapshot.typeId}.${property.attributeId}")}"
+                    addTable(formName, formTable(formName, name, property.unique))
+                }
+            }
+        }
+    }
+
+    private fun MutableMap<String, SchemaTable>.addTable(name: String, table: SchemaTable) {
+        require(putIfAbsent(name, table) == null) { "Schema enthält mehrere Tabellen mit dem Namen $name" }
+    }
+
+    private fun objectTable(name: String, properties: List<PropertyDefinition>): SchemaTable {
+        val columns = objectColumns.toMutableMap()
+        val indices = mutableListOf<SchemaIndex>()
+        val checks = mutableListOf<SchemaConstraint.Check>()
+        if (properties.any(PropertyDefinition::calculated)) {
+            columns["undetermined_attributes"] = SchemaColumn(SchemaColumnType.JSON)
+        }
+        for (property in properties) {
+            val column = "a_${property.attributeId.lowercase()}"
+            require(columns.putIfAbsent(column, property.columnDefinition()) == null) {
+                "Schema enthält mehrere Spalten mit dem Namen $name.$column"
+            }
+            if (property.unique || property.indexed || property.pseudonymization != Pseudonymization.NONE) {
+                indices += index(name, column, property.unique)
+            }
+            if (property.dataType == DataType.ENUM) checks += enumCheck(column, checkNotNull(property.enumValues))
+        }
+        return SchemaTable(columns, objectKey, indices, checks)
+    }
+
+    private fun historyTable(): SchemaTable = SchemaTable(
+        objectColumns + ("state" to SchemaColumn(SchemaColumnType.JSON, required = true)),
+        objectKey + "version",
+    )
+
+    private fun relationTable(source: String, relation: RelationDefinition): SchemaTable {
+        val name = "rel_${relation.relationId}"
+        return SchemaTable(
+            columns = mapOf(
+                TENANT to tenantColumn,
+                "relation_id" to uuidColumn,
+                "source_id" to uuidColumn,
+                "target_id" to uuidColumn,
+                "version" to versionColumn,
+            ),
+            primaryKey = listOf(TENANT, "relation_id"),
+            indices = listOf(index(name, "source_id", relation.max == 1), index(name, "target_id", false)),
+            constraints = listOf(
+                foreignKey("fk_${name}_source", "source_id", source),
+                foreignKey("fk_${name}_target", "target_id", "obj_${relation.targetTypeId}"),
+            ),
+        )
+    }
+
+    private fun formTable(name: String, target: String, unique: Boolean): SchemaTable = SchemaTable(
+        columns = mapOf(
+            TENANT to tenantColumn,
+            "id" to uuidColumn,
+            "key_id" to SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64),
+            "form" to SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 128),
+        ),
+        primaryKey = objectKey + "key_id",
+        indices = listOf(index(name, "form", unique)),
+        constraints = listOf(foreignKey("fk_${name}_id", "id", target)),
+    )
+
+    private fun foreignKey(name: String, column: String, table: String): SchemaConstraint.ForeignKey =
+        SchemaConstraint.ForeignKey(name, listOf(TENANT, column), table, objectKey)
+
+    private fun enumCheck(column: String, values: List<String>): SchemaConstraint.Check {
+        val names = values.sorted().joinToString(", ") { "'$it'" }
+        return SchemaConstraint.Check("ck_$column", "$column IN ($names)")
+    }
+
+    private fun index(table: String, column: String, unique: Boolean): SchemaIndex {
+        val prefix = if (unique) "ux" else "ix"
+        return SchemaIndex("${prefix}_${digestPrefix("$table.$column")}", listOf(TENANT, column), unique)
+    }
+
+    private fun digestPrefix(value: String): String = Sha256.hex(value).take(16)
+
+    private fun PropertyDefinition.columnDefinition(): SchemaColumn = when (dataType) {
+        DataType.TEXT -> SchemaColumn(
+            SchemaColumnType.TEXT, required, size?.max.takeIf { pseudonymization == Pseudonymization.NONE },
+        )
+        DataType.ENUM -> SchemaColumn(SchemaColumnType.TEXT, required)
+        DataType.INTEGER -> SchemaColumn(SchemaColumnType.BIGINTEGER, required)
+        DataType.DECIMAL -> checkNotNull(decimal).let {
+            SchemaColumn(SchemaColumnType.DECIMAL, required, decimal = SchemaDecimal(it.precision, it.scale))
+        }
+        DataType.BOOLEAN -> SchemaColumn(SchemaColumnType.BOOLEAN, required)
+        DataType.DATE -> SchemaColumn(SchemaColumnType.DATE, required)
+        DataType.DATETIME -> SchemaColumn(SchemaColumnType.DATETIME, required)
+        DataType.UUID -> SchemaColumn(SchemaColumnType.UUID, required)
+        DataType.LIST -> SchemaColumn(SchemaColumnType.JSON, required)
+    }
+
+    private const val TENANT = "tenant_id"
+    private val tenantColumn = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
+    private val uuidColumn = SchemaColumn(SchemaColumnType.UUID, required = true)
+    private val versionColumn = SchemaColumn(SchemaColumnType.BIGINTEGER, required = true)
+    private val objectKey = listOf(TENANT, "id")
+    private val objectColumns = mapOf(
+        TENANT to tenantColumn,
+        "id" to uuidColumn,
+        "schema_version" to SchemaColumn(SchemaColumnType.TEXT, required = true),
+        "version" to versionColumn,
+    )
+}

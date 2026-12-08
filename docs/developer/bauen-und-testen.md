@@ -159,6 +159,13 @@ Tests liegen unter `src/test/kotlin` ihres Gradle-Projekts und laufen mit JUnit.
 Projekt unter `build/reports/tests/`. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
 für welche Version übersetzt ist.
 
+`PostgresSchema.derive` nimmt die Snapshots der Typregistratur, den Classloader und die Artefaktnamen der Module
+mit Schemaressourcen entgegen. Die Ressourcen liegen unter `META-INF/open-iam/schema/` und sind nach SPEC-470
+geschrieben. `PostgresSchemaFile.toByteArray()` liefert die kanonische Datei. `persistenceSchemaDigest` ist ihr
+SHA-256-Digest. Der Adapter liest dabei keine Datenbank und führt kein DDL aus. `make durchstich` prüft die Datei
+mit dem gepinnten Schema-Generator auf einer leeren PostgreSQL-Datenbank und prüft das Lesen, die Eindeutigkeit,
+die Fremdschlüsselabweisung und die Indexwirkung für zwei Mandanten.
+
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.
 Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projektabhängigkeiten auf

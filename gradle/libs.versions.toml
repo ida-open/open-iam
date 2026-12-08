@@ -4,6 +4,7 @@
 kotlin = "2.4.21"
 junit = "6.1.3"
 postgresql = "42.7.7"
+snakeyaml-engine = "2.10"
 detekt = "2.0.0-alpha.6"
 konsist = "0.18.1"
 
@@ -13,6 +14,7 @@ junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
 detekt-cli = { module = "dev.detekt:detekt-cli", version.ref = "detekt" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
