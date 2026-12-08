@@ -331,6 +331,7 @@ class ContractViolationTest {
         v("record-store", Defect.RECORD_ERASE_SKIPS_CHILD_TABLE, "PERS-CT-10"),
         v("record-store", Defect.RECORD_ERASE_IGNORES_TENANT, "PERS-CT-10", "PERS-CT-18", "ISO-03"),
         v("record-store", Defect.RECORD_SCOPE_CHECK_AFTER_LOCK, "PERS-CT-18"),
+        v("record-store", Defect.RECORD_REJECTS_INSTALLATION, "PERS-CT-18"),
         v("record-store", Defect.RECORD_FIND_EQUALS_FIRST_ONLY, "PERS-CT-10"),
         v("record-store", Defect.RECORD_COUNT_EQUALS_FIRST_ONLY, "PERS-CT-10"),
         v(

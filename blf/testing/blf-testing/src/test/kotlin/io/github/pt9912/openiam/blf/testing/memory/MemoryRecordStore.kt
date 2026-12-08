@@ -17,26 +17,34 @@ import io.github.pt9912.openiam.blf.testing.RecordContractTable
 /**
  * `RecordStore` im Speicher für die Tabellen der Fälle: Die Tabelle `name` führt den Primärschlüssel `id`, den Index
  * über `(grp, rank)` und den eindeutigen Index über `code`; die Tabelle `childName` den Primärschlüssel `id`, die
- * `required`-Spalte `parent` und den Fremdschlüssel auf `name`.
+ * `required`-Spalte `parent` und den Fremdschlüssel auf `name`. Die Installationstabelle führt denselben fachlichen
+ * Primärschlüssel und Datensätze ohne Mandanten.
  */
 class MemoryRecordStore(private val defect: Defect?, private val tables: RecordContractTable) : RecordStore {
     private val parentName = tables.name
     private val childName = tables.childName
+    private val installationName = tables.installationName
 
-    private fun tableOf(name: String): String {
-        require(name == parentName || name == childName) { "Tabelle nicht deklariert" }
+    private fun tableOf(name: String, tenantId: TenantId?): String {
+        if ((tenantId == null) != (name == installationName)) throw ScopeViolation()
+        if (tenantId == null && defect == Defect.RECORD_REJECTS_INSTALLATION) throw ScopeViolation()
+        require(name == parentName || name == childName || name == installationName) { "Tabelle nicht deklariert" }
         return name
+    }
+
+    private fun Transaction.checkRecordScope(tenantId: TenantId?) {
+        if (tenantId != null) checkScope(defect, tenantId)
     }
 
     private fun fold(value: TypedValue, caseless: Boolean = defect == Defect.CASE_INSENSITIVE): TypedValue =
         if (caseless && value is TypedValue.Text) TypedValue.Text(value.value.lowercase()) else value
 
-    private fun key(tenantId: TenantId, table: String, id: TypedValue, caseless: Boolean = false) =
-        Key("record", tenantId.value, table to fold(id, caseless || defect == Defect.CASE_INSENSITIVE))
+    private fun key(tenantId: TenantId?, table: String, id: TypedValue, caseless: Boolean = false) =
+        Key("record", tenantId?.value, table to fold(id, caseless || defect == Defect.CASE_INSENSITIVE))
 
-    private fun rows(tx: Transaction, tenantId: TenantId, table: String, ignoreTenant: Boolean) =
+    private fun rows(tx: Transaction, tenantId: TenantId?, table: String, ignoreTenant: Boolean) =
         tx.memory().entries("record")
-            .filterKeys { (ignoreTenant || it.tenant == tenantId.value) && (it.id as Pair<*, *>).first == table }
+            .filterKeys { (ignoreTenant || it.tenant == tenantId?.value) && (it.id as Pair<*, *>).first == table }
 
     private fun violation(table: String, constraint: String) = RecordViolation(table, constraint)
 
@@ -56,30 +64,27 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         key: List<TypedValue>,
         lock: LockMode,
     ): Record? {
-        val tenant = tenantId ?: throw ScopeViolation()
-        val name = tableOf(table)
-        val stored = key(tenant, name, idOf(key))
+        val name = tableOf(table, tenantId)
+        val stored = key(tenantId, name, idOf(key))
         if (defect == Defect.RECORD_SCOPE_CHECK_AFTER_LOCK) tx.memory().lock(stored, lock)
-        tx.checkScope(defect, tenant)
+        tx.checkRecordScope(tenantId)
         tx.memory().lock(stored, lock)
         if (defect != Defect.IGNORES_TENANT_READ) return tx.memory().get(stored) as Record?
-        return rows(tx, tenant, name, true).entries.firstOrNull { it.key.id == stored.id }?.value as Record?
+        return rows(tx, tenantId, name, true).entries.firstOrNull { it.key.id == stored.id }?.value as Record?
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
-        val tenant = tenantId ?: throw ScopeViolation()
-        tx.checkScope(defect, tenant)
-        write(tx, tenant, tableOf(table), record, ifAbsent = false)
+        tx.checkRecordScope(tenantId)
+        write(tx, tenantId, tableOf(table, tenantId), record, ifAbsent = false)
     }
 
     override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean {
-        val tenant = tenantId ?: throw ScopeViolation()
-        tx.checkScope(defect, tenant)
-        return write(tx, tenant, tableOf(table), record, ifAbsent = true)
+        tx.checkRecordScope(tenantId)
+        return write(tx, tenantId, tableOf(table, tenantId), record, ifAbsent = true)
     }
 
     /** Legt den Datensatz an; `false` nur bei `ifAbsent` und belegtem Primärschlüssel. */
-    private fun write(tx: Transaction, tenantId: TenantId, table: String, record: Record, ifAbsent: Boolean): Boolean {
+    private fun write(tx: Transaction, tenantId: TenantId?, table: String, record: Record, ifAbsent: Boolean): Boolean {
         val id = requireNotNull(record.fields["id"]) { "Datensatz ohne Primärschlüssel" }
         val caseless = ifAbsent && defect == Defect.RECORD_INSERT_IF_ABSENT_CASE_INSENSITIVE
         val stored = key(tenantId, table, id, caseless)
@@ -100,7 +105,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
 
     private fun occupied(
         tx: Transaction,
-        tenantId: TenantId,
+        tenantId: TenantId?,
         table: String,
         record: Record,
         stored: Key,
@@ -124,7 +129,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         if (record.fields["parent"] == null) throw violation(table, "parent")
     }
 
-    private fun checkReferences(tx: Transaction, tenantId: TenantId, table: String, record: Record, skipped: Boolean) {
+    private fun checkReferences(tx: Transaction, tenantId: TenantId?, table: String, record: Record, skipped: Boolean) {
         if (skipped || table != childName) return
         val parent = record.fields["parent"] ?: return
         if (tx.memory().get(key(tenantId, parentName, parent)) == null) throw violation(table, tables.childReference)
@@ -133,7 +138,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
     /** Ein Wert des eindeutigen Index kommt je Mandant einmal vor; Datensätze ohne Wert kollidieren nicht. */
     private fun checkUnique(
         tx: Transaction,
-        tenantId: TenantId,
+        tenantId: TenantId?,
         table: String,
         record: Record,
         self: Key,
@@ -177,11 +182,10 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         expected: Record,
         changes: Record,
     ): Boolean {
-        val tenant = tenantId ?: throw ScopeViolation()
-        tx.checkScope(defect, tenant)
-        val name = tableOf(table)
-        val stored = key(tenant, name, idOf(key))
-        val foreign = rows(tx, tenant, name, true).keys.firstOrNull { it.id == stored.id }
+        tx.checkRecordScope(tenantId)
+        val name = tableOf(table, tenantId)
+        val stored = key(tenantId, name, idOf(key))
+        val foreign = rows(tx, tenantId, name, true).keys.firstOrNull { it.id == stored.id }
         val target = if (defect == Defect.IGNORES_TENANT_WRITE) foreign ?: stored else stored
         val current = tx.memory().get(target) as Record?
             ?: if (defect == Defect.UPDATE_CREATES_RECORD) Record(emptyMap()) else return false
@@ -194,9 +198,9 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         }
         val record = Record(merged)
         checkRequired(name, record, defect == Defect.RECORD_REQUIRED_NOT_ENFORCED_ON_UPDATE)
-        checkReferences(tx, tenant, name, record, defect == Defect.RECORD_FK_NOT_ENFORCED_ON_UPDATE)
+        checkReferences(tx, tenantId, name, record, defect == Defect.RECORD_FK_NOT_ENFORCED_ON_UPDATE)
         if ("code" in changes.fields && defect != Defect.RECORD_UNIQUE_NOT_ENFORCED_ON_UPDATE) {
-            checkUnique(tx, tenant, name, record, target, defect == Defect.RECORD_UNIQUE_COLLIDES_WITH_SELF)
+            checkUnique(tx, tenantId, name, record, target, defect == Defect.RECORD_UNIQUE_COLLIDES_WITH_SELF)
         }
         tx.memory().put(target, record)
         return true
@@ -209,18 +213,17 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         key: List<TypedValue>,
         expected: Record,
     ): Boolean {
-        val tenant = tenantId ?: throw ScopeViolation()
-        tx.checkScope(defect, tenant)
-        val name = tableOf(table)
-        val stored = key(tenant, name, idOf(key))
-        val foreign = rows(tx, tenant, name, true).keys.firstOrNull { it.id == stored.id }
+        tx.checkRecordScope(tenantId)
+        val name = tableOf(table, tenantId)
+        val stored = key(tenantId, name, idOf(key))
+        val foreign = rows(tx, tenantId, name, true).keys.firstOrNull { it.id == stored.id }
         val target = if (defect == Defect.IGNORES_TENANT_WRITE) foreign ?: stored else stored
         val current = tx.memory().get(target) as Record? ?: return defect == Defect.RECORD_DELETE_ABSENT_TRUE
         val firstOnly = defect == Defect.RECORD_DELETE_EXPECTED_FIRST_ONLY
         val never = defect == Defect.RECORD_DELETE_MISSING_NEVER_MATCHES
         val stale = !matches(current, expected, firstOnly, never)
         if (stale && defect != Defect.DELETE_STALE_VERSION_ACCEPTED) return false
-        val referenced = name == parentName && rows(tx, tenant, childName, false).values
+        val referenced = name == parentName && rows(tx, tenantId, childName, false).values
             .any { (it as Record).fields["parent"] == current.fields["id"] }
         if (referenced && defect != Defect.RECORD_FK_NOT_ENFORCED_ON_DELETE) {
             throw violation(childName, tables.childReference)
@@ -230,15 +233,14 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
     }
 
     override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
-        val tenant = tenantId ?: throw ScopeViolation()
-        val name = tableOf(table)
+        val name = tableOf(table, tenantId)
         val columns = orderColumns(name, query.index)
         val ignoreTenant = defect == Defect.IGNORES_TENANT_SELECTION
         if (defect == Defect.RECORD_SCOPE_CHECK_AFTER_LOCK) {
-            lockAll(tx, tenant, name, selection(tx, tenant, name, query, columns, ignoreTenant, false), query.lock)
+            lockAll(tx, tenantId, name, selection(tx, tenantId, name, query, columns, ignoreTenant, false), query.lock)
         }
-        tx.checkScope(defect, tenant)
-        val selected = selection(tx, tenant, name, query, columns, ignoreTenant, forCount = false)
+        tx.checkRecordScope(tenantId)
+        val selected = selection(tx, tenantId, name, query, columns, ignoreTenant, forCount = false)
         val ordered = ordered(selected, columns, query)
         val behind = behind(ordered, columns, query)
         val page = if (defect == Defect.RECORD_LIMIT_IGNORED) behind else behind.take(query.limit)
@@ -247,16 +249,16 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         } else {
             page
         }
-        lockAll(tx, tenant, name, shown, query.lock)
+        lockAll(tx, tenantId, name, shown, query.lock)
         return RecordPage(shown, next(behind, shown, columns, query))
     }
 
-    private fun lockAll(tx: Transaction, tenantId: TenantId, table: String, records: List<Record>, lock: LockMode) =
+    private fun lockAll(tx: Transaction, tenantId: TenantId?, table: String, records: List<Record>, lock: LockMode) =
         records.forEach { tx.memory().lock(key(tenantId, table, it.fields.getValue("id")!!), lock) }
 
     private fun selection(
         tx: Transaction,
-        tenantId: TenantId,
+        tenantId: TenantId?,
         table: String,
         query: RecordQuery,
         columns: List<String>,
@@ -389,19 +391,18 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
     }
 
     override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long {
-        val tenant = tenantId ?: throw ScopeViolation()
-        val name = tableOf(table)
+        val name = tableOf(table, tenantId)
         val columns = orderColumns(name, query.index)
-        tx.checkScope(defect, tenant)
+        tx.checkRecordScope(tenantId)
         val ignoreTenant = defect == Defect.IGNORES_TENANT_SELECTION
-        val selected = selection(tx, tenant, name, query, columns, ignoreTenant, forCount = true)
+        val selected = selection(tx, tenantId, name, query, columns, ignoreTenant, forCount = true)
         val ordered = ordered(selected, columns, query.copy(descending = false))
         val shown = when {
             defect == Defect.RECORD_COUNT_AFTER -> behind(ordered, columns, query.copy(descending = false))
             else -> ordered
         }
         val counted = if (defect == Defect.RECORD_COUNT_LIMITED) shown.take(query.limit) else shown
-        if (defect == Defect.RECORD_COUNT_LOCKS) lockAll(tx, tenant, name, counted, query.lock)
+        if (defect == Defect.RECORD_COUNT_LOCKS) lockAll(tx, tenantId, name, counted, query.lock)
         return counted.size.toLong()
     }
 

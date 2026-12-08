@@ -788,6 +788,9 @@ enum class Defect {
     /** `get` und `find` sperren, bevor sie den Geltungsraum prüfen. */
     RECORD_SCOPE_CHECK_AFTER_LOCK,
 
+    /** Weist die Datensatzoperationen der Installation auch mit korrektem Geltungsraum ab. */
+    RECORD_REJECTS_INSTALLATION,
+
     /** `insert` und `update` speichern `since` nicht. */
     REGISTRY_DROPS_SINCE,
 

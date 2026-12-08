@@ -17,6 +17,8 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.A
  * - [childName] mit `tenant_id` und den Spalten `id` (`TEXT`, Primärschlüssel nach `tenant_id`) und `parent` (`TEXT`,
  *   `required`), dazu der Fremdschlüssel [childReference] von `(tenant_id, parent)` auf `(tenant_id, id)` von [name]
  *   mit der Wirkung, dass ein verwiesener Datensatz nicht entfernt wird.
+ * - [installationName] mit denselben fachlichen Spalten wie [name] und Primärschlüssel `id`.
+ *   Die Modulressource deklariert sie als Installationstabelle ohne `tenant_id`.
  */
 data class RecordContractTable(
     val name: String,
@@ -24,7 +26,9 @@ data class RecordContractTable(
     val uniqueIndexName: String,
     val childName: String,
     val childReference: String,
-)
+) {
+    val installationName: String get() = "blf_installation_record_contract"
+}
 
 /**
  * Aufbau der Fälle von `RecordStore`: die `UnitOfWork`, der Speicher und die Tabellen. Den Zustand stellt jeder Fall
