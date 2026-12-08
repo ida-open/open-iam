@@ -80,7 +80,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Beobachtungs-Register fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das in §7.
 
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
 
 ## 3. Plan (vor Code)
 

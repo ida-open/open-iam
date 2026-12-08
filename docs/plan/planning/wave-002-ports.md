@@ -419,8 +419,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
 beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
 nicht vom Schreibort.
 
-Ergebnis: entsteht bei der Closure (`wave-002-ports-results.md`, Geschwister im Ruheort `done/`).
-Zähler: entsteht bei der Closure (Beobachtungs-Register, eine Ebene über dem Ruheort).
+Ergebnis: [Closure-Notiz](wave-002-ports-results.md).
+Zähler: [Beobachtungs-Register](../observations/).
 
 Beobachtungs-Register bei der Eröffnung: Die Ablage führt `BEO-ALL` mit vielen Einträgen. Gesichtet ist nur der
 Eintrag, der diese Eröffnung betrifft: `abweichung-gedeckt-von-proposed-adr` (verkörpert, siehe §2). Ob ein weiterer
