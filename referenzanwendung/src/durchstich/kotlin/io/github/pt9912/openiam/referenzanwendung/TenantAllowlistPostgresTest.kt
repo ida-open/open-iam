@@ -32,8 +32,8 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -102,11 +102,11 @@ class TenantAllowlistPostgresTest {
             port.apply(good, freigabe.eintraege)
             for (scope in listOf(blocked, pending)) {
                 assertCode(ErrorCode.TENANT_SUSPENDED) { port.apply(scope, freigabe.eintraege) }
-                assertEquals(emptyList(), allowlistEvents(application, scope))
+                assertTrue(allowlistEvents(application, scope).isEmpty())
             }
             for (scope in listOf(deleted, scope())) {
                 assertCode(ErrorCode.TENANT_UNKNOWN) { port.apply(scope, freigabe.eintraege) }
-                assertEquals(emptyList(), allowlistEvents(application, scope))
+                assertTrue(allowlistEvents(application, scope).isEmpty())
             }
             assertEquals(AllowlistState(0, false), port.apply(isolated, emptyList()))
             assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
@@ -260,7 +260,7 @@ class TenantAllowlistPostgresTest {
     private fun load(application: Basiskomposition, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
         application.unitOfWork.execute(scope) { tx ->
             val catalog = application.rules as CatalogView
-            assertNotNull(catalog.standContent(tx, scope.tenantId, stand.packageId, stand.version)).stand
+            checkNotNull(catalog.standContent(tx, scope.tenantId, stand.packageId, stand.version)).stand
         }
 
     private fun allowlistEvents(application: Basiskomposition, scope: TransactionScope.Tenant): List<AuditEventDraft> =
