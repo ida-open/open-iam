@@ -74,8 +74,10 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   [slice-135](done/wave-002-ports/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md) und
   [slice-242](done/wave-002-ports/slice-242-unbekannte-cursor-am-auditchainstore-abweisen.md) mit
   `PERS-CT-16` zur neutralen Abweisung unbekannter Cursor.
-- **Objekte, Relationen und Hintergrundarbeit.** `blf-engine` setzt die Objekt- und Relationsports mit
-  `MANAGED_TYPE_WRITE_REJECTED` um (SPEC-253 Nr. 10 d), THR-085, SEC-103 (a) im Modul). Der Speicheradapter
+- **Objekte, Relationen und Hintergrundarbeit.** `blf-engine` schützt die bestehenden Objektbefehle `create` und
+  `update` mit `MANAGED_TYPE_WRITE_REJECTED` (SPEC-253 Nr. 10 d), THR-085, SEC-103 (a) im Modul).
+  [Slice 181](open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
+  übernimmt die Abweisungen bei Löschung sowie direkten und eingebetteten Relationsänderungen. Der Speicheradapter
   übernimmt `typeOf`, `pageByValue`, `removeForms`, Gleichheitsformen, Löschprotokoll, `eraseTenant`,
   `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED` bei jedem Fremdschlüssel. `byTarget` bekommt `after?`, sobald
   ein Aufrufer blättert. Der Speicheradapter übernimmt auch die übrigen Operationen von `OutboxStore` und

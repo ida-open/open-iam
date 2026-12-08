@@ -45,6 +45,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 als Unterbau, und sind dort grün; jede Zusage, die sie prüfen, hat einen Fall, der unter einem Einbau in der
 Komponente rot wird.
 
+Die Schreibpfade übernehmen den Schutz verwalteter Typen aus
+[Slice 257](slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md) für `delete`, `createRelation`,
+`deleteRelation` und eingebettete Relationsänderungen in `create` und `update`. Die Prüfungen folgen
+SPEC-253 Nr. 10 d) und der Reihenfolge aus SPEC-440 Nr. 5. Sie tragen diesen Teil von `SEC-103` (a).
+
 Gelesen vor dem Bauen: `slice-170` §3 (Lücken G-1 bis G-7 und die gewählten Formen des Doubles), `slice-149` §6
 (`OBJECT_REFERENCED` und `RELATION_INVALID` bei ausgehender Relation und fehlender Quelle, Trigger: Start dieses
 Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Komponente bei `delete` und
@@ -52,7 +57,7 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Berechtigung, Audit-Ereignisse, Ereignisse der Outbox, Regeln und `decisions`, verwaltete Typen, Eindeutigkeit und
+- Berechtigung, Audit-Ereignisse, Ereignisse der Outbox, Regeln und `decisions`, Eindeutigkeit und
   Pseudonymisierung — soweit `ObjectComponent` sie für `create` und `update` nicht schon trägt, bleiben sie bei dem
   Slice der Welle, der sie baut; dieser Slice gibt `delete`, `list` und den Relationen dieselben Hilfswege wie
   `create` und `update`, keine neue Fähigkeit. Was er dabei offen lässt, nennt §7 mit Träger.
@@ -79,6 +84,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       der Operationen (Version plus 1 bei `delete`, Relationen in einer Transaktion, `OBJECT_REFERENCED` bei
       eingehender Referenz, Kardinalität, `limit` und `cursor`, Mandantentrennung) färbt ein Einbau in der Komponente
       mindestens einen Fall rot (Mutationsprobe in der Verifikation).
+- [ ] Der Schutz verwalteter Typen und Relationen weist die neuen Schreibpfade nach der Berechtigungsprüfung ab.
+      Die Fälle belegen `MANAGED_TYPE_WRITE_REJECTED`, Abweisungsaudit und unveränderte Objekt- und Relationsstände.
 - [ ] `make gates` grün; die drei Durchstiche grün, soweit Code in Kern oder Referenzanwendung sich ändert.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
