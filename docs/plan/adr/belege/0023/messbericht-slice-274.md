@@ -2,7 +2,8 @@
 
 Die größte wiederkehrende Differenz in Bestand A liegt in der übrigen Schreibzeit. Sie ergibt sich aus der
 Schreibtransaktionszeit abzüglich der beiden gemessenen Sperrwarteintervalle und des JDBC-Commits. Pro bestätigtem
-Schreib-Commit steigt sie im Median von **1,416 auf 2,385 ms**. Die sonstigen Verbindungsabschnitte steigen von **2,216 auf 2,682 ms**. Beide Größen
+Schreib-Commit steigt sie im Median von **1,416 auf 2,385 ms**.
+Die sonstigen Verbindungsabschnitte steigen von **2,216 auf 2,682 ms**. Beide Größen
 steigen in allen fünf Paaren. Die Marker grenzen diese Abschnitte ein. Die einzelnen SQL-Operationen und ihre
 Serverwartezeiten bleiben offen.
 

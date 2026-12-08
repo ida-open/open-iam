@@ -46,19 +46,19 @@ getrennt ohne Zielwert gemessen.
 
 ## 2. Definition of Done
 
-- [ ] Die Auswertung verarbeitet die zehn gültigen A-Läufe des verifizierten Slice-049-Belegs mit dem
+- [x] Die Auswertung verarbeitet die zehn gültigen A-Läufe des verifizierten Slice-049-Belegs mit dem
       dokumentierten Schema. Die festen Gegenproben in §3 sind einmal beobachtet. Rohdaten, Mess-Commit,
       Berichtsfassung und Auswertung sind reproduzierbar verbunden.
-- [ ] Ein prüfbarer Beleg unter [ADR-0023-Belege](../../adr/belege/0023/README.md) nennt je Paar die
+- [x] Ein prüfbarer Beleg unter [ADR-0023-Belege](../../adr/belege/0023/README.md) nennt je Paar die
       Zeitzerlegung und die Replikatverteilung, weist Überlappungen und Rest aus, und benennt die
       belegte Eingrenzung oder die verbleibende Messlücke. Die ursprüngliche Abnahme bleibt nachvollziehbar.
-- [ ] `make gates` ist grün.
-- [ ] Unabhängiger Review und unabhängige Verifikation unter `docs/reviews/`, mit geprüftem Commit.
-- [ ] Doku aktualisiert, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
-- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
-- [ ] Die nächste Welle-Closure prüft die drei Paarungen.
+- [x] `make gates` ist grün.
+- [x] Unabhängiger Review und unabhängige Verifikation unter `docs/reviews/`, mit geprüftem Commit.
+- [x] Doku aktualisiert, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [x] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [x] Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan vor Code
 
@@ -140,19 +140,23 @@ Review sowie die Verifikation nennen den geprüften Stand. Die grüne DoD und de
 ## 6. Risiken und offene Punkte
 
 - Verbindungsintervalle und Katalogmessung überlappen. §3 legt die prüfbare Interpretation fest.
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten. Die Katalogzeit bleibt in ihrer eigenen Auswertung außerhalb der disjunkten Summe.
 - Die Restzeit lässt sich mit vorhandenen Markern fachlich nicht weiter zuordnen oder die Paar-Differenzen
   wechseln die Richtung. Der Bericht trägt die begrenzte Aussage.
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen für einzelne SQL- und Serveranteile. Die vorhandenen Kategorien begrenzen die Aussage.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert.** Alle zehn A-Laufzeiten und 15 Replikatfenster stimmen bis auf die Nanosekunde.
+  Die Falsifizierer halten Überlappung, Nachlauf, Markerpflicht, Laufbezug und den Primärbeleg.
+  [Messbericht](../../adr/belege/0023/messbericht-slice-274.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-274-verifikation.md).
+- **Was ging anders als geplant.** Die vorhandenen Marker trennen die übrige Schreibzeit und die
+  sonstigen Transaktionen. Einzelne SQL-Aufrufe und Wartearten bleiben in diesen Klassen offen.
+- **Steering-Loop-Eintrag.** Bei der Zerlegung konkurrierender Zeitfenster die lokale Endgrenze und
+  die Überlappungen separat halten. Ein Fenster mit Rückgabe nach dem letzten Commit ist der feste Gegenfall.
+- **Beobachtungs-Register.** `BEO-ALL/aussage-ueber-den-messumfang-hinaus`.
+- **Folge-Slices.** `slice-275` ergänzt Lauf- und Sperrmarken an den produktiven Aufrufen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
