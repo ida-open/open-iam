@@ -118,3 +118,4 @@
   ([`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)); ob ein Target existiert, sagt
   `make help`, und seine Bindung steht in [`harness/README.md`](../../../harness/README.md#sensors-feedback-gates)
   §Sensors.
+| [0097](0097-postgresql-hash-regeln-fuer-gewoehnlichen-objekttext.md) | Neutralen Objekttext durch d-migrate in PostgreSQL abbilden | Accepted | [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md), [ADR-0096](0096-sql-ausdruecke-allein-im-postgresql-adapter.md) |
