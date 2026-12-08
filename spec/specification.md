@@ -9860,8 +9860,9 @@ Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapte
 | `SPV-CT-03` | `resolve` bei nicht erreichbarer Verwahrung |
 | `PRC-CT-06` | `wake` und `cancel` bei nicht erreichbarer Engine |
 
-Die Abweisung einer unbekannten Referenz oder eines fremden Schlüssels behält ihr fachliches Orakel. Innerhalb
-eines gemischten Vertragsfalls gilt die Ausfall-Einstufung allein für den in der Tabelle bezeichneten Aufruf.
+Die Abweisung einer unbekannten Referenz oder eines fremden Schlüssels behält ihr fachliches Orakel. In einem
+gemischten Vertragsfall gilt die Ausfall-Einstufung für den Aufruf, der den gewöhnlichen Ausfall auslöst.
+Die Tabelle bezeichnet diese Aufrufe für die dort aufgeführten Vertragsfälle.
 
 Bezug: [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen); die Crash-Fixtures dienen zugleich
 dem Nachweis von [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
