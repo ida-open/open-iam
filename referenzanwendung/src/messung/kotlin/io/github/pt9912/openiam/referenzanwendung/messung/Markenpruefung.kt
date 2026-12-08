@@ -45,8 +45,9 @@ internal object Markenpruefung {
         val lesen = versuch.singleOrNull { it.marke.status == "OK" && it.marke.ende <= schreiben.marke.start }
             ?: error("Vorbereitungstransaktion fehlt")
         val erfolge = lesen.direkt.filter { it.status == "OK" }
-        val pflicht = setOf("RULE_EVALUATE", "POOL_WAIT", "POOL_VALIDATE", "JDBC_COMMIT")
-        check(erfolge.map { it.operation }.toSet().containsAll(pflicht) &&
+        val typen = erfolge.map { it.operation }.toSet()
+        check(typen.containsAll(setOf("RULE_EVALUATE", "POOL_WAIT", "JDBC_COMMIT")) &&
+            ("POOL_VALIDATE" in typen || "POOL_OPEN" in typen) &&
             erfolge.any { it.operation == "RULE_LOAD" && it.detail == "REFERENCE" }) {
             "Unvollständige Marke in der Vorbereitungstransaktion"
         }

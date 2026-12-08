@@ -63,6 +63,10 @@ object Steuerung {
                 "gegenprobe" -> Gegenprobe(::url).pruefen(Messprofil.valueOf(args[1]), args[2], args[3], args[4].toInt())
                 "auswerten" -> Messauswertung.auswerten(Laufergebnis.lesen(ergebnisse), args[1].toInt(), args[2].toInt())
                 "diagnose-auswerten" -> Diagnosepaare.auswerten(File(args[1]), Laufergebnis.lesen(ergebnisse))
+                "markenvorprobe" -> {
+                    MarkenVorprobe.main(arrayOf(url(args[1]), args[2]))
+                    0
+                }
                 "sperrprobe" -> Sperrenprobe({ DriverManager.getConnection(url(args[1])) }, kontext("t-messung"))
                     .fahren(java.nio.file.Path.of(args[2]))
                 else -> {

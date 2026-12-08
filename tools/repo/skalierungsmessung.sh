@@ -23,7 +23,7 @@ anzahl="${2:-10000}"
 laeufe="${3:-5}"
 diagnose="${MESSUNG_DIAGNOSE:-aus}"
 marken="$protokoll.marken"
-[[ "$diagnose" == aus || "$diagnose" == an || "$diagnose" == sperren ]] || die "MESSUNG_DIAGNOSE erlaubt aus, an oder sperren"
+[[ "$diagnose" == aus || "$diagnose" == an || "$diagnose" == sperren || "$diagnose" == vorprobe ]] || die "MESSUNG_DIAGNOSE erlaubt aus, an, sperren oder vorprobe"
 [[ "$anzahl" =~ ^[1-9][0-9]*$ && "$laeufe" =~ ^[1-9][0-9]*$ ]] || die "auftraege und laeufe sind positive ganze Zahlen"
 
 export MESSUNG_KERNE="${MESSUNG_KERNE:-1,2,3}"
@@ -185,8 +185,8 @@ haupt() {
 	echo "LAEUFE_TSV $laeufe_tsv"
 	if [ "$diagnose" = an ]; then
 		echo "DIAGNOSEMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_A=3 markenprobe_B=1"
-	elif [ "$diagnose" = sperren ]; then
-		echo "DIAGNOSE PostgreSQL-Sperrprobe außerhalb der Lastmessung"
+	elif [ "$diagnose" = sperren ] || [ "$diagnose" = vorprobe ]; then
+		echo "DIAGNOSE $diagnose außerhalb der Lastmessung"
 	else
 		echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_je_profil=$laeufe"
 	fi
@@ -211,6 +211,12 @@ haupt() {
 	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
 	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
 
+	if [ "$diagnose" = vorprobe ]; then
+		source "$root/tools/repo/skalierungsmessung-vorprobe.sh"
+		diag_vorprobe
+		echo "MARKENVORPROBE_EXIT 0"
+		exit 0
+	fi
 	if [ "$diagnose" = sperren ]; then
 		mkdir "$marken" "$MESSUNG_ARBEIT/sperrprobe" || die "Neues Belegverzeichnis $marken erforderlich"
 		bash "$root/tools/repo/durchstich-schema.sh" "$MESSUNG_ARBEIT" legacy

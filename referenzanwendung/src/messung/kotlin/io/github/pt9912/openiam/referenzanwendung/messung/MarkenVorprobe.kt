@@ -39,11 +39,15 @@ internal object MarkenVorprobe {
         fachlich.getOrThrow()
         check(beendet) { "Vorprobe konnte die Aufnahme nicht schließen" }
         val daten = Markendaten.lesen(verzeichnis, "Vorprobe", 1)
-        pruefePool(daten)
+        val ersteQueue = daten.first { it.operation == "QUEUE_CLAIM" }
+        pruefePool(daten.filter { it.ende <= ersteQueue.start })
         pruefeQueue(daten)
         pflichtmarken(daten)
         rotation(verzeichnis)
         luecke(verzeichnis)
+        val lauf = runCatching { Markendaten.lesen(verzeichnis, "AndererLauf", 1) }.exceptionOrNull()
+        check(lauf?.message == "Endmanifest fehlt, Bindung oder Status ungültig")
+        println("MARKEN-GEGENPROBE falsche Laufbindung erkannt")
         println("MARKEN-VORPROBE Poolgrenzen, Claims, Auftrag, Versuch, TX und JFR-Vollständigkeit PASS")
     }
 
@@ -73,9 +77,12 @@ internal object MarkenVorprobe {
 
     private fun queue(verbinden: () -> Connection) {
         val tenant = TenantId("t-messung")
-        Basiskomposition(verbinden).use { app ->
+        var erste: Connection? = null
+        val quelle = { verbinden().also { if (erste == null) erste = it } }
+        Basiskomposition(quelle, persistence = PersistenceSettings(connections = 1)).use { app ->
             val auftraege = checkNotNull(app.recalculation.claim(tenant))
             check(auftraege.size == 2)
+            checkNotNull(erste).close()
             auftraege.forEach { check(app.recalculation.process(it) == JobOutcome.COMPLETED) }
             check(checkNotNull(app.recalculation.claim(tenant)).isEmpty())
             check(app.recalculation.claim(TenantId("t-fehlt"), unknownIsError = false) == null)
@@ -115,6 +122,14 @@ internal object MarkenVorprobe {
         val auftraege = daten.filter { it.start >= ersterClaim.start }
         val fenster = Markenhierarchie.bilden(auftraege)
         Markenpruefung.pflichtmarken(fenster, Messprofil.A, 2)
+        val ersatz = fenster.single { tx -> tx.marke.operation == "TX" &&
+            tx.direkt.any { it.operation == "RULE_EVALUATE" } && tx.direkt.any { it.operation == "POOL_OPEN" } }
+        check(ersatz.direkt.any { it.operation == "POOL_VALIDATE" && it.status == "INVALID" })
+        val leer = runCatching { Markenpruefung.pflichtmarken(emptyList(), Messprofil.A, 2) }.exceptionOrNull()
+        check(leer?.message == "Abgeschlossene Aufträge und Schreib-Commits weichen ab")
+        val ohneErsatz = Markenhierarchie.bilden(auftraege - ersatz.direkt.single { it.operation == "POOL_OPEN" })
+        val poolLuecke = runCatching { Markenpruefung.pflichtmarken(ohneErsatz, Messprofil.A, 2) }.exceptionOrNull()
+        check(poolLuecke?.message == "Unvollständige Marke in der Vorbereitungstransaktion")
         val regel = auftraege.first { it.operation == "RULE_EVALUATE" }
         val ohneRegel = Markenhierarchie.bilden(auftraege - regel)
         val luecke = runCatching { Markenpruefung.pflichtmarken(ohneRegel, Messprofil.A, 2) }.exceptionOrNull()
@@ -122,7 +137,7 @@ internal object MarkenVorprobe {
         val zuSpaet = regel.copy(start = auftraege.maxOf { it.ende } + 1)
         val fremd = runCatching { Markenhierarchie.bilden(auftraege - regel + zuSpaet) }.exceptionOrNull()
         check(fremd?.message == "Fehlendes Elternfenster für RULE_EVALUATE")
-        println("MARKEN-GEGENPROBE fehlende Regelmarke je Versuch und Kind außerhalb des Fensters erkannt")
+        println("MARKEN-GEGENPROBE fehlende Regelmarke, Ersatzöffnung, leere Aufnahme und falsches Kindfenster erkannt")
     }
 
     private fun rotation(verzeichnis: Path) {
