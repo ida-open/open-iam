@@ -311,6 +311,7 @@ class PseudonymViolationTest {
         v("reidentification", PseudonymDefect.REID_REQUEST_PERMISSION_BEFORE_FORM, "PSEUDO-E2E-006.17"),
         v("reidentification", PseudonymDefect.REID_DECIDE_PERMISSION_BEFORE_FORM, "PSEUDO-E2E-006.17"),
         v("pseudonymization-run", PseudonymDefect.RUN_RESUME_PERMISSION_BEFORE_FORM, "PSEUDO-E2E-009.8"),
+        v("pseudonymization-run", PseudonymDefect.RUN_RESUME_FORM_BEFORE_CONTEXT, "PSEUDO-E2E-009.8"),
         v("reidentification", PseudonymDefect.REID_REQUEST_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
         v("reidentification", PseudonymDefect.REID_READ_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),
         v("reidentification", PseudonymDefect.REID_DECIDE_READY_UNCHECKED, "PSEUDO-E2E-006.14", "PSEUDO-E2E-006.20"),

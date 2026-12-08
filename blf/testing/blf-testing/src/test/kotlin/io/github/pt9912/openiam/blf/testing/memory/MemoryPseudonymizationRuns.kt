@@ -216,10 +216,13 @@ class MemoryPseudonymizationRuns(
     @Synchronized
     override fun resume(context: SecurityContext, runId: UUID, commandId: String) {
         admit(context, "resume", runId, commandId)
+        val formFirst = defect == PseudonymDefect.RUN_RESUME_FORM_BEFORE_CONTEXT
+        if (!formFirst) tenantOf(context)
         if (!CommandIdCheck.valid(commandId, defect)) {
             if (defect == PseudonymDefect.RUN_RESUME_PERMISSION_BEFORE_FORM) require(context, RESUME)
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
+        if (formFirst) tenantOf(context)
         val key = recordKey(context, commandId)
         val recorded = live(key)
         if (recorded != null && defect != PseudonymDefect.RUN_COMMAND_ID_IGNORED) {

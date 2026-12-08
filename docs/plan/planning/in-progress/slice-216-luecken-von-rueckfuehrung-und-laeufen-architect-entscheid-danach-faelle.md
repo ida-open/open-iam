@@ -94,7 +94,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 - G-167-1 erweitert `.17` und `.8` je Operation um den Doppelverstoß und die Einzelkontrollen. Die bekannten
   Ressourcen und berechtigten Principals liefern den Kontrollaufbau. Je eine Gegenprobe zieht die fachliche
-  Berechtigung vor die Form. Die Bereitschafts- und Kontextfälle bleiben als vorgelagerte Kontrollen erhalten.
+  Berechtigung vor die Form. Bei `resume` prüft `.8` nach `READY` den fehlenden Mandanten mit gültiger
+  und ungültiger Kennung. Eine Gegenprobe zieht die Form vor die Prüfung der Mandantenangabe. Die
+  Bereitschaftsprüfung bleibt in `.14` und `.7` belegt.
 - G-167-2 prüft vor, genau an und nach der Grenze. `.18` beobachtet die aufgezeichnete Grant-Kennung und die
   Entscheidung für einen schon abgelehnten Grant; abweichender Inhalt ist am Rand ein Konflikt. Nach Ablauf
   prüft der Port den Zustand neu; die Kennung kann danach für einen anderen Inhalt verwendet werden.

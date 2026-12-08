@@ -285,7 +285,7 @@ object PseudonymizationRunScenarios {
     /**
      * `commandId` hat 1 bis 128 Zeichen aus `[A-Za-z0-9_.:-]`, sonst `SCHEMA_VALIDATION_FAILED` ohne Wirkung (SPEC-443
      * Nr. 1): an `resume` gelingt jede Kennung auf den Rändern der Länge und jeder Zeichenart, jede Kennung daneben
-     * wird abgewiesen. Der Doppelverstoß zeigt die Formprüfung vor der Erlaubnis (SPEC-484 Nr. 8).
+     * wird abgewiesen. Die Doppelverstöße zeigen die Reihenfolge Mandantenkontext, Form, Erlaubnis (SPEC-484 Nr. 8).
      */
     private fun checksTheFormOfTheCommandId(subject: PseudonymizationRunSubject) = with(subject) {
         val untouched = run(1, PseudonymizationRunStatus.QUARANTINED)
@@ -299,6 +299,7 @@ object PseudonymizationRunScenarios {
             { port.resume(resumer, untouched.runId, it) },
             { port.resume(reader, untouched.runId, it) },
         )
+        checkContextBeforeCommandId(resumer.copy(tenantId = null), untouched.runId)
         var next = 0
         CommandIdForm.check(
             "resume",
@@ -310,6 +311,18 @@ object PseudonymizationRunScenarios {
         }
         oracle(resumable.all { port.read(resumer, it.runId).status == PseudonymizationRunStatus.PENDING }) {
             "resume mit gültiger commandId gelingt nicht"
+        }
+    }
+
+    private fun PseudonymizationRunSubject.checkContextBeforeCommandId(
+        context: SecurityContext,
+        runId: UUID,
+    ) {
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "resume ohne Mandanten bei gültiger Kennung") {
+            port.resume(context, runId, "valid-no-tenant")
+        }
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "resume ohne Mandanten bei ungültiger Kennung") {
+            port.resume(context, runId, "invalid no tenant")
         }
     }
 

@@ -488,6 +488,9 @@ enum class PseudonymDefect {
     REID_DECIDE_PERMISSION_BEFORE_FORM,
     RUN_RESUME_PERMISSION_BEFORE_FORM,
 
+    /** Nach READY prüft `resume` die Form vor dem Vorhandensein des Mandantenkontexts. */
+    RUN_RESUME_FORM_BEFORE_CONTEXT,
+
     /** `request` prüft die Initialisierung nicht. */
     REID_REQUEST_READY_UNCHECKED,
 
