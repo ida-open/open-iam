@@ -111,7 +111,9 @@ laufen gegen Testdoubles (der Test-Task des Testkits fährt sie in
 Exit 0 werden die Modulberichte zusammengeführt. Ein übernommener Bericht gilt für den Eingang des Hashes.
 Eingänge außerhalb des Hashes können bei einer Stichprobe in `make test` sichtbar werden.
 `DeputyPort` prüft die Existenzaussage bei objektgebundenem Leserecht und die Abweisung beider Versionsränder.
-Die Wiederholungsfälle der Pseudonymisierung prüfen `commandId`. Die Audit-Fälle lesen getrennte Ketten für
+Die Wiederholungsfälle der Pseudonymisierung prüfen `commandId`.
+`PKP-CT-05` vergleicht die Aktivierung unter und an der Mindestlänge.
+Die Audit-Fälle lesen getrennte Ketten für
 Mandanten- und Installationsereignisse. `BackgroundWorkScenarios` beobachtet
 `ISSUER_REJECTION_SUMMARY` mit fälligen Zählerzeilen der Installation.
 Von `TGT-CT` trägt der Bericht die Fälle, die der Port von `open-iam-api` heute trägt

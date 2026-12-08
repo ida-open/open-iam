@@ -217,6 +217,20 @@ object PseudonymKeyContract {
         }
         oracle(provider.keyState(B, "mac-b").destroyedAt == null) { "die Vernichtung in A trifft keyState von B" }
         namesNoActiveKeyForARetiredOrDestroyedKey(this)
+        excludesKeysBelowTheMinimum(this)
+    }
+
+    /** Die Verwahrung kann zu kurzes Material ablehnen. Der Port nennt erst den Schlüssel der Mindestlänge. */
+    private fun excludesKeysBelowTheMinimum(subject: PseudonymKeySubject) = with(subject) {
+        val tenantId = TenantId("contract-short-key")
+        val refusal = runCatching { custody.introduce(tenantId, "short", KeyPurpose.MAC, 127, start) }
+            .exceptionOrNull()
+        if (refusal != null && refusal !is Exception) throw refusal
+        expectFailure("activeKeyId mit zu kurzem MAC-Schlüssel") { provider.activeKeyId(tenantId, KeyPurpose.MAC) }
+        custody.introduce(tenantId, "minimum", KeyPurpose.MAC, 128, day(1))
+        oracle(provider.activeKeyId(tenantId, KeyPurpose.MAC) == "minimum") {
+            "activeKeyId nennt den MAC-Schlüssel der Mindestlänge nicht"
+        }
     }
 
     /**
