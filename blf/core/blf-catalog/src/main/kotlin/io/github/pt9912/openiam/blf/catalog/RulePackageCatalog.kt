@@ -321,7 +321,9 @@ class RulePackageCatalog private constructor(
             throw rejected.of(ErrorCode.RULE_PACKAGE_SUPERSEDED, "sequence nicht über der höchsten aktivierten")
         }
         rejected.unless {
-            approvals.checkActivation(tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), clock.now())
+            approvals.checkActivation(
+                tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), clock.now(),
+            )
             val others = activeStands(tx, tenantId)
                 .filter { it.packageId != stand.packageId }
                 .flatMap { graphOf(tx, tenantId, it) }
