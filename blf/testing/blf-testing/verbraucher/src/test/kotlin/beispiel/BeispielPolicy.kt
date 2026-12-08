@@ -126,14 +126,7 @@ private class BeispielPolicy(
 
     private fun matchesResource(rule: Determination, request: PolicyRequest, view: PolicyReadView): Boolean {
         val resource = request.resource
-        if (rule.typeId != resource.typeId) return false
-        if (rule.objectId != null) {
-            when (resource.kind) {
-                ResourceKind.ALL_OF_TYPE -> if (rule.effect != Effect.PROHIBITION) return false
-                ResourceKind.ANY_OF_TYPE -> Unit
-                else -> if (rule.objectId != resource.objectId) return false
-            }
-        }
+        if (rule.typeId != resource.typeId || !matchesObject(rule, resource.kind, resource.objectId)) return false
         return when {
             request.action.startsWith("attribute.") || request.action.startsWith("calculated.value.") ->
                 if (rule.attributeId == null) !resource.explicit else rule.attributeId == resource.attributeId
@@ -145,6 +138,12 @@ private class BeispielPolicy(
                     it.relationTypeId == rule.relationTypeId && (rule.targetId == null || it.targetId == rule.targetId)
                 })
         }
+    }
+
+    private fun matchesObject(rule: Determination, kind: ResourceKind, id: UUID?): Boolean = when {
+        rule.objectId == null || kind == ResourceKind.ANY_OF_TYPE -> true
+        kind == ResourceKind.ALL_OF_TYPE -> rule.effect == Effect.PROHIBITION
+        else -> rule.objectId == id
     }
 
     private fun valueApplies(rule: Determination, request: PolicyRequest, view: PolicyReadView): Boolean {

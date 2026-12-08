@@ -15,6 +15,7 @@ val consumers = mapOf("blf-testing" to blf, "open-iam-testing" to iam)
 val repositoryDirectory = layout.buildDirectory.dir("vertragsrepository")
 val plan = providers.gradleProperty("openiam.stempel.lauf").orNull?.let { File(it, "plan") }
 val sourceRoot = rootDir
+val jdkPaths = providers.systemProperty("org.gradle.java.installations.paths")
 val kotlinVersion = the<VersionCatalogsExtension>().named("libs").findVersion("kotlin").get().requiredVersion
 val jvmTargets = Properties().apply { sourceRoot.resolve("gradle/jvm-targets.properties").inputStream().use(::load) }
 
@@ -96,6 +97,10 @@ subprojects {
             from(sourceRoot.resolve("gradle/libs.versions.toml")) { into("gradle") }
             from(projectDir.resolve("verbraucher").resolve("src")) { into("src") }
             doLast {
+                val properties = destinationDir.resolve("gradle.properties")
+                val toolchains = Properties().apply { properties.inputStream().use(::load) }
+                toolchains.setProperty("org.gradle.java.installations.paths", jdkPaths.get())
+                properties.outputStream().use { toolchains.store(it, null) }
                 val built = repositoryDirectory.get().asFile
                 val metadata = sourceRoot.resolve("gradle/verification-metadata.xml").readText()
                 val entries = artifacts.joinToString("\n") { artifact ->

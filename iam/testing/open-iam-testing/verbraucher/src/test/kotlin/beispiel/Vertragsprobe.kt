@@ -39,6 +39,10 @@ class Vertragsprobe {
         assertEquals(expected, positive.cases.associate { it.fixtureId to it.verdict })
         assertEquals(expected + ("SRC-CT-03" to Verdict.FAIL), negative.cases.associate { it.fixtureId to it.verdict })
         assertEquals(System.getProperty("openiam.vertragsverbraucher.jdk").toInt(), Runtime.version().feature())
+        assertEquals(
+            Path.of(System.getProperty("openiam.vertragsverbraucher.javaHome")).toRealPath(),
+            Path.of(System.getProperty("java.home")).toRealPath(),
+        )
         Files.writeString(Path.of(System.getProperty("openiam.vertragsverbraucher.ergebnisse")), "OWN-ADAPTER-06 SRC-CT-03\n")
     }
 }

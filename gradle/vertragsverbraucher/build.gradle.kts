@@ -10,6 +10,8 @@ val versionOfTestkit = providers.gradleProperty("openiamVertragVersion").get()
 val javaVersion = providers.gradleProperty("openiamVertragJvm").get().toInt()
 val artifactGroup = "io.github.pt9912.openiam"
 val artifactNames = providers.gradleProperty("openiamVertragArtefakte").get().split(",").toSet()
+val pinnedJavaHomes = providers.gradleProperty("org.gradle.java.installations.paths").get()
+    .split(",").map { File(it).canonicalFile }.toSet()
 
 kotlin {
     jvmToolchain(javaVersion)
@@ -33,6 +35,9 @@ tasks.test {
     outputs.upToDateWhen { false }
     doFirst {
         result.delete()
+        val javaHome = javaLauncher.get().metadata.installationPath.asFile.canonicalFile
+        check(javaHome in pinnedJavaHomes) { "Die Verbraucher-JDK steht außerhalb der gepinnten Pfade: $javaHome" }
+        systemProperty("openiam.vertragsverbraucher.javaHome", javaHome.path)
         check(gradle.startParameter.isOffline)
         check(gradle.startParameter.dependencyVerificationMode == DependencyVerificationMode.STRICT)
         val artifacts = configurations.testRuntimeClasspath.get().incoming.artifacts.artifacts

@@ -28,6 +28,10 @@ class Vertragsprobe {
             policybeleg(),
         )
         assertEquals(System.getProperty("openiam.vertragsverbraucher.jdk").toInt(), Runtime.version().feature())
+        assertEquals(
+            Path.of(System.getProperty("openiam.vertragsverbraucher.javaHome")).toRealPath(),
+            Path.of(System.getProperty("java.home")).toRealPath(),
+        )
         Files.write(Path.of(System.getProperty("openiam.vertragsverbraucher.ergebnisse")), belege)
     }
 }

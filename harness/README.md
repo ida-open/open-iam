@@ -142,9 +142,10 @@ Von `TGT-CT` trägt der Bericht die Fälle, die der Port von `open-iam-api` heut
 (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13` und `-15` stehen aus,
 `-11`, `-12` und `-14` laufen als Teil-Fälle); die Szenarien von `BusinessLogicRuntime`, `AllowlistPort`,
 `OperatorBindingPort` und `UndeterminedValuePort` tragen im Bericht je einen Teil-Vermerk mit dem, was sie nicht
-prüfen (ohne Regelsprache, Engine und Identitätsverwaltung; die von `BusinessLogicRuntime` nennen auch das Testprojekt
-von `OWN-ADAPTER-02`, die Gleichheitsauswahl nach einem pseudonymisierten Attribut und den Mandantenclaim mit mehreren
-Werten); von den Use-Case-Ports von `open-iam-api` trägt er die Szenarien von `RoleCatalogPort`, `RoleAssignmentPort`,
+prüfen (Regelsprache, Engine und Identitätsverwaltung). Bei `BusinessLogicRuntime` umfasst der Teil-Vermerk
+unter anderem die Regelauswahl je Typ, die Gleichheitsauswahl nach einem pseudonymisierten Attribut und den
+Mandantenclaim mit mehreren Werten. Die Use-Case-Szenarien von `open-iam-api` umfassen `RoleCatalogPort`,
+`RoleAssignmentPort`,
 `AccessOfferPort`, `AccessGrantPort`, `DeputyPort`, `SodExceptionPort`, `AccessReportPort`, `AccessRequestPort`,
 `RecertificationPort`, `ProvisioningOrderPort`, `TargetMappingPort` und `TargetAdoptionPort`, mit Teil-Vermerken,
 wo ein Szenario etwas nicht prüft, für die übrigen keine; bei den Ports von Zugriff und Rollen prüfen die Szenarien
@@ -164,8 +165,8 @@ Fehleinträge der Neuableitung, Systemkontext und noch nicht verfügbare Codes a
 Lesesicht prüft den vollständigen Bestätigenden, Zielbindung, Paarversion, Kennungen und die Grundfelder des Kontos.
 Bei der Bestandsaufnahme belegen die `INV-SC`-Fälle Laufanfrage, angezeigten Bericht, Vorschau und Bestätigung der
 Zuordnung sowie Anlegen, Aufheben und Lesen der Ausnehmungen. Der Bericht hält die fehlenden produktiven Nachweise,
-zusätzlichen Zustandsvarianten und die Codes der späteren Umsetzung als Teil-Vermerke. Datenbankfälle und die
-Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) haben eigene Lieferträger.
+zusätzlichen Zustandsvarianten und die Codes der späteren Umsetzung als Teil-Vermerke. Datenbankfälle haben eigene
+Lieferträger.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
 Closure eines Slice mit Code und jeder Welle, gehalten von Verifikation bzw. Ablauf, nicht von einem Gate. Docker
 braucht `make gates` allein für a-check (`docker run --network none`), dazu weder Netz noch Testumgebung. Dass eine
