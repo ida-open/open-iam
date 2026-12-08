@@ -249,10 +249,10 @@ werden vor, genau am und nach dem Aufbewahrungsende geprüft. Ein Formfehler an 
 ergibt nach den Kontextprüfungen auch ohne fachliche Berechtigung `SCHEMA_VALIDATION_FAILED`.
 Beide Testkit-Fixtures in `blf-testing` erweitern `TenantStateFixture`. Der Adapter
 stellt mit `setTenantState` den Mandanten auf `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` oder `DELETED`. Die
-`ReidentificationFixture` löscht das Fixture-Objekt mit `deleteObject`. Beide Fixtures stellen die Uhr mit `advance` vor und liefern die
-konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. Die Szenarien erhalten
-jeweils einen frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING`
-nach `resume` lesbar bleibt.
+`ReidentificationFixture` löscht das Fixture-Objekt mit `deleteObject`. Beide Fixtures stellen die Uhr mit `advance`
+vor und liefern die konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. Die Szenarien erhalten jeweils einen
+frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING` nach `resume`
+lesbar bleibt.
 
 `LifecycleScenarios.runWithParticipants(adapterId) { ... }` führt unter `framework-lifecycle` die Basis- und
 Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem
