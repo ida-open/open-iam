@@ -16,11 +16,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-- [`wave-002-ports`](../wave-002-ports.md) — Ports, Typen und Signaturstand (Meilenstein M2).
-
 Nichts in Arbeit.
-
-
 
 ## Nächste Wellen
 

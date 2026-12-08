@@ -136,7 +136,8 @@ fällige weitere Hochschaltung aus. Die Liste der SOLID-Ausnahmen ist leer.
   protokollierten gültig gestempelten Läufen über 60 Sekunden erneut betrachtet. Die vergleichbaren Stichproben
   belegen die Übernahme. Ein Mittel für alle Wellenläufe lässt sich daraus nicht berechnen. Der Bericht aus 0094
   bleibt an den Test-Task und dessen Eingang gebunden. W003 übernimmt die nächste Auswertung vergleichbar
-  protokollierter Warmläufe im Wellen-Trigger-Audit. Die produktbezogenen Release-Contract- und E2E-Läufe bleiben in W008.
+  protokollierter Warmläufe im Wellen-Trigger-Audit. Die produktbezogenen
+  Release-Contract- und E2E-Läufe bleiben in W008.
 - Der vollständige Aufruf von `make architecture-fixtures` dauerte in der Stichprobe 16,345 Sekunden.
   Das nach seinen Voraussetzungen gemessene Rezept dauerte 2,581 Sekunden. Die Closure bestätigt die
   vollständige Erwartungsmenge nach [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).

@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [`wave-002-ports`](../wave-002-ports.md).
+**Welle:** [`wave-002-ports`](wave-002-ports.md).
 
 **Bezug:** [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
 [LH-QA-20](../../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität);
@@ -125,7 +125,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `slice-135`), `slice-052`, `slice-055`, `slice-071` und
 `slice-072` liegen in `done/`. Für die sechs Modulverträge liegen `slice-226` (Festlegung) und anschließend
 `slice-191` (Deklarationen und Fälle) in `done/`. Die übrigen Vorgänger stehen in der Reihenfolge von
-[`wave-002-ports`](../wave-002-ports.md#4-slices-in-dieser-welle). Die Spec-Lücke zum Signaturstand ist
+[`wave-002-ports`](wave-002-ports.md#4-slices-in-dieser-welle). Die Spec-Lücke zum Signaturstand ist
 beantwortet: `SPEC-532` (Anm. 7 in §7
 der Spezifikation) legt Ort (`tools/repo/ports/signaturstand.txt`), Form, Ableitung aus dem Quelltext, Prüfung mit
 Exit-Codes, Nachziehen (`make port-signaturen-schreiben`) und die Pflichtfälle `SIG-01` bis `SIG-08` fest;
