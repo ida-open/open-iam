@@ -210,11 +210,13 @@ class OperatorBindingPostgresTest {
 
     @Test
     fun `Claims werden erst nach dem letzten Verweis frei und Restore entwertet Vollstaende`() {
-        val port = adoption()
+        val fixture = Fixture()
+        val port = fixture.port
         val one = target(A)
         val two = one.copy(bindingId = "second", targetId = "another")
         port.apply(A, listOf(one, two), emptyList())
         port.apply(A, listOf(two), listOf(one.bindingId))
+        assertEquals(listOf("target"), fixture.removedTargets(A))
         assertEquals(listOf(A.value), claims().values.toList())
         port.apply(B, listOf(target(B).copy(secretRefs = listOf(SecretRef("other", "credential")))), emptyList())
         uow.execute(TransactionScope.Installation) { assertEquals(1, port.releaseClaims(it, A, 3)) }
