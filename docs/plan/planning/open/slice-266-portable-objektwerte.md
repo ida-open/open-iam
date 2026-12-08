@@ -17,7 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
 
 **Berührte Spec-Stellen:** `SPEC-001` · `SPEC-253 Nr. 5` · `SPEC-254` · `SPEC-255 Nr. 1` ·
-`SPEC-364 Nr. 3` · `SPEC-440 Nr. 1 und 2` · `SPEC-441 Nr. 4` · `SPEC-443 Nr. 3` · `SPEC-456` · `SPEC-532`.
+`SPEC-364 Nr. 3` · `SPEC-386 Nr. 9` · `SPEC-388` · `SPEC-403` · `SPEC-405` · `SPEC-440 Nr. 1 und 2` ·
+`SPEC-441 Nr. 4` · `SPEC-443 Nr. 3` · `SPEC-450 Nr. 2` · `SPEC-452 Nr. 2` · `SPEC-456` ·
+`SPEC-465 Nr. 3` · `SPEC-532`.
 
 **Verantwortlich:** —
 
@@ -39,9 +41,9 @@ registrierten Attributtyps und der vorhandene Objekt-Portpfad belegt den Wert un
 
 Die Registry-Abbildung für PostgreSQL, Live-/Historienwerte, native Suche, Formen und Löschgrenzen trägt
 [slice-257](slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md). Slice 181 trägt die
-allgemeinen Objekt- und Relationspfade. Dieser Schnitt verändert deren Reihenfolge und Abdeckung nicht.
-Die Typprüfung und Auswertung der erweiterten Regelsprache folgen in Wave 004. Der skalare Zielvertrag
-und seine mehrwertige Differenzform folgen weiterhin SPEC-364 und SPEC-450.
+allgemeinen Objekt- und Relationspfade. Der vorhandene Objekteingang nutzt in diesem Slice die vollständigen
+`propertyDefinitions`. Die Träger für die Regelsprache, für berechnete Werte und für den Transport stehen in §3.
+Der skalare Zielvertrag und seine mehrwertige Differenzform folgen SPEC-364 und SPEC-450.
 
 ## 2. Definition of Done
 
@@ -53,10 +55,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die öffentliche Objektwertform umfasst DECIMAL, DATE, DATETIME, ENUM und beide LIST-Elementtypen nach
       SPEC-001 und SPEC-254. Vorhandene Skalare und Schutzformen bleiben verwendbar. Die Signaturen der
       skalaren Zielwerte und der Recordspeicherwerte behalten ihre Bedeutung.
-- [ ] Der vorhandene Objekt-Portpfad prüft den vollständigen Snapshot. Vertragstests belegen Anlegen,
-      Ändern und Lesen mit beiden Listenarten sowie den weiteren Wertarten, leere Liste und Entfernen als
-      getrennte Zustände, fehlerhaften Enum-Namen und falschen Elementtyp. Alte und neue Befehle behalten
-      jeweils ihren kanonischen Digest bei Wiederholung.
+- [ ] Vertragstests am vorhandenen Objekt-Port belegen Snapshotprüfung, neues und bestehendes Werteverhalten
+      sowie Digest-Replay. Verbrauchertests belegen `ValidationRequest`, `ObjectStore.pageByValue` und die
+      skalare Korrelationsgrenze mit den in §3 genannten Orakeln.
 - [ ] Der Signaturstand und seine Prüfung erfassen die betroffenen Ports. Der Vergleich dokumentiert
       Kotlin-/Java-Nutzbarkeit, den auslösbaren Versionsentscheid und gegebenenfalls Bump und Migrationsnotiz.
 
@@ -81,21 +82,57 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` und `blf-api` | update | portable Objektwertform gemäß Snapshot und explizite Beziehung zur skalaren Zielform |
-| vorhandener Objekt-Portpfad und kanonische Wert-/Digest-Kodierung | update | typisierte Eingaben, Validierung und Rückgabe ohne neue Anwendungsfälle |
-| öffentliche Port-Signaturen, Testkit und Anwenderdokumentation | update | Test auf erlaubte Werte, Fehler, Rücklesbarkeit und unveränderte Bestandsverträge |
+| `ObjectComponent`, `ValidationRequest`, `ObjectStore` und Wertkodierung | update | vollständiger Snapshot am vorhandenen Eingang, typisierte Übergabe und ein gemeinsamer Zeitwert |
+| `DesiredStateRecorder`, öffentliche Port-Signaturen, Testkit und Anwenderdokumentation | update | kompatible Korrelation, unveränderte Schutzgrenzen und prüfbarer Objektwertvertrag |
 
 `ObjectValue` hält die bisherigen Objektwerte von `TypedValue` sowie die zusätzlichen Objektvarianten.
 Der ENUM-Wert bleibt der im Snapshot deklarierte Konstantenname. UUID behält die kanonische Textform des
 bestehenden Objektvertrags. Eine Liste von Texten bzw. Ganzzahlen trägt den deklarierten Elementtyp.
-`properties` wird gegen `propertyDefinitions` geprüft. Die Aufnahme der neuen Wertformen verwendet
-die bereits festgelegten Typregeln und zieht nur die dadurch betroffenen Verbraucher nach.
+`ObjectComponent` prüft `properties` gegen `propertyDefinitions`. Der Objekteingang kürzt `DATETIME`
+nach SPEC-001 und SPEC-443 Nr. 3 einheitlich auf Mikrosekunden für Vergleiche, Digest, Portwerte und Rückgabe.
+Slice 257 prüft dieselbe Auflösung in PostgreSQL für Live-Wert, Historie und Suche.
 
-Die Portprobe verwendet einen registrierten Typ mit den zusätzlichen Feldern. Sie beobachtet bei
-gültigen Daten die Werte im Ergebnis, beim Löschen eines Werts dessen Abwesenheit und bei einer
-ungültigen Eingabe Fehler und unveränderten Stand. Beim Digest vergleicht ein Bestandsorakel die
-bereits geltende Bytefolge. Ein weiteres Orakel unterscheidet leere Liste, Text und fehlenden Wert
-und prüft einen wiederholten Command mit denselben neuen Werten. Die typfremde Listenbelegung und
-ein nicht deklarierter Enum-Wert dürfen keine Mutation erzeugen.
+**Orakel in diesem Slice**
+
+- `ObjectComponentTest` treibt den vorhandenen `ObjectCommandPort` und `ObjectQueryPort` mit einem registrierten
+  Fixture-Typ und dem angepassten `InMemoryObjects`. Fälle belegen Anlegen, Ändern und Lesen der Wertarten,
+  leere Liste gegenüber Entfernen, falsche Listenart und fremden Enum-Namen mit unverändertem Stand.
+  Der vorherige Befehlsinhalt ergibt dieselbe Digest-Bytefolge. Zwei Zeitpunkte im selben UTC-Mikrosekundenintervall
+  ergeben beim identischen Befehl denselben Digest und denselben Rücklesewert. Eine weitere Mikrosekunde ändert
+  den Digest.
+- Das Fallpaar für `ValidationRequest.properties` (SPEC-456) übergibt gültige und typfremde Objektwerte an
+  dieselbe reine Snapshot-Prüfung wie `ObjectComponent`. Der bestehende Laufzeit-Port wird als Signatur geprüft.
+  Die produktive Bindung von `BusinessLogicRuntime.validate` trägt `wave-004-kern`. Der Adapter-Vertragstest für
+  `ObjectStore.pageByValue` (SPEC-441 Nr. 4) hält verschiedene Dezimal-, Datums- und Zeitwerte im Speicher,
+  prüft Gleichheit, Nichttreffer und `after`. LIST bleibt nach SPEC-254 außerhalb der Gleichheitssuche.
+  Der PostgreSQL-Nachweis gehört zu Slice 257. Die Bindung von `BusinessLogicRuntime.findByAttribute`
+  einschließlich typisierter `AttributeQuery` und der bestehenden Schutzpfade folgt in `wave-004-kern`
+  (SPEC-025, SPEC-238 Nr. 3).
+- Die feste Bindung in `Basiskomposition` prüft das Quellattribut der Korrelation im registrierten Snapshot.
+  Eine inkompatible feste Bindung ergibt `CONNECTOR_CONFIGURATION_INVALID` mit Feldpfad und ohne Quellwert.
+  `DesiredStateRecorder` übernimmt einen kompatiblen Wert unverändert und behandelt einen vorhandenen
+  inkompatiblen Wert als eigenen Fehlerfall der festen Bindung. Abwesenheit und Unbestimmtheit folgen
+  SPEC-450 Nr. 2 a2). `SollzustandTest` hält kompatible, fehlende und inkompatible Werte auseinander und
+  belegt, dass die feste Bindung bei inkompatiblem Wert keinen Auftrag schreibt. Der skalare
+  `TargetObject.matchValue` bleibt prüfbar. Ein Outbox-Fall in `ObjectComponentTest` belegt, dass
+  `ObjectChanged.v2` die neuen Werte nicht ausgibt (SPEC-465 Nr. 3).
+
+**Anschlussstellen**
+
+- `wave-004-kern` bindet `BusinessLogicRuntime.validate` an die gemeinsame Snapshot-Prüfung und trägt vor der ersten
+  Berechnung mit erweiterten Werten die Prüfung und Auswertung in `RuleChecker` und `Evaluator`. Das umfasst
+  Objektwerte aus `EvaluationRequest.change`, die Typkenntnis der Abhängigkeitsanalyse
+  (SPEC-456, `DependencyRequest`) und den berechneten Objektpfad in `ObjectComponent` und `RecalculationPreparation`.
+  Dazu gehören `PreviewValues` (SPEC-388),
+  `UndeterminedPreview` (SPEC-403), `RecalculationBlock.baseline` (SPEC-386 Nr. 9) und deren PostgreSQL-Codec
+  in `PostgresRecalculationData`. Das Replay-Orakel im PostgreSQL-Durchstich liest Bestandswerte und einen neuen
+  bestimmten Baseline-Wert. In dieser Welle wird auch `schemaVersion` im Ereignis aus `slice-145` gebunden.
+- `slice-247` in `wave-005-iam` belegt die Abweisung inkompatibler Korrelationsabbildungen beim Vorlegen und Freigeben
+  (`CONNECTOR_CONFIGURATION_INVALID` mit Feldpfad), den dauerhaft abgewiesenen Anlage- bzw. Änderungsauftrag
+  mit wirksamer Alt-Abbildung (`MAPPING_VIOLATION`) und den weiter möglichen Entzug (SPEC-137 Nr. 11).
+- `wave-006-adapter` bindet die REST-Objektwerte und Vorschauen vor der ersten Freigabe der Endpunkte an
+  die gültige Typversion (SPEC-017, SPEC-018, SPEC-215, SPEC-253 Nr. 5, SPEC-405). Die REST-Probe prüft
+  typgerechtes JSON mit Array für LIST und den Inhalt einer Vorschau mit einem neuen Werttyp.
 
 ## 4. Trigger
 

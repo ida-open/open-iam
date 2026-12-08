@@ -61,6 +61,9 @@ Die Objektlöschung sperrt die aktuelle Version vor dem Entfernen der Formen. Di
 mit einer einmal ausgewählten Zeilenmenge, die Mandant und fachlichen Schlüssel bindet. Das Löschprotokoll
 behält beim Wiederholen den ersten Zeitpunkt und den Bestätigungszustand. `typeOf` und `pageByValue` lesen
 allein Liveobjekte des Mandanten. `FORM_TABLE` bestimmt die Treffermenge vor ihrer Seitengrenze.
+Die produktive PostgreSQL-Probe liest alle portablen Objektwertarten nach SPEC-001 aus Live- und Versionszeilen
+und prüft `pageByValue` für verschiedene indizierte Dezimal-, Datums- und Zeitwerte. Beim Zeitwert vergleicht
+sie die in Slice 266 normalisierte Mikrosekunde mit Live-Wert, Historie und Suchtreffer.
 
 ## 4. Trigger
 

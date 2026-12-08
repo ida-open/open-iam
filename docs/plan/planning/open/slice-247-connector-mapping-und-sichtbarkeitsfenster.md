@@ -50,7 +50,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die öffentliche Operation `checkMapping(mapping: TargetMapping): MappingCheck` mit spezifiziertem Ergebnis
       ist aufrufbar. Keycloak prüft die tatsächliche Abbildung und meldet seine unmittelbare Sichtbarkeit mit
       `delayedVisibility=false`. Der gemeinsam nutzbare Vertragsfall `TGT-CT-08` prüft die Abbildungsoperation
-      einschließlich Abweisung.
+      einschließlich Abweisung. Das Vorlegen und Freigeben einer Abbildung
+      prüft die skalare Korrelationsform gegen den Typsnapshot (SPEC-452 Nr. 2 b)). Der Fehlerfall
+      einer bereits wirksamen inkompatiblen Abbildung schützt Anlage und Änderung und belegt den möglichen Entzug.
 - [ ] Der Worker verwendet die Connector-Antwort. Ein prüfbarer Ablauf mit steuerbarer Uhr unterscheidet
       sofortige und verzögerte Sichtbarkeit. Für die verzögerte Antwort aus einer Fixture belegt er den Start bei
       Antwort bzw. Timeout oder Verbindungsabbruch und den wachsenden Backoff nach `SPEC-138` Nr. 5.
@@ -74,6 +76,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `open-iam-api`, `ProvisioningTarget` | ändern | `checkMapping` und `MappingCheck` nach dem öffentlichen Vertrag. |
+| Zielkonfiguration und Sollzustandspfad | ändern | Typverträglichkeit der Korrelation bei Vorlegen, Freigeben und bestehender Abbildung (SPEC-452 Nr. 2 b)). |
 | `open-iam-provisioning`, `OrderProcessor`, Zustandsübergänge | ändern | Ursprung, Zeitbeginn und Wiederholungen des Sichtbarkeitsfensters. |
 | `open-iam-connector-keycloak` und `open-iam-testing` | ändern | Tatsächliche Abbildungsprüfung und Connector-Fähigkeiten mit `TGT-CT-08`. |
 

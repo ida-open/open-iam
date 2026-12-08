@@ -517,7 +517,9 @@ Die bisherigen Objektwertarten von `TypedValue` einschließlich `PseudonymizedVa
 gehören zu `ObjectValue`. `TypedValue` bleibt eine Wertform ohne Listenvariante. Zielfeld-Differenzen
 verwenden weiter eine Liste einzelner Zielwerte nach SPEC-450 Nr. 2 a1). Ein Objektattribut mit leerer
 Liste trägt einen Wert. Ein fehlendes Attribut trägt keinen Wert. Bei `ObjectUpdate` entfernt `null`
-ein Attribut (SPEC-440 Nr. 2 c)).
+ein Attribut (SPEC-440 Nr. 2 c)). Bei `DATETIME` kürzt das Framework die Eingabe auf Mikrosekunden.
+Diesen Wert verwendet es für die weitere fachliche Verarbeitung, Gleichheitsvergleiche, Rückgaben,
+die kanonische Digest-Eingabe und den Persistenz-Port (SPEC-443 Nr. 3).
 
 Die zusätzlichen Objektwertarten sind fachlich typisiert. Die nativen Persistenzformen des `RecordStore`
 nach SPEC-446 sind keine Objektwertarten. Der Persistenzadapter bildet zwischen Objektwert und physischer
@@ -4413,7 +4415,8 @@ jeder.
      }
      ```
 
-     `baseline` ist der letzte bestimmte Wert, `inputs` sind die Eingaben der offenen Einträge, die die Berechnung las,
+     `baseline` ist der letzte bestimmte `ObjectValue` (SPEC-001),
+     `inputs` sind die Eingaben der offenen Einträge, die die Berechnung las,
      und die Änderungen ihrer Auftragsursachen, `causes` deren Urheber.
      - (1) Neu geschrieben ist eine Eingabe allein durch eine festgeschriebene Änderung auf einen anderen Wert bzw.
        durch Anlegen oder Entfernen der Relation von derselben Quelle zum selben Ziel, wenn keiner der Handelnden
@@ -4875,7 +4878,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      PreviewedValue {
        ref: CalculatedObjectAttributeRef, all: PreviewValues, withoutDormant: PreviewValues, pending: Boolean
      }
-     PreviewValues { before: TypedValue?, after: TypedValue? }
+     PreviewValues { before: ObjectValue?, after: ObjectValue? }
      ```
 
      Der Aufrufer wählt die nach SPEC-386 Nr. 4 f) und SPEC-404 Nr. 3–4 zu prüfenden Attributdefinitionen und
@@ -5027,7 +5030,7 @@ so.
    }
    UndeterminedPage { items[] { typeId, objectId, attributeId, since }, nextCursor?, restrictedToReadable }
    UndeterminedPreview {
-     objectId, attributeId, value?: TypedValue, ruleStand { packageId, version, digest },
+     objectId, attributeId, value?: ObjectValue, ruleStand { packageId, version, digest },
      blockVersion: Long, previewDigest: String
    }
    ```
@@ -13186,7 +13189,12 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    - b) `correlation` ist das Abgleichsmerkmal (SPEC-138 Nr. 2) mit seinem Quellattribut (SPEC-365 Nr. 4 a)); sein Wert
      wird beim Anlegen in `target` geschrieben, an einem Ziel ohne Anlage (`successfactors`) nie. Wo ein
      Familienabschnitt das Feld festlegt, gilt allein dieses (SPEC-220 Nr. 3, SPEC-142 Nr. 3, SPEC-206 Nr. 3 a));
-     `additionalTarget` gilt nur nach SPEC-220 Nr. 3.
+     `additionalTarget` gilt nur nach SPEC-220 Nr. 3. **Lesart der Spezifikation zu Nr. 2 a) und SPEC-450 Nr. 2 a2):**
+     Der deklarierte Typ des Quellattributs muss einen bestimmten Wert unverändert als skalaren Zielwert tragen können.
+     Vorlegen und Freigeben weisen eine unpassende Deklaration mit `CONNECTOR_CONFIGURATION_INVALID` und dem Pfad
+     `correlation.sourceAttributeId` ab (SPEC-408 Nr. 5). Trifft ein solcher Quellwert bei einer bereits wirksamen
+     Abbildung ein, scheitert die Anlage oder Änderung dauerhaft mit `MAPPING_VIOLATION` (SPEC-139). Ein fehlender
+     oder unbestimmter Wert folgt weiter SPEC-450 Nr. 2 a2). Entzüge folgen SPEC-137 Nr. 11.
    - c) `ownershipMarker` ist ein Feldname oder `NONE`, soweit SPEC-365 Nr. 3 das zulässt.
    - d) `attributes` nennt jedes geschriebene Feld höchstens einmal, weder `correlation.target` noch das Feld des
      Eigentumsnachweises, nie ein Passwort-Attribut (SPEC-319 Nr. 4). Ein pseudonymisiertes Attribut erhält das Ziel
