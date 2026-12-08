@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 import io.github.pt9912.openiam.blf.testing.memory.ModuleScopeFault
 import io.github.pt9912.openiam.blf.testing.memory.PolicyDefect
+import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -103,6 +104,12 @@ class ContractGateTest {
             DrivingMemoryContracts.expectedFixtures +
             PolicyQueryMemoryContracts.expectedFixtures + ObjectPortMemoryContracts.expectedFixtures +
             AuditMemoryContracts.expectedFixtures + AuditDrivingMemoryContracts.expectedFixtures
+    }
+
+    @Test
+    fun `der Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen`() {
+        val result = Path.of(checkNotNull(System.getProperty("openiam.vertragsverbraucher.ergebnisse")))
+        assertEquals(listOf("OWN-ADAPTER-01 SPV-CT-03", "OWN-ADAPTER-02 BLR-SC-06", "OWN-ADAPTER-04 POL-CT-05"), Files.readAllLines(result))
     }
 
     @Test

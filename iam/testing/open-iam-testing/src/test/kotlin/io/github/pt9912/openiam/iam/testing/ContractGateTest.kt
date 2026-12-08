@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -47,6 +48,12 @@ class ContractGateTest {
             "provisioning-order" to (1..16).map { "POR-SC-%02d".format(it) },
             "inventory" to (1..7).map { "INV-SC-%02d".format(it) },
         )
+    }
+
+    @Test
+    fun `der Maven-Verbraucher besteht mit genau den erwarteten roten Gegenfällen`() {
+        val result = Path.of(checkNotNull(System.getProperty("openiam.vertragsverbraucher.ergebnisse")))
+        assertEquals(listOf("OWN-ADAPTER-06 SRC-CT-03"), Files.readAllLines(result))
     }
 
     @Test

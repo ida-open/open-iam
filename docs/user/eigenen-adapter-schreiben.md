@@ -194,7 +194,9 @@ auf. Prüfen Sie jeden Zugriffsweg.
 Broker mit drei Knoten, geeignete und je Einstellung verletzende Ziele, eine Identität ohne Leserecht und das Anhalten
 und Entfernen einzelner Knoten.
 
-1. Binden Sie `blf-testing` nur als Testabhängigkeit ein; Ihr Adapter hängt zur Laufzeit nicht davon ab.
+1. Binden Sie das [Testkit für Ihren Port](#nachschlagen-ports-und-module) als Testabhängigkeit ein. Die Fälle zu
+   `blf-api` liegen in `blf-testing`, die Fälle zu `open-iam-api` in `open-iam-testing`. Ihr Adapter braucht das
+   Testkit zur Laufzeit nicht.
 2. Rufen Sie je Port den Einstieg seiner öffentlichen API auf und übergeben Sie: Adapter oder Fabrik; Mittel, den
    Ausgangszustand herzustellen und zu lesen, für mindestens zwei Mandanten; die Testinstanz; für Fehler- und
    Idempotenzfälle die angebotene Fehlerinjektion. Für `outbox-store` gehören dazu die Mittel `OutboxRows`: die Zeilen
@@ -362,18 +364,100 @@ Suchen Sie das [Fehlerbild](#nachschlagen-fehlerbilder), beheben Sie die Ursache
 
 ## Nachschlagen: Ports und Module
 
-Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in einem Adaptermodul.
+Das API-Modul ist die Abhängigkeit für den öffentlichen Port. Für Ihre Adaptertests wählen Sie das Testkit derselben
+Linie. Die verlinkten Abschnitte beschreiben den Vertrag, die API-Dokumentation die Signaturen und den Aufruf.
 
-| Art | Port | Modul |
-|---|---|---|
-| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort`, `RecalculationJobPort`, `ProcessInstanceQueryPort`, `SchemaQueryPort`, `IssuerRejectionPort` | `blf-api` |
-| Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort`, `TargetReferencePort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
-| Driven | Persistenz (`UnitOfWork`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CounterStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `PolicyDataSource`) | `blf-api` |
-| Driven | `MessagePublisher`, `ProcessExecution`, `ObservabilityPort`, `SecretProvider`, `AuditKeyProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |
-| Driven | `PolicyPort`, `SystemRoleProvider`, `CursorKeyProvider` | `blf-api` |
-| Driven | `LookupKeyProvider`, `DeletionLogArchive`, `DurableMarkArchive`, `Clock` | `blf-api` |
-| Driven | `IdentitySource` | `open-iam-identity` |
-| Driven | `ProvisioningTarget`, `TargetReferences` | `open-iam-provisioning` |
+### Driven Ports
+
+Die `portId` identifiziert Ihren Port im Vertragsbericht. Die Fallfamilie hilft Ihnen, im Testkit und in der
+Spezifikation die Fälle zu finden. Je nach Port kommen [Isolationsfälle](#nachschlagen-isolationsfälle) hinzu.
+
+| Port | API-Modul | Testkit | `portId` | Fallfamilie | Vertrag |
+|---|---|---|---|---|---|
+| `UnitOfWork` | `blf-api` | `blf-testing` | `unit-of-work` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `CounterStore` | `blf-api` | `blf-testing` | `counter-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `ObjectStore` | `blf-api` | `blf-testing` | `object-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `RelationStore` | `blf-api` | `blf-testing` | `relation-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `OutboxStore` | `blf-api` | `blf-testing` | `outbox-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `RecalculationStore` | `blf-api` | `blf-testing` | `recalculation-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `AuditLog` | `blf-api` | `blf-testing` | `audit-log` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `AuditChainStore` | `blf-api` | `blf-testing` | `audit-chain-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `CommandStore` | `blf-api` | `blf-testing` | `command-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `RecordStore` | `blf-api` | `blf-testing` | `record-store` | `PERS-CT` | [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore), [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `TenantRegistry` | `blf-api` | `blf-testing` | `tenant-registry` | `PERS-CT` | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung), [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `MessagePublisher` | `blf-api` | `blf-testing` | `messaging` | `MSG-CT` | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) |
+| `ObservabilityPort` | `blf-api` | `blf-testing` | `observability` | `OBS-CT` | [SPEC-455](../../spec/specification.md#spec-455--observability-port) |
+| `ProcessExecution` | `blf-api` | `blf-testing` | `process-execution` | `PRC-CT` | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) |
+| `AuditKeyProvider` | `blf-api` | `blf-testing` | `audit-key` | `AKP-CT` | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) |
+| `PolicyPort` | `blf-api` | `blf-testing` | `policy` | `POL-CT` | [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) |
+| `PolicyDataSource` | `blf-api` | `blf-testing` | `policy-data-source` | `PDS-CT` | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) |
+| `PseudonymKeyProvider` | `blf-api` | `blf-testing` | `pseudonym-key` | `PKP-CT` | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) |
+| `SecretProvider` | `blf-api` | `blf-testing` | `secret` | `SPV-CT` | [SPEC-095](../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `LookupKeyProvider` | `blf-api` | `blf-testing` | `lookup-key` | `LKP-CT` | [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `CursorKeyProvider` | `blf-api` | `blf-testing` | `cursor-key` | `CKP-CT` | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `SystemRoleProvider` | `blf-api` | `blf-testing` | `system-role` | `SRP-CT` | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `PseudonymVault` | `blf-api` | `blf-testing` | `pseudonym-vault` | `VLT-CT` | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `DeletionLogArchive` | `blf-api` | `blf-testing` | `deletion-log-archive` | `DLA-CT` | [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `DurableMarkArchive` | `blf-api` | `blf-testing` | `durable-mark-archive` | `DMA-CT` | [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `Clock` | `blf-api` | `blf-testing` | `clock` | `CLK-CT` | [SPEC-226](../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `IdentitySource` | `open-iam-api` | `open-iam-testing` | `identity-source` | `SRC-CT` | [SPEC-358](../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
+| `ProvisioningTarget` | `open-iam-api` | `open-iam-testing` | `provisioning-target` | `TGT-CT` | [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) |
+| `TargetReferences` | `open-iam-api` | `open-iam-testing` | `target-references` | `REF-CT` | [SPEC-501](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) |
+
+### Driving Ports
+
+Die Spalte „Testkit-Einstieg“ führt den öffentlichen Einstieg für Szenarien des jeweiligen Ports. Ein Strich bedeutet,
+dass das Testkit für diesen Port keinen eigenen öffentlichen Einstieg führt. Für einen Adapter, der den Mandanten aus
+Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bietet `open-iam-testing` zusätzlich
+`DrivingAdapterContract` mit den Isolationsfällen `ISO-08` und `ISO-09`.
+
+| Port | API-Modul | Testkit-Einstieg | Vertrag |
+|---|---|---|---|
+| `AllowlistPort` | `blf-api` | `AllowlistScenarios` in `blf-testing` | [SPEC-336](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) |
+| `AuditQueryPort` | `blf-api` | `AuditQueryContract` in `blf-testing` | [SPEC-481](../../spec/specification.md#spec-481--port-zum-lesen-der-audit-ereignisse) |
+| `AuditRetention` | `blf-api` | `AuditRetentionContract` in `blf-testing` | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) |
+| `AuditVerifier` | `blf-api` | `AuditVerifierContract` in `blf-testing` | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) |
+| `BackgroundWorkPort` | `blf-api` | `BackgroundWorkScenarios` in `blf-testing` | [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) |
+| `BusinessLogicRuntime` | `blf-api` | `RuntimeScenarios` in `blf-testing` | [SPEC-025](../../spec/specification.md#spec-025--framework-api-und-runtime), [SPEC-033](../../spec/specification.md#spec-033--lokaler-driving-port), [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) |
+| `FrameworkLifecycle` | `blf-api` | `LifecycleScenarios` in `blf-testing` | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) |
+| `IssuerKeyRecordPort` | `blf-api` | `IssuerKeyRecordContract` in `blf-testing` | [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) |
+| `IssuerRejectionPort` | `blf-api` | `IssuerRejectionContract` in `blf-testing` | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) |
+| `MessageIntakePort` | `blf-api` | – | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) |
+| `ObjectCommandPort` | `blf-api` | `ObjectCommandScenarios` in `blf-testing` | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) |
+| `ObjectQueryPort` | `blf-api` | `ObjectQueryScenarios` in `blf-testing` | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) |
+| `OperatorBindingPort` | `blf-api` | `OperatorBindingScenarios` in `blf-testing` | [SPEC-357](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) |
+| `PolicyQueryPort` | `blf-api` | `PolicyQueryScenarios` in `blf-testing` | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) |
+| `ProcessInstanceQueryPort` | `blf-api` | – | [SPEC-491](../../spec/specification.md#spec-491--port-zum-lesen-der-prozessinstanzen) |
+| `ProcessStepPort` | `blf-api` | – | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) |
+| `PseudonymizationRunPort` | `blf-api` | `PseudonymizationRunScenarios` in `blf-testing` | [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) |
+| `RecalculationJobPort` | `blf-api` | `RecalculationJobScenarios` in `blf-testing` | [SPEC-489](../../spec/specification.md#spec-489--port-der-neuberechnungsaufträge) |
+| `ReidentificationPort` | `blf-api` | `ReidentificationScenarios` in `blf-testing` | [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) |
+| `RuleCatalogPort` | `blf-api` | – | [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) |
+| `SchemaQueryPort` | `blf-api` | – | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) |
+| `UndeterminedValuePort` | `blf-api` | `UndeterminedValueScenarios` in `blf-testing` | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) |
+| `AccessGrantPort` | `open-iam-api` | `AccessGrantContract` in `open-iam-testing` | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `AccessOfferPort` | `open-iam-api` | `AccessOfferContract` in `open-iam-testing` | [SPEC-423](../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `AccessReportPort` | `open-iam-api` | `AccessReportContract` in `open-iam-testing` | [SPEC-313](../../spec/specification.md#spec-313--berechtigungsberichte), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `AccessRequestPort` | `open-iam-api` | `AccessRequestContract` in `open-iam-testing` | [SPEC-310](../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `DeputyPort` | `open-iam-api` | `DeputyContract` in `open-iam-testing` | [SPEC-412](../../spec/specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `DormancyPort` | `open-iam-api` | – | [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) |
+| `IamBackgroundWorkPort` | `open-iam-api` | – | [SPEC-531](../../spec/specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) |
+| `IdentityLifecyclePort` | `open-iam-api` | – | [SPEC-224](../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) |
+| `IdentityPort` | `open-iam-api` | – | [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) |
+| `InventoryPort` | `open-iam-api` | `InventoryContract` in `open-iam-testing` | [SPEC-363](../../spec/specification.md#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) |
+| `OrganisationPort` | `open-iam-api` | – | [SPEC-337](../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte) |
+| `PrincipalBootstrapPort` | `open-iam-api` | – | [SPEC-347](../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber) |
+| `PrincipalLinkPort` | `open-iam-api` | – | [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) |
+| `ProvisioningOrderPort` | `open-iam-api` | `ProvisioningOrderContract` in `open-iam-testing` | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) |
+| `RecertificationPort` | `open-iam-api` | `RecertificationContract` in `open-iam-testing` | [SPEC-312](../../spec/specification.md#spec-312--rezertifizierung), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `RoleAssignmentPort` | `open-iam-api` | `RoleAssignmentContract` in `open-iam-testing` | [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `RoleCatalogPort` | `open-iam-api` | `RoleCatalogContract` in `open-iam-testing` | [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `SodExceptionPort` | `open-iam-api` | `SodExceptionContract` in `open-iam-testing` | [SPEC-311](../../spec/specification.md#spec-311--funktionstrennung-und-ausnahmen), [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) |
+| `SourcePort` | `open-iam-api` | – | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) |
+| `TargetAdoptionPort` | `open-iam-api` | `TargetAdoptionContract` in `open-iam-testing` | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) |
+| `TargetMappingPort` | `open-iam-api` | `TargetMappingContract` in `open-iam-testing` | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) |
+| `TargetReferencePort` | `open-iam-api` | – | [SPEC-501](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) |
+| `TenantAdministrationPort` | `open-iam-api` | – | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) |
 
 ## Nachschlagen: Besonderheiten je Port
 
