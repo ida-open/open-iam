@@ -110,7 +110,7 @@ Priorität `FAILED`, Verbot, Erlaubnis, `DENY` gelten auch im Profil.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Vorziehung ist durch den Betreiber entschieden.
-[slice-269](../next/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) liefert die übernommene Allowlist und
+[slice-269](../in-progress/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) liefert die übernommene Allowlist und
 die Schlüsselhistorie.
 Slice 263 und der Regelkatalog sind auf `main`. Freigebertrennung und Datenbereich
 sind für das Messprofil vor Start belegt.

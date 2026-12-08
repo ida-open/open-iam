@@ -62,7 +62,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-266](in-progress/slice-266-portable-objektwerte.md) | Portable Objektwerte nach registriertem Datentyp | SPEC-001 · SPEC-254 · SPEC-440 |
 | [slice-267](open/slice-267-signierten-mandantenmodellstand-aktivieren.md) | Signierten Mandantenmodellstand aktivieren | SPEC-041 · SPEC-384 · SPEC-385 |
 | [slice-268](open/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
-| [slice-269](next/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
+| [slice-269](in-progress/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
