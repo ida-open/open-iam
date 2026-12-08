@@ -118,13 +118,22 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`SystemAccess.kt`, `Authorization.kt`, `PolicyData.kt`) | update | Form von `current` ohne Schlüssel und von `PolicyDecision` bei `DENY` nach der Festlegung; KDoc |
-| `blf/testing/blf-testing/src/main` (`CursorKeyContract`, `PolicyContract`, `PolicyIsolationCases`) | update | Fälle zu den Festlegungen; `ISO-01` prüft die festgelegte Form |
-| `blf/testing/blf-testing/src/test` (`PolicyDefect`, `MemoryPolicy`, `MemoryPolicyData`, `PolicyViolationTest`) | update | Doubles folgen der Festlegung; Katalog: je Festlegung ein Einbau, dazu `view.find` wirft bei Ausfall |
+| `blf/ports/blf-api/src/main` (`SystemAccess.kt`, `Authorization.kt`, `PolicyData.kt`) | update | KDoc für fehlenden aktuellen Schlüssel, nicht lesbare Sicht und vollständige Entscheidung; Signaturen bleiben gleich |
+| `blf/testing/blf-testing/src/main` (`CursorKeyContract`, `PolicyContract`, `PolicyEntryCases`, `PolicyIsolationCases`, `PolicyDataSourceContract`) | update | Beobachtungen zu Schlüssel, fehlgeschlagenem `find`, Transaktionsgrenze und Antwortgleichheit |
+| `blf/testing/blf-testing/src/test` (Policy-Verletzungskatalog und Speicheradapter) | update | Gegenproben für Fallback, implizite Provisionierung, `Error`, Preisgabe über `code` oder `model` und als fehlend gelesene Daten |
+| `harness/README.md` §Sensors | update | Scope der Vertragsfälle nachziehen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der drei Lücken eine Signatur ändert und welche
-allein ein Verhalten festlegt, sagt erst sie.
+- **G-163-1:** `ISO-01` ruft `current` ohne Schlüssel wiederholt auf. Beide Versuche enden mit einer gewöhnlichen
+  Ausnahme. Rückgabe eines Schlüssels und `Error` sind getrennte Verletzungen. `byId` behält seine eigenen Nullproben.
+  Der Abfrage-Aufbau stellt seinen Schlüsselprovider nicht bereit; der Speicherdouble bildet Cursor ohne Schlüssel.
+  Die Produktionsgrenze „Folgecursor benötigt“ bleibt als solche im Bericht sichtbar.
+- **G-163-2:** `PDS-CT-01` beobachtet eine in der offenen Sicht injizierte Lesestörung am Rückgabekanal von `find`.
+  Die Injektion hat eine optionale Facette und der Fall weist die ausgelassene Beobachtung als `Teil` aus.
+  `POL-CT-02` beobachtet Ausfall beim Bilden der Sicht, Ausfall im Port und einen gewöhnlichen Lesefehler;
+  Transaktionsfehler und `Error` bleiben außerhalb des Hinnahmekanals.
+- **G-163-3:** `ISO-01` vergleicht die vollständigen `DENY`-Antworten zu fremder und unbekannter Kennung nach
+  Einzelaufruf, nach Abfragen in beiden Mandanten und im Stapel. Die Modellfälle der Abfragen bleiben bestehen.
 
 **G-163-2 festgelegt.** `SPEC-382` Nr. 1 b) bindet den Ausfall der Lesesicht an `POLICY_UNAVAILABLE` und belässt
 Transaktionsfehler beim Vertrag der Transaktion. `SPEC-087` bindet das Testverdikt `ERROR` für die benannten
@@ -211,3 +220,10 @@ unter ihrem Bruch rot wird. `BEO-ALL/abschliessende-liste-unvollstaendig` (offen
 aus §1.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+
+- **Konventionen-Dichte:** `PolicyDefect` und die Vertragsfamilien geben Kennungen, Testdoubles und Gegenproben vor.
+- **Phase-Reife:** Öffentliche Fixture-Konstruktoren und die Verträge stehen; die Fälle schärfen einzelne Beobachtungen.
+- **Evidenz-/Diskrepanz-Risiko:** Der Fall trennt gewöhnliche Lesestörung, Transaktionsfehler und `Error`. Jede
+  Gegenprobe verändert einen beobachtbaren Kanal. Nicht injizierbare Störungen bleiben im Vermerk `Teil` sichtbar.
+- **Reconciliation-Aufwand:** Fälle behalten Kennungen, Fixture-Konstruktoren bleiben unverändert. Die optionale
+  Ausfall-Facette kapselt die zusätzliche Anforderung an Testaufbauten.
