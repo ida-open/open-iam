@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.SchemaViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRequest
 import io.github.pt9912.openiam.blf.api.ValidationResult
@@ -167,7 +168,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         return early ?: objectId?.let { requireStored(tenantId, it) }
     }
 
-    private fun matches(rule: RuntimeRuleSeed, state: Map<String, TypedValue>) =
+    private fun matches(rule: RuntimeRuleSeed, state: Map<String, ObjectValue>) =
         rule.condition == RuleCondition.ALWAYS || state[RuntimeWorld.FLAG] == TypedValue.Bool(true)
 
     /** Der Stand [version] des Pakets: der aktive ohne Angabe, sonst ein früher aktivierter oder der aktive. */
@@ -312,7 +313,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
 
     private fun rejections(
         tenantId: TenantId,
-        state: Map<String, TypedValue>,
+        state: Map<String, ObjectValue>,
         earlierStands: Boolean = false,
     ): List<RuleRejection> {
         val stands = if (earlierStands) {
@@ -337,7 +338,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         requireValidationRight(tenantId, context, existing)
         val base = afterAccess(tenantId, existing, request.schemaVersion, unchecked)?.properties.orEmpty()
         val violations = violations(tenantId, request, existing)
-        val state = base.toMutableMap()
+        val state = base.toMutableMap<String, ObjectValue>()
         request.properties.forEach { (key, value) -> if (value == null) state.remove(key) else state[key] = value }
         val earlier = defect == RT_VALIDATE_EARLIER_STANDS
         val rejections = if (defect == RT_VALIDATE_IGNORES_RULES) emptyList() else rejections(tenantId, state, earlier)
@@ -390,7 +391,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         RuntimeWorld.NOTE to Declared(boolean = false, indexed = false),
     )
 
-    private fun fits(attribute: String, value: TypedValue) =
+    private fun fits(attribute: String, value: ObjectValue) =
         if (attributes[attribute]?.boolean == true) value is TypedValue.Bool else value is TypedValue.Text
 
     // analyzeDependencies

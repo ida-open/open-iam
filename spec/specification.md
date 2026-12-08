@@ -1476,6 +1476,16 @@ Technische Ausführung von
    unverändert; Zahlen als Dezimaltext ohne führende Nullen und ohne nachgestellte Nullen hinter dem Komma; Datum als
    `YYYY-MM-DD`, Zeitpunkt in UTC nach RFC 3339 mit sechs Nachkommastellen; UUID in Kleinbuchstaben; eine Konstante mit
    ihrem Namen; Listen in der übergebenen Reihenfolge; ein zu entfernender Wert `null`, ein nicht genanntes Feld fehlt.
+   Objektbefehle umschließen die neuen portablen Wertarten mit genau einem JSON-Schlüssel je Wertart:
+   `decimal`, `date`, `dateTime`, `textList` bzw. `integerList`. Der Wert dieses Schlüssels folgt den
+   obigen Regeln für Zahl, Datum, Zeitpunkt bzw. Liste; auch leere Listen bleiben dadurch typisiert. Die
+   bisherige Kodierung für Text, Wahrheitswerte, Ganzzahlen und MAC bleibt erhalten. DATE und DATETIME
+   verwenden den UTC-Jahresbereich 0001 bis 9999. Ein Wert außerhalb der kanonischen Darstellung führt beim
+   neuen Aufruf zu `SCHEMA_VALIDATION_FAILED` und beim Vergleich zu `COMMAND_ID_CONFLICT`.
+   Eine kanonische Dezimalzahl eines Befehls umfasst höchstens 1 MiB ASCII-Bytes samt Vorzeichen und Dezimalpunkt.
+   Die Prüfung bestimmt die Länge vor der Expansion der Dezimalschreibweise. Eine Überschreitung führt beim neuen
+   Aufruf zu `SCHEMA_VALIDATION_FAILED`, beim Vergleich mit einer bestehenden Aufzeichnung zu `COMMAND_ID_CONFLICT`,
+   jeweils ohne Wirkung. Diese Kodiergrenze ändert keine Attributdeklaration und kein Auswertungsbudget (SPEC-208).
    Der Wert eines pseudonymisierten Attributs geht als MAC ein: `PseudonymKeyProvider.mac` mit dem aktiven
    `MAC`-Schlüssel über `LP("open-iam/command/v1") ‖ LP(tenantId) ‖ LP(typeId) ‖ LP(attributeId) ‖ LP(klartext)`
    (SPEC-237 Nr. 2). Bei einem neuen Aufruf am Objekt- oder Relations-Schreibport bildet der Anwendungsfall diesen MAC

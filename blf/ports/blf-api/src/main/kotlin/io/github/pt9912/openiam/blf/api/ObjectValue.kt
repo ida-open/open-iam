@@ -8,7 +8,11 @@ import java.time.LocalDate
 sealed interface ObjectValue {
     /** Exakte Dezimalzahl. Nachgestellte Dezimalnullen ändern den Wert nicht. */
     class Decimal(value: BigDecimal) : ObjectValue {
-        val value: BigDecimal = value.stripTrailingZeros()
+        val value: BigDecimal = try {
+            value.stripTrailingZeros()
+        } catch (_: ArithmeticException) {
+            value
+        }
 
         override fun equals(other: Any?): Boolean = other is Decimal && value == other.value
 

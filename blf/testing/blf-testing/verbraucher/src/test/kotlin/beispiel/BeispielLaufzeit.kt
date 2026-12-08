@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.SchemaViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRequest
 import io.github.pt9912.openiam.blf.api.ValidationResult
@@ -233,7 +234,7 @@ private class BeispielLaufzeit(private val leakPlainRejections: Boolean) : Busin
         pack.versions.firstOrNull { it.version == (version ?: pack.active) }
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
 
-    private fun rejections(space: Space, state: Map<String, TypedValue>): List<RuleRejection> =
+    private fun rejections(space: Space, state: Map<String, ObjectValue>): List<RuleRejection> =
         space.packages.values.flatMap { pack ->
             val active = stand(pack, null)
             active.rules.filter { it.kind == EffectKind.REJECT && matches(it, state) }.map {
@@ -241,13 +242,13 @@ private class BeispielLaufzeit(private val leakPlainRejections: Boolean) : Busin
             }
         }
 
-    private fun matches(rule: RuntimeRuleSeed, state: Map<String, TypedValue>): Boolean =
+    private fun matches(rule: RuntimeRuleSeed, state: Map<String, ObjectValue>): Boolean =
         rule.condition == RuleCondition.ALWAYS || state[RuntimeWorld.FLAG] == TypedValue.Bool(true)
 
-    private fun fits(attribute: String, value: TypedValue): Boolean =
+    private fun fits(attribute: String, value: ObjectValue): Boolean =
         if (attribute == RuntimeWorld.FLAG) value is TypedValue.Bool else value is TypedValue.Text
 
-    private fun changed(original: Map<String, TypedValue>, changes: Map<String, TypedValue?>): Map<String, TypedValue> =
+    private fun changed(original: Map<String, ObjectValue>, changes: Map<String, ObjectValue?>): Map<String, ObjectValue> =
         (original - changes.keys) + changes.mapNotNull { (key, value) -> value?.let { key to it } }
 
     private fun guard(passes: Boolean, code: ErrorCode) {

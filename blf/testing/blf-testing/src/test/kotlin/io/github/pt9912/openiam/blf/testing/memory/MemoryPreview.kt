@@ -165,7 +165,7 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
 
     private fun before(read: Read, factor: Long, count: Int, pending: Boolean): TypedValue? =
         if (pending && defect == PolicyDefect.PREVIEW_PENDING_USES_STORED) {
-            read.before?.properties?.get(PreviewContract.SCORE)
+            read.before?.properties?.get(PreviewContract.SCORE)?.let { it as TypedValue }
         } else {
             score(read.before, factor, count)
         }

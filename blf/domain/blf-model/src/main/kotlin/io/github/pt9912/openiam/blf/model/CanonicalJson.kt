@@ -5,25 +5,37 @@ import java.security.MessageDigest
 
 /**
  * Kanonisches JSON nach RFC 8785 für die Werte unten: Schlüssel aufsteigend nach UTF-16-Codeeinheiten, keine
- * Leerzeichen, Zahlen als exakte Dezimalzahl, Listen in der übergebenen Reihenfolge; in Zeichenketten sind allein `"`,
+ * Leerzeichen, Zahlen als ganze Dezimalzahl, Listen in der übergebenen Reihenfolge; in Zeichenketten sind allein `"`,
  * `\` und die Zeichen unter U+0020 maskiert, diese als `\b`, `\t`, `\n`, `\f`, `\r` oder `\u00xx`. Werte: `String`,
- * `Long`, `Int`, `BigDecimal`, `Boolean`, `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
+ * `Long`, `Int`, `Boolean`, `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
  *
- * Ganze Zahlen und `BigDecimal` bleiben exakt. Dezimalzahlen stehen ohne Exponent und ohne nachgestellte Nullen.
- * Ein einzelnes Surrogat in einer Zeichenkette kodiert [bytes] als `?` (RFC 8785 verlangt wohlgeformten Text).
+ * Grenzen gegenüber RFC 8785: Eine ganze Zahl über 2^53 schreibt [write] als exakte Ganzzahl, RFC 8785 gibt den
+ * Doppelwert aus; ein einzelnes Surrogat in einer Zeichenkette weist [write] nicht ab, [bytes] kodiert es als `?`
+ * (RFC 8785 verlangt wohlgeformten Text). Zahlen unter 2^53 und wohlgeformte Zeichenketten stimmen überein.
  */
 object CanonicalJson {
-    fun write(value: Any?): String = StringBuilder().also { append(it, value) }.toString()
+    fun write(value: Any?): String = render(value, command = false)
 
     fun bytes(value: Any?): ByteArray = write(value).toByteArray(Charsets.UTF_8)
 
-    private fun append(out: StringBuilder, value: Any?) {
+    /** Kanonischer Befehlsinhalt mit exakten Dezimalzahlen nach SPEC-443 Nr. 3. */
+    fun writeCommand(value: Any?): String = render(value, command = true)
+
+    class CommandDecimalTooLarge : RuntimeException()
+
+    private fun render(value: Any?, command: Boolean): String =
+        StringBuilder().also { append(it, value, command) }.toString()
+
+    private fun append(out: StringBuilder, value: Any?, command: Boolean) {
         when (value) {
             null -> out.append("null")
             is String -> appendString(out, value)
             is Boolean -> out.append(value)
             is Long, is Int -> out.append(value.toString())
-            is BigDecimal -> out.append(value.stripTrailingZeros().toPlainString())
+            is BigDecimal -> {
+                require(command) { "BigDecimal ist nur in kanonischem Befehlsinhalt zulässig" }
+                out.append(commandDecimal(value))
+            }
             is Map<*, *> -> {
                 out.append('{')
                 value.entries
@@ -33,7 +45,7 @@ object CanonicalJson {
                         if (index > 0) out.append(',')
                         appendString(out, key)
                         out.append(':')
-                        append(out, item)
+                        append(out, item, command)
                     }
                 out.append('}')
             }
@@ -41,13 +53,32 @@ object CanonicalJson {
                 out.append('[')
                 value.forEachIndexed { index, item ->
                     if (index > 0) out.append(',')
-                    append(out, item)
+                    append(out, item, command)
                 }
                 out.append(']')
             }
             else -> throw IllegalArgumentException("kein Wert des kanonischen JSON: ${value::class.simpleName}")
         }
     }
+
+    private fun commandDecimal(value: BigDecimal): String {
+        val normalized = try {
+            value.stripTrailingZeros()
+        } catch (_: ArithmeticException) {
+            throw CommandDecimalTooLarge()
+        }
+        val digits = normalized.precision().toLong()
+        val scale = normalized.scale().toLong()
+        val length = when {
+            scale <= 0 -> digits - scale
+            digits > scale -> digits + 1
+            else -> scale + 2
+        } + if (normalized.signum() < 0) 1 else 0
+        if (length > COMMAND_DECIMAL_BYTES) throw CommandDecimalTooLarge()
+        return normalized.toPlainString()
+    }
+
+    private const val COMMAND_DECIMAL_BYTES = 1_048_576L
 
     private fun appendString(out: StringBuilder, value: String) {
         out.append('"')

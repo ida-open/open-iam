@@ -252,7 +252,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         } as ObjectWriteResult
     }
 
-    private fun <V : TypedValue?> commandContent(
+    private fun <V : ObjectValue?> commandContent(
         tenantId: TenantId,
         typeId: String,
         properties: Map<String, V>,

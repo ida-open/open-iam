@@ -423,12 +423,13 @@ Gradle-User-Home. Der Import in eine IDE ist nicht erprobt.
 `ObjectCreation`, `ObjectUpdate`, `ObjectInstance`, `ValidationRequest` sowie der COLUMN-Vergleich des
 Objektspeichers verwenden `ObjectValue`. `TypedValue` ist ein Untertyp. Aufrufende mit `Map<String, TypedValue>`
 können ihre bisherigen Werte weiter übergeben. Kotlin-Overrides von `ObjectStore.pageByValue` verwenden
-`List<ObjectValue>`. Java verwendet für die Kovarianz die in der generierten Signatur ausgewiesene Wildcard.
+`List<ObjectValue>`. Java-Aufrufer lesen Objektwerte als `ObjectValue`.
 Für Leser, die einen einzelnen Eigenschaftswert verarbeiten, gehört `ObjectValue` in die Fallunterscheidung.
 
 Die Objektvarianten für Dezimalzahlen, Kalendertage, UTC-Zeitpunkte und Listen stehen in `ObjectValue`.
 ENUM-Namen und kanonische UUID bleiben `TypedValue.Text`; der registrierte Snapshot unterscheidet sie.
 Ein Objektbefehl kürzt Zeitpunkte auf Mikrosekunden. Im Replay gelten die kanonische Zeit und die übergebene
-Listenreihenfolge. Eine leere Liste ist ein Wert. `null` im Änderungsbefehl entfernt das Attribut.
+Listenreihenfolge. Die neuen Wertfamilien unterscheiden sich auch bei gleicher innerer JSON-Form.
+Eine leere Liste ist ein Wert. `null` im Änderungsbefehl entfernt das Attribut.
 `Resource.proposed` führt die portablen Werte für die Autorisierung. Geschützte Attribute nennt allein
 `proposedProtected` als Kennungen. Zielfeldwerte und die Werte des `RecordStore` tragen ihre jeweiligen Wertformen.

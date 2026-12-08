@@ -37,30 +37,42 @@ internal class ObjectCommandContent(
             val state = keyState(tenantId, key)
             check(state.retiredAt == null && state.revokedAt == null && state.compromisedFrom == null)
         }
-        return CommandDigest(digest(protected, keys, key), key)
+        return CommandDigest(digest(protected, keys, key, ErrorCode.SCHEMA_VALIDATION_FAILED), key)
     }
 
     fun replay(protected: Set<String>, keys: PseudonymKeyProvider?, key: String?): String {
         if (key == null && properties.any { (name, value) -> name in protected && value != null }) {
             throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
         }
-        return digest(protected, keys, key)
+        return digest(protected, keys, key, ErrorCode.COMMAND_ID_CONFLICT)
     }
 
-    private fun digest(protected: Set<String>, keys: PseudonymKeyProvider?, key: String?): String {
+    private fun digest(
+        protected: Set<String>,
+        keys: PseudonymKeyProvider?,
+        key: String?,
+        encodingError: ErrorCode,
+    ): String {
         val values = properties.mapValues { (name, value) ->
             when {
-                name in protected && value != null -> mapOf("mac" to mac(keys, checkNotNull(key), name, value))
-                else -> canonicalValue(value)
+                name in protected && value != null -> {
+                    val text = value as? TypedValue.Text ?: throw BlfException(encodingError)
+                    mapOf("mac" to mac(keys, checkNotNull(key), name, text.value))
+                }
+                else -> canonicalValue(value, encodingError)
             }
         }
-        return Sha256.hex(CanonicalJson.write(fields + ("properties" to values)))
+        return try {
+            Sha256.hex(CanonicalJson.writeCommand(fields + ("properties" to values)))
+        } catch (_: CanonicalJson.CommandDecimalTooLarge) {
+            throw BlfException(encodingError)
+        }
     }
 
-    private fun mac(keys: PseudonymKeyProvider?, key: String, attribute: String, value: ObjectValue): String = useKeys(keys) {
+    private fun mac(keys: PseudonymKeyProvider?, key: String, attribute: String, value: String): String = useKeys(keys) {
         val state = keyState(tenantId, key)
         check(state.purpose == KeyPurpose.MAC && state.destroyedAt == null && state.bits >= MIN_KEY_BITS)
-        val text = Normalizer.normalize((value as TypedValue.Text).value, Normalizer.Form.NFC)
+        val text = Normalizer.normalize(value, Normalizer.Form.NFC)
         val input = ByteArrayOutputStream().also { bytes ->
             DataOutputStream(bytes).use { output ->
                 for (field in listOf("open-iam/command/v1", tenantId.value, typeId, attribute, text)) {
@@ -79,15 +91,21 @@ internal class ObjectCommandContent(
         throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
     }
 
-    private fun canonicalValue(value: ObjectValue?): Any? = when (value) {
+    private fun canonicalValue(value: ObjectValue?, encodingError: ErrorCode): Any? = when (value) {
         is TypedValue.Text -> value.value
         is TypedValue.Bool -> value.value
         is TypedValue.Integer -> value.value
-        is ObjectValue.Decimal -> value.value
-        is ObjectValue.Date -> value.value.toString()
-        is ObjectValue.DateTime -> dateTime.format(value.value)
-        is ObjectValue.TextList -> value.values
-        is ObjectValue.IntegerList -> value.values
+        is ObjectValue.Decimal -> mapOf("decimal" to value.value)
+        is ObjectValue.Date -> {
+            if (!value.value.inObjectDateRange()) throw BlfException(encodingError)
+            mapOf("date" to value.value.toString())
+        }
+        is ObjectValue.DateTime -> {
+            if (!value.value.inObjectDateTimeRange()) throw BlfException(encodingError)
+            mapOf("dateTime" to dateTime.format(value.value))
+        }
+        is ObjectValue.TextList -> mapOf("textList" to value.values)
+        is ObjectValue.IntegerList -> mapOf("integerList" to value.values)
         is PseudonymizedValue, UndeterminedValue -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         null -> null
     }

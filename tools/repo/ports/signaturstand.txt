@@ -610,7 +610,11 @@ import java.time.Instant
 import java.time.LocalDate
 sealed interface ObjectValue {
 class Decimal(value: BigDecimal) : ObjectValue {
-val value: BigDecimal = value.stripTrailingZeros()
+val value: BigDecimal = try {
+value.stripTrailingZeros()
+} catch (_: ArithmeticException) {
+value
+}
 override fun equals(other: Any?): Boolean = other is Decimal && value == other.value
 override fun hashCode(): Int = value.hashCode()
 }

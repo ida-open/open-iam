@@ -13,6 +13,8 @@ import io.github.pt9912.openiam.blf.api.SizeDefinition
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** Objektbefehle verwenden dieselbe Zeitauflösung in Policy, Digest und Speicherung (SPEC-001). */
@@ -47,6 +49,8 @@ private fun PropertyDefinition.check(value: ObjectValue): String? {
         }
         is TypedValue.Integer -> range.contains(BigDecimal.valueOf(value.value))
         is ObjectValue.Decimal -> range.contains(value.value) && decimal.fits(value.value)
+        is ObjectValue.Date -> value.value.inObjectDateRange()
+        is ObjectValue.DateTime -> value.value.inObjectDateTimeRange()
         is ObjectValue.TextList -> size.contains(value.values.size)
         is ObjectValue.IntegerList -> size.contains(value.values.size)
         else -> true
@@ -76,6 +80,13 @@ private fun RangeDefinition?.contains(value: BigDecimal): Boolean =
 private fun DecimalDefinition?.fits(value: BigDecimal): Boolean =
     this != null && (value.signum() == 0 ||
         value.scale() <= scale && value.precision().toLong() - value.scale() <= precision - scale)
+
+internal fun LocalDate.inObjectDateRange(): Boolean = year in 1..9999
+
+internal fun Instant.inObjectDateTimeRange(): Boolean = this >= firstObjectInstant && this < endObjectInstant
+
+private val firstObjectInstant = Instant.parse("0001-01-01T00:00:00Z")
+private val endObjectInstant = Instant.parse("+10000-01-01T00:00:00Z")
 
 private val textTypes = setOf(DataType.TEXT, DataType.UUID, DataType.ENUM)
 private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

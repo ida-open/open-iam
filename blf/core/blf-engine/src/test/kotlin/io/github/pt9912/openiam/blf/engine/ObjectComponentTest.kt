@@ -2,6 +2,9 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -9,13 +12,16 @@ import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RangeDefinition
+import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SchemaViolation
@@ -34,6 +40,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.Proxy
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -128,6 +135,113 @@ class ObjectComponentTest {
         assertEquals(ObjectValue.DateTime(storedMicro), component.get(writer, "identity", created.objectId)
             .properties["scheduledAt"])
     }
+
+    @Test
+    fun `Replay vergleicht neue Wertfamilien selbst bei gleicher innerer JSON Form`() {
+        val command = portableCreation().let {
+            it.copy(properties = it.properties + ("labels" to ObjectValue.TextList(emptyList())))
+        }
+        component.create(writer, command)
+        val authorized = authorization.questions.size
+        val differentFamilies = listOf(
+            "labels" to ObjectValue.IntegerList(emptyList()),
+            "dueDate" to TypedValue.Text("2026-01-03"),
+        )
+        for (replacement in differentFamilies) {
+            val failure = assertThrows<BlfException> {
+                component.create(writer, command.copy(properties = command.properties + replacement))
+            }
+            assertEquals(ErrorCode.COMMAND_ID_CONFLICT, failure.code)
+        }
+        assertEquals(authorized, authorization.questions.size)
+        assertEquals(1, state.outbox.size)
+    }
+
+    @Test
+    fun `Dezimalexpansion weist frische und wiederholte Befehle mit dem jeweiligen Code ab`() {
+        val command = portableCreation()
+        component.create(writer, command)
+        for (scale in listOf(Int.MIN_VALUE, Int.MAX_VALUE)) {
+            val tooLong = ObjectValue.Decimal(BigDecimal(BigInteger.TEN, scale))
+            val amended = command.copy(properties = command.properties + ("amount" to tooLong))
+            val fresh = ObjectCommandContent(TenantId("a"), "identity", emptyMap(), amended.properties)
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows<BlfException> {
+                fresh.fresh(emptySet(), null)
+            }.code)
+            assertEquals(ErrorCode.COMMAND_ID_CONFLICT, assertThrows<BlfException> {
+                component.create(writer, amended)
+            }.code)
+        }
+        assertEquals(1, state.outbox.size)
+        assertEquals(1, state.commands.size)
+    }
+
+    @Test
+    fun `die portablen Datumstypen halten die darstellbaren Jahresgrenzen auch bei Replay`() {
+        val limits = mapOf("dueDate" to ObjectValue.Date(LocalDate.of(1, 1, 1)),
+            "scheduledAt" to ObjectValue.DateTime(Instant.parse("9999-12-31T23:59:59.999999Z")))
+        val command = portableCreation().let { it.copy(properties = it.properties + limits) }
+        val created = component.create(writer, command)
+        assertEquals(command.properties, component.get(writer, "identity", created.objectId).properties)
+        val invalid = listOf(
+            "dueDate" to ObjectValue.Date(LocalDate.of(0, 12, 31)),
+            "scheduledAt" to ObjectValue.DateTime(Instant.parse("+10000-01-01T00:00:00Z")),
+        )
+        for (change in invalid) {
+            val altered = command.copy(properties = command.properties + change)
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows<BlfException> {
+                component.create(writer, altered.copy(commandId = "new"))
+            }.code)
+            assertEquals(ErrorCode.COMMAND_ID_CONFLICT, assertThrows<BlfException> {
+                component.create(writer, altered)
+            }.code)
+        }
+        assertEquals(1, state.outbox.size)
+    }
+
+    @Test
+    fun `Replay setzt die ungeschuetzten Werte und nur die Kennung der geschuetzten Eingabe ein`() {
+        val tenant = TenantId("a")
+        val snapshot = portableSnapshot.copy(propertyDefinitions = portableSnapshot.propertyDefinitions +
+            PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC))
+        val ledger = InMemoryLedger(state)
+        val keys = digestKeys()
+        val guarded = ObjectComponent(
+            unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, { snapshot },
+            emptyList(), { Instant.EPOCH }, ledger = ledger, counters = SharedCounter, pseudonymKeys = keys,
+        )
+        val clear = TypedValue.Text("geschuetzte-eingabe")
+        val command = ObjectCreation("previous", "identity", mapOf(
+            "given_name" to TypedValue.Text("Ada"), "dueDate" to ObjectValue.Date(LocalDate.of(2026, 1, 3)),
+            "secret" to clear,
+        ))
+        val content = ObjectCommandContent(tenant, "identity", mapOf(
+            "typeId" to "identity", "schemaVersion" to null, "relations" to emptyList<Any>(),
+        ), command.properties)
+        val key = CommandKey(tenant, CommandCaller.Principal(writer.issuer, writer.principalId),
+            "ObjectCommandPort.create", command.commandId)
+        val previous = ObjectWriteResult(UUID.randomUUID(), 1, snapshot.version, emptyList(), emptyList())
+        val recorded = Question("object.create", Resource(ResourceKind.NEW, "identity"))
+        state.commands[key] = content.fresh(setOf("secret"), keys) to
+            CommandReplay(listOf(recorded), ObjectCommandResultJson.write(previous))
+
+        assertEquals(previous, guarded.create(writer, command))
+        val question = authorization.questions.last().resource
+        assertEquals(command.properties - "secret", question.proposed)
+        assertEquals(setOf("secret"), question.proposedProtected)
+        assertTrue(state.objects.isEmpty() && state.outbox.isEmpty() && state.audit.isEmpty())
+    }
+
+    private fun digestKeys(): PseudonymKeyProvider = Proxy.newProxyInstance(
+        PseudonymKeyProvider::class.java.classLoader, arrayOf(PseudonymKeyProvider::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "activeKeyId" -> "current"
+            "keyState" -> PseudonymKeyState("current", KeyPurpose.MAC, 256, Instant.EPOCH)
+            "mac" -> ByteArray(32)
+            else -> error("nicht gebraucht")
+        }
+    } as PseudonymKeyProvider
 
     @Test
     fun `leere Liste bleibt ein Wert und null entfernt das Attribut`() {
