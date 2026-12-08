@@ -34,7 +34,8 @@ Die fachliche Belegung von Zugangsdaten, Restore und Freigabe bleiben bei
 [slice-249](../open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md).
 Dieser Slice liefert den Speichervertrag für die installweiten Claims und erneuert den Port-Signaturstand.
 Der Installationspfad bedient allein Tabellen aus den gebundenen Modulressourcen. Schemaressourcen für Bestandswege
-und der Löschlauf bleiben bei [slice-053](../in-progress/slice-053-commandledger-verletzungen-und-schemaressource.md) und
+und der Löschlauf bleiben bei
+[slice-053](../in-progress/slice-053-commandledger-verletzungen-und-schemaressource.md) und
 [slice-059](../open/slice-059-werte-und-typen-der-datenhaltung.md).
 
 `slice-059` trägt die Schlüsselsperre für fehlende Datensätze nach
