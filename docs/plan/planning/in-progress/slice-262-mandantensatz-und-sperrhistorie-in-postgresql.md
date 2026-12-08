@@ -33,13 +33,13 @@ deren Stand.
 
 ## 2. Definition of Done
 
-- [ ] Alle Felder des Mandantensatzes überstehen Insert, Lesen und versionsgebundenes Update. `locks` bleibt
+- [x] Alle Felder des Mandantensatzes überstehen Insert, Lesen und versionsgebundenes Update. `locks` bleibt
       mit Grenzen und Reihenfolge erhalten.
-- [ ] Geteilte und exklusive Zeilensperren werden mit wartender exklusiver Sperre und Wiederaufruf des Halters
+- [x] Geteilte und exklusive Zeilensperren werden mit wartender exklusiver Sperre und Wiederaufruf des Halters
       gegen PostgreSQL belegt.
-- [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
-- [ ] Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
+- [x] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
+- [x] Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -71,11 +71,28 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 ## 6. Risiken und offene Punkte
 
 - Der Test beobachtet nur die Reihenfolge der gestarteten Threads. Die Gegenprobe beobachtet die Wartephase in
-  der Datenbank. **Ausgang:** bei Closure.
+  der Datenbank. **Ausgang: entfallen.**
+  Der positive Sperrtest beobachtet den wartenden exklusiven und den nachfolgenden lesenden Zugriff. Ohne
+  Sperrwächter scheitert der PostgreSQL-Fall am fehlenden Warten des Lesers.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Der produktive Mandantenspeicher bewahrt alle Felder beim Schreiben, Lesen und Update.
+  Zwei Transaktionen belegen die PostgreSQL-Warteposition und den Vorrang des exklusiven Zugriffs.
+- **Was ging anders als geplant:** Die erste Kopplung der drei Zeitfelder an `timestamptz` konnte eine Löschfrist
+  vorziehen. ISO-UTC im Grundschema bewahrt denselben Instant wie der Übergang und dessen Sperrzeitraum.
+- **Steering-Loop-Eintrag:** Geschärfter Datenbankfall. Für den Mandantensatz muss der gespeicherte Termin auch direkt
+  vor der Löschgrenze die Entscheidung des Anwendungsfalls erhalten.
+  liegt in
+  `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PostgresTenantRegistryDurchstichTest.kt`
+- **Beobachtungs-Register:**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-262.md).
+- **Folge:** `wave-007-kompositionen` belegt bei der Migration die kanonische Überführung vorhandener Zeitspalten.
+- **Risiko aus §6:** Ausgang steht beim Eintrag.
+- **Nachweis auf `main` (`02a86cb8`):** `make gates`, `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` jeweils mit Exit 0.
+  [Nachschau](../../../reviews/2026-12-08-slice-262-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-262-verifikation.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
