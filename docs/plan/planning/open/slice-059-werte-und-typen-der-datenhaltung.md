@@ -12,10 +12,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) (Scope);
+[ADR-0028](../../adr/0028-persistenzschema-ableitung-der-schemadatei.md),
+[ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md),
 [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-470` · `SPEC-446` · `SPEC-042` · `SPEC-454` · `SPEC-268`
+**Berührte Spec-Stellen:** `SPEC-470` · `SPEC-446` · `SPEC-042` · `SPEC-454` · `SPEC-124` · `SPEC-268`
 
 **Verantwortlich:** —
 
@@ -32,19 +34,22 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der PostgreSQL-Adapter und die Tabellen des Wegs führen Werte in den Typen der Spezifikation: jeder Wert im
-Typ nach `SPEC-470` Nr. 4 statt als Text oder Millisekunden, `get` mit Sperre sperrt auch einen fehlenden Schlüssel
-(`SPEC-446` Nr. 3 d)), `correlation_id` mit der Grenze nach `SPEC-042` h), Zeiten und Kennungen der Prozessinstanzen
-nach `SPEC-454` Nr. 11 und `SPEC-268`. Der Slice gehört zum Umfang von `wave-003-persistenz`; die Roadmap führt ihn
-dort.
+**Ziel:** Der PostgreSQL-`RecordStore` hält einen vollständigen Sperrschlüssel auch vor Anlage einer Zeile.
+Die gelieferten Persistenzwerte folgen `SPEC-470` Nr. 4. Die Referenzwege bewahren die Korrelationskennung
+buchstabengenau bis 128 Zeichen. Prozesszeitpunkte und Prozesskennungen liegen in ihren fachlichen SQL-Typen.
 
 Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-2, R-7 und R-17 auf.
 
-**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
-
-- Ableitung der Schemadatei (`SPEC-256`) und Schemaressourcen — `slice-053` und `wave-003-persistenz`; hier die Typen
-  der Spalten, die es gibt.
-- `RecordQuery` mit `from`, `after`, `descending` und Seiten — `wave-002-ports`.
+- Die Schemaableitung und die Registrierung der Ressourcen trägt `slice-053`. Hier werden deklarierte Spaltentypen
+  und die vorhandenen Schreib- und Leseroutinen gemeinsam umgestellt.
+- Schlüssel und Aufbewahrung des `CommandStore` trägt `slice-256`. Mandantensatz und Sperrhistorie trägt `slice-262`.
+  Ihre PostgreSQL-Fälle halten die bereits gelieferten Verträge.
+- Die produktiven Ergänzungen am Prozesszustand und der Prozessschritt tragen `slice-057` und Wave 004.
+  Die Prozessspalten des vorhandenen Wegs werden hier typisiert. Der vorhandene Abfrage- und Seitenvertrag gilt weiter.
+- Die IAM-Fachpfade in Wave 005 tragen `valid_to` und Zeitindizes für Zuweisung (SPEC-309 und SPEC-316),
+  die Datierungsspalten und ihre fünf Indizes (SPEC-341 Nr. 5), `grant_key` (SPEC-366 Nr. 5) sowie
+  `stable_id`, `trace_context`, `activation_pending` und das fachliche Entfernen von `desired` (SPEC-451).
+  Hier zählen vorhandene Spalten, etwa Auftragszeiten und JSON-Payloads sowie vorhandene Korrelationskennungen.
 
 ## 2. Definition of Done
 
@@ -53,13 +58,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PostgresStores` schreibt und liest jeden Wert in seinem Typ nach `SPEC-470` Nr. 4; Fall je Typ, rot unter
-      Mutation.
-- [ ] `get` mit Sperre sperrt auch einen fehlenden Schlüssel bis zum Ende der Transaktion (`SPEC-446` Nr. 3 d)); Fall
-      mit zwei Transaktionen.
-- [ ] Die Tabellen des Wegs tragen `correlation_id` mit der Grenze nach `SPEC-042` h) und Zeiten und Kennungen der
-      Prozessinstanzen nach `SPEC-454` Nr. 11 und `SPEC-268`; `make durchstich`, `make durchstich-keycloak` und `make
-      durchstich-ganzer-weg` grün.
+- [ ] `PERS-CT-09` belegt am produktiven `RecordStore` die Sperre fehlender Schlüssel, den Vorrang für wartendes
+      `EXCLUSIVE` und den sofortigen Wiederaufruf des geteilten Halters bei `get` und `find`. Gegenfälle belegen
+      getrennte Mandanten, Installationsbereich, Tabellen, Schlüsselbestandteile und `TEXT`- gegenüber `UUID`-Werten.
+- [ ] PostgreSQL hält alle acht Wertarten aus `SPEC-470` Nr. 4. Der SQL-Fall beobachtet Spaltentyp, Rücklesewert,
+      fehlenden Wert und die typgerechten Vergleiche in Schlüssel, CAS und Abfrage. Er weist einen falschen
+      Port-Werttyp als Programmfehler aus. Die Migration liest vorhandene Werte nach der Umstellung gleichwertig.
+- [ ] Im Prozessdurchstich belegen der native UUID- und UTC-Zeitwert, der JSON-Prozessstand und der fällige
+      Arbeitsindex Anlage und Fortsetzung einer Instanz. Korrelationsspalten halten 128 Zeichen und ursprüngliche
+      Schreibweise in beiden Auditketten, Instanz und Provisionierungsauftrag. `PERS-CT-14` belegt die Trennung
+      zweier Textschreibweisen. Die vorgesehenen Referenzdurchstiche sind grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -82,9 +90,45 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-persistence-postgresql` (`PostgresStores`) | update | Typen der Werte, Sperre eines fehlenden Schlüssels |
-| `blf-process` (`ProcessKernel`), Tabellen des Wegs | update | Zeiten und Kennungen in ihren Typen |
-| Tests | neu / update | je Zusage ein Fall |
+| `blf-api` und `RecordStore`-Testkit | update | Bereits spezifizierte Persistenzwertformen und Bindung der Vertragsfälle |
+| PostgreSQL-`RecordStore` | update | Typgerechte SQL-Bindung und transaktionsgebundene Sperren |
+| `blf-process`, vorhandene IAM-Wege, Schemadateien und Referenz-SQL | update | Typisierte Schreiber und Bestandsmigration |
+| PostgreSQL-Durchstich und Sensorbindung | update | Schlüsselwartefolge, SQL-Rohwerte und weiterhin ausführbarer Arbeitsweg |
+
+**Sperren.** `get`, `find` und Primärschlüssel-Schreiber koordinieren sich über denselben transaktionsgebundenen
+Schlüssel. Der Schlüssel bindet den RecordStore-Namensraum, die Tabelle, den Installations- oder Mandantenbereich
+und jeden typisierten Primärschlüsselwert in Spaltenreihenfolge. Seine Kodierung trennt Komponenten eindeutig.
+`TEXT` behält Groß- und Kleinschreibung. `UUID`, numerisch gleichwertiges `DECIMAL` und gleichwertige
+Zeitpunkte und JSON-Werte verwenden ihre SQL-Vergleichssemantik. Falsche Schlüsseltypen werden vor der Sperre
+abgewiesen. Die Sperre wird vor Zugriff und Schlüsselschreiben angefordert, bei `find` in Abfragereihenfolge
+für die gelieferte Seite. Die Zusatzabfrage für `next` bleibt sperrfrei.
+
+Die Gegenprobe beobachtet wartende Datenbanksitzungen über `pg_locks` oder `pg_blocking_pids`. Auf eine gehaltene
+geteilte Sperre folgt ein nachweislich wartendes `EXCLUSIVE`. Der Halter erhält erneut `SHARED` und beendet
+mit noch wartendem `EXCLUSIVE`. Eine neu geteilte Anfrage wartet bis diese exklusive Transaktion endet.
+Ein fehlender Schlüssel belegt die Konkurrenz vor Anlage und Freigabe bei Commit und Rollback.
+
+**Werte und Bestand.** `TEXT`, `BIGINTEGER` und `BOOLEAN` behalten ihren Port-Vertrag. `DECIMAL`, `DATE`,
+`DATETIME`, `UUID` und `JSON` erhalten explizite additive Persistenzwertformen. Die Attributtypen aus
+Typ-Snapshots behalten ihre Bedeutung. Die Abbildung unterscheidet SQL-NULL vom JSON-Wert `null` und vergleicht
+`jsonb` als Wert. `DATETIME` bleibt ein UTC-Zeitpunkt mit Mikrosekunden. Exakt zu erhaltende JSON-Dokumentbytes
+und Base64url-Bytefolgen behalten `TEXT` gemäß SPEC-470 Nr. 4.
+
+Schemaressource, SQL und laufender Aufrufer wechseln gemeinsam. Die Bestandsprobe startet mit den bisherigen
+Spaltentypen und prüft nach Migration negative und positive Epoch-Millisekunden, ISO-Zeit, UUID, JSON und SQL-NULL.
+Der Migrationsschritt prüft vorab Länge, Konvertierbarkeit und mögliche Schlüsselkollisionen. Ungültige Bestandswerte
+brechen die Migration atomar ab. Der in
+[ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md) beschriebene Konvertierungsweg verwendet
+bei Typwechseln `USING`. Der PostgreSQL-Adapter trägt die dialektspezifische Konvertierung. Die Bestandsprobe
+verwendet den erprobten d-migrate-Overlay-Mechanismus.
+
+**Prozess und Korrelation.** `instance_id`, `trigger_event_id` und `subject_id` sind UUID. Die vorhandenen Felder
+`trigger_occurred_at`, `next_run_at` und `lease_until` sind UTC-Zeitpunkte. `causes` und `results` sind JSON.
+Die Typumstellung erhält die bestehende Auswahl und Fencing-Prüfung. Das Rohwert-Orakel vergleicht UTC und
+Mikrosekunden, gleiche UUIDs aus zwei Schreibweisen und die Reihenfolge von JSON-Arrays. SPEC-268 formatiert
+Zeitstempel an der vorgesehenen Ausgabegrenze auf Millisekunden. Korrelationskennungen sind SQL-`varchar(128)`
+gemäß Schema-`text` mit `max_length: 128`. Der Datenspeicher akzeptiert bereits vergebene Kennungen unabhängig
+vom aktuellen Konfigurationsmodus. Der Eingangsvertrag aus SPEC-042 h) bleibt an der Driving-Grenze.
 
 ## 4. Trigger
 
@@ -96,8 +140,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Typ verlangt eine neue Art von `TypedValue` in `blf-api`;
-  die gehört dann in einen eigenen Slice davor.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Typumstellung setzt eine Änderung an einem
+  fachlichen Objektwert oder einen über SPEC-446 und SPEC-470 hinausgehenden Port-Vertrag voraus.
 - `in-progress` → `open` (blockiert — Carveout?): Die Ableitung der Schemadatei legt die Typen anders fest.
 
 ## 5. Closure-Trigger
@@ -115,6 +159,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- Bestehende Textwerte sind nicht verlustfrei konvertierbar. Der Vorabtest prüft auch Kollisionen durch die
+  Gleichheit des neuen SQL-Typs. **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
