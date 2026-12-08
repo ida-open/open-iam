@@ -39,7 +39,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-049](in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) | Skalierungsmessung mit rechterelevanten Werten | SPEC-203 Nr. 2, SPEC-386 Nr. 6 |
+| [slice-049](done/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) | Skalierungsmessung mit rechterelevanten Werten | SPEC-203 Nr. 2, SPEC-386 Nr. 6 |
 | [slice-053](done/slice-053-commandledger-verletzungen-und-schemaressource.md) | CommandLedger, RecordViolation und Schemaressourcen | SPEC-443, SPEC-446 |
 | [slice-059](done/slice-059-werte-und-typen-der-datenhaltung.md) | Werte und Typen der Datenhaltung | SPEC-042, SPEC-446, SPEC-454, SPEC-470 |
 | [slice-160](done/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) | Autorisierungsschritt | SPEC-382, SPEC-383 |

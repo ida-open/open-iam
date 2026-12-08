@@ -30,7 +30,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 beobachtet Zustand, Konflikt, Rollback und Vorrang der wartenden exklusiven Sperre in echten Transaktionen.
 
 Die Nutzung des Rechtezählers durch die Kernmodule folgt an deren Schreibpfaden. Die Skalierungsmessung trägt
-[slice-049](../in-progress/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md), sobald der produktive Pfad den
+[slice-049](../done/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md), sobald der produktive Pfad den
 Zähler verwendet.
 Zeilensperren der Objekt- und Record-Speicher verbleiben bei deren Slices.
 
