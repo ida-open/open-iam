@@ -370,10 +370,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   genannte Beobachtung gehört zur Klasse `spezifikation-ueber-das-lastenheft-gebaut` (verkörpert seit `slice-091`);
   die Evidence liegt dort als `evidence/slice-056.md`, das Verzeichnis `spec-satz-lockert-zusage-des-lastenhefts`
   ist entfernt. (3) Den Lese-Schritt zu `randwert-ohne-fall` übernimmt der Architect.
-- **Neue Beobachtung:** `BEO-ALL/spec-satz-lockert-zusage-des-lastenhefts` (F-8: Ein Satz der Spezifikation nahm die
-  `clientId` von der Zusage aus, die das Lastenheft für Zugangsdaten ohne Ausnahme nennt; erst w1 las gegen das
-  Lastenheft und nahm ihn zurück). Die nächste vorhandene Klasse, `spezifikation-ueber-das-lastenheft-gebaut`, hat
-  ein Gate zum Gegenstand; ich habe sie nicht ausgedehnt. Ein Beleg, Stand offen.
+- **Nachweis der Beobachtung:** `BEO-ALL/spezifikation-ueber-das-lastenheft-gebaut` (F-8). Die Einschränkung zur
+  `clientId` wurde nach dem Abgleich mit der Lastenheft-Zusage zu Zugangsdaten zurückgenommen. Die Zuordnung
+  steht im Nachtrag oben und beim Beleg im Register.
 - **Beobachtungs-Register (`../observations/`):** neun Belege `evidence/slice-056.md`, je einer in den acht genannten
   Klassen und der neuen. Keine weitere Beobachtung.
 - **Die drei Paarungen:** (a) *Anker*: kein Eintrag trägt `liegt in`, nichts ist verkörpert, die Prüfung ist leer;

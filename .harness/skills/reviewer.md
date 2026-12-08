@@ -141,6 +141,19 @@ ArchUnit-Pendant, das du nicht kennst").
 > Ist der Skill ohne sie, ist er noch nicht scharf genug — dann kommt bei einem
 > Lauf auf einem realen Diff keines deiner Repo-HIGHs zur Anwendung.
 
+## Prüfungen im Plan- und Code-Review
+
+- Geschlossene Soll-Mengen stammen aus der führenden Festlegung. Das Review prüft Einträge und Verweise in beiden
+  Differenzrichtungen. Ein Fall leitet das Orakel aus der Festlegung oder einem durchgerechneten Zustand ab, bevor
+  er den Laufbericht liest. · seit wave-002-ports
+- Das Plan-Review ordnet jedem beobachtbaren Teilsatz aus §1 einen Lieferpunkt in §2 zu. Quantoren, Grenzen,
+  Ausnahmen und übernommene Befunde gelten in beiden Abschnitten im selben Umfang. · seit wave-002-ports
+- Ein nebenläufiger Fall wartet mit begrenzter Frist auf eine beobachtbare Zustandsänderung oder ein Ereignis. Die
+  Nachschau zu einem Lastbefund nennt den Aufbau und belegt das Ergebnis unter der beobachteten Last. · seit
+  wave-002-ports
+- Eine gezielte unabhängige Nachschau prüft die fachliche Korrektur eines MEDIUM- oder HIGH-Befunds am korrigierten
+  Diff vor der Verifier-Übergabe. Ihr Bericht nennt den Ausgang je Finding. · seit wave-002-ports
+
 ## Was dieser Skill NICHT macht
 
 - Keine Lösungsvorschläge („schreib das so") — Reviewer kategorisiert,

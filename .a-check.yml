@@ -154,6 +154,7 @@ edges:
 # Teilstring der Form api.<Name> (das Port-Paket endet auf api): java.time.Clock trifft nicht, ein Typ des Port-Pakets,
 # dessen Name mit einem Eintrag beginnt, und eine Zeichenkette mit der Form treffen ohne Ausnahmeweg; ein Sternimport
 # bleibt unentdeckt. Alle sieben Listen sind dieselbe Menge. Kopplung: Ein neuer Driven Port kommt in alle sieben.
+# Worker-Bindung seit slice-146.
 forbidden_constructs:
   blf-engine-driving:
     ["api.AuditChainStore", "api.AuditKeyProvider", "api.AuditLog", "api.Clock", "api.CommandStore",

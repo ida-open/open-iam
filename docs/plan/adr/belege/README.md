@@ -11,6 +11,9 @@ Regeln der Ablage:
 - Ein Messbericht leitet keine Zahl ab, die er messen kann; jede abgeleitete Zahl nennt ihre Grundlage, das Feld des
   Protokolls und die Rechnung. Jedes Urteil nennt den Aufbau, auf dem es gilt, und überträgt keine Kennzahl auf eine
   Operation, die nicht gemessen ist. · seit wave-010-durchstich
+- Messungen für einen Schwellenentscheid dokumentieren die konkurrierende Arbeit im Messfenster. Eine Störung führt
+  zu einer Wiederholung unter den dokumentierten Bedingungen oder zu einer engeren Aussage über den gemessenen
+  Aufbau. · seit wave-002-ports
 - Eine Probe wird abgelegt, wie sie gelaufen ist. Eine Änderung beim Ablegen nennt das `README.md` des Verzeichnisses.
 - Keine Zugangsdaten: Passwörter von Probe-Containern erzeugt das Skript zur Laufzeit, oder es liest sie aus der
   Umgebung.

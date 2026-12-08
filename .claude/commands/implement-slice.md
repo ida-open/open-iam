@@ -207,6 +207,15 @@ ist eine Lifecycle-Rücksprungkante (11).
     **Kein Slice nach `done/` ohne Bericht der Rolle Verifier** (anderer Kontext als der des Implementers, Nummer im
     Dateinamen unter `docs/reviews/`). Der Implementer setzt die Kästchen der Liefer-Punkte nicht selbst; das tut
     die Closure nach bestätigter DoD.
+    Jeder Pflichtfall benennt die erreichbare Vorbedingung, die tatsächlich ausgeführte Stelle und die beobachtete
+    Folge. Das gilt auch für Pfade, die vorher abweisen. Testname, KDoc und Assertion tragen dieselbe Zusage. · seit
+    wave-002-ports
+    Bei einer Änderung veröffentlichten Verhaltens geht die zugehörige Dokumentation gegen den genauen Spec-Satz mit
+    Bedingungen, Fehlerausgängen und Modalität. · seit wave-002-ports
+    Der Abgleich nach einer Änderung der Spezifikation erfasst die betroffenen Prosasätze der Architektur-Sicht über
+    Zustände, Schranken und Rechtewirkung ebenso wie das Diagramm. · seit wave-002-ports
+    Solange die Betreiberentscheidung aussteht, nennt der betroffene Spec-Satz die Lesart als solche und verweist
+    auf den maßgeblichen Buchstaben oder Absatz des Lastenhefts. · seit wave-002-ports
 19. **Zu jedem neuen oder geänderten Wächter die rot färbende Mutation benennen**
     (`AGENTS.md` §3.6). Ein grüner Gate-Lauf belegt nur, dass nichts *bricht* — nicht, dass
     der Wächter greift. Pro Zusage also: *welche Änderung am geprüften Code müsste diesen
@@ -269,6 +278,9 @@ Hier endet die Implementation. Die übrigen Rollen laufen in **getrennten Kontex
     per `git commit --amend` (der Move bleibt unverändert, Hard Rule 3.3) und nennt die Kennung des Slice und eine
     `LH-*` seines Bezugs. Das Werkzeug kommt aus `ai-harness-init` und wird hier nicht geändert. Durchsetzung: Review;
     Auflösungs-Trigger: ein Werkzeugstand, dessen Move-Nachricht eine Kennung trägt. · seit slice-112
+    Ein genannter Träger führt den konkreten übernommenen Satz oder Pflichtfall im Ziel, in der DoD oder in seiner
+    Roadmap-Zeile. Die Closure liest den Auslöser zusammen mit dem Zieltext des Trägers. Eine Roadmap-Zeile nennt
+    den beobachtbaren Start der Arbeit und den Gegenstand für die Eröffnung. · seit wave-002-ports
 25. **Das Beobachtungs-Register fortschreiben** (`docs/plan/planning/observations/`, Modul 6) —
     der **Schreib**-Schritt, und er hängt an der Closure, nicht an der Implementation. Für jede
     Beobachtung aus der Closure-Notiz: führt das Register die Klasse schon, dann die vorhandene
