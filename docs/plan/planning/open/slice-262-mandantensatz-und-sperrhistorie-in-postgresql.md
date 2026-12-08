@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-301 · SPEC-441 Nr. 3`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-262).
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -45,7 +45,12 @@ deren Stand.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `PostgresTenantRegistry` und PostgreSQL-Fälle | neu / update | Produktiver Datenhaltungspfad und kontrastierende PostgreSQL-Fälle |
+| `PostgresTenantRegistry` | update | Mandantensatz mit UTC-Zeitpunkten, Sperrhistorie und Liste zerstörter Schlüssel |
+| PostgreSQL-Fälle | update | Portvertrag, Zeitgrenze, konkurrierende und wiederholte Sperranfrage |
+| `harness/README.md` | update | Neue Bindung des Datenbank-Durchstichs |
+
+Der Test installiert das abgeleitete Grundschema in einer leeren Datenbank. Die produktive Referenzanwendung
+verwendet bis zum Kompositions-Slice auch die vorhandene Text- und Array-Form des Mandantensatzes.
 
 ## 4. Trigger
 
