@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
@@ -59,8 +62,11 @@ class BlfModelComposition(
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val policyData = BlfObjectPolicyData(store)
     val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate)
+    private val authorizingPolicy = object : PolicyPort by policy {
+        override fun decide(view: PolicyReadView, request: PolicyRequest) = policy.decideForAuthorization(view, request)
+    }
     val authorization: AuthorizationStep = IdentityFreeAuthorization(
-        DefaultAuthorizationStep(tenants, policy, policyData, clock), clock,
+        DefaultAuthorizationStep(tenants, authorizingPolicy, policyData, clock), clock,
     )
     val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(snapshot), ProcessDeclarations(emptyList()),

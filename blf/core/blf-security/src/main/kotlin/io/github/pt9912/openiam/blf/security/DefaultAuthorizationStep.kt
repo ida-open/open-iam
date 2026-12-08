@@ -19,6 +19,8 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Subject
@@ -83,8 +85,13 @@ class DefaultAuthorizationStep(
             policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
         } ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         return requests.map { request ->
-            val decision = policyAttempt(caller, request.action) { policy.decide(view, request) }
-                ?: PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+            val decision = try {
+                policyAttempt(caller, request.action) { policy.decide(view, request) }
+                    ?: PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+            } catch (failure: RejectedModelLoad) {
+                val stand = failure.stand
+                rejectModel(caller, ErrorCode.POLICY_UNAVAILABLE, stand, failure.code)
+            }
             requirePermission(caller, request.action, decision)
             decision
         }
@@ -113,11 +120,15 @@ class DefaultAuthorizationStep(
     private fun rejectDecision(caller: Caller, decision: PolicyDecision): Nothing {
         val code = decision.code?.takeIf { it in FAILED_CODES } ?: ErrorCode.POLICY_UNAVAILABLE
         val stand = decision.rejectedStand ?: throw BlfException(code)
+        rejectModel(caller, code, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+    }
+
+    private fun rejectModel(caller: Caller, code: ErrorCode, stand: RejectedStand, loadCode: ErrorCode): Nothing {
         throw AuditedAuthorizationRejection(code, AuditEventDraft(
             tenantId = caller.tenantId, auditId = UUID.randomUUID(), actor = Actor("system", "catalog"),
             action = "RULE_PACKAGE_CHANGE", objectRef = ObjectRef("RULE_PACKAGE", null, stand.packageId, null),
             occurredAt = clock.now(), correlationId = caller.call.correlationId, outcome = "REJECTED",
-            reasonCode = ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name,
+            reasonCode = loadCode.name,
             ruleApproval = RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest),
         ))
     }
@@ -126,6 +137,8 @@ class DefaultAuthorizationStep(
         val started = System.nanoTime()
         return try {
             attempt()
+        } catch (failure: RejectedModelLoad) {
+            throw failure
         } catch (failure: TransactionFailed) {
             throw failure
         } catch (failure: ScopeViolation) {

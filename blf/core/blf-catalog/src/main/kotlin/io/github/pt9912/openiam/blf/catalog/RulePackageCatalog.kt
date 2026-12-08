@@ -159,14 +159,16 @@ class RulePackageCatalog private constructor(
             if (!model || (!signed && modelState(tx, tenantId) != null)) {
                 authorization.authorize(tx, caller, listOf(Question(SUBMIT, Resource(ResourceKind.TENANT, null))))
             }
-            approvals.checkForm(approval)
-            val packageId = head.getOrNull()?.packageId ?: RulePackageReader.packageIdOf(packageFile)
-            val rejection = Rejection(caller, packageId, version = null)
+            val parsed = head.getOrNull()
+            val packageId = parsed?.packageId ?: RulePackageReader.packageIdOf(packageFile)
+            val rejection = Rejection(caller, packageId, version = null,
+                parsed?.takeIf { it.isModel }?.let {
+                    RuleApprovalChange(RuleApprovalTransition.RECEIVED, it.version, it.digest)
+                },
+            )
+            if (model) rejection.unless { approvals.checkForm(approval) } else approvals.checkForm(approval)
             val read = checkedPackage(head, rejection)
-            val receiptRejection = if (read.isModel) Rejection(caller, read.packageId, null,
-                RuleApprovalChange(RuleApprovalTransition.RECEIVED, read.version, read.digest))
-            else rejection
-            val stand = receive(tx, tenantId, read, approval, receiptRejection)
+            val stand = receive(tx, tenantId, read, approval, rejection)
             audit.append(
                 tx,
                 TransactionScope.Tenant(tenantId),
@@ -327,7 +329,7 @@ class RulePackageCatalog private constructor(
                     val caller = authorization.resolve(tx, context, LockMode.SHARED)
                     val ref = PackageRef(packageId, version, digest)
                     val valid = activationForm(ref)
-                    if (!valid || !isReceivedModel(tx, tenantId, ref)) {
+                    if (!valid || !isModel(tx, tenantId, ref.packageId)) {
                         val question = Question(ACTIVATE, Resource(ResourceKind.TENANT, null))
                         authorization.authorize(tx, caller, listOf(question))
                     }
@@ -346,9 +348,6 @@ class RulePackageCatalog private constructor(
         RulePackageReader.isPackageId(ref.packageId) && RulePackageReader.isPackageId(ref.version) &&
             DIGEST.matches(ref.digest)
 
-    private fun isReceivedModel(tx: Transaction, tenantId: TenantId, ref: PackageRef): Boolean =
-        isModel(tx, tenantId, ref.packageId) && modelReceipt(tx, tenantId, ref) != null
-
     private fun activate(
         tx: Transaction,
         caller: Caller,
@@ -357,17 +356,16 @@ class RulePackageCatalog private constructor(
         digest: String,
     ): RuleStand {
         val tenantId = caller.tenantId
-        val rejection = Rejection(caller, packageId, version = null)
+        val model = isModel(tx, tenantId, packageId)
+        val details = if (model) RuleApprovalChange(RuleApprovalTransition.ACTIVATED, version, digest) else null
+        val unknown = Rejection(caller, packageId, version = null, ruleApproval = details)
         records.get(tx, tenantId, SEQUENCE, listOf(text(COUNTER)), LockMode.EXCLUSIVE)
         val receipt =
             records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
-            ?: throw rejection.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "kein entgegengenommener Stand")
+            ?: throw unknown.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "kein entgegengenommener Stand")
         val sequence = long(receipt, "sequence")
         val stand = RuleStand(packageId, version, digest, sequence)
-        val model = isModel(tx, tenantId, packageId)
-        val failure = Rejection(caller, packageId, sequence, if (model) RuleApprovalChange(
-            RuleApprovalTransition.ACTIVATED, stand.version, stand.digest,
-        ) else null)
+        val failure = Rejection(caller, packageId, sequence, details)
         failure.unless { approvals.requireActivationReady(tenantId) }
         val stateKey = listOf(text(if (model) MODEL_STATE else "package:$packageId"))
         val state = records.get(tx, tenantId, STATE, stateKey, LockMode.EXCLUSIVE)

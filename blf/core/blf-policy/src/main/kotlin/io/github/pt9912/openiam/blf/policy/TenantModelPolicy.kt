@@ -70,7 +70,14 @@ class TenantModelPolicy(
         }
     }
 
-    override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
+    override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision = try {
+        decideForAuthorization(view, request)
+    } catch (failure: RejectedModelLoad) {
+        PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE, rejectedStand = failure.stand)
+    }
+
+    /** Der Autorisierungsschritt übernimmt den genauen Ladegrund für sein Abweisungsereignis. */
+    fun decideForAuthorization(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
         val scope = TransactionScope.Tenant(request.tenantId)
         if (view.scope != scope) throw ScopeViolation()
         checkScope(view.transaction, scope)
@@ -126,8 +133,7 @@ class TenantModelPolicy(
     }
 
     private fun ModelRules.relevance(): RightsRelevant = RightsRelevant(
-        (protected.keys.map { it.second } + rules.flatMap { it.attributes.orEmpty() + references(it.condition) })
-            .distinct().sorted(), emptyList(), emptyList(),
+        rules.flatMap { references(it.condition) }.distinct().sorted(), emptyList(), emptyList(),
     )
 
     private fun references(expr: Expr?): List<String> = when (expr) {
@@ -149,7 +155,7 @@ class TenantModelPolicy(
             if (System.nanoTime() - started > MAX_DURATION) PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
             else decision
         } catch (failure: RejectedModelLoad) {
-            PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE, rejectedStand = failure.stand)
+            throw failure
         } catch (failure: ScopeViolation) {
             throw failure
         } catch (failure: TransactionFailed) {

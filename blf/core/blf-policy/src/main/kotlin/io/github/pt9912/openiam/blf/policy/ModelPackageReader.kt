@@ -118,9 +118,11 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
         val args = expr.args.mapIndexed { i, arg -> expressionType(arg, type, "$path.args[$i]") }
         val valid = when (expr.op) {
             "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
-            "exists", "isNull" -> true
+            "exists" -> expr.args.single() is Expr.Attr
+            "isNull" -> true
             "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
-            "eq", "ne", "coalesce" -> args.toSet().size == 1
+            "eq", "ne" -> args.toSet().size == 1 && ExpressionType.TEXT_LIST !in args
+            "coalesce" -> args.toSet().size == 1
             else -> false
         }
         if (!valid) malformed(path, "Argumenttyp passt nicht zur Funktion")

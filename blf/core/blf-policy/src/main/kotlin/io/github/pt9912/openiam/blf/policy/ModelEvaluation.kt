@@ -116,7 +116,10 @@ private class ModelEvaluation(
         }
         if (args.any { it == UndeterminedValue }) return UndeterminedValue
         if (expr.op == "coalesce") return args.firstOrNull { it != null }
-        if (expr.op == "exists") return TypedValue.Bool(args.single() != null)
+        if (expr.op == "exists") {
+            val value = args.single()
+            return TypedValue.Bool(value != null && (value !is ObjectValue.TextList || value.values.isNotEmpty()))
+        }
         if (expr.op == "isNull") return TypedValue.Bool(args.single() == null)
         if (args.any { it == null }) return UndeterminedValue
         return apply(expr.op, args)

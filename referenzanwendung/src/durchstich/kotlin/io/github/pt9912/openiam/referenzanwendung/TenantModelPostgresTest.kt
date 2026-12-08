@@ -84,7 +84,7 @@ class TenantModelPostgresTest {
         }
         assertEquals(listOf("read-ok", "read-no-call", "read-missing", "read-unknown", "hide-mail"), report?.testResults?.map { it.caseId })
         assertTrue(report!!.testResults.all { it.passed })
-        assertTrue(report.rightsRelevant.attributeIds.contains("x_display_name"))
+        assertEquals(listOf("x_display_name"), report.rightsRelevant.attributeIds)
         val approvals = events().mapNotNull { it.ruleApproval }
         assertEquals(listOf(RuleApprovalTransition.RECEIVED, RuleApprovalTransition.ACTIVATED), approvals.map { it.transition })
         assertTrue(approvals.all { it.author?.principalId == Freigabe.ERSTELLER && it.approver?.principalId == Freigabe.FREIGEBER })
@@ -171,6 +171,36 @@ class TenantModelPostgresTest {
     }
 
     @Test
+    fun `ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit`() {
+        seed()
+        val active = install(packageBytes("fremder-nachweis"))
+        val sql = "UPDATE blf_rule_package_receipt SET signatures = replace(signatures, ?, ?) WHERE tenant_id = ?"
+        connect().use { c ->
+            c.prepareStatement(sql).use { s ->
+                s.setString(1, tenantFragment(tenant.value))
+                s.setString(2, tenantFragment("fremder-mandant"))
+                s.setString(3, tenant.value)
+                assertEquals(1, s.executeUpdate())
+            }
+        }
+        val decision = app.unitOfWork.execute(scope) { tx ->
+            val view = app.policyData.view(tx, scope, null)
+            app.policy.decide(view, PolicyRequest(tenant, "object.read",
+                Subject(Principal(context.issuer, context.principalId, context.principalType), emptySet()),
+                null, Resource(ResourceKind.OBJECT, TYPE, OBJECT_ID)))
+        }
+        assertEquals(Outcome.FAILED, decision.outcome)
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, decision.code)
+        assertEquals(active.digest, decision.rejectedStand?.digest)
+        val caller = context.copy(correlationId = "fremder-load-scope")
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { app.objects.get(caller, TYPE, OBJECT_ID) }
+        val loaded = events().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
+        assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH.name, loaded.reasonCode)
+        assertEquals(caller.correlationId, loaded.correlationId)
+        assertEquals(active.digest, storedActiveDigest())
+    }
+
+    @Test
     fun `Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt`() {
         val adminModel = install(packageBytes("administration", allowSubmit = true))
         rejected(ErrorCode.ACCESS_DENIED) { app.catalog.activate(context, "??", "??", "??") }
@@ -178,9 +208,15 @@ class TenantModelPostgresTest {
         rejected(ErrorCode.IDENTITY_CONTEXT_MISMATCH) { app.catalog.activate(claimed, "??", "??", "??") }
         val permitted = context.copy(permissions = setOf("submit"))
         rejected(ErrorCode.SCHEMA_VALIDATION_FAILED) { app.catalog.activate(permitted, "??", "??", "??") }
-        rejected(ErrorCode.ACCESS_DENIED) {
+        rejected(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
             app.catalog.activate(context, adminModel.packageId, "unbekannt", adminModel.digest)
         }
+        val invalid = packageBytes("falscher-nachweis")
+        val bad = keys.nachweis(tenant, invalid).copy(approvalPolicyVersion = "kein gültiger Nachweis")
+        rejected(ErrorCode.SCHEMA_VALIDATION_FAILED) { app.catalog.submit(context, invalid, bad) }
+        val received = events().single { it.reasonCode == ErrorCode.SCHEMA_VALIDATION_FAILED.name }
+        assertEquals(RuleApprovalTransition.RECEIVED, received.ruleApproval?.transition)
+        assertEquals(bad.digest, received.ruleApproval?.digest)
         assertEquals(adminModel, active())
     }
 
@@ -232,6 +268,8 @@ class TenantModelPostgresTest {
             Subject(Principal(context.issuer, context.principalId, context.principalType), emptySet()),
             null, Resource(kind, TYPE))).outcome
     }
+
+    private fun tenantFragment(id: String) = CanonicalJson.write(mapOf("tenantId" to id)).removeSurrounding("{", "}")
 
     private fun storedActiveDigest(): String = connect().use { c ->
         c.prepareStatement("SELECT active_digest FROM blf_rule_package_state WHERE tenant_id = ? AND state_key = ?")
