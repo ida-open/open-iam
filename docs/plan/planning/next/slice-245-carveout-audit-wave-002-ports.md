@@ -37,8 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 in den Wellen-Ergebnissen hält Datum, Prüfstand und die verbliebenen Trigger fest.
 
 **Abgrenzung:** Die Realisierung der weiterhin offenen Trigger bleibt bei den im Register genannten Trägern.
-Exemplarisch übernehmen [slice-246](slice-246-rollenberechtigungen-als-typisierte-liste.md)
-die produktive Rollenliste und [slice-247](slice-247-connector-mapping-und-sichtbarkeitsfenster.md)
+Exemplarisch übernehmen [slice-246](../open/slice-246-rollenberechtigungen-als-typisierte-liste.md)
+die produktive Rollenliste und [slice-247](../open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md)
 das Sichtbarkeitsfenster aus CO-008. Signaturstand und Gate-Beleg für M2 trägt `slice-147`.
 
 ## 2. Definition of Done

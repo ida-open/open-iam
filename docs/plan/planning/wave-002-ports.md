@@ -79,7 +79,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Der Trigger-Audit der ADRs der Roadmap-Zeile ist gelaufen: Für jede, die bei der Eröffnung `Proposed` war, steht
   der Stand und, wo sie anders angenommen wurde, der Slice mit der Nacharbeit in der Closure-Notiz; dasselbe gilt für
   [ADR-0073](../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
-- Der Carveout-Audit [`slice-245`](open/slice-245-carveout-audit-wave-002-ports.md) ist nach M2 abgeschlossen. Sein
+- Der Carveout-Audit [`slice-245`](next/slice-245-carveout-audit-wave-002-ports.md) ist nach M2 abgeschlossen. Sein
   Audit-Block steht in
   `done/wave-002-ports-results.md` vor der Wellen-Ablage.
 - Closure-Notiz `wave-002-ports-results.md` mit Lerneintrag.
@@ -175,7 +175,7 @@ vergessen wird.
 | [slice-226](done/slice-226-vertraege-der-rechtepruefung-modellpruefung-und-zugriffsdaten-festlegen.md) | Öffentliche Modulverträge der Rechteprüfung, Modellprüfung und Zugriffsdaten mit Isolationsfällen festlegen | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) |
 | [slice-227](done/slice-227-stempel-nach-fehlgeschlagenem-gradle-lauf-erhalten.md) | Gültige Altbelege nach fehlerhaftem Testlauf erhalten | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | [slice-228](done/slice-228-teststempel-nach-wirksamen-eingaben-bilden.md) | Modelltests in ein internes Gradle-Projekt verlagern und Stempelübernahme belegen | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
-| [slice-245](open/slice-245-carveout-audit-wave-002-ports.md) | Carveout-Audit nach M2 vor der Wellen-Ablage | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| [slice-245](next/slice-245-carveout-audit-wave-002-ports.md) | Carveout-Audit nach M2 vor der Wellen-Ablage | [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 
 `slice-135` schließt als Teilstück; sein Rest (`ObjectStore` und `RelationStore`, `OutboxStore` und
 `RecalculationStore`, `RecordStore` und
