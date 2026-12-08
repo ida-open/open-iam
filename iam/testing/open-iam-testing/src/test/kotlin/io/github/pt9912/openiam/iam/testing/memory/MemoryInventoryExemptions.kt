@@ -89,7 +89,7 @@ internal class MemoryInventoryExemptions(
 
     fun list(world: MemoryInventoryWorld, context: SecurityContext, targetId: String, cursor: String?, limit: Int?) =
         world.audited(context, "INVENTORY_ACTION") {
-            limitBetween(pageDefect, limit, { requireInventoryPermission(context, INVENTORY_READ) }) {
+            limitBetween(pageDefect, limit, { requireListPermission(world, context, targetId) }) {
                 world.targetOf(targetId)
             }
             val visible = world.exemptions.values.filter { view ->
@@ -104,6 +104,12 @@ internal class MemoryInventoryExemptions(
             val ordered = byId(visible, { it.exemptionId }, sortDefect)
             pageOf(ordered, { it.exemptionId.toString() }, cursor, limit, pageDefect)
         }
+
+    private fun requireListPermission(world: MemoryInventoryWorld, context: SecurityContext, targetId: String) {
+        if (defect == InventoryDefect.EXEMPTIONS_EXISTENCE_BEFORE_PERMISSION) world.targetOf(targetId)
+        if (defect == InventoryDefect.EXEMPTIONS_SKIPS_OWN_PERMISSION && targetId in world.targets) return
+        requireInventoryPermission(context, INVENTORY_READ)
+    }
 }
 
 private const val MAX_REASON_LENGTH = 1024

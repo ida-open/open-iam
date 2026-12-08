@@ -129,6 +129,11 @@ internal object InventoryExemptionScenarios {
         run.fixture.forTenant(TENANT_B).storedExemption(foreign)
         oracle(listAll(run) == listOf(low, highLowBits, restored)) { "Ausnehmungen in vorzeichenloser UUID-Ordnung" }
         listPages(run, listOf(low, highLowBits, restored))
+        for (permissions in listOf(emptyArray(), arrayOf(INVENTORY_EXEMPT), arrayOf(INVENTORY_LIFT))) {
+            expectCode(ACCESS_DENIED, "Eigenes Ziel ohne inventory.read mit ${permissions.toList()}") {
+                run.port.exemptions(run.caller.context(*permissions), INVENTORY_TARGET, null, null)
+            }
+        }
         expectCode(OBJECT_NOT_FOUND, "Ausnehmungen am fremden Ziel") {
             run.port.exemptions(run.caller.context(INVENTORY_READ), INVENTORY_FOREIGN, null, null)
         }
