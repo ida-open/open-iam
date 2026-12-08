@@ -1,6 +1,6 @@
 # ADR-0096: SQL-Ausdrücke im jeweiligen Persistenzadapter erzeugen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-08
 
@@ -94,6 +94,7 @@ wird ein portabler Begriff oder eine zusätzliche Adapterregel entschieden.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-08 | Proposed | `slice-264` |
+| 2026-12-08 | Accepted durch den Betreiber | [Review](../../reviews/2026-12-08-slice-264-adaptergrenze.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
