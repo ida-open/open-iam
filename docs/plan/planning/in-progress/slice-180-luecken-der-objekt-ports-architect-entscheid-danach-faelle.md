@@ -145,6 +145,13 @@ Aussagen-Berührung steht hier gar nicht.
   behalten ihre Proben zur unbelegten Startposition. `ISO-01` des Relationsspeichers ergänzt diese Position für
   `bySource` und `byTarget` zwischen der vorletzten und letzten Relationskennung samt Gegenprobe.
 
+**Nachschau zu F-1 und F-2.** Bei einer lokalisierbaren Relation mit unlesbarem Ziel und fehlendem
+`relation.delete` prüfen beide Löschpfade `RELATION_INVALID`. Mit lesbarem Ziel und weiterhin fehlendem Löschrecht
+prüfen sie `ACCESS_DENIED`. Jeder Pfad hat eine eigene Gegenprobe, die das Löschrecht für vorhandene Relationen zu
+früh prüft. Für Existenzauskünfte ersetzt der Textvergleich allein die jeweilige Anfragekennung vor dem Vergleich.
+Eine Gegenprobe schreibt die Quelle einer fremden Relation in die Meldung. Die übrigen Teile der Fehlermeldung
+bleiben im Vergleich erhalten.
+
 Die Negative- und Boundary-Kriterien der verknüpften Anforderungen sind hier durch Berechtigungsisolation,
 Versionskonflikte, Kardinalität, Referenzen, Seitenbildung und die Gegenproben der öffentlichen Kataloge vertreten.
 Produktive Transaktion, Audit, Regelwirkung und ABI-Bericht gehören den im Plan genannten Trägern.
