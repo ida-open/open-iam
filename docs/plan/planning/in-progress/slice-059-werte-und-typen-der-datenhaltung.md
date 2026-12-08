@@ -136,7 +136,8 @@ Schlüsselduplikate ab.
 **Prozess und Korrelation.** `instance_id`, `trigger_event_id` und `subject_id` sind UUID. Die vorhandenen Felder
 `trigger_occurred_at`, `next_run_at` und `lease_until` sind UTC-Zeitpunkte. `results` ist JSONB.
 `causes` behält in Prozessinstanz und Provisionierungsauftrag seinen kanonischen JSON-Text einschließlich
-maskiertem U+0000 in Urheberkennungen. `desired`, `verification` und `subject_person_ids` sind JSON-Werte.
+maskiertem U+0000 in Urheberkennungen. `desired` und `verification` halten die kanonischen Dokumente mit den
+freien Zeichenfolgen aus der Zielzuordnung einschließlich maskiertem U+0000. `subject_person_ids` bleibt ein JSON-Wert.
 Die Typumstellung erhält die bestehende Auswahl und Fencing-Prüfung. Das Rohwert-Orakel vergleicht UTC und
 Mikrosekunden, gleiche UUIDs aus zwei Schreibweisen und die Reihenfolge von JSON-Arrays. SPEC-268 formatiert
 Zeitstempel an der vorgesehenen Ausgabegrenze auf Millisekunden. Korrelationskennungen sind SQL-`varchar(128)`
@@ -148,9 +149,11 @@ verwendet für Leser und Schreiber zuerst denselben transaktionsgebundenen Schl�
 vergleicht ihre Seitenschlüssel nach der Wartezeit erneut. Ein Savepoint gibt die seit der Auswahl erworbenen
 Sperren frei, wenn sich die Seite geändert hat. Wiederholte Änderungen enden im Konfliktbudget der Operation.
 
-Die zusätzlichen Werte sind Varianten von `RecordValue`, das den vorhandenen Typ für Port-Aufrufer erweitert.
-Die Objekt- und Policy-Pfade behalten ihre fachlichen Typgrenzen. Die Spaltenmetadaten des Adapters prüfen
-Bindungen aller RecordStore-Zugänge vor dem Schreiben oder Vergleichen. Die SQL-Proben decken den Wegfall der
+Der gemeinsame Record-Obertyp `RecordValue` trägt `TypedValue` und die fünf nativen Record-Varianten als
+Geschwister. Die erschöpfenden Fallunterscheidungen für Objekt- und Policy-Werte bleiben vollständig. Aufrufer
+können ihre `List<TypedValue>` weiter als Schlüssel nutzen. Eigene `RecordStore`-Implementierungen wechseln
+beim Schlüssel, Feld, Indexvergleich und Cursor auf `RecordValue` und behandeln die deklarierten Wertformen.
+Die Spaltenmetadaten prüfen Bindungen aller RecordStore-Zugänge vor dem Schreiben oder Vergleichen. Die SQL-Proben decken den Wegfall der
 Schlüsselsperre, einen ungebundenen Werttyp und den Abbruch einer ungültigen Bestandskonvertierung ab.
 
 ## 4. Trigger
@@ -189,6 +192,10 @@ dasteht.
   [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
   benennen diese Speicherform ausdrücklich. Die Bestandsprobe prüft Typ, Dokument und Rücklesen über den Codec
   für Prozessinstanz und Provisionierungsauftrag. **Ausgang:** entfallen durch Abgleich der Feldregeln.
+- `desired` und `verification` tragen freie Zeichenfolgen aus der Zielzuordnung. Die Raw- und Rücklesefälle prüfen
+  vollständig erhaltene Strings aus Alt- und Neubestand. Der Abgleich der physischen Typangaben in
+  [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
+  steht aus. **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
