@@ -3,7 +3,8 @@
 # Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe]
 #   Vorgaben: 10000 Auftraege, 5 Laeufe je Konfiguration. Die Replikate laufen auf der Grundeinstellung der
 #   Basiskomposition; das Protokoll nennt je Lauf Faeden, Uebernahme und Vorrat der Verbindungen (SPEC-203 Nr. 2 e)).
-#   <protokolldatei>.rechte.csv enthaelt die Rechtezaehler-Versuche je Lauf und Replikat samt Commit-Kennzeichen.
+#   <protokolldatei>.rechte.csv enthaelt je Lauf und Replikat Rechtezaehler-Versuche samt Commit-Zeitpunkten
+#   und Commit-Kennzeichen.
 # Zusage: baut den Klassenpfad ohne Netz (gradle.sh messung) und startet Datenbank, Replikate und Steuerung aus
 # referenzanwendung/compose-messung.yaml im internen Netz. Der Bestand entsteht einmal ueber die Ports; je Lauf
 # folgen abwechselnd einer mit einem und einer mit zwei Replikaten, jeder auf einer frischen Kopie des Bestands,
@@ -74,7 +75,7 @@ zuteilung() {
 
 status=0
 
-# Die Spalten kommen aus Ausleihe.KOPF. Zeitpunkte sind monotone Nanosekunden, 0 bezeichnet einen ausgebliebenen Erhalt.
+# Die Spalten kommen aus Ausleihe.KOPF. Zeitpunkte sind monotone Nanosekunden, 0 bezeichnet einen ausgebliebenen Schritt.
 rechte_exportieren() {
 	local name="$1" signal="$2"
 	awk -F, -v lauf="$name" '
@@ -82,12 +83,14 @@ rechte_exportieren() {
 			delete spalte
 			for (i = 1; i <= NF; i++) spalte[$i] = i
 			if (!("rechte_modus" in spalte && "rechte_angefragt" in spalte && "rechte_erhalten" in spalte &&
-			      "replikat" in spalte && "art" in spalte && "festgeschrieben" in spalte)) exit 2
+			      "replikat" in spalte && "art" in spalte && "commit_beginn" in spalte &&
+			      "commit_ende" in spalte && "festgeschrieben" in spalte)) exit 2
 			next
 		}
 		$(spalte["rechte_modus"]) != "" {
 			print lauf, $(spalte["replikat"]), $(spalte["art"]), $(spalte["rechte_modus"]),
-			      $(spalte["rechte_angefragt"]), $(spalte["rechte_erhalten"]), $(spalte["festgeschrieben"])
+			      $(spalte["rechte_angefragt"]), $(spalte["rechte_erhalten"]),
+			      $(spalte["commit_beginn"]), $(spalte["commit_ende"]), $(spalte["festgeschrieben"])
 		}' OFS=, "$signal"/ausleihen-*.csv >>"$rechte_csv"
 }
 
@@ -121,7 +124,8 @@ lauf() {
 }
 
 haupt() {
-	printf '%s\n' lauf,replikat,art,rechte_modus,rechte_angefragt,rechte_erhalten,festgeschrieben >"$rechte_csv"
+	printf '%s\n' lauf,replikat,art,rechte_modus,rechte_angefragt,rechte_erhalten,commit_beginn,commit_ende,festgeschrieben \
+		>"$rechte_csv"
 	echo "RECHTE_CSV $rechte_csv"
 	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl laeufe=$laeufe"
 	echo "DATUM $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1)"
