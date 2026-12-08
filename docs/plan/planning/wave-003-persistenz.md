@@ -54,7 +54,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-258](in-progress/slice-258-outbox-in-postgresql-vollstaendig.md) | Outbox im produktiven PostgreSQL-Adapter vervollständigen | SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9 |
 | [slice-259](in-progress/slice-259-aktivierungsauftraege-und-offene-urheber-in-postgresql.md) | Aktivierungsaufträge, offene Urheber und Vermerke in PostgreSQL | SPEC-386 Nr. 8 und Nr. 9 · SPEC-441 Nr. 6 · SPEC-489 |
 | [slice-260](in-progress/slice-260-loeschprotokoll-und-vermerke-in-der-postgresql-ablage.md) | Löschprotokoll und Vermerke in der PostgreSQL-Ablage | SPEC-411 |
-| [slice-261](open/slice-261-pseudonymtresor-in-postgresql.md) | Pseudonymtresor in PostgreSQL | SPEC-236 · SPEC-256 Nr. 7 · SPEC-441 |
+| [slice-261](next/slice-261-pseudonymtresor-in-postgresql.md) | Pseudonymtresor in PostgreSQL | SPEC-236 · SPEC-256 Nr. 7 · SPEC-441 |
 | [slice-262](done/slice-262-mandantensatz-und-sperrhistorie-in-postgresql.md) | Mandantensatz und Sperrhistorie in PostgreSQL | SPEC-301 · SPEC-441 Nr. 3 |
 | [slice-263](open/slice-263-rechtezaehler-im-neuberechnungslauf.md) | Rechtezähler im Neuberechnungslauf | SPEC-386 Nr. 1 und Nr. 6 · SPEC-203 Nr. 2 |
 | [slice-264](in-progress/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Ausdrücke im PostgreSQL-Adapter erzeugen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
