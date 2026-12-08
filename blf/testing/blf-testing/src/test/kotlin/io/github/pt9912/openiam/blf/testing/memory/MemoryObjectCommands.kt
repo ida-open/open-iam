@@ -402,12 +402,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
             locate(tenantId, command.typeId, command.objectId, right, expected)
         }
         val outgoing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
-        if (d(CMD_DELETE_ASKS_RELATION_RIGHT)) {
-            outgoing.forEach { if (!grants.deletesRelation(it.relationTypeId)) denied() }
-        }
-        if (d(CMD_DELETE_ASKS_TARGET_READ)) {
-            outgoing.forEach { requireReadableRemovalTarget(tenantId, grants, it.targetId) }
-        }
+        injectRelationChecksOnObjectDeletion(tenantId, grants, outgoing)
         if (d(CMD_DELETE_REMOVES_OUTGOING_BEFORE_CHECK)) removeAll(tenantId, outgoing)
         if (!d(CMD_DELETE_REFERENCED_BEFORE_VERSION)) checkReferences(tenantId, grants, stored)
         if (!d(CMD_DELETE_KEEPS_OUTGOING)) removeAll(tenantId, outgoing)
@@ -420,6 +415,19 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
             emptyList()
         }
         return result(stored.id, version, returned)
+    }
+
+    private fun injectRelationChecksOnObjectDeletion(
+        tenantId: TenantId,
+        grants: Grants,
+        outgoing: List<RelationInstance>,
+    ) {
+        if (d(CMD_DELETE_ASKS_RELATION_RIGHT)) {
+            outgoing.forEach { if (!grants.deletesRelation(it.relationTypeId)) denied() }
+        }
+        if (d(CMD_DELETE_ASKS_TARGET_READ)) {
+            outgoing.forEach { requireReadableRemovalTarget(tenantId, grants, it.targetId) }
+        }
     }
 
     private fun removeAll(tenantId: TenantId, relations: List<RelationInstance>) =
