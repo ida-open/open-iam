@@ -12,7 +12,7 @@ Er wechselt nur durch `git mv` zwischen `open/`, `next/`, `in-progress/` und `do
 
 **Berührte Spec-Stellen:** `SPEC-203` Nr. 2 · `SPEC-190` · `SPEC-386` Nr. 6 · `SPEC-463`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex.
 
 **Autor:** Codex (Architect-Entwurf). **Datum:** 2026-12-08.
 
