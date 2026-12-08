@@ -20,8 +20,8 @@ Mandanten (Berechtigungen, Rückführung).
    gesiegelt).
 2. **Binden Sie an:** `blf-security` (Verfahren, Rückführung, Läufe), `PseudonymKeyProvider` (Ihre
    Schlüsselverwaltung) und `PseudonymVault`. Den Tresor-Adapter liefert `blf-persistence-postgresql`.
-3. **Geben Sie dem Tresor eine eigene Datenbankrolle** und ein eigenes Schema: Die Rolle, mit der der Objektspeicher
-   arbeitet, besitzt es nicht. Verantwortlich ist der Betreiber.
+3. **Richten Sie den Tresor ein.** Für den mitgelieferten Adapter folgt der Betreiber der
+   [PostgreSQL-Anleitung](#den-postgresql-tresor-einrichten).
 4. **Der Betreiber legt je Mandant einen eigenen Schlüsselsatz an:** einen Schlüssel für das Pseudonym (`MAC`) und einen
    für den Tresor (`VAULT`), verschieden voneinander und von den Signaturschlüsseln, mit 256 Bit (mindestens 128 Bit).
 5. [Initialisieren](komposition.md#das-framework-initialisieren) Sie.
@@ -44,6 +44,34 @@ erreichbar). Die Mutation scheitert dann ganz; einen Rückfall auf Klartext gibt
   Wert braucht, greift, eine Erlaubnis, die ihn braucht, greift nicht.
 - Ändert ein Release die Deklaration, stellt das Framework den Bestand nicht um; die Eigenschaft gilt für Werte, die ab
   dann gebildet werden.
+
+## Den PostgreSQL-Tresor einrichten
+
+**Voraussetzungen.** Die Schema-Ableitung und das gewählte Migrationswerkzeug haben die Tabellen
+`blf_vault_entry` und `blf_vault_lookup` in der Datenbank des Objektspeichers angelegt. Der Betreiber hat
+eine dedizierte `NOLOGIN`-Eigentümerrolle für den Tresor und einen gewöhnlichen Anwendungslogin. Der
+Anwendungslogin darf kein Mitglied der Tresorrolle sein und braucht für seine übrigen Aufgaben die üblichen
+Rechte am Objektschema. Verwenden Sie für die Tresorrolle keine Standardprivilegien an Dritte.
+
+1. Erzeugen Sie aus dem bereitgestellten PostgreSQL-Adapter mit
+   `PostgresVaultSetup.sql("vault_owner", "openiam_app", "public")` die SQL-Datei. Geben Sie die tatsächlichen
+   Rollen und das Quellschema an. Die Namen bestehen aus Kleinbuchstaben, Ziffern und Unterstrichen und beginnen
+   mit einem Buchstaben. Der Adapter verwendet als Ziel das feste Schema `blf_vault`.
+2. Führen Sie die gesamte Datei einmalig mit dem Betreiberlogin aus, der die Tabellen umziehen und die
+   Eigentümerrolle annehmen darf. Die Datei enthält eine Transaktion. Sie zieht die beiden Tabellen samt
+   Daten und Fremdschlüssel um, richtet die Funktionen ein und prüft die für den Anwendungslogin wirksamen
+   Tabellen- und Schemarechte. Bei einem Fehler rollen Sie die Einrichtung zurück.
+3. Binden Sie `PostgresPseudonymVault` als `PseudonymVault` ein. Die Anwendung ruft den Port mit derselben
+   `PostgresUnitOfWork`-Transaktion wie den Objektspeicher auf. Der Anwendungslogin erreicht die dafür
+   freigegebenen Funktionen. Der Betreiber prüft die Freigabe mit einem normalen Login; dessen direkte
+   Tabellenabfragen und Rollenwechsel auf die Tresorrolle müssen scheitern.
+4. Bei späteren Migrationen verwaltet das Migrationswerkzeug die beiden Tresortabellen im Schema
+   `blf_vault`. Der Operator verwaltet Rollen und Funktionen mit der PostgreSQL-Einrichtung.
+   Halten Sie das Protokollieren von JDBC-Parametern und SQL-Parameterwerten für diese Aufrufe ausgeschaltet.
+
+Die Funktionen schreiben in der PostgreSQL-Transaktion des Aufrufers. Commit und Rollback gelten gemeinsam
+für Objekte und Tresoreinträge. Die Rollen trennen den direkten SQL-Zugriff. Innerhalb des erlaubten
+Funktionszugriffs prüft der Adapter den Mandanten und den Attributkontext des Port-Aufrufs.
 
 ## Ein Ziel mit pseudonymisierten Attributen versorgen
 
