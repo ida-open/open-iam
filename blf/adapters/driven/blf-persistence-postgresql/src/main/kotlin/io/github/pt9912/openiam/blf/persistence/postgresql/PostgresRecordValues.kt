@@ -28,14 +28,24 @@ internal class RecordColumn(private val type: String, private val precision: Int
 
     fun read(rows: ResultSet, index: Int): RecordValue? = when (type) {
         TEXT -> rows.getString(index)?.let { TypedValue.Text(it) }
-        BOOLEAN -> rows.getBoolean(index).let { if (rows.wasNull()) null else TypedValue.Bool(it) }
-        INTEGER -> rows.getLong(index).let { if (rows.wasNull()) null else TypedValue.Integer(it) }
+        BOOLEAN -> readBoolean(rows, index)
+        INTEGER -> readInteger(rows, index)
         DECIMAL -> rows.getBigDecimal(index)?.let { RecordValue.Decimal(it) }
         DATE -> rows.getObject(index, LocalDate::class.java)?.let { RecordValue.Date(it) }
         DATE_TIME -> rows.getObject(index, OffsetDateTime::class.java)?.toInstant()?.let { RecordValue.DateTime(it) }
         UUID_TYPE -> rows.getObject(index, UUID::class.java)?.let { RecordValue.Uuid(it) }
         JSON -> rows.getString(index)?.let { RecordValue.Json(canonicalRecordJson(it)) }
         else -> error("Spaltenart $type hat keine RecordStore-Speicherform")
+    }
+
+    private fun readBoolean(rows: ResultSet, index: Int): TypedValue.Bool? {
+        val value = rows.getBoolean(index)
+        return if (rows.wasNull()) null else TypedValue.Bool(value)
+    }
+
+    private fun readInteger(rows: ResultSet, index: Int): TypedValue.Integer? {
+        val value = rows.getLong(index)
+        return if (rows.wasNull()) null else TypedValue.Integer(value)
     }
 
     companion object {
