@@ -20,6 +20,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 
 
+Nichts in Arbeit.
+
 ## Nächste Wellen
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
