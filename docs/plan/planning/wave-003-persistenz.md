@@ -41,7 +41,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 |---|---|---|
 | [slice-049](open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) | Skalierungsmessung mit rechterelevanten Werten | SPEC-203 Nr. 2, SPEC-386 Nr. 6 |
 | [slice-053](done/slice-053-commandledger-verletzungen-und-schemaressource.md) | CommandLedger, RecordViolation und Schemaressourcen | SPEC-443, SPEC-446 |
-| [slice-059](open/slice-059-werte-und-typen-der-datenhaltung.md) | Werte und Typen der Datenhaltung | SPEC-042, SPEC-446, SPEC-454, SPEC-470 |
+| [slice-059](next/slice-059-werte-und-typen-der-datenhaltung.md) | Werte und Typen der Datenhaltung | SPEC-042, SPEC-446, SPEC-454, SPEC-470 |
 | [slice-160](done/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) | Autorisierungsschritt | SPEC-382, SPEC-383 |
 | [slice-249](open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) | Belegung von Zugangsdaten und Orten je Mandant | SPEC-357 Nr. 2 a) |
 | [slice-251](done/slice-251-schemadatei-aus-registrierten-typen-ableiten.md) | Schemadatei aus registrierten Typen | SPEC-256, SPEC-470 |

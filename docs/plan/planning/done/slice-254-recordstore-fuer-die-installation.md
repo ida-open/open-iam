@@ -36,7 +36,7 @@ Dieser Slice liefert den Speichervertrag für die installweiten Claims und erneu
 Der Installationspfad bedient allein Tabellen aus den gebundenen Modulressourcen. Schemaressourcen für Bestandswege
 und der Löschlauf bleiben bei
 [slice-053](../done/slice-053-commandledger-verletzungen-und-schemaressource.md) und
-[slice-059](../open/slice-059-werte-und-typen-der-datenhaltung.md).
+[slice-059](../next/slice-059-werte-und-typen-der-datenhaltung.md).
 
 `slice-059` trägt die Schlüsselsperre für fehlende Datensätze nach
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-7 auch für Installationsschlüssel.
