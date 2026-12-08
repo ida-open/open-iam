@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.iam.connector.keycloak
+package io.github.pt9912.openiam.blf.testing.pki
 
 import java.io.ByteArrayOutputStream
 import java.math.BigInteger

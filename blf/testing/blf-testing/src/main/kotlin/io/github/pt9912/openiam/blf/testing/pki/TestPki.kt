@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.iam.connector.keycloak
+package io.github.pt9912.openiam.blf.testing.pki
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
@@ -29,7 +29,7 @@ import javax.security.auth.x500.X500Principal
  * Ein Widerruf ([Issuer.revoke]) gilt in OCSP-Antwort und Sperrliste zugleich. [Issuer.ocsp] und [Issuer.crl] stellen je
  * einen der beiden Wege ab.
  */
-internal class TestPki : AutoCloseable {
+class TestPki : AutoCloseable {
     private val serials = AtomicInteger(1)
     private val status: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private val issuers = mutableListOf<Issuer>()
@@ -155,6 +155,8 @@ internal class TestPki : AutoCloseable {
             extensions += extension(KEY_USAGE, critical = true, Der.tlv(Der.BIT_STRING, byteArrayOf(1, KEY_CERT_SIGN_AND_CRL_SIGN)))
         }
         if (address != null) {
+            extensions += extension(KEY_USAGE, critical = true, Der.tlv(Der.BIT_STRING, byteArrayOf(7, DIGITAL_SIGNATURE)))
+            extensions += extension(EXTENDED_KEY_USAGE, false, Der.seq(Der.oid(SERVER_AUTH)))
             val octets = address.split('.').map { it.toInt().toByte() }.toByteArray()
             extensions += extension(SUBJECT_ALT_NAME, critical = false, Der.seq(Der.tlv(IP_ADDRESS, octets)))
         }
@@ -262,6 +264,9 @@ internal class TestPki : AutoCloseable {
         const val OCSP_REVOKED = 0xA1
         const val OCSP_UNKNOWN = 0x82
         const val KEY_CERT_SIGN_AND_CRL_SIGN: Byte = 0x06
+        const val DIGITAL_SIGNATURE: Byte = -128
+        const val EXTENDED_KEY_USAGE = "2.5.29.37"
+        const val SERVER_AUTH = "1.3.6.1.5.5.7.3.1"
         const val BASIC_CONSTRAINTS = "2.5.29.19"
         const val KEY_USAGE = "2.5.29.15"
         const val SUBJECT_ALT_NAME = "2.5.29.17"

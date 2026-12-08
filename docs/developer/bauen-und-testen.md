@@ -37,7 +37,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
-| `make durchstich` | fährt den Durchstich-Test der Referenzanwendung gegen PostgreSQL aus Docker Compose; kein Gate | beim ersten Lauf |
+| `make durchstich` | fährt den Durchstich der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose; kein Gate | beim ersten Lauf |
 | `make durchstich-keycloak` | fährt die Tests der Provisionierung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
 | `make durchstich-ganzer-weg` | fährt den ganzen Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
 
@@ -335,7 +335,10 @@ Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstic
 `make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
 vom Host vergebenen Port an `127.0.0.1`, fährt den Test und entfernt die Umgebung danach. Das Image holt Docker beim
 ersten Lauf, den JDBC-Treiber `make build-fetch`; danach läuft der Durchstich ohne Netz. `make test` übersetzt ihn,
-führt ihn aber nicht aus.
+führt ihn aber nicht aus. Die Archivfälle starten über `referenzanwendung/compose-archive.yaml` eine zweite Instanz
+mit eigenem Volume. Der Lauf erzeugt dafür Testzertifikate und getrennte Rollenzugänge und leitet das Archivschema
+aus der Adapterressource ab. Bei der Einrichtung spielt die Eigentümerrolle dieses Schema ein. Der Adapter löst
+Zugangsdaten für die Schreib- und Bereinigungsrolle getrennt auf und prüft das Serverzertifikat.
 
 Ihr eigenes Regelpaket liefert die Referenzanwendung unter `src/main/resources/regelpakete/` als Datei nach SPEC-463.
 Der Durchstich übergibt und aktiviert es je Mandant über `RuleCatalogPort`; der Worker der Neuberechnung läuft je

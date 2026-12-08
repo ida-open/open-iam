@@ -12,7 +12,7 @@ internal object ArchiveCursors {
             val bytes = Base64.getUrlDecoder().decode(it)
             val values = JsonReader.read(bytes.decodeToString(throwOnInvalidSequence = true)) as List<*>
             values.map { part -> part as String }
-        } catch (_: RuntimeException) {
+        } catch (_: Exception) {
             throw IllegalArgumentException("Ungültiger Ablagecursor")
         }
         require(decoded.size == scope.size + fields && decoded.take(scope.size) == scope) { "Ungültiger Ablagecursor" }

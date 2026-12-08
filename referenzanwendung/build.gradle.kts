@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":blf-catalog"))
     implementation(project(":blf-process"))
     implementation(project(":blf-persistence-postgresql"))
+    implementation(project(":blf-archive-postgresql"))
     implementation(project(":open-iam-identity"))
     implementation(project(":open-iam-domain"))
     implementation(project(":open-iam-api"))

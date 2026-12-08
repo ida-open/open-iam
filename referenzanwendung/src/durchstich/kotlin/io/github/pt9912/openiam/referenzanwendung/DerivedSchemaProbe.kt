@@ -9,8 +9,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 /** Installiert das aus dem Ableitungsergebnis erzeugte DDL in einer eigenen leeren PostgreSQL-Datenbank. */
 internal fun installDerivedSchema(database: String, schema: PostgresSchemaFile, work: Path): String {
-    Files.write(work.resolve("schema.yaml"), schema.toByteArray())
-    val ddl = generate(work)
+    val ddl = generatePostgresDdl(work, schema.toByteArray())
     return createProbeDatabase(database).also { probeUrl ->
         DriverManager.getConnection(probeUrl).use { connection ->
             connection.createStatement().use { it.execute(ddl) }
@@ -29,7 +28,8 @@ internal fun createProbeDatabase(database: String): String {
     return "${jdbcUrl.substringBefore('?').substringBeforeLast('/')}/$database?$query"
 }
 
-private fun generate(work: Path): String {
+internal fun generatePostgresDdl(work: Path, schema: ByteArray): String {
+    Files.write(work.resolve("schema.yaml"), schema)
     val image = checkNotNull(System.getenv("OPENIAM_DURCHSTICH_SCHEMA_GENERATOR")) {
         "Der gepinnte Schema-Generator fehlt. Einstieg: make durchstich"
     }

@@ -8,8 +8,13 @@ set -euo pipefail
 # Der Aufruf nennt das Skript mit Verzeichnisanteil.
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 project="openiam-durchstich-$$-$RANDOM"
-compose=(docker compose -p "$project" -f "$root/referenzanwendung/compose.yaml")
+base="$root/referenzanwendung/compose.yaml"
+archive="$root/referenzanwendung/compose-archive.yaml"
+compose=(docker compose -p "$project" -f "$base" -f "$archive")
 schema_work="$(mktemp -d)"
+OPENIAM_ARCHIVE_DIR="$schema_work/archive"
+mkdir "$OPENIAM_ARCHIVE_DIR"
+export OPENIAM_ARCHIVE_DIR
 
 cleanup() {
 	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
@@ -18,7 +23,7 @@ cleanup() {
 trap cleanup EXIT
 
 schema_generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$schema_work")"
-"${compose[@]}" up -d --wait
+"${compose[@]}" up -d --wait postgres
 "${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -1 -U postgres -d durchstich -f - \
 	<"$schema_work/durchstich.sql" >/dev/null
 address="$("${compose[@]}" port postgres 5432)"
@@ -28,4 +33,6 @@ address="$("${compose[@]}" port postgres 5432)"
 }
 OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$address/durchstich?user=postgres" \
 	OPENIAM_DURCHSTICH_SCHEMA_GENERATOR="$schema_generator" \
+	OPENIAM_ARCHIVE_COMPOSE_PROJECT="$project" \
+	OPENIAM_ARCHIVE_COMPOSE_FILES="$base:$archive" \
 	bash "$root/tools/repo/gradle.sh" durchstich

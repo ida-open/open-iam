@@ -60,7 +60,8 @@ Ablage.
 | `blf-archive-postgresql` | neu | Beide Ablageports, Rollenauflösung, TLS-Verbindung und Veröffentlichung des Schemas |
 | `blf-api`, Port-Signaturstand | update | Deklariert den vorhandenen Spezifikationscode `TRANSPORT_CONFIGURATION_INVALID` |
 | Ablage-Vertragsfälle und Datenbank-Durchstich | update | Rollen, Ordnung, Ausfall und dauerhafte Commit-Wirkung |
-| `referenzanwendung/compose.yaml` und Test-PKI | update | Zweite Instanz mit eigenem Volume, Eigentümer und TLS |
+| `referenzanwendung/compose-archive.yaml`, Durchstichskript | neu / update | Zweites PostgreSQL mit eigenem Volume, Eigentümer und TLS |
+| `blf-testing`, Keycloak-Unit-Tests | update | Gemeinsame Test-PKI über eine reine Testabhängigkeit von Keycloak |
 | `harness/README.md` | update | Bindung des Datenbank-Durchstichs |
 
 Die Ablageverbindung löst das jeweilige Rollen-Secret bei Verbindungsaufbau über `SecretProvider` auf.
@@ -73,6 +74,8 @@ Nanosekundenrest ergänzt den logischen `Instant` wie beim `CommandStore` aus
 [slice-256](../done/slice-256-commandstore-in-postgresql.md). Der spezifizierte Index auf Mandant, `deleted_at`
 und Schlüssel bleibt erhalten. Abfrage und Cursor vergleichen den Rest zwischen `deleted_at` und `entry_key`,
 sodass `since` und Zeitreihenfolge innerhalb einer Mikrosekunde dieselbe Grenze haben.
+Der Durchstich prüft die TLS-Namens- und Vertrauensbindung sowie Zertifikatswiderruf mit synthetischer Test-PKI.
+Die Test-PKI gehört zum Testkit, weil Keycloak-Unit-Tests und Referenz-Durchstich in getrennten Gradle-Projekten liegen.
 
 ## 4. Trigger
 

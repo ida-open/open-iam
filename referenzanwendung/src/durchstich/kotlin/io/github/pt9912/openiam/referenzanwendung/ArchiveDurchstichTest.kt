@@ -1,0 +1,274 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.MarkOp
+import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.archive.postgresql.ArchiveTlsProfile
+import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.testing.ArchiveFaults
+import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.DeletionLogContract
+import io.github.pt9912.openiam.blf.testing.DeletionLogSubject
+import io.github.pt9912.openiam.blf.testing.MarkArchiveContract
+import io.github.pt9912.openiam.blf.testing.MarkArchiveSubject
+import io.github.pt9912.openiam.blf.testing.pki.TestPki
+import java.nio.file.Files
+import java.sql.DriverManager
+import java.sql.SQLException
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.MethodOrderer.OrderAnnotation
+import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.TestMethodOrder
+import org.junit.jupiter.api.assertThrows
+
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@TestMethodOrder(OrderAnnotation::class)
+class ArchiveDurchstichTest {
+    private lateinit var fixture: ArchivePostgresFixture
+    private val a = TenantId("archive-test-a")
+    private val b = TenantId("archive-test-b")
+    private val epoch = Instant.parse("2030-01-01T00:00:00Z")
+    private val category = MarkCategory.SOURCE_BLOCK
+
+    @BeforeAll
+    fun prepare() { fixture = ArchivePostgresFixture() }
+
+    @AfterAll
+    fun shutdown() { if (::fixture.isInitialized) fixture.close() }
+
+    @Test
+    @Order(1)
+    fun `verbindliche Ablagefälle laufen über beide PostgreSQL-Ports`() {
+        try {
+            val deletions = DeletionLogContract.run("postgresql") {
+                fixture.resetTables()
+                DeletionLogSubject(fixture.archive(), faults("blf_archive_deletion"))
+            }
+            assertReport(deletions, 5)
+            val marks = MarkArchiveContract.run("postgresql") {
+                fixture.resetTables()
+                MarkArchiveSubject(fixture.archive(), faults("blf_archive_mark"))
+            }
+            assertReport(marks, 6)
+        } finally {
+            fixture.resetTables()
+        }
+    }
+
+    private fun assertReport(report: ContractReport, expected: Int) {
+        assertEquals(expected, report.cases.size)
+        report.assertPassed()
+    }
+
+    private fun faults(table: String) = object : ArchiveFaults {
+        override fun failWrites(failing: Boolean) = fixture.alterWriter(if (failing) "REVOKE" else "GRANT", "INSERT", table)
+        override fun setReadable(readable: Boolean) = fixture.alterWriter(if (readable) "GRANT" else "REVOKE", "SELECT", table)
+    }
+
+    @Test
+    @Order(2)
+    fun `nur die gebundene Rolle wird aufgelöst und direkte PostgreSQL-Zugriffe halten ihre Rechte`() {
+        fixture.resetTables()
+        val config = fixture.configuration()
+        val resolved = mutableListOf<SecretRef>()
+        val secrets = SecretProvider { reference ->
+            resolved += reference
+            fixture.secrets.resolve(reference)
+        }
+        val archive = PostgresArchive(config, secrets, ArchiveTlsProfile(fixture.roots))
+        val deletion = DeletionEntry(a, null, epoch)
+        val first = mark(a, "role-test", MarkOp.SET)
+        val second = first.copy(tenantId = b)
+        archive.append(deletion)
+        archive.append(first)
+        archive.append(second)
+        assertEquals(listOf(config.writer, config.writer, config.writer, config.writer), resolved)
+
+        fixture.roleConnection(ArchivePostgresFixture.WRITER).use { writer ->
+            writer.createStatement().use { statement ->
+                assertTrue(statement.executeQuery("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()").use {
+                    it.next() && it.getBoolean(1)
+                })
+                for (sql in listOf(
+                    "UPDATE abl.blf_archive_mark SET recorded_at = recorded_at",
+                    "DELETE FROM abl.blf_archive_deletion",
+                    "DELETE FROM abl.blf_archive_mark",
+                    "TRUNCATE abl.blf_archive_mark",
+                    "DROP TABLE abl.blf_archive_deletion",
+                )) assertEquals("42501", assertThrows<SQLException> { statement.execute(sql) }.sqlState)
+            }
+        }
+        fixture.roleConnection(ArchivePostgresFixture.PURGER).use { purger ->
+            purger.createStatement().use { statement ->
+                assertTrue(statement.executeQuery("SELECT mark_id FROM abl.blf_archive_mark").use { it.next() })
+                for (sql in listOf(
+                    "INSERT INTO abl.blf_archive_mark SELECT * FROM abl.blf_archive_mark WHERE false",
+                    "UPDATE abl.blf_archive_mark SET recorded_at = recorded_at",
+                    "DELETE FROM abl.blf_archive_deletion",
+                    "SELECT entry_key FROM abl.blf_archive_deletion",
+                )) assertEquals("42501", assertThrows<SQLException> { statement.execute(sql) }.sqlState)
+            }
+        }
+        val originalCredentials = Files.readString(fixture.writerFile)
+        val invalidPassword = "synthetic-rotation-canary"
+        try {
+            Files.writeString(fixture.writerFile, CanonicalJson.write(mapOf(
+                "clientId" to ArchivePostgresFixture.WRITER, "clientSecret" to invalidPassword,
+            )))
+            val failure = assertThrows<BlfException> { archive.list(a, category, null, 2) }
+            assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, failure.code)
+            assertTrue(invalidPassword !in failure.message.orEmpty())
+            assertNull(failure.cause)
+        } finally {
+            Files.writeString(fixture.writerFile, originalCredentials)
+        }
+        assertEquals(listOf(first), archive.list(a, category, null, 2).entries)
+        archive.purge(a)
+        archive.purge(a)
+        assertEquals(listOf(config.writer, config.purger, config.purger), resolved.takeLast(3))
+        assertEquals(emptyList<MarkEntry>(), archive.list(a, category, null, 2).entries)
+        assertEquals(listOf(second), archive.list(b, category, null, 2).entries)
+        assertEquals(listOf(deletion), archive.list(a, epoch, null, 1).entries)
+    }
+
+    @Test
+    @Order(3)
+    fun `Mikrosekundenrest und UTF8 Ordnung bleiben über den Seitenwechsel und Neustart erhalten`() {
+        fixture.resetTables()
+        val old = fixture.archive()
+        val more = DeletionEntry(a, null, epoch.plusNanos(19))
+        val prior = DeletionEntry(a, UUID(0, 1), epoch.plusNanos(6))
+        val same = DeletionEntry(a, UUID(0, 2), epoch.plusNanos(19))
+        listOf(more, same, prior, prior.copy(deletedAt = epoch.plusSeconds(5))).forEach(old::append)
+        val page = old.list(a, epoch.plusNanos(6), null, 1)
+        assertEquals(listOf(prior), page.entries)
+        val following = old.list(a, epoch.plusNanos(6), checkNotNull(page.nextCursor), 1)
+        assertEquals(listOf(more), following.entries)
+        assertEquals(listOf(same), old.list(a, epoch.plusNanos(6), following.nextCursor, 1).entries)
+        assertEquals(listOf(more, same), old.list(a, epoch.plusNanos(19), null, 3).entries)
+        assertEquals(emptyList<DeletionEntry>(), old.list(a, epoch.plusNanos(20), null, 3).entries)
+        assertThrows<IllegalArgumentException> { old.list(b, epoch.plusNanos(6), page.nextCursor, 1) }
+
+        val expected = listOf(
+            mark(a, "e\u0301", MarkOp.SET), mark(a, "é", MarkOp.SET), mark(a, "\uE000", MarkOp.CLEAR),
+            mark(a, "\uE000", MarkOp.SET), mark(a, "\uD800\uDC00", MarkOp.SET),
+        )
+        expected.reversed().forEach(old::append)
+        old.append(expected[0].copy(recordedAt = epoch.plusSeconds(1)))
+        old.append(expected[0].copy(tenantId = b))
+        assertMarkPages(old, expected)
+        fixture.stop()
+        assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, assertThrows<BlfException> {
+            old.list(a, category, null, 1)
+        }.code)
+        fixture.start()
+        val rebuilt = fixture.archive()
+        assertEquals(listOf(prior, more, same), rebuilt.list(a, epoch, null, 10).entries)
+        assertMarkPages(rebuilt, expected)
+        assertEquals(listOf(expected[0].copy(tenantId = b)), rebuilt.list(b, category, null, 2).entries)
+    }
+
+    private fun assertMarkPages(archive: PostgresArchive, expected: List<MarkEntry>) {
+        var cursor: String? = null
+        expected.forEachIndexed { index, entry ->
+            val page = archive.list(a, category, cursor, 1)
+            assertEquals(listOf(entry), page.entries)
+            cursor = page.nextCursor
+            if (index < expected.lastIndex) checkNotNull(cursor) else assertNull(cursor)
+        }
+    }
+
+    @Test
+    @Order(4)
+    fun `Initialisierung verweigert Datenhaltung fehlende Tabellen und unlesbare Ablage`() {
+        fixture.resetTables()
+        val config = fixture.configuration()
+        fun start() = PostgresArchive(config, fixture.secrets, ArchiveTlsProfile(fixture.roots))
+        assertEquals(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, assertThrows<BlfException> {
+            PostgresArchive(config.copy(connectTimeout = Duration.ofMillis(999)), fixture.secrets,
+                ArchiveTlsProfile(fixture.roots))
+        }.code)
+        val entry = DeletionEntry(a, null, epoch)
+        start().append(entry)
+        fixture.sql("CREATE SCHEMA other; CREATE TABLE other.blf_tenant (tenant_id text);")
+        try {
+            assertEquals(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, assertThrows<BlfException> { start() }.code)
+        } finally {
+            fixture.sql("DROP TABLE other.blf_tenant; DROP SCHEMA other;")
+        }
+        assertEquals(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, assertThrows<BlfException> {
+            PostgresArchive(config.copy(schema = "absent"), fixture.secrets, ArchiveTlsProfile(fixture.roots))
+        }.code)
+        fixture.alterWriter("REVOKE", "SELECT", "blf_archive_mark")
+        try {
+            assertEquals(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, assertThrows<BlfException> { start() }.code)
+        } finally {
+            fixture.alterWriter("GRANT", "SELECT", "blf_archive_mark")
+        }
+        assertEquals(listOf(entry), start().list(a, epoch, null, 10).entries)
+    }
+
+    @Test
+    @Order(5)
+    fun `TLS lehnt fremde Kette falschen Namen und Sperrstatus mit unveränderten Daten ab`() {
+        fixture.resetTables()
+        val config = fixture.configuration()
+        fixture.archive().append(DeletionEntry(a, null, epoch))
+        fun codes() = fixture.sql("SELECT count(*) FROM abl.blf_archive_deletion;")
+        val count = codes()
+        assertTrue(fixture.certificateStatus.any { it.startsWith("ocsp ") && it.endsWith("good") })
+        fixture.useCrlOnly()
+        fixture.archive()
+        assertTrue(fixture.certificateStatus.any { it.startsWith("ocsp ") && it.endsWith("Fehler") })
+        fixture.useOcsp()
+        assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> {
+            PostgresArchive(config.copy(server = "localhost"), fixture.secrets, ArchiveTlsProfile(fixture.roots))
+        }.code)
+        TestPki().use { foreign ->
+            assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> {
+                PostgresArchive(config, fixture.secrets, ArchiveTlsProfile(foreign.anchors()))
+            }.code)
+        }
+        val primary = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
+        val primaryPort = primary.substringBeforeLast('/').substringAfterLast(':').toInt()
+        assertNotEquals(fixture.port(), primaryPort)
+        val primaryCluster = DriverManager.getConnection(primary).use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT system_identifier FROM pg_control_system()").use {
+                    check(it.next())
+                    it.getString(1)
+                }
+            }
+        }
+        assertNotEquals(primaryCluster, fixture.sql("SELECT system_identifier FROM pg_control_system();").trim())
+        assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> {
+            PostgresArchive(config.copy(port = primaryPort, database = "durchstich"), fixture.secrets,
+                ArchiveTlsProfile(fixture.roots))
+        }.code)
+        fixture.revokeLeaf()
+        assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> { fixture.archive() }.code)
+        assertTrue(fixture.certificateStatus.any { it.endsWith("revoked") })
+        assertEquals(count, codes())
+    }
+
+    private fun mark(tenant: TenantId, id: String, op: MarkOp) = MarkEntry(
+        tenant, category, id, op, if (op == MarkOp.CLEAR) null else "{\"a\":1}", epoch.plusNanos(726),
+    )
+}
