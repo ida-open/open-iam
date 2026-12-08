@@ -1,0 +1,138 @@
+# Welle wave-003-persistenz: Persistenz, Audit und Mandantentrennung
+
+**Lifecycle:** Diese Datei entsteht bei der **Eröffnung** der Welle und liegt
+flach unter `docs/plan/planning/`; bei Closure wandert sie per `git mv` nach
+`done/` (neben ihre `wave-<Kennung>-results.md`). Der Zustand ist die
+Verzeichnis-Position — kein Status-Feld. **Geplante Wellen bekommen noch keine
+Datei:** Sie stehen in der Roadmap unter *Nächste Wellen* und nirgends sonst —
+zwei Positionen, nicht drei.
+
+**Zielmeilenstein:** kein eigener Meilenstein-Bezug.
+
+**Verantwortlich:** Codex (Planner). **Datum:** 2026-12-08.
+
+---
+
+## 1. Welle-Ziel
+
+Der PostgreSQL-Adapter belegt Transaktionen, Objekt- und Relationsspeicherung, Mandantentrennung und die
+reproduzierbare Schemaableitung an einer echten Datenbank. Die Welle liefert außerdem die Audit-Kette,
+den Autorisierungsschritt und die produktive Ablage. Die Skalierungsmessung verwendet den echten Adapter
+mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](in-progress/roadmap.md).
+
+## 2. Trigger (Welle startet)
+
+- [Wave 002](done/wave-002-ports-results.md) liegt in `done/`.
+- [ADR-0020](../adr/0020-persistenz-und-messagingprodukt.md),
+  [ADR-0028](../adr/0028-persistenzschema-ableitung-der-schemadatei.md) und
+  [ADR-0038](../adr/0038-postgresql-als-produkt-des-persistenzadapters.md) stehen auf `Accepted`.
+
+## 3. Closure-Trigger (Welle schließt)
+
+- Alle zugeordneten Slices liegen in `done/`. Für die Lieferpunkte aus §4 liegen die produktiven Nachweise vor.
+- `make gates` und `make durchstich-ganzer-weg` sind auf dem gemeinsamen Stand auf `main` grün. Der Durchstich
+  belegt das Zusammenspiel der Persistenz mit den Aufrufern über Anlage, Regel, Rolle, Provisionierung und Entzug.
+- Die Messung aus `slice-049` verwendet den produktiven Rechtezähler und hält Aufbau und Ergebnis fest.
+- Die Closure-Notiz hält den gemeinsamen Prüfstand, die vier Trigger-Klassen und das Carveout-Audit fest.
+
+## 4. Slices in dieser Welle
+
+| Slice | Titel | Bezug |
+|---|---|---|
+| [slice-049](open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) | Skalierungsmessung mit rechterelevanten Werten | SPEC-203 Nr. 2, SPEC-386 Nr. 6 |
+| [slice-053](open/slice-053-commandledger-verletzungen-und-schemaressource.md) | CommandLedger, RecordViolation und Schemaressourcen | SPEC-443, SPEC-446 |
+| [slice-059](open/slice-059-werte-und-typen-der-datenhaltung.md) | Werte und Typen der Datenhaltung | SPEC-042, SPEC-446, SPEC-454, SPEC-470 |
+| [slice-160](open/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) | Autorisierungsschritt | SPEC-382, SPEC-383 |
+| [slice-249](open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) | Belegung von Zugangsdaten und Orten je Mandant | SPEC-357 Nr. 2 a) |
+| [slice-251](open/slice-251-schemadatei-aus-registrierten-typen-ableiten.md) | Schemadatei aus registrierten Typen | SPEC-256, SPEC-470 |
+
+### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
+
+- **PostgreSQL und Mandanten.** `blf-persistence-postgresql` trägt Transaktionen, Speicher, Schemadatei und
+  Mandantentrennung. Beim Schnitt des Speicheradapters sind die offenen Teile von `CounterStore`, `CommandStore`
+  und `AuditChainStore` sowie `Tenant.locks` zuzuordnen. Dessen Spalte `blf_tenant.locks` speichert
+  `from|until;…`, einschließlich des ALTER in `durchstich.sql`. Vertragsfall `PERS-CT-09` prüft Vorrang der
+  wartenden ausschließlichen Sperre, Zeilensperren je Schlüssel und Wiedereintritt des Halters (SPEC-446 Nr. 3 d)).
+  [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) belegt den Vorrang für die Zählersperre
+  als Advisory-Lock. Den Vorrang der Zeilensperren prüft der Adapter. Quellen
+  [slice-135](done/wave-002-ports/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md) und
+  [slice-242](done/wave-002-ports/slice-242-unbekannte-cursor-am-auditchainstore-abweisen.md) mit
+  `PERS-CT-16` zur neutralen Abweisung unbekannter Cursor.
+- **Objekte, Relationen und Hintergrundarbeit.** `blf-engine` setzt die Objekt- und Relationsports mit
+  `MANAGED_TYPE_WRITE_REJECTED` um (SPEC-253 Nr. 10 d), THR-085, SEC-103 (a) im Modul). Der Speicheradapter
+  übernimmt `typeOf`, `pageByValue`, `removeForms`, Gleichheitsformen, Löschprotokoll, `eraseTenant`,
+  `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED` bei jedem Fremdschlüssel. `byTarget` bekommt `after?`, sobald
+  ein Aufrufer blättert. Der Speicheradapter übernimmt auch die übrigen Operationen von `OutboxStore` und
+  `RecalculationStore`, das Schema für Aufträge, Aktivierungen, offene Urheber und Vermerke und deren
+  Vertragsfälle gegen den Adapter. Quellen
+  [slice-149](done/wave-002-ports/slice-149-objekt-und-relationsspeicher-rest-der-signaturen-und-faelle.md) und
+  [slice-150](done/wave-002-ports/slice-150-outbox-und-neuberechnungsspeicher-rest-der-signaturen-und-faelle.md).
+- **Schema und Nachweis.** `slice-251` liest beim Start
+  [slice-016](done/wave-009-spec-review/slice-016-review-lieferung-nachweis.md) M-6 und
+  [slice-017](done/wave-009-spec-review/slice-017-review-qualitaet-randbedingungen.md) M-11.
+  Der Datenbanknachweis verwendet die abgeleitete Datei auf einer leeren Datenbank und prüft Datenbankabweisung,
+  wirksamen Index und zwei Mandanten.
+  [LH-QA-34](../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung)
+- **Audit und Autorisierung.** `blf-security` trägt die Audit-Kette und `IssuerKeyRecordPort`, der sie liest
+  (SPEC-480 Nr. 6 f)). Der Audit-Schreiber kodiert die Feldgruppen aus `slice-186` und `slice-236` bis
+  `slice-238` kanonisch ab dem ersten Slice, der das jeweilige Feld schreibt (SPEC-123). Der erste Schreiber
+  eines Installationsereignisses leitet die Kettenwurzel aus `installationId` ab und schreibt über
+  `ChainedAuditWriter`. Sobald die PostgreSQL-Testumgebung unter `make test` startet, prüft der Adapter das
+  Lesen von `governance`, `drift` und `occurred_at` aus `blf_audit`. Die Regel für das Wachstum der Kette durch
+  Abweisungen und die Ausnahmeliste aus
+  [slice-129](done/wave-002-ports/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
+  greifen nach Freigabe des Operators. `slice-160` führt die verbleibende Festlegung zum Ausfall des
+  `SystemRoleProvider`. Weitere Quellen
+  [slice-055](done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md) und
+  [Archiv der Port-Slices](done/wave-002-ports/archive.zip).
+- **Ablage und Tresor.** `blf-archive-postgresql` übernimmt beim Schnitt des Ablageadapters die Byteordnung über
+  Seitengrenzen und den Nachweis der physischen Persistenz des endgültigen Freigabeablaufs. Beim Schnitt
+  des Tresoradapters sind die Scope- und Zahlengrenzen von `PseudonymVault` am produktiven Speicher zu prüfen.
+  Quellen [slice-176](done/wave-002-ports/archive.zip) und
+  [slice-169](done/wave-002-ports/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md).
+- **Rechtezähler und Skalierung.** Der Rechtezähler nach SPEC-386 Nr. 6 erhält einen eigenen Nachweis und wird vor
+  `slice-049` gebaut. Beim Schnitt sind `slice-049`, `slice-053` und
+  [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) zu lesen. Für den Digest der
+  `commandId` gilt `slice-017` M-13. Die Messung übernimmt aus `slice-043` die Zeile `ZUTEILUNG`, die Fäden je
+  Replikat, getrennte Exit-Codes für Befund und Abbruch, den Kopplungskommentar in `Verbindungen.kt`, die
+  Feldnamen der Lauf-p50 und den Fall „Fehler eines Workers“. Die Quellen stehen in `slice-049` §3.
+- **Befristete Zuweisung.** Der erste Slice, der die Gültigkeit einer Zuweisung schreibt, belegt
+  `validTo?` an `RoleAssignmentChanged.v1` nach SPEC-465 Nr. 4.
+  [slice-071](done/wave-002-ports/slice-071-eventwriter-fuer-die-ereignisse-der-module.md)
+
+### Sichtung des Beobachtungs-Registers bei Eröffnung
+
+Die folgenden Einträge aus dem [Beobachtungs-Register](observations/README.md) betreffen die Welle.
+
+- `BEO-ALL/schluessel-ohne-dimension-des-datenmodells` hat einen Beleg. Die Pläne für Schema und Speicher
+  prüfen Mandant und Schlüssel gemeinsam, einschließlich der Fremdschlüssel.
+- `BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht` hat zwei Belege,
+  `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl` hat einen. Die Messplanung prüft Exit-Codes,
+  Fäden und Verbindungsvorrat im Produktionsaufbau.
+- `BEO-ALL/szenario-der-nachweisliste-ohne-fall` hat einen Beleg. Der Schnitt der Adapter-Slices gleicht die
+  Vertragslisten mit den Fällen gegen die produktiven Adapter ab. Für diese Treffer ist die Schwelle für
+  einen eigenen Beobachtungs-Slice noch nicht erreicht.
+
+## 5. Abhängigkeiten
+
+- `wave-002-ports` liefert Ports, Vertragstests und Signaturstand. Die Adapter dieser Welle liefern die
+  Datenhaltung und den Autorisierungsschritt für `wave-004-kern`.
+- `wave-006-adapter` kann seit Abschluss von Wave 002 parallel laufen.
+- Die Startbedingung von `slice-049` ist der gebaute Rechtezähler. Die offenen fachlichen Festlegungen
+  des Autorisierungsschritts und die Betreiberfreigabe zur Ausnahmeliste gelten jeweils an ihren Lieferpunkten.
+
+## 6. Out-of-Scope für diese Welle
+
+- Die übrige Kern- und Policy-Logik gehört zu `wave-004-kern`, die IAM-Anwendungsfälle zu `wave-005-iam`.
+- Der Migrationsschritt der Referenzanwendung mit Generator-Pin, Flyway und E2E-Parität gehört zu
+  `wave-007-kompositionen`. Diese Welle liefert dafür die abgeleitete Datei und ihren PostgreSQL-Nachweis.
+- Die Skalierungsmessung dieser Welle liefert den Adapter-Befund. Das releasebindende Last-Gate liegt
+  in `wave-008-release`.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+Die Zeiger lösen vom Ruheort `done/` auf.
+
+Ergebnis: `wave-003-persistenz-results.md`, Geschwisterdatei im Ruheort.
+Zähler: ../observations/README.md (Ruheort-Pfad, aktueller Link in §4).

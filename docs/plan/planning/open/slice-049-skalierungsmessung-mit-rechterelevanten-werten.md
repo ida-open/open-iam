@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle.
+**Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
 
 **Bezug:** [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) (Scope),
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
@@ -46,8 +46,8 @@ weist diese Aufträge nach Nr. 2 a) getrennt aus und legt die Folge für den Re-
   `SPEC-441` Nr. 2 h)); die Varianten der Messung entfallen, dieser Slice misst auf der Grundeinstellung.
 - Änderungen an Worker, Warteschlange, Rechtezähler oder Audit-Kette, um eine Zahl zu erreichen — ein anderer Vorgang;
   das Ergebnis ist der Bericht, was er nahelegt, wird ein Folge-Slice.
-- Das Release-Gate der Leistungsmessung und die Umgebung nach `SPEC-188` — `wave-008-release`; dieser Slice misst
-  einmal und blockiert nichts.
+- Das Release-Gate der Leistungsmessung und die Umgebung nach `SPEC-188` — `wave-008-release`. Der einmalige
+  Messbericht dieses Slice gehört zur Closure der Persistenzwelle.
 - Leistung (`SPEC-203` Nr. 1) und Provisionierungsdauer (Nr. 3) — `wave-008-release`, wie in `slice-043`.
 - Mehrere Mandanten — `SPEC-203` Nr. 2 c) legt einen fest.
 
@@ -165,6 +165,9 @@ dasteht.
   (`BEO-ALL/aussage-ueber-den-messumfang-hinaus`) — **Ausgang:** bei Closure.
 - Die Messumgebung weicht von `SPEC-188` ab, und der Bericht ist mit der Messung des Release-Gates nicht vergleichbar —
   **Ausgang:** bei Closure.
+- Der Bericht verwechselt Befund und Abbruch, oder die Fäden warten wegen eines zu kleinen Verbindungsvorrats.
+  Die Messung belegt Exit-Codes, Fadenzahl und Vorratsgröße (`BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht`,
+  `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl`). **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -195,6 +198,7 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/messaufbau-legt-offene-entscheidung-fest` (1×),
 `BEO-ALL/tragende-stelle-ohne-fall` (7×), `BEO-ALL/aussage-ueber-den-messumfang-hinaus` (3×), je als Risiko in §6;
-Stand bei Anlage dieser Datei, beim Start neu zu sichten.
+Stand bei Anlage dieser Datei. Bei Welleneröffnung kamen `BEO-ALL/exit-code-trennt-befund-und-abbruch-nicht` (2×)
+und `BEO-ALL/vorrat-ohne-bindung-an-fadenzahl` (1×) als Risiken dazu. Beim Start neu sichten.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
