@@ -36,7 +36,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Lücken, die `slice-136` bei den Audit-Ports benannt statt gebaut hat, stehen in der Spezifikation fest,
-und Typen, Doubles und Fälle von `AuditKeyProvider`, `AuditVerifier` und `AuditChainStore` folgen ihr, soweit die
+und Typen, Doubles und Fälle von `AuditKeyProvider` und `AuditVerifier` folgen ihr, soweit die
 Festlegung am Port sichtbar ist. Gewählt sind heute die Formen in Klammern; der Architect bestätigt oder legt anders
 fest:
 
@@ -51,9 +51,6 @@ fest:
   `AuditKeyProvider` in die Liste der Isolationsfälle von `SPEC-304` Nr. 1 aufnehmen (Verifikation V-5).
 - **G-9** Reihenfolge von `InitializationReport.auditVerification` (`SPEC-482` Nr. 5): die Szenarien vergleichen nach
   `tenantId`; Vorschlag: die Ordnung des Restore (`SPEC-222` Nr. 5) auch für den Bericht.
-- **G-10** `AuditChainStore.records` mit einem `after`, das die Kette nicht führt (`SPEC-441` Nr. 7 a)): `SPEC-481`
-  Nr. 3 verlangt dafür `SCHEMA_VALIDATION_FAILED`, das der Port nur erkennt, wenn `records` es unterscheidbar macht;
-  danach ein Fall in `PERS-CT` von `audit-chain-store`.
 - **G-11** Art der Ausnahme von `AuditKeyProvider.sign` für einen unbekannten und für den Schlüssel eines anderen
   Geltungsraums (`SPEC-304` Nr. 1 „wie nicht vorhanden“, `SPEC-458` ohne Fehlercode): ob die Fälle die beiden gleich
   antworten lassen.
@@ -80,13 +77,15 @@ fest:
 
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
 Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt
-`AuditSigningKey`, `ChainVerification.result` oder `AuditChainStore.records` als Gegenstand einer Lücke. G-1 und G-7
+`AuditSigningKey` oder `ChainVerification.result` als Gegenstand einer Lücke. G-1 und G-7
 trägt `slice-185` bzw. `slice-186`; G-4 und G-5 sind keine Lücke bzw. folgenlos.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
+- G-10 und die Ausnahme für unbekannte Cursor am Kettenspeicher übernimmt `slice-242`; das ist ein eigenständiger
+  Speichervertrag.
 - Die Szenarien der fünf Driving Ports — `slice-185`; die Felder von `AuditEvent` — `slice-186`
   und `slice-236` bis `slice-238`.
 - Umsetzung in `blf-security` und Prüfoperation — `wave-004-kern`.
@@ -98,13 +97,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Lücken G-2, G-3, G-6, G-8, G-9, G-10, G-11 und G-185-1 stehen in der Spezifikation fest
+- [ ] Die Lücken G-2, G-3, G-6, G-8, G-9, G-11 und G-185-1 stehen in der Spezifikation fest
       (Entscheid des Architect). Die in §1 übernommenen Audit-Fragen zur Installationsabweisung, Organisation,
       zum Laufende in Quarantäne sowie zu Quellen, Bestandsaufnahme und Zieländerung sind entschieden.
       Typen, Doubles und Fälle folgen den Festlegungen; was am Port nicht sichtbar ist, steht als
       Teil-Vermerk.
 - [ ] Je Festlegung ein Fall mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen
-      (`AKP-CT`, Szenarien von `auditVerification`, `PERS-CT` von `audit-chain-store`).
+      (`AKP-CT`, Szenarien von `auditVerification` und die Feldform-Gegenproben).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -126,21 +125,32 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update (Architect) | die Festlegungen; nicht dieser Lauf |
-| `blf/ports/blf-api/src/main` | update | Typ von `AuditSigningKey.publicKey`, `ChainVerification`, Rückgabe von `AuditChainStore.records`, soweit die Festlegung sie ändert |
-| `blf/testing/blf-testing/src/main`, `src/test` | update | Fälle `AKP-CT`, Szenarien `FLC-SC`, `PERS-CT`; Doubles und Katalog der Verletzungen |
+| `blf/ports/blf-api/src/main`, `src/test` | update | KDoc des Schlüsselbestands und der Prüfung, Typ und Prüfungen der Audit-Gruppen |
+| `blf/testing/blf-testing/src/main`, `src/test` | update | Schlüsselfälle, Restore-Reihenfolge, NOTICE-Orakel, Speicherdoubles und Verletzungskataloge |
+| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Vertragsabdeckung und Grenzen der Prüfungen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
-aus, steht sie als Teil-Vermerk.
+**Abgleich mit dem Bestand.** `AuditSigningKey.publicKey` trägt bereits `PublicKey`. Der Schlüsseltest liest
+DER-kodierte X.509-SPKI-Schlüssel für beide Verfahren neu ein und verifiziert ECDSA ausschließlich als DER;
+Verletzungen liefern sonst gültiges `r‖s`, eine falsche Schlüsselkodierung und eine unterscheidbare Abweisung.
+`AKP-CT-04` und `ISO-01` bleiben an die vorhandenen Zustands- und Isolationsproben gebunden.
+`FLC-SC` vergleicht die Reihenfolge der Restore-Berichte und unterscheidet isolierte `NOTICE`, `MANIPULATION`
+und `NOT_EXECUTED`. Die Schlüssel- und Prüffamilien behalten ihre Port-Typen und ergänzen Vertragsorakel.
+Die fünf Driving-Port-Kennungen stehen in der Spezifikation und werden schon von `slice-185` ausgeführt.
 
+**Audit-Feldgruppen.** Für die Installationsabweisung, Organisation, Pseudonymisierung, Quellen, Bestandsaufnahme
+und Zieländerung prüfen Typ und API-Tests die direkt sichtbare Form. Gegenfälle bilden insbesondere eine
+falsche Zustandsgruppe, vertauschte Relations- und Stellungsreferenzen, ein unzulässiges Organisationsfeld,
+einen fehlenden oder falschen Quarantänecode, unpassende Übergänge und Zähler sowie ein fachfremdes Subjekt ab.
+`Actor` bildet `releasedBy` bereits durch `issuer` und `principalId` ab. Ob ein Schreiber Kennungen tatsächlich
+verifiziert, eine Aktion korrekt erfasst und die Felder kanonisch ablegt, ist ein Teil-Vermerk beim Schreiber.
+Die Auswertung von Gate-Exit `0`/`1`/`2` gehört zur ausführbaren Prüfoperation; die Portfälle prüfen deren Eingabe.
 
-**G-10 festgelegt.** `SPEC-441` Nr. 7 a) bestimmt die neutrale Ausnahme `AuditCursorNotFound` für nicht
-in der Kette geführte Cursor. `SPEC-481` Nr. 3 ordnet den Lesezugriff nach den Zugangsprüfungen ein und
-bildet die Ausnahme auf `SCHEMA_VALIDATION_FAILED` ab. `318755f4` ist der geprüfte Textstand.
-`make gates` endete auf diesem Commit mit Exit 0.
-[Spec-Review](../../../reviews/2026-12-07-slice-187-spec-review-g10.md) ·
-[Nachreview](../../../reviews/2026-12-07-slice-187-spec-review-g10-r2.md).
+**Bezug und Grenzen.** Die Schlüsselfälle decken die beobachtbare Isolation beider Mandanten und der Installation ab.
+Signaturform, Berichtsgrenzen und Umfang der Feldgruppen sind an den öffentlichen Typen beobachtbar.
+Produktionsprüfung, Prüfpunkterzeugung und kanonische Kodierung bleiben in den in §1 genannten Produktions-Slices.
+Gelesen wurden `SPEC-123`, `SPEC-207`, `SPEC-239`, `SPEC-340`, `SPEC-352`, `SPEC-359`, `SPEC-360`,
+`SPEC-364`, `SPEC-365`, `SPEC-428`, `SPEC-481`, `SPEC-482` und `SPEC-483`.
 
 **G-8, G-9 und G-11 festgelegt.** `SPEC-458` und `SPEC-304` führen die Schlüsselzustände und den Isolationsfall.
 `SPEC-482` Nr. 5 ordnet Restore-Befunde nach der UTF-8-Bytefolge der Mandantenkennungen; die Installation folgt.
@@ -160,8 +170,8 @@ bestand `make gates` mit 541 Vertragsfällen.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-2, G-3, G-6, G-8, G-9, G-10,
-G-11, G-185-1 und die aus den Audit-Feldgruppen in §1 übernommenen Fragen. `slice-136` liegt in `done/`, und kein
+**Start** (`next` → `in-progress`): Die Spezifikation auf `main` schließt die Lücken G-2, G-3, G-6, G-8, G-9, G-11,
+G-185-1 und die aus den Audit-Feldgruppen in §1 übernommenen Fragen. `slice-136` liegt in `done/`, und kein
 Slice, der dieselben Dateien in `blf-api` oder `blf-testing` ändert, liegt in `in-progress/`. Der Slice geht
 `slice-147` voraus, damit der Signaturstand keine ungeklärte Form ablegt.
 
