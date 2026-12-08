@@ -36,6 +36,7 @@ Ein Prüfer, a-check (Image per Digest aus `a-check.mk`, mit der UID des Aufrufe
 | Worker-Bindung | In den Paketen `adapter.driving` der Module mit Workern kein Driven Port aus `SPEC-279` Nr. 1 (`HEX-03`, `SPEC-279` Nr. 2 d)) | `forbidden_constructs` |
 | Zweite Rolle | Paket `adapter.driving`/`.driven` nur in den Modulen aus `SPEC-279` Nr. 2 b); Import oder Name in ein solches Paket nur aus solchen Paketen | `constructs` |
 | JDK-Technik ohne Import | ausgeschriebene Namen aus `java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi` außerhalb ihrer Adapter | `constructs` |
+| Audit-Persistenztypen | Explizite Typnamen der beiden Ports und PostgreSQL-Klassen außerhalb ihrer Rollenpfade (`ARCH-NEG-29`, `ARCH-NEG-30`, `SPEC-082`) | `constructs` |
 | Sperrliste der Typmodule | Pakete und Aufrufe nach `SPEC-076` d) in `iam/types/` | `constructs` |
 | Allowlist je Build-Datei | `plugins` und `dependencies` jedes Moduls: Projektkanten der Matrixzeile (`SPEC-061`), Fremdkoordinaten bzw. Katalog-Aliasse des Moduls | `shapes` |
 | Modulliste | `settings.gradle.kts` gleich `tools/repo/architecture-settings.gradle.kts` (nach Normalisierung) | `shapes`, `mode: exact` |
@@ -71,6 +72,8 @@ Danach endet das Aufrufskript für sechs Schreibweisen von `allow` und `markers.
 und einfachen Anführungszeichen, als Escape, als Flow-Mapping) vor dem Start von a-check mit Exit 2 (Schlüsselprobe).
 Der Lauf prüft die Kennungen B01 bis B<n> aus `erwartet.txt` gegen `beispiele_soll` im Skript. Er ordnet jede Datei
 `B<nr>*` im Baum einer Kennung zu und prüft, dass jede Build-Datei im Baum in einer erwarteten Zeile steht.
+Einträge `pfad:0: ohne-befund` binden grüne Gegenproben an denselben Lauf. Die Datei muss im Beispielbaum
+liegen. Ein zusätzlicher Befund verletzt den Multimengenvergleich.
 Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures):
 
 | Nr. | Fall | Datei (Modul) | Befund |
@@ -103,6 +106,9 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 30 | `ARCH-NEG-27` | `build.gradle.kts` von `blf-testing` mit Kante zu `open-iam-api` | `shape-unlisted` |
 | 31 | `ARCH-NEG-28` | `build.gradle.kts` von `open-iam-testing` mit Kante zu `open-iam-identity` | `shape-unlisted` |
 | 32 | `ARCH-NEG-17` | `B32PortNamen.kt` (`open-iam-access`), je eine Schnittstelle mit einem der zwölf Namen in `constructs` | zwölf `construct-leak` |
+| 33 | `ARCH-NEG-29` | `B33AuditKetteAlias.kt`, `B33AuditKetteFqn.kt`, `B33Nachbarrolle.kt` und der erlaubte Kettenpfad | `construct-leak` an Alias, FQN und Nachbarpfad. Die Kettenrolle und `MutableList.remove` bleiben grün. |
+| 34 | `ARCH-NEG-30` | `B34AuditAppendAlias.kt`, `B34AuditKotlinText.kt`, `B34AuditJavaText.java` und die erlaubten Schreiber | `construct-leak` an Alias, Kotlin-Interpolation und Java-String. Kotlin-Literal, zentraler Schreiber und `AuditWriter` bleiben grün. |
+| 35 | `ARCH-NEG-29`, `ARCH-NEG-30` | `B35AusserhalbVerdrahtung.kt`, `B35ErlaubteVerdrahtung.kt`, `B35GespiegelterPfad.kt` | `construct-leak` je konkretem Typ auf derselben Zeile außerhalb der Verdrahtung. Verdrahtung und Spiegelpfad bleiben grün. |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -157,6 +163,14 @@ Die akzeptierten Negative aus
 9. **Zeile unter `shapes` eines neuen Moduls:** Fehlt sie, prüft `make architecture-check` die Build-Datei des Moduls
    nicht und meldet nichts. Für `blf-testing` und `open-iam-testing` meldet es allein `make architecture-fixtures`: Das
    Beispiel des Moduls (Nr. 30, 31) verliert seinen erwarteten Befund. Für ein Modul ohne Beispiel meldet es kein Gate.
+
+10. **Audit-Rollen:** Die Prüfung sieht explizite Typnamen zeilenweise. `strings: ignore` maskiert
+    Kotlin-Literale und lässt Kotlin-Interpolation als Code stehen. Java-Strings bleiben prüfbar. Die Zonen
+    treffen Pfadteile mit Segmentende. Der Spiegelpfad zeigt, dass derselbe Teil auch unter fremder Wurzel gilt.
+    Bei Methodenaufrufen in erlaubten Zonen und bei inferierten, als Alias-Fassade oder aus der Verdrahtung
+    weitergereichten Empfängern hält das Review die Rollen. Dazu zählen das Archivieren und Entfernen durch
+    die Aufbewahrung, `removeCheckpoints` beim Löschen einer ganzen Mandantenkette sowie `saveCheckpoint`
+    im jeweiligen Prüfpunkt- oder Restore-Verfahren (`SPEC-222`, `SPEC-441` Nr. 7, `SPEC-482`).
 
 Für Regeln außerhalb des Ausdrucksvermögens von a-check hält
 [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)

@@ -8466,6 +8466,21 @@ SPEC-076 h). `blf-testing` hängt von keinem IAM-Modul ab, auch nicht von einem 
 `open-iam-domain`, `blf-api`, `blf-model` und `blf-testing` sind erlaubt. Auch hier gibt es keine Ausnahme nach
 SPEC-080.
 
+`ARCH-NEG-29` Ein Anwendungsfall oder eine fachfremde Referenzklasse nennt `AuditChainStore` oder
+`PostgresAuditChainStore` außerhalb der zugelassenen Zonen für Kettenleser, Prüfpunkt, Verify, Restore, Audit-Abfrage
+und Aufbewahrung (SPEC-441 Nr. 7, SPEC-481, SPEC-482).
+
+`ARCH-NEG-30` Ein Anwendungsfall oder eine fachfremde Referenzklasse nennt `AuditLog` oder `PostgresAuditLog`
+außerhalb der Zone des zentralen Append-Schreibers (SPEC-440 Nr. 6). Anwendungsfälle schreiben über `AuditWriter`.
+
+**Für beide Fälle:** Portdeklaration, PostgreSQL-Implementierung, BLF-Vertragskit, Referenz-Durchstich und
+die Verdrahtungszone der Referenz sind für die Typreferenzen zulässig. a-check meldet `construct-leak` je
+Regel und betroffener Quellzeile. Importalias und qualifizierter Name zählen als Referenz. Kotlin-Zeichenketten
+werden maskiert. Ihre Interpolationen werden geprüft, ebenso Java-Zeichenketten. Eine Zone ist ein
+Pfadteil mit abschließendem Trennzeichen. Eine Spiegelung dieses Pfadteils zählt ebenfalls als Zone.
+An der erlaubten Stelle entscheidet das Rollenreview über den Methodenaufruf. Auch inferierte Empfängertypen
+und über erlaubte Stellen weitergereichte Typen sind Aufgabe des Rollenreviews.
+
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
 | Fall | Beispiel |
@@ -8487,15 +8502,17 @@ SPEC-080.
 | `ARCH-NEG-26` | Build-Datei von `blf-catalog` mit der Kante `project(":blf-policy")` neben den erlaubten Kanten zu `blf-api` und `blf-model` |
 | `ARCH-NEG-27` | Build-Datei von `blf-testing` mit der Kante `project(":open-iam-api")` neben den erlaubten Kanten zu `blf-api` und `blf-model` |
 | `ARCH-NEG-28` | Build-Datei von `open-iam-testing` mit der Kante `project(":open-iam-identity")` neben den erlaubten Kanten zu `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model` und `blf-testing` |
+| `ARCH-NEG-29` | Kettenport als qualifizierter Typ und als Importalias im Fachmodul, Import im Nachbarordner der Kettenrolle sowie der konkrete Typ außerhalb der Verdrahtung. Kettenleser, Prüfpfad und Aufbewahrung in der Kettenzone sowie gewöhnliches `MutableList.remove` bleiben ohne Befund. |
+| `ARCH-NEG-30` | Append-Port als Importalias im Fachmodul, im Kotlin-Interpolationsausdruck und im Java-String sowie der konkrete Typ außerhalb der Verdrahtung. Kotlin-Textliteral, zentraler Append-Schreiber und `AuditWriter` im Anwendungsfall bleiben ohne Befund. Beide PostgreSQL-Typen bleiben in der Verdrahtung erlaubt. Der gespiegelte Rollenpfad bleibt gemäß der Pfadprüfung ohne Befund. |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
 Alle Beispiele laufen in einem Lauf von a-check über eine Kopie des Arbeitsbaums, über die sie gelegt sind; eine
-Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht die Menge der Befunde als Ganzes mit der erwarteten Menge
-der Zeilen `pfad:zeile: regel`; jede erwartete Zeile nennt ihr Beispiel. Eine fehlende und eine überzählige Zeile lassen
-ihn fehlschlagen. Im selben Lauf endet `architecture-check` mit einer Konfiguration, die den Schlüssel `allow` auf
-oberster Ebene trägt, vor dem Prüfen mit Exit `2` (SPEC-080). `ARCH-NEG-06` belegt den Ausnahmevertrag an
-`solid-check`.
+Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
+`pfad:zeile: regel`. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und überzählige Befunde lassen den Lauf
+fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
+Im selben Lauf endet `architecture-check` bei einer Konfiguration mit `allow` auf oberster Ebene vor dem Prüfen
+mit Exit `2` (SPEC-080). `ARCH-NEG-06` belegt den Ausnahmevertrag an `solid-check`.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-23` und `ARCH-NEG-24`:** Je Schicht ein Beispiel, weil jede Schicht ihre eigene
 Verbotsliste trägt und ein Eintrag, der entfällt oder nicht greift, sonst grün bliebe. Die Datei des Beispiels liegt im

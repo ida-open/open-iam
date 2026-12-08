@@ -75,7 +75,9 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   Vertragsfall `PERS-CT-09` prüft Vorrang der
   wartenden ausschließlichen Sperre, Zeilensperren je Schlüssel und Wiedereintritt des Halters (SPEC-446 Nr. 3 d)).
   [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) belegt den Vorrang für die Zählersperre
-  als Advisory-Lock. Den Vorrang der Zeilensperren prüft der Adapter. Quellen
+  als Advisory-Lock. Den Vorrang der Zeilensperren prüft der Adapter. Den zugehörigen Architekturtrigger tragen
+  [`slice-271`](in-progress/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) und die
+  [Audit-Rollenbeispiele](../../../harness/sensors/architecture-check.md#beispiele). Quellen
   [slice-135](done/wave-002-ports/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md) und
   [slice-242](done/wave-002-ports/slice-242-unbekannte-cursor-am-auditchainstore-abweisen.md) mit
   `PERS-CT-16` zur neutralen Abweisung unbekannter Cursor.
