@@ -48,18 +48,42 @@ Die anderen schreibenden Anwendungsfälle übernehmen die Sperren in ihren produ
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-engine`, Neuberechnung und Vorbereitung der Objektänderung | update | Sperrmodus aus Ständen und Versionsvergleich vor dem ersten gesperrten Lesen |
-| Referenzkomposition und Durchstich | update | Produktiver Zähler und Datenbankfälle zum Berechtigungsmodell und zur Skalierung |
+| `blf-engine`, Neuberechnung und Vorbereitung der Objektänderung | update | Sperrmodus und Versionsvergleich vor der Mutation |
+| `blf-catalog`, Aktivierung | update | Aktiver Paketstand wechselt unter demselben Rechtezähler wie der Worker |
+| Referenzkomposition und Durchstich | update | Produktiver Zähler, reale Paketaktivierung und Messpunkte |
 | `harness/README.md` | update | Geänderte Sensorbindung |
 
-Die Einordnung übernimmt die führende Regel aus SPEC-386 Nr. 1 einschließlich der Eingaben nach SPEC-404.
-Der Test stellt die wartende Erhöhung und den nachfolgenden parallelen Auftrag anhand beobachtbarer
-Sperrzustände fest. Die Messdaten erfassen auch fehlgeschlagene oder wiederholte Zugriffe auf den Zähler.
+**Versionsquellen.** `CatalogView.activeStands` liefert die nach Paketkennung sortierte Liste aus Kennung,
+Version, Digest und Sequenz. Der Auftrag rechnet mit seinem gebundenen Regelstand. Die Sperrentscheidung
+liest dagegen die wirksamen aktiven Paketstände und deren `RuleDependency`-Graphen. Für das Modell zählt
+seine aktive Kennung und Version oder die bestätigte Abwesenheit. Unlesbare Stände brechen den Versuch ab.
+Die bestehende Referenzkomposition bindet eine Policy ohne aktiven Modellstand. Die statisch gebundenen
+`ProvisioningTargetBinding` liefern je Ziel die Abbildung samt `mappingVersion`. Spätere produktive Aktivierungen
+und Abbildungsfreigaben liefern ihren wirksamen Stand in derselben Transaktion und unter demselben Zähler.
+
+**Vorbereitung und Reihenfolge.** In einer abgeschlossenen Lesetransaktion ermittelt der Worker die geänderten
+Ausgaben aus Objekt, Auftrag und Regelstand. Modell, aktive Regelgraphen und Zielabbildungen bestimmen die
+Relevanz einschließlich transitiver Eingaben nach SPEC-386 Nr. 1 und SPEC-404. In der Schreibtransaktion kommt
+zuerst der Rechtezähler, `ADVANCE` bei einer relevanten Änderung, sonst `SHARED`. Danach liest sie den
+Mandantensatz geteilt, prüft die aktiven Stände erneut und sperrt Auftrag und Objekt. Eine Versionsabweichung
+oder eine für die Einordnung andere Berechnung beginnt mit neuer Vorbereitung innerhalb des Konfliktbudgets.
+Eine fremde Lease hat keine Wirkung. Erst der erfolgreiche Versuch schreibt Objekt, Audit, Ereignisse und
+Auftragsabschluss zusammen. Übernehmen, Quarantäne und Rücksetzen nehmen den Zähler geteilt.
+
+**Aktivierung und Sensor.** Die echte Regelpaketaktivierung nimmt `ADVANCE` vor Mandant und Katalogschlüssel.
+Eine idempotente Wiederholung erhöht den Zähler nicht dauerhaft. Der Durchstich beobachtet die geteilte Parallelität,
+den wartenden Aktivierer und den nachfolgenden Worker an ihren PostgreSQL-Sperren. Der vor dem Paketwechsel
+vorbereitete Worker verwirft den ersten Schreibversuch. Gegenproben entziehen Aktivierungssperre,
+Versionsvergleich und Rollback. Die Messung erfasst pro Versuch Modus, Sperranforderung, Erhalt der Sperre
+und Commit mit Ergebnis. Fehlgeschlagene Versuche und erfolgreich festgeschriebene Erhöhungen bleiben unterscheidbar.
+Der produktive dynamische Versionswechsel im Durchstich ist die Regelpaketaktivierung.
 
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `PostgresCounterStore` und der produktive Neuberechnungsspeicher
-liegen auf `main`. Die aktiven Stände für Regelpaket, Modell und Abbildung haben eine auflösbare Version.
+liegen auf `main`. Das aktive Regelpaket und die gebundenen Zielabbildungen haben eine auflösbare Version.
+Die Modellquelle unterscheidet aktiven Stand, bestätigte Abwesenheit und Fehler. Die Referenz bindet die für ihren
+produktiven Pfad vorhandenen Quellen.
 
 - `in-progress` → `next`: Die Vorbereitung des Objekt-Schreibers braucht einen eigenen Lieferpunkt.
 - `in-progress` → `open`: Eine benötigte Auskunft fehlt im Portvertrag und braucht eine fachliche Festlegung.
