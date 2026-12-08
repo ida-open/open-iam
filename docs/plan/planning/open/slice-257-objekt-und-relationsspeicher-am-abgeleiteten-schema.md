@@ -27,15 +27,20 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Ziel:** Objekt- und Relationsports speichern und lesen ihre Instanzen im nach SPEC-256 abgeleiteten Schema.
 Implizite und explizite Schreibwege für verwaltete Typen und Relationen halten die Grenze aus SPEC-253.
 
-Der Recordspeicher und das Speichern von FIFO-Aufträgen liegen in den jeweiligen Speicherschnitten.
+Slice 059 liefert physische Wertformen und Sperren des Recordspeichers. Die allgemeinen Objekt- und
+Relationsanwendungsfälle trägt
+[slice-181](slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
+Die vollständige Migration und die Parität der Kompositionen gehören zu Wave 007.
 
 ## 2. Definition of Done
 
-- [ ] Der produktive Speicher belegt `typeOf`, `pageByValue`, `removeForms`, Gleichheitsformen, Löschprotokoll
-      und `eraseTenant` mit dem abgeleiteten Schema.
-- [ ] Objekt- und Relationsoperationen liefern die spezifizierten Fehler für Eindeutigkeits- und
-      Fremdschlüsselverletzungen. `SEC-103` (a) weist verwaltete Änderungen über die Objekt- und Relationsports
-      ab.
+- [ ] `ObjectStore` nutzt registrierte Typen für Livewerte, JSON-Historie, `typeOf`, `pageByValue` und
+      Gleichheitsformen. `PERS-CT-04`, `PERS-CT-20` und `PERS-CT-21` belegen CAS, Eindeutigkeit, Seiten und Formen.
+- [ ] Beide Speicher halten den Geltungsraum, die definierten Fremdschlüsselfehler und die Löschgrenzen.
+      `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18` und `PERS-CT-22` prüfen Rollback, Enden, Scope und Löschprotokoll.
+- [ ] Die Registry-basierte Komposition bindet die Speicher auf dem abgeleiteten Schema. Der negative Teil von
+      `SEC-103` (a) weist verwaltete Änderungen an den in diesem Slice gebundenen Schreibwegen ab. Die Prüfung
+      hält die Rangfolge aus SPEC-440. Der allgemeine Komponenten-, Regel- und Prozesspfad folgt seinen Trägern.
 - [ ] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
 - [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
 
@@ -43,7 +48,19 @@ Der Recordspeicher und das Speichern von FIFO-Aufträgen liegen in den jeweilige
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-persistence-postgresql`, `blf-engine`, Datenbank- und Portfälle | update | Produktiver Datenhaltungspfad und kontrastierende PostgreSQL-Fälle nach `SPEC-253 Nr. 10 d) · SPEC-256 · SPEC-441 Nr. 4 und Nr. 9` |
+| `blf-persistence-postgresql` | update | Snapshot-Abbildung, Zustandshistorie, Formen und transaktionale Löschgrenzen |
+| `blf-engine` und Referenzkomposition | update | Verwaltete Schreibgrenze und produktive Registry-Bindung |
+| Datenbank- und Portfälle, `harness/README.md` | update | Verträge auf abgeleiteter Ausgabe, Altdaten- und Negativproben |
+
+Die PostgreSQL-Fixtures registrieren zulässige Typ- und Relationskennungen. Beide bestehenden Vertragsläufe
+verwenden ihre fachlichen Fälle weiter. Ein Negativlauf variiert die Löschaktion beider zusammengesetzter
+Fremdschlüssel zwischen `RESTRICT` und der Voreinstellung. Der Adapter meldet beim Löschen referenzierter
+Objekte `OBJECT_REFERENCED` und beim Einfügen einer Relation mit fehlendem Ende `RELATION_INVALID`.
+
+Die Objektlöschung sperrt die aktuelle Version vor dem Entfernen der Formen. Die beiden Löschläufe arbeiten
+mit einer einmal ausgewählten Zeilenmenge, die Mandant und fachlichen Schlüssel bindet. Das Löschprotokoll
+behält beim Wiederholen den ersten Zeitpunkt und den Bestätigungszustand. `typeOf` und `pageByValue` lesen
+allein Liveobjekte des Mandanten. `FORM_TABLE` bestimmt die Treffermenge vor ihrer Seitengrenze.
 
 ## 4. Trigger
 
@@ -59,8 +76,13 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 
 ## 6. Risiken und offene Punkte
 
-- Ein Test liest nur das handgeschriebene Durchstichschema. Der Nachweis setzt die abgeleiteten Bytes als Schema
-  ein. **Ausgang:** bei Closure.
+- Der Legacy-Durchstich verwendet die bisherige Objektspaltenform. Der Vertragsnachweis installiert die
+  abgeleitete Datei separat und liest Snapshot-Attribute und JSON-Historie über die produktiven Speicher.
+  Eine Bestandsprobe erhält Objekt, zwei Historienversionen und Relation. **Ausgang:** bei Closure.
+- Die verwaltete Abweisung hängt an Stub-Pfaden der Objektkomponente. Der direkte und eingebettete Negativweg
+  beobachtet den fachlichen Code, die Auswirkung auf Audit und die unveränderten Objekte und Relationen.
+  Erfordert der Weg einen eigenständigen Lieferpunkt, wird der Plan vor der Umsetzung zurückgeführt.
+  **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

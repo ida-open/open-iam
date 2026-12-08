@@ -38,7 +38,8 @@ fachlich zulässige vorbereitete Entwürfe. Er hält die ursprünglichen Bytes u
 - [ ] Ein typisierter Codec führt jede Feldgruppe zu den kanonischen Bytes und zurück. Pflichtlisten wie
       `evaluations[].matchedRuleIds` bleiben als leere Liste erhalten, wenn der Feldvertrag die Liste verlangt.
 - [ ] Beide Ketten lesen die vollständig gespeicherten Gruppen online und aus dem Archiv. Schemaänderungen sind
-      additiv. Die neuen Felder können vorhandene Kernfelder und Hashes im Decoder nicht überlagern.
+      additiv. Die bestehenden `payload`-Textspalten tragen die Ergänzungen. Der Decoder erkennt fremde
+      Schlüssel und behält die getrennt gelesenen Kernfelder und Hashes.
 - [ ] PostgreSQL-Roundtrips mit unabhängigen Sollbytes und SHA-256-Werten belegen jede zusätzliche Gruppe,
       ein Archivglied, die Weiterführung eines Altglieds und ein eingebettetes U+0000.
 - [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
@@ -48,8 +49,8 @@ fachlich zulässige vorbereitete Entwürfe. Er hält die ursprünglichen Bytes u
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-model` | update | Gemeinsame typisierte kanonische Projektion, explizite Rückleseform und unabhängige Hashvektoren |
-| `blf-persistence-postgresql` | update | Additive optionale Textspalte für Mandantengruppen, Installations-Payload, gemeinsamer Lesepfad |
+| `blf-model` | update | Typisierte kanonische und verlustfreie Projektion, Rückleseform und unabhängige Hashvektoren |
+| `blf-persistence-postgresql` | update | Bestehende Text-Payloads beider Ketten, gemeinsamer Zeilendecoder |
 | `referenzanwendung` | update | PostgreSQL-Orakel beider Ketten, Archiv und Rückleseprobe unter Mutation |
 | `harness/README.md` | update | Bindung der erweiterten Modell- und Datenbankfälle |
 
@@ -58,6 +59,17 @@ Die Feldliste folgt der Sperrliste des heutigen Audit-Codecs. Sie umfasst `decis
 `chainMaintenance`, `rejectionSummary`, `confirmation`, `organisation`, `zoneChange`, `principalLink`,
 `principalOpening`, `reidentification`, `pseudonymizationRun`, `rightsChange`, `referenceRemoval`,
 `source`, `sourceRun`, `inventory`, `targetSetting`, `targetChange`, `bindingChange` und `accountRelease`.
+
+Der Mandant schreibt die Ergänzungsgruppen in `blf_audit.payload`. Die vorhandenen Spalten behalten ihren Inhalt.
+Die Installations-Payload ergänzt ihre bisherigen Stammgruppen um denselben Feldsatz. Der Zeilendecoder setzt
+Kern und typisierte Ergänzungen vor der ersten Validierung des Entwurfs zusammen. Das Archivpräfix verwendet
+unverändert dieselbe Zeile und denselben Decoder. Für Altdaten ergeben `{}` im Mandanten und fehlende
+Gruppenschlüssel in der Installation dieselbe kanonische Folge wie vor der Erweiterung.
+
+Die Speicherform erhält die volle Präzision der Gruppenzeitpunkte und leere Listen, wo der Entwurf sie führt.
+Die Hashform schneidet Zeitpunkte auf Millisekunden ab und lässt leere optionale Listen weg. Pflichtlisten
+wie `matchedRuleIds` und `releasedFields` bei ausgeführtem Vorlegen oder Freigeben einer Abbildung bleiben
+als `[]` erhalten. `inventory.accountRef` ist ein 32-Byte-Suchwert in Base64url ohne Füllzeichen.
 
 Bei `chainMaintenance` halten getrennte Entwürfe die Form von `AUDIT_RETENTION`,
 `AUDIT_CHAIN_REMOVED` und `AUDIT_RESTORE`. Die festen Vektoren prüfen Reihenfolge, verschachtelte
