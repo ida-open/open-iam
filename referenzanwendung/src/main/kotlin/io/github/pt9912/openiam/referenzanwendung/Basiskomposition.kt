@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.PseudonymVault
@@ -25,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
@@ -47,6 +49,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
@@ -108,6 +111,7 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
  * (SPEC-441 Nr. 2 h)); [connections] öffnet eine neue Verbindung, [close] schließt den Vorrat, und [lease] umhüllt die
  * Leihe, etwa für eine Messung.
+ * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
  * Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe nach SPEC-408.
  */
 class Basiskomposition(
@@ -127,13 +131,14 @@ class Basiskomposition(
     commandRetentionDays: Int = DefaultCommandLedger.DEFAULT_RETENTION_DAYS,
     sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
     targetRemoval: TargetRemovalParticipant? = null,
+    registry: TypeRegistry? = null,
 ) : AutoCloseable {
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants: TenantRegistry = PostgresTenantRegistry()
-    val relations: RelationStore = PostgresRelationStore()
+    val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
     val auditChain: AuditChainStore = PostgresAuditChainStore(installationId)
     val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
 
@@ -144,7 +149,8 @@ class Basiskomposition(
     ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("blf-security"))
-    private val objectStore = PostgresObjectStore()
+    private val objectStore: ObjectStore = registry?.let { PostgresRegisteredObjectStore(it.snapshots) }
+        ?: PostgresObjectStore()
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
@@ -161,7 +167,8 @@ class Basiskomposition(
     private val tenantAllowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val catalog = RulePackageCatalog(
-        unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
+        unitOfWork, records, authorization, audit, registry?.snapshots ?: listOf(IDENTITY),
+        AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist,
     )
     private val stands = RuleStands(catalog, AssignmentGate.DECLARATIONS)
@@ -199,6 +206,7 @@ class Basiskomposition(
         recalculation = RecalculationScheduler(stands, jobs, clock),
         ledger = ledger,
         counters = counters,
+        isManagedType = { typeId -> registry?.markings?.isManaged(typeId) == true },
     )
 
     val commands: ObjectCommandPort = objects
@@ -241,10 +249,12 @@ class Basiskomposition(
         /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */
         const val INSTALLATION_ID = "referenzanwendung"
 
+        /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */
+        fun registry(additionalTypes: List<TypeModuleProvider> = emptyList()): TypeRegistry =
+            TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes)
+
         /** Typ `identity` mit den Erweiterungen der Referenzanwendung: Präfix `x_`, keines Pflicht (SPEC-253 Nr. 8 c)). */
-        val IDENTITY: SchemaSnapshot = checkNotNull(
-            TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes)).snapshot("identity"),
-        )
+        val IDENTITY: SchemaSnapshot = checkNotNull(registry().snapshot("identity"))
 
         /** Berechtigung `iam-admin` legt Identitäten an, ändert und liest sie und übergibt und aktiviert Regelpakete. */
         val GRANTS = listOf("object.create", "object.update", "object.read").map { Grant("iam-admin", it, "identity") } +

@@ -54,6 +54,8 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -98,6 +100,7 @@ class ObjectComponent(
     ledger: CommandLedger? = null,
     counters: CounterStore? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
+    private val isManagedType: (String) -> Boolean = { false },
     private val modelAttributeChecks: Boolean = false,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -127,13 +130,14 @@ class ObjectComponent(
             authorization.authorize(tx, caller, questions)
             val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            if (isManagedType(snapshot.typeId)) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
             checkKnown(snapshot, properties.keys, rejection)
             checkCommandValues(properties)
             checkValues(snapshot, properties)
             checkSchemaVersion(snapshot, command.schemaVersion, rejection)
             val digest = digestForWrite(content, protected)
             val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, properties)
-            objects.insert(tx, tenantId, created)
+            storeObject(snapshot) { objects.insert(tx, tenantId, created) }
             write(tx, Writer.of(caller), null, created) { reply ->
                 val recorded = questions.map {
                     it.copy(resource = it.resource.copy(proposed = null, proposedProtected = null))
@@ -168,6 +172,7 @@ class ObjectComponent(
             authorization.authorize(tx, caller, questions)
             val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            if (isManagedType(snapshot.typeId)) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             if (stored.version != command.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
             checkKnown(snapshot, properties.keys, rejection)
@@ -187,12 +192,21 @@ class ObjectComponent(
                     version = stored.version + 1,
                     properties = merged,
                 )
-                if (!objects.update(tx, tenantId, changed, command.expectedVersion)) {
+                if (!storeObject(snapshot) { objects.update(tx, tenantId, changed, command.expectedVersion) }) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
                 write(tx, Writer.of(caller), stored, changed) { record(tx, key, digest, questions, it) }
             }
         }
+    }
+
+    private inline fun <T> storeObject(snapshot: SchemaSnapshot, work: () -> T): T = try {
+        work()
+    } catch (failure: StoreViolation) {
+        if (failure.code != StoreViolationCode.UNIQUENESS_VIOLATED) throw failure
+        val code = ErrorCode.UNIQUENESS_VIOLATED
+        val attribute = snapshot.propertyDefinitions.firstOrNull { it.attributeId == failure.attributeId }
+        throw BlfException(code, attribute?.let { "properties.${it.attributeId}" } ?: code.name)
     }
 
     private fun resolveWriter(tx: Transaction, context: SecurityContext, tenantId: TenantId): Caller {

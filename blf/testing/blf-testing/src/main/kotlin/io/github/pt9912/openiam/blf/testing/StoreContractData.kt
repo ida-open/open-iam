@@ -8,23 +8,25 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.util.UUID
 
-/** Attribut von [OBJECT_TYPE] mit `@Unique` auf der Spalte (SPEC-256 Nr. 4). */
+internal const val STORE_OBJECT_TYPE = "contract_object"
+
+/** Attribut von [STORE_OBJECT_TYPE] mit `@Unique` auf der Spalte (SPEC-256 Nr. 4). */
 internal const val CODE_ATTRIBUTE = "code"
 
-/** Attribut von [OBJECT_TYPE] mit `DETERMINISTIC` und `@Unique` über die Formtabelle (SPEC-256 Nr. 9). */
+/** Attribut von [STORE_OBJECT_TYPE] mit `DETERMINISTIC` und `@Unique` über die Formtabelle (SPEC-256 Nr. 9). */
 internal const val FORM_ATTRIBUTE = "email"
 
-/** Zweites Attribut von [OBJECT_TYPE] mit `DETERMINISTIC`, ohne `@Unique`, Gleichheitsformen in der Formtabelle. */
+/** Zweites Attribut von [STORE_OBJECT_TYPE] mit `DETERMINISTIC`, ohne `@Unique`, Gleichheitsformen in der Formtabelle. */
 internal const val SECOND_FORM_ATTRIBUTE = "phone"
 
 /** Ein Typ, den kein Objekt des Falls trägt; `versions` mit ihm liefert die leere Liste. */
-internal const val OTHER_OBJECT_TYPE = "contract-other-object"
+internal const val OTHER_OBJECT_TYPE = "contract_other_object"
 
-/** Relationsart von [OBJECT_TYPE] nach [OBJECT_TYPE] ohne `max`. */
-internal const val RELATION_MANY = "contract-relation"
+/** Relationsart von [STORE_OBJECT_TYPE] nach [STORE_OBJECT_TYPE] ohne `max`. */
+internal const val RELATION_MANY = "contract_relation"
 
-/** Relationsart von [OBJECT_TYPE] nach [OBJECT_TYPE] mit `max` 1 je Quelle. */
-internal const val RELATION_SINGLE = "contract-relation-single"
+/** Relationsart von [STORE_OBJECT_TYPE] nach [STORE_OBJECT_TYPE] mit `max` 1 je Quelle. */
+internal const val RELATION_SINGLE = "contract_relation_single"
 
 internal const val KEY_ONE = "contract-key-1"
 internal const val KEY_TWO = "contract-key-2"
@@ -42,7 +44,7 @@ internal fun contractObjectWith(
     code: String? = null,
     tenantId: TenantId = ContractTenants.A,
 ) = ObjectInstance(
-    tenantId, id, OBJECT_TYPE, OBJECT_SCHEMA, version,
+    tenantId, id, STORE_OBJECT_TYPE, OBJECT_SCHEMA, version,
     buildMap {
         put("name", TypedValue.Text(name))
         code?.let { put(CODE_ATTRIBUTE, TypedValue.Text(it)) }

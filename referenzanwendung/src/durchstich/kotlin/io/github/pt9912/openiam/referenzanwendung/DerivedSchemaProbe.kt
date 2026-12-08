@@ -8,21 +8,24 @@ import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 
 /** Installiert das aus dem Ableitungsergebnis erzeugte DDL in einer eigenen leeren PostgreSQL-Datenbank. */
-internal fun installDerivedSchema(database: String, schema: PostgresSchemaFile, work: Path): String {
-    val ddl = generatePostgresDdl(work, schema.toByteArray())
-    return createProbeDatabase(database).also { probeUrl ->
+internal fun installDerivedSchema(database: String, schema: PostgresSchemaFile, work: Path): String =
+    installProbeDdl(database, generatePostgresDdl(work, schema.toByteArray()))
+
+internal fun installProbeDdl(database: String, ddl: String): String =
+    createProbeDatabase(database).also { probeUrl ->
         DriverManager.getConnection(probeUrl).use { connection ->
             connection.createStatement().use { it.execute(ddl) }
         }
     }
-}
 
-/** Legt eine leere Probedatenbank neben der Datenbank des Durchstichs an. */
-internal fun createProbeDatabase(database: String): String {
-    require(database.matches(Regex("[a-z_][a-z0-9_]{0,62}"))) { "ungültiger Name der Probedatenbank" }
+/** Legt neben der Datenbank des Durchstichs eine neue Datenbank an, gegebenenfalls aus einer Probekopie. */
+internal fun createProbeDatabase(database: String, template: String? = null): String {
+    val name = Regex("[a-z_][a-z0-9_]{0,62}")
+    require(name.matches(database) && (template == null || name.matches(template))) { "ungültiger Datenbankname" }
+    val copy = if (template == null) "" else " TEMPLATE $template"
     val jdbcUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
     DriverManager.getConnection(jdbcUrl).use { connection ->
-        connection.createStatement().use { it.execute("CREATE DATABASE $database") }
+        connection.createStatement().use { it.execute("CREATE DATABASE $database$copy") }
     }
     val query = jdbcUrl.substringAfter('?', "")
     return "${jdbcUrl.substringBefore('?').substringBeforeLast('/')}/$database?$query"

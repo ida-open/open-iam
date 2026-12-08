@@ -5,21 +5,20 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.model.Sha256
 
 /** Bildet die physischen Tabellen der registrierten Typen nach SPEC-254 und SPEC-256. */
 internal object SnapshotSchemaTables {
     fun derive(snapshots: Collection<SchemaSnapshot>): Map<String, SchemaTable> = buildMap {
         for (snapshot in snapshots) {
-            val name = "obj_${snapshot.typeId}"
+            val name = RegisteredTableNames.objects(snapshot.typeId)
             addTable(name, objectTable(name, snapshot.propertyDefinitions))
-            addTable("${name}_history", historyTable())
+            addTable(RegisteredTableNames.history(snapshot.typeId), historyTable())
             for (relation in snapshot.relationDefinitions) {
-                addTable("rel_${relation.relationId}", relationTable(name, relation))
+                addTable(RegisteredTableNames.relations(relation.relationId), relationTable(name, relation))
             }
             for (property in snapshot.propertyDefinitions) {
                 if (property.pseudonymization == Pseudonymization.DETERMINISTIC) {
-                    val formName = "pfm_${digestPrefix("${snapshot.typeId}.${property.attributeId}")}"
+                    val formName = RegisteredTableNames.forms(snapshot.typeId, property.attributeId)
                     addTable(formName, formTable(formName, name, property.unique))
                 }
             }
@@ -38,7 +37,7 @@ internal object SnapshotSchemaTables {
             columns["undetermined_attributes"] = SchemaColumn(SchemaColumnType.JSON)
         }
         for (property in properties) {
-            val column = "a_${property.attributeId.lowercase()}"
+            val column = RegisteredTableNames.column(property.attributeId)
             require(columns.putIfAbsent(column, property.columnDefinition()) == null) {
                 "Schema enthält mehrere Spalten mit dem Namen $name.$column"
             }
@@ -56,7 +55,7 @@ internal object SnapshotSchemaTables {
     )
 
     private fun relationTable(source: String, relation: RelationDefinition): SchemaTable {
-        val name = "rel_${relation.relationId}"
+        val name = RegisteredTableNames.relations(relation.relationId)
         return SchemaTable(
             columns = mapOf(
                 TENANT to tenantColumn,
@@ -69,7 +68,7 @@ internal object SnapshotSchemaTables {
             indices = listOf(index(name, "source_id", relation.max == 1), index(name, "target_id", false)),
             constraints = listOf(
                 foreignKey("fk_${name}_source", "source_id", source),
-                foreignKey("fk_${name}_target", "target_id", "obj_${relation.targetTypeId}"),
+                foreignKey("fk_${name}_target", "target_id", RegisteredTableNames.objects(relation.targetTypeId)),
             ),
         )
     }
@@ -98,12 +97,8 @@ internal object SnapshotSchemaTables {
 
     private val enumValueName = Regex("[A-Za-z][A-Za-z0-9_]*")
 
-    private fun index(table: String, column: String, unique: Boolean): SchemaIndex {
-        val prefix = if (unique) "ux" else "ix"
-        return SchemaIndex("${prefix}_${digestPrefix("$table.$column")}", listOf(TENANT, column), unique)
-    }
-
-    private fun digestPrefix(value: String): String = Sha256.hex(value).take(16)
+    private fun index(table: String, column: String, unique: Boolean): SchemaIndex =
+        SchemaIndex(RegisteredTableNames.index(table, column, unique), listOf(TENANT, column), unique)
 
     private fun PropertyDefinition.columnDefinition(): SchemaColumn = when (dataType) {
         DataType.TEXT -> SchemaColumn(

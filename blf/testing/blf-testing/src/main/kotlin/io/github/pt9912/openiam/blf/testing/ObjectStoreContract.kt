@@ -23,11 +23,11 @@ import java.util.UUID
  * liest ihn über `find`, `versions`, `page`, `pageByValue` und `pendingDeletions`; der Aufrufer legt die Mandanten
  * [ContractTenants.A] und [ContractTenants.B] an.
  *
- * Der Aufrufer deklariert den Typ `contract-object` mit den Attributen `name` (Text), `code` (Text, `@Unique`) und
+ * Der Aufrufer deklariert den Typ `contract_object` mit den Attributen `name` (Text), `code` (Text, `@Unique`) und
  * `email` (Text, `DETERMINISTIC` und `@Unique`, Gleichheitsformen in der Formtabelle), `phone` (Text,
  * `DETERMINISTIC`, Gleichheitsformen in der Formtabelle), `amount` (DECIMAL(4,2)), `dueDate` (DATE) und
  * `scheduledAt` (DATETIME, UTC mit Mikrosekunden) sowie die Relationsarten
- * `contract-relation` und `contract-relation-single` (`max` 1) von `contract-object` nach `contract-object`.
+ * `contract_relation` und `contract_relation_single` (`max` 1) von `contract_object` nach `contract_object`.
  */
 class ObjectStoreSubject(val unitOfWork: UnitOfWork, val store: ObjectStore, val relations: RelationStore)
 
@@ -115,11 +115,11 @@ object ObjectStoreContract {
         val committed = stand(A, listOf(id, other), abortForms)
         val removal = listOf<(Transaction) -> Unit>(
             { tx ->
-                oracle(store.removeForms(tx, A, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, LIMIT) == 1) {
+                oracle(store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, LIMIT) == 1) {
                     "removeForms entfernte nicht genau die eine Form von $KEY_ONE"
                 }
             },
-            { tx -> oracle(store.delete(tx, A, OBJECT_TYPE, id, 3)) { "delete mit gültiger Version ist false" } },
+            { tx -> oracle(store.delete(tx, A, STORE_OBJECT_TYPE, id, 3)) { "delete mit gültiger Version ist false" } },
             { tx -> store.recordDeletion(tx, A, entry) },
             { tx -> store.confirmArchived(tx, A, entry) },
         )
@@ -170,7 +170,7 @@ object ObjectStoreContract {
             oracle(!store.update(tx, A, contractObjectWith(first, 2, "neu", "c-10"), 5)) {
                 "update mit veralteter Version ist true"
             }
-            oracle(!store.delete(tx, A, OBJECT_TYPE, first, 5)) { "delete mit veralteter Version ist true" }
+            oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, first, 5)) { "delete mit veralteter Version ist true" }
         }
         oracle(find(A, first) == contractObjectWith(first, 1, "erstes", "c-10") && versions(A, first).size == 1) {
             "update oder delete mit veralteter Version änderte den Stand"
@@ -182,7 +182,7 @@ object ObjectStoreContract {
 
     private fun ObjectStoreSubject.duplicatesAreRefused(first: UUID, second: UUID, third: UUID) {
         fun unique(what: String, attribute: String, call: (Transaction) -> Unit) =
-            expectViolation(what, StoreViolationCode.UNIQUENESS_VIOLATED, OBJECT_TYPE, attribute) {
+            expectViolation(what, StoreViolationCode.UNIQUENESS_VIOLATED, STORE_OBJECT_TYPE, attribute) {
                 unitOfWork.inTenant(A) { tx -> call(tx) }
             }
         val formX = formsOf(contractForm(KEY_ONE, "x"))
@@ -220,7 +220,7 @@ object ObjectStoreContract {
             oracle(relations.delete(tx, A, RELATION_MANY, link.relationId, 1)) { "delete der Relation ist false" }
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.delete(tx, A, OBJECT_TYPE, first, 2)) { "delete mit gültiger Version ist false" }
+            oracle(store.delete(tx, A, STORE_OBJECT_TYPE, first, 2)) { "delete mit gültiger Version ist false" }
         }
         oracle(find(A, first) == null && versions(A, first).isEmpty()) { "delete ließ Objekt oder Historie stehen" }
         oracle(byForm(A, contractForm(KEY_ONE, "x").form).isEmpty()) { "delete ließ die Gleichheitsform stehen" }
@@ -236,8 +236,8 @@ object ObjectStoreContract {
     private fun ObjectStoreSubject.rejectsDeleteWithRelation(id: UUID, version: Long, direction: String) {
         val before = find(A, id)
         val history = versions(A, id)
-        expectViolation("delete mit Relation ($direction)", StoreViolationCode.OBJECT_REFERENCED, OBJECT_TYPE) {
-            unitOfWork.inTenant(A) { tx -> store.delete(tx, A, OBJECT_TYPE, id, version) }
+        expectViolation("delete mit Relation ($direction)", StoreViolationCode.OBJECT_REFERENCED, STORE_OBJECT_TYPE) {
+            unitOfWork.inTenant(A) { tx -> store.delete(tx, A, STORE_OBJECT_TYPE, id, version) }
         }
         oracle(find(A, id) == before && versions(A, id) == history) {
             "OBJECT_REFERENCED bei Relation ($direction) änderte Objekt oder Historie"
@@ -253,7 +253,7 @@ object ObjectStoreContract {
         val entry = DeletionEntry(t, fresh, OLDEST.plusSeconds(1))
         return listOf(
             "typeOf" to { tx -> store.typeOf(tx, t, id) },
-            "find" to { tx -> store.find(tx, t, OBJECT_TYPE, id, false) },
+            "find" to { tx -> store.find(tx, t, STORE_OBJECT_TYPE, id, false) },
             "insert" to { tx ->
                 store.insert(
                     tx, t, contractObjectWith(fresh, 1, "neu", tenantId = t), formsOf(contractForm(KEY_ONE, "n")),
@@ -264,18 +264,18 @@ object ObjectStoreContract {
                     tx, t, contractObjectWith(fresh, 2, "neu", tenantId = t), 1, formsOf(contractForm(KEY_ONE, "m")),
                 )
             },
-            "delete" to { tx -> store.delete(tx, t, OBJECT_TYPE, fresh, 2) },
-            "versions" to { tx -> store.versions(tx, t, OBJECT_TYPE, id) },
-            "page" to { tx -> store.page(tx, t, OBJECT_TYPE, null, 1) },
+            "delete" to { tx -> store.delete(tx, t, STORE_OBJECT_TYPE, fresh, 2) },
+            "versions" to { tx -> store.versions(tx, t, STORE_OBJECT_TYPE, id) },
+            "page" to { tx -> store.page(tx, t, STORE_OBJECT_TYPE, null, 1) },
             "pageByValue COLUMN" to { tx ->
-                store.pageByValue(tx, t, OBJECT_TYPE, "name", ValueMatch.COLUMN, listOf(TypedValue.Text("x")), null, 1)
+                store.pageByValue(tx, t, STORE_OBJECT_TYPE, "name", ValueMatch.COLUMN, listOf(TypedValue.Text("x")), null, 1)
             },
             "pageByValue FORM_TABLE" to { tx ->
                 store.pageByValue(
-                    tx, t, OBJECT_TYPE, FORM_ATTRIBUTE, ValueMatch.FORM_TABLE, listOf(TypedValue.Text("x")), null, 1,
+                    tx, t, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, ValueMatch.FORM_TABLE, listOf(TypedValue.Text("x")), null, 1,
                 )
             },
-            "removeForms" to { tx -> store.removeForms(tx, t, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, 1) },
+            "removeForms" to { tx -> store.removeForms(tx, t, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, 1) },
             "recordDeletion" to { tx -> store.recordDeletion(tx, t, entry) },
             "pendingDeletions" to { tx -> store.pendingDeletions(tx, t, 1) },
             "confirmArchived" to { tx -> store.confirmArchived(tx, t, entry) },
@@ -361,16 +361,16 @@ object ObjectStoreContract {
             "unter A erscheint nicht der Stand von A"
         }
         oracle(find(A, onlyB) == null) { "die Kennung nur in B ist unter A nicht wie nicht vorhanden" }
-        oracle(unitOfWork.read(A) { tx -> store.find(tx, A, OBJECT_TYPE, onlyB, true) } == null) {
+        oracle(unitOfWork.read(A) { tx -> store.find(tx, A, STORE_OBJECT_TYPE, onlyB, true) } == null) {
             "find mit forUpdate unter A liefert die Kennung nur in B"
         }
-        oracle(unitOfWork.read(A) { tx -> store.typeOf(tx, A, shared) } == OBJECT_TYPE) {
+        oracle(unitOfWork.read(A) { tx -> store.typeOf(tx, A, shared) } == STORE_OBJECT_TYPE) {
             "typeOf unter A kennt die Kennung von A nicht"
         }
         oracle(unitOfWork.read(A) { tx -> store.typeOf(tx, A, onlyB) } == null) {
             "typeOf unter A liefert den Typ eines Objekts nur in B"
         }
-        oracle(unitOfWork.read(B) { tx -> store.typeOf(tx, B, onlyB) } == OBJECT_TYPE) {
+        oracle(unitOfWork.read(B) { tx -> store.typeOf(tx, B, onlyB) } == STORE_OBJECT_TYPE) {
             "typeOf unter B kennt die Kennung von B nicht"
         }
         oracle(versions(A, shared).map { it.name() } == listOf("aus A", "aus A, neu")) {

@@ -69,11 +69,11 @@ internal object ObjectStoreRules {
         }
         for ((attribute, values) in fields) {
             unitOfWork.read(A) { tx ->
-                val hit = store.pageByValue(tx, A, OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.first), null, 1)
+                val hit = store.pageByValue(tx, A, STORE_OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.first), null, 1)
                 oracle(hit == listOf(ObjectEntry(first, 1))) { "COLUMN überspringt den Treffer für $attribute" }
-                val after = store.pageByValue(tx, A, OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.first), first, 1)
+                val after = store.pageByValue(tx, A, STORE_OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.first), first, 1)
                 oracle(after.isEmpty()) { "COLUMN hält after für $attribute nicht" }
-                val next = store.pageByValue(tx, A, OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.second), first, 1)
+                val next = store.pageByValue(tx, A, STORE_OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.second), first, 1)
                 oracle(next == listOf(ObjectEntry(second, 1))) { "COLUMN findet den zweiten Wert für $attribute nicht" }
             }
         }
@@ -102,7 +102,7 @@ internal object ObjectStoreRules {
         }
         oracle(versionsOfOtherType(mid).isEmpty()) { "versions mit dem Typ eines anderen Objekts ist nicht leer" }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.delete(tx, A, OBJECT_TYPE, mid, 2)) { "delete mit gültiger Version ist false" }
+            oracle(store.delete(tx, A, STORE_OBJECT_TYPE, mid, 2)) { "delete mit gültiger Version ist false" }
         }
         oracle(versions(A, mid).isEmpty() && versionsOfOtherType(mid).isEmpty()) {
             "versions nach delete nennt noch Versionen"
@@ -171,7 +171,7 @@ internal object ObjectStoreRules {
             store.insert(tx, A, contractObjectWith(three, 1, "drei"), formsOf(keptThree, removable[1]))
         }
         val removed = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-            store.removeForms(tx, A, OBJECT_TYPE, FORM_ATTRIBUTE, KEY_TWO, 1)
+            store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_TWO, 1)
         }
         oracle(removed == 1) { "removeForms mit limit 1 nannte $removed" }
         oracle(byForm(A, *removable.map { it.form }.toTypedArray()).size == 1) {
@@ -201,6 +201,7 @@ internal object ObjectStoreRules {
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, entry(low, 3600)) }
         oracle(pending(A) == ordered) { "ein zweites recordDeletion änderte die ausstehenden Einträge: ${pending(A)}" }
 
+        submicrosecondsPrecedeUuid(ordered)
         val rest = ordered.drop(1)
         unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, ofTenant) }
         oracle(pending(A) == rest) { "confirmArchived entfernte nicht genau den ersten Eintrag: ${pending(A)}" }
@@ -213,6 +214,22 @@ internal object ObjectStoreRules {
         oracle(pending(A) == rest) { "ein bestätigter Eintrag wurde durch recordDeletion erneut ausstehend" }
 
         eraseCountsObjects(rest, ofTenant)
+    }
+
+    /** Zwei Zeitpunkte im selben PostgreSQL-Mikrointervall behalten ihre Reihenfolge vor der UUID. */
+    private fun ObjectStoreSubject.submicrosecondsPrecedeUuid(existing: List<DeletionEntry>) {
+        val later = DeletionEntry(A, byteId(0x10, 5), OLDEST.plusNanos(900))
+        val earlier = DeletionEntry(A, byteId(0xff, 5), OLDEST.plusNanos(100))
+        unitOfWork.inTenant(A) { tx ->
+            store.recordDeletion(tx, A, later)
+            store.recordDeletion(tx, A, earlier)
+            store.recordDeletion(tx, A, earlier.copy(deletedAt = later.deletedAt))
+        }
+        oracle(pending(A) == existing + listOf(earlier, later)) { "Löschprotokoll verliert den Rest der Mikrosekunde" }
+        unitOfWork.inTenant(A) { tx ->
+            store.confirmArchived(tx, A, earlier.copy(deletedAt = later.deletedAt))
+            store.confirmArchived(tx, A, later)
+        }
     }
 
     private fun ObjectStoreSubject.eraseCountsObjects(rest: List<DeletionEntry>, confirmed: DeletionEntry) {

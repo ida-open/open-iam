@@ -19,7 +19,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.testing.CODE_ATTRIBUTE
 import io.github.pt9912.openiam.blf.testing.FORM_ATTRIBUTE
-import io.github.pt9912.openiam.blf.testing.OBJECT_TYPE
+import io.github.pt9912.openiam.blf.testing.STORE_OBJECT_TYPE
 import io.github.pt9912.openiam.blf.testing.RELATION_MANY
 import io.github.pt9912.openiam.blf.testing.RELATION_SINGLE
 import java.util.UUID
@@ -397,7 +397,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         }
 
     private fun violation(attributeId: String, value: Any?) = StoreViolation(
-        StoreViolationCode.UNIQUENESS_VIOLATED, OBJECT_TYPE,
+        StoreViolationCode.UNIQUENESS_VIOLATED, STORE_OBJECT_TYPE,
         if (defect == Defect.UNIQUE_VIOLATION_LEAKS_VALUE) "$attributeId=$value" else attributeId,
     )
 
@@ -436,13 +436,13 @@ private class RelationShape(val sourceType: String, val targetType: String, val 
 
 /**
  * `RelationStore` im Speicher; die Ordnung der Kennung ist die vorzeichenlose Bytefolge. Die Arten `RELATION_MANY` und
- * `RELATION_SINGLE` (`max` 1) verbinden Objekte von `OBJECT_TYPE`; für sie prüft `insert` das Ziel im Mandanten
+ * `RELATION_SINGLE` (`max` 1) verbinden Objekte von `STORE_OBJECT_TYPE`; für sie prüft `insert` das Ziel im Mandanten
  * (SPEC-441 Nr. 4 c)), jede andere Art ohne Deklaration prüft es nicht.
  */
 class MemoryRelationStore(private val defect: Defect?) : RelationStore {
     private val shapes = mapOf(
-        RELATION_MANY to RelationShape(OBJECT_TYPE, OBJECT_TYPE, single = false),
-        RELATION_SINGLE to RelationShape(OBJECT_TYPE, OBJECT_TYPE, single = true),
+        RELATION_MANY to RelationShape(STORE_OBJECT_TYPE, STORE_OBJECT_TYPE, single = false),
+        RELATION_SINGLE to RelationShape(STORE_OBJECT_TYPE, STORE_OBJECT_TYPE, single = true),
     )
 
     private fun key(tenantId: TenantId, relationId: UUID) = Key("relation", tenantId.value, relationId)
