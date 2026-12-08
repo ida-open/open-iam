@@ -34,15 +34,15 @@ Die vollständige Migration und die Parität der Kompositionen gehören zu Wave 
 
 ## 2. Definition of Done
 
-- [ ] `ObjectStore` nutzt registrierte Typen für Livewerte, JSON-Historie, `typeOf`, `pageByValue` und
+- [x] `ObjectStore` nutzt registrierte Typen für Livewerte, JSON-Historie, `typeOf`, `pageByValue` und
       Gleichheitsformen. `PERS-CT-04`, `PERS-CT-20` und `PERS-CT-21` belegen CAS, Eindeutigkeit, Seiten und Formen.
-- [ ] Beide Speicher halten den Geltungsraum, die definierten Fremdschlüsselfehler und die Löschgrenzen.
+- [x] Beide Speicher halten den Geltungsraum, die definierten Fremdschlüsselfehler und die Löschgrenzen.
       `PERS-CT-01`, `PERS-CT-04`, `PERS-CT-18` und `PERS-CT-22` prüfen Rollback, Enden, Scope und Löschprotokoll.
-- [ ] Die Registry-basierte Komposition bindet die Speicher auf dem abgeleiteten Schema. Der negative Teil von
+- [x] Die Registry-basierte Komposition bindet die Speicher auf dem abgeleiteten Schema. Der negative Teil von
       `SEC-103` (a) weist `create` und `update` verwalteter Objekte ohne eingebettete Relationsänderungen ab.
       Die Prüfung hält die Rangfolge aus SPEC-440. Die Abweisung wird auditiert und lässt den Stand unverändert.
-- [ ] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
+- [x] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -105,15 +105,31 @@ Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen v
 
 - Der Legacy-Durchstich verwendet die bisherige Objektspaltenform. Der Vertragsnachweis installiert die
   abgeleitete Datei separat und liest Snapshot-Attribute und JSON-Historie über die produktiven Speicher.
-  Eine Bestandsprobe erhält Objekt, zwei Historienversionen und Relation. **Ausgang:** bei Closure.
+  Eine Bestandsprobe erhält Objekt, zwei Historienversionen und Relation. **Ausgang:** entfallen. Registry-DDL und
+  Bestandsübertragung sind im produktiven PostgreSQL-Fall belegt.
 - Die verwaltete Abweisung muss in den bestehenden Objektbefehlen und den bei Slice 181 gebundenen Pfaden
   im richtigen Rang wirken. Die Fälle hier
   zeigen `ACCESS_DENIED` bei fehlender Berechtigung und bei erlaubtem Zugriff die verwaltete Abweisung.
-  Beide Fälle halten Objektstand und Zielwirkungen unverändert. **Ausgang:** bei Closure.
+  Beide Fälle halten Objektstand und Zielwirkungen unverändert. **Ausgang:** entfallen für create und update. Slice
+  181 trägt den separaten Nachweis der übrigen Schreibpfade.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Die Basiskomposition bindet Objekt- und Relationsspeicher an die abgeleitete
+  Registry-DDL.
+  PostgreSQL belegt Live- und Versionswerte, Mandantengrenze, Fremdschlüssel, Gleichheitsformen, Suche und
+  Löschprotokoll.
+  Die Bestandsübertragung erhält beide Versionszeilen und die Relation. Die regulären Objektbefehle ordnen Dubletten
+  fachlich zu und weisen verwaltete Objekte nach der Zugangsprüfung ab.
+  [Verifikation](../../../reviews/2026-12-08-slice-257-verifikation.md).
+- **Was ging anders als geplant:** Listensuche und Textlisten mit U+0000 benötigten eigene PostgreSQL-Gegenproben.
+  Die zur Registry-Basiskomposition gehörenden Regelpakettabellen sind jetzt neutrale Katalogressourcen.
+- **Steering-Loop-Eintrag:** Wertproben für eine PostgreSQL-Darstellung halten Live- und Historienwert, Suchtreffer,
+  Reihenfolge und einen wörtlichen Markerkandidaten zusammen.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall`, mit dem PostgreSQL-Beleg zu Textlisten.
+- **Folge-Slices:** Slice 181 trägt den Schutz weiterer Schreibpfade. Slice 270 übernimmt die vom Betreiber
+  bestätigte verlustfreie Abbildung und den Umstieg für skalaren PostgreSQL-Objekttext. Die unabhängige
+  PostgreSQL-Probe hat die bisherige TEXT-/VARCHAR-Grenze in beiden Kompositionen belegt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

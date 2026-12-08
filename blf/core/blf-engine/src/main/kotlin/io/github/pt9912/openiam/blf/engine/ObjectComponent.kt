@@ -79,8 +79,9 @@ import java.util.UUID
  * Prozessinstanzen (SPEC-454 Nr. 7, SPEC-492 Nr. 3).
  *
  * Grenze: Der Weg ohne aktives Modell nutzt den geteilten Rechtezähler. Relationen, Validierungen, geschützte
- * Schreibwerte und die Prüfung auf eigene Vorteile sind nicht gebunden. Die Transaktion der Abweisung nimmt den
- * Rechtezähler nicht (SPEC-442 Nr. 1 c)). `delete`, `createRelation`, `deleteRelation`, `list`,
+ * Schreibwerte und die Prüfung auf eigene Vorteile sind nicht gebunden. Die Transaktion eines Modell- oder
+ * Identitätskontext-Audits nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
+ * `delete`, `createRelation`, `deleteRelation`, `list`,
  * `getRelation` und `listRelations` sind nicht umgesetzt und enden mit [UnsupportedOperationException]; ein Command
  * mit `relations`, `addRelations` oder `removeRelations` endet ebenso, bevor es etwas schreibt. Die Ergebnisse tragen
  * keine Relationen und keine Entscheidungen. Kein Szenario von `make contract-test` läuft gegen die Komponente.

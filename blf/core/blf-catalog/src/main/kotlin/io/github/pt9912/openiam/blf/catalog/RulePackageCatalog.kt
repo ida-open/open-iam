@@ -56,37 +56,33 @@ import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.UUID
 
 /**
- * Katalog der Regelpakete eines Mandanten (SPEC-041 g) und h), SPEC-027, SPEC-463) über `RecordStore` in den Tabellen
- * nach SPEC-446 Nr. 5, zugleich `CatalogView` mit den Snapshots der Komposition. Den Freigabenachweis (SPEC-041 a) bis
- * e)) prüft er gegen [installationId] und die Allowlist je Mandant, die [allowlist] liefert; sie ist zugleich die
- * Schlüsselhistorie beim Laden.
+ * Mandantenkatalog für Regelpakete und signierte Berechtigungsmodelle (SPEC-041, SPEC-384).
+ * Die Registry-Snapshots und aktiven Stände sind über die Katalogsicht lesbar. Empfang und Aktivierung
+ * prüfen Installation, Geltungsbereich und den übernommenen Freigeberstand. Der Leseweg bindet den
+ * gespeicherten Nachweis an die Schlüsselhistorie.
  *
- * `submit`: Form des Nachweises, Berechtigung `rulepackage.submit` (mandantenweit), dann Lesen (SPEC-463 Nr. 1 bis 4),
- * Typ- und Zyklusprüfung des Pakets samt Prozessdefinitionen (`PROCESS_DEFINITION_INVALID`, SPEC-457 Nr. 3) und der
- * Nachweis nach SPEC-463 Nr. 7 und SPEC-041 d) und g) (1); erst danach vergibt dieselbe Transaktion `sequence` und
- * speichert Entgegennahme mit kanonischer Form und Unterschriften samt Principal und Lifecycle `DRAFT`. Ein schon
- * entgegengenommener Stand behält seine `sequence`, neue Unterschriften kommen hinzu; ein anderer Digest zu einer je
- * aktivierten `(packageId, version)` ist `RULE_PACKAGE_INTEGRITY_FAILED`, bei der Übergabe wie bei der Aktivierung; zu
- * `(packageId, version)` ist so höchstens ein Stand je aktiviert.
+ * `submit` prüft bei Regelpaketen `rulepackage.submit`. Bei einem Modell mit aktivem Vorgänger
+ * prüft die Entgegennahme mit alleiniger Autorunterschrift dieselbe Berechtigung (SPEC-384 Nr. 6).
+ * Nach der Inhalts- und Nachweisprüfung vergibt die Transaktion die `sequence` und speichert
+ * kanonische Form, Signaturen und den Zustand `DRAFT`. Erneute Unterschriften ergänzen den Empfang
+ * desselben Stands. Ein anderer Digest zu einer bereits aktivierten Version ist ein Integritätsfehler.
  *
- * `activate`: Berechtigung `rulepackage.activate`, je Mandant serialisiert über die Sperre des Zählers. Ein unbekannter
- * Stand ist `RULE_PACKAGE_INTEGRITY_FAILED`, der schon aktive bleibt ohne Wirkung, eine `sequence` nicht über der
- * höchsten aktivierten ist `RULE_PACKAGE_SUPERSEDED`. Dann die Unterschriften (SPEC-041 c) bis e)), und die Regeln
- * aller aktiven Stände werden mit dem neuen zusammen geprüft (SPEC-461 Nr. 2 a)); dann wird er `PUBLISHED`, der bisher
- * aktive `RETIRED`.
+ * `activate` prüft `rulepackage.activate` für Regelpakete. Für eine bekannte Modellkennung tragen
+ * Unterschriften, Inhalt und Prüffälle die Aktivierung (SPEC-384 Nr. 5 und 6). Der Modellslot hält
+ * die höchste Aktivierungssequenz des Mandanten über Paketkennungen. Ein aktivierter Stand erhält
+ * `PUBLISHED`, der abgelöste Stand `RETIRED`. Ein unveränderter aktiver Stand bleibt bestehen.
  *
- * Die Aktivierung erhöht den Rechtezähler vor Mandant und Katalogschlüssel. Die Annahme eines Entwurfs und das
- * Audit einer Abweisung sperren ihn geteilt. Eine Wiederholung der aktiven Version rollt ihre Erhöhung zurück.
- * `standContent` ist das Laden: Digest der gespeicherten Form, Bindung und Unterschriften (SPEC-041 d)).
+ * Die Aktivierung erhöht den Rechtezähler vor Mandant und Katalogschlüssel. Entwurfsannahme und
+ * Abweisungsaudit nehmen die Sperre geteilt. Eine wiederholte Aktivierung rollt die Erhöhung zurück.
+ * `standContent`, `activeModel` und `modelCandidate` prüfen Digest, Bindung und Signaturen beim Laden.
  *
- * Jede Abweisung nach der Berechtigung rollt zurück und erfasst danach `RULE_PACKAGE_CHANGE` mit `REJECTED` in eigener
- * Transaktion (SPEC-442); das Ereignis nennt `packageId` allein in der Form nach SPEC-463 Nr. 1 a), sonst keine
- * Kennung.
+ * Modellannahme und Modellaktivierung führen `ruleApproval` im Ereignis, einschließlich abgewiesener
+ * parsebarer Stände. Bei einem Ladefehler erhält der Transaktionseigner die verworfene Referenz und
+ * den Grund für das Ablehnungsaudit nach SPEC-041 i) und SPEC-442.
  *
- * Die Freigebertrennung prüft öffentliche Schlüssel und zugeordnete Principals (SPEC-041 c)).
- * Grenze: ohne Personenvergleich zugeordneter Identitäten (SPEC-041 c)), ohne `ruleApproval` im Ereignis
- * und ohne Ereignis beim Laden (SPEC-041 h), i)), ohne Pakete der Installation und Berechtigungsmodelle, ohne
- * Aktivierungsauftrag (LH-FA-03.a Nr. 4).
+ * Die Freigebertrennung in der neutralen BLF-Komposition prüft öffentliche Schlüssel und Principals.
+ * Grenze: Der allgemeine Personenvergleich und das Installationsmodell liegen bei der erweiterten
+ * Komposition. Regelpakete führen hier den bestehenden Empfangs-, Aktivierungs- und Ladeweg.
  */
 class RulePackageCatalog private constructor(
     private val unitOfWork: UnitOfWork,

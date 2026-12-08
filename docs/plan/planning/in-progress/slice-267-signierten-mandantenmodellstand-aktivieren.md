@@ -49,24 +49,24 @@ Regelkomposition bleiben bei Slice 073 und seinen Folgepfaden.
 
 ## 2. Definition of Done
 
-- [ ] Der produktive Parser/Katalog verwendet die kanonische Paketform und echte Freigaben.
+- [x] Der produktive Parser/Katalog verwendet die kanonische Paketform und echte Freigaben.
       Modellart je Paketkennung, mandantenweise Sequenz und genau ein aktiver Stand je Mandant
       halten auch über verschiedene Modellpaketkennungen. Aktivierung und Audit laufen atomar
       mit `CounterKey.Rights` und `ADVANCE` als erster Anweisung.
       Der aktive Inhalt ist samt Digest und Signaturen lesbar.
-- [ ] Ein echter `PolicyModelCompiler` prüft Katalogsnapshots, Ausdruckstyp, Prüfzustand und
+- [x] Ein echter `PolicyModelCompiler` prüft Katalogsnapshots, Ausdruckstyp, Prüfzustand und
       die Ergebnisse mit derselben Auswertung wie die produktive Policy. Ohne Modell gilt `DENY`.
       Zulassung, Verbot, fehlender/unbestimmter Wert, Attributschutz und Fehlerpräzedenz sind für
       die unterstützten Formen belegt. Der Compiler liefert aus der geprüften Struktur die Lesereferenzen.
-- [ ] Ein produktiver PostgreSQL-Fall variiert Modell, Signatur, Reihenfolge und Testausgang.
+- [x] Ein produktiver PostgreSQL-Fall variiert Modell, Signatur, Reihenfolge und Testausgang.
       Kaputte oder fremde Signaturen, Paketartwechsel, scheiternder oder fehlender Prüffall,
       Audit-Rollback und ein Rückschritt ändern keinen aktiven Stand. Ein defekter aktiver Inhalt
       erscheint als Ladefehler mit Ablehnungs-Audit, nicht als Modellabwesenheit.
-- [ ] `make gates` und der produktive PostgreSQL-Fall sind grün.
-- [ ] Unabhängiger Review und Verifikation sind belegt.
-- [ ] Betroffene Bindung und Anwenderdokumentation sind aktualisiert.
-- [ ] Closure-Notiz, Steering-Loop-Lerneintrag, Register und Risikoausgänge liegen vor.
-- [ ] Die Wellen-Closure prüft die drei Paarungen.
+- [x] `make gates` und der produktive PostgreSQL-Fall sind grün.
+- [x] Unabhängiger Review und Verifikation sind belegt.
+- [x] Betroffene Bindung und Anwenderdokumentation sind aktualisiert.
+- [x] Closure-Notiz, Steering-Loop-Lerneintrag, Register und Risikoausgänge liegen vor.
+- [x] Die Wellen-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -135,15 +135,30 @@ Policy-Port.
 ## 6. Risiken und offene Punkte
 
 - Eine zweite Policy-Auswertung im Compiler führt zu abweichenden Entscheidungen. Gemeinsame Evaluator-Probe.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Dieselbe Auswertung entscheidet Laufzeit- und Prüffälle einschließlich Verbot und
+  Fehlergrenze.
 - Ein Modellstand ist neben den Regelständen sichtbar und wird als Rechenregel ausgewertet.
   Standwechsel mit unterschiedlicher Paketkennung und gemeinsamem Katalog belegen die Trennung.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Paketart, unabhängiger Modellslot und der kontrollierte Wechsel der Paketkennung sind
+  belegt.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure. Anschluss über Slice 268 an Slice 049. Der bestehende Umfang von
-Slice 073 führt die allgemeine Policy-Anbindung in Wave 004 aus.
+- **Was hat funktioniert:** Der Mandantenkatalog nimmt den signierten Modellstand mit echter
+  Freigebertrennung an und aktiviert ihn unter dem Rechtezähler. Der gemeinsame Compiler
+  und die ausgelieferte Policy verwenden die Registry-Lesesicht. Die PostgreSQL-Fälle belegen
+  den kontrollierten Standwechsel und die Wirksamkeit des Modellausdrucks.
+  [Verifikation](../../../reviews/2026-12-08-slice-267-verifikation.md).
+- **Was ging anders als geplant:** Die Nachschauen ergänzten typweite Fragen, Aktivierung ohne
+  Policy-Frage für bekannte Modellkennungen und genaue Codes und Referenzen beim
+  Abweisungsaudit. Die Regel-AST-Klasse behält ihre JVM-Signatur.
+- **Steering-Loop-Eintrag:** Modell-Ladeproben verändern neben dem Inhalt auch den Scope eines
+  gespeicherten Freigabenachweises und die Signaturbytes eines noch nicht aktivierten Entwurfs.
+  Sie prüfen den tatsächlichen Kataloggrund und die Form der abgewiesenen Policy-Entscheidung.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall`, mit dem historischen Nachweis des Autorenentwurfs.
+- **Folge-Slices:** Slice 268 bindet den Stand an Steuerung und Worker für Slice 049.
+  Slice 073 übernimmt die allgemeine Modell-, Policy- und Identitätsanbindung in Wave 004.
+- **Risiken aus §6:** Gemeinsame Auswertung und Trennung der Modell- und Regelstände sind belegt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
