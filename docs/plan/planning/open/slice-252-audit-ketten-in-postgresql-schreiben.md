@@ -51,8 +51,8 @@ Die Zähleraggregation und der Worker haben ihre Träger in Wave 004 und Wave 00
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): `slice-251` ist abgeschlossen und die PostgreSQL-Grundschemaressource liegt auf
-`main`.
+**Start** (`next` → `in-progress`): Die PostgreSQL-Grundschemaressource und ihre Anwendung auf einer leeren
+PostgreSQL-Datenbank sind auf `main` nachgewiesen. Der Audit-Pfad verwendet die Tabellen der Grundschemaressource.
 
 - `in-progress` → `next`: Der produktive Vertrag braucht einen eigenständig lieferbaren zusätzlichen Schnitt.
 - `in-progress` → `open`: Ein erforderlicher Vertrag des Ketten- oder Archivspeichers ist ungeklärt.
