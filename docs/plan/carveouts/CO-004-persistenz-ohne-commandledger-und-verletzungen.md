@@ -64,7 +64,7 @@ wenn alle Teile aufgelöst sind.
    liefert `RecordViolation(primary_key)`, bei einem vorab festgeschriebenen Datensatz wie innerhalb derselben
    Transaktion. `insertIfAbsent` liefert bei Belegung `false`. Konkurrierende Neuanlagen liefern das
    Belegungsergebnis der jeweiligen Operation oder `CONFLICT`.
-   [slice-059](../planning/next/slice-059-werte-und-typen-der-datenhaltung.md) trägt die Schlüsselsperren
+   [slice-059](../planning/in-progress/slice-059-werte-und-typen-der-datenhaltung.md) trägt die Schlüsselsperren
    von `PERS-CT-09` nach CO-008 R-7.
 3. **Schemaressourcen** (Träger `slice-053`): Der produktive Durchstich installiert alle fünf IAM-Tabellen aus
    den Ressourcen ihrer Module. Ihre fünf Definitionen entfallen in `durchstich.sql`.

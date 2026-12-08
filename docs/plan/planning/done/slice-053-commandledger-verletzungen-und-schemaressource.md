@@ -60,7 +60,7 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
   im Neuberechnungslauf. `resume` und `discard` nach SPEC-489 sind eigene Befehle mit `commandId`.
 - Die Adapter der Persistenzports und die Textform von `Tenant.locks` haben eigene Träger in
   [wave-003-persistenz](../wave-003-persistenz.md). Hier wird der vorhandene `CommandStore` im Ledger verwendet.
-- [slice-059](../next/slice-059-werte-und-typen-der-datenhaltung.md) trägt die durch CO-008 R-7 abgegrenzten
+- [slice-059](../in-progress/slice-059-werte-und-typen-der-datenhaltung.md) trägt die durch CO-008 R-7 abgegrenzten
   Schlüsselsperren des `RecordStore` einschließlich fehlender Schlüssel. Die Typumstellung des Wegs liegt
   ebenfalls dort. Die Schemaressourcen übernehmen hier den durch den Produktweg verwendeten Typstand.
 - Die fachlichen Schreibpfade für pseudonymisierte Werte, die übrigen Objekt- und Relationsbefehle sowie die
@@ -95,7 +95,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       bei Belegung `false`. Der konkurrierende Fall liefert dasselbe Ergebnis oder `CONFLICT` nach SPEC-446 Nr. 3 g).
       PostgreSQL belegt auch den Indexnamen aus `PERS-CT-09` sowie Fremdschlüssel, `check` und `required`.
       Den vollständigen Sperrnachweis von `PERS-CT-09` trägt
-      [slice-059](../next/slice-059-werte-und-typen-der-datenhaltung.md).
+      [slice-059](../in-progress/slice-059-werte-und-typen-der-datenhaltung.md).
 - [x] `iam_identity_lifecycle` kommt aus `open-iam-identity`, `iam_role_assignment` aus `open-iam-access`.
       `iam_target_pair`, `iam_provisioning_order` und `iam_account_creation` kommen aus `open-iam-provisioning`.
       Der Produktweg installiert diese Tabellen aus den Modulressourcen und `blf_command` aus dem Grundschema in
