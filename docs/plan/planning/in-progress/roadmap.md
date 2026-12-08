@@ -19,6 +19,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [`wave-002-ports`](../wave-002-ports.md) — Ports, Typen und Signaturstand (Meilenstein M2).
 
 
+Nichts in Arbeit.
+
 ## Nächste Wellen
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
