@@ -180,12 +180,12 @@ internal class PostgresRecalculationInputs : RecalculationStoreInputs {
         for ((table, key) in ERASE_TABLES) {
             if (remaining <= 0) break
             val deleted = connection.prepareStatement(
-                "DELETE FROM $table WHERE tenant_id = ? AND ($key) IN " +
-                    "(SELECT $key FROM $table WHERE tenant_id = ? ORDER BY $key LIMIT ? FOR UPDATE)",
+                "WITH batch AS MATERIALIZED (" +
+                    "SELECT tenant_id, $key FROM $table WHERE tenant_id = ? ORDER BY $key LIMIT ? FOR UPDATE" +
+                    ") DELETE FROM $table WHERE (tenant_id, $key) IN (SELECT tenant_id, $key FROM batch)",
             ).use {
                 it.setString(1, tenantId.value)
-                it.setString(2, tenantId.value)
-                it.setInt(3, remaining)
+                it.setInt(2, remaining)
                 it.executeUpdate()
             }
             remaining -= deleted
