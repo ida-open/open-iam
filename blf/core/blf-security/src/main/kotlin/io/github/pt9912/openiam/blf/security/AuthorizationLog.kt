@@ -21,7 +21,12 @@ internal object AuthorizationLog {
         caller, action, now, started, mapOf("result" to "ABORTED", "outcome" to "ABORTED", "code" to null),
     )
 
-    private fun write(caller: Caller, action: String, now: Instant, started: Long, result: Map<String, String?>) {
+    fun inactiveIdentity(caller: Caller, action: String?, now: Instant, started: Long) = write(
+        caller, action, now, started,
+        mapOf("result" to ErrorCode.ACCESS_DENIED.name, "outcome" to "DENY", "code" to ErrorCode.ACCESS_DENIED.name),
+    )
+
+    private fun write(caller: Caller, action: String?, now: Instant, started: Long, result: Map<String, String?>) {
         logger.log(
             System.Logger.Level.WARNING,
             CanonicalJson.write(
@@ -31,8 +36,7 @@ internal object AuthorizationLog {
                     "tenant_id" to caller.tenantId.value,
                     "operation" to "authorize",
                     "duration_ms" to TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
-                    "action" to action,
-                ) + result,
+                ) + (action?.let { mapOf("action" to it) }.orEmpty()) + result,
             ),
         )
     }

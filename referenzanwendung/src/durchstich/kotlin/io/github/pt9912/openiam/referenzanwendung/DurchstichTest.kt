@@ -2,8 +2,12 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.IdentityKind
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -18,10 +22,14 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Instant
@@ -29,8 +37,12 @@ import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
+import java.util.logging.Handler
+import java.util.logging.LogRecord
+import java.util.logging.Logger
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -126,6 +138,44 @@ class DurchstichTest {
             assertEquals(ChainedAuditWriter.eventHash(draft, previous), hash)
         }
         return rows.map { it.first }
+    }
+
+    @Test
+    fun `Objektlesen mit inaktiver Identitaet wird im Log und ohne Audit abgewiesen`() {
+        val tenant = tenant()
+        val created = ada(tenant)
+        val before = count("blf_audit", tenant)
+        val read = context(tenant)
+        val policy = GrantPolicy(Basiskomposition.GRANTS)
+        val authorization = DefaultAuthorizationStep(app.tenants, policy, NoPolicyData) { Instant.EPOCH }
+        val identity = CallerIdentity("inactive", IdentityKind.PERSON, false)
+        val queries = ObjectComponent(
+            app.unitOfWork, PostgresObjectStore(), { _, _, _ -> error("Lesen schreibt kein Ereignis") },
+            object : AuthorizationStep by authorization {
+                override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode) =
+                    authorization.resolve(tx, context, lock).copy(identity = identity)
+            },
+            ChainedAuditWriter(PostgresAuditLog()) { Instant.EPOCH }, { Basiskomposition.IDENTITY }, emptyList(),
+            { Instant.EPOCH },
+        )
+        val logger = Logger.getLogger("open-iam.authorization")
+        val records = mutableListOf<LogRecord>()
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) { records += record }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        logger.addHandler(handler)
+        try {
+            val failure = assertThrows<BlfException> { queries.get(read, "identity", created.objectId) }
+            assertEquals(ErrorCode.ACCESS_DENIED, failure.code)
+        } finally {
+            logger.removeHandler(handler)
+        }
+        val log = records.single { it.message.contains("\"correlation_id\":\"${read.correlationId}\"") }.message
+        assertTrue(log.contains("\"action\":\"object.read\""))
+        assertTrue(log.contains("\"code\":\"ACCESS_DENIED\""))
+        assertEquals(before, count("blf_audit", tenant))
     }
 
     @Test

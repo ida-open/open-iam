@@ -301,16 +301,48 @@ class SecurityTest {
     }
 
     @Test
-    fun `eine inaktive Identitaet scheitert vor Rollen und Policy auch ohne Policyfrage`() {
+    fun `Abweisung inaktiver Identitaet wird auch ohne Policyfrage korreliert protokolliert`() {
         val auth = DefaultAuthorizationStep(
-            registry, policy { error("Policy darf nicht gefragt werden") },
-            { _, _, _ -> error("Lesesicht darf nicht entstehen") },
-            { Instant.EPOCH }, SystemRoleProvider { _, _, _ -> error("Provider darf nicht gefragt werden") },
+            registry, policy { throw AssertionError("Policy darf nicht gefragt werden") },
+            { _, _, _ -> throw AssertionError("Lesesicht darf nicht entstehen") },
+            { Instant.EPOCH }, SystemRoleProvider { _, _, _ -> throw AssertionError("Provider darf nicht gefragt werden") },
         )
         val resolved = auth.resolve(tx, context("a"), LockMode.SHARED)
-        val caller = resolved.copy(identity = CallerIdentity("identity-1", IdentityKind.PERSON, false))
-        for (questions in listOf(question, emptyList())) {
-            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { auth.authorize(tx, caller, questions) }.code)
+        val inactive = CallerIdentity("identity-1", IdentityKind.PERSON, false)
+        val records = mutableListOf<LogRecord>()
+        val logger = Logger.getLogger("open-iam.authorization")
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                records += record
+                throw IllegalStateException("Log nicht verfügbar")
+            }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        logger.addHandler(handler)
+        try {
+            for ((index, questions) in listOf(question, emptyList()).withIndex()) {
+                val correlationId = "inactive-$index"
+                val caller = resolved.copy(identity = inactive, call = resolved.call.copy(correlationId = correlationId))
+                assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { auth.authorize(tx, caller, questions) }.code)
+                val record = records.single { it.message.contains("\"correlation_id\":\"$correlationId\"") }
+                assertNull(record.thrown)
+                val fields = mutableMapOf(
+                    "code" to "ACCESS_DENIED",
+                    "correlation_id" to correlationId,
+                    "duration_ms" to 0,
+                    "operation" to "authorize",
+                    "outcome" to "DENY",
+                    "result" to "ACCESS_DENIED",
+                    "tenant_id" to "a",
+                    "timestamp" to "1970-01-01T00:00:00.000Z",
+                )
+                if (questions.isNotEmpty()) fields["action"] = "object.read"
+                val actual = record.message.replace(Regex("\"duration_ms\":[0-9]+"), "\"duration_ms\":0")
+                assertEquals(CanonicalJson.write(fields), actual)
+            }
+        } finally {
+            logger.removeHandler(handler)
         }
     }
 

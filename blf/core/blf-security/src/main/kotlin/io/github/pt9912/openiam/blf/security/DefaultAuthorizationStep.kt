@@ -65,7 +65,11 @@ class DefaultAuthorizationStep(
     }
 
     override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
-        if (caller.identity?.active == false) throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (caller.identity?.active == false) {
+            val started = System.nanoTime()
+            runCatching { AuthorizationLog.inactiveIdentity(caller, questions.firstOrNull()?.action, clock.now(), started) }
+            throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
         if (questions.isEmpty()) return emptyList()
         val requests = questions.map { request(caller, it) }
         val view = policyAttempt(caller, requests.first().action) {
