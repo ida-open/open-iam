@@ -169,7 +169,9 @@ die Gruppe mit Rest und die Scope-Abweisung. Jede Einheit ist eine fällige Zäh
 Der Testkit-Aufbau gibt die Gruppengröße für `EVENT_CAUSES_CLEANUP_BATCH_SIZE` an.
 
 Die Szenarien `OCP-SC` und `OQP-SC` prüfen für Objekte und Relationen die Form- und Berechtigungsreihenfolge,
-Existenzaussagen, Seitengröße und Folgecursor anhand lesbarer Relationen. `PERS-CT-04` prüft beide Enden einer
+Existenzaussagen, Seitengröße und Folgecursor anhand lesbarer Relationen. Beide expliziten Löschpfade prüfen
+die Ziel-Lesbarkeit auch bei gleichzeitig fehlendem Löschrecht. Der Textvergleich verdeckter Existenz unterscheidet
+Anfragekennungen von zusätzlichen Angaben zur Relation. `PERS-CT-04` prüft beide Enden einer
 Relation im Speicher. `ISO-01` prüft `bySource` und `byTarget` ab einer unbelegten Kennung. Die Entscheidungen
 tatsächlich ausgewerteter Regelpakete bei `delete` sind ein Teil-Vermerk des Objekt-Vertragsberichts und folgen der
 produktiven Regelumsetzung.

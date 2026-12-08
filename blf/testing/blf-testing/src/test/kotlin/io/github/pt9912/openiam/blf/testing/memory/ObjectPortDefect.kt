@@ -378,6 +378,15 @@ enum class ObjectPortDefect {
     /** Beim ausdrücklichen Entfernen einer Relation genügt das Änderungsrecht auch bei unlesbarem Ziel. */
     CMD_REMOVE_TARGET_UNCHECKED,
 
+    /** Das eingebettete Entfernen prüft das Löschrecht vor der Zulässigkeit des Ziels. */
+    CMD_REMOVE_ASKS_RELATION_RIGHT_FIRST,
+
+    /** Das Entfernen per Relationsbefehl prüft das Löschrecht vor der Zulässigkeit des Ziels. */
+    CMD_DELETE_RELATION_ASKS_RIGHT_FIRST,
+
+    /** Die Fehlermeldung zu einer fremden Relation gibt deren tatsächliche Quelle preis. */
+    CMD_REMOVE_MESSAGE_REVEALS_OTHER_SOURCE,
+
     /** Das Ergebnis der Objektlöschung nennt die entfernten Relationen. */
     CMD_DELETE_NAMES_REMOVED_RELATIONS,
 

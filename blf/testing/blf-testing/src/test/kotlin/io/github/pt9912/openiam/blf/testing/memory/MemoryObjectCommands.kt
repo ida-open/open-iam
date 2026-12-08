@@ -254,7 +254,6 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val bumpsEarly = d(CMD_UPDATE_RELATION_FAILURE_KEEPS_PROPERTIES)
         if (bumpsEarly) apply(stored, kept, changed(stored, kept, command))
         command.addRelations.forEach { requireRelationRight(grants, it.relationTypeId) }
-        command.removeRelations.forEach { requireRelationDeleteRight(grants, it.relationTypeId) }
         early(CMD_PSEUDO_BEFORE_RELATIONS, tenantId, command.typeId, command.properties)
         val added = plan(tenantId, grants, command.typeId, stored.id, command.addRelations)
         val removed = removals(tenantId, grants, stored.id, command.removeRelations)
@@ -342,23 +341,47 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         sourceId: UUID,
         removals: List<RelationToRemove>,
     ): List<RelationInstance> = removals.map { removal ->
-        val declaration = declaration(removal.relationTypeId)
-        val relation = w.relationsOf(tenantId)[removal.relationId]?.takeIf {
+        val stored = w.relationsOf(tenantId)[removal.relationId]
+        val relation = stored?.takeIf {
             it.relationTypeId == removal.relationTypeId &&
                 (it.sourceId == sourceId || d(CMD_REMOVE_RELATION_WRONG_SOURCE_ACCEPTED))
-        } ?: missingRemoval(grants, declaration.sourceTypeId)
-        requireReadableRemovalTarget(tenantId, grants, relation.targetId)
+        } ?: rejectEmbeddedRemoval(grants, removal, stored)
+        requireExplicitRemovalRights(tenantId, grants, relation, CMD_REMOVE_ASKS_RELATION_RIGHT_FIRST)
         if (relation.version != removal.expectedVersion && !d(CMD_RELATION_REMOVE_VERSION_UNCHECKED)) {
             throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
         }
         relation
     }
 
-    private fun missingRemoval(grants: Grants, sourceTypeId: String): Nothing {
-        if (grants.reads(sourceTypeId) || d(CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ)) {
-            throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
+    private fun rejectEmbeddedRemoval(grants: Grants, removal: RelationToRemove, stored: RelationInstance?): Nothing {
+        requireRelationDeleteRight(grants, removal.relationTypeId)
+        val sourceTypeId = declaration(removal.relationTypeId).sourceTypeId
+        val detail = if (stored != null && d(CMD_REMOVE_MESSAGE_REVEALS_OTHER_SOURCE)) {
+            "${removal.relationId} (${stored.sourceId})"
+        } else {
+            removal.relationId.toString()
         }
-        denied()
+        missingRemoval(grants, sourceTypeId, detail)
+    }
+
+    private fun missingRemoval(grants: Grants, sourceTypeId: String, detail: String? = null): Nothing {
+        val code = if (grants.reads(sourceTypeId) || d(CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ)) {
+            ErrorCode.OBJECT_NOT_FOUND
+        } else {
+            ErrorCode.ACCESS_DENIED
+        }
+        throw BlfException(code, if (detail == null) code.name else "${code.name}: $detail")
+    }
+
+    private fun requireExplicitRemovalRights(
+        tenantId: TenantId,
+        grants: Grants,
+        relation: RelationInstance,
+        earlyRight: ObjectPortDefect,
+    ) {
+        if (d(earlyRight)) requireRelationDeleteRight(grants, relation.relationTypeId)
+        requireReadableRemovalTarget(tenantId, grants, relation.targetId)
+        requireRelationDeleteRight(grants, relation.relationTypeId)
     }
 
     private fun requireReadableRemovalTarget(tenantId: TenantId, grants: Grants, targetId: UUID) {
@@ -507,17 +530,14 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         command: RelationDeletion,
     ): RelationWriteResult {
         val grants = Grants(context)
-        if (!grants.deletesRelation(command.relationTypeId) && !d(CMD_RELATION_DELETE_RIGHT_UNCHECKED)) {
-            denied()
-        }
-        val declaration = declaration(command.relationTypeId)
         val relation = w.relationsOf(tenantId)[command.relationId]
             ?.takeIf { it.relationTypeId == command.relationTypeId }
         if (relation == null) {
+            requireRelationDeleteRight(grants, command.relationTypeId)
             if (d(CMD_RELATION_MISSING_DENIED)) denied()
-            missingRemoval(grants, declaration.sourceTypeId)
+            missingRemoval(grants, declaration(command.relationTypeId).sourceTypeId)
         }
-        requireReadableRemovalTarget(tenantId, grants, relation.targetId)
+        requireExplicitRemovalRights(tenantId, grants, relation, CMD_DELETE_RELATION_ASKS_RIGHT_FIRST)
         if (relation.version != command.expectedVersion && !d(CMD_RELATION_DELETE_VERSION_UNCHECKED)) {
             throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
         }
@@ -526,7 +546,6 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         checkCardinality(source.typeId, emptyList(), own, listOf(relation))
         if (!d(CMD_RELATION_DELETE_KEEPS_RELATION)) w.relationsOf(tenantId).remove(relation.relationId)
         if (d(CMD_RELATION_BUMPS_OBJECT_VERSION)) source.version++
-        check(declaration.relationTypeId == relation.relationTypeId) { "Art der Relation" }
         val version = if (d(CMD_RELATION_DELETE_VERSION_UNCHANGED)) relation.version else relation.version + 1
         return RelationWriteResult(relation.relationId, version)
     }

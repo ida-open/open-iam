@@ -210,7 +210,7 @@ internal object ObjectRelationWriteScenarios {
                 commands.deleteRelation(context, RelationDeletion(commandId(), LINK, relation.relationId, expected))
             }
         }
-        refusesToDeleteANonReadableTarget(source, relation.relationId)
+        refusesToDeleteANonReadableTarget(source, target, relation.relationId)
         oracle(relationsFrom(context, source).size == 1) { "ein abgewiesenes deleteRelation entfernt die Relation" }
         val deleted = commands.deleteRelation(context, RelationDeletion(commandId(), LINK, relation.relationId, 1))
         oracle(deleted.relationId == relation.relationId && deleted.version == 2L) {
@@ -235,13 +235,21 @@ internal object ObjectRelationWriteScenarios {
         }
     }
 
-    private fun ObjectPortsSubject.refusesToDeleteANonReadableTarget(source: UUID, relationId: UUID) {
-        val partial = fixture.principal(
-            A, "deletes-link", ObjectRights(readObjects = setOf(source), deleteRelation = setOf(LINK)),
+    private fun ObjectPortsSubject.refusesToDeleteANonReadableTarget(source: UUID, target: UUID, relationId: UUID) {
+        val hidden = ObjectRights(readObjects = setOf(source))
+        val deletes = hidden.copy(deleteRelation = setOf(LINK))
+        val probes = listOf(
+            Triple("deletes-link", deletes, ErrorCode.RELATION_INVALID),
+            Triple("deletes-without-both-rights", hidden, ErrorCode.RELATION_INVALID),
+            Triple("deletes-without-link-right", hidden.copy(readObjects = setOf(source, target)), ErrorCode.ACCESS_DENIED),
         )
-        expectCode(ErrorCode.RELATION_INVALID, "deleteRelation mit löschbarer Relation und unlesbarem Ziel") {
-            commands.deleteRelation(partial, RelationDeletion(commandId(), LINK, relationId, 1))
+        for ((principal, rights, code) in probes) {
+            val context = fixture.principal(A, principal, rights)
+            expectCode(code, "deleteRelation: $principal") {
+                commands.deleteRelation(context, RelationDeletion(commandId(), LINK, relationId, 1))
+            }
         }
+        val partial = fixture.principal(A, "checks-missing-link", deletes)
         expectCode(ErrorCode.ACCESS_DENIED, "deleteRelation mit fehlender Relation und eingeschränktem Leserecht") {
             commands.deleteRelation(partial, RelationDeletion(commandId(), LINK, lowId(404), 1))
         }

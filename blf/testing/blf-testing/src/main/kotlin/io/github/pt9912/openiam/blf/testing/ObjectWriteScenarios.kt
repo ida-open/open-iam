@@ -269,7 +269,7 @@ internal object ObjectWriteScenarios {
             oracle(failure is BlfException && failure.code == code) {
                 "removeRelations einer an der Quelle unbekannten Relation endet mit $failure, erwartet $code"
             }
-            failure?.message
+            failure?.message?.replace(id.toString(), "<relationId>")
         }
         oracle(errors.distinct().size == 1) {
             "removeRelations unterscheidet im Fehlertext fehlende und fremde Relationen"
@@ -277,14 +277,23 @@ internal object ObjectWriteScenarios {
     }
 
     private fun ObjectPortsSubject.refusesRemovingRelationToHiddenTarget(source: UUID, link: WrittenRelation) {
-        val narrow = fixture.principal(
-            A,
-            "entfernt-ohne-zielleserecht",
-            ObjectRights(readObjects = setOf(source), update = setOf(ITEM), deleteRelation = setOf(LINK)),
+        val hidden = ObjectRights(readObjects = setOf(source), update = setOf(ITEM))
+        val readable = hidden.copy(readObjects = setOf(source, link.targetId))
+        val probes = listOf(
+            Triple("entfernt-ohne-zielleserecht", hidden.copy(deleteRelation = setOf(LINK)), ErrorCode.RELATION_INVALID),
+            Triple("entfernt-ohne-beide-rechte", hidden, ErrorCode.RELATION_INVALID),
+            Triple("entfernt-ohne-relationsrecht", readable, ErrorCode.ACCESS_DENIED),
         )
-        expectCode(ErrorCode.RELATION_INVALID, "removeRelations mit Änderungsrecht und unlesbarem Ziel") {
+        for ((principal, rights, code) in probes) {
+            val context = fixture.principal(A, principal, rights)
             val removal = RelationToRemove(LINK, link.relationId, 1)
-            commands.update(narrow, withRelations(source, 2, remove = listOf(removal)))
+            expectCode(code, "removeRelations: $principal") {
+                commands.update(context, withRelations(source, 2, remove = listOf(removal)))
+            }
+        }
+        val admin = admin()
+        oracle(relationsFrom(admin, source).any { it.relationId == link.relationId } && versionOf(admin, source) == 2L) {
+            "ein abgewiesenes removeRelations ändert die Relation oder die Quellversion"
         }
     }
 
