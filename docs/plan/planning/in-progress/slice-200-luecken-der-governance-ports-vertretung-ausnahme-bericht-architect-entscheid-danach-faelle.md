@@ -178,14 +178,45 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | update (Architect) | die Festlegungen in `SPEC-412`, `SPEC-311`, `SPEC-313`, `SPEC-314`, `SPEC-288`; nicht dieser Lauf |
-| `iam/testing/open-iam-testing/src/main` | update | Szenarien `DEP-SC`, `SOD-SC`, `RPT-SC` und `GovernanceFixture`, soweit eine Festlegung sie ändert; Teil-Vermerke |
-| `iam/testing/open-iam-testing/src/test` | update | Doubles der drei Ports, `GovernanceCatalog` und Mengengleichheit in `ViolationTests` je Festlegung |
-| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
-| `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| `DeputyContract.kt`, `MemoryDeputies.kt` | update | Berechtigung vor Existenzaussagen, Konflikt, Version, Gültigkeit |
+| `SodExceptionContract.kt`, `MemorySodExceptions.kt` | update | Anfangsstand und Personenbezug einer Ausnahme |
+| `AccessReportContract.kt`, `MemoryAccessReports.kt` | update | Reihenfolge und gleiches Orakel für Seite und Export |
+| `GovernanceCatalog.kt` | update | Mengengleichheit der durch die Gegenproben gefärbten Szenarien |
+| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Sensor-Bindung |
+| `stempel/` | update | schreibt der Lauf der betroffenen Prüfeinheit |
 
-Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
-aus, steht sie als Teil-Vermerk.
+**Entscheid und Grenzen:** `39c584c7` präzisiert Vertretung, Ausnahmen und Bericht.
+Fragen 1 und 3 folgen bei fehlenden Kennungen `SPEC-126`: ohne unbeschränktes Leserecht kommt `ACCESS_DENIED`,
+mit diesem Recht `OBJECT_NOT_FOUND`. Frage 6 betrifft die Zuordnung der Erlaubnis zur Systemrolle in der Policy.
+Am Port ist die wirksame Berechtigung prüfbar. Zu Frage 8 gilt `SPEC-348` Nr. 5: Eine `PERSON` ist ihre eigene
+Person, ihre Dienstidentität zählt über die Verantwortung, ein zweiter Principal kann derselben Identität
+zugeordnet sein. Frage 10 ist bereits in `RPT-SC-09` beobachtbar: `PREEXISTING` entspringt der Beziehung ohne
+Zugriffsdatensatz und hat keine Version. `AccessFixture.grant` legt einen Datensatz an. Frage 11 prüft `RPT-SC-04`
+mit fremdem Mandanten und fehlendem Berichtsrecht. Im gemischten Bericht steht `ACCESS` vor `ROLE`.
+Punkt 12 führt `e47df09f`, einmal `SPEC-367`. Frage 7 verbleibt bei `slice-183` und `slice-197`.
+
+- `DEP-SC-03` verwendet für beide Identitätsseiten fehlende und uneingeschränkte Leseberechtigung und hält die
+  Existenz vor der Bedingung sowie die Anlegeberechtigung vor der Existenz.
+- `DEP-SC-01`, `.07`, `.10` bis `.12` prüfen Version 1 und genau einen Schritt bei beobachtbaren Übergängen.
+  Beim Ende sichert der aktive Stand die Versionsabweisung. Beim beendeten Stand hat die Zustandsabweisung
+  Vorrang auch bei falscher Version. Der fehlende Zustands-Code bleibt Teil-Vermerk. Die Abweisungen lassen den
+  Stand gleich. Das Leserecht ist eine zusätzliche Voraussetzung für Existenzaussagen zu unbekannten Kennungen.
+- `DEP-SC-05` legt eine Vertretung mit Beginn vor `now` an. Der Port liefert Beginn und Zeitpunkt der Festlegung.
+  Entscheidungen von vor dem Commit beobachtet `DeputyPort` nicht. `DEP-SC-08` prüft fremde und unbekannte Kennung
+  ohne Leserecht sowie ungültige Seitengröße in Verbindung mit fehlendem Zugriff.
+- `SOD-SC-01` zeigt den ersten Stand und die Identitäten einer Person mit ihrer Dienstidentität. `SOD-SC-02`
+  prüft weiterhin die wirksame Berechtigung. Konfliktsichten nach Ablauf und Ende tragen nur Kennung, Zustand
+  und Frist der Ausnahme. Ihr Versionsschritt ist ein Teil-Vermerk für die Umsetzung in `wave-005-iam`.
+- `RPT-SC-06` liest beide Arten einer Identität über die Seitengrenze und im Export. `RPT-SC-09` hält die
+  Projektion einer Beziehung ohne Datensatz. `RPT-SC-04` und `.06` behalten Berichtsrecht vor Existenzaussage
+  sowie die Grenzen von `limit` (100 ohne Angabe, 1 bis 1000).
+- **Gegenproben:** fehlende Existenzaussage-Grenze, fehlerhafter Versionsbeginn und -schritt, Versionsprüfung
+  vor Zustand, Verbot des rückdatierten Beginns, fremde Seite ohne Erlaubnis und umgekehrte Reihenfolge
+  der Berichtarten. Für die bestehenden Zusagen bleibt der Fallkatalog aktiv.
+
+**Gelesen wurden:** `SPEC-202` Nr. 12, `SPEC-348` Nr. 5, `SPEC-383`, `SPEC-424` Nr. 1 und
+`SPEC-441` Nr. 4 e). Die Grenzen aus §1 und `slice-194` bleiben im Testbericht. Der fachliche Nachweis
+bleibt auf den Ports und ihren bestehenden öffentlichen Fixture-Formen in der IAM-Linie.
 
 ## 4. Trigger
 
@@ -267,3 +298,6 @@ jede Lücke trägt diesen Slice als Datei; `BEO-ALL/uebergebener-befund-ohne-tra
 (offen): ein Orakel bleibt innerhalb der Festlegung.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+Konventionendichte und Reife folgen dem IAM-Testkit aus `slice-194`. Fall und Gegenprobe mindern das Risiko,
+einem Ergebnis eine unbewiesene Zusage zuzuschreiben. Die bestehenden Fixture-Einstiege halten den
+Reconciliation-Aufwand für Adapter gering. Die geänderten Szenarien setzen keine neue Fixture-Signatur voraus.
