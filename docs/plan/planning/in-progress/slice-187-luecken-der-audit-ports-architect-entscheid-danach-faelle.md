@@ -155,6 +155,13 @@ Produktionsprüfung, Prüfpunkterzeugung und kanonische Kodierung bleiben in den
 Gelesen wurden `SPEC-123`, `SPEC-207`, `SPEC-239`, `SPEC-340`, `SPEC-441`, `SPEC-352`, `SPEC-359`, `SPEC-360`,
 `SPEC-364`, `SPEC-365`, `SPEC-428`, `SPEC-481`, `SPEC-482` und `SPEC-483`.
 
+**Korrektur nach Code-Review.** Die neutrale Schlüsselabweisung behält ihr fachliches Orakel. Organisation und
+ruhende Stellungen prüfen erlaubte Aktionen, verfügbare Objekthinweise und kanonische Kennungsformen.
+Quarantäne-Audits verlangen Laufgruppe und bekannten fachlichen Fehlercode mit dem festgelegten Fallback.
+Ein Quellenlauf-Vollbericht verlangt die geschlossene Zählermenge einschließlich Nullwerten. Abgewiesene
+Zielübergänge prüfen die Kennungen und die Zustandscodes des jeweils betroffenen Datensatzes.
+Der Schreiber ermittelt weiterhin den fachlichen Ursprung von Zustand, Fehler und Kennungen.
+
 **G-8, G-9 und G-11 festgelegt.** `SPEC-458` und `SPEC-304` führen die Schlüsselzustände und den Isolationsfall.
 `SPEC-482` Nr. 5 ordnet Restore-Befunde nach der UTF-8-Bytefolge der Mandantenkennungen; die Installation folgt.
 `SPEC-458` Nr. 3 und der Fall `AKP-CT-02` verlangen eine identische neutrale Abweisung für fremde und unbekannte
