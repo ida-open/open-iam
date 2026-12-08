@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der Signaturstand der Ports liegt auf `main`, und `make contract-test` prüft gegen die geschlossene Liste aus
 `SPEC-279` Nr. 1: Ein Driven Port ohne `portId` oder ohne Fall und eine `portId` ohne Port enden mit Exit `2`
-(`SPEC-299` Nr. 1 b)); die Beispiel-Adapter `OWN-ADAPTER-01`, `-02`, `-04` und `-05` laufen im Testkit-Test. Der Slice
+(`SPEC-299` Nr. 1 b)); die Beispiel-Adapter `OWN-ADAPTER-01`, `-02`, `-04` und `-06` laufen in den Testkit-Tasks. `-05` prüft den fehlenden Katalog. Der Slice
 schließt M2 mit `make contract-test` grün gegen Testdoubles. Die Anwenderdokumentation führt je Port Art, Modul und
 Vertrag (`SPEC-299` Nr. 4). Die sechs Modulverträge aus `slice-191` sind im Signaturstand erfasst. Ihr
 Vertragsverzeichnis erhält denselben Vollständigkeitsabgleich anhand seiner eigenen Kennungen.
@@ -93,13 +93,25 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-testing` | update | Verzeichnisse der Ports und Modulverträge, Prüfaufbau mit Exit `2`, Beispiel-Adapter |
-| Ablage des Signaturstands (Ort nach Festlegung) | neu | abgelegter Stand und Prüfung gegen den Quelltext |
-| [Anwenderdokumentation](../../../user/eigenen-adapter-schreiben.md) | update | Art, Modul und Vertrag je Port (`SPEC-299` Nr. 4) |
-| `repo.mk`, `harness/README.md` | update | Target und Zeile §Sensors im selben Commit |
+| beide Testkits | update | Katalogregistrierungen und unabhängige Maven-Verbraucherprojekte |
+| `tools/repo`, `repo.mk` | update | Signaturstand, SIG-Proben und Vollständigkeitsabgleich mit Exit `2` |
+| `build-logic` | prüfen, ggf. update | lokale Prüfpublikation und Ausführung in der bestehenden Test-Task-Kette |
+| [Anwenderdokumentation](../../../user/eigenen-adapter-schreiben.md) | update | Art, Modul und Vertrag je Port |
+| `harness/README.md` | update | Sensor-Bindung und Ausgänge |
 
-- Messung vor dem Code: welche Driven Ports der Liste bei der Auslieferung der Slices 134 bis 143 ohne Fall sind;
-  erwartet ist keiner.
+- Signaturstand aus den beiden Kotlin-Hauptquellbäumen ableiten. Die Selbstprobe hält `SIG-01` bis `SIG-08`
+  Byte für Byte. Der Schreibtarget ersetzt den Stand erst nach vollständiger Ableitung. Drift, fehlerhafte
+  Quellen und Werkzeugfehler haben die drei Ausgänge aus `SPEC-532`.
+- Driven-Sollkennungen nach `SPEC-279` und `SPEC-299` unabhängig vom Testkit führen. Modulverträge und ihre
+  Pflichtfälle stammen aus `SPEC-388` Nr. 1 f) und `SPEC-304` Nr. 1. Die Laufberichte führen die Registry vor
+  verlustbehafteter Verdichtung. Der Leser prüft Struktur nach Laufstatus und Herkunft. Die Proben entfernen
+  je einen Katalog und prüfen Doppelung, fremde Kennung, falsche Linie und falsches Verzeichnis gezielt.
+- Die Prüfpublikation liefert die aktuellen JARs und Maven-POMs in einen privaten Baum. Getrennte Verbraucher
+  verwenden ihn mit bestehenden Werkzeugpins. Ihre Positiv- und Negativläufe sind Teil der zugehörigen
+  Testkit-Tasks. Bestehende Belege bleiben an dieselbe Eingabemenge gebunden. `OWN-ADAPTER-06` gehört auch zu
+  Ziel und Lieferung. Für `OWN-ADAPTER-02` hält der Verbraucher genau `BLR-SC-06` im Gegenlauf fest.
+- Vor dem vollständigen Lauf die Ableitung, die Maven-Auflösung und die strukturellen Exit-Codes einzeln prüfen.
+  Die Belege führen Commit, JDK, Fälle und tatsächlichen Prozess-Exit. Der Release-ABI-Vergleich liegt in Welle 008.
 
 ## 4. Trigger
 
