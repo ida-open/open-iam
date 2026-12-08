@@ -1922,7 +1922,7 @@ Freigeber-Schlüssel (SPEC-185).
    in kanonischer Form kodiert (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, SPEC-463 Nr. 6 c, der Wert
    gleicht dem erneut kodierten dekodierten Wert). Dekodiert trägt er DER `SubjectPublicKeyInfo` nach SPEC-463
    Nr. 6 c), mit Ed25519 bzw. EC auf der benannten Kurve P-256 passend zu `algorithm`. Ein Aufruf für
-   `INSTALLATION` verlangt die gültige `INSTALLATION_ID` nach SPEC-231; ohne sie gilt
+   `INSTALLATION` verlangt die gültige `INSTALLATION_ID` nach SPEC-354; ohne sie gilt
    `INSTALLATION_CONFIGURATION_INVALID` vor der Prüfung der Liste.
    Bei ungültiger Liste wird sie mit `ALLOWLIST_INVALID` nicht übernommen und
    `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt weiter, und Aktivierungen gegen ihn bleiben
