@@ -53,6 +53,10 @@ Der Aufruferschlüssel kodiert Art und Kennungen gemeinsam. Eine transaktionsgeb
 dem vollständigen Schlüssel geht dem Lesen voraus. Die gespeicherten Fragen führen Aktion und
 Ressourcenkennungen nach SPEC-443 Nr. 4 und Nr. 8. Vorgeschlagene Werte bleiben im Aufruf des Ledgers.
 Der Durchstich verwendet das Schema aus `PostgresSchema.derive` und das bestehende Testkit für `CommandStore`.
+`created_at` hält den auf Mikrosekunden abgeschnittenen Zeitpunkt. `created_at_submicro` hält den Nanosekundenrest
+von 0 bis 999. Für vorhandene Mikrosekundenwerte steht `NULL` für den Rest 0. `purge` vergleicht und ordnet beide
+Teile als Tupel. Der Durchstich beobachtet den unveränderten Zeitpunkt nach Commit und den strikt begrenzten
+Löschbatch mit Zeitpunkten innerhalb derselben Mikrosekunde.
 
 ## 4. Trigger
 
@@ -68,8 +72,8 @@ Vertrags- und Konkurrenzfälle auf PostgreSQL bestehen, ihre Gegenproben und der
 
 ## 6. Risiken und offene Punkte
 
-- Die Aufbewahrung vergleicht nur ganze Sekunden und entfernt einen Grenzdatensatz. Die Gegenprobe setzt dieselbe
-  Grenze mit Mikrosekunden auf beiden Seiten. **Ausgang:** bei Closure.
+- Die Aufbewahrung benötigt die volle Präzision von `Instant`. Der PostgreSQL-Nachweis prüft ein Löschlimit und
+  die strikte Grenze innerhalb einer Mikrosekunde. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
