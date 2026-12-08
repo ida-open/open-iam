@@ -354,7 +354,7 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         typeId: String,
         attributeId: String,
         match: ValueMatch,
-        values: List<RecordValue>,
+        values: List<TypedValue>,
         after: UUID?,
         limit: Int,
     ) = throw UnsupportedOperationException()

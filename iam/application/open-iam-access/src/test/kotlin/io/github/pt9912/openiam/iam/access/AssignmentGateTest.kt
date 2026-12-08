@@ -121,7 +121,7 @@ class AssignmentGateTest {
                 typeId: String,
                 attributeId: String,
                 match: ValueMatch,
-                values: List<RecordValue>,
+                values: List<TypedValue>,
                 after: UUID?,
                 limit: Int,
             ) = error("nicht erwartet")
