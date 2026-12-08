@@ -31,7 +31,7 @@ Die sieben Einzel- und Listenoperationen halten die Geltungsraumpaarung nach SPE
 Mandanten behält die Pflichtangabe `tenantId`.
 
 Die fachliche Belegung von Zugangsdaten, Restore und Freigabe bleiben bei
-[slice-249](slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md). Dieser Slice liefert den Speichervertrag
+[slice-249](../open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md). Dieser Slice liefert den Speichervertrag
 für die installweiten Claims und erneuert den Port-Signaturstand.
 
 ## 2. Definition of Done

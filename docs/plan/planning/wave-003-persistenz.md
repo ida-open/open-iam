@@ -48,6 +48,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-252](open/slice-252-audit-ketten-in-postgresql-schreiben.md) | Audit-Ketten in PostgreSQL schreiben | `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441` |
 | [slice-253](open/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
 | [slice-254](in-progress/slice-254-recordstore-fuer-die-installation.md) | RecordStore für die Installation | SPEC-446, SPEC-532 |
+| [slice-255](open/slice-255-rechte-und-paketzaehler-in-postgresql.md) | Rechte- und Paketzähler in PostgreSQL | SPEC-386, SPEC-441 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
@@ -94,8 +95,8 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   des Tresoradapters sind die Scope- und Zahlengrenzen von `PseudonymVault` am produktiven Speicher zu prüfen.
   Quellen [slice-176](done/wave-002-ports/archive.zip) und
   [slice-169](done/wave-002-ports/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md).
-- **Rechtezähler und Skalierung.** Der Rechtezähler nach SPEC-386 Nr. 6 erhält einen eigenen Nachweis und wird vor
-  `slice-049` gebaut. Beim Schnitt sind `slice-049`, `slice-053` und
+- **Rechtezähler und Skalierung.** `slice-255` liefert den Rechtezähler nach SPEC-386 Nr. 6.
+  Die produktive Anbindung des Zählers geht `slice-049` voraus. Beim Schnitt sind `slice-049`, `slice-053` und
   [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) zu lesen. Für den Digest der
   `commandId` gilt `slice-017` M-13. Die Messung übernimmt aus `slice-043` die Zeile `ZUTEILUNG`, die Fäden je
   Replikat, getrennte Exit-Codes für Befund und Abbruch, den Kopplungskommentar in `Verbindungen.kt`, die
