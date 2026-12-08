@@ -83,6 +83,7 @@ import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.logging.Handler
 import java.util.logging.LogRecord
 import java.util.logging.Logger
@@ -424,6 +425,22 @@ class SecurityTest {
         } finally {
             logger.removeHandler(handler)
         }
+    }
+
+    @Test
+    fun `POL CT 20 gibt bei unverstrichener Zeit genau 1000 ms an den Rollen-Warteschritt`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val budgets = mutableListOf<Long>()
+        val roles = SystemRolesAtDecision(
+            { _, _, _ -> emptySet() }, { Instant.EPOCH }, nanoTime = { 0L },
+            waitForRoles = { _, nanos ->
+                budgets += nanos
+                throw TimeoutException()
+            },
+        )
+        val rejected = assertThrows<BlfException> { roles.read(caller, "object.read") }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, rejected.code)
+        assertEquals(listOf(1_000_000_000L), budgets)
     }
 
     @Test

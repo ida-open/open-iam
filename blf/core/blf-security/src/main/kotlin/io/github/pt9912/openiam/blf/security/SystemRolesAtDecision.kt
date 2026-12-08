@@ -12,14 +12,21 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /** Ruft den Provider außerhalb des Transaktionsfadens auf und begrenzt die Wartezeit nach SPEC-382 Nr. 3. */
-internal class SystemRolesAtDecision(private val provider: SystemRoleProvider, private val clock: Clock) {
+internal class SystemRolesAtDecision(
+    private val provider: SystemRoleProvider,
+    private val clock: Clock,
+    private val nanoTime: () -> Long = System::nanoTime,
+    private val waitForRoles: (FutureTask<Set<SystemRole>?>, Long) -> Set<SystemRole>? = { task, nanos ->
+        task.get(nanos, TimeUnit.NANOSECONDS)
+    },
+) {
     fun read(caller: Caller, action: String): Set<SystemRole> {
-        val started = System.nanoTime()
+        val started = nanoTime()
         val principal = caller.principal
         val task = FutureTask<Set<SystemRole>?> {
             val roles: Set<SystemRole>? = provider.roles(caller.tenantId, principal.issuer, principal.principalId)
             val snapshot = roles?.let { java.util.Set.copyOf(it) }
-            snapshot.takeIf { System.nanoTime() - started <= TIMEOUT_NANOS }
+            snapshot.takeIf { nanoTime() - started <= TIMEOUT_NANOS }
         }
         // Der Provider besitzt keine Transaktion. Geerbte Thread-Locals bleiben im aufrufenden Faden.
         Thread.ofVirtual().inheritInheritableThreadLocals(false).start(task)
@@ -31,7 +38,7 @@ internal class SystemRolesAtDecision(private val provider: SystemRoleProvider, p
     }
 
     private fun await(task: FutureTask<Set<SystemRole>?>, started: Long): Set<SystemRole>? = try {
-        task.get(maxOf(0L, TIMEOUT_NANOS - (System.nanoTime() - started)), TimeUnit.NANOSECONDS)
+        waitForRoles(task, maxOf(0L, TIMEOUT_NANOS - (nanoTime() - started)))
     } catch (failure: ExecutionException) {
         val cause = failure.cause
         if (cause is Error) throw cause

@@ -168,9 +168,10 @@ die Fremdschlüsselabweisung und die Indexwirkung für zwei Mandanten.
 
 Der Test des Autorisierungsschritts in `blf-security` prüft die Ablehnung inaktiver Identitäten,
 vorbehaltene Aktionen und die Zuteilung von Systemrollen pro Policy-Entscheidung. Bei Ausfall des `SystemRoleProvider`
-prüft er die Abweisung vor der Policy und die Erholung beim nächsten Aufruf. Die Implementierung verwendet die
-Vorgabe von 1.000 ms. Der Test beobachtet die Abweisung des blockierenden Providers innerhalb seiner Testgrenze von
-fünf Sekunden und prüft, dass der Provider unterbrochen wird. Fehler aus Lesesicht und Policy werden ebenfalls geprüft.
+prüft er die Abweisung vor der Policy und die Erholung beim nächsten Aufruf. Mit kontrollierter monotoner Uhr erfasst
+ein Test das an den Warteaufruf übergebene Budget von genau 1.000 ms. Ein weiterer Test beobachtet die Abweisung
+des blockierenden Providers innerhalb von fünf Sekunden und seine Unterbrechung. Fehler aus Lesesicht und Policy
+werden ebenfalls geprüft.
 Der Konstruktor von `DefaultAuthorizationStep` nimmt optional einen `SystemRoleProvider` als fünftes Argument an.
 Der Vier-Argument-Aufruf bindet keinen Provider.
 
