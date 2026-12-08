@@ -114,6 +114,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-security` (`DefaultAuthorizationStep`) | update | Schritte c), d), e) von `SPEC-382` Nr. 2; `SystemRoleProvider` je Entscheidung |
 | `blf-security` (`SystemRolesAtDecision`) | neu | Zeitgrenze für den Provider, gültige Ergebnismenge und strukturierte Meldung des Ausfalls nach SPEC-128 |
+| `blf-security` (`AuthorizationLog`) | neu | Korrelierte Abweisungen und Adapterabbrüche nach SPEC-128 |
 | `blf-security` (Test des Schritts) | update | [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): Fälle mit zählendem Policy-Double und gebundener Frist |
 
 - Der Vier-Argument-Konstruktor bindet keinen Provider. Bei einem gebundenen Provider begrenzt ein quittierbarer
