@@ -111,8 +111,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Zeile von `make contract-test` und Teil-Vermerke |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Die Szenario-Tabelle (Zusage, Quelle, Gegenbeispiel je Zeile) legt der Implementer in seinem ersten Lauf hier an; der
-Plan nennt sie nicht vor, weil die Form des Aufbaus erst `slice-183` festlegt.
+| Kennung | Zusage und Quelle | Gezieltes Gegenbeispiel |
+|---|---|---|
+| INV-SC-01 | Lauf je Ziel, Abbildungsversion, Auslöser, Wiederholung und Audit (SPEC-363 Nr. 2, SPEC-366 Nr. 3 und 11 a)) | Ein zweiter Lauf beginnt am laufenden Ziel, die Abbildung fehlt oder eine Wiederholung legt erneut an. |
+| INV-SC-02 | Jüngster vollständiger Bericht, numerische Seitenordnung, Maskierung und Lese-Audit (SPEC-363 Nr. 8, SPEC-366 Nr. 3 und 11 b)) | Eine leere Seite ersetzt einen fehlenden Bericht, die Nummern sind lexikalisch sortiert oder ein verborgener Wert erscheint. |
+| INV-SC-03 | Reihenfolge, Differenzen, Attributsicht und stabiler, zustandsabhängiger Digest ohne Schreibwirkung (SPEC-364 Nr. 2 und 3, SPEC-366 Nr. 11 c)) | Die Vorschau ordnet um, zeigt nur Zugänge, legt einen Auftrag an oder der Digest übergeht einen geänderten Kontostand. |
+| INV-SC-04 | Zwei Zuordnungen mit je einem Auftrag, erhöhter Sollversion und Audit; vollständige Abweisung bei Fehlern (SPEC-364 Nr. 2 und 4, SPEC-348 Nr. 2 und 5) | Eine teilweise Zuordnung bleibt stehen, ein veralteter Digest, Doppelungen oder fehlendes Leserecht werden akzeptiert. |
+| INV-SC-05 | Geltende Ausnehmung, Grenzen von Grund und Frist, Wiederholung, Selbstausschluss und Audit (SPEC-364 Nr. 5, SPEC-366 Nr. 3) | Eine doppelte Ausnehmung, leere Begründung oder Frist gleich der Uhrzeit wird angenommen. |
+| INV-SC-06 | Aufheben mit Version und Recht, auch ohne Person; Datensatz bleibt, Begründung entfällt (SPEC-364 Nr. 6, SPEC-366 Nr. 3) | Aufheben lässt den Grund stehen, entfernt den ganzen Datensatz oder prüft die Version nicht. |
+| INV-SC-07 | Geltende und beendete Ausnehmungen je Ziel und Mandant, UUID-Seitenordnung und Restore-Lesesicht (SPEC-364 Nr. 6 und 7, SPEC-366 Nr. 11 d)) | Beendete Datensätze fehlen, ein anderes Ziel wird sichtbar oder die UUID-Ordnung nutzt Vorzeichen. |
 
 ## 4. Trigger
 
