@@ -208,15 +208,17 @@ object ProvisioningOrderContract {
 
     private fun listsWithoutAnOrderForTheSourceType(run: OrderRun) {
         val fixture = run.typeFixture()
-        val source = uuid(0x74)
-        fixture.source(source, "project")
+        val orderReadable = uuid(0x74)
+        val objectReadable = uuid(0x75)
+        fixture.source(orderReadable, "project")
+        fixture.source(objectReadable, "project")
         val caller = run.caller
         val actor = Actor(caller.issuer, caller.name)
-        fixture.allow(actor, READ, ResourceRef.Object(source))
-        fixture.allow(actor, ORDER_OBJECT_READ, ResourceRef.Object(source))
+        fixture.allow(actor, READ, ResourceRef.Object(orderReadable))
+        fixture.allow(actor, ORDER_OBJECT_READ, ResourceRef.Object(objectReadable))
         val page = run.port.list(caller.context(), OrderFilter(null, null, null), null, null)
         oracle(page.items.isEmpty() && page.nextCursor == null && !page.restrictedToReadable) {
-            "ANY_OF_TYPE ohne Auftrag am berechtigten Quelltyp: $page"
+            "ANY_OF_TYPE mit den Rechten an verschiedenen Objekten desselben Quelltyps: $page"
         }
     }
 
