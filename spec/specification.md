@@ -1479,9 +1479,10 @@ Technische Ausführung von
    Objektbefehle umschließen die neuen portablen Wertarten mit genau einem JSON-Schlüssel je Wertart:
    `decimal`, `date`, `dateTime`, `textList` bzw. `integerList`. Der Wert dieses Schlüssels folgt den
    obigen Regeln für Zahl, Datum, Zeitpunkt bzw. Liste; auch leere Listen bleiben dadurch typisiert. Die
-   bisherige Kodierung für Text, Wahrheitswerte, Ganzzahlen und MAC bleibt erhalten. DATE und DATETIME
-   verwenden den UTC-Jahresbereich 0001 bis 9999. Ein Wert außerhalb der kanonischen Darstellung führt beim
-   neuen Aufruf zu `SCHEMA_VALIDATION_FAILED` und beim Vergleich zu `COMMAND_ID_CONFLICT`.
+   bisherige Kodierung für Text, Wahrheitswerte, Ganzzahlen und MAC bleibt erhalten. Die Textelemente von `textList`
+   bestehen aus Unicode-Skalarwerten. DATE und DATETIME verwenden den UTC-Jahresbereich 0001 bis 9999.
+   Ein Wert außerhalb der kanonischen Darstellung führt beim neuen Aufruf zu `SCHEMA_VALIDATION_FAILED`
+   und beim Vergleich zu `COMMAND_ID_CONFLICT`.
    Die kanonischen Dezimalzahlen eines Objektbefehls umfassen zusammen höchstens 1 MiB ASCII-Bytes, jeweils samt
    Vorzeichen und Dezimalpunkt. Die Prüfung zieht die Länge jeder Zahl vor der Expansion vom Befehlsbudget ab.
    Eine Überschreitung führt beim neuen

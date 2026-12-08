@@ -104,10 +104,24 @@ internal class ObjectCommandContent(
             if (!value.value.inObjectDateTimeRange()) throw BlfException(encodingError)
             mapOf("dateTime" to dateTime.format(value.value))
         }
-        is ObjectValue.TextList -> mapOf("textList" to value.values)
+        is ObjectValue.TextList -> {
+            if (value.values.any { !it.isWellFormedUtf16() }) throw BlfException(encodingError)
+            mapOf("textList" to value.values)
+        }
         is ObjectValue.IntegerList -> mapOf("integerList" to value.values)
         is PseudonymizedValue, UndeterminedValue -> throw BlfException(encodingError)
         null -> null
+    }
+
+    /** Einzelne Surrogate haben keine eindeutige UTF-8-Darstellung im Befehlsdigest. */
+    private fun String.isWellFormedUtf16(): Boolean {
+        var offset = 0
+        while (offset < length) {
+            val codePoint = codePointAt(offset)
+            if (codePoint in Char.MIN_SURROGATE.code..Char.MAX_SURROGATE.code) return false
+            offset += Character.charCount(codePoint)
+        }
+        return true
     }
 
     private companion object {
