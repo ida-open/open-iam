@@ -101,10 +101,16 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   [slice-055](done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md) und
   [Archiv der Port-Slices](done/wave-002-ports/archive.zip).
 - **Ablage und Tresor.** `blf-archive-postgresql` übernimmt beim Schnitt des Ablageadapters die Byteordnung über
-  Seitengrenzen und den Nachweis der physischen Persistenz des endgültigen Freigabeablaufs. Beim Schnitt
-  des Tresoradapters sind die Scope- und Zahlengrenzen von `PseudonymVault` am produktiven Speicher zu prüfen.
+  Seitengrenzen und den Commit-Nachweis beider Ablageports auf der separaten PostgreSQL-Instanz
+  ([SPEC-411][ablage-ports]).
+  Den physischen Status `EXPIRED` von `ReidentificationGrant` in der primären PostgreSQL-Datenhaltung belegt
+  [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) mit `PSEUDO-E2E-006.24`
+  ([SPEC-239 Nr. 3 g) und 4](../../../spec/specification.md#spec-239--rückführung),
+  [SPEC-441 Nr. 6](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler)).
+  Beim Schnitt des Tresoradapters prüft der Durchstich die Scope- und Zahlengrenzen von `PseudonymVault`.
   Quellen [slice-176](done/wave-002-ports/archive.zip) und
   [slice-169](done/wave-002-ports/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md).
+
 - **Rechtezähler und Skalierung.** `slice-255` liefert den Rechtezähler nach SPEC-386 Nr. 6.
   `slice-263` bindet den Zähler im produktiven Neuberechnungslauf vor `slice-049`.
   Beim Schnitt sind `slice-049`, `slice-053` und
@@ -151,3 +157,5 @@ Die Zeiger lösen vom Ruheort `done/` auf.
 
 Ergebnis: `wave-003-persistenz-results.md`, Geschwisterdatei im Ruheort.
 Zähler: ../observations/README.md (Ruheort-Pfad, aktueller Link in §4).
+
+[ablage-ports]: ../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter

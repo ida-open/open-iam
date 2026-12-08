@@ -18,7 +18,7 @@ ihrer Eröffnung).
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-484` · `SPEC-242` · `SPEC-057` · `SPEC-239` · `SPEC-241` · `SPEC-288`
+**Berührte Spec-Stellen:** `SPEC-484` · `SPEC-242` · `SPEC-057` · `SPEC-239` · `SPEC-441` · `SPEC-241` · `SPEC-288`
 
 **Verantwortlich:** —
 
@@ -71,8 +71,17 @@ Port zählt keine Freigaben; der Kern prüft die Tabelle).
   bleiben Fälle gegen Testdoubles und laufen zusätzlich mit der Fixture des Kerns (§2).
 - `PrincipalIdentity` (G-1) — Träger ist die Roadmap, Zeile `wave-004-kern` (Rest aus `slice-052`); dieser Slice liest
   ihn, ohne ihn zu tragen.
-- Fälle gegen PostgreSQL und gegen `blf-archive-postgresql` — `wave-003-persistenz`; hier der Kern gegen Doubles der
-  Ports.
+- Die Adapter-Vertragsfälle für PostgreSQL und `blf-archive-postgresql` trägt `wave-003-persistenz`. Dieser Slice
+  trägt die Kernfälle mit Port-Doubles und den physischen Zustandsnachweis für die Rückführungsfreigabe.
+
+
+Der PostgreSQL-Durchstich zu `PSEUDO-E2E-006.24` beobachtet `blf_reidentification_grant` in der primären
+Datenhaltung mit einer frischen Verbindung. Eine Abweisung an der Berechtigungsprüfung lässt den Zustand
+`APPROVED` oder `REQUESTED` bestehen. Berechtigte Aufrufe an der Zeitgrenze stellen den Ablauf fest. Das
+gilt für `read` sowie für das wegen der Frist abgewiesene `decide` oder `execute`. Die SQL-Abfrage sieht
+daraufhin `EXPIRED`, und die Zeile behält diesen Zustand auch nach zurückgestellter Uhr.
+Die Prüfreihenfolge bindet [SPEC-239 Nr. 3 g) und 4](../../../../spec/specification.md#spec-239--rückführung).
+Die Tabelle bindet [SPEC-441 Nr. 6](../../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler).
 
 ## 2. Definition of Done
 
@@ -83,6 +92,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `PSEUDO-E2E-006` (Ereignis `REIDENTIFICATION` je Versuch ohne Klartext, Scanner) und `SEC-24` (a) bis (f) laufen
       gegen den Kern grün und sind rot, wenn eine der geprüften Eigenschaften gebrochen wird (Mutation im Klon).
+      Der Teilfall `006.24` belegt im primären PostgreSQL-Durchstich die fortbestehende Zeile mit Status `EXPIRED` (§1).
 - [ ] `PSEUDO-E2E-009` über 501 Objekte (mehr als eine Gruppe) und der Lauf `REKEY_VAULT` laufen gegen den Kern grün;
       die Lesepunkte nach dem Anlegen und nach der ersten Gruppe (`SPEC-241` Nr. 2) sind gehalten.
 - [ ] Die Szenarien von `ReidentificationPort` und `PseudonymizationRunPort` laufen auch mit der Fixture des Kerns: Er
@@ -118,6 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/security/blf-security/src/main` | neu bzw. update | Rückführung und Läufe selbst baut der Slice der Welle, der sie anlegt; dieser Slice trägt die Szenarien |
 | `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports um die Kern-Anteile (Ereignis, Scanner, 501 Objekte, `REKEY_VAULT`, `SEC-24`) |
 | `blf/testing/blf-testing/src/test` | update | Fixture mit Leserecht je Attribut und mit Freigabe für ein anderes Objekt oder Attribut |
+| Primärer PostgreSQL-Durchstich | update | Zustandsnachweis für `PSEUDO-E2E-006.24` an `blf_reidentification_grant` |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 ## 4. Trigger

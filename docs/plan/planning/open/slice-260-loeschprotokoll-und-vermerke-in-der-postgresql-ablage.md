@@ -13,9 +13,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:**
 [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
-[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung),
+[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md),
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
 
-**Berührte Spec-Stellen:** `SPEC-411`.
+**Berührte Spec-Stellen:** `SPEC-411` · `SPEC-362` · `SPEC-052` · `SPEC-095` · `SPEC-187` · `SPEC-267` ·
+`SPEC-282` · `SPEC-416` · `SPEC-417` · `SPEC-470`.
 
 **Verantwortlich:** —
 
@@ -26,18 +30,25 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Die PostgreSQL-Ablage speichert Löschprotokoll und dauerhafte Vermerke außerhalb der primären
-Datenhaltung. Die Datenbankfälle prüfen Idempotenz, Byteordnung über Seitengrenzen und das physische
-Fortbestehen des endgültigen Freigabevermerks.
+Datenhaltung. Die Datenbankfälle prüfen Idempotenz, Byteordnung über Seitengrenzen und den erneuten Zugriff
+auf festgeschriebene Löschprotokolleinträge und Vermerke nach Neustart der Ablageinstanz.
+
+[slice-168](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) prüft den physischen Zustand
+`EXPIRED` von `ReidentificationGrant` in der primären PostgreSQL-Datenhaltung für `PSEUDO-E2E-006.24`.
+Der Nachweis bindet [SPEC-239 Nr. 3 g) und 4](../../../../spec/specification.md#spec-239--rückführung) und
+[SPEC-441 Nr. 6](../../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler).
 
 Der führende Restore- und Freigabeablauf liegt bei seinen Aufrufern. Der Adapter liefert dafür die persistente
 Ablage.
 
 ## 2. Definition of Done
 
-- [ ] Beide Ports speichern erfolgreich erst nach Commit der Ablage und lesen die dokumentierte Ordnung über
-      Seitengrenzen.
-- [ ] Fälle belegen Wiederholung, Löschprotokoll ohne Objektkennung und Fortbestehen des endgültigen
-      Freigabevermerks nach erneutem Verbindungsaufbau.
+- [ ] Beide Ports speichern erfolgreich erst nach Commit. Die Datenbankfälle belegen Wiederholung, leere
+      Objektkennung, Byteordnung und Mandantengrenze über Seiten sowie erneutes Lesen nach Ablage-Neustart.
+- [ ] Der Adapter veröffentlicht das kanonische Ablage-Schema 1.0. Der separate Schema-Eigentümer wendet es an.
+      PostgreSQL-Gegenproben belegen die getrennten Rechte der Schreib- und Bereinigungsrolle.
+- [ ] Die zweite digestgepinnte PostgreSQL-Instanz ist im Datenbank-Durchstich über das wirksame TLS-Profil
+      `archive` erreichbar. Der TLS-Fall umfasst Hostname, Vertrauenspfad, Sperrstatus und die Transport-Ablehnung.
 - [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
 - [ ] Unabhängiger Review und Verifikation sind belegt.
 - [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
@@ -46,12 +57,27 @@ Ablage.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-archive-postgresql` und Ablage-Vertragsfälle | neu / update | Produktiver Datenhaltungspfad und kontrastierende PostgreSQL-Fälle |
+| `blf-archive-postgresql` | neu | Beide Ablageports, Rollenauflösung, TLS-Verbindung und Veröffentlichung des Schemas |
+| Ablage-Vertragsfälle und Datenbank-Durchstich | update | Rollen, Ordnung, Ausfall und dauerhafte Commit-Wirkung |
+| `referenzanwendung/compose.yaml` und Test-PKI | update | Zweite Instanz mit eigenem Volume, Eigentümer und TLS |
+| `harness/README.md` | update | Bindung des Datenbank-Durchstichs |
+
+Die Ablageverbindung löst das jeweilige Rollen-Secret bei Verbindungsaufbau über `SecretProvider` auf.
+Die Schreibrolle darf beide Tabellen lesen und ergänzen. Die Bereinigungsrolle darf Vermerke lesen und löschen.
+Der Eigentümer richtet Schema und Rechte ein. Der Adapter prüft beim Start das Fehlen von `blf_tenant`
+in der Ablagedatenbank und die Lesbarkeit seiner beiden Tabellen. Er prüft dies mit der Schreibrolle.
+Der Verbindungsaufbau bindet `verify-full` und die Socket-Fabrik des effektiven Profils `archive`.
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): Die Welle ist eröffnet und die separate, digestgepinnt ausführbare
-PostgreSQL-Testumgebung ist vorhanden.
+**Start** (`next` → `in-progress`): Die Welle ist eröffnet und ein Beleg der vorgelagerten Umgebungsprobe
+auf dem vorgesehenen Hauptzweigstand liegt vor. Die separate, digestgepinnt ausführbare PostgreSQL-Instanz
+mit eigenem Volume ist über TLS mit Hostnamenprüfung, Test-PKI und getrennten Rollen erreichbar.
+
+Die Umgebungsprobe nutzt einen Wegwerfklon, eine temporäre Compose-Überlagerung und temporäre Schemaobjekte.
+Sie belegt erfolgreiche TLS-Verbindung, eine TLS-Ablehnung und die erlaubten und verweigerten SQL-Operationen
+der beiden Laufzeitrollen. Die Probe ändert keine getrackten Dateien. Die dauerhafte Bindung des Durchstichs
+und die Lieferfälle folgen nach dem Claim in diesem Slice.
 
 - `in-progress` → `next`: Eine Port-Änderung oder eine unabhängig lieferbare Schemaänderung wird separat geplant.
 - `in-progress` → `open`: Ein benötigter Vertrag des produktiven Speichers ist ungeklärt.
