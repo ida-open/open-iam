@@ -91,6 +91,9 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
                 (id == null || target.id == id)
         }
 
+    internal fun allowsObject(actor: Actor, action: String, id: UUID) =
+        actor to (action to ResourceRef.Object(id)) in rights
+
     internal fun allowsRelation(
         actor: Actor,
         action: String,

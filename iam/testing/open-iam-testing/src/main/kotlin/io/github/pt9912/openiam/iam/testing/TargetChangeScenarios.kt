@@ -126,19 +126,21 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
 
     private fun noPendingChange(what: String, target: String = "t-1", o: KindOps = ops) {
         val view = open(target, o)
-        oracle(view == null || view.state != TargetChangeState.PENDING) { "$what: openChange liefert $view" }
+        oracle(view == null) { "$what: openChange liefert $view" }
     }
 
     /** Die Abweisung mit der Version der Änderung und der um eins höheren (die Version nach einem Übergang). */
     private fun refusedAfter(what: String, version: Long, call: (Long) -> Unit) {
-        for (v in listOf(version, version + 1)) expectRejected("$what mit Version $v") { call(v) }
+        expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "$what mit alter Version $version") { call(version) }
+        val next = expectRejected("$what mit gespeicherter Version ${version + 1}") { call(version + 1) }
+        oracle(next.code != ErrorCode.OBJECT_VERSION_CONFLICT) { "$what speichert den Versionsschritt nicht" }
     }
 
     /** SPEC-408 Nr. 1 und 2: die Änderung ist `PENDING`; bis zur Freigabe gilt der wirksame Stand. */
     fun proposesPending() {
         val id = propose(n = 1)
         val view = pendingOf(id)
-        oracle(view.targetId == "t-1" && view.baseVersion == 0L) { "Änderung: $view" }
+        oracle(view.targetId == "t-1" && view.baseVersion == 0L && view.version == 1L) { "Änderung: $view" }
         val by = view.requestedBy
         oracle(by.issuer == ISSUER && by.principalId == cast.proposer.name &&
             by.identityId == cast.proposer.identityId && by.personId != null) { "requestedBy: $by" }
@@ -214,7 +216,18 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
         val sibling = cast.sameAsProposer
         approveBy(sibling.context(ops.approve))
         oracle(stand().version == 1L) { "approve durch eine zweite Identität der Art PERSON: ${stand()}" }
+        rejectsOwnProposal()
         needsNoIdentityToProposeAndWithdraw()
+    }
+
+    private fun rejectsOwnProposal() {
+        val id = propose("t-2")
+        val version = pendingOf(id, "t-2").version
+        ops.rejectChange(cast.proposer.context(ops.approve), id, version, cmd())
+        noPendingChange("Ablehnung durch den berechtigten Vorlegenden", "t-2")
+        oracle(stand("t-2") == Stand(0, ops.initial) && derivation("t-2") == null) {
+            "die Selbstablehnung ändert den wirksamen Stand oder startet eine Neuableitung"
+        }
     }
 
     /** SPEC-408 Nr. 6: allein `APPROVE` und `REJECT` sind entscheidende Handlungen; `propose` und `withdraw` nicht. */
@@ -562,6 +575,12 @@ internal class TargetChangeScenarios(private val subject: TargetConfigSubject, k
             ops.resume(approving(), derivation("t-2", other)!!.derivationId, cmd())
         }
         val c = reader()
+        expectCode(denied, "readDerivation ohne Berechtigung vor limit und Ziel") {
+            ops.derivation(cast.third.context(), "t-x", null, 0)
+        }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "readDerivation prüft limit vor Ziel") {
+            ops.derivation(c, "t-x", null, 0)
+        }
         for (bad in listOf(0, -1, MAX_LIMIT + 1, Int.MAX_VALUE)) {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "readDerivation mit limit $bad") {
                 ops.derivation(c, "t-1", null, bad)

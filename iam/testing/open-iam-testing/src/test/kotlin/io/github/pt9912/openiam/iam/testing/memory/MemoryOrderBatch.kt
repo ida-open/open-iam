@@ -12,6 +12,12 @@ import java.util.UUID
 /** Eingespielte Verletzung von `resumeTarget` (SPEC-483 Nr. 6, SPEC-119 Nr. 3 d) bis f)); ohne sie gilt der Vertrag. */
 enum class BatchDefect {
     SET_IGNORES_STATE,
+    ITEMS_KEEP_INSERTION_ORDER,
+    ACCEPT_KEEPS_VERSION,
+    REQUIRES_READ_FOR_RESUME,
+    EMPTY_SET_SKIPS_CONDITION,
+    TYPE_PERMISSION_NOT_BOUND_TO_MAPPING,
+    TYPE_REQUIRES_WHOLE_TYPE,
     SET_IGNORES_REASON,
     SET_ALL_TARGETS,
     SUPERSEDED_RESUMED,
@@ -99,40 +105,52 @@ internal class MemoryOrderBatch(
     /** Nr. 6 a): `provisioning.order.decide` und eine gespeicherte Abbildung des Ziels im Mandanten. */
     private fun permit(c: SecurityContext, targetId: String) {
         if (on(BatchDefect.CONDITION_BEFORE_PERMISSION)) access.checkCondition(c, flaws)
-        val decide = DECIDE in c.permissions || (on(BatchDefect.READ_PERMISSION_ACCEPTED) && READ in c.permissions)
-        val own = if (access.inTenantA(c)) world.mappings else world.mappingsB
-        val mapped = targetId in own || on(BatchDefect.MAPPING_NOT_REQUIRED) ||
-            (on(BatchDefect.FOREIGN_TENANT) && targetId in world.mappings)
+        val types = sourceTypes(c, targetId)
+        val decide = allowedType(c, types) || (on(BatchDefect.READ_PERMISSION_ACCEPTED) && READ in c.permissions)
+        val mapped = types.isNotEmpty() || on(BatchDefect.MAPPING_NOT_REQUIRED)
         val skipped = on(BatchDefect.PERMISSION_UNCHECKED) ||
             (on(BatchDefect.EMPTY_SET_NEEDS_NO_PERMISSION) && members(c, targetId).isEmpty())
         if (!skipped && !(decide && mapped)) throw rejected(ErrorCode.ACCESS_DENIED)
     }
 
-    private fun permitted(e: OrderEntry) = e.decidable || on(BatchDefect.ORDER_PERMISSION_IGNORED)
-
-    private fun own(c: SecurityContext, e: OrderEntry): Boolean {
-        val identity = c.identityId?.let(UUID::fromString)
-        val principal = access.links.entries.firstOrNull { it.key.principalId == c.principalId }?.value
-        return identity == e.subjectId || principal == e.subjectId
+    private fun sourceTypes(c: SecurityContext, targetId: String): Set<String> = when {
+        access.inTenantA(c) || on(BatchDefect.FOREIGN_TENANT) -> world.mappings[targetId].orEmpty()
+        targetId in world.mappingsB -> setOf("identity")
+        else -> emptySet()
     }
+
+    private fun allowedType(c: SecurityContext, types: Set<String>) = when {
+        DECIDE in c.permissions -> true
+        on(BatchDefect.TYPE_REQUIRES_WHOLE_TYPE) -> false
+        on(BatchDefect.TYPE_PERMISSION_NOT_BOUND_TO_MAPPING) -> world.orders.values.any {
+            world.typePermission(c, DECIDE, it.sourceTypeId)
+        }
+        else -> types.any { world.typePermission(c, DECIDE, it) }
+    }
+
+    private fun permitted(c: SecurityContext, e: OrderEntry) =
+        (e.decidable && world.permission(c, DECIDE, e.subjectId)) || on(BatchDefect.ORDER_PERMISSION_IGNORED)
+
+    private fun own(c: SecurityContext, e: OrderEntry) = world.ownPerson(c, e)
 
     private fun resumed(c: SecurityContext, targetId: String): ResumeResult {
         val set = members(c, targetId)
-        if (set.isNotEmpty() && set.none(::permitted) && !on(BatchDefect.NONE_PERMITTED_AS_RESULT)) {
+        if (set.isNotEmpty() && set.none { permitted(c, it) } && !on(BatchDefect.NONE_PERMITTED_AS_RESULT)) {
             throw rejected(ErrorCode.ACCESS_DENIED)
         }
         if (on(BatchDefect.PERSON_BEFORE_CONDITION)) person(c, set)
-        access.checkCondition(c, flaws)
+        if (set.isNotEmpty() || !on(BatchDefect.EMPTY_SET_SKIPS_CONDITION)) access.checkCondition(c, flaws)
         if (!on(BatchDefect.PERSON_BEFORE_CONDITION)) person(c, set)
-        val items = set.map { item(c, it) }
-        val restricted = (set.any { !it.readable } || on(BatchDefect.RESTRICTED_ALWAYS_SET)) &&
+        val ordered = if (on(BatchDefect.ITEMS_KEEP_INSERTION_ORDER)) set else byId(set, { it.id }, null)
+        val items = ordered.map { item(c, it) }
+        val restricted = (set.any { !world.readable(c, it) } || on(BatchDefect.RESTRICTED_ALWAYS_SET)) &&
             !on(BatchDefect.RESTRICTED_NEVER_SET)
-        val shown = set.zip(items).filter { (e, i) -> shown(e, i) }.map { it.second }
+        val shown = ordered.zip(items).filter { (e, i) -> shown(c, e, i) }.map { it.second }
         return ResumeResult(shown, restricted)
     }
 
-    private fun shown(e: OrderEntry, item: ResumeItem) =
-        (e.readable || on(BatchDefect.UNREADABLE_LISTED)) &&
+    private fun shown(c: SecurityContext, e: OrderEntry, item: ResumeItem) =
+        (world.readable(c, e) || on(BatchDefect.UNREADABLE_LISTED)) &&
             !(on(BatchDefect.REJECTED_NOT_LISTED) && item.result == ResumeOutcome.REJECTED)
 
     /** Nr. 6 d): betrifft jeder Auftrag der Menge die eigene Person, ist der Aufruf `FOUR_EYES_VIOLATION`. */
@@ -150,7 +168,8 @@ internal class MemoryOrderBatch(
         // Der überholte Auftrag trägt `PROVISIONING_RESUME_REJECTED`, den ErrorCode nicht führt: kein Code.
         val code: ErrorCode? = when {
             own && on(BatchDefect.OWN_PERSON_BEFORE_ORDER_PERMISSION) -> ErrorCode.FOUR_EYES_VIOLATION
-            !permitted(e) -> ErrorCode.ACCESS_DENIED
+            !permitted(c, e) -> ErrorCode.ACCESS_DENIED
+            on(BatchDefect.REQUIRES_READ_FOR_RESUME) && !world.readable(c, e) -> ErrorCode.ACCESS_DENIED
             own && !on(BatchDefect.OWN_PERSON_AFTER_REASON) -> ErrorCode.FOUR_EYES_VIOLATION
             stale -> null
             own -> ErrorCode.FOUR_EYES_VIOLATION
@@ -160,7 +179,7 @@ internal class MemoryOrderBatch(
     }
 
     private fun accept(e: OrderEntry): ResumeItem {
-        e.version++
+        if (!on(BatchDefect.ACCEPT_KEEPS_VERSION)) e.version++
         if (!on(BatchDefect.STATE_KEPT)) e.state = ProvisioningOrderState.RECONCILING
         if (!on(BatchDefect.COUNTERS_KEPT)) {
             e.attempts = 0

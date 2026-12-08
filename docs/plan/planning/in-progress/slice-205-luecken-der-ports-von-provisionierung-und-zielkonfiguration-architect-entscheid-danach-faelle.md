@@ -221,9 +221,9 @@ Festlegung auf `main`: `f1ad3bd4`, ergänzend `81563eb3` für `openChange`. Die 
 Die Typfälle brauchen ihr Aufbaumittel. Fehlt es, ist der Fall nicht ausführbar. Das Zusatzinterface zur Beobachtung
 lässt die Aufrufe des bisherigen `ReleaseRecord` bestehen und benennt die ausgelassene Beobachtung im Teil-Vermerk.
 Die Gegenproben prüfen die betroffene Zusage bei sonst gültigem Aufbau. Die Kataloge halten die erwartete Fallmenge.
-`LH-FA-05` und `LH-FA-21` werden so am Driving Port geprüft. Zielaufrufe, Produktionsaudit, Quarantäne der
-Neuableitung und noch fehlende Fehlercodes tragen die Grenzen aus §1. Die Rollenentscheidung zu Frage 10 trägt
-für die zusätzliche Arbeit einen eigenen Folge-Slice.
+Die im Kopf genannten Anforderungen werden so am Driving Port geprüft. Die Grenzen für Zielaufrufe,
+Produktionsaudit, Quarantäne der Neuableitung und Fehlercodes stehen in §1. Die zusätzlichen Szenarien aus
+Frage 10 folgen im vorgesehenen Folge-Slice.
 
 ## 4. Trigger
 

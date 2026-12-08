@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderPort
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderState
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderView
@@ -60,6 +61,27 @@ interface ProvisioningOrderFixture : AccessFixture {
     fun release(identityId: UUID, targetId: String): ReleaseRecord?
 }
 
+/** Aufbaumittel für die Quelltyp-Fälle von `list` und `resumeTarget` (SPEC-483 Nr. 4 und 6 a)). */
+interface ProvisioningOrderTypeFixture : ProvisioningOrderFixture {
+    /** Legt das Quellobjekt dieses Typs und den zugehörigen Auftrag an. */
+    fun order(seed: OrderSeed, sourceTypeId: String): ProvisioningOrderView
+
+    /** Legt im Mandanten A eine Abbildung mit den genannten Quelltypen an. */
+    fun storedMapping(targetId: String, sourceTypeIds: Set<String>)
+}
+
+/** Beobachtbare Daten eines Ziels und seines Paars mit einer Identität (SPEC-483 Nr. 9 e)). */
+data class ReleasePairSnapshot(val targetPresent: Boolean, val pairKind: PairKind, val accountPresent: Boolean)
+
+/** Optionale Lesesicht über die gespeicherte Freigabe und das davon berührte Paar. */
+interface ProvisioningReleaseObservation {
+    /** Der gespeicherte Bestätigende, `null` ohne Freigabe (SPEC-483 Nr. 9 d), SPEC-348 Nr. 4). */
+    fun confirmedBy(identityId: UUID, targetId: String): ActorRecord?
+
+    /** Ziel-, Paar- und Kontodaten vor und nach der Freigabe, `null` ohne Paar. */
+    fun releasePairSnapshot(identityId: UUID, targetId: String): ReleasePairSnapshot?
+}
+
 /** Die Form eines Paars aus Identität und Ziel für die Freigabe zum Löschen (SPEC-125 i), SPEC-483 Nr. 9 b)). */
 enum class PairKind {
     /** Das Ziel ist entfernt und nicht neu freigegeben; das Paar hat ein `account`, nicht bestätigt. */
@@ -94,7 +116,7 @@ enum class PairKind {
     OPEN_ORDER,
 }
 
-/** Die Freigabe zum Löschen, wie die Ablage sie hält (SPEC-483 Nr. 9 d)): Grundlage, Bestätigender, Zeitpunkt. */
+/** Die bestehende Freigabesicht: Grundlage, Principal-Kennung und Zeitpunkt (SPEC-483 Nr. 9 d)). */
 data class ReleaseRecord(val basis: ReleaseBasis, val confirmedBy: String, val confirmedAt: Instant)
 
 /** Aufbau der Szenarien von `ProvisioningOrderPort`: der Port des Aufrufers und die Mittel für den Zustand. */

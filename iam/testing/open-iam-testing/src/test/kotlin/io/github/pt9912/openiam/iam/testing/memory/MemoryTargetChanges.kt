@@ -167,6 +167,12 @@ enum class TargetConfigDefect {
     OPEN_CHANGE_UNCHECKED,
     OPEN_CHANGE_EXISTENCE_BEFORE_PERMISSION,
     OPEN_CHANGE_OF_OTHER_KIND,
+    OPEN_CHANGE_RETURNS_FINISHED,
+    CHANGE_STARTS_AT_ZERO,
+    CHANGE_VERSION_STAYS,
+    SELF_REJECT_IS_BLOCKED,
+    DERIVATION_LIMIT_BEFORE_PERMISSION,
+    DERIVATION_LIMIT_AFTER_TARGET,
     DERIVATION_UNCHECKED,
     DERIVATION_EXISTENCE_BEFORE_PERMISSION,
     DERIVATION_READ_PROPOSE_DENIED,
@@ -182,6 +188,7 @@ enum class TargetConfigDefect {
     DISABLE_KEEPS_VERSION,
     DISABLE_BUMPS_WHEN_OFF,
     DISABLE_KEEPS_PENDING,
+    DISABLE_WHEN_OFF_KEEPS_PENDING,
     DISABLE_EXPIRES_MAPPING,
     DISABLE_KEEPS_DERIVATION,
     DISABLE_SUPERSEDES_MAPPING,
@@ -308,7 +315,7 @@ internal class TargetChangeEngine(
         val entry = ChangeEntry(
             access.nextId(), targetId, kind, if (on(TargetConfigDefect.BASE_VERSION_ZERO)) 0 else base, mapping,
             requester(c), if (on(TargetConfigDefect.REQUESTED_AT_EPOCH)) Instant.EPOCH else access.now,
-            TargetChangeState.PENDING, null, null, null, 1,
+            TargetChangeState.PENDING, null, null, null, if (on(TargetConfigDefect.CHANGE_STARTS_AT_ZERO)) 0 else 1,
         )
         world.changes[entry.id] = entry
         if (on(TargetConfigDefect.PROPOSE_APPLIES)) applyStand(entry, t)
@@ -389,14 +396,14 @@ internal class TargetChangeEngine(
                 Step.VERSION -> checkChangeVersion(change, expected, skipsVersion)
                 Step.STATE -> checkChangeState(change, ignoresState)
                 Step.CONDITION -> if (approve || !on(TargetConfigDefect.REJECT_NO_IDENTITY_ACCEPTED)) condition(c)
-                else -> if (approve) fourEyes(c, change)
+                else -> if (approve || on(TargetConfigDefect.SELF_REJECT_IS_BLOCKED)) fourEyes(c, change)
             }
         }
         finishDecision(c, change, approve)
     }
 
     private fun finishDecision(c: SecurityContext, change: ChangeEntry, approve: Boolean) {
-        change.version++
+        if (!on(TargetConfigDefect.CHANGE_VERSION_STAYS)) change.version++
         change.decidedBy = world.actorRecord(c)
         change.decidedAt = access.now
         if (approve) {
@@ -501,7 +508,7 @@ internal class TargetChangeEngine(
                 else -> checkAuthor(c, change)
             }
         }
-        change.version++
+        if (!on(TargetConfigDefect.CHANGE_VERSION_STAYS)) change.version++
         change.state = TargetChangeState.WITHDRAWN
     }
 
@@ -521,7 +528,8 @@ internal class TargetChangeEngine(
         target(c, targetId)
         val any = on(TargetConfigDefect.OPEN_CHANGE_OF_OTHER_KIND)
         return world.changes.values.firstOrNull {
-            it.targetId == targetId && it.state == TargetChangeState.PENDING && (any || it.kind == kind)
+            it.targetId == targetId && (it.state == TargetChangeState.PENDING ||
+                on(TargetConfigDefect.OPEN_CHANGE_RETURNS_FINISHED)) && (any || it.kind == kind)
         }?.let(::view)
     }
 
@@ -543,7 +551,9 @@ internal class TargetChangeEngine(
         }
         val readable = !(on(TargetConfigDefect.DERIVATION_READ_PROPOSE_DENIED) && !has(c, kind, approve(kind)))
         if (!readable) throw rejected(ErrorCode.ACCESS_DENIED)
+        if (on(TargetConfigDefect.DERIVATION_LIMIT_BEFORE_PERMISSION)) limitRulesOf(paging).validate(limit)
         needRead(c, kind, TargetConfigDefect.DERIVATION_UNCHECKED)
+        if (on(TargetConfigDefect.DERIVATION_LIMIT_AFTER_TARGET)) target(c, targetId)
         limitRulesOf(paging).validate(limit)
         target(c, targetId)
         val any = on(TargetConfigDefect.DERIVATION_OF_OTHER_KIND)
@@ -601,18 +611,18 @@ internal class TargetChangeEngine(
             t.adoptionVersion++
         }
         world.changes.values.filter { it.targetId == targetId && it.state == TargetChangeState.PENDING }
-            .filter(::expiresWithDisable).forEach {
+            .filter { expiresWithDisable(it, wasOn) }.forEach {
                 it.state = TargetChangeState.EXPIRED
                 it.expiredBy = TargetChangeExpiry.DISABLE
-                it.version++
+                if (!on(TargetConfigDefect.CHANGE_VERSION_STAYS)) it.version++
             }
         if (on(TargetConfigDefect.DISABLE_KEEPS_DERIVATION)) return
         world.derivations.values.filter { it.targetId == targetId }.filter(::supersededByDisable)
             .forEach { it.state = TargetDerivationState.SUPERSEDED }
     }
 
-    private fun expiresWithDisable(e: ChangeEntry) = if (e.kind == TargetChangeKind.AUTO_ADOPT) {
-        !on(TargetConfigDefect.DISABLE_KEEPS_PENDING)
+    private fun expiresWithDisable(e: ChangeEntry, wasOn: Boolean) = if (e.kind == TargetChangeKind.AUTO_ADOPT) {
+        !on(TargetConfigDefect.DISABLE_KEEPS_PENDING) && (wasOn || !on(TargetConfigDefect.DISABLE_WHEN_OFF_KEEPS_PENDING))
     } else {
         on(TargetConfigDefect.DISABLE_EXPIRES_MAPPING)
     }

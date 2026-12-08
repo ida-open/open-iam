@@ -29,7 +29,12 @@ internal object ProvisioningOrderCatalog {
         OrderDefect.VIEW_TYPE_DROPPED to listOf(1, 4, 5, 6, 7, 8, 9, 10, 13),
         OrderDefect.VIEW_CREATED_AT_EPOCH to listOf(1, 4, 5, 6, 7, 8, 9, 10, 13),
         OrderDefect.LIST_LSB_SIGNED to listOf(2),
-        OrderDefect.LIST_UNCHECKED to listOf(2),
+        OrderDefect.LIST_IGNORES_SHARED_TYPE to listOf(2),
+        OrderDefect.LIST_REQUIRES_TYPE_WIDE_READ to listOf(2),
+        OrderDefect.LIST_LIMIT_BEFORE_PERMISSION to listOf(3),
+        OrderDefect.DECIDE_ORDER_PERMISSION_IGNORED to listOf(5),
+        OrderDefect.OWN_IDENTITY_ONLY to listOf(5),
+        OrderDefect.LIST_UNCHECKED to listOf(2, 3),
         OrderDefect.LIST_DECIDE_PERMISSION_ACCEPTED to listOf(2),
         OrderDefect.LIST_FOREIGN_TENANT to listOf(2),
         OrderDefect.FILTER_IGNORES_TARGET to listOf(2, 3, 4),
@@ -38,7 +43,7 @@ internal object ProvisioningOrderCatalog {
         OrderDefect.FILTER_ANY_OF to listOf(2, 4),
         OrderDefect.UNREADABLE_LISTED to listOf(2, 3),
         OrderDefect.RESTRICTED_NEVER_SET to listOf(2, 3),
-        OrderDefect.RESTRICTED_ALWAYS_SET to listOf(2),
+        OrderDefect.RESTRICTED_ALWAYS_SET to listOf(2, 3),
         OrderDefect.LIMIT_COUNTS_UNREADABLE to listOf(3),
         OrderDefect.DECIDE_EXISTENCE_BEFORE_PERMISSION to listOf(4),
         OrderDefect.DECIDE_UNCHECKED to listOf(4, 5, 6),
@@ -85,7 +90,7 @@ internal object ProvisioningOrderCatalog {
         else GovernanceCatalog.numbers("POR-SC", 6, 10, 16)
     }
 
-    /** Seiten und `limit` von `list`; die Reihenfolge gegen Berechtigung und Existenz ist nicht festgelegt. */
+    /** Seiten und `limit` von `list`; die Berechtigung geht der Formprüfung voraus. */
     val pages: Map<PageDefect, Set<String>> = listOf(
         PageDefect.UNSORTED to listOf(2),
         PageDefect.SIGNED_ORDER to listOf(2),
@@ -107,6 +112,12 @@ internal object ProvisioningOrderCatalog {
      */
     val batches: Map<BatchDefect, Set<String>> = listOf(
         BatchDefect.SET_IGNORES_STATE to listOf(7, 10),
+        BatchDefect.ITEMS_KEEP_INSERTION_ORDER to listOf(7),
+        BatchDefect.ACCEPT_KEEPS_VERSION to listOf(7),
+        BatchDefect.REQUIRES_READ_FOR_RESUME to listOf(8),
+        BatchDefect.EMPTY_SET_SKIPS_CONDITION to listOf(9),
+        BatchDefect.TYPE_PERMISSION_NOT_BOUND_TO_MAPPING to listOf(8),
+        BatchDefect.TYPE_REQUIRES_WHOLE_TYPE to listOf(8),
         BatchDefect.SET_IGNORES_REASON to listOf(7),
         BatchDefect.SET_ALL_TARGETS to listOf(7, 8, 9),
         BatchDefect.SUPERSEDED_RESUMED to listOf(7),
@@ -146,6 +157,11 @@ internal object ProvisioningOrderCatalog {
      */
     val releases: Map<ReleaseDefect, Set<String>> = listOf(
         ReleaseDefect.LIST_UNCHECKED to listOf(12),
+        ReleaseDefect.LIST_ORDERS_BY_UTF16 to listOf(11),
+        ReleaseDefect.INCLUDES_RELEASED_TARGETS to listOf(13),
+        ReleaseDefect.DUPLICATE_TARGETS_ACCEPTED to listOf(14),
+        ReleaseDefect.RELEASE_ACTOR_CONTEXT_DROPPED to listOf(13),
+        ReleaseDefect.RELEASE_REMOVES_ACCOUNT to listOf(13),
         ReleaseDefect.LIST_ORDER_PERMISSION_ACCEPTED to listOf(12),
         ReleaseDefect.LIST_EXISTENCE_BEFORE_PERMISSION to listOf(12),
         ReleaseDefect.LIST_FOREIGN_TENANT to listOf(12),

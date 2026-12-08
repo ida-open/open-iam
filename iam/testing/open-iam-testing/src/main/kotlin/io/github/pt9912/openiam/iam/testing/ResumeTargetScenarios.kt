@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.testing.oracle
@@ -12,11 +13,12 @@ import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.RECONCILING
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderView
 import io.github.pt9912.openiam.iam.api.ResumeOutcome
 import io.github.pt9912.openiam.iam.api.ResumeResult
+import java.util.UUID
 
 /** Der Aufruf von `resumeTarget` mit den Berechtigungen zum Lesen und Entscheiden und frischer `commandId`. */
 internal fun OrderRun.resume(
     target: String = "t-1",
-    ctx: SecurityContext = caller.context(ORDER_READ, ORDER_DECIDE),
+    ctx: SecurityContext = caller.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE),
     commandId: String = cmd(),
 ): ResumeResult = port.resumeTarget(ctx, target, commandId)
 
@@ -32,11 +34,14 @@ internal object ResumeTargetScenarios {
         val run = OrderRun(subject)
         run.fixture.storedMapping("t-1")
         val third = run.cast.third.identityId
-        val first = run.seed(attempts = 3, readRetries = 2)
-        val second = run.seed(subject = third, attempts = 1)
+        val first = run.seed(id = UUID(Long.MIN_VALUE, 0x10), attempts = 3, readRetries = 2)
+        val second = run.seed(id = UUID(1, 0x20), subject = third, attempts = 1)
         val outside = outsideTheSet(run)
         val stale = run.seed(superseded = true)
         val result = run.resume()
+        oracle(result.items.map { it.orderId } == listOf(stale.orderId, second.orderId, first.orderId)) {
+            "resumeTarget ordnet die Aufträge nach UUID-Bytes: $result"
+        }
         val byId = result.items.associateBy { it.orderId }
         oracle(byId.keys == setOf(first.orderId, second.orderId, stale.orderId) && result.items.size == 3) {
             "resumeTarget nennt die Aufträge der Menge: $result"
@@ -47,7 +52,8 @@ internal object ResumeTargetScenarios {
             }
             val after = run.view(order.orderId)
             oracle(after.state == RECONCILING && after.attempts == 0 && after.readRetries == 0 &&
-                after.targetId == order.targetId && after.subjectId == order.subjectId) { "Wirkung: $after" }
+                after.targetId == order.targetId && after.subjectId == order.subjectId &&
+                after.version == order.version + 1) { "Wirkung: $after" }
         }
         oracle(byId.getValue(stale.orderId).result == ResumeOutcome.REJECTED) { "überholter Auftrag: $result" }
         run.unchanged("resumeTarget", stale, *outside.toTypedArray())
@@ -78,10 +84,10 @@ internal object ResumeTargetScenarios {
         expectCode(denied, "resumeTarget ohne provisioning.order.decide") { run.resume(ctx = read) }
         expectCode(denied, "resumeTarget ohne Berechtigung") { run.resume(ctx = run.caller.context()) }
         expectCode(denied, "resumeTarget im Mandanten B") {
-            run.resume(ctx = run.caller.context(ORDER_READ, ORDER_DECIDE, tenant = TENANT_B))
+            run.resume(ctx = run.caller.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE, tenant = TENANT_B))
         }
         run.fixture.storedMappingInTenantB("t-1")
-        val inB = run.resume(ctx = run.caller.context(ORDER_READ, ORDER_DECIDE, tenant = TENANT_B))
+        val inB = run.resume(ctx = run.caller.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE, tenant = TENANT_B))
         oracle(inB.items.isEmpty() && !inB.restrictedToReadable) { "resumeTarget im Mandanten B, eigene Abbildung: $inB" }
         val withoutMapping = run.seed(target = "t-3")
         expectCode(denied, "resumeTarget eines Ziels ohne Abbildung") { run.resume("t-3") }
@@ -91,6 +97,24 @@ internal object ResumeTargetScenarios {
         expectCode(denied, "resumeTarget bei leerer Menge ohne Berechtigung") { run.resume("t-4", read) }
         run.unchanged("resumeTarget", order, withoutMapping)
         perOrder(run)
+        usesTypesFromMapping(run)
+    }
+
+    private fun usesTypesFromMapping(run: OrderRun) {
+        val fixture = run.typeFixture()
+        fixture.storedMapping("typed-target", setOf("identity"))
+        val eligible = run.seed(target = "typed-target")
+        val foreign = uuid(0x198)
+        fixture.order(OrderSeed(uuid(0x199), "other", foreign, QUARANTINED), "project")
+        val actor = Actor(run.caller.issuer, run.caller.name)
+        fixture.allow(actor, ORDER_DECIDE, ResourceRef.Object(foreign))
+        expectCode(ErrorCode.ACCESS_DENIED, "resumeTarget ohne ANY_OF_TYPE an einem Quelltyp der Abbildung") {
+            run.resume("typed-target", run.reading())
+        }
+        fixture.allow(actor, ORDER_DECIDE, ResourceRef.Object(eligible.subjectId))
+        val result = run.resume("typed-target", run.reading())
+        oracle(result.items.map { it.orderId } == listOf(eligible.orderId) &&
+            run.view(eligible.orderId).state == RECONCILING) { "resumeTarget mit objektgebundenem ANY_OF_TYPE: $result" }
     }
 
     /** `SPEC-483` Nr. 6 b), c), e): je Auftrag die Berechtigung, die Sicht nennt allein lesbare Aufträge. */
@@ -123,6 +147,10 @@ internal object ResumeTargetScenarios {
             "resumeTarget nennt allein lesbare Aufträge: $result"
         }
         oracle(run.fixture.orderState(hidden.orderId) == QUARANTINED) { "ein nicht lesbarer Auftrag ohne Berechtigung" }
+        val accepted = run.seed(target = "t-7")
+        val withoutRead = run.resume("t-7", run.caller.context(ORDER_DECIDE))
+        oracle(withoutRead.items.isEmpty() && withoutRead.restrictedToReadable &&
+            run.view(accepted.orderId).state == RECONCILING) { "Aufnahme ohne Leserecht: $withoutRead" }
     }
 
     /** SPEC-119 Nr. 3 b), e), SPEC-483 Nr. 6 d), f): Bedingung, eigene Person, ihre Reihenfolge. */
@@ -133,10 +161,20 @@ internal object ResumeTargetScenarios {
         condition(run, order)
         ownPerson(run)
         ownPersonMixed(run)
+        emptyNeedsAnIdentity(run)
+    }
+
+    private fun emptyNeedsAnIdentity(run: OrderRun) {
+        run.fixture.storedMapping("empty")
+        expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "resumeTarget braucht auch bei leerer Menge eine Identität") {
+            run.resume("empty", run.caller.context(ORDER_DECIDE, identified = false))
+        }
+        val empty = run.resume("empty")
+        oracle(empty.items.isEmpty() && !empty.restrictedToReadable) { "leere Auftragsmenge: $empty" }
     }
 
     private fun condition(run: OrderRun, order: ProvisioningOrderView) {
-        val unidentified = run.caller.context(ORDER_READ, ORDER_DECIDE, identified = false)
+        val unidentified = run.caller.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE, identified = false)
         expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "resumeTarget ohne Identität des Principals") {
             run.resume(ctx = unidentified)
         }
@@ -151,7 +189,7 @@ internal object ResumeTargetScenarios {
         for ((label, m) in listOf("der Art SERVICE" to service, "in DISABLED mit LEFT" to left,
             "die nie ACTIVE war" to never)) {
             expectCode(ErrorCode.ACCESS_DENIED, "resumeTarget durch eine Identität $label") {
-                run.resume(ctx = m.context(ORDER_READ, ORDER_DECIDE))
+                run.resume(ctx = m.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE))
             }
         }
         run.unchanged("resumeTarget ohne erfüllte Bedingung", order)
@@ -166,7 +204,7 @@ internal object ResumeTargetScenarios {
             run.resume("t-2")
         }
         expectCode(ErrorCode.FOUR_EYES_VIOLATION, "resumeTarget zur Person durch einen anderen Principal") {
-            run.resume("t-2", twin.context(ORDER_READ, ORDER_DECIDE))
+            run.resume("t-2", twin.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE))
         }
         run.fixture.storedMapping("t-3")
         val ownStale = run.seed(target = "t-3", subject = run.caller.identityId, superseded = true)
@@ -177,10 +215,10 @@ internal object ResumeTargetScenarios {
         run.fixture.storedMapping("t-4")
         val ownOfService = run.seed(target = "t-4", subject = service.identityId)
         expectCode(ErrorCode.ACCESS_DENIED, "resumeTarget zur eigenen Identität der Art SERVICE") {
-            run.resume("t-4", service.context(ORDER_READ, ORDER_DECIDE))
+            run.resume("t-4", service.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE))
         }
         expectCode(ErrorCode.IDENTITY_CONTEXT_MISSING, "resumeTarget zur eigenen Person ohne Identität im Kontext") {
-            run.resume("t-2", run.caller.context(ORDER_READ, ORDER_DECIDE, identified = false))
+            run.resume("t-2", run.caller.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE, identified = false))
         }
         run.unchanged("resumeTarget zur eigenen Person", own, ownStale, ownOfService)
     }
@@ -234,7 +272,7 @@ internal object ResumeTargetScenarios {
     }
 
     private fun otherScopes(run: OrderRun, pending: ProvisioningOrderView) {
-        val other = run.cast.third.context(ORDER_READ, ORDER_DECIDE)
+        val other = run.cast.third.context(ORDER_READ, OBJECT_READ, ORDER_DECIDE)
         oracle(run.resume(ctx = other, commandId = "dup").items.map { it.orderId } == listOf(pending.orderId)) {
             "dieselbe commandId eines anderen Principals"
         }
