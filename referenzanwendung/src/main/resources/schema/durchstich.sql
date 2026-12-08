@@ -149,54 +149,12 @@ CREATE TABLE IF NOT EXISTS blf_installation_audit_checkpoint (
 ALTER TABLE blf_audit_checkpoint ADD COLUMN IF NOT EXISTS signed_at_submicro bigint;
 ALTER TABLE blf_installation_audit_checkpoint ADD COLUMN IF NOT EXISTS signed_at_submicro bigint;
 
--- Regelpakete und Neuberechnung: Tabellen des Katalogs (blf-catalog, SPEC-446 Nr. 5) und der Auftraege
--- (RecalculationStore, SPEC-441 Nr. 6), das berechnete Attribut der Identitaet und der Stand der Regel im Audit
--- (SPEC-123 a)).
+-- Regelpakete und Neuberechnung: Das Modulschema liefert die Katalogtabellen (SPEC-446 Nr. 5).
+-- Hier stehen die Auftraege (SPEC-441 Nr. 6), das berechnete Attribut und der Audit-Stand der Regel (SPEC-123 a)).
 ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS x_display_name text;
 ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS x_display_name text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS rule_package_id text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS rule_package_version text;
-
-CREATE TABLE IF NOT EXISTS blf_rule_package_sequence (
-    tenant_id     text   NOT NULL,
-    counter_id    text   NOT NULL,
-    last_sequence bigint NOT NULL,
-    PRIMARY KEY (tenant_id, counter_id)
-);
-
-CREATE TABLE IF NOT EXISTS blf_rule_package_receipt (
-    tenant_id   text   NOT NULL,
-    package_id  text   NOT NULL,
-    version     text   NOT NULL,
-    digest      text   NOT NULL,
-    sequence    bigint NOT NULL,
-    received_at text   NOT NULL,
-    content     text   NOT NULL,
-    signatures  text   NOT NULL,
-    PRIMARY KEY (tenant_id, package_id, version, digest),
-    UNIQUE (tenant_id, sequence)
-);
-
-CREATE TABLE IF NOT EXISTS blf_rule_package_lifecycle (
-    tenant_id  text NOT NULL,
-    package_id text NOT NULL,
-    version    text NOT NULL,
-    digest     text NOT NULL,
-    status     text NOT NULL,
-    PRIMARY KEY (tenant_id, package_id, version, digest)
-);
-
-CREATE TABLE IF NOT EXISTS blf_rule_package_state (
-    tenant_id        text   NOT NULL,
-    state_key        text   NOT NULL,
-    package_id       text   NOT NULL,
-    active_version   text,
-    active_digest    text,
-    active_sequence  bigint,
-    highest_sequence bigint NOT NULL,
-    revision         bigint NOT NULL,
-    PRIMARY KEY (tenant_id, state_key)
-);
 
 CREATE TABLE IF NOT EXISTS blf_recalculation_job (
     tenant_id            text        NOT NULL,
