@@ -145,20 +145,21 @@ object TenantRegistryContract {
      * offene); `update` mit veralteter `version` ist `false` ohne Wirkung (SPEC-441 Nr. 3 d)).
      */
     private fun updatesWithVersion(subject: TenantRegistrySubject) = with(subject) {
+        val tenantId = TenantId("contract-update-version")
         val withLocks = Tenant(
-            Q, TenantState.SUSPENDED, 3, SINCE,
+            tenantId, TenantState.SUSPENDED, 3, SINCE,
             listOf(TenantLock(LOCKED_AT, LOCKED_AT.plusSeconds(60)), TenantLock(LOCKED_AT.plusSeconds(120))),
         )
         insert(withLocks)
-        oracle(find(Q) == withLocks) { "find liest die Einträge von locks nicht unverändert: ${find(Q)}" }
+        oracle(find(tenantId) == withLocks) { "find liest die Einträge von locks nicht unverändert: ${find(tenantId)}" }
         val resumed = withLocks.copy(
             state = TenantState.ACTIVE, version = 4,
             locks = listOf(withLocks.locks[0], withLocks.locks[1].copy(until = LOCKED_AT.plusSeconds(180))),
         )
         val stale = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 2) }
-        oracle(!stale && find(Q) == withLocks) { "update mit veralteter version wirkte oder meldete true" }
+        oracle(!stale && find(tenantId) == withLocks) { "update mit veralteter version wirkte oder meldete true" }
         val fresh = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 3) }
-        oracle(fresh && find(Q) == resumed) { "update mit passender version speicherte den Satz nicht unverändert" }
+        oracle(fresh && find(tenantId) == resumed) { "update mit passender version speicherte den Satz nicht unverändert" }
         val again = unitOfWork.execute(TransactionScope.Installation) { tx -> store.update(tx, resumed, 3) }
         oracle(!again) { "update mit der version vor dem letzten update meldete true" }
     }
