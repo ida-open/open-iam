@@ -80,6 +80,9 @@ class PostgresSchemaTest {
             "Mandant fehlt im Schlüssel" to module.replace("[tenant_id, id]", "[id]"),
             "Installation mit tenant_id" to module.replace("iam_test_record", "blf_installation_test"),
             "Tabelle kollidiert" to module.replace("iam_test_record", "blf_command"),
+            "Typentabelle aus Modulressource" to module.replace("iam_test_record", "obj_manual"),
+            "leere Indexliste" to module.replace("    primary_key", "    indices: []\n    primary_key"),
+            "leere Constraintliste" to module.replace("    primary_key", "    constraints: []\n    primary_key"),
         )
         for ((label, input) in variants) {
             resource("invalid", input)

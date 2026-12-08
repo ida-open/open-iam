@@ -136,7 +136,9 @@ internal object SchemaYamlReader {
 
     private fun Map<String, Any?>.optionalList(key: String): List<*> {
         if (key !in this) return emptyList<Any>()
-        return this[key] as? List<*> ?: throw IllegalArgumentException("$key muss eine Liste sein")
+        val list = this[key] as? List<*>
+        require(!list.isNullOrEmpty()) { "$key muss eine nichtleere Liste sein oder fehlen" }
+        return list
     }
 
     private fun Map<String, Any?>.flag(key: String): Boolean {

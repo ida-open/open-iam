@@ -37,7 +37,11 @@ object PostgresSchema {
             require(matches.size == 1) {
                 "Genau eine Schemaressource für $artifact erwartet, gefunden: ${matches.size}"
             }
-            tables.addAllTables(read(matches.single()))
+            val moduleTables = read(matches.single())
+            require(moduleTables.keys.all { it.startsWith("blf_") || it.startsWith("iam_") }) {
+                "Schemaressource $artifact: Modultabellen beginnen mit blf_ oder iam_"
+            }
+            tables.addAllTables(moduleTables)
         }
         SchemaTableValidation.validate(tables)
         return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
