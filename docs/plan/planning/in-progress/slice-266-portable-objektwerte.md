@@ -53,25 +53,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die öffentliche Objektwertform umfasst DECIMAL, DATE, DATETIME, ENUM und beide LIST-Elementtypen nach
+- [x] Die öffentliche Objektwertform umfasst DECIMAL, DATE, DATETIME, ENUM und beide LIST-Elementtypen nach
       SPEC-001 und SPEC-254. Vorhandene Skalare und Schutzformen bleiben verwendbar. Die Signaturen der
       skalaren Zielwerte und der Recordspeicherwerte behalten ihre Bedeutung.
-- [ ] Vertragstests am vorhandenen Objekt-Port belegen Snapshotprüfung, neues und bestehendes Werteverhalten
+- [x] Vertragstests am vorhandenen Objekt-Port belegen Snapshotprüfung, neues und bestehendes Werteverhalten
       sowie Digest-Replay. Verbrauchertests belegen `ValidationRequest`, `ObjectStore.pageByValue` und die
       skalare Korrelationsgrenze mit den in §3 genannten Orakeln.
-- [ ] Der Signaturstand und seine Prüfung erfassen die betroffenen Ports. Der Vergleich dokumentiert
+- [x] Der Signaturstand und seine Prüfung erfassen die betroffenen Ports. Der Vergleich dokumentiert
       Kotlin-/Java-Nutzbarkeit, den auslösbaren Versionsentscheid und gegebenenfalls Bump und Migrationsnotiz.
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update für den öffentlichen Objektwertvertrag.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Ein neuer Beleg liegt in `evidence/` des
+- [x] Doku-Update für den öffentlichen Objektwertvertrag.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Ein neuer Beleg liegt in `evidence/` des
       zugehörigen Eintrags. §7 nennt den Beleg oder hält fest, dass keine Beobachtung angefallen ist.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die Wellen-Closure prüft die drei Paarungen aus Anker, Folge-Slice und Register.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die Wellen-Closure prüft die drei Paarungen aus Anker, Folge-Slice und Register.
 
 ## 3. Plan (vor Code)
 
@@ -128,12 +128,14 @@ Slice 257 prüft dieselbe Auflösung in PostgreSQL für Live-Wert, Historie und 
 - `wave-004-kern` bindet `BusinessLogicRuntime.validate` an die gemeinsame Snapshot-Prüfung und trägt vor der ersten
   Berechnung mit erweiterten Werten die Prüfung und Auswertung in `RuleChecker` und `Evaluator`. Das umfasst
   Objektwerte aus `EvaluationRequest.change`, die Typkenntnis der Abhängigkeitsanalyse
-  (SPEC-456, `DependencyRequest`) und den berechneten Objektpfad in `ObjectComponent` und `RecalculationPreparation`.
+  (SPEC-456, `DependencyRequest` ) und den berechneten Objektpfad in `ObjectComponent` und
+  `RecalculationPreparation` .
   Dazu gehören `PreviewValues` (SPEC-388),
   `UndeterminedPreview` (SPEC-403), `RecalculationBlock.baseline` (SPEC-386 Nr. 9) und deren PostgreSQL-Codec
   in `PostgresRecalculationData`. Das Replay-Orakel im PostgreSQL-Durchstich liest Bestandswerte und einen neuen
   bestimmten Baseline-Wert. In dieser Welle wird auch `schemaVersion` im Ereignis aus `slice-145` gebunden.
-- `slice-247` in `wave-005-iam` belegt die Abweisung inkompatibler Korrelationsabbildungen beim Vorlegen und Freigeben
+- `slice-247` in `wave-005-iam` belegt die Abweisung inkompatibler Korrelationsabbildungen beim Vorlegen und
+  Freigeben
   (`CONNECTOR_CONFIGURATION_INVALID` mit Feldpfad), den dauerhaft abgewiesenen Anlage- bzw. Änderungsauftrag
   mit wirksamer Alt-Abbildung (`MAPPING_VIOLATION`) und den weiter möglichen Entzug (SPEC-137 Nr. 11).
 - `wave-006-adapter` bindet die REST-Objektwerte und Vorschauen vor der ersten Freigabe der Endpunkte an
@@ -172,25 +174,28 @@ dasteht.
 
 - Ein gemeinsamer Typ zieht Listen in den skalaren Zielvertrag oder RecordStore-Werte in die
   Objektpopulation. Signaturvergleich und Fall mit falscher Wertfamilie halten die Grenze.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Die Signaturen halten den RecordStore und die skalare Zielkorrelation getrennt.
 - Eine neue Kodierung ändert einen vorhandenen Command-Digest. Der Fall mit einem bestehenden
-  Befehlsinhalt beobachtet die bisherige Bytefolge. **Ausgang:** bei Closure.
+  Befehlsinhalt beobachtet die bisherige Bytefolge. **Ausgang:** eingetreten für neue Wertformen im Review.
+  Bestehende Digests und getrennte Typfamilien sind durch Gegenproben belegt.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
-
-Offen bis zur Closure.
+- **Was hat funktioniert:** Der Objektport führt die portablen Wertfamilien über Snapshotprüfung,
+  Objektsicht und Replay. Die bestehenden Byteformen für skalare Werte und MACs sind geprüft.
+  Die Referenzkomposition hält die Zielkorrelation auf den unterstützten skalaren Formen.
+  [Verifikation](../../../reviews/2026-12-08-slice-266-verifikation.md).
+- **Was ging anders als geplant:** Die Nachschau hat Typkollisionen bei leeren Listen und Datumswerten,
+  die Summe expandierter Dezimalwerte und einzelne Surrogate im Replay erkannt. Getrennte
+  Gegenproben halten die Fehlerzuordnungen und Grenzen fest.
+- **Steering-Loop-Eintrag:** Digest-Proben unterscheiden Wertart, Reihenfolge und Unicode-Form und
+  beobachten zugleich, dass ein Konflikt keine erneute Policy-Frage auslöst.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall`, mit dem reproduzierbaren
+  Textlisten-Replay-Konflikt.
+- **Folge-Slice:** [slice-257](../open/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md)
+  bindet den PostgreSQL-Objektspeicher produktiv an das abgeleitete Registry-Schema.
+- **Risiken aus §6:** Beide mit Signaturvergleich, bestehenden Replay-Digests und gezielten
+  Gegenproben geprüft.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

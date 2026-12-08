@@ -39,7 +39,8 @@ Die PostgreSQL-Fälle prüfen diese Operationen am Bindungsspeicher. Workflow un
 Eintrittspunkte des Löschlaufs und `InitializationParticipant.applyRestore` trägt der Anschluss des Lebenszyklus
 in Wave 004. Der SPEC-357-Nr.-4-Vertrag hält den Aufruf der Zielentfernung in derselben Übernahmetransaktion.
 Die Änderungen an Abbildung, Bestandsaufnahme und Aufträgen trägt der produktive IAM-Zielpfad in Wave 005.
-Die Sicherheits-Übernahme validiert `singleHolder`, hält die Rechtezählerregel und schreibt Audit-Diff und Warnungen.
+Die Sicherheits-Übernahme validiert `singleHolder` , hält die Rechtezählerregel und schreibt Audit-Diff und
+Warnungen.
 Die fachliche Anwendung der Erklärung in der IAM-Policy trägt der Anschluss des IAM-Zielpfads in Wave 005.
 
 - `slice-250` trägt in `wave-005-iam` die Gegenstellenprüfung bei der Verwendung der Referenz.
@@ -48,7 +49,8 @@ Die fachliche Anwendung der Erklärung in der IAM-Policy trägt der Anschluss de
 
 ## 2. Definition of Done
 
-- [ ] `OperatorBindingPort.apply` hält in der produktiven Übernahmetransaktion die Belegungen nach `SPEC-357` Nr. 2 a).
+- [x] `OperatorBindingPort.apply` hält in der produktiven Übernahmetransaktion die Belegungen nach `SPEC-357` Nr. 2
+  a).
       Die Schlüsselbildung folgt den drei vorgegebenen kanonischen JSON-Arrays und SHA-256.
       Der Claim-Pfad arbeitet ohne Mandantenkennung nach `SPEC-446` Nr. 3 a). `referenceSecretRefs` zählen als
       `SecretRef`. Ein fremder Inhaber ergibt `OPERATOR_BINDING_INVALID` und
@@ -59,7 +61,8 @@ Die fachliche Anwendung der Erklärung in der IAM-Policy trägt der Anschluss de
       Der Übernahmepfad prüft angemeldete Quellprofile und `singleHolder`. Er belegt `singleHolder`-Validierung,
       Rechtezähler, `DECLARED`/`CHANGED`/`WITHDRAWN` und `WARN` für eine angenommene Liste mit Erklärung,
       auch wenn der vollständige Stand unverändert ist.
-- [ ] Die vorhandenen Vertragsfälle sind an der produktiven Übernahme mit PostgreSQL belegt. Der Nachweis erfasst jede
+- [x] Die vorhandenen Vertragsfälle sind an der produktiven Übernahme mit PostgreSQL belegt. Der Nachweis erfasst
+  jede
       der drei Wertarten, `referenceSecretRefs` gegen `secretRefs`, zwei gleichzeitige Übernahmen desselben Werts
       mit höchstens einem Erfolg sowie die Freigabe und Rücknahme von Belegungen nach `SPEC-357` Nr. 2 a) und 3.
       Ein Fehler beim Erfolgs-Audit lässt Stand, Versionszeile und alle Claims unverändert. Der Test der
@@ -67,16 +70,16 @@ Die fachliche Anwendung der Erklärung in der IAM-Policy trägt der Anschluss de
       Claims und deaktiviert den wiederhergestellten Stand vor neuer Übergabe. Der Zielentfernungsfall prüft
       Rechtezähler, denselben `tx`, Ersatz und Rücknahme der Teilnehmerwirkung. Bei unaufgelöster Entfernen-ID
       scheitert die Übernahme vor Commit. Der Ortskonflikt trägt den W003-Anteil von `SEC-45`.
-- [ ] Die Keycloak-Basiskomposition verwendet ausschließlich eine vom Betreiber wirksam gebundene Referenz oder eine
+- [x] Die Keycloak-Basiskomposition verwendet ausschließlich eine vom Betreiber wirksam gebundene Referenz oder eine
       Voreinstellung, deren zulässiger Einsatz die Eindeutigkeit wahrt. Ein Lauf mit zwei Mandanten belegt, dass
       die Komposition keine Referenz gemeinsam belegt und getrennte explizite Referenzen wirksam bleiben.
       Die explizite Betreiberübergabe folgt auf Schema- und Mandanteninitialisierung. Der normale Zugangspfad
       prüft vor der Secret-Auflösung, dass eine passende Übernahme gilt.
-- [ ] `make gates` ist grün.
-- [ ] Review-Report unter `docs/reviews/` und getrennte Verifikation liegen vor.
-- [ ] Die betreiberseitige Angabe der Keycloak-Referenz ist am betroffenen Einstieg dokumentiert.
-- [ ] Closure-Notiz, Steering-Loop-Lerneintrag, Beobachtungs-Register und Risikoausgänge sind fortgeschrieben.
-- [ ] CO-002 und Roadmap nennen den Beleg für den W003-Teil. Die Wellen-Closure prüft die drei Paarungen.
+- [x] `make gates` ist grün.
+- [x] Review-Report unter `docs/reviews/` und getrennte Verifikation liegen vor.
+- [x] Die betreiberseitige Angabe der Keycloak-Referenz ist am betroffenen Einstieg dokumentiert.
+- [x] Closure-Notiz, Steering-Loop-Lerneintrag, Beobachtungs-Register und Risikoausgänge sind fortgeschrieben.
+- [x] CO-002 und Roadmap nennen den Beleg für den W003-Teil. Die Wellen-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -154,35 +157,50 @@ und Nr. 3 legen die Belegung fest. `slice-254` liegt in `done/` und liefert den 
 `RecordStore`. `slice-265` liegt in `done/` und belegt den produktiven PostgreSQL-Roundtrip von
 `bindingChange`. Der bestehende PostgreSQL-Durchstich trägt die Fälle dieses Slice.
 
-- `in-progress` → `next`, wenn der Zuschnitt außer dem Träger der Belegung und den betroffenen Kompositionseinstiegen
+- `in-progress` → `next` , wenn der Zuschnitt außer dem Träger der Belegung und den betroffenen
+  Kompositionseinstiegen
   weitere ungebundene Schnittstellenarbeit verlangt.
 - `in-progress` → `open`, wenn eine im Plan konkret benannte externe Transaktions- oder Schemafunktion ausfällt.
 
 ## 5. Closure-Trigger
 
-Transaktions-, Konkurrenz- und Kompositionsbelege liegen auf dem integrierten Stand vor. Review und Verifikation sind
+Transaktions-, Konkurrenz- und Kompositionsbelege liegen auf dem integrierten Stand vor. Review und Verifikation
+sind
 dokumentiert. Die Closure-Notiz hält den Lerneintrag und verankert den W003-Nachweis in CO-002 und der Roadmap.
 
 ## 6. Risiken und offene Punkte
 
-- Ein Katalogfall belegt die In-Memory-Umsetzung, während eine produktive Transaktion die Belegung vorzeitig freigibt.
-  Der Produktionsnachweis deckt die Freigabe und die konkurrierende Übernahme ab. **Ausgang:** bei Closure eintragen.
+- Ein Katalogfall belegt die In-Memory-Umsetzung, während eine produktive Transaktion die Belegung vorzeitig
+  freigibt.
+  Der Produktionsnachweis deckt die Freigabe und die konkurrierende Übernahme ab. **Ausgang:** entfallen.
+  Konkurrenzprobe und gezielter Gegenlauf belegen den Claim-Schutz.
 - Ein alter Kompositionsaufruf greift weiter auf die gemeinsame Referenz zu. Der Nachweis umfasst die normale
-  Basiskomposition und ihre Aufrufer. **Ausgang:** bei Closure eintragen.
+  Basiskomposition und ihre Aufrufer. **Ausgang:** eingetreten im ersten Kandidaten. Der produktive Datei-Provider
+  und die Bindungsfälle prüfen den korrigierten Pfad.
 - Das bestätigte Quellprofil muss mit dem tatsächlich komponierten Adapter übereinstimmen. Der öffentliche
-  `IdentitySource` meldet keine Netznutzung. Der Quelladapter-Vertrag und der Betreiberweg benennen die Registrierung.
-  **Ausgang:** bei Closure eintragen.
+  `IdentitySource` meldet keine Netznutzung. Der Quelladapter-Vertrag und der Betreiberweg benennen die
+  Registrierung.
+  **Ausgang:** weiter offen bis zur Anbindung des IAM-Quellenpfads in Wave 005.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen.
-- **Was ging anders als geplant:** offen.
-- **Steering-Loop-Eintrag:** offen.
-- **Beobachtungs-Register:** offen.
-- **Folge-Slices:** `slice-250` für den W005-Teil von CO-002. In Wave 004 prüft der Anschluss von
-  `FrameworkLifecycle` und Mandantenlöschlauf die produktive Bindung der Restore- und Freigabeoperation.
-  Der IAM-Zielpfad in Wave 005 prüft die tatsächliche Weiterverarbeitung nach SPEC-357 Nr. 4.
-- **Risiken aus §6:** offen.
+- **Was hat funktioniert:** Betreiberübernahme, installationsweite Belegung und Audit bilden eine
+  Datenbanktransaktion. PostgreSQL belegt Konkurrenz, Restore, Rücknahme und Rollback. Der Keycloak-Pfad
+  löst die übernommene Referenz vor dem Zielaufruf auf.
+  [Verifikation](../../../reviews/2026-12-08-slice-249-verifikation.md) .
+- **Was ging anders als geplant:** Der erste Nachweis brauchte einen tatsächlichen Datei-Provider ohne
+  Standardreferenz. Die Nachschau trennte fehlende Übernahme, unzulässige Zielkonfiguration und fremden
+  Mandanten in der Fehlerzuordnung. Ein fehlender persistenter Stand bleibt nach leerer Erstannahme
+  und nach Restore vorübergehend.
+- **Steering-Loop-Eintrag:** Fälle für eine fehlende Bereitschaft lesen den persistenten Stand nach
+  primär akzeptierter leerer Eingabe und nach Restore aus einem Replikat. Ein ersetzter versionierter
+  Stand belegt die Konfigurationsabweisung gesondert.
+- **Beobachtungs-Register:** `BEO-ALL/tragende-stelle-ohne-fall`, mit dem Beleg zum leeren Erststand.
+- **Folge-Slices:** [slice-250](../open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md)
+  bindet die Verwendung der Zugangsdaten an die Gegenstelle. Die Lifecycle-Anbindung von Restore und
+  Freigabe und der produktive IAM-Quellenpfad folgen in Wave 004 und Wave 005.
+- **Risiken aus §6:** Zwei im PostgreSQL- und Keycloak-Pfad geprüft. Das tatsächlich komponierte
+  Quellprofil bleibt Gegenstand des IAM-Quellenpfads.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
