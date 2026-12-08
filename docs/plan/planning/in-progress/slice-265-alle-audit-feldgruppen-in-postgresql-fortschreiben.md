@@ -77,6 +77,18 @@ Pflichtliste, optional fehlende Schlüssel und die in der Spezifikation bestimmt
 Zeitformen. Eine Gegenprobe ändert genau einen Feldtyp in der kanonischen Projektion. Ein unabhängiger alter
 Vektor hält den ursprünglichen `eventHash` und den `previousHash`-Bezug des nächsten Glieds.
 
+Die Feldabbildung setzt pro Gruppe Pflichtfelder und optionale Felder ausdrücklich. Ein gemeinsamer Leser
+prüft Schlüssel, An- und Abwesenheit und den JSON-Typ vor der typisierten Rekonstruktion. Die Audit-Zeile
+übergibt Kopf, Stammdaten und Ergänzungen an denselben Entwurfskonstruktor. Die Kanonisierung führt die
+Ergänzungen als Teil des bisherigen Hashinhalts. Vendor- und Referenzschema liefern die bestehenden Payloads
+als `TEXT`. Eine Migration physisch älterer JSONB-Spalten bleibt beim Migrationspfad der Wave 007.
+
+Die Prüfmatrix verbindet jede Gruppe mit einem festen, unabhängig gebildeten JSON- und Hashorakel. Die
+Speicherprobe belegt Nullabgrenzung, Pflichtlisten, exakte Zeitwerte und U+0000. Die Datenbankfälle prüfen rohe
+Payload, getrennte Ketten, gesperrte Kernschlüssel und die beobachtete Archivgrenze einschließlich Cursor.
+Gegenläufe lassen ein Pflichtfeld oder eine gespeicherte Ergänzung weg und erklären den ausgelösten Befund.
+Erzeugung fachlicher Ereignisse, fachliche Rechteprüfung und periodischer Verifier bleiben bei ihren Trägern.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`):
