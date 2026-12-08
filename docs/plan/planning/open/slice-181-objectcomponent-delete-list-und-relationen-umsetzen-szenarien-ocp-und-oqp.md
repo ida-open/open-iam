@@ -46,9 +46,10 @@ als Unterbau, und sind dort grün; jede Zusage, die sie prüfen, hat einen Fall,
 Komponente rot wird.
 
 Die Schreibpfade übernehmen den Schutz verwalteter Typen aus
-[Slice 257](../in-progress/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md) für `delete`, `createRelation`,
-`deleteRelation` und eingebettete Relationsänderungen in `create` und `update`. Die Prüfungen folgen
-SPEC-253 Nr. 10 d) und der Reihenfolge aus SPEC-440 Nr. 5. Sie tragen diesen Teil von `SEC-103` (a).
+[Slice 257](../in-progress/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md)
+für `delete`, `createRelation`, `deleteRelation` und eingebettete Relationsänderungen in `create` und `update`.
+Die Prüfungen folgen SPEC-253 Nr. 10 d) und der Reihenfolge aus SPEC-440 Nr. 5.
+Sie tragen diesen Teil von `SEC-103` (a).
 
 Gelesen vor dem Bauen: `slice-170` §3 (Lücken G-1 bis G-7 und die gewählten Formen des Doubles), `slice-149` §6
 (`OBJECT_REFERENCED` und `RELATION_INVALID` bei ausgehender Relation und fehlender Quelle, Trigger: Start dieses
