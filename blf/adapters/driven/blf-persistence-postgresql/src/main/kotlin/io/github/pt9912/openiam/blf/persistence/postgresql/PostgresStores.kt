@@ -40,6 +40,9 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.AuditJson
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.Sha256
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
@@ -47,14 +50,17 @@ import java.sql.SQLException
 import java.sql.Timestamp
 import java.sql.Types
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3); `SHARED` und `EXCLUSIVE` sperren bis zum Ende der Transaktion.
+ * Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3). Die Advisory-Sperre erhält die Reihenfolge der wartenden
+ * Zugriffe des Adapters. Die Zeilensperre hält den gelesenen Satz bis zum Ende der Transaktion.
  * `locks` steht in der Spalte `locks` als Text: je Eintrag `from|until` (ISO-8601, `until` leer, solange die Sperre
- * gilt), Einträge durch `;` getrennt. `since`, `deletion_due_at` und `erasure_started_at` stehen als ISO-8601-Text, ein
- * fehlendes Feld als `NULL`; `recorded_destroyed_keys` ist ein `text[]` in der Reihenfolge des Satzes.
+ * gilt), Einträge durch `;` getrennt. Das Grundschema speichert Zeitpunkte als `timestamptz` und die geordneten
+ * Schlüsselkennungen als JSON-Array. Die Text- und Array-Spalten bestehender Kompositionen bleiben lesbar und
+ * schreibbar. Ein fehlendes Feld steht als SQL-NULL.
  */
 class PostgresTenantRegistry : TenantRegistry {
     override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
@@ -63,7 +69,9 @@ class PostgresTenantRegistry : TenantRegistry {
             LockMode.SHARED -> " FOR SHARE"
             LockMode.EXCLUSIVE -> " FOR UPDATE"
         }
-        return tx.jdbc(tenantId).prepareStatement("SELECT $COLUMNS FROM blf_tenant WHERE tenant_id = ?$suffix").use {
+        val connection = tx.jdbc(tenantId)
+        if (lock != LockMode.NONE) connection.lockTenant(tenantId, shared = lock == LockMode.SHARED)
+        return connection.prepareStatement("SELECT $READ_COLUMNS FROM blf_tenant WHERE tenant_id = ?$suffix").use {
             it.setString(1, tenantId.value)
             it.executeQuery().use { rows -> if (rows.next()) tenant(rows) else null }
         }
@@ -71,6 +79,7 @@ class PostgresTenantRegistry : TenantRegistry {
 
     override fun insert(tx: Transaction, tenant: Tenant) {
         val connection = tx.jdbc(tenant.tenantId)
+        connection.lockTenant(tenant.tenantId, shared = false)
         connection.prepareStatement(
             "INSERT INTO blf_tenant ($COLUMNS) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).use {
@@ -82,6 +91,7 @@ class PostgresTenantRegistry : TenantRegistry {
 
     override fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean {
         val connection = tx.jdbc(tenant.tenantId)
+        connection.lockTenant(tenant.tenantId, shared = false)
         return connection.prepareStatement(
             "UPDATE blf_tenant SET state = ?, version = ?, locks = ?, since = ?, deletion_due_at = ?, " +
                 "erasure_started_at = ?, key_destruction_pending = ?, recorded_destroyed_keys = ? " +
@@ -94,20 +104,33 @@ class PostgresTenantRegistry : TenantRegistry {
         }
     }
 
+    private fun Connection.lockTenant(tenantId: TenantId, shared: Boolean) {
+        val key = Sha256.hex("open-iam/tenant-registry/v1\u0000${tenantId.value}").take(16).toULong(16).toLong()
+        val function = if (shared) "pg_advisory_xact_lock_shared" else "pg_advisory_xact_lock"
+        prepareStatement("SELECT $function(?)").use { statement ->
+            statement.setLong(1, key)
+            statement.execute()
+        }
+    }
+
     /** Bindet die acht Felder ohne `tenant_id` ab [first] in der Reihenfolge von [COLUMNS]. */
     private fun bindFields(connection: Connection, statement: PreparedStatement, first: Int, tenant: Tenant) {
         statement.setString(first, tenant.state.name)
         statement.setLong(first + 1, tenant.version)
         statement.setString(first + 2, encodeLocks(tenant.locks))
-        statement.setString(first + 3, tenant.since.toString())
-        statement.setString(first + 4, tenant.deletionDueAt?.toString())
-        statement.setString(first + 5, tenant.erasureStartedAt?.toString())
+        statement.setObject(first + 3, tenant.since.toString(), Types.OTHER)
+        statement.setObject(first + 4, tenant.deletionDueAt?.toString(), Types.OTHER)
+        statement.setObject(first + 5, tenant.erasureStartedAt?.toString(), Types.OTHER)
         statement.setObject(first + 6, tenant.keyDestructionPending, Types.BOOLEAN)
-        val keys = tenant.recordedDestroyedKeys
-        if (keys == null) {
-            statement.setNull(first + 7, Types.ARRAY)
-        } else {
-            statement.setArray(first + 7, connection.createArrayOf("text", keys.toTypedArray()))
+        bindKeys(connection, statement, first + 7, tenant.recordedDestroyedKeys)
+    }
+
+    private fun bindKeys(connection: Connection, statement: PreparedStatement, index: Int, keys: List<String>?) {
+        when {
+            keys == null -> statement.setNull(index, Types.OTHER)
+            statement.parameterMetaData.getParameterType(index) == Types.ARRAY ->
+                statement.setArray(index, connection.createArrayOf("text", keys.toTypedArray()))
+            else -> statement.setObject(index, CanonicalJson.write(keys), Types.OTHER)
         }
     }
 
@@ -115,7 +138,7 @@ class PostgresTenantRegistry : TenantRegistry {
     override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
         return tx.jdbc(null).prepareStatement(
-            "SELECT $COLUMNS FROM blf_tenant" +
+            "SELECT $READ_COLUMNS FROM blf_tenant" +
                 (if (state == null) "" else " WHERE state = ?") + " ORDER BY convert_to(tenant_id, 'UTF8')",
         ).use {
             state?.let { wanted -> it.setString(1, wanted.name) }
@@ -125,18 +148,23 @@ class PostgresTenantRegistry : TenantRegistry {
 
     private fun tenant(rows: ResultSet): Tenant {
         val pending = rows.getBoolean(8).takeUnless { rows.wasNull() }
-        val keys = rows.getArray(9)?.let { array -> (array.array as Array<*>).map { it as String } }
+        val keys = rows.getString(9)?.let { json -> (JsonReader.read(json) as List<*>).map { it as String } }
         return Tenant(
             TenantId(rows.getString(1)),
             TenantState.valueOf(rows.getString(2)),
             rows.getLong(3),
-            Instant.parse(checkNotNull(rows.getString(5)) { "Mandantensatz ohne since" }),
+            checkNotNull(rows.instantAt(5)) { "Mandantensatz ohne since" },
             decodeLocks(rows.getString(4)),
-            rows.getString(6)?.let(Instant::parse),
-            rows.getString(7)?.let(Instant::parse),
+            rows.instantAt(6),
+            rows.instantAt(7),
             pending,
             keys,
         )
+    }
+
+    private fun ResultSet.instantAt(index: Int): Instant? = when (metaData.getColumnType(index)) {
+        Types.VARCHAR -> getString(index)?.let(Instant::parse)
+        else -> getObject(index, OffsetDateTime::class.java)?.toInstant()
     }
 
     private fun encodeLocks(locks: List<TenantLock>): String =
@@ -149,8 +177,10 @@ class PostgresTenantRegistry : TenantRegistry {
         }
 
     private companion object {
-        const val COLUMNS = "tenant_id, state, version, locks, since, deletion_due_at, erasure_started_at, " +
-            "key_destruction_pending, recorded_destroyed_keys"
+        const val TENANT_FIELDS = "tenant_id, state, version, locks, since, deletion_due_at, erasure_started_at, " +
+            "key_destruction_pending"
+        const val COLUMNS = "$TENANT_FIELDS, recorded_destroyed_keys"
+        const val READ_COLUMNS = "$TENANT_FIELDS, to_jsonb(recorded_destroyed_keys)"
     }
 }
 
