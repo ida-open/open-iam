@@ -58,7 +58,7 @@ class PostgresRecordMigrationDurchstichTest {
     }
 
     @Test
-    fun `überlange Kennung und normalisiertes UUID-Duplikat lassen den alten Stand bestehen`() {
+    fun `Überlänge UUID-Kollision und später JSON-Fehler lassen den alten Stand bestehen`() {
         legacy("record_migration_rollback").use { connection ->
             connection.createStatement().use { it.execute("UPDATE blf_installation_audit_event SET correlation_id = repeat('x', 129)") }
             assertEquals("22001", assertThrows(SQLException::class.java) { applyMigration(connection) }.sqlState)
@@ -73,6 +73,12 @@ class PostgresRecordMigrationDurchstichTest {
             }
             assertEquals("23505", assertThrows(SQLException::class.java) { applyMigration(connection) }.sqlState)
             assertOldTypes(connection, 2)
+            connection.createStatement().use { statement ->
+                statement.execute("DELETE FROM blf_process_instance WHERE definition_id = 'andere-definition'")
+                statement.execute("UPDATE iam_provisioning_order SET desired = '['")
+            }
+            assertEquals("22P02", assertThrows(SQLException::class.java) { applyMigration(connection) }.sqlState)
+            assertOldTypes(connection, 1)
         }
     }
 
@@ -103,6 +109,10 @@ class PostgresRecordMigrationDurchstichTest {
                 assertTrue(it.next())
                 assertEquals(processCount, it.getLong(1))
                 assertEquals("bigint", it.getString(2))
+            }
+            statement.executeQuery("SELECT pg_typeof(desired)::text FROM iam_provisioning_order").use {
+                assertTrue(it.next())
+                assertEquals("text", it.getString(1))
             }
             statement.executeQuery("SELECT pg_typeof(created_at)::text FROM iam_account_creation").use {
                 assertTrue(it.next())
