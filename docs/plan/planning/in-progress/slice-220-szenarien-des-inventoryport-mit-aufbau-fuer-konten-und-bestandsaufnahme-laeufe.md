@@ -77,23 +77,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Aufbau: Fixture in `open-iam-testing` für Ziele mit freigegebener Abbildung, Konten im Ziel, Läufe, Berichte und
+- [x] Aufbau: Fixture in `open-iam-testing` für Ziele mit freigegebener Abbildung, Konten im Ziel, Läufe, Berichte und
       Ausnehmungen, in der Form, die `slice-183` festlegt.
-- [ ] Lauf und Bericht: `request` und `report` von `InventoryPort` mit Fixture-Kennung `INV-SC-nn` (Tabelle in §3),
+- [x] Lauf und Bericht: `request` und `report` von `InventoryPort` mit Fixture-Kennung `INV-SC-nn` (Tabelle in §3),
       grün gegen ein vertragskonformes Testdouble und rot gegen eines mit Verletzung (je Zusage mindestens eine, die
       genau ihre Szenarien färbt); was ein Szenario nicht prüft, steht als Teil-Vermerk im Bericht.
-- [ ] Zuordnen und Ausnehmen: `previewAssignment`, `assign`, `exempt`, `liftExemption` und `exemptions` ebenso.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Zuordnen und Ausnehmen: `previewAssignment`, `assign`, `exempt`, `liftExemption` und `exemptions` ebenso.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku und Register: Zeile von `make contract-test` in `harness/README.md` und Teil-Vermerke in
+- [x] Doku und Register: Zeile von `make contract-test` in `harness/README.md` und Teil-Vermerke in
       `docs/developer/bauen-und-testen.md`, ohne Zahl (`AGENTS.md` §4).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -153,12 +153,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Aufbau für Konten und Läufe passt nicht in die Form, die `slice-183` festlegt (etwa Läufe über die Uhr) —
-  **Ausgang:** bei Closure.
-- Die Spezifikation von `InventoryPort` (`SPEC-363`, `SPEC-364`, `SPEC-366`) lässt Lücken, die der Lauf erst beim
-  Bau der Szenarien findet; sie stehen in §7 und bekommen je einen Träger — **Ausgang:** bei Closure.
-- Der Slice ändert dieselben Dateien in `open-iam-testing` wie `slice-204` und `slice-205` und kollidiert bei
-  gleichzeitigem Lauf — **Ausgang:** bei Closure (die Reihenfolge in §4 verhindert es).
+- Der Aufbau für Konten und Läufe folgt dem gemeinsamen Fixture-Entscheid. Der Adapter und die unabhängigen
+  Beobachtungen laufen mit derselben Zeitbasis — **Ausgang:** entfallen.
+- Die Vertragsfälle beobachten die in §3 beschriebenen Wege. Audit im Produktionsmodul, weitere Varianten und
+  noch nicht verfügbare Fehlercodes bleiben an den Teil-Vermerken und der Roadmap-Zeile zu `wave-005-iam` gebunden
+  — **Ausgang:** weiter offen für diese produktiven Nachweise.
+- Die Slices 204 und 205 lagen vor dem Start unter `done/`. Die neuen Fälle laufen in der gemeinsamen IAM-Matrix
+  — **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -174,12 +175,29 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die sieben Vertragsfälle führen Antrag, Bericht, Vorschau, Bestätigung und die drei
+  Ausnehmungsoperationen über dieselbe Fixture. Das Leseorakel prüft dasselbe besetzte Ziel mit und ohne das passende
+  Recht. Die Bestätigung vergleicht die je Konto gespeicherten Änderungsposten mit der Vorschau.
+- **Was ging anders als geplant:** Die Nachschau verfolgte Leserecht und Datenposten jeweils bis zu einem
+  beobachtbaren Ergebnis. Die Digest-Gegenproben ändern stabile Kontokennung, Abbildungs-, Soll-, Identitäts-
+  und Lebenszyklusversion sowie Solländerungen einzeln. Der produktive Ausnehmungsabgleich trägt den Rest.
+- **Belege:** `make gates` hatte auf `057a012e` Exit 0 und 549 grüne Vertragsfälle. Das IAM-Testkit
+  führte je 1603 Tests auf JDK 21 und 25. Die drei Durchstiche hatten auf dem Vorgänger `7d880266` Exit 0
+  mit 73, 13 und einem Test. Seit dem Vorgänger änderten sich in `open-iam-testing` die vier Quellen
+  `InventoryAssignmentScenarios.kt`, `InventoryContract.kt`, `InventoryExemptionScenarios.kt` und `InventoryFixture.kt`
+  sowie die vier Testquellen `InventoryCatalog.kt`, `MemoryInventoryAssignments.kt`,
+  `MemoryInventoryExemptions.kt` und `MemoryInventoryWorld.kt`. Die übrigen Änderungen betreffen Markdown,
+  die IAM-Teststempel und einen zugehörigen Bericht.
+  [Review](../../../reviews/2026-12-08-slice-220-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-220-code-review-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-220-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Abweisungsprobe behält ein erreichbares und besetztes Ziel bei, wenn gerade das
+  Leserecht variiert. Ein Änderungsorakel liest die tatsächlichen Änderungsposten und prüft das Ergebnis je Konto.
+- **Beobachtungs-Register:** Beleg in `BEO-ALL/pruefumfang-kleiner-als-die-zusage` zur Reichweite von Digest und
+  gespeicherten Änderungsposten.
+- **Folge-Slices:** Die Roadmap-Zeile zu `wave-005-iam` trägt den produktiven Bestandsabgleich. Beim Bau der
+  Vorschau und Bestätigung wird der Stand der Ausnehmungen als eigener Digest-Eingang geprüft.
+- **Risiken aus §6:** Die Teil-Vermerke im IAM-Bericht weisen die verbliebenen Nachweise je Fall aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
