@@ -39,7 +39,7 @@ ist heute deny-by-default, also kein Rechte-Loch, aber nicht die ausgelieferte P
 `wave-004-kern`, die die Policy baut; die Roadmap führt ihn dort.
 
 Wave 003 liefert die Modellaktivierung für das Messprofil in
-[slice-267](slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
+[slice-267](../next/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
 [slice-268](slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker. Dieser Slice
 übernimmt diese Grundlage und
 stellt die vollständige Referenzkomposition mit den weiteren Modellformen und dem allgemeinen
