@@ -42,16 +42,16 @@ exakt zurücklesbar bleibt und der Hash die ursprünglichen Werte belegt.
 
 ## 2. Definition of Done
 
-- [ ] `AuditChainStore` liest die Kette mit Fortsetzung über das Archivpräfix und behandelt einen unbekannten
+- [x] `AuditChainStore` liest die Kette mit Fortsetzung über das Archivpräfix und behandelt einen unbekannten
       Cursor neutral. `PERS-CT-16` läuft gegen PostgreSQL. Die SQL-Probe der Archivzugehörigkeit erkennt auch eine
       unterbliebene Überführung, die `records` allein nicht erkennen kann.
-- [ ] `IssuerKeyRecordPort` liest den passenden Eintrag für Mandant, Aussteller und Mindestbitzahl aus Online-Speicher
+- [x] `IssuerKeyRecordPort` liest den passenden Eintrag für Mandant, Aussteller und Mindestbitzahl aus Online-Speicher
       und Archiv. Ein fehlender Treffer ergibt `false`. Eine Lesestörung ergibt `PERSISTENCE_UNAVAILABLE`,
       auch nach einer vorigen Bestätigung.
-- [ ] Schreib- und Lesepfad halten U+0000 in beiden Kennungen. Ein Altwert mit wörtlichem `\u0000` bleibt
+- [x] Schreib- und Lesepfad halten U+0000 in beiden Kennungen. Ein Altwert mit wörtlichem `\u0000` bleibt
       unterscheidbar. Ein Alt- und ein neu gespeichertes Kettenglied behalten ihre ursprünglichen Hashwerte.
-- [ ] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
-- [ ] Review und Verifikation sind belegt. Die Closure hält Lerneintrag, Risiken und Beobachtungen fest.
+- [x] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
+- [x] Review und Verifikation sind belegt. Die Closure hält Lerneintrag, Risiken und Beobachtungen fest.
 
 ## 3. Plan (vor Code)
 
@@ -122,11 +122,27 @@ Die Closure-Notiz führt den Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Ein gültig aussehender, aber fremder Cursor oder eine fehlende Lesesicht wird als leerer Erfolg behandelt.
-  Die Fälle prüfen die Trennung von Abwesenheit, Abweisung und Speicherausfall. **Ausgang:** bei Closure.
+  Die Fälle prüfen die Trennung von Abwesenheit, Abweisung und Speicherausfall. **Ausgang:** entfallen.
+  Die Fälle trennen fehlenden Treffer und Speicherausfall. Die Retry-Gegenprobe fällt beim ersten Konflikt aus.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Der produktive Lesepfad hält Cursor, Archivgrenze, Prüfpunkte und
+  Ausstellerschlüsselstand. Neue und alte Fachwerte sind mit den ursprünglichen Hashes lesbar.
+- **Was ging anders als geplant:** Die unabhängige Nachschau fand zwei getrennte SQL-Lesebilder und eine zu enge
+  JSON-Grenze. Der korrigierte Pfad liest zusammenhängend und wiederholt den ganzen Versuch bei Konflikten.
+- **Steering-Loop-Eintrag:** Ein Archivfall prüft die gespeicherte Grenze unmittelbar per SQL. Ein
+  Nebenläufigkeitsfall hält den Zustand zwischen zwei Datenbanksitzungen fest.
+- **Beobachtungs-Register:**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-253.md).
+- **Folge-Slices:** Slice 265 übernimmt die übrigen Feldgruppen. Audit-Verifikation, Aufbewahrung und Restore folgen
+  in Wave 004.
+- **Risikoausgang zum Testaufbau:** Der Wartepunkt des Erstbindungs-Testproxies aus R2 F-4 ist begrenzt.
+  Der Befund betrifft den Testaufbau und bleibt dokumentiert.
+- **Belege auf `main` (`f4f0eca3`):** `make gates` und die drei Durchstiche.
+  Der PostgreSQL-Lauf enthält 122 bestandene Fälle.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-253-verifikation-r2.md) ·
+  [Verifikation des Hauptstands](../../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

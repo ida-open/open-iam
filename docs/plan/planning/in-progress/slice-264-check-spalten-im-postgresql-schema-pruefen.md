@@ -36,17 +36,17 @@ Die Prüfung der tatsächlich eingerichteten Datenbankstruktur liegt bei der Anw
 
 ## 2. Definition of Done
 
-- [ ] Der gemeinsame Ressourcenleser weist CHECK-Einträge mit Ressourcen-, Tabellen- und Constraint-Anker ab.
+- [x] Der gemeinsame Ressourcenleser weist CHECK-Einträge mit Ressourcen-, Tabellen- und Constraint-Anker ab.
       Die Ableitung gibt bei einer ungültigen Ressource keine Datei und keinen Digest aus. Die Registrierung
       der RecordStore-Installationstabellen nimmt die Ressource ebenfalls nicht an.
-- [ ] Der PostgreSQL-Adapter erzeugt den ENUM-CHECK und die Regel `singleton = TRUE` des Installationskopfs
+- [x] Der PostgreSQL-Adapter erzeugt den ENUM-CHECK und die Regel `singleton = TRUE` des Installationskopfs
       aus typisierten Vorgaben. Datentyp und Spaltenzugehörigkeit sind geprüft. Namen und kanonische Bytes
       der beiden bisherigen Formen bleiben gleich. Die Ableitung läuft auf beiden gepinnten JDKs offline.
-- [ ] Der PostgreSQL-Durchstich wendet die ausgegebene Datei über den vorhandenen d-migrate-Pfad an.
+- [x] Der PostgreSQL-Durchstich wendet die ausgegebene Datei über den vorhandenen d-migrate-Pfad an.
       PostgreSQL nimmt je einen zulässigen Wert an und weist einen Wert außerhalb der ENUM-Liste sowie
       `singleton = FALSE` ab. Der Adapter meldet weiterhin den Constraint-Namen einer Schreibverletzung.
-- [ ] Alle Gates und Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag, Beobachtung und Ausgänge der Risiken liegen vor.
+- [x] Alle Gates und Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag, Beobachtung und Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -81,13 +81,27 @@ verifiziert. Lerneintrag und Entscheidung liegen vor.
 ## 6. Risiken und offene Punkte
 
 - Ein Umweg übernimmt einen gelesenen SQL-Ausdruck. Der legitime Ausdruck als negative YAML-Fixture hält
-  genau diese Grenze. **Ausgang:** bei Closure.
+  genau diese Grenze. **Ausgang:** entfallen.
+  Die Gegenprobe ohne Quellenprüfung nimmt den CHECK fälschlich an und wird rot.
 - Die Boolean-Regel des Installationskopfs fehlt nach der typisierten Ergänzung. Rohkatalog und der Versuch
-  mit `FALSE` prüfen Name und Wirkung. **Ausgang:** bei Closure.
+  mit `FALSE` prüfen Name und Wirkung. **Ausgang:** entfallen.
+  Der Katalog enthält die benannte Regel. TRUE ist zulässig und FALSE ergibt SQLSTATE 23514.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Die Aufnahme weist SQL-CHECK-Einträge an allen Ressourceneingängen ab. Der Adapter
+  rendert ENUM und den Installationskopf aus typisierten Regeln. Die kanonische Ausgabe beider Formen ist
+  bytegleich.
+- **Was ging anders als geplant:** Die Architekturentscheidung beschränkte die Kapitel zu SQL auf die
+  Adapterausgabe. Die Datenbankprobe beobachtet die TRUE-Regel zusätzlich im PostgreSQL-Katalog.
+- **Steering-Loop-Eintrag:** Die negative YAML-Probe verwendet syntaktisch zulässiges SQL. Die Datenbankprobe prüft
+  gültige Werte und benennt die Constraint-Verletzungen für beide Formen unabhängig.
+- **Beobachtungs-Register:** BEO-ALL/tragende-stelle-ohne-fall für Ressourcenaufnahme und Boolean-Regel gesichtet.
+- **Folge-Slices:** Weitere Adapter können dieselben Modulressourcen für ihre eigene Ausgabe verwenden.
+- **Belege auf `main` (`f4f0eca3`):** `make gates` und die drei Durchstiche.
+  Der PostgreSQL-Lauf enthält 122 bestandene Fälle.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-264-adaptergrenze.md) ·
+  [Verifikation des Hauptstands](../../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

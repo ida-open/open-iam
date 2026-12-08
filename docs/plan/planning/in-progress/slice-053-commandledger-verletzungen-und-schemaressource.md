@@ -85,32 +85,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-api` deklariert `CommandLedger`; der Signaturstand enthält den internen Modulvertrag.
+- [x] `blf-api` deklariert `CommandLedger`; der Signaturstand enthält den internen Modulvertrag.
       Principal-Anlage und -Änderung liefern nach Inhaltsvergleich und erneuter Erlaubnis das erste Ergebnis
       ohne zweite Wirkung. Abweichender Inhalt ist `COMMAND_ID_CONFLICT`. Die Prozessbefehle `ASSIGN_ROLE` und
       `END_ASSIGNMENT` liefern das erste Ergebnis auch bei abweichenden Werten. Rechteentzug, abgewiesene
       Erstaufrufe und das Entfernen der Prozessaufzeichnungen beim Abschluss sind belegt. Je Zusage eine Gegenprobe.
-- [ ] `insert` gegen einen bereits belegten Primärschlüssel liefert `RecordViolation(primary_key)`, sowohl nach
+- [x] `insert` gegen einen bereits belegten Primärschlüssel liefert `RecordViolation(primary_key)`, sowohl nach
       einem früheren Commit als auch bei einem zweiten `insert` in derselben Transaktion. `insertIfAbsent` liefert
       bei Belegung `false`. Der konkurrierende Fall liefert dasselbe Ergebnis oder `CONFLICT` nach SPEC-446 Nr. 3 g).
       PostgreSQL belegt auch den Indexnamen aus `PERS-CT-09` sowie Fremdschlüssel, `check` und `required`.
       Den vollständigen Sperrnachweis von `PERS-CT-09` trägt
       [slice-059](../open/slice-059-werte-und-typen-der-datenhaltung.md).
-- [ ] `iam_identity_lifecycle` kommt aus `open-iam-identity`, `iam_role_assignment` aus `open-iam-access`.
+- [x] `iam_identity_lifecycle` kommt aus `open-iam-identity`, `iam_role_assignment` aus `open-iam-access`.
       `iam_target_pair`, `iam_provisioning_order` und `iam_account_creation` kommen aus `open-iam-provisioning`.
       Der Produktweg installiert diese Tabellen aus den Modulressourcen und `blf_command` aus dem Grundschema in
       derselben Datenbank. Die fünf IAM-Definitionen entfallen in `durchstich.sql`. Die drei Durchstiche sind grün.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -197,10 +197,12 @@ dasteht.
 
 - Eine Wiederholung nutzt veraltete Erlaubnisse, speichert vorgesehene Werte oder bildet einen MAC vor der
   Erstprüfung. Gegenproben halten Rechteentzug, den Zeitpunkt der MAC-Bildung sowie die Wahl der gespeicherten
-  Schlüsselkennung mit gebundenem Provider gegen den Aufrufweg. **Ausgang:** bei Closure.
+  Schlüsselkennung mit gebundenem Provider gegen den Aufrufweg. **Ausgang:** entfallen.
+  Die Gegenproben halten Rechteentzug, Erstprüfung und den Prozessabschluss.
 - Ein Durchstich liest die fünf IAM-Tabellen weiterhin aus handgeschriebenem SQL oder nutzt für den Ledger
   eine andere Datenbank. Der Produktlauf belegt die Ressourcen und dieselbe Transaktion für Wirkung und
-  `blf_command` (`BEO-ALL/tragende-stelle-ohne-fall`). **Ausgang:** bei Closure.
+  `blf_command` (`BEO-ALL/tragende-stelle-ohne-fall`). **Ausgang:** entfallen.
+  Die PostgreSQL-Fälle beobachten Grundschema, fünf Modulressourcen und den transaktionalen Ledger.
 
 ## 7. Closure-Notiz
 
@@ -216,12 +218,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Produktweg hält Ledger-Effekt und Aufzeichnung in derselben PostgreSQL-Transaktion.
+  Principal-Replay prüft den aktuellen Zugriff. Die Prozessfälle halten das erste Ergebnis für `ASSIGN_ROLE` und
+  `END_ASSIGNMENT` und beobachten das Aufräumen in der Abschlusstransaktion.
+- **Was ging anders als geplant:** Die anfangs gemeinsam genutzten Fixtures hatten gleiche Command-Kennungen oder
+  inzwischen bereits gebundene Objekttypen. Die Fälle wählen jetzt fachlich verschiedene Anlagen und einen
+  ungebundenen Typ.
+- **Steering-Loop-Eintrag:** Ein Replay-Fall prüft Wirkung, gespeicherten Wert und konkrete Transaktion. Ein
+  Negativfall verwendet eigene Eingaben, an denen die neue Funktion keine Rolle spielt.
+- **Beobachtungs-Register:** BEO-ALL/tragende-stelle-ohne-fall bei Replay und Transaktionsbindung gesichtet.
+- **Folge-Slices:** Slice 059 übernimmt den Schlüsselwartefall. Slice 261 liefert den PostgreSQL-Tresor. Die übrigen
+  Audit-Feldgruppen liegen bei Slice 265.
+- **Belege auf `main` (`f4f0eca3`):** `make gates` und die drei Durchstiche.
+  Der PostgreSQL-Lauf enthält 122 bestandene Fälle.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-053-r4.md) ·
+  [Verifikation des Hauptstands](../../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
