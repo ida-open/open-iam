@@ -43,7 +43,8 @@ Wave 003 liefert die Modellaktivierung für das Messprofil in
 [slice-268](slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker. Dieser Slice
 übernimmt diese Grundlage und
 stellt die vollständige Referenzkomposition mit den weiteren Modellformen und dem allgemeinen
-Vorteils- und Autorisierungsweg um.
+Vorteils- und Autorisierungsweg um. Vor dem Start der Referenzkomposition mit Identity-Typartefakt
+sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
 Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 auf.
 

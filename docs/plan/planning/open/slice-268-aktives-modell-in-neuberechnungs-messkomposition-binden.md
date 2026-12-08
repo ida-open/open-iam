@@ -32,6 +32,7 @@ SPEC-388 · SPEC-402 · SPEC-463.
 
 **Ziel:** Die regulären Ports der Messkomposition entscheiden aus einem tatsächlich aktiven Modell
 und der PostgreSQL-Worker entnimmt demselben Stand die Relevanz des berechneten Werts.
+Das Profil nutzt einen neutralen, registrierten BLF-Objekttyp ohne Identity-Typartefakt.
 
 Der Slice belegt den produktiven Weg mit kleinem Datenbestand. Die zweimal fünf Läufe je Bestand,
 Durchsatzquote und Betreiberentscheidung zu den ADR-Triggern bleiben in Slice 049.
@@ -70,8 +71,9 @@ Beziehungswegen, universeller Vorteilsprüfung und vollständigen Weg-Durchstich
 | `RecalculationRunner`, `ObjectComponent`, Lesebindung | update | Provenienzprüfung, Relevanz und transaktionales Audit |
 | `referenzanwendung/src/messung`, PostgreSQL-Durchstich | update | Reale Aktivierung, unterschiedliche Sperrpfade und Gegenproben |
 
-Ein expliziter Kompositionseinstieg mit echtem `DefaultAuthorizationStep` und Policy ersetzt
-für den gemessenen Mandanten die feste Zuteilung. Die Policy liest `PolicyReadView.find` im
+Ein eigener Kompositionseinstieg bindet den `DefaultAuthorizationStep` und die
+ausgelieferte Policy für den zweiten Messbestand. Er registriert einen neutralen BLF-Typ
+mit `x_given_name`, `x_family_name` und `x_display_name`. Die Policy liest `PolicyReadView.find` im
 `tx` über den echten `ObjectStore`; insbesondere keine `NoPolicyData`-Sicht und kein
 direkter Zugriff aus der Policy auf SQL. Außerhalb des fachlich gebundenen Profils bleiben
 Fragen und Modellmerkmale bis zum Anschluss verweigert. Mehrmandantige Profile
@@ -81,9 +83,10 @@ fest, ob eine Bedingung seines aktiven Modells tatsächlich zutrifft.
 
 Die Steuerung übergibt und aktiviert zuerst ein signiertes Kontrollmodell ohne
 `resource.x_display_name`. Das Modell vergibt die minimalen Ladeberechtigungen
-über `call.permissions`; die signierte Referenzregel `display_name` und die
-10.000 unabhängigen Identitäten und Aufträge entstehen wie bisher über die
-Driving Ports. Für den zweiten Bestand aktiviert die Steuerung erst nach
+über `call.permissions`. Die Referenzanwendung liefert für den neutralen Typ ein
+Regelpaket mit derselben Berechnung `display_name`. Die Steuerung übernimmt das
+signierte Paket und die Objekte und Aufträge über die Driving Ports. Der kleine
+Durchstich verwendet diesen Ladeweg. Für den Vollbestand aktiviert die Steuerung erst nach
 Bestandsaufbau und vor Beginn der gemessenen Worker das signierte Folgemodell.
 So bleibt die Rechtezählerpflicht für die transitiven Eingänge
 `x_given_name` und `x_family_name` erfüllt. Keine beschreibende
@@ -102,7 +105,7 @@ Versionsprüfung, Urheberprüfung, Schreiben und Audit. Neu:
 `rightsChange` nennt die tatsächlich geänderten relevanten Attributkennungen.
 Der Gegenfall bei nur vorgespiegelter Modellrelevanz vergleicht den
 ausgewerteten Ausdruck, Modellkennung, Rechtezählermodus und das Audit;
-der bisherige normale Prozesspfad bleibt bei seiner eigenen Komposition.
+der 043-Durchstichvergleich verwendet die bisherige Komposition mit Rechtezähler.
 
 Der Messbestand nutzt die Erstbestimmungsregel nach SPEC-386 Nr. 4 e).
 Der Auftrag entsteht bei Version 1 des über den Driving Port angelegten
@@ -135,7 +138,7 @@ und am realen
 Mandantenmodellstand belegt. Slice 263 belegt die Worker-Sperre,
 Snapshot-Prüfung und ausgelieferte CSV. Das Sicherheitsprofil legt die zulässige Erstbestimmungsregel fest;
 der Implementer belegt sie mit Open-Input-Cause-Daten des realen
-Objektports.
+Objektports. Steuerung und Worker verwenden die gleiche neutrale Typregistrierung.
 
 - `in-progress` → `next`, wenn ein eigenständiger Principal-/Personen- oder
   Ursachenspeicher vorgezogen werden muss.

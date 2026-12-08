@@ -107,11 +107,13 @@ Ansatz:
 - Derselbe Messaufbau wie in `slice-043`: Code des Frameworks über die `Basiskomposition`, ein Mandant, Bestand über
   die Driving Ports, je Lauf aus einer Kopie der Datenbank, ein und zwei Replikate abwechselnd, zuerst eine Probe mit
   1000 Aufträgen. Gemessen wird von außen; Worker, Rechtezähler und Kette bleiben unverändert.
-- Der erste Bestand wird wiederholt, weil `slice-043` ihn ohne Rechtezähler maß; erst mit ihm sind die Kosten der
-  geteilten Sperre in der Quote (Risiko 3 der Closure von `slice-043`).
-- Beide Bestände werten die ausgelieferte Regel `display_name` aus. Im zweiten liest eine Bedingung des aktiven
-  Modells den berechneten Wert `x_display_name`. Die Prüfung des Modells und der Sperrmodus belegen die Unterschiede
-  nach `SPEC-386` Nr. 1 und Nr. 6.
+- Bestand A wiederholt den dokumentierten 043-Durchstich mit produktivem Rechtezähler.
+  Die geteilte Sperre geht in die Quote ein (Risiko 3 der Closure von `slice-043`).
+  Der Bericht dokumentiert die Grenzen der damaligen Referenzkomposition.
+- Bestand B nutzt das BLF-Messprofil aus Slice 268. Die Referenzanwendung liefert dafür eine signierte
+  Regelpaketvariante mit derselben Berechnung `display_name` für den neutralen registrierten Typ. Eine Bedingung
+  des aktiven Modells liest `x_display_name`. Der Bericht nennt je Bestand Komposition und Regelstand und vergleicht
+  denselben Bestand jeweils bei einem und zwei Replikaten. Für B weist er den Durchsatz getrennt aus.
 - **Mitnahmen aus der Closure von `slice-043`**, zu erledigen mit dem Eingriff in den Messaufbau: Zeile `ZUTEILUNG` für
   die Steuerung (Verifikation V-1); Fäden je Replikat im Protokoll (V-2); `make skalierungsmessung` trennt Befund und
   Abbruch im Exit-Code (V-3); der Kopplungs-Kommentar in `Verbindungen.kt` nennt den Abbruch des Laufs, wenn

@@ -32,7 +32,9 @@ SPEC-388 · SPEC-440 Nr. 6 · SPEC-463.
 
 **Ziel:** Ein Mandant nimmt über den Katalog ein signiertes deklaratives Modell entgegen und aktiviert
 es nach realer Inhaltsprüfung und real ausgeführten Prüffällen. Die aktiven Bytes sind mandantenbezogen
-verifiziert lesbar.
+verifiziert lesbar. Das Messprofil startet einen BLF-Mandanten mit neutralem
+registriertem Objekttyp. Die Komposition prüft den tatsächlichen Registrierungsbestand
+auf die Abwesenheit des Typartefakts `open-iam-identity-types`.
 
 Der Slice baut die wiederverwendbare Katalog- und Policy-Grundlage für den Messlauf. Der
 Modellumfang für die Messung trägt Mandanten-/Objektfragen ohne Rollen und Beziehungswege,
@@ -88,12 +90,13 @@ Das Profil aktiviert mit beiden gültigen Unterschriften ohne Entscheidung des
 Policy-Ports. Mandant, aufgelöster Aufrufer, Allowlist, Identitäts- und
 Personentrennung gelten weiter. Ein aktives Modell bindet eine einseitige
 Einreichung an `rulepackage.submit`. Die vorhandenen `PackageApprovals` decken
-die Kryptografie, Scope und verschiedene Principals ab. Für den gewählten
-isolierten Mandanten muss die fehlende Principal-Zuordnung für die Freigeber
-kompositionsseitig positiv feststehen, solange der allgemeine
-Principal-/Personen-Vertrag fehlt. Eine fehlende Bindung eines in diesem
-Profil nötigen Nachweises führt zur Abweisung. Das gilt entsprechend für
-den aktiven Aufrufer. Die Messung verwendet den aus Slice 269 übernommenen Schlüsselstand und seine Historie.
+die Kryptografie, den Geltungsbereich und verschiedene Principals ab. Die
+Entgegennahme hält die `ActorRecord`-Angaben der Freigeber. In der BLF-Komposition
+ohne Identity-Typartefakt gilt SPEC-346 Nr. 3 f). Der Autorisierungsschritt weist
+eine im Aufruf behauptete Identität vor der Policy mit `IDENTITY_CONTEXT_MISMATCH` ab.
+Der PostgreSQL-Fall verwendet dafür ein korrekt signiertes Paket und prüft den
+unveränderten Modellstand. Die Messung verwendet den aus Slice 269 übernommenen
+Schlüsselstand und seine Historie.
 Allgemeine `HIDE`/Schutz- und Fehlerregeln liefern
 für abgedeckte Formen dieselben Ergebnisse in Testzustand und Laufzeit.
 Unbekannte Modelldaten bzw. technische Lesefehler ergeben `FAILED` statt
@@ -113,11 +116,12 @@ Priorität `FAILED`, Verbot, Erlaubnis, `DENY` gelten auch im Profil.
 [slice-269](../in-progress/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md)
 liefert die übernommene Allowlist und
 die Schlüsselhistorie.
-Slice 263 und der Regelkatalog sind auf `main`. Freigebertrennung und Datenbereich
-sind für das Messprofil vor Start belegt.
+Slice 263 und der Regelkatalog sind auf `main`. Die Typregistrierung und die
+Freigebertrennung des BLF-Messprofils sind vor Start geprüft.
 
 - `in-progress` → `next`, wenn das Compiler-Profil Beziehungs- oder Rollenlogik für den Messvertrag braucht.
-- `in-progress` → `open`, wenn produktive Freigeber-/Aufrufertrennung in der Komposition nicht belegbar ist.
+- `in-progress` → `open`, wenn das Messprofil die Freigeber-/Aufrufertrennung oder
+  den Ausschluss einer behaupteten Identität nicht produktiv belegen kann.
 
 ## 5. Closure-Trigger
 
