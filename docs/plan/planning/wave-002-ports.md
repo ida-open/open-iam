@@ -79,9 +79,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Der Trigger-Audit der ADRs der Roadmap-Zeile ist gelaufen: Für jede, die bei der Eröffnung `Proposed` war, steht
   der Stand und, wo sie anders angenommen wurde, der Slice mit der Nacharbeit in der Closure-Notiz; dasselbe gilt für
   [ADR-0073](../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
-- Der Carveout-Audit [`slice-245`](in-progress/slice-245-carveout-audit-wave-002-ports.md) ist nach M2 abgeschlossen. Sein
-  Audit-Block steht in
-  `done/wave-002-ports-results.md` vor der Wellen-Ablage.
+- Der Carveout-Audit
+  [`slice-245`](in-progress/slice-245-carveout-audit-wave-002-ports.md)
+  ist nach M2 abgeschlossen. Sein Audit-Block steht vor der Wellen-Ablage in `done/wave-002-ports-results.md`.
 - Closure-Notiz `wave-002-ports-results.md` mit Lerneintrag.
 
 ## 4. Slices in dieser Welle
