@@ -63,6 +63,7 @@ class PostgresSchemaTest {
             "references: { columns: [tenant_id, id], on_delete: restrict, table: obj_target }",
             "primary_key: [tenant_id, id, key_id]",
             "primary_key: [tenant_id, id, version]",
+            "expression: \"singleton = TRUE\", name: ck_blf_installation_audit_singleton",
             "  iam_test_record:",
         )) assertTrue(text.contains(line), line)
         assertTrue(text.endsWith("version: \"1.0.0\"\n"))
@@ -89,6 +90,39 @@ class PostgresSchemaTest {
             assertThrows(IllegalArgumentException::class.java, { derive(emptyList(), "invalid") }, label)
         }
         assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "missing") }
+    }
+
+    @Test
+    fun `SQL-CHECK in einer Ressource scheitert an allen Moduleinstiegen`() {
+        val expression = module.replace(
+            "iam_test_record", "blf_installation_test_check",
+        ).replace("[tenant_id, id]", "[id]").lineSequence().filterNot {
+            it.trimStart().startsWith("tenant_id:")
+        }.joinToString("\n").replace(
+            "    primary_key",
+            "    constraints:\n      - { expression: \"id IS NOT NULL\", name: ck_probe, type: check }\n    primary_key",
+        )
+        resource("sql-check", expression)
+        URLClassLoader(arrayOf(root.toUri().toURL()), null).use { loader ->
+            val calls = listOf(
+                { PostgresSchema.derive(emptyList(), loader, listOf("sql-check")) },
+                { PostgresSchema.deriveExtension(loader, listOf("sql-check"), emptySet()) },
+                { PostgresRecordStore(loader, listOf("sql-check")) },
+            )
+            for (call in calls) {
+                val failure = assertThrows(IllegalArgumentException::class.java) { call() }
+                val message = failure.message.orEmpty()
+                assertTrue(message.contains("sql-check.yaml"))
+                assertTrue(message.contains("blf_installation_test_check.ck_probe"))
+                assertTrue(message.contains("SQL-CHECK"))
+            }
+        }
+    }
+
+    @Test
+    fun `ENUM-Namen bleiben Werte aus dem registrierten Typ`() {
+        val invalid = snapshot(listOf("ACTIVE", "O'CLOCK"))
+        assertThrows(IllegalArgumentException::class.java) { derive(listOf(invalid, destination)) }
     }
 
     @Test

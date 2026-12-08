@@ -39,6 +39,7 @@ class PostgresSchemaDurchstichTest {
         DriverManager.getConnection(probeUrl).use { connection ->
             checkTenantKeys(connection)
             checkIndex(connection)
+            checkGeneratedConstraints(connection)
         }
         checkInstallationTables(probeUrl)
     }
@@ -115,9 +116,28 @@ class PostgresSchemaDurchstichTest {
         assertFalse(connection.values(query).any { index in it })
     }
 
+    private fun checkGeneratedConstraints(connection: Connection) {
+        val invalidState = assertThrows(SQLException::class.java) {
+            connection.execute(
+                "UPDATE obj_schema_device SET a_state = 'UNKNOWN' WHERE tenant_id = 'a' AND id = '$deviceId'",
+            )
+        }
+        assertEquals("23514", invalidState.sqlState)
+        assertTrue(invalidState.message.orEmpty().contains("ck_a_state"))
+
+        val extraHead = assertThrows(SQLException::class.java) {
+            connection.execute(
+                "INSERT INTO blf_installation_audit_head (singleton, installation_id, root_hash, sequence) " +
+                    "VALUES (FALSE, 'schema-probe', 'probe-root', 0)",
+            )
+        }
+        assertEquals("23514", extraHead.sqlState)
+        assertTrue(extraHead.message.orEmpty().contains("ck_blf_installation_audit_singleton"))
+    }
+
     private fun device(tenant: String, id: String): String =
-        "INSERT INTO obj_schema_device (tenant_id, id, schema_version, version, a_code) " +
-            "VALUES ('$tenant', '$id', 'v', 1, 'shared')"
+        "INSERT INTO obj_schema_device (tenant_id, id, schema_version, version, a_code, a_state) " +
+            "VALUES ('$tenant', '$id', 'v', 1, 'shared', 'ACTIVE')"
 
     private fun relation(tenant: String): String =
         "INSERT INTO rel_schema_device_target (tenant_id, relation_id, source_id, target_id, version) " +
@@ -138,7 +158,9 @@ class PostgresSchemaDurchstichTest {
 
     @ObjectType("schema_device")
     @Relation(id = "schema_device_target", target = "schema_target")
-    data class Device(@Unique val code: String)
+    data class Device(@Unique val code: String, val state: State)
+
+    enum class State { LOCKED, ACTIVE }
 
     @ObjectType("schema_target")
     class Target

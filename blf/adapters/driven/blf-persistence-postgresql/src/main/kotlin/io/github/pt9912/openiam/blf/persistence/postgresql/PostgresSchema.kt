@@ -66,7 +66,11 @@ object PostgresSchema {
         val base = checkNotNull(PostgresSchema::class.java.getResource("/META-INF/open-iam/postgresql-base.yaml")) {
             "Grundschema des PostgreSQL-Adapters fehlt"
         }
-        return read(base)
+        val tables = read(base)
+        val headName = "blf_installation_audit_head"
+        val head = tables.getValue(headName)
+        val singleton = SchemaConstraint.IsTrue("ck_blf_installation_audit_singleton", "singleton")
+        return tables + (headName to head.copy(constraints = head.constraints + singleton))
     }
 
     private fun moduleTables(

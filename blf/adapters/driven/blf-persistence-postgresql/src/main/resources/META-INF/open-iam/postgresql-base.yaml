@@ -118,8 +118,6 @@ tables:
       root_hash: { required: true, type: text }
       sequence: { required: true, type: biginteger }
       singleton: { required: true, type: boolean }
-    constraints:
-      - { expression: "singleton = TRUE", name: ck_blf_installation_audit_singleton, type: check }
     primary_key: [singleton]
   blf_open_input_cause:
     columns:

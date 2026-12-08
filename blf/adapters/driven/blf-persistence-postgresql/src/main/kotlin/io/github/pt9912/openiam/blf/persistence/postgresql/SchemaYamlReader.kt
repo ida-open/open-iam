@@ -61,7 +61,7 @@ internal object SchemaYamlReader {
             columns = columns,
             primaryKey = fields["primary_key"].names("$name.primary_key"),
             indices = fields.optionalList("indices").map(::index),
-            constraints = fields.optionalList("constraints").map(::constraint),
+            constraints = fields.optionalList("constraints").map { constraint(name, it) },
         )
     }
 
@@ -96,20 +96,14 @@ internal object SchemaYamlReader {
         )
     }
 
-    private fun constraint(value: Any?): SchemaConstraint {
+    private fun constraint(table: String, value: Any?): SchemaConstraint {
         val fields = value.mapping("Constraint")
         val name = fields["name"].text("Constraintname")
         return when (fields["type"]) {
-            "check" -> checkConstraint(name, fields.keysWithin("name", "type", "expression"))
+            "check" -> throw IllegalArgumentException("$table.$name: SQL-CHECK ist in Schemaressourcen unzulässig")
             "foreign_key" -> foreignKey(name, fields.keysWithin("name", "type", "columns", "references"))
             else -> throw IllegalArgumentException("$name.type ist unbekannt")
         }
-    }
-
-    private fun checkConstraint(name: String, fields: Map<String, Any?>): SchemaConstraint.Check {
-        val expression = fields["expression"].text("$name.expression")
-        require(expression.none { it in "\"\\\r\n\t" || it.isISOControl() }) { "$name.expression ist nicht zulässig" }
-        return SchemaConstraint.Check(name, expression)
     }
 
     private fun foreignKey(name: String, fields: Map<String, Any?>): SchemaConstraint.ForeignKey {

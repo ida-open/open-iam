@@ -90,9 +90,13 @@ internal object SnapshotSchemaTables {
         SchemaConstraint.ForeignKey(name, listOf(TENANT, column), table, objectKey)
 
     private fun enumCheck(column: String, values: List<String>): SchemaConstraint.Check {
-        val names = values.sorted().joinToString(", ") { "'$it'" }
-        return SchemaConstraint.Check("ck_$column", "$column IN ($names)")
+        require(values.isNotEmpty() && values.all(enumValueName::matches) && values.toSet().size == values.size) {
+            "$column enthält keine eindeutige Liste zulässiger ENUM-Namen"
+        }
+        return SchemaConstraint.EnumValues("ck_$column", column, values.sorted())
     }
+
+    private val enumValueName = Regex("[A-Za-z][A-Za-z0-9_]*")
 
     private fun index(table: String, column: String, unique: Boolean): SchemaIndex {
         val prefix = if (unique) "ux" else "ix"

@@ -43,7 +43,11 @@ internal object CanonicalSchemaYaml {
     )
 
     private fun SchemaConstraint.yaml(): String = when (this) {
-        is SchemaConstraint.Check -> flow("expression" to "\"$expression\"", "name" to name, "type" to "check")
+        is SchemaConstraint.EnumValues -> {
+            val names = values.joinToString(", ") { "'$it'" }
+            checkExpression(name, "$column IN ($names)")
+        }
+        is SchemaConstraint.IsTrue -> checkExpression(name, "$column = TRUE")
         is SchemaConstraint.ForeignKey -> flow(
             "columns" to columns.yaml(),
             "name" to name,
@@ -51,6 +55,9 @@ internal object CanonicalSchemaYaml {
             "type" to "foreign_key",
         )
     }
+
+    private fun checkExpression(name: String, expression: String): String =
+        flow("expression" to "\"$expression\"", "name" to name, "type" to "check")
 
     private fun flow(vararg fields: Pair<String, String?>): String = fields
         .mapNotNull { (key, value) -> value?.let { "$key: $it" } }

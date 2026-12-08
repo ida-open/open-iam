@@ -48,8 +48,11 @@ internal object SchemaTableValidation {
         for (constraint in table.constraints) {
             checkName(constraint.name)
             require(constraintNames.add(constraint.name)) { "Doppelter Constraintname in $name: ${constraint.name}" }
-            if (constraint is SchemaConstraint.ForeignKey) {
-                checkForeignKey(name, table, constraint, tables)
+            when (constraint) {
+                is SchemaConstraint.Check -> require(table.columns[constraint.column]?.type == constraint.columnType) {
+                    "$name.${constraint.name}: Unpassende oder fehlende CHECK-Spalte ${constraint.column}"
+                }
+                is SchemaConstraint.ForeignKey -> checkForeignKey(name, table, constraint, tables)
             }
         }
     }

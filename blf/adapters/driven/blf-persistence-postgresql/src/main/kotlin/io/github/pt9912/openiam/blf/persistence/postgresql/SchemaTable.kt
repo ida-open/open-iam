@@ -23,7 +23,22 @@ internal data class SchemaIndex(val name: String, val columns: List<String>, val
 internal sealed interface SchemaConstraint {
     val name: String
 
-    data class Check(override val name: String, val expression: String) : SchemaConstraint
+    sealed interface Check : SchemaConstraint {
+        val column: String
+        val columnType: SchemaColumnType
+    }
+
+    data class EnumValues(
+        override val name: String,
+        override val column: String,
+        val values: List<String>,
+    ) : Check {
+        override val columnType = SchemaColumnType.TEXT
+    }
+
+    data class IsTrue(override val name: String, override val column: String) : Check {
+        override val columnType = SchemaColumnType.BOOLEAN
+    }
 
     data class ForeignKey(
         override val name: String,
