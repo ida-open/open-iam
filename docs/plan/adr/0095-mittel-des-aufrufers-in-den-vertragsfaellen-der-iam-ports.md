@@ -1,6 +1,6 @@
 # ADR-0095: Mittel des Aufrufers in den Vertragsfällen der IAM-Ports und öffentliche Hilfen der Fälle
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-04
 
@@ -154,6 +154,7 @@ Die Entscheidung wird erneut geprüft, wenn eine dieser Bedingungen eintritt:
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-04 | Proposed | — |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

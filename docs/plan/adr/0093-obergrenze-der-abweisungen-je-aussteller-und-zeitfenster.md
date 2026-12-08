@@ -1,6 +1,6 @@
 # ADR-0093: Obergrenze der Abweisungen je Aussteller und Zeitfenster mit Sammelereignis und Zähler
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-04
 
@@ -151,6 +151,7 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-04 | Proposed | Entscheidung des Operators vom 2026-12-04 (Option 1, N = 100, Fenster 1 Stunde, keine Summen-Obergrenze) |
 | 2026-12-04 | Proposed, überarbeitet | Review vom 2026-12-04: `Schärft:` vollständig, Weg der Verwaltung nur für einen Aussteller, der den Mandanten nennt oder für alle gilt, Grenze des festen Fensters |
+| 2026-12-08 | Accepted | Freigabe des Operators für die vorliegende Fassung |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
