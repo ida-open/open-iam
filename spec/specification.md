@@ -8287,8 +8287,11 @@ Bericht prüft (SPEC-090). Der JSON-Report von `make api-compatibility-check` f�
 Liste `breakingChanges` heißt darin `befunde[]` und trägt je Befund die Felder von SPEC-081 (`breakingChanges` ist die
 fachliche Bezeichnung im Typ, `befunde[]` der Name im Bericht).
 
-Kotlin-Metadaten und Java-Nutzbarkeit werden berücksichtigt. Noch nicht freigegebene Erstversionen besitzen keine
-fiktive Referenzversion; der Signaturstand der Ports (SPEC-532) ist keine.
+Kotlin-Metadaten und Java-Nutzbarkeit werden berücksichtigt. Zum Release-Vergleich der öffentlichen Maven-APIs gehören
+auch `blf-testing` (SPEC-107) und `open-iam-testing` (SPEC-110). Er umfasst ihre öffentlichen Fall-Einstiege und Hilfen
+sowie die Schnittstellen und Typen, die Adapter-Autoren implementieren oder verwenden (SPEC-299 Nr. 2).
+Noch nicht freigegebene Erstversionen besitzen keine fiktive Referenzversion. Die Referenz je Artefakt ist die letzte
+freigegebene Version. Der Signaturstand der beiden Port-Module folgt bis dahin und danach SPEC-532.
 
 ### SPEC-080 — Architektur-Ausnahmevertrag
 

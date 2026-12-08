@@ -100,7 +100,7 @@ Sichtbarkeit der Hilfen der Fälle:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **E — `runCases`, `ContractCase`, `oracle` öffentlich, Kopie entfällt (gewählt)** | Ein Ablauf, keine Drift; entspricht der Annahme von [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); drei Namen mehr in der API | Die Hilfen sind öffentliche API eines veröffentlichten Artefakts; ob der ABI-Vergleich `blf-testing` erfasst, legt `SPEC-079` nicht ausdrücklich fest; `oracle` ist ein Name auf oberster Ebene des Pakets |
+| **E — `runCases`, `ContractCase`, `oracle` öffentlich, Kopie entfällt (gewählt)** | Ein Ablauf, keine Drift; entspricht der Annahme von [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); drei Namen mehr in der API | Die drei Namen gehören zur öffentlichen Release-API von `blf-testing` (SPEC-079); `oracle` ist ein Name auf oberster Ebene des Pakets |
 | F — Kopie behalten, per Test an das Original binden | Keine neue API | Der Test müsste das Verhalten des Originals ein zweites Mal beschreiben (zwei Tabellen driften gegeneinander) oder Quelltext lesen (spröde); die Kopie bleibt |
 | G — Kopie behalten ohne Bindung | Kein Aufwand | Driftet, bis ein Fall rot wird oder, schlimmer, nicht rot wird: Ein Fall wird in einem Modul als `ERROR`, im anderen als `FAIL` berichtet |
 
@@ -110,11 +110,11 @@ Sichtbarkeit der Hilfen der Fälle:
   Fälle der Zeitsteuerung, des Lebenszyklus, des Audits und der Ereignisse sind baubar, ebenso die Aufruf-Hälfte von
   `ISO-09` und die Bindung der Berechtigung an Quellobjekt, Art und Ziel.
 - Positiv: `blf-testing` und `open-iam-testing` stufen Fälle gleich ein; die Kopie entfällt.
-- Negativ: Jede neue Methode einer Fixture-Schnittstelle bricht Aufrufer, die sie umsetzen. Akzeptiert vor 1.0, die
-  Folge heißt: Ab 1.0 wächst eine Fixture allein über eine neue Schnittstelle (Trigger unten).
-- Negativ: `blf-testing` führt drei Namen mehr in der öffentlichen API. Offen bleibt, ob der ABI-Vergleich
-  `blf-testing` erfasst (`SPEC-079` nennt „öffentliche Maven-APIs“, das Gate besteht noch nicht); die Entscheidung
-  hängt nicht davon ab.
+- Negativ: Jede neue Pflichtmethode einer Fixture-Schnittstelle bricht Aufrufer, die sie umsetzen. Sobald das
+  Artefakt eine freigegebene Referenz hat, folgt ein Bruch der Versionsentscheidung nach SPEC-079, auch vor 1.0.
+  Ein optionales neues Mittel kann über eine ergänzende Schnittstelle wachsen. Ab 1.0 gilt die Regel unten.
+- Negativ: `blf-testing` führt drei Namen mehr in der öffentlichen API. Sie gehören zum Release-Vergleich nach
+  SPEC-079, sobald eine freigegebene Referenzversion für das Artefakt vorliegt.
 - Folgepflicht: Fixtures, Aufbauten, Doubles und Verletzungen in `open-iam-testing` ziehen nach (je Mittel ein Fall mit
   Verletzung); `IamCases.kt` entfällt; die Anwenderdokumentation nennt je Port Aufbau und Mittel
   ([`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
@@ -129,6 +129,14 @@ Sichtbarkeit der Hilfen der Fälle:
 | `OneRunnerTest` in `open-iam-testing` (keine zweite Fassung) | Die Kopie `IamCases.kt` entfällt; `open-iam-testing` führt keinen eigenen Läufer neben `runCases` | `make test` |
 | a-check (`shapes`, Kanten) | Kanten von `open-iam-testing` unverändert nach [ADR-0092](0092-testkit-der-iam-ports-als-eigenes-modul.md); die Sichten nutzen allein Typen aus `blf-api` und `blf-model` | `make architecture-check` |
 | Prüfung der Schnittstellenbreite | Jedes Teil-Interface einer Fixture hält `MAX_FUNCTIONS_PER_INTERFACE`; `iam/testing` liegt in der Prüfmenge, keine Ausnahme | `make solid-check` |
+
+**Abgleich mit dem Release-ABI:** Die öffentlichen Testkit-Oberflächen sind nach
+[`SPEC-079`](../../../spec/specification.md#spec-079--api-abi-kompatibilitätsvertrag) Gegenstand des Release-Vergleichs
+für beide veröffentlichten Artefakte. Das betrifft insbesondere `runCases`, `ContractCase`, `oracle`, Fall-Einstiege
+und die öffentlichen Fixture-Schnittstellen. Neue beobachtbare Mittel können als optionales Zusatzinterface mit
+Teil-Vermerk geführt werden, wenn die betreffende Beobachtung optional ist. Eine neue Pflichtmethode in einer
+bestehenden Fixture wird als Bruch geprüft und folgt
+der Versionsentscheidung nach SPEC-079. Bis zur ersten Freigabe gibt es keine ABI-Referenz je Artefakt.
 
 ## Re-Evaluierungs-Trigger
 
