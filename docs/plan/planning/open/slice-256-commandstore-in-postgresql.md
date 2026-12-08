@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-443` · `SPEC-441` Nr. 8 und Nr. 9 · `SPEC-256` Nr. 1.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-256).
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -46,7 +46,13 @@ Anlage einer Zeile und setzt Aufbewahrung, Löschen pro Aufrufer und Entfernen v
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-persistence-postgresql` | neu | Produktiver `CommandStore`, gebunden an `blf_command` in der Grundschema-Ressource |
-| PostgreSQL-Fälle im Durchstich | neu | Idempotenzspeicher, Zeitgrenze, Sperre und Mandantengrenze nach SPEC-441 |
+| PostgreSQL-Fälle im Durchstich | neu | Portfälle zu Idempotenz, Zeitgrenze, Sperre und Mandantengrenze nach SPEC-441 |
+| `harness/README.md` | update | Nachweis über die PostgreSQL-Portfälle |
+
+Der Aufruferschlüssel kodiert Art und Kennungen gemeinsam. Eine transaktionsgebundene PostgreSQL-Sperre aus
+dem vollständigen Schlüssel geht dem Lesen voraus. Die gespeicherten Fragen führen Aktion und
+Ressourcenkennungen nach SPEC-443 Nr. 4 und Nr. 8. Vorgeschlagene Werte bleiben im Aufruf des Ledgers.
+Der Durchstich verwendet das Schema aus `PostgresSchema.derive` und das bestehende Testkit für `CommandStore`.
 
 ## 4. Trigger
 
