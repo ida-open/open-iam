@@ -64,7 +64,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-268](in-progress/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
 | [slice-269](done/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
 | [slice-270](open/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md) | Skalarer Objekttext verlustfrei in PostgreSQL | SPEC-254 · SPEC-256 · SPEC-470 |
-| [slice-271](open/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) | Explizite Audit-Persistenzports auf ihre Rollen begrenzen | SPEC-082 · SPEC-441 |
+| [slice-271](in-progress/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) | Explizite Audit-Persistenzports auf ihre Rollen begrenzen | SPEC-082 · SPEC-441 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
