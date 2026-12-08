@@ -27,16 +27,21 @@ internal class RecordColumn(private val type: String, private val precision: Int
     }
 
     fun read(rows: ResultSet, index: Int): RecordValue? = when (type) {
-        TEXT -> rows.getString(index)?.let { TypedValue.Text(it) }
+        TEXT -> valueOrNull(rows.getString(index)) { TypedValue.Text(it) }
         BOOLEAN -> readBoolean(rows, index)
         INTEGER -> readInteger(rows, index)
-        DECIMAL -> rows.getBigDecimal(index)?.let { RecordValue.Decimal(it) }
-        DATE -> rows.getObject(index, LocalDate::class.java)?.let { RecordValue.Date(it) }
-        DATE_TIME -> rows.getObject(index, OffsetDateTime::class.java)?.toInstant()?.let { RecordValue.DateTime(it) }
-        UUID_TYPE -> rows.getObject(index, UUID::class.java)?.let { RecordValue.Uuid(it) }
-        JSON -> rows.getString(index)?.let { RecordValue.Json(canonicalRecordJson(it)) }
+        DECIMAL -> valueOrNull(rows.getBigDecimal(index)) { RecordValue.Decimal(it) }
+        DATE -> valueOrNull(rows.getObject(index, LocalDate::class.java)) { RecordValue.Date(it) }
+        DATE_TIME -> valueOrNull(rows.getObject(index, OffsetDateTime::class.java)) {
+            RecordValue.DateTime(it.toInstant())
+        }
+        UUID_TYPE -> valueOrNull(rows.getObject(index, UUID::class.java)) { RecordValue.Uuid(it) }
+        JSON -> valueOrNull(rows.getString(index)) { RecordValue.Json(canonicalRecordJson(it)) }
         else -> error("Spaltenart $type hat keine RecordStore-Speicherform")
     }
+
+    private inline fun <T : Any> valueOrNull(value: T?, convert: (T) -> RecordValue): RecordValue? =
+        value?.let(convert)
 
     private fun readBoolean(rows: ResultSet, index: Int): TypedValue.Bool? {
         val value = rows.getBoolean(index)
