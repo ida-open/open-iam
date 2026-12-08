@@ -43,8 +43,8 @@ internal fun targetChangeCases(prefix: String, kind: TargetChangeKind): List<Con
                 "(SPEC-443 Nr. 4), ohne Wiederholung von resumeDerivation (ohne Wirkung am Aufbau) und " +
                 "ohne die Wiederholung nach einer Abweisung (SPEC-443 Nr. 5)"),
         ContractCase<TargetConfigSubject>("$prefix-09") { scenarios(it).readsTheDerivation() }
-            .partial("ohne die Ablösung durch eine spätere Freigabe: nur die jüngste ist lesbar; ohne Fehleinträge: " +
-                "failures, failedCount ungleich 0, restrictedToReadable, nextCursor, Seitengröße und die Wirkung von " +
+            .partial("ohne Fehleinträge: failures, failedCount ungleich 0, restrictedToReadable, nextCursor, " +
+                "eine begrenzte Seite von Fehleinträgen und die Wirkung von " +
                 "resumeDerivation (SPEC-408 Nr. 7 d) (5) bis (7))"),
     )
 }

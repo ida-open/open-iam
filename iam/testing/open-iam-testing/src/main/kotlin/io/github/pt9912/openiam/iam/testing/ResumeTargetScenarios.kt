@@ -98,6 +98,7 @@ internal object ResumeTargetScenarios {
         run.unchanged("resumeTarget", order, withoutMapping)
         perOrder(run)
         usesTypesFromMapping(run)
+        permitsMappedSourceWithoutOrders(OrderRun(subject))
     }
 
     private fun usesTypesFromMapping(run: OrderRun) {
@@ -118,6 +119,19 @@ internal object ResumeTargetScenarios {
         val result = run.resume(target, run.reading())
         oracle(result.items.map { it.orderId } == listOf(eligible.orderId) &&
             run.view(eligible.orderId).state == RECONCILING) { "resumeTarget mit objektgebundenem ANY_OF_TYPE: $result" }
+    }
+
+    private fun permitsMappedSourceWithoutOrders(run: OrderRun) {
+        val fixture = run.typeFixture()
+        val source = uuid(0x19a)
+        fixture.source(source, "project")
+        fixture.storedMapping("empty-typed", setOf("project"))
+        val caller = run.caller
+        fixture.allow(Actor(caller.issuer, caller.name), ORDER_DECIDE, ResourceRef.Object(source))
+        val result = run.resume("empty-typed", caller.context())
+        oracle(result.items.isEmpty() && !result.restrictedToReadable) {
+            "resumeTarget mit ANY_OF_TYPE ohne Aufträge des Quelltyps: $result"
+        }
     }
 
     /** `SPEC-483` Nr. 6 b), c), e): je Auftrag die Berechtigung, die Sicht nennt allein lesbare Aufträge. */

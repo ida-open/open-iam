@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
-import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderState
@@ -32,6 +31,9 @@ enum class ReleaseDefect {
     RELEASE_REMOVES_ACCOUNT,
     RELEASE_REMOVES_TARGET,
     RELEASE_CHANGES_PAIR,
+    RELEASE_CHANGES_ACCOUNT_EXTERNAL_ID,
+    RELEASE_CHANGES_TARGET_BINDING,
+    RELEASE_CHANGES_PAIR_VERSION,
     LIST_NUMERIC_ORDER,
     LIST_NOT_DELETED_LISTED,
     SET_CONFIRMED_LISTED,
@@ -210,9 +212,16 @@ internal class MemoryAccountRelease(
 
     private fun changeReleasePair(identityId: UUID, target: String) {
         val pair = world.pairs[identityId to target] ?: return
-        if (on(ReleaseDefect.RELEASE_REMOVES_ACCOUNT)) pair.accountPresent = false
-        if (on(ReleaseDefect.RELEASE_REMOVES_TARGET)) pair.targetPresent = false
+        if (on(ReleaseDefect.RELEASE_REMOVES_ACCOUNT)) pair.account = null
+        if (on(ReleaseDefect.RELEASE_REMOVES_TARGET)) pair.targetBindingId = null
         if (on(ReleaseDefect.RELEASE_CHANGES_PAIR)) pair.kind = PairKind.CONFIRMED
+        if (on(ReleaseDefect.RELEASE_CHANGES_ACCOUNT_EXTERNAL_ID)) {
+            pair.account = pair.account?.copy(externalId = "changed-account")
+        }
+        if (on(ReleaseDefect.RELEASE_CHANGES_TARGET_BINDING) && pair.targetBindingId != null) {
+            pair.targetBindingId = "changed-binding"
+        }
+        if (on(ReleaseDefect.RELEASE_CHANGES_PAIR_VERSION)) pair.version++
     }
 
     /** Nr. 9 b): `targetIds` nennt genau die zu bestätigenden Ziele; sonst, auch ohne ein solches Ziel, abgewiesen. */
@@ -258,9 +267,10 @@ internal class MemoryAccountRelease(
         val at = if (on(ReleaseDefect.CONFIRMED_AT_EPOCH)) Instant.EPOCH else access.now
         val key = identityId to target
         world.releases[key] = ReleaseRecord(basis, by, at)
-        val identity = c.identityId?.let(UUID::fromString)
-        world.releaseActors[key] = if (on(ReleaseDefect.RELEASE_ACTOR_CONTEXT_DROPPED)) ActorRecord(c.issuer, by)
-        else ActorRecord(c.issuer, by, identity, identity)
+        val actor = access.actorRecord(c).copy(principalId = by)
+        world.releaseActors[key] = if (on(ReleaseDefect.RELEASE_ACTOR_CONTEXT_DROPPED)) {
+            actor.copy(identityId = null, personId = null)
+        } else actor
     }
 
     private fun discard(identityId: UUID, target: String) {

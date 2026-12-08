@@ -90,8 +90,12 @@ object ProvisioningOrderContract {
         ContractCase("POR-SC-12", AccountReleaseScenarios::listPermission).partial(NO_RELEASE),
         ContractCase("POR-SC-13", partialWhen = { subject ->
             val base = "$NO_RELEASE; ohne removedVersion und Ende der Freigabe beim Übergang aus DELETED"
-            if (subject.fixture is ProvisioningReleaseObservation) base
-            else "$base; ohne vollständigen ActorRecord und unveränderte Ziel-, Paar- und Kontodaten"
+            val fields = "die Beobachtung der Zielbindung, Paarfelder und Felder des account"
+            if (subject.fixture is ProvisioningReleaseObservation) {
+                "$base; ohne übrige Werte der Zielkonfiguration und des Paars, account_of und erweiterte Attribute"
+            } else {
+                "$base; ohne vollständigen ActorRecord und ohne $fields"
+            }
         }, body = AccountReleaseScenarios::effect),
         ContractCase("POR-SC-14", AccountReleaseScenarios::invalid).partial(
             "$NO_RELEASE; ohne den Code ACCOUNT_RELEASE_INVALID, den ErrorCode nicht führt: " +
@@ -140,6 +144,7 @@ object ProvisioningOrderContract {
     /** SPEC-483 Nr. 4: Filter gelten zugleich; Reihenfolge der Kennungen; nicht erlaubte fehlen. */
     private fun filtersAndOrders(subject: ProvisioningOrderSubject) {
         listsForTheSharedSourceType(OrderRun(subject))
+        listsWithoutAnOrderForTheSourceType(OrderRun(subject))
         val run = OrderRun(subject)
         val other = run.cast.third.identityId
         val keys = listOf(UUID(0L, 9L), UUID(0L, -1L), UUID(-1L, 3L), UUID(Long.MIN_VALUE, 1L), UUID(0L, 2L))
@@ -198,6 +203,20 @@ object ProvisioningOrderContract {
         val page = run.port.list(member.context(), filter, null, null)
         oracle(page.items.map { it.orderId } == listOf(order.orderId) && page.restrictedToReadable) {
             "ANY_OF_TYPE am gemeinsamen Quelltyp und Objektfilter: $page"
+        }
+    }
+
+    private fun listsWithoutAnOrderForTheSourceType(run: OrderRun) {
+        val fixture = run.typeFixture()
+        val source = uuid(0x74)
+        fixture.source(source, "project")
+        val caller = run.caller
+        val actor = Actor(caller.issuer, caller.name)
+        fixture.allow(actor, READ, ResourceRef.Object(source))
+        fixture.allow(actor, ORDER_OBJECT_READ, ResourceRef.Object(source))
+        val page = run.port.list(caller.context(), OrderFilter(null, null, null), null, null)
+        oracle(page.items.isEmpty() && page.nextCursor == null && !page.restrictedToReadable) {
+            "ANY_OF_TYPE ohne Auftrag am berechtigten Quelltyp: $page"
         }
     }
 

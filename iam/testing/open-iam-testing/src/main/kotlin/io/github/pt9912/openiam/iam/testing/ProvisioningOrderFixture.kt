@@ -63,6 +63,9 @@ interface ProvisioningOrderFixture : AccessFixture {
 
 /** Aufbaumittel für die Quelltyp-Fälle von `list` und `resumeTarget` (SPEC-483 Nr. 4 und 6 a)). */
 interface ProvisioningOrderTypeFixture : ProvisioningOrderFixture {
+    /** Legt ein Quellobjekt dieses Typs ohne Auftrag im Mandanten A an. */
+    fun source(sourceId: UUID, sourceTypeId: String)
+
     /** Legt das Quellobjekt dieses Typs und den zugehörigen Auftrag an. */
     fun order(seed: OrderSeed, sourceTypeId: String): ProvisioningOrderView
 
@@ -70,15 +73,33 @@ interface ProvisioningOrderTypeFixture : ProvisioningOrderFixture {
     fun storedMapping(targetId: String, sourceTypeIds: Set<String>)
 }
 
-/** Beobachtbare Daten eines Ziels und seines Paars mit einer Identität (SPEC-483 Nr. 9 e)). */
-data class ReleasePairSnapshot(val targetPresent: Boolean, val pairKind: PairKind, val accountPresent: Boolean)
+/** Felder des `account` eines Paars (SPEC-253 Nr. 10 b), SPEC-451 Nr. 4). */
+data class ReleaseAccountSnapshot(
+    val targetId: String,
+    val externalId: String,
+    val stableId: String?,
+    val state: String,
+    val activationPending: Boolean?,
+    val serviceAccount: Boolean,
+)
+
+/** Zielbindung, Paar und `account` vor und nach der Freigabe (SPEC-483 Nr. 9 e)). */
+data class ReleasePairSnapshot(
+    val targetBindingId: String?,
+    val pairKind: PairKind,
+    val pairVersion: Long,
+    val pairExternalId: String?,
+    val pairStableId: String?,
+    val everManaged: Boolean,
+    val account: ReleaseAccountSnapshot?,
+)
 
 /** Optionale Lesesicht über die gespeicherte Freigabe und das davon berührte Paar. */
 interface ProvisioningReleaseObservation {
     /** Der gespeicherte Bestätigende, `null` ohne Freigabe (SPEC-483 Nr. 9 d), SPEC-348 Nr. 4). */
     fun confirmedBy(identityId: UUID, targetId: String): ActorRecord?
 
-    /** Ziel-, Paar- und Kontodaten vor und nach der Freigabe, `null` ohne Paar. */
+    /** Die Projektion von Zielbindung, Paar und `account`. Das Ergebnis ist `null`, wenn kein Paar besteht. */
     fun releasePairSnapshot(identityId: UUID, targetId: String): ReleasePairSnapshot?
 }
 

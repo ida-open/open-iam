@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.iam.api.ProvisioningOrderView
 import io.github.pt9912.openiam.iam.api.ReleasableTargets
 import io.github.pt9912.openiam.iam.api.ResumeResult
 import io.github.pt9912.openiam.iam.testing.AccessFixture
+import io.github.pt9912.openiam.iam.testing.IdentitySeed
 import io.github.pt9912.openiam.iam.testing.OrderSeed
 import io.github.pt9912.openiam.iam.testing.ORDER_OBJECT_READ
 import io.github.pt9912.openiam.iam.testing.ORDER_READ
@@ -20,6 +21,7 @@ import io.github.pt9912.openiam.iam.testing.ResourceRef
 import io.github.pt9912.openiam.iam.testing.PairKind
 import io.github.pt9912.openiam.iam.testing.ProvisioningOrderTypeFixture
 import io.github.pt9912.openiam.iam.testing.ProvisioningReleaseObservation
+import io.github.pt9912.openiam.iam.testing.ReleaseAccountSnapshot
 import io.github.pt9912.openiam.iam.testing.ReleasePairSnapshot
 import io.github.pt9912.openiam.iam.testing.ReleaseRecord
 import java.time.Instant
@@ -43,19 +45,27 @@ class OrderEntry(
 )
 
 /** Ein Paar aus Identität und Ziel der Fixture für die Freigabe zum Löschen. */
-class PairEntry(var kind: PairKind, val orderPersons: Set<String>) {
-    var targetPresent = kind !in setOf(PairKind.REMOVED, PairKind.REMOVED_NEVER_MANAGED, PairKind.CONFIRMED_AND_REMOVED)
-    var accountPresent = kind in setOf(PairKind.REMOVED, PairKind.REMOVED_AND_GRANTED_AGAIN, PairKind.CONFIRMED,
+class PairEntry(var kind: PairKind, val orderPersons: Set<String>, identityId: UUID, targetId: String) {
+    var targetBindingId: String? = "binding-$targetId".takeUnless {
+        kind in setOf(PairKind.REMOVED, PairKind.REMOVED_NEVER_MANAGED, PairKind.CONFIRMED_AND_REMOVED)
+    }
+    val everManaged = kind in setOf(PairKind.REMOVED, PairKind.REMOVED_AND_GRANTED_AGAIN, PairKind.CONFIRMED,
         PairKind.CONFIRMED_AND_REMOVED, PairKind.ACTIVE)
+    val externalId = "account-$identityId".takeIf { everManaged }
+    val stableId = "stable-$identityId".takeIf { everManaged }
+    var version: Long = 1
+    var account = externalId?.let { ReleaseAccountSnapshot(targetId, it, stableId, "ACTIVE", null, false) }
 }
 
 /** Der Zustand der Testdoubles der Aufträge im Speicher, zugleich die Fixture des Aufrufers. */
 class MemoryOrderWorld(
     val access: MemoryAccessWorld = MemoryAccessWorld(),
     val startVersion: Long = 1,
+    private val typePermissionNeedsOrder: Boolean = false,
 ) :
     ProvisioningOrderTypeFixture, ProvisioningReleaseObservation, AccessFixture by access {
     val orders = LinkedHashMap<UUID, OrderEntry>()
+    private val sources = LinkedHashMap<UUID, String>()
     val mappings = LinkedHashMap<String, Set<String>>()
     val mappingsB = LinkedHashSet<String>()
     val deleted = LinkedHashSet<UUID>()
@@ -66,6 +76,7 @@ class MemoryOrderWorld(
     override fun reset() {
         access.reset()
         orders.clear()
+        sources.clear()
         mappings.clear()
         mappingsB.clear()
         deleted.clear()
@@ -89,7 +100,7 @@ class MemoryOrderWorld(
     }
 
     override fun pair(identityId: UUID, targetId: String, kind: PairKind, orderPersons: Set<String>) {
-        pairs[identityId to targetId] = PairEntry(kind, orderPersons)
+        pairs[identityId to targetId] = PairEntry(kind, orderPersons, identityId, targetId)
     }
 
     override fun release(identityId: UUID, targetId: String) = releases[identityId to targetId]
@@ -97,12 +108,25 @@ class MemoryOrderWorld(
     override fun confirmedBy(identityId: UUID, targetId: String) = releaseActors[identityId to targetId]
 
     override fun releasePairSnapshot(identityId: UUID, targetId: String) = pairs[identityId to targetId]?.let {
-        ReleasePairSnapshot(it.targetPresent, it.kind, it.accountPresent)
+        ReleasePairSnapshot(it.targetBindingId, it.kind, it.version, it.externalId, it.stableId,
+            it.everManaged, it.account)
     }
+
+    override fun identity(seed: IdentitySeed) {
+        access.identity(seed)
+        source(seed.identityId, "identity")
+    }
+
+    override fun source(sourceId: UUID, sourceTypeId: String) {
+        sources[sourceId] = sourceTypeId
+    }
+
+    fun sourceTypeIds() = sources.values.toSet() + "identity"
 
     override fun order(seed: OrderSeed) = order(seed, "identity")
 
     override fun order(seed: OrderSeed, sourceTypeId: String): ProvisioningOrderView {
+        source(seed.subjectId, sourceTypeId)
         val entry = OrderEntry(seed.orderId, seed.targetId, seed.subjectId, seed.state, seed.attempts, seed.readRetries,
             seed.reasonCode,
             seed.superseded, seed.readable, seed.createdAt, startVersion, seed.decidable, sourceTypeId)
@@ -115,10 +139,13 @@ class MemoryOrderWorld(
     fun permission(c: SecurityContext, action: String, subjectId: UUID) =
         action in c.permissions || (access.inTenantA(c) && access.allowsObject(access.actorOf(c), action, subjectId))
 
-    fun typePermission(c: SecurityContext, action: String, sourceTypeId: String): Boolean =
-        action in c.permissions || (access.inTenantA(c) && orders.values.any {
-            it.sourceTypeId == sourceTypeId && permission(c, action, it.subjectId)
-        })
+    fun typePermission(c: SecurityContext, action: String, sourceTypeId: String): Boolean {
+        if (action in c.permissions) return true
+        if (!access.inTenantA(c)) return false
+        val objects = if (typePermissionNeedsOrder) orders.values.map { it.subjectId to it.sourceTypeId }
+        else sources.entries.map { it.key to it.value }
+        return objects.any { (id, type) -> type == sourceTypeId && permission(c, action, id) }
+    }
 
     fun readable(c: SecurityContext, e: OrderEntry) = e.readable &&
         permission(c, ORDER_READ, e.subjectId) && permission(c, ORDER_OBJECT_READ, e.subjectId)
@@ -141,6 +168,7 @@ class MemoryOrderWorld(
 /** Eingespielte Verletzung von `ProvisioningOrderPort` (SPEC-483, SPEC-119 Nr. 3); ohne sie gilt der Vertrag. */
 enum class OrderDefect {
     ORDER_STARTS_AT_ZERO,
+    TYPE_PERMISSION_NEEDS_ORDER,
     READ_UNCHECKED,
     READ_DECIDE_PERMISSION_ACCEPTED,
     READ_FOREIGN_TENANT,
@@ -301,7 +329,7 @@ class MemoryProvisioningOrders(
     private fun needList(c: SecurityContext) {
         if (on(OrderDefect.LIST_UNCHECKED) || (on(OrderDefect.LIST_DECIDE_PERMISSION_ACCEPTED) &&
                 DECIDE in c.permissions)) return
-        val types = world.orders.values.map { it.sourceTypeId }.toSet() + "identity"
+        val types = world.sourceTypeIds()
         val orderTypes = types.filter { world.typePermission(c, READ, it) }
         val readableTypes = types.filter { world.typePermission(c, ORDER_OBJECT_READ, it) }
         val allowed = when {

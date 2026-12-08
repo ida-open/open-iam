@@ -122,8 +122,8 @@ internal class MemoryOrderBatch(
     private fun allowedType(c: SecurityContext, types: Set<String>) = when {
         DECIDE in c.permissions -> true
         on(BatchDefect.TYPE_REQUIRES_WHOLE_TYPE) -> false
-        on(BatchDefect.TYPE_PERMISSION_NOT_BOUND_TO_MAPPING) -> world.orders.values.any {
-            world.typePermission(c, DECIDE, it.sourceTypeId)
+        on(BatchDefect.TYPE_PERMISSION_NOT_BOUND_TO_MAPPING) -> world.sourceTypeIds().any {
+            world.typePermission(c, DECIDE, it)
         }
         else -> types.any { world.typePermission(c, DECIDE, it) }
     }

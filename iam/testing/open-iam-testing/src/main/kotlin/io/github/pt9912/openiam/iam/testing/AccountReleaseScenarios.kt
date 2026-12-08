@@ -131,7 +131,7 @@ internal object AccountReleaseScenarios {
         listsUtf8(r)
     }
 
-    /** SPEC-483 Nr. 10: Berechtigung vor Existenz, Mandant B, keine entscheidende Handlung. */
+    /** SPEC-483 Nr. 10: Zielkennungen in aufsteigender UTF-8-Byteordnung. */
     private fun listsUtf8(r: ReleaseRun) {
         val supplementary = "u-\uD800\uDC00"
         val bmp = "u-\uE000"
@@ -141,6 +141,7 @@ internal object AccountReleaseScenarios {
         }
     }
 
+    /** SPEC-483 Nr. 10: Berechtigung vor Existenz, Mandant B, keine entscheidende Handlung. */
     fun listPermission(subject: ProvisioningOrderSubject) {
         val r = ReleaseRun(OrderRun(subject))
         val denied = ErrorCode.ACCESS_DENIED
@@ -186,7 +187,7 @@ internal object AccountReleaseScenarios {
         val order = r.run.seed(target = "t-10", subject = r.gone)
         val other = r.deletedWith("person-other", "t-3" to PairKind.NEVER_MANAGED, "t-1" to PairKind.REMOVED)
         val observation = r.run.fixture as? ProvisioningReleaseObservation
-        val before = r.releasable.associateWith { observation?.releasePairSnapshot(r.gone, it) }
+        val before = observation?.let { releaseSnapshots(r, it) }.orEmpty()
         r.confirm(ids = r.releasable.reversed())
         for ((target, basis) in r.bases) {
             val record = r.run.fixture.release(r.gone, target)
@@ -209,6 +210,24 @@ internal object AccountReleaseScenarios {
         oracle(r.run.fixture.orderState(order.orderId) == QUARANTINED) { "confirmAccountRelease ändert einen Auftrag" }
         val unreleased = r.releases(other, listOf("t-3", "t-1")).values.all { it == null }
         oracle(unreleased) { "Freigabe zu einer anderen Identität mit einem Paar zu einem genannten Ziel" }
+    }
+
+    private fun releaseSnapshots(
+        r: ReleaseRun,
+        observation: ProvisioningReleaseObservation,
+    ): Map<String, ReleasePairSnapshot?> {
+        val snapshots = r.releasable.associateWith { observation.releasePairSnapshot(r.gone, it) }
+        val managed = snapshots["t-10"]
+        val account = managed?.account
+        oracle(managed != null && account != null && account.externalId.isNotBlank() &&
+            account.externalId == managed.pairExternalId && account.stableId == managed.pairStableId &&
+            managed.everManaged) {
+            "Aufbau: t-10 hat ein account mit der Kennung seines verwalteten Paars"
+        }
+        val neverManaged = snapshots["t-2"]
+        oracle(neverManaged != null && neverManaged.targetBindingId != null && !neverManaged.everManaged &&
+            neverManaged.account == null) { "Aufbau: t-2 hat eine Zielbindung und ein nie verwaltetes Paar" }
+        return snapshots
     }
 
     /** SPEC-483 Nr. 9 b): `targetIds` nennt genau die Ziele; die Identität ist `DELETED`; vor der Bedingung. */

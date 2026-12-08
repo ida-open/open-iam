@@ -17,6 +17,7 @@ internal object ProvisioningOrderCatalog {
 
     val defects: Map<OrderDefect, Set<String>> = rows(
         OrderDefect.ORDER_STARTS_AT_ZERO to listOf(1, 4),
+        OrderDefect.TYPE_PERMISSION_NEEDS_ORDER to listOf(2, 8),
         OrderDefect.READ_UNCHECKED to listOf(1),
         OrderDefect.READ_DECIDE_PERMISSION_ACCEPTED to listOf(1),
         OrderDefect.READ_FOREIGN_TENANT to listOf(1),
@@ -165,6 +166,9 @@ internal object ProvisioningOrderCatalog {
         ReleaseDefect.RELEASE_REMOVES_ACCOUNT to listOf(13),
         ReleaseDefect.RELEASE_REMOVES_TARGET to listOf(13),
         ReleaseDefect.RELEASE_CHANGES_PAIR to listOf(13),
+        ReleaseDefect.RELEASE_CHANGES_ACCOUNT_EXTERNAL_ID to listOf(13),
+        ReleaseDefect.RELEASE_CHANGES_TARGET_BINDING to listOf(13),
+        ReleaseDefect.RELEASE_CHANGES_PAIR_VERSION to listOf(13),
         ReleaseDefect.LIST_ORDER_PERMISSION_ACCEPTED to listOf(12),
         ReleaseDefect.LIST_EXISTENCE_BEFORE_PERMISSION to listOf(12),
         ReleaseDefect.LIST_FOREIGN_TENANT to listOf(12),

@@ -136,8 +136,8 @@ Sammelanfragen, der Start einer Kampagne mit `autoRevoke`, die Entscheidung in V
 Fälle mit einem Code, den `ErrorCode` nicht führt (Träger offen, Plan von `slice-199` §3); bei Provisionierung und
 Zielkonfiguration belegen die Fälle den Prüfvorrang, Rechte je Quelltyp und Objekt, Versionsschritte, die Reihenfolge
 bei Wiederaufnahme und die Menge der Kontofreigaben. Der Bericht weist produktives Audit, Ereignisse,
-Fehleinträge der Neuableitung, Systemkontext und noch nicht verfügbare Codes als Teil-Vermerke aus. Die Ziel-,
-Paar- und Kontodaten sowie die ausführliche Bestätigung der Freigabe prüft die optionale Lesesicht des Aufbaus.
+Fehleinträge der Neuableitung, Systemkontext und noch nicht verfügbare Codes als Teil-Vermerke aus. Die optionale
+Lesesicht prüft den vollständigen Bestätigenden, Zielbindung, Paarversion, Kennungen und die Grundfelder des Kontos.
 `InventoryPort` trägt keinen Fall (Träger `slice-220`); Fälle gegen einen
 Adapter mit Datenbank und die Prüfung gegen die geschlossene Liste (`SPEC-299` Nr. 1 b)) behauptet die Tabelle nicht.
 `make gates` fährt keinen Durchstich und keinen Test mit Testumgebung; die drei Durchstich-Targets laufen an der
