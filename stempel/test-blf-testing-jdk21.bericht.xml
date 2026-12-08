@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="397" failures="0" errors="0">
+<testsuite name="contract-test" tests="404" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -371,6 +371,13 @@
   <testcase classname="memory.object-command" name="OCP-SC-17 (Teil)"/>
   <testcase classname="memory.object-command" name="OCP-SC-18 (Teil)"/>
   <testcase classname="memory.object-command" name="OCP-SC-19 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-20 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-21 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-22 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-23 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-24 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-25 (Teil)"/>
+  <testcase classname="memory.object-command" name="OCP-SC-26 (Teil)"/>
   <testcase classname="memory.object-query" name="OQP-SC-01 (Teil)"/>
   <testcase classname="memory.object-query" name="OQP-SC-02 (Teil)"/>
   <testcase classname="memory.object-query" name="OQP-SC-03 (Teil)"/>
