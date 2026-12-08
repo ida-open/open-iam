@@ -37,18 +37,18 @@ noch die nächste vollständige Vergleichsreihe.
 
 ## 2. Definition of Done
 
-- [ ] Die Messkomposition liefert die versionierten Marker aus §3 mit kontrollierter Zuordnung. Der Produktpfad
+- [x] Die Messkomposition liefert die versionierten Marker aus §3 mit kontrollierter Zuordnung. Der Produktpfad
       ohne Opt-in erhebt keine neuen Zeitwerte und erzeugt keine Ereignisse, Empfänger oder Ausgabedateien.
-- [ ] Die kurze Diagnoseprobe belegt die Markengrenzen und Falsifizierer nach §3. Die kontrollierte
+- [x] Die kurze Diagnoseprobe belegt die Markengrenzen und Falsifizierer nach §3. Die kontrollierte
       PostgreSQL-Gegenprobe trennt Advisory- und Relationskonflikt vom Zeilenkonflikt der bekannten Fixture.
-- [ ] Der Bericht unter [ADR-0023-Belege](../../adr/belege/0023/README.md) enthält die Aus/An-Paardifferenzen,
+- [x] Der Bericht unter [ADR-0023-Belege](../../adr/belege/0023/README.md) enthält die Aus/An-Paardifferenzen,
       ihre Streuung, die fachlichen Orakel, den PostgreSQL-Beleg und die Grenzen der Aussage.
-- [ ] `make gates` und unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
-- [ ] Die betroffene Sensorzeile beschreibt Aufruf, Grenze und Beleg des Diagnosemodus.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
-- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
-- [ ] Die nächste Welle-Closure prüft die drei Paarungen.
+- [x] `make gates` und unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
+- [x] Die betroffene Sensorzeile beschreibt Aufruf, Grenze und Beleg des Diagnosemodus.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [x] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [x] Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan vor Code
 
@@ -213,17 +213,27 @@ Der Aus/An-Bericht hält Messbeeinflussung und Aussagegrenzen fest. §7 enthält
 
 ## 6. Risiken und offene Punkte
 
-- Messbeeinflussung oder Fremdlast überschreitet die Aussagegrenze nach §3. **Ausgang:** bei Closure.
-- Die Messung lässt Überlappungen oder einige Anteile fachlich unaufgelöst. **Ausgang:** bei Closure.
+- Messbeeinflussung oder Fremdlast überschreitet die Aussagegrenze nach §3. **Ausgang:** eingetreten. Die
+  beobachtete Streuung begrenzt die Aussage zur Mehrzeit der Aufzeichnung.
+- Die Messung lässt Überlappungen oder einige Anteile fachlich unaufgelöst. **Ausgang:** weiter offen für die
+  isolierte Serverzeit. Die Gegenprobe belegt die Zuordnung im Fixture.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert.** Alle sieben Diagnosearme bestätigen 1.000 Aufträge und fachlich
+  gültige Ergebnisse. Die PostgreSQL-Gegenprobe unterscheidet Advisory-, Relations- und Zeilenkonflikte
+  an den produktiven Aufrufen. Die lesbaren Verlustproben werden auch bei fehlenden vollständigen
+  Ereignisblöcken am separaten Manifest erkannt.
+  [Messbericht](../../adr/belege/0023/messbericht-slice-275.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-275-verifikation.md).
+- **Was ging anders als geplant.** Die Paare zeigen eine längere beobachtete Zeit mit Aufzeichnung.
+  Streuung und Abfrageintervall begrenzen die Aussage zur isolierten Mehrzeit.
+- **Steering-Loop-Eintrag.** Vollständigkeit einer Aufzeichnung braucht eine außerhalb der Aufnahme
+  bestimmte Sollmenge. Eine lesbare Datei mit ganzen fehlenden Ereignisblöcken ist der Gegenfall.
+- **Beobachtungs-Register.** `BEO-ALL/aussage-ueber-den-messumfang-hinaus` und
+  `BEO-ALL/tragende-stelle-ohne-fall`.
+- **Folge-Slices.** Ein neuer Lastvergleich braucht seinen eigenen Messplan und eine Auswertung der
+  beobachteten Messbeeinflussung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
