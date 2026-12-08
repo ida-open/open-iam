@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung.messung
 
 import io.github.pt9912.openiam.blf.api.ObjectCreation
-import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -434,9 +433,6 @@ object Steuerung {
             geschlossen = t[8].toLong()
             festgeschrieben = t[9] == "1"
             uebernahme = t[1] == Art.UEBERNAHME.name
-            rechteModus = t.getOrNull(10)?.takeIf(String::isNotEmpty)?.let(CounterMode::valueOf)
-            rechteAngefragt = t.getOrNull(11)?.toLong() ?: 0L
-            rechteErhalten = t.getOrNull(12)?.toLong() ?: 0L
         }
     }
 

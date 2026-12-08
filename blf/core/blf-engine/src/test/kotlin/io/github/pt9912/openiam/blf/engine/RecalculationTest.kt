@@ -384,16 +384,72 @@ class RecalculationTest {
     }
 
     @Test
-    fun `ein unlesbares aktives Modell setzt zurueck und schreibt keine berechneten Werte`() {
+    fun `eine wiederverwendete Zielmappe erlaubt keinen Abschluss mit dem alten Abbildungsstand`() {
         catalog.activate(a, anzeige)
         val created = create()
         val modes = mutableListOf<CounterMode>()
-        val rights = RecalculationRightsSource { _, _ -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE) }
+        val targets = mutableMapOf("directory" to TargetRecalculationRights(1, emptyMap()))
+        var reads = 0
+        val rights = RecalculationRightsSource { _, _ ->
+            if (++reads == 2) {
+                targets["directory"] = TargetRecalculationRights(2, mapOf("identity" to setOf("display_name")))
+            }
+            RecalculationRights(null, targets)
+        }
         val runner = runner(rights = rights, counter = observedRights(modes))
-        assertEquals(JobOutcome.RETRY, runner.process(runner.claim(a)!!.single()))
-        assertEquals(listOf(CounterMode.SHARED, CounterMode.SHARED), modes)
-        assertEquals(1L, stored(created).version)
-        assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
+        assertEquals(JobOutcome.COMPLETED, runner.process(runner.claim(a)!!.single()))
+        assertEquals(listOf(CounterMode.SHARED, CounterMode.SHARED, CounterMode.ADVANCE), modes)
+        assertEquals(4, reads)
+        assertEquals(2L, stored(created).version)
+    }
+
+    @Test
+    fun `der Snapshot besitzt die verschachtelten Attributmengen des Modells und des Ziels`() {
+        val modelAttributes = mutableSetOf("given_name")
+        val targetAttributes = mutableSetOf("family_name")
+        val model = ModelRecalculationRights(ModelStand("policy", "1", 1), mapOf("identity" to modelAttributes))
+        val target = TargetRecalculationRights(1, mapOf("identity" to targetAttributes))
+        val snapshot = RecalculationRights(model, mapOf("directory" to target)).snapshot()
+
+        modelAttributes += "display_name"
+        targetAttributes.clear()
+
+        assertEquals(setOf("given_name"), snapshot.model?.attributesByType?.get("identity"))
+        assertEquals(setOf("family_name"), snapshot.targets.getValue("directory").attributesByType["identity"])
+    }
+
+    @Test
+    fun `Policyfehler am letzten zulaessigen Versuch erhalten den Zaehler und erlauben die Wiederholung`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val modes = mutableListOf<CounterMode>()
+        val pending = jobsOf(a).single().copy(attempts = 2)
+        state.jobs[a to pending.jobId] = pending
+        var failure: ErrorCode? = null
+        val rights = RecalculationRightsSource { tx, tenant ->
+            failure?.let { throw BlfException(it) }
+            noRights.current(tx, tenant)
+        }
+        val runner = runner(maxAttempts = 3, rights = rights, counter = observedRights(modes))
+        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
+            failure = code
+            val taken = runner.claim(a)!!.single()
+            assertEquals(3, taken.attempts)
+            assertEquals(JobOutcome.RETRY, runner.process(taken))
+            val retry = jobsOf(a).single()
+            assertEquals(RecalculationStatus.PENDING, retry.status)
+            assertEquals(2, retry.attempts)
+            assertEquals(taken.leaseVersion, retry.leaseVersion)
+            assertNull(retry.leaseUntil)
+            assertTrue(retry.nextRunAt > now)
+            assertEquals(1L, stored(created).version)
+            now = retry.nextRunAt
+        }
+        failure = null
+        assertEquals(JobOutcome.COMPLETED, runner.process(runner.claim(a)!!.single()))
+        assertEquals(3, jobsOf(a).single().attempts)
+        assertEquals(List(6) { CounterMode.SHARED }, modes)
+        assertEquals(2L, stored(created).version)
     }
 
     @Test

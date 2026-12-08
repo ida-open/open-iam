@@ -38,7 +38,8 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
  * berechneten Attribute des Stands am Objekt, schreibt sie zurück und setzt `COMPLETED` per Compare-and-Set auf die
  * eigene `leaseVersion`. Scheitert das Compare-and-Set, rollt das Zurückschreiben mit zurück, und das Ergebnis ist
  * verworfen. Ein Fehler setzt den Auftrag nach `PENDING` mit Backoff nach `PROVISIONING_BACKOFF` bzw. ab [maxAttempts]
- * nach `QUARANTINED`. In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)): Übernahme,
+ * nach `QUARANTINED`. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` stellen den Versuchszähler wieder her
+ * (SPEC-382 Nr. 7). In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit (SPEC-301 Nr. 6 a)): Übernahme,
  * Verarbeitung und Fehlerpfad sperren zuerst den Rechtezähler, dann den Mandantensatz. Die Verarbeitung gleicht
  * den vorbereiteten Stand nach den Sperren ab. Ein Konflikt beginnt mit frischer Vorbereitung. Jede Operation
  * versucht ihre Transaktion höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)).
@@ -156,7 +157,7 @@ class RecalculationRunner(
     } catch (failure: RuntimeException) {
         if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
             JobOutcome.DISCARDED
-        else fail(job)
+        else fail(job, countsAttempt = countsAttempt(failure))
     }
 
     private fun prepare(tx: Transaction, job: RecalculationJob): RecalculationPreparation.Prepared? {
@@ -192,21 +193,27 @@ class RecalculationRunner(
 
     private fun changed() = TransactionFailed(TransactionFailed.Kind.CONFLICT)
 
+    private fun countsAttempt(failure: RuntimeException): Boolean = when ((failure as? BlfException)?.code) {
+        ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED -> false
+        else -> true
+    }
+
     /**
      * Setzt den Auftrag nach `PENDING` mit Backoff bzw. nach `QUARANTINED`, per Compare-and-Set auf die `leaseVersion`
-     * der Übernahme; gehört er ihr nicht mehr, bleibt er unverändert.
+     * der Übernahme. Ein ungezählter Fehler nimmt die Erhöhung dieser Übernahme zurück.
      */
-    private fun fail(job: RecalculationJob): JobOutcome = try {
+    private fun fail(job: RecalculationJob, countsAttempt: Boolean): JobOutcome = try {
         retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
             counters.lock(tx, job.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, job.tenantId)) return@retrying JobOutcome.RESTING
             val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
             if (current == null || !held(job, current)) return@retrying JobOutcome.DISCARDED
-            val next = if (current.attempts >= maxAttempts) {
+            val next = if (countsAttempt && current.attempts >= maxAttempts) {
                 current.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
             } else {
                 current.copy(
                     status = RecalculationStatus.PENDING,
+                    attempts = if (countsAttempt) current.attempts else current.attempts - 1,
                     leaseUntil = null,
                     nextRunAt = clock.now().plus(backoff(current.attempts)),
                 )

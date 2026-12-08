@@ -3,6 +3,7 @@
 # Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe]
 #   Vorgaben: 10000 Auftraege, 5 Laeufe je Konfiguration. Die Replikate laufen auf der Grundeinstellung der
 #   Basiskomposition; das Protokoll nennt je Lauf Faeden, Uebernahme und Vorrat der Verbindungen (SPEC-203 Nr. 2 e)).
+#   <protokolldatei>.rechte.csv enthaelt die Rechtezaehler-Versuche je Lauf und Replikat samt Commit-Kennzeichen.
 # Zusage: baut den Klassenpfad ohne Netz (gradle.sh messung) und startet Datenbank, Replikate und Steuerung aus
 # referenzanwendung/compose-messung.yaml im internen Netz. Der Bestand entsteht einmal ueber die Ports; je Lauf
 # folgen abwechselnd einer mit einem und einer mit zwei Replikaten, jeder auf einer frischen Kopie des Bestands,
@@ -25,6 +26,7 @@ die() {
 
 protokoll="${1:-}"
 [ -n "$protokoll" ] || die "Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe]"
+rechte_csv="$protokoll.rechte.csv"
 anzahl="${2:-10000}"
 laeufe="${3:-5}"
 case "$anzahl$laeufe" in *[!0-9]*) die "auftraege und laeufe sind ganze Zahlen" ;; esac
@@ -72,6 +74,23 @@ zuteilung() {
 
 status=0
 
+# Die Spalten kommen aus Ausleihe.KOPF. Zeitpunkte sind monotone Nanosekunden, 0 bezeichnet einen ausgebliebenen Erhalt.
+rechte_exportieren() {
+	local name="$1" signal="$2"
+	awk -F, -v lauf="$name" '
+		FNR == 1 {
+			delete spalte
+			for (i = 1; i <= NF; i++) spalte[$i] = i
+			if (!("rechte_modus" in spalte && "rechte_angefragt" in spalte && "rechte_erhalten" in spalte &&
+			      "replikat" in spalte && "art" in spalte && "festgeschrieben" in spalte)) exit 2
+			next
+		}
+		$(spalte["rechte_modus"]) != "" {
+			print lauf, $(spalte["replikat"]), $(spalte["art"]), $(spalte["rechte_modus"]),
+			      $(spalte["rechte_angefragt"]), $(spalte["rechte_erhalten"]), $(spalte["festgeschrieben"])
+		}' OFS=, "$signal"/ausleihen-*.csv >>"$rechte_csv"
+}
+
 # lauf <wiederholung> <replikate>
 lauf() {
 	local name="lauf$1-r$2" signal="$MESSUNG_ARBEIT/signal/lauf$1-r$2" ids=() id r rc=0
@@ -93,15 +112,17 @@ lauf() {
 	echo "AUSLASTUNG$(auslastung "$MESSUNG_ARBEIT/vor" "$MESSUNG_ARBEIT/nach")"
 	# Ein Replikat endet nach seiner Datei fertig-<n>; ein schon entfernter Container ist kein Fehler.
 	docker wait "${ids[@]}" >/dev/null 2>&1 || true
-	rm -rf "$signal"
 	case "$rc" in
-	0) ;;
-	1) status=1 ;;
+	0|1) rechte_exportieren "$name" "$signal" || die "Rechtezaehler-Versuche fuer $name nicht exportierbar" ;;
 	*) die "Lauf $name nicht ausfuehrbar (Exit $rc)" ;;
 	esac
+	rm -rf "$signal"
+	if [ "$rc" -eq 1 ]; then status=1; fi
 }
 
 haupt() {
+	printf '%s\n' lauf,replikat,art,rechte_modus,rechte_angefragt,rechte_erhalten,festgeschrieben >"$rechte_csv"
+	echo "RECHTE_CSV $rechte_csv"
 	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl laeufe=$laeufe"
 	echo "DATUM $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1)"
 	echo "COMMIT $(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD -- referenzanwendung tools/repo blf iam ||

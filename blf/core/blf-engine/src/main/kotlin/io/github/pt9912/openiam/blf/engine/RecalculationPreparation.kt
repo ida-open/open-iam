@@ -29,7 +29,7 @@ internal class RecalculationPreparation(
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
         if (stored == null) return Prepared(null, null, null, CounterMode.SHARED)
         val active = stands.active(tx, job.tenantId).sortedBy { it.stand.packageId }
-        val rights = rights.current(tx, job.tenantId)
+        val rights = rights.current(tx, job.tenantId).snapshot()
         val inputs = Inputs(active.map { it.stand }, rights)
         val stand = stands.of(tx, job.tenantId, job.ruleVersion)
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
@@ -46,7 +46,7 @@ internal class RecalculationPreparation(
     }
 
     fun current(tx: Transaction, tenantId: TenantId) =
-        Inputs(stands.activeVersions(tx, tenantId), rights.current(tx, tenantId))
+        Inputs(stands.activeVersions(tx, tenantId), rights.current(tx, tenantId).snapshot())
 
     /** Rückwärts über die Schreibkante schließt jeder Pfad auch die Eingaben seiner Berechnung ein. */
     private fun relevantAttributes(rights: RecalculationRights, graph: List<RuleDependency>): Set<AttributeRef> {

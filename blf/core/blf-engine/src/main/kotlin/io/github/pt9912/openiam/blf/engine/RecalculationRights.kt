@@ -14,7 +14,15 @@ fun interface RecalculationRightsSource {
 data class RecalculationRights(
     val model: ModelRecalculationRights?,
     val targets: Map<String, TargetRecalculationRights>,
-)
+) {
+    /** Hält Versionen und Attributmengen unabhängig von späteren Änderungen in der Quelle. */
+    internal fun snapshot(): RecalculationRights = RecalculationRights(
+        model?.copy(attributesByType = model.attributesByType.mapValues { (_, attributes) -> attributes.toSet() }),
+        targets.mapValues { (_, target) ->
+            target.copy(attributesByType = target.attributesByType.mapValues { (_, attributes) -> attributes.toSet() })
+        },
+    )
+}
 
 data class ModelRecalculationRights(val stand: ModelStand, val attributesByType: Map<String, Set<String>>)
 
