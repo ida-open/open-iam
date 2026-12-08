@@ -210,8 +210,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
-aus, steht sie als Teil-Vermerk.
+Festlegung auf `main`: `f1ad3bd4`, ergänzend `81563eb3` für `openChange`. Die Vertragsfälle bleiben in `open-iam-testing`.
+
+| Sicht oder Übergang | Fälle und Gegenproben |
+|---|---|
+| Abbildung und Erstübernahme | `MAP-SC`/`ADP-SC` belegen offene Änderung, Start- und Endversion, Selbstablehnung und Berechtigung vor `limit` vor Ziel. `ADP-SC-10` beobachtet den Verfall auch bei bereits ausgeschalteter Erstübernahme. Der vorhandene Aufbau trägt beide Ports. |
+| Aufträge | `POR-SC-02` bis `-09` belegen Berechtigung am gemeinsamen Quelltyp, begrenzte Rechte, geordnete Ergebnisse, Version und die aktive Identität bei leerer Menge. Der Aufbau für unterscheidbare Typen gehört allein zu `ProvisioningOrderPort`. |
+| Kontofreigaben | `POR-SC-11` bis `-16` belegen Byteordnung, wirksame Freigabe, Duplikate, geordnete Wiederholung und beschränkte Rechte. Ein optionaler Zusatz hält die beobachtbare Projektion von `ActorRecord` und unveränderten Daten. |
+
+Die Typfälle brauchen ihr Aufbaumittel. Fehlt es, ist der Fall nicht ausführbar. Das Zusatzinterface zur Beobachtung
+lässt die Aufrufe des bisherigen `ReleaseRecord` bestehen und benennt die ausgelassene Beobachtung im Teil-Vermerk.
+Die Gegenproben prüfen die betroffene Zusage bei sonst gültigem Aufbau. Die Kataloge halten die erwartete Fallmenge.
+`LH-FA-05` und `LH-FA-21` werden so am Driving Port geprüft. Zielaufrufe, Produktionsaudit, Quarantäne der
+Neuableitung und noch fehlende Fehlercodes tragen die Grenzen aus §1. Die Rollenentscheidung zu Frage 10 trägt
+für die zusätzliche Arbeit einen eigenen Folge-Slice.
 
 ## 4. Trigger
 
