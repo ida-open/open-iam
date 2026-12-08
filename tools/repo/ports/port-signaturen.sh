@@ -71,10 +71,10 @@ case $1 in
         werkzeug diff
         tmp=$(mktemp -d) || die "kein Arbeitsverzeichnis"
         trap 'rm -rf -- "$tmp"' EXIT
-        source "$here/signaturprobe.sh"
         (
             set -E
             trap 'die "Aufbau der Selbstprobe scheitert"' ERR
+            source "$here/signaturprobe.sh"
             selbstprobe
         )
         pruefen "$root"

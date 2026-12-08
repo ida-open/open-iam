@@ -33,15 +33,30 @@ function literalMarks(count,    tags) {
     return tags
 }
 
-# Eine Template-Einfügung bleibt opak. Die geschachtelten geschweiften Klammern bestimmen ihr Ende.
-function literal(c, following, three, tail) {
+# Die Klammern innerhalb von Zeichen und Kommentaren zählen auch in einer Template-Einfügung nicht.
+function template(c, following) {
+    if (c == "\"") fail("Anführungszeichen in einer Template-Einfügung")
+    if (templateLine) return 1
+    if (templateBlock) {
+        if (following == "/*") { templateBlock++; return 2 }
+        if (following == "*/") { templateBlock--; return 2 }
+    } else if (templateEscape) templateEscape = 0
+    else if (templateChar && c == "\\") templateEscape = 1
+    else if (c == "'") templateChar = !templateChar
+    else if (!templateChar) {
+        if (following == "/*") { templateBlock = 1; return 2 }
+        if (following == "//") { templateLine = 1; return 2 }
+        if (c == "{") interpolation++
+        if (c == "}") interpolation--
+    }
+    return 1
+}
+
+function literal(c, following, three, tail,    used) {
     if (interpolation) {
-        if (c == "\"") fail("Anführungszeichen in einer Template-Einfügung")
-        if (templateEscape) templateEscape = 0
-        else if (templateChar && c == "\\") templateEscape = 1
-        else if (c == "'") templateChar = !templateChar
-        else if (!templateChar && c == "{") interpolation++
-        else if (!templateChar && c == "}") interpolation--
+        used = template(c, following)
+        put(substr(following, 1, used), literalMarks(used))
+        return used
     } else if (escaped) {
         escaped = 0
     } else if (mode != "raw" && c == "\\") {
@@ -64,7 +79,7 @@ function literal(c, following, three, tail) {
 
 function scan(line,    i, c, two, three) {
     text = marks = ""
-    space = 0
+    space = templateLine = 0
     sub(/\r$/, "", line)
     for (i = 1; i <= length(line);) {
         c = substr(line, i, 1)
@@ -204,7 +219,7 @@ function emit(value, code,    i, head, modifiers, hidden, strip, start, stop, re
 
 function readSource(file,    status, line, joined, joinedMarks, joinNext, rawBefore) {
     source = file
-    lineNumber = hiddenBlock = round = square = comment = interpolation = escaped = templateEscape = templateChar = 0
+    lineNumber = hiddenBlock = round = square = comment = interpolation = escaped = templateEscape = templateChar = templateBlock = 0
     stack = mode = pendingText = pendingCode = ""
     print "datei " file
     while ((status = (getline line < file)) > 0) {
