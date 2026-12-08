@@ -59,7 +59,7 @@ jeweiligen Aufrufern.
 | Betreiberanleitung für den PostgreSQL-Adapter | update | Tresorschema und Rechte außerhalb der Schemaformatdatei |
 
 **Verbindung und Rollen.** Die beiden vorhandenen Tabellen `blf_vault_entry` und `blf_vault_lookup` liegen
-im eigenen Schema derselben Datenbank. Die Komposition richtet den qualifizierten Funktionspfad ein. Der
+nach der Einrichtung im Schema `blf_vault` derselben Datenbank. Die Komposition bindet den Tresor-Port. Der
 Adapter ruft darin eng typisierte `SECURITY DEFINER`-Funktionen über das `JdbcTransaction` des Aufrufers auf.
 Die Funktionen besitzen ausschließlich die für den jeweiligen Port-Aufruf nötigen Abfragen und Änderungen.
 Sie erhalten Daten gebunden und verwenden fest qualifizierte Tabellennamen und einen festgelegten `search_path`.
@@ -78,7 +78,19 @@ hält `(context, keyId, mac)`. `mac` und `sealed` werden als Base64url-Text gesp
 `addRef`, `release` und `reseal` koordinieren sich über die Eintragszeile. Ein Wechsel der Suchschlüssel
 ist atomar. `release` bei 0 und `eraseTenant` löschen die Lookup-Zeilen vor dem Eintrag.
 Eindeutigkeitsverletzungen aus den dafür benannten Schlüsseln erhalten die Vertragsform. Meldungen enthalten
-keine Siegelung, MAC-Werte, Schlüsselkennung oder Mandantenkennung.
+keine Siegelung, MAC-Werte, Schlüsselkennung oder Mandantenkennung. Die Eindeutigkeitskollision wird im
+Funktionsaufruf zurückgenommen. Ein Fehler führt auch dann zu keinem Teilzustand, wenn der Aufrufer ihn fängt.
+
+**Prüffälle.** Das Vertragstestkit prüft Token, Suchschlüssel, Siegelung, Mandant, Kontext, Referenzzählung,
+Konflikte und begrenztes Löschen gegen PostgreSQL. Die Rollenprobe führt direkten Zugriff und Rollenwechsel
+als Anwendung aus. Ein getrennter Login mit Schemazugriff und ohne Funktionsfreigabe unterscheidet den
+beabsichtigten Schutz an der Funktion vom Zugriff auf das Schema. Die Atomaritätsprobe beobachtet Objekt
+und Tresor über eine unabhängige Verbindung nach Rollback, Commit und Ausfall der Tresoroperation.
+
+**Zusage der Schichten.** Die Anwendung richtet die Datenbank nach der Schemaableitung ein. Der Tresor
+nimmt die Werte der mitgelieferten `PseudonymVault`-Signatur entgegen. Die Verarbeitung des Klartexts,
+die Schlüsselverwaltung und die produktiven Rückführungs- und Provisionierungsvorgänge folgen in ihren
+Fachpfaden. Die Fälle des Slice messen die Speichergrenze mit gesiegelten Werten.
 
 ## 4. Trigger
 
