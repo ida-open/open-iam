@@ -1,0 +1,78 @@
+# Slice slice-262: Mandantensatz und Sperrhistorie in PostgreSQL
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
+
+**Bezug:**
+[LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
+[ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md).
+
+**Berührte Spec-Stellen:** `SPEC-301 · SPEC-441 Nr. 3`.
+
+**Verantwortlich:** —
+
+**Autor:** Codex. **Datum:** 2026-12-08.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Der Mandantenspeicher hält die vollständige Sperrhistorie in PostgreSQL fest und belegt die
+Sperrreihenfolge am Mandantensatz.
+
+Die fachlichen Übergänge der Mandantenverwaltung bleiben bei ihren Use Cases. Der Adapter speichert und liest
+deren Stand.
+
+## 2. Definition of Done
+
+- [ ] Alle Felder des Mandantensatzes überstehen Insert, Lesen und versionsgebundenes Update. `locks` bleibt
+      mit Grenzen und Reihenfolge erhalten.
+- [ ] Geteilte und exklusive Zeilensperren werden mit wartender exklusiver Sperre und Wiederaufruf des Halters
+      gegen PostgreSQL belegt.
+- [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
+- [ ] Unabhängiger Review und Verifikation sind belegt.
+- [ ] Closure-Notiz, Lerneintrag und die Ausgänge der Risiken liegen vor.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `PostgresTenantRegistry` und PostgreSQL-Fälle | neu / update | Produktiver Datenhaltungspfad und kontrastierende PostgreSQL-Fälle |
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): Das Grundschema ist integriert. Kein anderer aktiver Slice ändert
+gleichzeitig die Mandantentabelle.
+
+- `in-progress` → `next`: Eine Port-Änderung oder eine unabhängig lieferbare Schemaänderung wird separat geplant.
+- `in-progress` → `open`: Ein benötigter Vertrag des produktiven Speichers ist ungeklärt.
+
+## 5. Closure-Trigger
+
+Der produktive Fall, seine Gegenprobe und die unabhängige Verifikation liegen vor.
+
+## 6. Risiken und offene Punkte
+
+- Der Test beobachtet nur die Reihenfolge der gestarteten Threads. Die Gegenprobe beobachtet die Wartephase in
+  der Datenbank. **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*`, Default des Repos.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/szenario-der-nachweisliste-ohne-fall` und
+`BEO-ALL/tragende-stelle-ohne-fall` tragen den Abgleich und die Gegenproben.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

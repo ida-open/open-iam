@@ -53,12 +53,15 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-257](open/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md) | Objekt- und Relationsspeicher am abgeleiteten Schema | SPEC-253 Nr. 10 d) · SPEC-256 · SPEC-441 Nr. 4 und Nr. 9 |
 | [slice-258](open/slice-258-outbox-in-postgresql-vollstaendig.md) | Outbox im produktiven PostgreSQL-Adapter vervollständigen | SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9 |
 | [slice-259](open/slice-259-aktivierungsauftraege-und-offene-urheber-in-postgresql.md) | Aktivierungsaufträge, offene Urheber und Vermerke in PostgreSQL | SPEC-386 Nr. 8 und Nr. 9 · SPEC-441 Nr. 6 · SPEC-489 |
+| [slice-260](open/slice-260-loeschprotokoll-und-vermerke-in-der-postgresql-ablage.md) | Löschprotokoll und Vermerke in der PostgreSQL-Ablage | SPEC-411 |
+| [slice-261](open/slice-261-pseudonymtresor-in-postgresql.md) | Pseudonymtresor in PostgreSQL | SPEC-236 · SPEC-256 Nr. 7 · SPEC-441 |
+| [slice-262](open/slice-262-mandantensatz-und-sperrhistorie-in-postgresql.md) | Mandantensatz und Sperrhistorie in PostgreSQL | SPEC-301 · SPEC-441 Nr. 3 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
 - **PostgreSQL und Mandanten.** `blf-persistence-postgresql` trägt Transaktionen, Speicher, Schemadatei und
   Mandantentrennung. `slice-255`, `slice-256` und `slice-253` tragen
-  `CounterStore`, `CommandStore` und `AuditChainStore`. `Tenant.locks` bleibt beim Mandantenspeicher.
+  `CounterStore`, `CommandStore` und `AuditChainStore`. `slice-262` trägt `Tenant.locks` im Mandantenspeicher.
   Dessen Spalte `blf_tenant.locks` speichert `from|until;…`, einschließlich des ALTER in `durchstich.sql`.
   Vertragsfall `PERS-CT-09` prüft Vorrang der
   wartenden ausschließlichen Sperre, Zeilensperren je Schlüssel und Wiedereintritt des Halters (SPEC-446 Nr. 3 d)).
