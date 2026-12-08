@@ -10,7 +10,11 @@ import io.github.pt9912.openiam.blf.api.OperatorBindingPort
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.BindingChange
-import io.github.pt9912.openiam.blf.testing.OperatorBindingFixture
+import io.github.pt9912.openiam.blf.testing.OperatorBindingSourceFixture
+import java.net.URI
+import java.net.URISyntaxException
+import java.nio.file.InvalidPathException
+import java.nio.file.Path
 
 private const val MAX_ID = 64
 
@@ -18,11 +22,14 @@ private const val MAX_ID = 64
  * `OperatorBindingPort` im Speicher mit der Fixture dahinter (SPEC-357). Je Mandant ein Stand; die Belegungen der
  * Werte (`SecretRef`, `workloadIdentity`, `location`) führt das Double über alle Mandanten.
  */
-class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindingPort, OperatorBindingFixture {
+class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindingPort, OperatorBindingSourceFixture {
+    private data class TargetRemoval(val targetId: String, val bindingId: String)
+
     private val stands = HashMap<TenantId, List<OperatorBinding>>()
     private val events = HashMap<TenantId, MutableList<BindingChange>>()
     private val claims = HashMap<String, TenantId>()
-    private val naming = HashMap<TenantId, MutableList<Pair<String, String>>>()
+    private val naming = HashMap<TenantId, MutableList<TargetRemoval>>()
+    private val sourceProfiles = HashMap<String, Boolean>()
     private val removals = HashMap<TenantId, MutableList<String>>()
     private var failNext = false
 
@@ -37,11 +44,16 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
 
     @Synchronized
     override fun nameTarget(tenantId: TenantId, targetId: String, bindingId: String) {
-        naming.getOrPut(tenantId) { ArrayList() } += targetId to bindingId
+        naming.getOrPut(tenantId) { ArrayList() } += TargetRemoval(targetId, bindingId)
     }
 
     @Synchronized
     override fun removedTargets(tenantId: TenantId): List<String> = removals[tenantId].orEmpty().toList()
+
+    @Synchronized
+    override fun registerSourceType(adapterType: String, usesNetwork: Boolean) {
+        sourceProfiles[adapterType] = usesNetwork
+    }
 
     @Synchronized
     override fun failNextAdoption() {
@@ -61,25 +73,49 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         reject(tenantId, old, bindings, removedBindingIds, wanted)
         val gone = targetsToRemove(tenantId, old, bindings, removedBindingIds)
         val unchanged = same(old, bindings)
-        val record = !unchanged || gone.isNotEmpty() || defect == OB_EQUAL_LIST_RECORDED ||
-            (defect == OB_UNKNOWN_ID_RECORDED && removedBindingIds.isNotEmpty())
-        if (!record) return
-        if (failNext) fail(tenantId, bindings, wanted.keys)
+        if (unchanged && !recordsUnchanged(gone, removedBindingIds)) return
+        val effectiveIds = when (defect) {
+            OB_UNKNOWN_ID_RECORDED, OB_UNKNOWN_ID_RECORDED_ON_CHANGE -> removedBindingIds
+            else -> gone.map { it.bindingId }
+        }
+        if (failNext) fail(tenantId, old, bindings, wanted.keys, gone)
         claims.entries.removeAll { it.value == tenantId && defect != OB_CLAIM_NOT_RELEASED }
         wanted.filterValues { it != "reference" || defect != OB_CLAIM_REFERENCE_NOT_HELD }.keys
             .forEach { claims[it] = tenantId }
         stands[key(tenantId)] = bindings
-        removals.getOrPut(tenantId) { ArrayList() } += gone
+        removeTargets(tenantId, gone)
         if (defect != OB_CHANGE_NOT_RECORDED) {
-            record(tenantId, "EXECUTED", old, bindings, removedBindingIds, changedBy)
+            record(tenantId, "EXECUTED", old, bindings, effectiveIds, changedBy)
         }
     }
 
-    private fun fail(tenantId: TenantId, bindings: List<OperatorBinding>, wanted: Set<String>): Nothing {
+    private fun recordsUnchanged(gone: List<TargetRemoval>, removedIds: List<String>) =
+        (gone.isNotEmpty() && defect != OB_REMOVAL_ONLY_IGNORED) || defect == OB_EQUAL_LIST_RECORDED ||
+            (defect == OB_UNKNOWN_ID_RECORDED && removedIds.isNotEmpty())
+
+    private fun removeTargets(tenantId: TenantId, gone: List<TargetRemoval>) {
+        removals.getOrPut(tenantId) { ArrayList() } += gone.map { it.targetId }.distinct()
+    }
+
+    private fun fail(
+        tenantId: TenantId,
+        old: List<OperatorBinding>,
+        bindings: List<OperatorBinding>,
+        wanted: Set<String>,
+        gone: List<TargetRemoval>,
+    ): Nothing {
         failNext = false
-        if (defect == OB_FAILURE_KEEPS_STATE) stands[key(tenantId)] = bindings
-        if (defect == OB_FAILURE_HOLDS_CLAIMS) wanted.forEach { claims[it] = tenantId }
-        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        when (defect) {
+            OB_FAILURE_KEEPS_STATE -> stands[key(tenantId)] = bindings
+            OB_FAILURE_HOLDS_CLAIMS -> wanted.forEach { claims[it] = tenantId }
+            OB_FAILURE_FREES_CLAIMS -> claims.entries.removeAll { it.value == tenantId }
+            OB_FAILURE_RECORDS_EVENT -> record(tenantId, "EXECUTED", old, bindings, gone.map { it.bindingId }, null)
+            OB_FAILURE_REMOVES_TARGET -> removeTargets(tenantId, gone)
+            else -> Unit
+        }
+        val code = if (defect == OB_FAILURE_WRONG_CODE) ErrorCode.OPERATOR_BINDING_INVALID
+        else ErrorCode.PERSISTENCE_UNAVAILABLE
+        throw BlfException(code)
     }
 
     private fun reject(
@@ -168,9 +204,45 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         }
     }
 
-    private fun sourceInvalid(binding: OperatorBinding) =
-        (binding.location == null && defect != OB_SOURCE_WITHOUT_LOCATION_ACCEPTED) ||
-            (binding.referenceSecretRefs != null && defect != OB_SOURCE_WITH_REFERENCES_ACCEPTED)
+    private fun sourceInvalid(binding: OperatorBinding): Boolean {
+        val location = binding.location
+        if (location == null && defect != OB_SOURCE_WITHOUT_LOCATION_ACCEPTED) return true
+        if (binding.referenceSecretRefs != null && defect != OB_SOURCE_WITH_REFERENCES_ACCEPTED) return true
+        return when (binding.adapterType) {
+            "csv" -> location != null && defect != OB_CSV_RELATIVE_PATH_ACCEPTED && !isAbsolute(location)
+            "successfactors" -> !validSuccessFactorsLocation(location) || networkSourceInvalid(binding)
+            else -> ownSourceInvalid(binding)
+        }
+    }
+
+    private fun ownSourceInvalid(binding: OperatorBinding): Boolean {
+        val profile = sourceProfiles[binding.adapterType] ?: return false
+        return defect == OB_CUSTOM_TYPES_REFUSED || (profile && networkSourceInvalid(binding))
+    }
+
+    private fun validSuccessFactorsLocation(location: String?): Boolean {
+        if (defect == OB_SUCCESSFACTORS_LOCATION_UNCHECKED) return true
+        if (location == null) return false
+        val uri = try {
+            URI(location)
+        } catch (_: URISyntaxException) {
+            return false
+        }
+        val host = uri.host ?: return false
+        return uri.scheme == "https" && host == host.lowercase() && uri.port == -1 &&
+            uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
+            uri.rawPath.matches(Regex("/[^/]+"))
+    }
+
+    private fun isAbsolute(location: String): Boolean = try {
+        Path.of(location).isAbsolute
+    } catch (_: InvalidPathException) {
+        false
+    }
+
+    private fun networkSourceInvalid(binding: OperatorBinding) =
+        (binding.endpoints.isEmpty() && defect != OB_NETWORK_WITHOUT_ENDPOINT_ACCEPTED) ||
+            (binding.secretRefs.isEmpty() && defect != OB_NETWORK_WITHOUT_SECRET_ACCEPTED)
 
     private fun targetInvalid(binding: OperatorBinding) =
         (binding.targetId == null && defect != OB_TARGET_WITHOUT_TARGET_ID_ACCEPTED) ||
@@ -187,30 +259,30 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         old: List<OperatorBinding>,
         bindings: List<OperatorBinding>,
         removed: List<String>,
-    ): List<String> {
+    ): List<TargetRemoval> {
         val kept = bindings.mapNotNull { it.targetId }.toSet()
         fun replaced(targetId: String) = targetId in kept && defect != OB_REPLACEMENT_REMOVES_TARGET
         val fromStand = if (defect == OB_REMOVAL_NOT_PROPAGATED) emptyList() else {
             old.filter { it.bindingId in removed && (it.kind == BindingKind.TARGET || sourceRemoves()) }
-                .map { it.targetId ?: it.bindingId }.filterNot(::replaced)
+                .map { TargetRemoval(it.targetId ?: it.bindingId, it.bindingId) }.filterNot { replaced(it.targetId) }
         }
         val unknown = removed.filter { id -> old.none { it.bindingId == id } }
         val fromNaming = when {
             defect == OB_UNKNOWN_ID_IGNORED -> emptyList()
             defect == OB_UNKNOWN_ID_REMOVES_ALL && unknown.isNotEmpty() ->
-                naming[tenantId].orEmpty().map { it.first }
-            else -> unknown.flatMap { targetsNaming(tenantId, it) }
-                .filterNot { replaced(it) && defect != OB_UNKNOWN_ID_REMOVES_REPLACED }
+                naming[tenantId].orEmpty()
+            else -> naming[tenantId].orEmpty().filter {
+                it.bindingId in unknown && (!replaced(it.targetId) || defect == OB_UNKNOWN_ID_REMOVES_REPLACED)
+            }
         }
-        return fromStand + fromNaming
+        val matched = if (defect == OB_UNKNOWN_ID_REMOVES_ONE) fromNaming.distinctBy { it.bindingId } else fromNaming
+        return fromStand + matched
     }
 
     private fun sourceRemoves() = defect == OB_SOURCE_REMOVAL_PROPAGATED
 
-    private fun targetsNaming(tenantId: TenantId, bindingId: String) =
-        naming[tenantId].orEmpty().filter { it.second == bindingId }.map { it.first }
-
     private fun same(old: List<OperatorBinding>, new: List<OperatorBinding>): Boolean {
+        if (defect == OB_COMPARE_ORDER_SENSITIVE) return old.map(::form) == new.map(::form)
         val byId = old.associateBy { it.bindingId }
         return old.size == new.size &&
             new.all { binding -> byId[binding.bindingId]?.let { form(it) == form(binding) } == true }

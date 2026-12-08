@@ -12,24 +12,45 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.AllowlistChange
-import io.github.pt9912.openiam.blf.testing.AllowlistFixture
+import io.github.pt9912.openiam.blf.testing.AllowlistInstallationFixture
 import io.github.pt9912.openiam.blf.testing.ContractTenants
+import java.security.AlgorithmParameters
+import java.security.GeneralSecurityException
+import java.security.KeyFactory
+import java.security.PublicKey
+import java.security.interfaces.ECPublicKey
+import java.security.interfaces.EdECPublicKey
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
 private val SYSTEM = Actor("system", "allowlist")
+private val installationIdForm = Regex("[A-Za-z0-9_-]{1,64}")
+private val p256Parameters = AlgorithmParameters.getInstance("EC").run {
+    init(ECGenParameterSpec("secp256r1"))
+    getParameterSpec(ECParameterSpec::class.java)
+}
 
 /**
  * `AllowlistPort` im Speicher mit der Fixture dahinter (SPEC-336). Je Geltungsraum ein Stand mit `version` ab 0 (leer)
  * und die erfassten Ereignisse `ALLOWLIST_CHANGE`; die Mandanten A und B bestehen im Zustand `ACTIVE`.
  */
-class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, AllowlistFixture {
+class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, AllowlistInstallationFixture {
     private class Stand(var version: Long = 0, var entries: List<AllowlistEntry> = emptyList())
 
     private val stands = HashMap<TransactionScope, Stand>()
     private val events = HashMap<TransactionScope, MutableList<AllowlistChange>>()
     private val tenants = hashMapOf(ContractTenants.A to TenantState.ACTIVE, ContractTenants.B to TenantState.ACTIVE)
     private var ready = true
+    private var installationId: String? = "contract-installation-default"
+
+    @Synchronized
+    override fun setInstallationId(installationId: String?) {
+        this.installationId = installationId
+    }
     private var failNext = false
+    private var keepStandOnRetry: TransactionScope? = null
 
     @Synchronized
     override fun setReady(ready: Boolean) {
@@ -61,29 +82,56 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
     override fun apply(scope: TransactionScope, entries: List<AllowlistEntry>, changedBy: Actor?): AllowlistState {
         if (!ready && defect != AL_READY_UNCHECKED) throw BlfException(ErrorCode.NOT_INITIALIZED)
         if (scope is TransactionScope.Tenant) requireTenant(scope.tenantId)
+        if (defect != AL_INSTALLATION_VALIDATED_LATE) requireInstallationId(scope)
         val stand = stand(scope)
-        if (invalid(entries)) {
-            if (defect == AL_INVALID_APPLIED) stand.entries = entries
-            if (defect != AL_INVALID_NOT_RECORDED) record(scope, "REJECTED", stand, null, emptyList())
-            throw BlfException(ErrorCode.ALLOWLIST_INVALID)
-        }
+        requireValidList(scope, stand, entries)
+        if (defect == AL_INSTALLATION_VALIDATED_LATE) requireInstallationId(scope)
         if (same(stand.entries, entries) && defect != AL_EQUAL_LIST_CHANGES) {
-            return AllowlistState(stand.version, defect == AL_EQUAL_LIST_REPORTS_CHANGED)
+            val version = if (stand.version == 0L && defect == AL_INITIAL_EMPTY_VERSION_ONE) 1L else stand.version
+            return AllowlistState(version, defect == AL_EQUAL_LIST_REPORTS_CHANGED)
         }
         val before = stand.entries
         if (failNext) fail(scope, stand, entries)
         stand.entries = if (defect == AL_MERGES_INSTEAD_OF_REPLACING) merged(before, entries) else entries
-        if (defect != AL_VERSION_NOT_INCREMENTED) stand.version++
+        stand.version = nextVersion(stand.version)
         if (defect != AL_CHANGE_NOT_RECORDED) record(scope, "EXECUTED", stand, changedBy, before)
+        if (keepStandOnRetry == scope) {
+            stand.entries = before
+            keepStandOnRetry = null
+        }
         return AllowlistState(stand.version, true)
+    }
+
+    private fun nextVersion(previous: Long): Long = when {
+        defect == AL_VERSION_NOT_INCREMENTED -> previous
+        defect == AL_FIRST_VERSION_TWO && previous == 0L -> 2L
+        else -> previous + 1
+    }
+
+    private fun requireValidList(scope: TransactionScope, stand: Stand, entries: List<AllowlistEntry>) {
+        if (!invalid(entries)) return
+        if (defect == AL_INVALID_APPLIED) stand.entries = entries
+        if (defect != AL_INVALID_NOT_RECORDED) record(scope, "REJECTED", stand, null, emptyList())
+        throw BlfException(ErrorCode.ALLOWLIST_INVALID)
     }
 
     private fun fail(scope: TransactionScope, stand: Stand, entries: List<AllowlistEntry>): Nothing {
         failNext = false
+        keepStandOnRetry = scope.takeIf { defect == AL_FAILURE_RETRY_LEAVES_STAND && stand.entries.isNotEmpty() }
         if (defect == AL_FAILURE_KEEPS_STATE) stand.entries = entries
         if (defect == AL_FAILURE_CONSUMES_VERSION) stand.version++
         if (defect == AL_FAILURE_RECORDS_EVENT) record(scope, "EXECUTED", stand, null, stand.entries)
-        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        val code = if (defect == AL_FAILURE_WRONG_CODE) ErrorCode.ALLOWLIST_INVALID
+        else ErrorCode.PERSISTENCE_UNAVAILABLE
+        throw BlfException(code)
+    }
+
+    private fun requireInstallationId(scope: TransactionScope) {
+        if (scope == TransactionScope.Installation && defect != AL_INSTALLATION_ID_UNCHECKED &&
+            installationId?.matches(installationIdForm) != true
+        ) {
+            throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
+        }
     }
 
     private fun merged(before: List<AllowlistEntry>, entries: List<AllowlistEntry>) =
@@ -108,7 +156,7 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
             return true
         }
         val shared = entries.groupBy { it.publicKey }.values.filter { it.size > 1 }
-        return shared.any(::conflicting) || entries.any { !canonical(it.publicKey) }
+        return shared.any(::conflicting) || entries.any { !canonical(it) }
     }
 
     private fun conflicting(group: List<AllowlistEntry>): Boolean {
@@ -120,14 +168,54 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
             (mixed && defect != AL_KEY_WITH_AND_WITHOUT_PRINCIPAL_ACCEPTED)
     }
 
-    private fun canonical(key: String): Boolean {
+    private fun canonical(entry: AllowlistEntry): Boolean {
+        val key = entry.publicKey
         val decoded = runCatching { Base64.getDecoder().decode(key) }.getOrNull()
         return when (defect) {
             AL_KEY_FORM_UNCHECKED -> true
             AL_KEY_FORM_LENGTH_ONLY -> key.length % 4 == 0
             AL_KEY_FORM_DECODES_ONLY -> decoded != null
-            else -> decoded != null && Base64.getEncoder().encodeToString(decoded) == key
+            else -> decoded != null && Base64.getEncoder().encodeToString(decoded) == key &&
+                validSpki(entry.algorithm, decoded)
         }
+    }
+
+    private fun validSpki(algorithm: KeyAlgorithm, bytes: ByteArray): Boolean {
+        if (defect == AL_KEY_DER_UNCHECKED || isCanonicalSpki(algorithm, bytes)) return true
+        return defect == AL_KEY_TRAILING_DER_ACCEPTED && bytes.lastOrNull() == 0.toByte() &&
+            isCanonicalSpki(algorithm, bytes.copyOf(bytes.size - 1))
+    }
+
+    private fun isCanonicalSpki(algorithm: KeyAlgorithm, der: ByteArray): Boolean {
+        val parsed = parseKey(algorithm, der) ?: return false
+        if (!parsed.encoded.contentEquals(der)) return false
+        return when (parsed) {
+            is EdECPublicKey -> parsed.params.name == "Ed25519"
+            is ECPublicKey -> defect != AL_VALID_P256_REFUSED &&
+                (defect == AL_KEY_CURVE_UNCHECKED || isP256(parsed.params))
+            else -> false
+        }
+    }
+
+    private fun parseKey(algorithm: KeyAlgorithm, der: ByteArray): PublicKey? {
+        val expected = when (algorithm) {
+            KeyAlgorithm.ED25519 -> "Ed25519"
+            KeyAlgorithm.ECDSA_P256 -> "EC"
+        }
+        val parsed = parse(expected, der)
+        if (parsed != null || defect != AL_KEY_ALGORITHM_UNCHECKED) return parsed
+        return parse(if (expected == "EC") "Ed25519" else "EC", der)
+    }
+
+    private fun parse(algorithm: String, der: ByteArray): PublicKey? = try {
+        KeyFactory.getInstance(algorithm).generatePublic(X509EncodedKeySpec(der))
+    } catch (_: GeneralSecurityException) {
+        null
+    }
+
+    private fun isP256(parameters: ECParameterSpec) = with(parameters) {
+        curve == p256Parameters.curve && generator == p256Parameters.generator &&
+            order == p256Parameters.order && cofactor == p256Parameters.cofactor
     }
 
     /** Gleich sind zwei Listen, wenn je `keyId` die verglichenen Felder gleichen (ohne Bedeutung der Reihenfolge). */
@@ -167,7 +255,8 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         val id = when (scope) {
             is TransactionScope.Tenant -> scope.tenantId.value.takeUnless { defect == AL_EVENT_OBJECT_WRONG }
                 ?: "allowlist"
-            TransactionScope.Installation -> "installation"
+            TransactionScope.Installation -> installationId.orEmpty().takeUnless { defect == AL_INSTALLATION_EVENT_ID_WRONG }
+                ?: "installation"
         }
         events.getOrPut(key(scope)) { ArrayList() } += AllowlistChange(
             outcome, actor, id, if (defect == AL_EVENT_VERSION_STALE) stand.version - 1 else stand.version,

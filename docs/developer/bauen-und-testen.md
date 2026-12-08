@@ -262,6 +262,24 @@ vor und liefern die konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. D
 frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING` nach `resume`
 lesbar bleibt.
 
+Die Szenarien `ALW-SC` unterscheiden den leeren Stand mit Version 0, den ersten mit Version 1 und Folgestände.
+Sie verwenden kanonisch kodierte Ed25519- und P-256-Schlüssel und prüfen Form, Algorithmus und Kurve getrennt.
+Ein simulierter Fehlschreiber meldet `PERSISTENCE_UNAVAILABLE` und lässt Stand und Audit intakt. Die erfolgreiche
+Wiederholung übernimmt die beantragte Liste und erfasst die hinzugefügte Schlüsselkennung.
+`AllowlistInstallationFixture` stellt zusätzlich fehlende, ungültige und gültige `INSTALLATION_ID` in einem frischen
+Aufbau her. Damit prüft `ALW-SC-09` den Vorrang des Konfigurationsfehlers und die Audit-Kennung der Installation.
+
+Die Szenarien `OBP-SC` prüfen gleiche Bindungen je `bindingId` bei vertauschter Listenreihenfolge, die Form der
+CSV- und Netzquellen einschließlich der HTTPS-Form von SuccessFactors. Nennt eine Kennung mehrere wirksame Ziele,
+werden alle entfernt und das Audit führt die Kennung einmal. Beim Fehlschreiber bleiben vorhandene
+Belegungen erhalten und die beantragten Belegungen frei. `OperatorBindingSourceFixture` registriert zusätzlich
+eigene lokale und netzgebundene Quellenprofile für `OBP-SC-04`. Die Identität eines unter einer reservierten Kennung
+registrierten Adapters ist über `apply` nicht sichtbar (SPEC-358 Nr. 1).
+
+Der Bericht nennt Fälle ohne diese optionalen Aufbauten. Den produktiven Aufbau, Aktivierungen und Quellen- oder
+Zielläufe nach Schreibfehlern sowie konkurrierende Übernahmen prüft die Anbindung in
+[`wave-004-kern`](../plan/planning/in-progress/roadmap.md#nächste-wellen).
+
 `LifecycleScenarios.runWithParticipants(adapterId) { ... }` führt unter `framework-lifecycle` die Basis- und
 Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem
 `FrameworkLifecycle`, der Basis-Fixture und einer `LifecycleParticipationFixture`. Deren `bind` übergibt die

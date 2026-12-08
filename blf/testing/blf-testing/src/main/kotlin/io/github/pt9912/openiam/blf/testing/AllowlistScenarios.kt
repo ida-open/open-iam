@@ -10,6 +10,8 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.security.KeyPairGenerator
+import java.security.spec.ECGenParameterSpec
 import java.time.Instant
 import java.util.Base64
 
@@ -32,6 +34,7 @@ data class AllowlistChange(
  * Mittel des Aufrufers, den Zustand hinter dem Driving Port herzustellen und zu lesen: Initialisierung, Zustand eines
  * Mandanten, der übernommene Stand, die erfassten Ereignisse und ein Ausfall der Transaktion der Übernahme. Die
  * Mandanten [ContractTenants.A] und [ContractTenants.B] bestehen im Zustand `ACTIVE`; jeder andere ist unbekannt.
+ * Der frische Aufbau hat eine gültige `INSTALLATION_ID`.
  */
 interface AllowlistFixture {
     /** Stellt die Initialisierung auf `READY` (wahr) oder davor (falsch). */
@@ -50,6 +53,12 @@ interface AllowlistFixture {
     fun failNextAdoption()
 }
 
+/** Optionaler Aufbau für den Installations-Scope im Zustand `READY` (SPEC-336 Nr. 1). */
+interface AllowlistInstallationFixture : AllowlistFixture {
+    /** Legt den Wert von `INSTALLATION_ID` für den nächsten Aufruf fest; `null` bedeutet fehlend. */
+    fun setInstallationId(installationId: String?)
+}
+
 /** Aufbau der Szenarien von `AllowlistPort`: der Driving Port und die Fixture dahinter. */
 class AllowlistSubject(val port: AllowlistPort, val fixture: AllowlistFixture)
 
@@ -59,9 +68,13 @@ class AllowlistSubject(val port: AllowlistPort, val fixture: AllowlistFixture)
  */
 object AllowlistScenarios {
     const val PORT_ID = "allowlist"
-    private const val SEEN = "ohne die Wirkung auf die Aktivierung (SPEC-336 Nr. 4 und Nr. 5), die Kennung des " +
-        "Ereignisses der Installation, INSTALLATION_CONFIGURATION_INVALID (Auslöser nicht genannt), gleichzeitige " +
-        "Übergaben (Compare-and-Set) und die Eignung eines Schlüssels je Algorithmus"
+    private const val SEEN = "ohne die Wirkung auf die Aktivierung (SPEC-336 Nr. 4 und Nr. 5) und " +
+        "gleichzeitige Übergaben (Compare-and-Set); Träger wave-004-kern beim Anschluss der produktiven Übernahme"
+    private const val INSTALLATION_ID = "contract-installation"
+    private val keySeeds = listOf(1, 2, 3, 4, 5, 9)
+    private val ed25519Keys by lazy { keySeeds.associateWith { encode(newEd25519Key()) } }
+    private val p256Key by lazy { encode(newEcKey("secp256r1")) }
+    private val p384Key by lazy { encode(newEcKey("secp384r1")) }
     private val tenant = TransactionScope.Tenant(A)
     private val other = TransactionScope.Tenant(B)
     private val installation = TransactionScope.Installation
@@ -83,28 +96,45 @@ object AllowlistScenarios {
         ContractCase("ALW-SC-06", SEEN, ::refusesAnInvalidList),
         ContractCase("ALW-SC-07", SEEN, ::acceptsWhatTheCheckLeavesOpen),
         ContractCase("ALW-SC-08", SEEN, ::refusesAnUnavailableTenant),
-        ContractCase("ALW-SC-09", SEEN, ::keepsScopesApart),
+        ContractCase("ALW-SC-09", ::installationCoverage, ::keepsScopesApart),
         ContractCase("ALW-SC-10", SEEN, ::keepsTheStateWhenTheTransactionFails),
     )
 
-    /** Ein Eintrag mit dem Schlüssel Nummer [seed]: 32 Bytes in Base64 mit Auffüllzeichen, kanonisch. */
+    private fun installationCoverage(subject: AllowlistSubject): String =
+        if (subject.fixture is AllowlistInstallationFixture) SEEN
+        else "$SEEN; ohne fehlende oder ungültige INSTALLATION_ID und den Gegenstand des Installationsereignisses, " +
+            "bis der Aufbau AllowlistInstallationFixture anbietet"
+
+    /** Ein Eintrag mit dem Ed25519-Schlüssel für die Fixture-Rolle [seed] als Base64-kodiertem DER-SPKI. */
     private fun entry(
         keyId: String,
         seed: Int,
         principal: Actor? = issuerOne,
-        algorithm: KeyAlgorithm = KeyAlgorithm.ED25519,
-        revokedAt: Instant? = null,
-    ) = AllowlistEntry(keyId, algorithm, publicKey(seed), principal, from, until, revokedAt)
+    ) = AllowlistEntry(keyId, KeyAlgorithm.ED25519, publicKey(seed), principal, from, until)
 
     private fun withKey(keyId: String, publicKey: String) = entry(keyId, 2).copy(publicKey = publicKey)
 
-    private fun publicKey(seed: Int) = Base64.getEncoder().encodeToString(ByteArray(32) { seed.toByte() })
+    private fun publicKey(seed: Int) = ed25519Keys.getValue(seed)
+
+    private fun encode(key: ByteArray) = Base64.getEncoder().encodeToString(key)
+
+    private fun newEd25519Key() = KeyPairGenerator.getInstance("Ed25519").generateKeyPair().public.encoded
+
+    private fun newEcKey(curve: String) = KeyPairGenerator.getInstance("EC").run {
+        initialize(ECGenParameterSpec(curve))
+        generateKeyPair().public.encoded
+    }
+
+    private fun p256Entry(keyId: String) = entry(keyId, 2).copy(
+        algorithm = KeyAlgorithm.ECDSA_P256,
+        publicKey = p256Key,
+    )
 
     /** Dieselben Bytes mit gesetzten Restbits im letzten Zeichen: dekodierbar, aber nicht der erneut kodierte Wert. */
     private fun withTrailingBits(key: String): String {
         val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
         val last = key.trimEnd('=').last()
-        return key.replace(last.toString() + "=", alphabet[alphabet.indexOf(last) + 1].toString() + "=")
+        return key.dropLast(2) + alphabet[alphabet.indexOf(last) + 1] + "="
     }
 
     private fun AllowlistSubject.apply(scope: TransactionScope, vararg entries: AllowlistEntry, by: Actor? = null) =
@@ -135,10 +165,14 @@ object AllowlistScenarios {
     private fun adoptsTheWholeListAndCountsVersions(subject: AllowlistSubject) = with(subject) {
         oracle(fixture.adopted(tenant).isEmpty()) { "vor der ersten Übernahme ist der Stand nicht leer" }
         val emptyFirst = apply(tenant)
-        oracle(!emptyFirst.changed) { "die leere Liste gegen den leeren Stand ändert ihn" }
+        oracle(!emptyFirst.changed && emptyFirst.version == 0L) {
+            "der ungespeicherte Anfangsstand liefert changed=${emptyFirst.changed}, version ${emptyFirst.version}"
+        }
         oracle(fixture.changes(tenant).isEmpty()) { "die leere Liste gegen den leeren Stand erfasst ein Ereignis" }
         val first = apply(tenant, entry("k1", 1), entry("k2", 2))
-        oracle(first.changed) { "die erste Liste ändert den Stand nicht" }
+        oracle(first.changed && first.version == 1L) {
+            "die erste Übernahme liefert changed=${first.changed}, version ${first.version}"
+        }
         oracle(fixture.adopted(tenant).toSet() == setOf(entry("k1", 1), entry("k2", 2))) {
             "der übernommene Stand ist nicht die übergebene Liste"
         }
@@ -151,12 +185,17 @@ object AllowlistScenarios {
         oracle(third.changed && third.version == second.version + 1 && fixture.adopted(tenant).isEmpty()) {
             "die leere Liste leert den Stand nicht mit der nächsten version"
         }
+        val events = fixture.changes(tenant).toList()
+        val repeated = apply(tenant)
+        oracle(!repeated.changed && repeated.version == third.version && fixture.changes(tenant) == events) {
+            "wiederholt leer ändert den Stand, seine Version oder die Ereignisse"
+        }
     }
 
     /** Gleicht die Liste dem Stand, auch umgeordnet: `changed` falsch, gleiche `version`, kein Ereignis. */
     private fun doesNothingForAnEqualList(subject: AllowlistSubject) = with(subject) {
         val first = apply(tenant, entry("k1", 1), entry("k2", 2))
-        val events = fixture.changes(tenant).size
+        val events = fixture.changes(tenant).toList().size
         for (list in listOf(listOf(entry("k1", 1), entry("k2", 2)), listOf(entry("k2", 2), entry("k1", 1)))) {
             val again = port.apply(tenant, list)
             oracle(!again.changed && again.version == first.version) {
@@ -166,14 +205,14 @@ object AllowlistScenarios {
         oracle(fixture.changes(tenant).size == events) { "eine gleiche Liste erfasst ein Ereignis" }
     }
 
-    /** Verglichen werden die Einträge je `keyId` mit allen Feldern: Jede Änderung eines Felds ändert den Stand. */
+    /** Vergleich je `keyId` mit allen Feldern; mit dem Algorithmus wechselt auch der passende SPKI. */
     private fun comparesEveryField(subject: AllowlistSubject) = with(subject) {
         val base = entry("k1", 1)
         val variants = mapOf(
             "validFrom" to base.copy(validFrom = from.plusSeconds(1)),
             "validUntil" to base.copy(validUntil = until.plusSeconds(1)),
             "revokedAt" to base.copy(revokedAt = from.plusSeconds(5)),
-            "algorithm" to base.copy(algorithm = KeyAlgorithm.ECDSA_P256),
+            "algorithm und SPKI" to base.copy(algorithm = KeyAlgorithm.ECDSA_P256, publicKey = p256Key),
             "publicKey" to base.copy(publicKey = publicKey(9)),
             "principal" to base.copy(principal = issuerTwo),
             "principal entfernt" to base.copy(principal = null),
@@ -223,15 +262,7 @@ object AllowlistScenarios {
         val kept = entry("keep", 1)
         for (scope in listOf(tenant, installation)) {
             val version = apply(scope, kept).version
-            val invalid = mapOf(
-                "doppelte keyId" to listOf(kept, entry("dup", 2), entry("dup", 3)),
-                "ein Schlüssel unter zwei Principals" to listOf(entry("a", 2, issuerOne), entry("b", 2, issuerTwo)),
-                "ein Schlüssel mit und ohne Principal" to listOf(entry("a", 2, issuerOne), entry("b", 2, null)),
-                "Schlüssel ohne Auffüllzeichen" to listOf(kept, withKey("pad", publicKey(2).trimEnd('='))),
-                "Schlüssel mit Restbits" to listOf(kept, withKey("bits", withTrailingBits(publicKey(2)))),
-                "kein Base64" to listOf(kept, withKey("text", "kein base64!")),
-            )
-            for ((what, list) in invalid) {
+            for ((what, list) in invalidLists(kept)) {
                 val rejected = rejected(scope)
                 expectCode(ErrorCode.ALLOWLIST_INVALID, "apply für $scope mit $what") { port.apply(scope, list) }
                 oracle(fixture.adopted(scope) == listOf(kept) && executed(scope).size == 1) {
@@ -246,6 +277,22 @@ object AllowlistScenarios {
         }
     }
 
+    private fun invalidLists(kept: AllowlistEntry) = mapOf(
+        "doppelte keyId" to listOf(kept, entry("dup", 2), entry("dup", 3)),
+        "ein Schlüssel unter zwei Principals" to listOf(entry("a", 2, issuerOne), entry("b", 2, issuerTwo)),
+        "ein Schlüssel mit und ohne Principal" to listOf(entry("a", 2, issuerOne), entry("b", 2, null)),
+        "Schlüssel ohne Auffüllzeichen" to listOf(kept, withKey("pad", publicKey(2).trimEnd('='))),
+        "Schlüssel mit Restbits" to listOf(kept, withKey("bits", withTrailingBits(publicKey(2)))),
+        "kein Base64" to listOf(kept, withKey("text", "kein base64!")),
+        "Base64 aus rohen Schlüsselbytes" to listOf(kept, withKey("raw", encode(ByteArray(32) { 2 }))),
+        "SPKI mit angehängtem Byte" to listOf(
+            kept, withKey("tail", encode(Base64.getDecoder().decode(publicKey(2)) + byteArrayOf(0))),
+        ),
+        "Ed25519 als P-256" to listOf(kept, p256Entry("ed-as-ec").copy(publicKey = publicKey(2))),
+        "P-256 als Ed25519" to listOf(kept, withKey("ec-as-ed", p256Key)),
+        "P-384 als P-256" to listOf(kept, p256Entry("p384").copy(publicKey = p384Key)),
+    )
+
     /** Was die Prüfung nicht ausschließt, wird übernommen: derselbe Schlüssel mit demselben oder ohne Principal. */
     private fun acceptsWhatTheCheckLeavesOpen(subject: AllowlistSubject) = with(subject) {
         apply(tenant, entry("a", 1, issuerOne), entry("b", 1, issuerOne))
@@ -256,9 +303,12 @@ object AllowlistScenarios {
         oracle(keyIds(other) == setOf("a", "b")) {
             "derselbe Schlüssel unter zwei keyId ohne Principal wird abgewiesen"
         }
-        apply(installation, entry("a", 1, issuerTwo), entry("b", 3, issuerOne), entry("c", 3, issuerOne))
-        oracle(keyIds(installation) == setOf("a", "b", "c")) {
-            "derselbe Schlüssel mit einem anderen Principal in einem anderen Geltungsraum wird abgewiesen"
+        val installKeys = listOf(
+            entry("a", 1, issuerTwo), entry("b", 3, issuerOne), entry("c", 3, issuerOne), p256Entry("d"),
+        )
+        port.apply(installation, installKeys)
+        oracle(fixture.adopted(installation).toSet() == installKeys.toSet()) {
+            "die Installation übernimmt die Ed25519- und P-256-Schlüssel nicht vollständig"
         }
         oracle(executed(tenant).size == 1 && rejected(tenant) == 0) { "die gültigen Listen erfassen ein REJECTED" }
     }
@@ -285,15 +335,16 @@ object AllowlistScenarios {
 
     /** Jeder Mandant und die Installation führen ihren eigenen Stand mit eigener `version`. */
     private fun keepsScopesApart(subject: AllowlistSubject) = with(subject) {
-        val inTenant = apply(tenant, entry("k1", 1))
-        oracle(fixture.adopted(other).isEmpty() && fixture.adopted(installation).isEmpty()) {
-            "die Übernahme für A erscheint in B oder in der Installation"
+        for (scope in listOf(tenant, other)) {
+            val empty = apply(scope)
+            oracle(!empty.changed && empty.version == 0L && fixture.changes(scope).isEmpty()) {
+                "der Anfangsstand von $scope ist nicht leer mit Version 0"
+            }
+            val first = apply(scope, entry("k1", if (scope == tenant) 1 else 2))
+            oracle(first.changed && first.version == 1L) { "die erste Übernahme für $scope hat nicht Version 1" }
+            oracle(fixture.adopted(installation).isEmpty()) { "die Übernahme für $scope erscheint in der Installation" }
         }
-        val inOther = apply(other, entry("k1", 2))
-        oracle(inOther.changed && inOther.version == inTenant.version) {
-            "die erste Übernahme für B hat nicht die erste version von A (${inOther.version})"
-        }
-        apply(installation, entry("k9", 9))
+        firstInstallationAdoption()
         oracle(fixture.adopted(tenant) == listOf(entry("k1", 1)) && fixture.adopted(other) == listOf(entry("k1", 2))) {
             "ein Stand wird durch die Übernahme eines anderen Geltungsraums berührt"
         }
@@ -302,24 +353,76 @@ object AllowlistScenarios {
         }
     }
 
+    private fun AllowlistSubject.firstInstallationAdoption() {
+        val configuration = fixture as? AllowlistInstallationFixture
+        val valid = entry("k9", 9)
+        val invalid = valid.copy(publicKey = "kein base64!")
+        if (configuration != null) {
+            for (id in listOf(null, "bad/id")) {
+                configuration.setInstallationId(id)
+                for (list in listOf(valid, invalid)) {
+                    expectCode(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, "apply für Installation mit Kennung $id") {
+                        apply(installation, list)
+                    }
+                }
+                oracle(fixture.adopted(installation).isEmpty() && fixture.changes(installation).isEmpty()) {
+                    "die ungültige Installationskennung hinterlässt Stand oder Ereignis"
+                }
+            }
+            configuration.setInstallationId(INSTALLATION_ID)
+        }
+        val empty = apply(installation)
+        oracle(!empty.changed && empty.version == 0L && fixture.changes(installation).isEmpty()) {
+            "der Installations-Anfangsstand ist nicht leer mit Version 0"
+        }
+        val first = apply(installation, valid)
+        oracle(first.changed && first.version == 1L && fixture.adopted(installation) == listOf(valid)) {
+            "die Installation übernimmt ihren ersten Stand nicht mit Version 1"
+        }
+        if (configuration != null) {
+            oracle(executed(installation).single().objectId == INSTALLATION_ID) {
+                "das Ereignis nennt die konfigurierte Kennung der Installation nicht"
+            }
+            expectCode(ErrorCode.ALLOWLIST_INVALID, "ungültige Liste bei gültiger Installationskennung") {
+                apply(installation, invalid)
+            }
+        }
+    }
+
     /** Scheitert die Transaktion, bleibt der Stand, die Übergabe meldet den Fehler, und die nächste gelingt. */
     private fun keepsTheStateWhenTheTransactionFails(subject: AllowlistSubject) = with(subject) {
         fixture.failNextAdoption()
-        expectFailure("apply mit scheiternder Transaktion") { apply(tenant, entry("k1", 1)) }
+        expectCode(ErrorCode.PERSISTENCE_UNAVAILABLE, "Erstübernahme mit scheiternder Transaktion") {
+            apply(tenant, entry("k1", 1))
+        }
         oracle(fixture.adopted(tenant).isEmpty() && fixture.changes(tenant).isEmpty()) {
             "die gescheiterte Übernahme hinterlässt Stand oder Ereignis"
         }
         val first = apply(tenant, entry("k1", 1))
+        oracle(first.changed && first.version == 1L) { "ein fehlgeschlagener Erstlauf verbraucht eine Version" }
+        val events = fixture.changes(tenant).toList()
         fixture.failNextAdoption()
-        expectFailure("apply mit scheiternder Transaktion über einem bestehenden Stand") {
+        expectCode(ErrorCode.PERSISTENCE_UNAVAILABLE, "Änderung mit scheiternder Transaktion") {
             apply(tenant, entry("k1", 1), entry("k2", 2))
         }
-        oracle(fixture.adopted(tenant) == listOf(entry("k1", 1)) && executed(tenant).size == 1) {
+        oracle(fixture.adopted(tenant) == listOf(entry("k1", 1)) && fixture.changes(tenant) == events) {
             "die gescheiterte Übernahme ändert den bestehenden Stand"
         }
-        val next = apply(tenant, entry("k1", 1), entry("k2", 2))
+        val retried = listOf(entry("k1", 1), entry("k2", 2))
+        val next = port.apply(tenant, retried)
         oracle(next.changed && next.version == first.version + 1) {
             "die Übernahme nach dem Fehler liefert version ${next.version} statt ${first.version + 1}"
+        }
+        oracle(fixture.adopted(tenant).sortedBy { it.keyId } == retried) {
+            "die erfolgreiche Wiederholung übernimmt die beantragte Liste nicht"
+        }
+        val commits = executed(tenant)
+        oracle(commits.size == 2 && commits.last().version == next.version) {
+            "die beiden erfolgreichen Schreibgänge schreiben je ein Ereignis mit der übernommenen Version"
+        }
+        val change = commits.last()
+        oracle(change.addedKeyIds == setOf("k2") && change.removedKeyIds.isEmpty() && change.changedKeyIds.isEmpty()) {
+            "das Ereignis der erfolgreichen Wiederholung nennt die hinzugefügte Schlüsselkennung nicht eindeutig"
         }
     }
 }

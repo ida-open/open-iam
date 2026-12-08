@@ -96,6 +96,26 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Sensor-Bindung und verbleibende Grenzen |
 | `stempel/` | update | schreibt der Lauf der betroffenen Einheit |
 
+- `ALW-SC-02/09/10`: Version 0 für den ungespeicherten Anfangsstand, 1 für den ersten
+  erfolgreichen Schreibgang, Fortschritt nur bei einer Änderung. Der Fehlschreiber lässt
+  schon übernommene Versionen, Stand und Audit intakt. Die erfolgreiche Wiederholung übernimmt
+  die ganze beantragte Liste und erfasst die hinzugefügte Schlüsselkennung. Ein optionaler
+  Fixture-Aufbau prüft fehlende und ungültige `INSTALLATION_ID` vor der Listenvalidierung.
+- `ALW-SC-04/06/07`: echte Ed25519- und P-256-SPKIs in gültigen Listen. Je ein
+  Gegenfall trennt DER-Form, Kodierung, Schlüsselalgorithmus und Kurve.
+- `OBP-SC-02/04/08/10`: Permutation stabiler Bindungs-IDs, isolierte Fehler an ausgelieferten
+  CSV- und Netzquellen, eigene Profile über einen optionalen Fixture-Aufbau. Die SuccessFactors-Übergabe
+  prüft die HTTPS-Form mit kleingeschriebenem Host und einem Pfadsegment für die `companyId`.
+  Alle von derselben wirksamen Kennung benannten Ziele werden entfernt, das Audit weist die Kennung
+  einmal aus. Fehlgeschlagenes Schreiben lässt Stand und Ansprüche intakt. `OBP-SC-11` hält die
+  neutrale Mandantenabweisung aus `slice-173`.
+- `make contract-test` prüft die positiven Speicherläufe und die genauen Treffermengen der
+  Gegenadapter. Die produktive Initialisierung und Registrierung sind beim Anschluss in
+  `wave-004-kern` zu prüfen.
+
+**Gelesen wurden:** `SPEC-354` zur Installationskennung, `SPEC-358` zu den Adapterkennungen und
+`SPEC-506` zur Bindung von SuccessFactors.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
