@@ -29,6 +29,7 @@ internal object Markenform {
         val typen = if (marke.quelle == "Engine") engine else postgres
         check(marke.status in typen[marke.operation].orEmpty()) { "Unbekannte Markierung oder unbekannter Status" }
         val angaben = when (marke.operation) {
+            "RULE_LOAD" -> setOf("REFERENCE", "ACTIVE")
             "RIGHTS_LOCK" -> setOf("SHARED", "ADVANCE", "EXCLUSIVE")
             "RIGHTS_WRITE" -> setOf("ADVANCE")
             else -> setOf("")

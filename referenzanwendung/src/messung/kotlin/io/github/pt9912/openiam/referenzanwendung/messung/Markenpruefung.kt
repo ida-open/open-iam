@@ -9,33 +9,47 @@ internal object Markenpruefung {
         File(lauf.signal, "zeit.tsv").writeText("lauf\tmodus\tkoordinator_ns\n$laufkennung\t$modus\t${ns ?: "-"}\n")
         if (ergebnis.urteil != "PASS") return
         check(ns != null && ns > 0) { "Ungültiges monotones Koordinatorfenster" }
+        val aufnahme = lauf.signal.resolve("aufnahme")
+        if (modus == "aus") {
+            check(!aufnahme.exists()) { "Aufnahme im Aus-Pfad" }
+            return
+        }
         for (nr in 1..lauf.replikate) {
-            if (modus == "aus") {
-                check(!File(lauf.signal, "marker-$nr.jfr").exists() && !File(lauf.signal, "marker-$nr.manifest").exists()) {
-                    "Aufnahme im Aus-Pfad"
-                }
-                continue
-            }
-            val marken = Markendaten.lesen(lauf.signal.toPath(), laufkennung, nr)
+            val marken = Markendaten.lesen(aufnahme.toPath(), laufkennung, nr)
             val fenster = Markenhierarchie.bilden(marken)
             pflichtmarken(fenster, lauf.profil, daten.schreibCommits(nr))
-            exportieren(lauf.signal, laufkennung, nr, fenster)
+            exportieren(aufnahme, laufkennung, nr, fenster)
         }
     }
 
-    private fun pflichtmarken(fenster: List<Markenfenster>, profil: Messprofil, schreibCommits: Int) {
+    fun pflichtmarken(fenster: List<Markenfenster>, profil: Messprofil, schreibCommits: Int) {
         val marken = fenster.map { it.marke }
         val jobs = marken.count { it.operation == "JOB" && it.status == "COMPLETED" }
         check(jobs == schreibCommits) { "Abgeschlossene Aufträge und Schreib-Commits weichen ab" }
         val geschrieben = fenster.filter { es -> es.marke.operation == "TX" &&
             es.direkt.any { it.operation == "OUTBOX_INSERT" } && es.marke.status == "OK" }
         check(geschrieben.size == schreibCommits) { "Schreibtransaktionen ohne Outbox-Marke" }
-        for (tx in geschrieben) schreibevidenz(tx, profil)
-        if (schreibCommits == 0) return
-        val pflicht = setOf("QUEUE_CLAIM", "JOB_ATTEMPT", "RULE_LOAD", "RULE_EVALUATE", "POOL_WAIT", "POOL_VALIDATE")
-        val vorhanden = marken.filter { it.status in setOf("OK", "COMPLETED") }.map { it.operation }.toSet()
-        check(vorhanden.containsAll(pflicht)) { "Pflichtmarken fehlen: ${pflicht - vorhanden}" }
+        val proVersuch = fenster.filter { it.marke.operation == "TX" }.groupBy { it.eltern }
+        for (tx in geschrieben) {
+            schreibevidenz(tx, profil)
+            vorbereitung(tx, proVersuch[tx.eltern].orEmpty())
+        }
+        check(marken.filter { it.operation == "QUEUE_CLAIM" && it.status == "OK" }.sumOf { it.anzahl } >= jobs) {
+            "Abgeschlossene Aufträge ohne markierte Übernahme"
+        }
         if (profil == Messprofil.A) check(marken.none { it.operation == "RIGHTS_WRITE" }) { "ADVANCE in Profil A" }
+    }
+
+    private fun vorbereitung(schreiben: Markenfenster, versuch: List<Markenfenster>) {
+        check(schreiben.eltern?.status == "COMPLETED") { "Schreibtransaktion ohne abgeschlossenen Versuch" }
+        val lesen = versuch.singleOrNull { it.marke.status == "OK" && it.marke.ende <= schreiben.marke.start }
+            ?: error("Vorbereitungstransaktion fehlt")
+        val erfolge = lesen.direkt.filter { it.status == "OK" }
+        val pflicht = setOf("RULE_EVALUATE", "POOL_WAIT", "POOL_VALIDATE", "JDBC_COMMIT")
+        check(erfolge.map { it.operation }.toSet().containsAll(pflicht) &&
+            erfolge.any { it.operation == "RULE_LOAD" && it.detail == "REFERENCE" }) {
+            "Unvollständige Marke in der Vorbereitungstransaktion"
+        }
     }
 
     private fun schreibevidenz(tx: Markenfenster, profil: Messprofil) {

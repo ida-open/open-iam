@@ -48,15 +48,16 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
      * führt.
      */
     fun of(tx: Transaction, tenantId: TenantId, ruleVersion: RuleVersion): LoadedStand? {
-        val content = messmarke(EngineMarke.RULE_LOAD, ergebnis = { if (it == null) "MISSING" else "OK" }) {
+        val content = messmarke(EngineMarke.RULE_LOAD, detail = "REFERENCE", ergebnis = { if (it == null) "MISSING" else "OK" }) {
             catalog.standContent(tx, tenantId, ruleVersion.packageId, ruleVersion.version)
         } ?: return null
         return loaded[key(tenantId, content.stand)] ?: verify(tenantId, content.stand, content.canonical)
     }
 
     private fun load(tx: Transaction, tenantId: TenantId, stand: RuleStand): LoadedStand {
-        val content = catalog.standContent(tx, tenantId, stand.packageId, stand.version)
-            ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: Inhalt fehlt")
+        val content = messmarke(EngineMarke.RULE_LOAD, detail = "ACTIVE", ergebnis = { if (it == null) "MISSING" else "OK" }) {
+            catalog.standContent(tx, tenantId, stand.packageId, stand.version)
+        } ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: Inhalt fehlt")
         if (content.stand != stand) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
         return verify(tenantId, stand, content.canonical)
     }

@@ -23,7 +23,7 @@ anzahl="${2:-10000}"
 laeufe="${3:-5}"
 diagnose="${MESSUNG_DIAGNOSE:-aus}"
 marken="$protokoll.marken"
-[[ "$diagnose" == aus || "$diagnose" == an ]] || die "MESSUNG_DIAGNOSE erlaubt aus oder an"
+[[ "$diagnose" == aus || "$diagnose" == an || "$diagnose" == sperren ]] || die "MESSUNG_DIAGNOSE erlaubt aus, an oder sperren"
 [[ "$anzahl" =~ ^[1-9][0-9]*$ && "$laeufe" =~ ^[1-9][0-9]*$ ]] || die "auftraege und laeufe sind positive ganze Zahlen"
 
 export MESSUNG_KERNE="${MESSUNG_KERNE:-1,2,3}"
@@ -98,12 +98,24 @@ exportieren() {
 	done
 }
 
+diagnose_export() {
+	local signal="$1" ziel="$2" datei
+	mkdir "$ziel"
+	for datei in "$signal"/zeit.tsv "$signal"/aufnahme/marker-*.{jfr,manifest,tsv}; do
+		[ -f "$datei" ] || continue
+		cp "$datei" "$ziel/"
+	done
+}
+
 lauf() {
 	local profil="$1" komposition="$2" paar="$3" konfiguration="$4" modus="${5:-}"
 	local name="$profil-lauf$paar-r$konfiguration" ids=() opts=() id r rc=0 worker_rc
 	[ -z "$modus" ] || name="$name-$modus"
 	local signal="$MESSUNG_ARBEIT/signal/$name"
-	if [ "$modus" = an ]; then opts=(-e "MESSUNG_MARKEN_LAUF=$name"); fi
+	if [ "$modus" = an ]; then
+		opts=(-e "MESSUNG_MARKEN_LAUF=$name")
+		mkdir -p "$signal/aufnahme"
+	fi
 	steuerung vorbereiten "bestand_${profil,,}" lauf || die "Kopie des Bestands fuer $name gescheitert"
 	mkdir -p "$signal"
 	for ((r = 1; r <= konfiguration; r++)); do
@@ -121,7 +133,7 @@ lauf() {
 	echo "LAST_NACH $(</proc/loadavg)"
 	echo "AUSLASTUNG$(auslastung "$MESSUNG_ARBEIT/vor" "$MESSUNG_ARBEIT/nach")"
 	exportieren "$name" "$signal" "$paar" "$konfiguration" "$profil"
-	if [ -n "$modus" ]; then cp -R "$signal" "$marken/$name"; fi
+	if [ -n "$modus" ]; then diagnose_export "$signal" "$marken/$name"; fi
 	for id in "${ids[@]}"; do
 		docker logs "$id"
 		if [ "$rc" -le 1 ]; then
@@ -173,6 +185,8 @@ haupt() {
 	echo "LAEUFE_TSV $laeufe_tsv"
 	if [ "$diagnose" = an ]; then
 		echo "DIAGNOSEMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_A=3 markenprobe_B=1"
+	elif [ "$diagnose" = sperren ]; then
+		echo "DIAGNOSE PostgreSQL-Sperrprobe außerhalb der Lastmessung"
 	else
 		echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_je_profil=$laeufe"
 	fi
@@ -197,6 +211,19 @@ haupt() {
 	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
 	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
 
+	if [ "$diagnose" = sperren ]; then
+		mkdir "$marken" "$MESSUNG_ARBEIT/sperrprobe" || die "Neues Belegverzeichnis $marken erforderlich"
+		bash "$root/tools/repo/durchstich-schema.sh" "$MESSUNG_ARBEIT" legacy
+		steuerung laden lauf 1 || die "Sperrfixture fehlt"
+		local sperr_rc=0
+		steuerung sperrprobe lauf /arbeit/sperrprobe || sperr_rc=$?
+		local datei
+		for datei in "$MESSUNG_ARBEIT"/sperrprobe/{marker-1.jfr,marker-1.manifest,postgresql-sperren.tsv}; do
+			[ ! -f "$datei" ] || cp "$datei" "$marken/"
+		done
+		echo "SPERRENPROBE_EXIT $sperr_rc"
+		exit "$sperr_rc"
+	fi
 	if [ "$diagnose" = an ]; then
 		diagnose_laeufe
 		echo "ENDE $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1) status=$status"

@@ -46,7 +46,7 @@ object Replikat {
     private fun mitAufnahme(signal: File, nummer: Int, arbeit: () -> Endmeldung): Endmeldung {
         val lauf = System.getenv("MESSUNG_MARKEN_LAUF") ?: return arbeit()
         val aufnahme = try {
-            Messaufnahme.starten(signal.toPath(), lauf, nummer)
+            Messaufnahme.starten(signal.resolve("aufnahme").toPath(), lauf, nummer)
         } catch (_: LinkageError) {
             error("JFR nicht verfügbar")
         }
