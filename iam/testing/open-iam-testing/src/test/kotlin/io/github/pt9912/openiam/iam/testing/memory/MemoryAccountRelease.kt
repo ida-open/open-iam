@@ -30,6 +30,8 @@ enum class ReleaseDefect {
     DUPLICATE_TARGETS_ACCEPTED,
     RELEASE_ACTOR_CONTEXT_DROPPED,
     RELEASE_REMOVES_ACCOUNT,
+    RELEASE_REMOVES_TARGET,
+    RELEASE_CHANGES_PAIR,
     LIST_NUMERIC_ORDER,
     LIST_NOT_DELETED_LISTED,
     SET_CONFIRMED_LISTED,
@@ -203,6 +205,8 @@ internal class MemoryAccountRelease(
             }
             if (on(ReleaseDefect.CONFIRM_DISCARDS_ORDERS)) discard(identityId, target)
             if (on(ReleaseDefect.RELEASE_REMOVES_ACCOUNT)) world.pairs[identityId to target]?.accountPresent = false
+            if (on(ReleaseDefect.RELEASE_REMOVES_TARGET)) world.pairs[identityId to target]?.targetPresent = false
+            if (on(ReleaseDefect.RELEASE_CHANGES_PAIR)) world.pairs[identityId to target]?.kind = PairKind.CONFIRMED
         }
     }
 

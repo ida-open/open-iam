@@ -114,10 +114,12 @@ object ProvisioningOrderContract {
         val first = run.seed(QUARANTINED, "t-1", reason = "RETRIES_EXHAUSTED")
         val second = run.seed(VERIFIED, "t-2", run.cast.third.identityId, reason = null, superseded = true,
             attempts = 2, readRetries = 1)
-        oracle(first.state == QUARANTINED && first.lastReasonCode == "RETRIES_EXHAUSTED" && first.targetId == "t-1") {
+        oracle(first.state == QUARANTINED && first.lastReasonCode == "RETRIES_EXHAUSTED" && first.targetId == "t-1" &&
+            first.version == 1L) {
             "Aufbau der Fixture: $first"
         }
-        oracle(run.view(first.orderId) == first) { "read: ${run.view(first.orderId)}, erwartet $first" }
+        val observed = run.view(first.orderId)
+        oracle(observed == first && observed.version == 1L) { "read: $observed, erwartet $first mit Version 1" }
         oracle(run.view(second.orderId) == second) { "read: ${run.view(second.orderId)}, erwartet $second" }
         val denied = ErrorCode.ACCESS_DENIED
         val hidden = run.seed(readable = false)
@@ -131,7 +133,7 @@ object ProvisioningOrderContract {
         expectCode(denied, "read einer unbekannten Kennung") { run.port.read(run.reading(), uuid(0x777)) }
         expectCode(denied, "read eines nicht erlaubten Auftrags") { run.port.read(run.reading(), hidden.orderId) }
         expectCode(denied, "read im Mandanten B") {
-            run.port.read(run.caller.context(READ, OBJECT_READ, tenant = TENANT_B), first.orderId)
+            run.port.read(run.caller.context(READ, ORDER_OBJECT_READ, tenant = TENANT_B), first.orderId)
         }
     }
 
@@ -172,7 +174,7 @@ object ProvisioningOrderContract {
         expectCode(ErrorCode.ACCESS_DENIED, "list mit der Berechtigung zum Entscheiden") {
             run.port.list(run.caller.context(DECIDE), OrderFilter(null, null, null), null, null)
         }
-        val inB = run.port.list(run.caller.context(READ, OBJECT_READ, tenant = TENANT_B), OrderFilter(null, null, null), null, null)
+        val inB = run.port.list(run.caller.context(READ, ORDER_OBJECT_READ, tenant = TENANT_B), OrderFilter(null, null, null), null, null)
         oracle(inB.items.isEmpty()) { "list im Mandanten B nennt Aufträge des Mandanten A: $inB" }
     }
 
@@ -185,12 +187,12 @@ object ProvisioningOrderContract {
         fixture.order(OrderSeed(uuid(0x72), "typed", hidden, QUARANTINED), "project")
         val actor = Actor(member.issuer, member.name)
         fixture.allow(actor, READ, ResourceRef.Object(visible))
-        fixture.allow(actor, OBJECT_READ, ResourceRef.Object(hidden))
+        fixture.allow(actor, ORDER_OBJECT_READ, ResourceRef.Object(hidden))
         val filter = OrderFilter("typed", null, null)
         expectCode(ErrorCode.ACCESS_DENIED, "list mit Rechten an verschiedenen Quelltypen") {
             run.port.list(member.context(), filter, null, null)
         }
-        fixture.allow(actor, OBJECT_READ, ResourceRef.Object(visible))
+        fixture.allow(actor, ORDER_OBJECT_READ, ResourceRef.Object(visible))
         val page = run.port.list(member.context(), filter, null, null)
         oracle(page.items.map { it.orderId } == listOf(order.orderId) && page.restrictedToReadable) {
             "ANY_OF_TYPE am gemeinsamen Quelltyp und Objektfilter: $page"

@@ -14,7 +14,7 @@ import io.github.pt9912.openiam.iam.api.ReleasableTargets
 import io.github.pt9912.openiam.iam.api.ResumeResult
 import io.github.pt9912.openiam.iam.testing.AccessFixture
 import io.github.pt9912.openiam.iam.testing.OrderSeed
-import io.github.pt9912.openiam.iam.testing.OBJECT_READ
+import io.github.pt9912.openiam.iam.testing.ORDER_OBJECT_READ
 import io.github.pt9912.openiam.iam.testing.ORDER_READ
 import io.github.pt9912.openiam.iam.testing.ResourceRef
 import io.github.pt9912.openiam.iam.testing.PairKind
@@ -43,7 +43,8 @@ class OrderEntry(
 )
 
 /** Ein Paar aus Identität und Ziel der Fixture für die Freigabe zum Löschen. */
-class PairEntry(val kind: PairKind, val orderPersons: Set<String>) {
+class PairEntry(var kind: PairKind, val orderPersons: Set<String>) {
+    var targetPresent = kind !in setOf(PairKind.REMOVED, PairKind.REMOVED_NEVER_MANAGED, PairKind.CONFIRMED_AND_REMOVED)
     var accountPresent = kind in setOf(PairKind.REMOVED, PairKind.REMOVED_AND_GRANTED_AGAIN, PairKind.CONFIRMED,
         PairKind.CONFIRMED_AND_REMOVED, PairKind.ACTIVE)
 }
@@ -93,8 +94,7 @@ class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
     override fun confirmedBy(identityId: UUID, targetId: String) = releaseActors[identityId to targetId]
 
     override fun releasePairSnapshot(identityId: UUID, targetId: String) = pairs[identityId to targetId]?.let {
-        val removed = it.kind in setOf(PairKind.REMOVED, PairKind.REMOVED_NEVER_MANAGED, PairKind.CONFIRMED_AND_REMOVED)
-        ReleasePairSnapshot(!removed, it.kind, it.accountPresent)
+        ReleasePairSnapshot(it.targetPresent, it.kind, it.accountPresent)
     }
 
     override fun order(seed: OrderSeed) = order(seed, "identity")
@@ -118,7 +118,7 @@ class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
         })
 
     fun readable(c: SecurityContext, e: OrderEntry) = e.readable &&
-        permission(c, ORDER_READ, e.subjectId) && permission(c, OBJECT_READ, e.subjectId)
+        permission(c, ORDER_READ, e.subjectId) && permission(c, ORDER_OBJECT_READ, e.subjectId)
 
     fun ownPerson(c: SecurityContext, e: OrderEntry): Boolean {
         val subject = access.identities[e.subjectId] ?: return false
@@ -137,6 +137,7 @@ class MemoryOrderWorld(val access: MemoryAccessWorld = MemoryAccessWorld()) :
 
 /** Eingespielte Verletzung von `ProvisioningOrderPort` (SPEC-483, SPEC-119 Nr. 3); ohne sie gilt der Vertrag. */
 enum class OrderDefect {
+    ORDER_STARTS_AT_ZERO,
     READ_UNCHECKED,
     READ_DECIDE_PERMISSION_ACCEPTED,
     READ_FOREIGN_TENANT,
@@ -229,7 +230,7 @@ class MemoryProvisioningOrders(
 
     private fun shown(c: SecurityContext, e: OrderEntry, list: Boolean = false): Boolean {
         if (world.readable(c, e)) return true
-        if (on(OrderDefect.READ_UNREADABLE_VISIBLE) && ORDER_READ in c.permissions && OBJECT_READ in c.permissions) {
+        if (on(OrderDefect.READ_UNREADABLE_VISIBLE) && ORDER_READ in c.permissions && ORDER_OBJECT_READ in c.permissions) {
             return true
         }
         if (list) return e.readable && (on(OrderDefect.LIST_UNCHECKED) ||
@@ -247,6 +248,7 @@ class MemoryProvisioningOrders(
             attempts = if (on(OrderDefect.VIEW_ATTEMPTS_ZEROED)) 0 else v.attempts,
             readRetries = if (on(OrderDefect.VIEW_READ_RETRIES_SWAPPED)) v.attempts else v.readRetries,
             subjectTypeId = if (on(OrderDefect.VIEW_TYPE_DROPPED)) "" else v.subjectTypeId,
+            version = if (on(OrderDefect.ORDER_STARTS_AT_ZERO) && v.version == 1L) 0 else v.version,
             createdAt = if (on(OrderDefect.VIEW_CREATED_AT_EPOCH)) Instant.EPOCH else v.createdAt,
         )
     }
@@ -299,9 +301,9 @@ class MemoryProvisioningOrders(
                 DECIDE in c.permissions)) return
         val types = world.orders.values.map { it.sourceTypeId }.toSet() + "identity"
         val orderTypes = types.filter { world.typePermission(c, READ, it) }
-        val readableTypes = types.filter { world.typePermission(c, OBJECT_READ, it) }
+        val readableTypes = types.filter { world.typePermission(c, ORDER_OBJECT_READ, it) }
         val allowed = when {
-            on(OrderDefect.LIST_REQUIRES_TYPE_WIDE_READ) -> READ in c.permissions && OBJECT_READ in c.permissions
+            on(OrderDefect.LIST_REQUIRES_TYPE_WIDE_READ) -> READ in c.permissions && ORDER_OBJECT_READ in c.permissions
             on(OrderDefect.LIST_IGNORES_SHARED_TYPE) -> orderTypes.isNotEmpty() && readableTypes.isNotEmpty()
             else -> orderTypes.any { it in readableTypes }
         }

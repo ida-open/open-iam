@@ -16,6 +16,7 @@ internal object ProvisioningOrderCatalog {
         rows.associate { (defect, n) -> defect to GovernanceCatalog.numbers("POR-SC", *n.toIntArray()) }
 
     val defects: Map<OrderDefect, Set<String>> = rows(
+        OrderDefect.ORDER_STARTS_AT_ZERO to listOf(1, 4, 5, 6, 7, 8, 9, 10, 13),
         OrderDefect.READ_UNCHECKED to listOf(1),
         OrderDefect.READ_DECIDE_PERMISSION_ACCEPTED to listOf(1),
         OrderDefect.READ_FOREIGN_TENANT to listOf(1),
@@ -162,6 +163,8 @@ internal object ProvisioningOrderCatalog {
         ReleaseDefect.DUPLICATE_TARGETS_ACCEPTED to listOf(14),
         ReleaseDefect.RELEASE_ACTOR_CONTEXT_DROPPED to listOf(13),
         ReleaseDefect.RELEASE_REMOVES_ACCOUNT to listOf(13),
+        ReleaseDefect.RELEASE_REMOVES_TARGET to listOf(13),
+        ReleaseDefect.RELEASE_CHANGES_PAIR to listOf(13),
         ReleaseDefect.LIST_ORDER_PERMISSION_ACCEPTED to listOf(12),
         ReleaseDefect.LIST_EXISTENCE_BEFORE_PERMISSION to listOf(12),
         ReleaseDefect.LIST_FOREIGN_TENANT to listOf(12),
