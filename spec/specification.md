@@ -1713,20 +1713,27 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
    (SPEC-300 Nr. 2 a)). Keine schreibt Zustand, Ereignis der Outbox oder Auftrag; ein Audit-Ereignis entsteht allein
    nach Nr. 6 c) und bei einer gescheiterten Prüfung beim Laden (SPEC-041 i)). `validate` und `evaluate` weisen eine
    `schemaVersion`, die nicht die des Snapshots der Installation zu `typeId` ist, mit `UNSUPPORTED_CONTRACT_VERSION`
-   ab; ohne Angabe gilt dieser.
+   ab; ohne Angabe gilt dieser. Die Berechtigung zum Aufruf nach Nr. 2 bzw. 3 steht vor der Versions- und
+   Existenzprüfung. Gegenüber berechtigten Aufrufern folgt die Existenzprüfung der Versionsprüfung unter SPEC-126.
 2. **`validate`:** Ohne `objectId` prüft sie ein neues Objekt aus `properties` und `addRelations`, mit `objectId` die
    Änderung am gespeicherten wie bei `ObjectUpdate` (SPEC-440 Nr. 2 c)). Geprüft werden Schema, Kardinalität, Ziele der
    Relationen und die Validierungen aller aktiven Stände (SPEC-461 Nr. 3), nicht die Eindeutigkeit. Für einen
    Vergleich pseudonymisierter Werte bildet sie Gleichheitsformen ohne Tresoreintrag. Berechtigung: mit `objectId`
-   `object.read`, sonst `object.create` mit `NEW`; je Ziel gilt SPEC-126. Dazu Nr. 6.
+   `object.read`, sonst `object.create` mit `NEW`; je Ziel gilt SPEC-126. `decisions` bleibt bei `validate` leer:
+   Der Aufruf prüft Validierungen und erzeugt keine Entscheidung (Lesart zu SPEC-025). Dazu Nr. 6.
    - a) **Schema-Befunde:** Für ein unbekanntes Attribut lautet der Code `UNKNOWN_ATTRIBUTE`, für einen Wert
      unzulässigen Typs `TYPE_MISMATCH`; `path` nennt bei beiden `properties.<attributeId>`. Die Codes sind
      Textkennungen der einzelnen Schema-Befunde. Weitere Befunde übernimmt die Laufzeit mit dem Code aus der
      Schemaprüfung. Aufruf-Fehler folgen Nr. 4.
 3. **`evaluate`:** Berechtigung `object.read` am Objekt (SPEC-383), dazu Nr. 6. Ohne `rulePackageVersion` gilt der
    aktive Stand des Pakets; eine genannte ist der aktive oder ein früher aktivierter, sonst `RULE_SNAPSHOT_UNAVAILABLE`.
-   Ohne `ruleId` werden alle Regeln `DECIDE` und `REQUEST_ACTION` des Stands zum Typ ausgewertet.
+   Eine genannte Versionskennung hat die Form nach SPEC-463 Nr. 1 a), sonst `SCHEMA_VALIDATION_FAILED`. Eine
+   formgültige, nie aktivierte Kennung ergibt `RULE_SNAPSHOT_UNAVAILABLE`. Ohne `ruleId` werden alle Regeln `DECIDE`
+   und `REQUEST_ACTION` des Stands zum Typ ausgewertet. `matchedRuleIds` folgt für die zutreffenden Regeln der
+   Reihenfolge im Array `rules` des Paketstands (SPEC-463 Nr. 1). `effects` enthält in derselben Reihenfolge je
+   zutreffender Regel genau ihre Wirkung (SPEC-461 Nr. 1).
    - a) Ohne `simulate` ist `change` unzulässig (`SCHEMA_VALIDATION_FAILED`); ausgewertet wird der gespeicherte Stand.
+     `rejections` bleibt leer.
    - b) Mit `simulate` wird der Stand mit `change` ausgewertet. `rejections` nennt, was die Validierungen der aktiven
      Stände abwiesen, `affectedObjects` das Objekt und die Objekte, deren berechnete Attribute die Änderung neu rechnen
      ließe ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2), allein die lesbaren, sonst `restrictedToReadable`.
@@ -1913,12 +1920,20 @@ Freigeber-Schlüssel (SPEC-185).
    (SPEC-302). Vor der Übernahme wird die Liste geprüft: `keyId` ist eindeutig, und ein öffentlicher Schlüssel, auch
    unter mehreren `keyId`, trägt in allen Einträgen denselben Principal oder in allen keinen, und jeder `publicKey` ist
    in kanonischer Form kodiert (Base64 mit Auffüllzeichen nach RFC 4648 Abschnitt 4, SPEC-463 Nr. 6 c, der Wert
-   gleicht dem erneut kodierten dekodierten Wert). Sonst wird die Liste mit `ALLOWLIST_INVALID` nicht übernommen und
+   gleicht dem erneut kodierten dekodierten Wert). Dekodiert trägt er DER `SubjectPublicKeyInfo` nach SPEC-463
+   Nr. 6 c), mit Ed25519 bzw. EC auf der benannten Kurve P-256 passend zu `algorithm`. Ein Aufruf für
+   `INSTALLATION` verlangt die gültige `INSTALLATION_ID` nach SPEC-231; ohne sie gilt
+   `INSTALLATION_CONFIGURATION_INVALID` vor der Prüfung der Liste.
+   Bei ungültiger Liste wird sie mit `ALLOWLIST_INVALID` nicht übernommen und
    `ALLOWLIST_CHANGE` mit `REJECTED` erfasst; der übernommene Stand gilt weiter, und Aktivierungen gegen ihn bleiben
    möglich.
 2. **Vergleich:** Maßgeblich ist der zuletzt übernommene Stand des Mandanten bzw. der Installation; vor der ersten
    Übernahme ist er leer. Verglichen werden die Einträge je `keyId` mit allen Feldern, ohne Bedeutung der Reihenfolge.
-   Gleicht die übergebene Liste dem Stand, geschieht nichts.
+   Gleicht die übergebene Liste dem Stand, geschieht nichts. Die erste gespeicherte Version ist 1, danach steigt sie
+   je Übernahme um eins. Eine leere Übergabe vor der ersten Übernahme meldet `changed = false` und `version = 0` als
+   Kennung des ungespeicherten Anfangsstands. Lesart zu
+   [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete): Die Versionszählung
+   unterscheidet den Anfangsstand vom ersten gespeicherten Stand.
 3. **Übernahme:** Sonst schreibt eine Transaktion den neuen Stand mit der nächsten `version` und hängt
    `ALLOWLIST_CHANGE` an, per Compare-and-Set auf die `version`. Das Ereignis trägt `outcome = EXECUTED`, als `actor`
    `changedBy`, sonst `{ issuer = "system", principalId = "allowlist" }`, als `objectRef`
@@ -1928,8 +1943,8 @@ Freigeber-Schlüssel (SPEC-185).
 4. **Wirkung:** Die Aktivierung prüft jede Unterschrift gegen den übernommenen Stand des Mandanten bzw. der Installation
    (SPEC-041 d)), auch wenn die Instanz zuletzt eine andere Liste übergeben hat. Entfernte Schlüssel bleiben in der
    Schlüsselhistorie (SPEC-185 Anm. 2).
-5. **Fehlschlag:** Scheitert die Transaktion der Übernahme, bleibt der Stand, die Übergabe meldet den
-   Fehler, und diese Instanz weist jede Aktivierung im Mandanten bzw. in der Installation mit
+5. **Fehlschlag:** Scheitert die Transaktion der Übernahme, bleibt der Stand, die Übergabe meldet
+   `PERSISTENCE_UNAVAILABLE`, und diese Instanz weist jede Aktivierung im Mandanten bzw. in der Installation mit
    `RULE_PACKAGE_NOT_APPROVED` ab, bis eine Übergabe gelingt. Das Laden bereits aktivierter Pakete bleibt unberührt.
 
 ### SPEC-042 — Security Context
@@ -4987,9 +5002,14 @@ so.
    `calculated.value.confirm`, je am Objekt mit `attributeId`. Zusätzlich muss die Policy dem Principal das Lesen des
    Objekts und des Attributs erlauben; `HIDE` gilt als nein. Ohne das fehlt der Eintrag in `list` (dann
    `restrictedToReadable`), und `preview` und `confirm` sind `ACCESS_DENIED`: Niemand bestätigt Ungesehenes.
-   Existenzaussagen folgen SPEC-126.
+   `confirm` verlangt zusätzlich zu `calculated.value.confirm` die Objekt- und Attributleserechte, die diese
+   Nummer nennt. Die Aktion `calculated.value.read` gehört zu `list` und `preview`. Existenzaussagen folgen
+   SPEC-126. Vor diesen Prüfungen gelten `NOT_INITIALIZED` sowie die Kontext- und Mandantenzustandsfehler nach
+   SPEC-300 Nr. 3.
    - a) **Seiten von `list`:** aufsteigend nach `objectId`, dann `attributeId`, höchstens `limit` lesbare Einträge
-     (SPEC-288). `nextCursor` und `cursor` sind `<objectId>/<attributeId>` des letzten gelieferten Eintrags;
+     (SPEC-288), mit vorzeichenlosem Vergleich der UUID nach SPEC-441 Nr. 4 e) und Vergleich der UTF-8-Bytes
+     für `attributeId`. `nextCursor` und `cursor` sind `<objectId>/<attributeId>` des letzten gelieferten Eintrags;
+     beide Teile sind Pflicht und entsprechen der Form der jeweiligen Kennung;
      `nextCursor` steht allein, wenn danach ein weiterer lesbarer Eintrag folgt, eine leere Seite mit `nextCursor` gibt
      es nicht. Weder Seite noch Cursor verraten einen Eintrag, der nicht darin steht. Ein `cursor` in anderer Form und
      ein `limit` außerhalb von SPEC-288 sind `SCHEMA_VALIDATION_FAILED`.
@@ -5008,7 +5028,9 @@ so.
    (`UNDETERMINED_VALUE_CHANGED`), kein Vorteil der bestätigenden Person selbst mit `baseline` als vorher,
    samt den davon abhängigen berechneten Werten (SPEC-386 Nr. 4 f), SPEC-404 Nr. 3, `OWN_ADVANTAGE_REJECTED`). Gelingt
    sie, schreibt dieselbe Transaktion den Wert, entfernt den Vermerk und erzeugt `CALCULATION_CONFIRMATION` mit
-   `attributeId` und Regelstand, ohne Werte; die Urheber der Folgen sind `CONFIRMATION` (SPEC-402). Der Wert wird auch
+   `attributeId` und Regelstand, ohne Werte; `actor` nennt `issuer` und `principalId` des bestätigenden Principals
+   nach SPEC-123. Die Person eines Urhebers folgt SPEC-348 Nr. 5; die Urheber der Folgen sind `CONFIRMATION`
+   (SPEC-402). Der Wert wird auch
    übernommen, wenn eine auslösende Person dadurch etwas gewinnt. Jede Abweisung ist auditiert und lässt den Vermerk;
    nach Erfolg liefert eine Wiederholung derselben `commandId` das erste Ergebnis, auch ohne Vermerk (SPEC-443).
    Fehlt `previewDigest` im Aufruf, ist das wie eine fehlende `commandId` `SCHEMA_VALIDATION_FAILED` (SPEC-443 Nr. 1),
@@ -8265,8 +8287,11 @@ Bericht prüft (SPEC-090). Der JSON-Report von `make api-compatibility-check` f�
 Liste `breakingChanges` heißt darin `befunde[]` und trägt je Befund die Felder von SPEC-081 (`breakingChanges` ist die
 fachliche Bezeichnung im Typ, `befunde[]` der Name im Bericht).
 
-Kotlin-Metadaten und Java-Nutzbarkeit werden berücksichtigt. Noch nicht freigegebene Erstversionen besitzen keine
-fiktive Referenzversion; der Signaturstand der Ports (SPEC-532) ist keine.
+Kotlin-Metadaten und Java-Nutzbarkeit werden berücksichtigt. Zum Release-Vergleich der öffentlichen Maven-APIs gehören
+auch `blf-testing` (SPEC-107) und `open-iam-testing` (SPEC-110). Er umfasst ihre öffentlichen Fall-Einstiege und Hilfen
+sowie die Schnittstellen und Typen, die Adapter-Autoren implementieren oder verwenden (SPEC-299 Nr. 2).
+Noch nicht freigegebene Erstversionen besitzen keine fiktive Referenzversion. Die Referenz je Artefakt ist die letzte
+freigegebene Version. Der Signaturstand der beiden Port-Module folgt bis dahin und danach SPEC-532.
 
 ### SPEC-080 — Architektur-Ausnahmevertrag
 
@@ -9835,8 +9860,9 @@ Jeder Fall prüft die fachliche Abweisung nach seinem Vertrag, sobald der Adapte
 | `SPV-CT-03` | `resolve` bei nicht erreichbarer Verwahrung |
 | `PRC-CT-06` | `wake` und `cancel` bei nicht erreichbarer Engine |
 
-Die Abweisung einer unbekannten Referenz oder eines fremden Schlüssels behält ihr fachliches Orakel. Innerhalb
-eines gemischten Vertragsfalls gilt die Ausfall-Einstufung allein für den in der Tabelle bezeichneten Aufruf.
+Die Abweisung einer unbekannten Referenz oder eines fremden Schlüssels behält ihr fachliches Orakel. In einem
+gemischten Vertragsfall gilt die Ausfall-Einstufung für den Aufruf, der den gewöhnlichen Ausfall auslöst.
+Die Tabelle bezeichnet diese Aufrufe für die dort aufgeführten Vertragsfälle.
 
 Bezug: [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen); die Crash-Fixtures dienen zugleich
 dem Nachweis von [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
@@ -18382,8 +18408,12 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    weist die gesamte Übergabe mit `OPERATOR_BINDING_INVALID` ab; der Fehler und das Ereignis des Aufrufmandanten
    nennen die andere Kennung nicht. `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant
    eindeutig. `secretRefs` und `referenceSecretRefs` tragen je `SecretRef` die Angaben `scope` und `name` (SPEC-095 f)).
-   Eine Quellbindung nennt `location` (CSV-Adapter: absoluter Dateipfad; SuccessFactors: SPEC-506 Nr. 1), eine Quelle
-   über das Netz außerdem `endpoints` und `secretRefs`, die wie bei Zielen gelten (Nr. 5); `settings` einer Quellbindung
+   Jede Bindung nennt den `adapterType` des verwendeten Adapters. Die Kennungen ausgelieferter Adapter sind
+   diesen vorbehalten (für Quellen SPEC-358 Nr. 1); eine eigene Kennung darf der Betreiber für jeden eigenen Adapter
+   einsetzen. Eine Quellbindung nennt `location`: bei `csv` einen absoluten Dateipfad, bei `successfactors` die Form
+   aus SPEC-506 Nr. 1, sonst nach Vertrag des Adapters. Nutzt der Quelladapter einen Netzdienst, nennt seine Bindung
+   auch `endpoints` und `secretRefs` nach Nr. 5; bei `successfactors` gilt zusätzlich SPEC-506 Nr. 1.
+   `settings` einer Quellbindung
    liest allein der Adapter; die einer Zielbindung übernimmt `blf-security` unverändert (Nr. 5) und liest aus ihnen
    allein `referenceSearchBaseDns` und `referenceAccountBaseDns` für den Hinweis nach SPEC-501 Nr. 10, der die
    Übernahme nie abweist. Eine Zielbindung
@@ -18406,12 +18436,15 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      Transaktion. Von zwei gleichzeitigen Übernahmen desselben Werts gelingt so höchstens eine. Der Löschlauf eines
      Mandanten (SPEC-301 Nr. 5 b)) entfernt seine Belegungen, die `eraseTenant` nicht erreicht (Ausnahme nach SPEC-446
      Nr. 2), und mit `RestoreNotice` entfallen alle (SPEC-366 Nr. 8).
-3. **Übernahme:** Gleicht die Liste dem Stand und entfernt keine genannte Kennung ein Ziel (Nr. 2), geschieht nichts.
+3. **Übernahme:** Der Vergleich der Bindungsliste erfolgt anhand der `bindingId` ohne Bedeutung der Listenreihenfolge.
+   Gleicht die Liste dem Stand und entfernt keine genannte Kennung ein Ziel (Nr. 2), geschieht nichts.
    Sonst schreibt eine Transaktion den neuen Stand mit der
    nächsten Version und `OPERATOR_BINDING_CHANGE` mit den `bindingId` der hinzugefügten, entfernten und geänderten
    Bindungen, ohne Pfade, Adressen oder Namen von Secrets; `actor` ist `changedBy`, sonst `{ issuer = "system",
-   principalId = "operator-binding" }`. Scheitert sie, bleibt der Stand, die Übergabe meldet den Fehler, und diese
-   Instanz beginnt in dem Mandanten weder Quellenläufe noch Zielaufrufe, bis eine Übergabe gelingt. Nach einem Restore
+   principalId = "operator-binding" }`. Die Kennung ohne übernommenen Stand steht bei den entfernten Bindungen,
+   wenn sie nach Nr. 2 ein Ziel entfernt. Eine wirkungslose Kennung ohne Stand erscheint dort nicht. Scheitert die
+   Transaktion, bleibt der Stand, die Übergabe meldet `PERSISTENCE_UNAVAILABLE`, und diese Instanz beginnt im Mandanten
+   weder Quellenläufe noch Zielaufrufe, bis eine Übergabe gelingt. Nach einem Restore
    mit `RestoreNotice` (SPEC-428 Nr. 6) gilt kein Stand der Sicherung; erst eine erneute Übergabe macht Bindungen
    wirksam.
 4. **Ziel entfernen:** Eine Übergabe, die die Bindung eines Ziels in `removedBindingIds` nennt, ist das Entfernen des
@@ -19614,6 +19647,8 @@ Technische Ausführung der gemeinsamen Regeln von
     - d) `exemptions` verlangt `inventory.read` (Nr. 2) und nennt die Ausnehmungen des Ziels aufsteigend nach
       `exemptionId`, auch die beendeten (`state` `ENDED`, SPEC-364 Nr. 6); `justification` und `externalId` fehlen, wo
       sie entfernt wurden oder die Ablage sie nicht führt (SPEC-364 Nr. 7).
+    - e) Die Driving-Contract-Szenarien (SPEC-299 Nr. 2 b)) verwenden `portId` `inventory` und Kennungen der Form
+      `INV-SC-nn` für die sieben Operationen aus dieser Nummer.
 12. **Vertrag `MatchAttributeDirectory`** (Nr. 1 b)): Die Operation läuft in der Transaktion `tx` des Aufrufers
     (SPEC-441 Nr. 2 b)):
 
@@ -20065,7 +20100,9 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      Treffer besteht und ob es einen Index hat; eine `attributeId`, die der Typ nicht deklariert, ist nach
      Deny-by-default nicht lesbar und endet ebenso; (2a) bei einem pseudonymisierten Attribut die Berechtigung
      `pseudonym.query` an diesem Attribut, als Typentscheidung `ALL_OF_TYPE` (SPEC-383), sonst `ACCESS_DENIED`; (3) die
-     Abfrageart nach b); (4) ein Attribut ohne Zusage nach Nr. 3 `QUERY_ATTRIBUTE_NOT_INDEXED`, danach ein `value`, der
+     Adressverwendung nach a) und Abfrageart nach b); bei `OTHER` an einem nicht pseudonymisierten Attribut
+     `SCHEMA_VALIDATION_FAILED`, auch wenn das Attribut keinen Index hat; (4) ein Attribut ohne Zusage
+     nach Nr. 3 `QUERY_ATTRIBUTE_NOT_INDEXED`, danach ein `value`, der
      nicht zum Datentyp des Attributs passt, ein `cursor`, der nicht die Form einer Kennung hat, und ein `limit`
      außerhalb von SPEC-288 `SCHEMA_VALIDATION_FAILED`; (5) die Auswahl, in der ein Objekt, das der Principal nicht
      lesen darf (Objektregel), nicht erscheint. Die Treffer folgen aufsteigend nach Kennung in Seiten von höchstens
@@ -21561,7 +21598,7 @@ Anforderung hinzu.
    | Fall | Aufbau | Orakel |
    |---|---|---|
    | `OWN-ADAPTER-01` | Beispiel-Adapter für einen Driven Port, dessen Fixtures das Testkit führt (Nr. 2 a)), einmal vertragskonform, einmal mit eingespielter Verletzung der Fehler- oder Idempotenzsemantik (Fehlerinjektion, SPEC-087) | Vertragskonform: alle Fixtures bestehen; mit Verletzung: das Fixture der verletzten Semantik schlägt fehl |
-   | `OWN-ADAPTER-02` | Beispiel-Adapter für den Driving Port `BusinessLogicRuntime` (SPEC-033), dessen Contract-Szenarien das Testkit führt (Nr. 2 b)), einmal vertragskonform, einmal mit eingespielter Abweichung des Ergebnisses | Vertragskonform: alle Szenarien bestehen; mit Abweichung: das betroffene Szenario schlägt fehl |
+   | `OWN-ADAPTER-02` | Beispiel-Adapter für den Driving Port `BusinessLogicRuntime` (SPEC-033), dessen Contract-Szenarien das Testkit führt (Nr. 2 b)), einmal vertragskonform, einmal mit einer eingespielten Verletzung einer von den Szenarien geprüften Ergebniszusage (Fachwert, erlaubte Wirkung oder Fehlercode) | Vertragskonform: alle Szenarien bestehen; mit Abweichung: genau die Szenarien schlagen fehl, deren Aufbau und Orakel die verletzte Zusage prüfen |
    | `OWN-ADAPTER-03` | Abhängigkeits- und Importinventar der Beispiel-Adapter; ein Port, der nur über ein internes Paket erreichbar ist (Nr. 1 a)) | Beide Adapter nutzen nur öffentliche APIs und kein internes Paket; für den Port im internen Paket meldet `make api-compatibility-check` einen Befund |
    | `OWN-ADAPTER-04` | Beispiel-Umsetzung von `PolicyPort`, einmal vertragskonform, einmal mit Erlaubnis für eine nicht aktive Identität | Vertragskonform: alle Fälle `POL-CT` bestehen (SPEC-382 Nr. 8); mit Abweichung: `POL-CT-05` schlägt fehl |
    | `OWN-ADAPTER-05` | Prüfaufbau, in dem je einmal ein Driven Port der Liste ohne Fall ist, und einmal `SecretProvider` nur über ein internes Paket erreichbar ist | `make contract-test` Exit `2` mit dem Port; `make api-compatibility-check` meldet den Befund |
@@ -21591,7 +21628,9 @@ Anforderung hinzu.
    | `Clock` | `clock` | `CLK-CT` (SPEC-500) |
 
 7. **Szenarien der Driving Ports:** Die Objekt-Ports verwenden `object-command` mit `OCP-SC-nn` und
-   `object-query` mit `OQP-SC-nn` (Nr. 2 b), SPEC-440).
+   `object-query` mit `OQP-SC-nn` (Nr. 2 b), SPEC-440). Für die Einstiegs-Ports gelten die Kennungen
+   `business-logic-runtime` mit `BLR-SC-nn` (SPEC-456), `allowlist` mit `ALW-SC-nn` (SPEC-336),
+   `operator-binding` mit `OBP-SC-nn` (SPEC-357) und `undetermined-value` mit `UVP-SC-nn` (SPEC-403).
 
 ### SPEC-500 — Vertragsfälle weiterer Driven Ports
 Technische Ausführung von [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität); die Verträge der
