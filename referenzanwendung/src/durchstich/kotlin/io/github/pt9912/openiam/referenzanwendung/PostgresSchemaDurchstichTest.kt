@@ -125,11 +125,21 @@ class PostgresSchemaDurchstichTest {
         assertEquals("23514", invalidState.sqlState)
         assertTrue(invalidState.message.orEmpty().contains("ck_a_state"))
 
+        val headInsert = "INSERT INTO blf_installation_audit_head (singleton, installation_id, root_hash, sequence) "
+        connection.execute(headInsert + "VALUES (TRUE, 'schema-probe', 'probe-root', 0)")
+        assertEquals(
+            listOf("schema-probe"),
+            connection.values("SELECT installation_id FROM blf_installation_audit_head WHERE singleton = TRUE"),
+        )
+        assertEquals(
+            listOf("ck_blf_installation_audit_singleton"),
+            connection.values(
+                "SELECT conname FROM pg_constraint WHERE conrelid = 'blf_installation_audit_head'::regclass " +
+                    "AND contype = 'c'",
+            ),
+        )
         val extraHead = assertThrows(SQLException::class.java) {
-            connection.execute(
-                "INSERT INTO blf_installation_audit_head (singleton, installation_id, root_hash, sequence) " +
-                    "VALUES (FALSE, 'schema-probe', 'probe-root', 0)",
-            )
+            connection.execute(headInsert + "VALUES (FALSE, 'schema-probe', 'probe-root', 0)")
         }
         assertEquals("23514", extraHead.sqlState)
         assertTrue(extraHead.message.orEmpty().contains("ck_blf_installation_audit_singleton"))
