@@ -41,12 +41,7 @@ internal fun objectValueFindings(snapshot: SchemaSnapshot, values: Map<String, O
 private fun PropertyDefinition.check(value: ObjectValue): String? {
     if (!matchesType(value)) return "TYPE_MISMATCH"
     val valid = when (value) {
-        is TypedValue.Text -> when (dataType) {
-            DataType.TEXT -> size.contains(value.value.codePointCount(0, value.value.length))
-            DataType.ENUM -> value.value in enumValues.orEmpty()
-            DataType.UUID -> UUID_FORM.matches(value.value)
-            else -> true
-        }
+        is TypedValue.Text -> acceptsText(value.value)
         is TypedValue.Integer -> range.contains(BigDecimal.valueOf(value.value))
         is ObjectValue.Decimal -> range.contains(value.value) && decimal.fits(value.value)
         is ObjectValue.Date -> value.value.inObjectDateRange()
@@ -56,6 +51,13 @@ private fun PropertyDefinition.check(value: ObjectValue): String? {
         else -> true
     }
     return if (valid) null else "ATTRIBUTE_CONSTRAINT_VIOLATED"
+}
+
+private fun PropertyDefinition.acceptsText(value: String): Boolean = when (dataType) {
+    DataType.TEXT -> size.contains(value.codePointCount(0, value.length))
+    DataType.ENUM -> value in enumValues.orEmpty()
+    DataType.UUID -> UUID_FORM.matches(value)
+    else -> true
 }
 
 private fun PropertyDefinition.matchesType(value: ObjectValue): Boolean = when (value) {
