@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-386 Nr. 8 und Nr. 9 · SPEC-441 Nr. 6 · SPEC-489`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex.
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -42,7 +42,13 @@ Stand.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `PostgresRecalculationStore` und PostgreSQL-Fälle | update | Produktiver Datenhaltungspfad und kontrastierende PostgreSQL-Fälle nach `SPEC-386 Nr. 8 und Nr. 9 · SPEC-441 Nr. 6 · SPEC-489` |
+| `PostgresRecalculationStore` und PostgreSQL-Fälle | update | Produktiver Datenhaltungspfad nach `SPEC-386 Nr. 8 und Nr. 9 · SPEC-441 Nr. 6 · SPEC-489` |
+| `postgresql-base.yaml` und `durchstich.sql` | update | Aktivierungsaufträge, offene Urheber und Vermerke auf dem abgeleiteten und dem vorhandenen Schema |
+| `harness/README.md` | update | Sensor-Bindung für die Vertragsfälle des produktiven Speichers |
+
+Der Datenbanknachweis führt Auftragsversionen und Lease-Grenzen, die Schlüsseldimensionen der Eingaben,
+Seitengrenzen der Vermerke und die vollständige Beseitigung der Mandantendaten in Batches. Er prüft die
+Weiterverwendung vorhandener Auftragsdaten und die kanonische Rückgabe der Urheber aus PostgreSQL.
 
 ## 4. Trigger
 
