@@ -104,8 +104,13 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   (Kern, Anwendungsschicht, ihre Driving Adapter; nicht Persistenz-Adapter, Testkit und Komposition, `SPEC-441` Nr. 5)
   außerhalb von `EventWriter` (`SPEC-440` Nr. 6 h)), ein Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus
   einem Connector, einem IAM-Modul oder einem Lesepfad außerhalb von `ARC-061` (`ARCH-NEG-11`), ein Import eines
-  Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`), ein Zugriff auf `AuditLog` oder
-  `AuditChainStore` außerhalb der Audit-Kette. Der Reviewer sucht diese Regeln im Diff. Ein übersehener Verstoß
+  Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`). Der Reviewer sucht diese Regeln
+  im Diff. Bei den Audit-Persistenzports hält `architecture-check` die expliziten Namen nach Rollenpfad
+  (`ARCH-NEG-29`, `ARCH-NEG-30`). Das Review prüft inferierte oder weitergereichte Empfänger, gespiegelte
+  Rollenpfade und die erlaubten Methoden. Der zentrale Append-Schreiber nutzt `AuditLog`. Die Aufbewahrung
+  nutzt `archive` und `remove`. `removeCheckpoints` gehört allein zum Löschen einer ganzen Mandantenkette.
+  Prüfpunkt und Restore nutzen `saveCheckpoint` im spezifizierten Ablauf. Leser halten ihre Lesemethoden,
+  die Verdrahtung bindet die Ports (`SPEC-222`, `SPEC-441` Nr. 7, `SPEC-481`, `SPEC-482`). Ein übersehener Verstoß
   löst die erneute Bewertung aus ([ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 b)).
 - **Beispiel zur verbietenden Zeile** — Für neue oder geänderte Verbote in `tech`, `constructs` und der Allowlist
   unter `shapes` prüft das Review die Zuordnung nach [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1.
