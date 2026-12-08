@@ -64,7 +64,11 @@ class PostgresCounterStore : CounterStore {
             val marker = if (packageId == null) " /* rights:$mode */" else ""
             connection.prepareStatement("SELECT $function(?)$marker").use { statement ->
                 statement.setLong(1, key)
-                statement.execute()
+                if (packageId == null) {
+                    messmarke(PostgresMarke.RIGHTS_LOCK, detail = mode.name) { statement.execute() }
+                } else {
+                    statement.execute()
+                }
             }
         }
 
@@ -77,7 +81,11 @@ class PostgresCounterStore : CounterStore {
             connection.prepareStatement(sql.write).use { statement ->
                 val next = bindKey(statement)
                 statement.setLong(next, value)
-                statement.executeUpdate()
+                if (packageId == null) {
+                    messmarke(PostgresMarke.RIGHTS_WRITE, detail = CounterMode.ADVANCE.name) { statement.executeUpdate() }
+                } else {
+                    statement.executeUpdate()
+                }
             }
         }
 

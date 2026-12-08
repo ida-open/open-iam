@@ -48,7 +48,9 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
      * führt.
      */
     fun of(tx: Transaction, tenantId: TenantId, ruleVersion: RuleVersion): LoadedStand? {
-        val content = catalog.standContent(tx, tenantId, ruleVersion.packageId, ruleVersion.version) ?: return null
+        val content = messmarke(EngineMarke.RULE_LOAD, ergebnis = { if (it == null) "MISSING" else "OK" }) {
+            catalog.standContent(tx, tenantId, ruleVersion.packageId, ruleVersion.version)
+        } ?: return null
         return loaded[key(tenantId, content.stand)] ?: verify(tenantId, content.stand, content.canonical)
     }
 

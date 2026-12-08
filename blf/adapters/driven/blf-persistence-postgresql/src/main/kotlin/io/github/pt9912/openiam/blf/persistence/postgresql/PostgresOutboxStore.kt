@@ -54,7 +54,7 @@ class PostgresOutboxStore : OutboxStore {
             }
             statement.setString(11, entry.messageDigest)
             statement.setObject(12, CauseSetCodec.write(entry.causes), Types.OTHER)
-            statement.executeUpdate()
+            messmarke(PostgresMarke.OUTBOX_INSERT) { statement.executeUpdate() }
         }
     }
 

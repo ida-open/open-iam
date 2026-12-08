@@ -31,11 +31,12 @@ internal class Messaufnahme private constructor(
         } catch (_: Exception) {
             okay = false
         } finally {
-            aufnahme.close()
+            val geschlossen = runCatching { aufnahme.close() }.isSuccess
+            okay = okay && geschlossen
             runCatching { Files.deleteIfExists(temporaer) }
         }
         val daten = runCatching { zaehlwerke.mapValues { (_, method) -> method.invoke(null) as String } }
-        okay = okay && daten.isSuccess
+        okay = okay && daten.getOrNull()?.values?.all { it.lineSequence().elementAtOrNull(1) == "OK" } == true
         return runCatching {
             val text = buildString {
                 appendLine("schema=1")
@@ -77,8 +78,8 @@ internal class Messaufnahme private constructor(
                 return Messaufnahme(aufnahme, temp, verzeichnis.resolve("marker-$replikat.jfr"),
                     verzeichnis.resolve("marker-$replikat.manifest"), lauf, replikat, zaehlwerke)
             } catch (failure: Throwable) {
-                aufnahme.close()
-                Files.deleteIfExists(temp)
+                runCatching { aufnahme.close() }.exceptionOrNull()?.let(failure::addSuppressed)
+                runCatching { Files.deleteIfExists(temp) }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
             }
         }

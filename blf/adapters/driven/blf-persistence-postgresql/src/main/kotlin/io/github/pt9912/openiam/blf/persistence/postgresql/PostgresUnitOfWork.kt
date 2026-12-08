@@ -66,7 +66,7 @@ class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork
 
     private fun rollback(connection: Connection) {
         try {
-            connection.rollback()
+            messmarke(PostgresMarke.JDBC_ROLLBACK) { connection.rollback() }
         } catch (ignored: SQLException) {
             // Ohne Commit bleibt nichts festgeschrieben; die Verbindung wird danach geschlossen.
         }

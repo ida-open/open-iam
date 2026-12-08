@@ -58,9 +58,11 @@ object Steuerung {
                 "modell-laden" -> modellLaden(args[1], args[2].toInt())
                 "vorbereiten" -> vorbereiten(args[1], args[2])
                 "messen" -> Laufmessung(::url, ergebnisse).fahren(Lauf(Messprofil.valueOf(args[1]),
-                    args[2].toInt(), args[3].toInt(), args[4].toInt(), args[5], File(args[6])))
+                    args[2].toInt(), args[3].toInt(), args[4].toInt(), args[5], File(args[6]),
+                    args.getOrNull(7)?.also { require(it in setOf("aus", "an")) }))
                 "gegenprobe" -> Gegenprobe(::url).pruefen(Messprofil.valueOf(args[1]), args[2], args[3], args[4].toInt())
                 "auswerten" -> Messauswertung.auswerten(Laufergebnis.lesen(ergebnisse), args[1].toInt(), args[2].toInt())
+                "diagnose-auswerten" -> Diagnosepaare.auswerten(File(args[1]), Laufergebnis.lesen(ergebnisse))
                 else -> {
                     System.err.println("Aufruf: umgebung | laden | modell-laden | vorbereiten | messen | gegenprobe | auswerten")
                     2

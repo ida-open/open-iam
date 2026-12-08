@@ -43,6 +43,7 @@ internal object Markendaten {
             event.getLong("faden"), event.getLong("start"), event.getLong("dauer"), event.getString("status"),
             event.getInt("anzahl"))
         check(marke.start >= 0 && marke.dauer >= 0 && marke.ende >= marke.start && marke.faden >= 0)
+        Markenform.pruefen(marke)
         return marke
     }
 

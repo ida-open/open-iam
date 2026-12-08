@@ -13,6 +13,7 @@ internal data class Lauf(
     val anzahl: Int,
     val db: String,
     val signal: File,
+    val diagnose: String? = null,
 ) {
     val name get() = "${profil.name}-lauf$paar-r$replikate"
 }
@@ -29,15 +30,18 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
         }
         val daten = Laufdaten.lesen(lauf)
         if (pruefung.befunde.isEmpty()) daten.pruefen(lauf, stand, ablauf.meldungen)
-        daten.melden(lauf, stand, pruefung, ablauf.meldungen).schreiben(ergebnisse)
+        val ergebnis = daten.melden(lauf, stand, pruefung, ablauf.meldungen)
+        ergebnis.schreiben(ergebnisse)
+        Markenpruefung.auswerten(lauf, ablauf.zeit, daten, ergebnis)
         return if (pruefung.befunde.isEmpty()) 0 else 1
     }
 
-    private data class Ablauf(val meldungen: List<Endmeldung>, val seedBefunde: List<String>)
+    private data class Ablauf(val meldungen: List<Endmeldung>, val seedBefunde: List<String>, val zeit: Long?)
 
     private fun ausfuehren(lauf: Lauf, stand: Messstand): Ablauf {
         val start = System.nanoTime()
         var grund: String? = null
+        var zeit: Long? = null
         val seedBefunde = mutableListOf<String>()
         try {
             warten(DATEIGRENZE, "Replikate nicht bereit") {
@@ -51,6 +55,7 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
                 }
                 seedBefunde += Pruefung.seed(v, lauf.profil, lauf.anzahl, stand)
                 if (seedBefunde.isEmpty()) {
+                    val freigabe = if (lauf.diagnose != null) System.nanoTime() else 0L
                     File(lauf.signal, "start").writeText("${Uhr.jetzt()}\n")
                     var status = seed
                     warten(LAUFGRENZE, "Zeitgrenze mit laufenden Aufträgen") {
@@ -58,6 +63,7 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
                         status = auftragsstand(v)
                         amEnde(status)
                     }
+                    if (lauf.diagnose != null) zeit = System.nanoTime() - freigabe
                     println("AUFTRAGSENDE ${lauf.name} status=$status")
                 }
             }
@@ -69,7 +75,7 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
         }
         return try {
             warten(DATEIGRENZE, "Endmeldungen fehlen") { alleDateien(lauf, "fertig") }
-            Ablauf(abschluss(lauf, grund), seedBefunde)
+            Ablauf(abschluss(lauf, grund), seedBefunde, zeit)
         } catch (fehler: Exception) {
             println("ABBRUCH ${lauf.name} grund=${grund ?: fehler.message}")
             throw fehler
@@ -136,6 +142,8 @@ internal class Laufdaten private constructor(private val replikate: List<List<Au
     private val kette = schreiben.map { it.commitEnde - it.kopfErhalten }
     private val ketteWarten = schreiben.map { it.kopfErhalten - it.kopfAngefragt }
     private val innen = schreiben.map { it.commitEnde - it.erhalten }
+
+    fun schreibCommits(nr: Int): Int = replikate[nr - 1].count { it.art == Art.SCHREIBEN && it.festgeschrieben }
 
     fun pruefen(lauf: Lauf, stand: Messstand, meldungen: List<Endmeldung>) {
         check(schreiben.size == lauf.anzahl) {

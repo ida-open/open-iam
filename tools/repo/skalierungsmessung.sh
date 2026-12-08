@@ -21,6 +21,9 @@ katalog_csv="$protokoll.katalog.csv"
 laeufe_tsv="$protokoll.laeufe.tsv"
 anzahl="${2:-10000}"
 laeufe="${3:-5}"
+diagnose="${MESSUNG_DIAGNOSE:-aus}"
+marken="$protokoll.marken"
+[[ "$diagnose" == aus || "$diagnose" == an ]] || die "MESSUNG_DIAGNOSE erlaubt aus oder an"
 [[ "$anzahl" =~ ^[1-9][0-9]*$ && "$laeufe" =~ ^[1-9][0-9]*$ ]] || die "auftraege und laeufe sind positive ganze Zahlen"
 
 export MESSUNG_KERNE="${MESSUNG_KERNE:-1,2,3}"
@@ -96,13 +99,16 @@ exportieren() {
 }
 
 lauf() {
-	local profil="$1" komposition="$2" paar="$3" konfiguration="$4"
-	local name="$1-lauf$3-r$4" signal="$MESSUNG_ARBEIT/signal/$1-lauf$3-r$4" ids=() id r rc=0 worker_rc
+	local profil="$1" komposition="$2" paar="$3" konfiguration="$4" modus="${5:-}"
+	local name="$profil-lauf$paar-r$konfiguration" ids=() opts=() id r rc=0 worker_rc
+	[ -z "$modus" ] || name="$name-$modus"
+	local signal="$MESSUNG_ARBEIT/signal/$name"
+	if [ "$modus" = an ]; then opts=(-e "MESSUNG_MARKEN_LAUF=$name"); fi
 	steuerung vorbereiten "bestand_${profil,,}" lauf || die "Kopie des Bestands fuer $name gescheitert"
 	mkdir -p "$signal"
 	for ((r = 1; r <= konfiguration; r++)); do
 		id="$("${compose[@]}" run -d -T -e MESSUNG_REPLIKAT="$r" -e MESSUNG_PROFIL="$komposition" \
-			-e MESSUNG_SIGNAL="/arbeit/signal/$name" replikat)" || die "Replikat $r fuer $name startet nicht"
+			-e MESSUNG_SIGNAL="/arbeit/signal/$name" "${opts[@]}" replikat)" || die "Replikat $r fuer $name startet nicht"
 		ids+=("$id")
 	done
 	echo "ZUTEILUNG $name"
@@ -110,11 +116,12 @@ lauf() {
 	echo "FREMDE_CONTAINER $(fremde_container)"
 	echo "LAST_VOR $(</proc/loadavg)"
 	kerne_stand >"$MESSUNG_ARBEIT/vor"
-	steuerung messen "$profil" "$paar" "$konfiguration" "$anzahl" lauf "/arbeit/signal/$name" || rc=$?
+	steuerung messen "$profil" "$paar" "$konfiguration" "$anzahl" lauf "/arbeit/signal/$name" ${modus:+"$modus"} || rc=$?
 	kerne_stand >"$MESSUNG_ARBEIT/nach"
 	echo "LAST_NACH $(</proc/loadavg)"
 	echo "AUSLASTUNG$(auslastung "$MESSUNG_ARBEIT/vor" "$MESSUNG_ARBEIT/nach")"
 	exportieren "$name" "$signal" "$paar" "$konfiguration" "$profil"
+	if [ -n "$modus" ]; then cp -R "$signal" "$marken/$name"; fi
 	for id in "${ids[@]}"; do
 		docker logs "$id"
 		if [ "$rc" -le 1 ]; then
@@ -137,6 +144,26 @@ profil_laden() {
 	steuerung "$kommando" "bestand_${profil,,}" "$anzahl" || die "Laden von Profil $profil gescheitert"
 }
 
+diagnose_laeufe() {
+	local paar
+	mkdir "$marken" || die "Neues Belegverzeichnis $marken erforderlich"
+	profil_laden A legacy laden
+	for paar in 1 2 3; do
+		if [ "$paar" = 2 ]; then
+			lauf A legacy "$paar" 2 an
+			lauf A legacy "$paar" 2 aus
+		else
+			lauf A legacy "$paar" 2 aus
+			lauf A legacy "$paar" 2 an
+		fi
+	done
+	profil_laden B modell modell-laden
+	lauf B modell 1 2 an
+	if [ "$status" -eq 0 ]; then
+		steuerung diagnose-auswerten "/arbeit/signal" || die "Diagnosepaare unvollständig oder nicht gleichwertig"
+	fi
+}
+
 haupt() {
 	: >"$rechte_csv"
 	: >"$katalog_csv"
@@ -144,7 +171,11 @@ haupt() {
 	echo "RECHTE_CSV $rechte_csv"
 	echo "KATALOG_CSV $katalog_csv"
 	echo "LAEUFE_TSV $laeufe_tsv"
-	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_je_profil=$laeufe"
+	if [ "$diagnose" = an ]; then
+		echo "DIAGNOSEMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_A=3 markenprobe_B=1"
+	else
+		echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl paare_je_profil=$laeufe"
+	fi
 	echo "DATUM $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1)"
 	echo "COMMIT $(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD -- referenzanwendung tools/repo blf iam ||
 		echo ' (Arbeitsbaum geaendert)')"
@@ -165,6 +196,12 @@ haupt() {
 	zuteilung "$("${compose[@]}" ps -q postgres)" | sed 's/^/  /'
 	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
 	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
+
+	if [ "$diagnose" = an ]; then
+		diagnose_laeufe
+		echo "ENDE $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1) status=$status"
+		exit "$status"
+	fi
 
 	local p komposition i rc
 	for p in A B; do

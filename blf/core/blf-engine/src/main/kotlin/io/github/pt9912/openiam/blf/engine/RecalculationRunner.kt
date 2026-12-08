@@ -118,8 +118,13 @@ class RecalculationRunner(
      * Geliefert werden die übernommenen mit ihrer neuen `leaseVersion`.
      */
     fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? =
-        messmarke(EngineMarke.QUEUE_CLAIM, ergebnis = { if (it.isNullOrEmpty()) "EMPTY" else "OK" },
-            anzahl = { it.orEmpty().size }) { claimJobs(tenantId, unknownIsError) }
+        messmarke(EngineMarke.QUEUE_CLAIM, ergebnis = {
+            when {
+                it == null -> "SKIPPED"
+                it.isEmpty() -> "EMPTY"
+                else -> "OK"
+            }
+        }, anzahl = { it?.size ?: -1 }) { claimJobs(tenantId, unknownIsError) }
 
     private fun claimJobs(tenantId: TenantId, unknownIsError: Boolean): List<RecalculationJob>? = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->

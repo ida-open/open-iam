@@ -1,6 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
-internal enum class EngineMarke { QUEUE_CLAIM, JOB, JOB_ATTEMPT }
+internal enum class EngineMarke { QUEUE_CLAIM, JOB, JOB_ATTEMPT, RULE_LOAD, RULE_EVALUATE }
 
 private val messmarkenAktiv = java.lang.Boolean.getBoolean("openiam.recalculation.diagnostics")
 

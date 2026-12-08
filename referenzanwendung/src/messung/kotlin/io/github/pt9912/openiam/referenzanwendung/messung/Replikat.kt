@@ -35,18 +35,33 @@ object Replikat {
         val signal = File(umgebung("MESSUNG_SIGNAL"))
 
         try {
-            ausfuehren(url, nummer, signal)
+            val ausgang = mitAufnahme(signal, nummer) { ausfuehren(url, nummer, signal) }
+            fertig(signal, nummer, ausgang.verarbeitet, ausgang.fehler, ausgang.grundeinstellung)
         } catch (fehler: Exception) {
             fertig(signal, nummer, 0, fehlerText(fehler), "-")
             throw fehler
         }
     }
 
-    private fun ausfuehren(url: String, nummer: Int, signal: File) {
+    private fun mitAufnahme(signal: File, nummer: Int, arbeit: () -> Endmeldung): Endmeldung {
+        val lauf = System.getenv("MESSUNG_MARKEN_LAUF") ?: return arbeit()
+        val aufnahme = try {
+            Messaufnahme.starten(signal.toPath(), lauf, nummer)
+        } catch (_: LinkageError) {
+            error("JFR nicht verfügbar")
+        }
+        try {
+            return arbeit()
+        } finally {
+            if (!aufnahme.beenden()) System.err.println("Diagnoseaufnahme für Replikat $nummer ungültig")
+        }
+    }
+
+    private fun ausfuehren(url: String, nummer: Int, signal: File): Endmeldung {
         lateinit var verbindungen: MessendeVerbindungen
         val katalog = Katalogmessung()
         val app = aufbau(url, katalog) { vorrat -> MessendeVerbindungen(vorrat).also { verbindungen = it } }
-        app.komposition.use {
+        return app.komposition.use {
             val verarbeitet = AtomicInteger()
             val port = BackgroundWorkPort { work, scope ->
                 app.recalculation.runDue(work, scope).also { verarbeitet.addAndGet(it.processed) }
@@ -68,7 +83,7 @@ object Replikat {
             }
             File(signal, "katalog-$nummer.csv").writeText(katalog.zeilen(nummer).joinToString("\n", postfix = "\n"))
             val fehler = worker.lastFailure.get()?.let(::fehlerText) ?: "-"
-            fertig(signal, nummer, verarbeitet.get(), fehler, grundeinstellung(app.persistence))
+            Endmeldung(verarbeitet.get(), fehler, grundeinstellung(app.persistence))
         }
     }
 

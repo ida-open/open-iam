@@ -26,12 +26,13 @@ internal object MarkenVorprobe {
         val verzeichnis = Path.of(args[1])
         val verbindung = { DriverManager.getConnection(args[0]) }
         val aufnahme = Messaufnahme.starten(verzeichnis, "Vorprobe", 1)
-        try {
+        val fachlich = runCatching {
             pool(verbindung)
             queue(verbindung)
-        } finally {
-            check(aufnahme.beenden()) { "Vorprobe konnte die Aufnahme nicht schließen" }
         }
+        val beendet = aufnahme.beenden()
+        fachlich.getOrThrow()
+        check(beendet) { "Vorprobe konnte die Aufnahme nicht schließen" }
         val daten = Markendaten.lesen(verzeichnis, "Vorprobe", 1)
         pruefePool(daten)
         pruefeQueue(daten)
@@ -69,6 +70,7 @@ internal object MarkenVorprobe {
             val auftrag = checkNotNull(app.recalculation.claim(tenant)).single()
             check(app.recalculation.process(auftrag) == JobOutcome.COMPLETED)
             check(checkNotNull(app.recalculation.claim(tenant)).isEmpty())
+            check(app.recalculation.claim(TenantId("t-fehlt"), unknownIsError = false) == null)
             val unbekannt = runCatching { app.recalculation.claim(TenantId("t-fehlt")) }.exceptionOrNull()
             check((unbekannt as? BlfException)?.code == ErrorCode.TENANT_UNKNOWN)
         }
@@ -90,7 +92,7 @@ internal object MarkenVorprobe {
 
     private fun pruefeQueue(daten: List<Marke>) {
         val claims = daten.filter { it.operation == "QUEUE_CLAIM" }
-        check(claims.map { it.status to it.anzahl }.toSet() == setOf("OK" to 1, "EMPTY" to 0, "FAILED" to -1))
+        check(claims.map { it.status to it.anzahl }.toSet() == setOf("OK" to 1, "EMPTY" to 0, "FAILED" to -1, "SKIPPED" to -1))
         val job = daten.single { it.operation == "JOB" && it.status == "COMPLETED" }
         val versuch = daten.single { it.operation == "JOB_ATTEMPT" && it.status == "COMPLETED" }
         check(job.start <= versuch.start && job.ende >= versuch.ende && job.faden == versuch.faden)

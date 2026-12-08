@@ -46,19 +46,21 @@ internal class PostgresAuditChain(
     }
 
     /** Leerer Bestand lässt sich ohne Anlage eines Kopfes abweisen. */
-    fun lockExistingHead(): Pair<Long, AuditHead>? = readHead(" FOR UPDATE")
+    fun lockExistingHead(): Pair<Long, AuditHead>? = readHead(lock = true)
 
     fun verifyInstallation() {
-        if (installationId != null) readHead("")
+        if (installationId != null) readHead(lock = false)
     }
 
-    private fun readHead(lock: String): Pair<Long, AuditHead>? {
+    private fun readHead(lock: Boolean): Pair<Long, AuditHead>? {
         val columns = if (tenantId != null) "" else ", installation_id, root_hash"
+        val lockingClause = if (lock) " FOR UPDATE" else ""
         return connection.prepareStatement(
-            "SELECT sequence, audit_id, event_hash$columns FROM $headTable WHERE $headKey$lock",
+            "SELECT sequence, audit_id, event_hash$columns FROM $headTable WHERE $headKey$lockingClause",
         ).use {
             bindTenant(it, 1)
-            it.executeQuery().use readRows@{ rows ->
+            val result = if (lock) messmarke(PostgresMarke.AUDIT_HEAD_LOCK) { it.executeQuery() } else it.executeQuery()
+            result.use readRows@{ rows ->
                 if (!rows.next()) return@readRows null
                 if (installationId != null) {
                     requireInstallationBinding(rows.getString("installation_id"), rows.getString("root_hash"))

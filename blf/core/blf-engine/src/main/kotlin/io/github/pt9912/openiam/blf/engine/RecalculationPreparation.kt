@@ -36,7 +36,9 @@ internal class RecalculationPreparation(
         val stand = stands.of(tx, job.tenantId, job.ruleVersion)
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
         val values = stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { it.effect as? Effect.SetCalculated }
-            .associate { it.attributeId to Evaluator.evaluate(it.value, stored) }
+            .associate { effect ->
+                effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) { Evaluator.evaluate(effect.value, stored) }
+            }
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) return Prepared(inputs, stored.version, null, CounterMode.SHARED)
         val relevant = relevantAttributes(rights, active.flatMap { it.graph })

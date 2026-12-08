@@ -41,7 +41,7 @@ class PostgresAuditLog(private val installationId: String? = null) : AuditLog {
         ).use {
             it.bindHead(sequence, record)
             tenant?.let { tenantId -> it.setString(4, tenantId.value) }
-            it.executeUpdate()
+            messmarke(PostgresMarke.AUDIT_HEAD_UPDATE) { it.executeUpdate() }
         }
         return record
     }
@@ -89,7 +89,7 @@ class PostgresAuditLog(private val installationId: String? = null) : AuditLog {
             it.bindSchemaText(23, AuditJson.storedTenantSupplement(draft))
             it.bindExactTimes(24, record)
             if (encodeIds) it.setBoolean(26, true) else it.setNull(26, Types.BOOLEAN)
-            it.executeUpdate()
+            messmarke(PostgresMarke.AUDIT_INSERT) { it.executeUpdate() }
         }
     }
 
@@ -113,7 +113,7 @@ class PostgresAuditLog(private val installationId: String? = null) : AuditLog {
             it.setTimestamp(10, Timestamp.from(record.appendedAt.truncatedTo(ChronoUnit.MICROS)))
             it.bindSchemaText(11, CanonicalJson.write(AuditJson.storedInstallationPayload(draft)))
             it.bindExactTimes(12, record)
-            it.executeUpdate()
+            messmarke(PostgresMarke.AUDIT_INSERT) { it.executeUpdate() }
         }
     }
 
