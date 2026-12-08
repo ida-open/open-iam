@@ -42,7 +42,7 @@ internal object Pruefung {
         check(pakete.map { it.paket }.toSet() == setOfNotNull(profil.regel, profil.modell)) {
             "Wirksame Pakete in Profil ${profil.name}: $pakete"
         }
-        check(pakete.all { it.version.isNotBlank() && it.digest.matches(Regex("[0-9a-f]{64}")) })
+        check(pakete.all { it.version.isNotBlank() && it.digest.matches(Regex("sha256:[0-9a-f]{64}")) })
         return Messstand(revision(v), pakete)
     }
 

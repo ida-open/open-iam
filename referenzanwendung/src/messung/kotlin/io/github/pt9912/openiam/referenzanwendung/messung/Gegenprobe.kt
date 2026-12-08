@@ -96,10 +96,10 @@ internal class Gegenprobe(private val url: (String) -> String) {
         val a = Laufergebnis(Messprofil.A, 1, 1, 2, 20, "a".repeat(64), "PASS", 0, 4, 2.0, 3.0, 2.0, 2.0, 0, 0)
         val b = a.copy(profil = Messprofil.B, dauer = 40, rechteSeriell = 10, digest = "b".repeat(64))
         val matrix = listOf(a, a.copy(replikate = 2, dauer = 10), b, b.copy(replikate = 2, dauer = 50))
-        val korrekt = Messauswertung.auswerten(matrix, 2, 1) == 0
-        val quote = Messauswertung.auswerten(matrix.map { if (it.profil == Messprofil.A) it.copy(dauer = 20) else it }, 2, 1) == 1
-        val digest = Messauswertung.auswerten(matrix.dropLast(1) + matrix.last().copy(digest = "c".repeat(64)), 2, 1) == 1
-        val fehlend = runCatching { Messauswertung.auswerten(matrix.dropLast(1), 2, 1) }.isFailure
+        val korrekt = Messauswertung.auswerten(matrix, 2, 1) {} == 0
+        val quote = Messauswertung.auswerten(matrix.map { if (it.profil == Messprofil.A) it.copy(dauer = 20) else it }, 2, 1) {} == 1
+        val digest = Messauswertung.auswerten(matrix.dropLast(1) + matrix.last().copy(digest = "c".repeat(64)), 2, 1) {} == 1
+        val fehlend = runCatching { Messauswertung.auswerten(matrix.dropLast(1), 2, 1) {} }.isFailure
         return listOf(
             melden("korrekte Matrix mit B ohne Ziel", korrekt, ""),
             melden("zu geringe A-Quote", quote, ""),

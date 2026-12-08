@@ -53,10 +53,12 @@ object Replikat {
             }
             val worker = RecalculationWorker(port)
             File(signal, "bereit-$nummer").writeText("${ProcessHandle.current().pid()}\n")
-            warten(File(signal, "start"))
-            worker.start()
+            val start = File(signal, "start")
+            val stopp = File(signal, "stopp")
+            while (!start.exists() && !stopp.exists()) Thread.sleep(100)
+            if (!stopp.exists()) worker.start()
             try {
-                while (!File(signal, "stopp").exists() && worker.lastFailure.get() == null) Thread.sleep(100)
+                while (!stopp.exists() && worker.lastFailure.get() == null) Thread.sleep(100)
             } finally {
                 worker.close()
             }
@@ -105,10 +107,6 @@ object Replikat {
         "faeden=${RecalculationWorker.RECALCULATION_WORKER_THREADS} uebernahme=${RecalculationRunner.RECALCULATION_CLAIM_SIZE} " +
             "vorrat=${vorrat.connections} wartegrenze_s=${vorrat.connectionWait.seconds} " +
             "hoechstalter_min=${vorrat.connectionMaxLifetime.toMinutes()}"
-
-    private fun warten(datei: File) {
-        while (!datei.exists()) Thread.sleep(1)
-    }
 
     private fun umgebung(name: String): String = System.getenv(name)?.takeIf { it.isNotBlank() } ?: error("$name fehlt")
 }

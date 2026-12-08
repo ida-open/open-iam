@@ -67,10 +67,10 @@ steuerung() {
 	local id rc
 	id="$("${compose[@]}" run -d -T steuerung "$@")" || die "Steuerung $1 startet nicht"
 	echo "ZUTEILUNG steuerung schritt=$1"
-	zuteilung "$id" | sed 's/^/  /'
-	docker logs -f "$id"
-	rc="$(docker wait "$id")"
-	docker rm "$id" >/dev/null
+	zuteilung "$id" | sed 's/^/  /' || die "Zuteilung der Steuerung $1 fehlt"
+	docker logs -f "$id" || die "Ausgabe der Steuerung $1 fehlt"
+	rc="$(docker wait "$id")" || die "Exit der Steuerung $1 fehlt"
+	docker rm "$id" >/dev/null || die "Steuerung $1 nicht abgebaut"
 	return "$rc"
 }
 
@@ -166,12 +166,12 @@ haupt() {
 	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
 	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
 
-	profil_laden A legacy laden
-	profil_laden B modell modell-laden
 	local p komposition i rc
 	for p in A B; do
-		komposition=legacy
-		if [ "$p" = B ]; then komposition=modell; fi
+		case "$p" in
+			A) komposition=legacy; profil_laden A legacy laden ;;
+			B) komposition=modell; profil_laden B modell modell-laden ;;
+		esac
 		for ((i = 1; i <= laeufe; i++)); do
 			lauf "$p" "$komposition" "$i" 1
 			lauf "$p" "$komposition" "$i" 2

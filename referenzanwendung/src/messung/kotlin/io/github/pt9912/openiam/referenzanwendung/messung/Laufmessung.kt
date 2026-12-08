@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung.messung
 
 import io.github.pt9912.openiam.blf.api.CounterMode
 import java.io.File
+import java.sql.Connection
 import java.sql.DriverManager
 import java.util.concurrent.TimeUnit
 
@@ -20,31 +21,42 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
     fun fahren(lauf: Lauf): Int {
         val stand = DriverManager.getConnection(url(lauf.db)).use { Pruefung.stand(it, lauf.profil) }
         println("START ${lauf.name} rechte_revision=${stand.rechtsrevision} pakete=${stand.pakete}")
-        val meldungen = ausfuehren(lauf)
-        val daten = Laufdaten.lesen(lauf)
-        daten.pruefen(lauf, stand, meldungen)
+        val ablauf = ausfuehren(lauf)
         val pruefung = DriverManager.getConnection(url(lauf.db)).use {
             Pruefung.pruefen(it, lauf.anzahl, lauf.profil, stand)
+        }.let { ergebnis ->
+            ergebnis.copy(befunde = listOfNotNull(ablauf.seedBefund) + ergebnis.befunde)
         }
-        daten.melden(lauf, stand, pruefung, meldungen).schreiben(ergebnisse)
+        val daten = Laufdaten.lesen(lauf)
+        if (pruefung.befunde.isEmpty()) daten.pruefen(lauf, stand, ablauf.meldungen)
+        daten.melden(lauf, stand, pruefung, ablauf.meldungen).schreiben(ergebnisse)
         return if (pruefung.befunde.isEmpty()) 0 else 1
     }
 
-    private fun ausfuehren(lauf: Lauf): List<Endmeldung> {
+    private data class Ablauf(val meldungen: List<Endmeldung>, val seedBefund: String?)
+
+    private fun ausfuehren(lauf: Lauf): Ablauf {
         val start = System.nanoTime()
         var grund: String? = null
+        var seedBefund: String? = null
         try {
             warten(DATEIGRENZE, "Replikate nicht bereit") {
                 fehlerMeldung(lauf)?.let { error(it) }
                 alleDateien(lauf, "bereit")
             }
-            File(lauf.signal, "start").writeText("${Uhr.jetzt()}\n")
             DriverManager.getConnection(url(lauf.db)).use { v ->
-                warten(LAUFGRENZE, "Zeitgrenze mit laufenden Aufträgen") {
-                    fehlerMeldung(lauf)?.let { error(it) }
-                    Pruefung.abfragen(v, "SELECT count(*) FROM blf_recalculation_job WHERE status = 'COMPLETED'") {
-                        it.getInt(1)
-                    }.single() >= lauf.anzahl
+                val seed = auftragsstand(v)
+                if (seed != mapOf("PENDING" to lauf.anzahl)) {
+                    seedBefund = "seed_auftraege=$seed statt ${lauf.anzahl} PENDING"
+                } else {
+                    File(lauf.signal, "start").writeText("${Uhr.jetzt()}\n")
+                    var status = seed
+                    warten(LAUFGRENZE, "Zeitgrenze mit laufenden Aufträgen") {
+                        fehlerMeldung(lauf)?.let { error(it) }
+                        status = auftragsstand(v)
+                        amEnde(status)
+                    }
+                    println("AUFTRAGSENDE ${lauf.name} status=$status")
                 }
             }
         } catch (fehler: Exception) {
@@ -55,7 +67,7 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
         }
         return try {
             warten(DATEIGRENZE, "Endmeldungen fehlen") { alleDateien(lauf, "fertig") }
-            abschluss(lauf, grund)
+            Ablauf(abschluss(lauf, grund), seedBefund)
         } catch (fehler: Exception) {
             println("ABBRUCH ${lauf.name} grund=${grund ?: fehler.message}")
             throw fehler
@@ -84,6 +96,13 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
         val LAUFGRENZE = TimeUnit.MINUTES.toNanos(30)
     }
 }
+
+internal fun auftragsstand(v: Connection): Map<String, Int> =
+    Pruefung.abfragen(v, "SELECT status, count(*) FROM blf_recalculation_job WHERE tenant_id = ? GROUP BY status",
+        "t-messung") { it.getString(1) to it.getInt(2) }.toMap()
+
+internal fun amEnde(status: Map<String, Int>): Boolean =
+    status.keys.none { it in setOf("PENDING", "IN_PROGRESS") }
 
 internal data class Endmeldung(val verarbeitet: Int, val fehler: String, val grundeinstellung: String) {
     companion object {
@@ -133,20 +152,22 @@ internal class Laufdaten private constructor(private val replikate: List<List<Au
     }
 
     fun melden(lauf: Lauf, stand: Messstand, p: Pruefergebnis, meldungen: List<Endmeldung>): Laufergebnis {
-        val start = alle.minOf { it.angefordert }
-        val dauer = schreiben.maxOf { it.commitEnde } - start
-        check(dauer > 0) { "Kein messbares Commit-Fenster" }
-        val aussen = (replikate.sumOf(::fenster) - innen.sum()) / lauf.anzahl.toDouble()
+        val start = alle.minOfOrNull { it.angefordert } ?: 0L
+        val dauer = schreiben.maxOfOrNull { it.commitEnde }?.minus(start) ?: 0L
+        val aussen = if (schreiben.isEmpty()) 0.0 else (replikate.sumOf(::fenster) - innen.sum()) / schreiben.size.toDouble()
+        val innenMittel = innen.average().takeIf(Double::isFinite) ?: 0.0
+        val rate = if (dauer > 0) format(schreiben.size * 1e9 / dauer, 2) else "-"
         val schreibVerteilung = replikate.map { tx -> tx.count { it.art == Art.SCHREIBEN && it.festgeschrieben } }
         println("LAUF ${lauf.name} replikate=${lauf.replikate} auftraege=${lauf.anzahl} " +
-            "start_ns=$start dauer_ns=$dauer je_s=${format(lauf.anzahl * 1e9 / dauer, 2)}")
+            "start_ns=$start dauer_ns=$dauer je_s=$rate")
         println("  GRUNDEINSTELLUNG ${meldungen.joinToString(" | ") { it.grundeinstellung }}")
         println("  AUFTEILUNG abgeschlossene_commits=$schreibVerteilung verarbeitet=${meldungen.map { it.verarbeitet }} " +
             "schreib_rollback=$verworfen alle_rollback=${alle.count { it.rollbackEnde != 0L && !it.festgeschrieben }}")
-        println("  ZEITEN_NS rechte_halten_summe=${rechte.sum()} rechte_warten_summe=${rechteWarten.sum()} " +
+        println("  COMMIT_ZEITEN_NS rechte_halten_summe=${rechte.sum()} rechte_warten_summe=${rechteWarten.sum()} " +
             "kette_halten_summe=${kette.sum()} kette_warten_summe=${ketteWarten.sum()} " +
-            "schreib_tx_summe=${innen.sum()} schreib_tx_mittel=${format(innen.average(), 2)} " +
+            "schreib_tx_summe=${innen.sum()} schreib_tx_mittel=${format(innenMittel, 2)} " +
             "schreib_tx_p50=${median(innen)} ausserhalb_mittel=${format(aussen, 2)}")
+        rollbackZeiten()
         println("  LADEPRUEFUNG regel=${lauf.profil.regel} anzahl=${laden.size} " +
             "summe_ns=${laden.sumOf { it.dauer }} p50_ns=${median(laden.map { it.dauer })}")
         val delta = p.rechteRevision - stand.rechtsrevision
@@ -155,8 +176,16 @@ internal class Laufdaten private constructor(private val replikate: List<List<Au
             "digest=${p.ergebnisDigest} kettenglieder=${p.kettenglieder} revision_nach=${p.rechteRevision} " +
             "rechte_delta=$delta befunde=${p.befunde}")
         return Laufergebnis(lauf.profil, lauf.paar, lauf.replikate, lauf.anzahl, dauer, p.ergebnisDigest, urteil,
-            if (lauf.profil == Messprofil.B) rechte.sum() else 0L, kette.sum(), innen.average(), aussen,
+            if (lauf.profil == Messprofil.B) rechte.sum() else 0L, kette.sum(), innenMittel, aussen,
             median(innen), median(laden.map { it.dauer }), p.restbestand, p.mehrfachUebernommen)
+    }
+
+    private fun rollbackZeiten() {
+        val rollbacks = alle.filter { !it.festgeschrieben && it.rollbackEnde != 0L }
+        val rechte = rollbacks.mapNotNull { tx -> tx.rechteErhalten.takeIf { it > 0 }?.let { tx.rollbackEnde - it } }
+        val kette = rollbacks.mapNotNull { tx -> tx.kopfErhalten.takeIf { it > 0 }?.let { tx.rollbackEnde - it } }
+        println("  ROLLBACK_ZEITEN_NS rechte_erworben=${rechte.size} rechte_halten_summe=${rechte.sum()} " +
+            "kette_erworben=${kette.size} kette_halten_summe=${kette.sum()}")
     }
 
     private fun fenster(liste: List<Ausleihe>): Long {
