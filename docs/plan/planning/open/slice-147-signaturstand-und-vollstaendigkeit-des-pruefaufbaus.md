@@ -141,8 +141,9 @@ dasteht.
 
 - Der Signaturstand ändert sich mit einem späten Slice der Welle; er entsteht darum erst nach allen Port-Slices (§4) —
   **Ausgang:** bei Closure.
-- [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) steht auf `Proposed`; ohne
-  Annahme trägt der Bau das Risiko `BEO-ALL/abweichung-gedeckt-von-proposed-adr` — **Ausgang:** bei Closure.
+- Die Entscheidung zum Textstand steht auf `Accepted`
+  ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
+  Der Textstand und seine Prüfung bleiben Lieferpunkte dieses Slice — **Ausgang:** bei Closure.
 - Der Textstand meldet einen Fehlalarm (Umbruch, neuer Import, geänderter Ausdruck nach `=`, umgeordnete Operationen)
   und sieht Binärform, Kotlin-Metadaten und den Inhalt eines Typs hinter einem Namen nicht (`SPEC-532` Nr. 9); ein
   Parser ist nicht Teil des Slice — **Ausgang:** bei Closure.

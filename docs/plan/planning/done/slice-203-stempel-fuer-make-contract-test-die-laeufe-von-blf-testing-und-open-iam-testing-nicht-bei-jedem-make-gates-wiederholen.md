@@ -116,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Entscheid des Architect (Liefer-Punkt 1):**
 [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)
-(Proposed; löst [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 3 und
+(Accepted; löst [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 3 und
 [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 1 allein für die Fälle des Testkits
 ab) und `SPEC-513` Anm. 6, `SPEC-081`, `SPEC-024`, `SPEC-299` Nr. 2 (im selben Stand geändert). Gewählt ist weder eine
 neue Einheit noch ein zweiter Lauf: **`make contract-test` fährt nichts mehr, es liest den Bericht, den der gestempelte
@@ -351,10 +351,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Risikoausgang nennt Träger, der noch nicht existiert · Fitness-Tabelle nennt den haltenden Fall nicht ·
   Zeilenlänge in Shell ohne Gate) sind je Auftreten im Bericht benannt; bestehende Klassen des Registers sind dort
   zitiert, kein neuer Name wird geführt.
-- **Folge-Slices:** keine. Offen beim Operator:
-  [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) steht auf `Proposed` und ist
-  umgesetzt, bevor sie angenommen ist; [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (Testkit
-  der IAM-Ports) wartet ebenfalls auf Annahme.
+- **Folge-Slices:** keine. Der Operator hat
+  [ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) und danach
+  [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) angenommen. Die vorhandene
+  Umsetzung und ihre Berichte tragen die Festlegung.
 - **Risiken aus §6:** (1) Hash deckt eine Quelle nicht — **entfallen**: die Änderung einer Zeile in `blf-api` ließ alle
   Einheiten der Hülle fahren, beide Testkits eingeschlossen. (2) Zusage geschwächt — **entfallen**: ein roter Fall
   färbt Einheit und Gate, die Stichprobe fährt die Einheiten weiter und vergleicht den Bericht. (3) Stempel der

@@ -70,19 +70,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Regel zur Worker-Bindung steht je Schicht als Liste unter `forbidden_constructs` in `.a-check.yml`, je Liste
+- [x] Die Regel zur Worker-Bindung steht je Schicht als Liste unter `forbidden_constructs` in `.a-check.yml`, je Liste
       mit einem Beispiel in `erwartet.txt`, das genau diese Liste trifft; der Bestand ist gemessen und grün oder die
       Entscheidung des Menschen über roten Bestand liegt vor (§4).
-      **Offen:** Der Inhalt steht und ist bestätigt (Verifikation); die Zeile hängt an der Annahme von
-      [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) (`Proposed`), die die
-      Beispiele über die neunzehn aus [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4 hinaus
-      deckt (§6, §7).
 - [x] Der Port-Namen-Ausdruck führt die geschlossene Liste aus `SPEC-279` Nr. 1 vollständig, und `ARCH-NEG-17` ist je
       neuem Namen gegen den Bestand geprüft (kein roter Fund durch Test-Quellen oder Komposition).
-- [ ] Je ein Beispiel für Kubernetes im Kern und die Kante auf `blf-policy` in der Build-Datei eines Moduls; `make
+- [x] Je ein Beispiel für Kubernetes im Kern und die Kante auf `blf-policy` in der Build-Datei eines Moduls; `make
       architecture-fixtures` und `make architecture-check` grün, Beispiele rot unter Mutation der Zeile.
-      **Offen:** Der Inhalt steht und ist bestätigt (Verifikation); wie die Zeile oben hängt sie an der Annahme von
-      [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) (§6, §7).
 - [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -195,14 +189,9 @@ dasteht.
   Driving Ports: Wächst Nr. 1 um einen Driven Port, wächst jede Liste mit, sonst bleibt ein Name ungeprüft —
   **Ausgang:** weiter offen, akzeptiert; gelesen ist die Gleichheit der Mengen in Review und Verifikation (je
   skriptgestützt, Differenz leer), ein Lauf gleicht sie nicht ab (siehe F-4).
-- [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) steht auf `Proposed`; ohne Annahme
-  ist ein weiteres Beispiel eine Änderung von [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4
-  (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`) — **Ausgang:** weiter offen, **hingenommen, gilt erst mit der
-  Annahme**; Träger: `wave-002-ports` §2 (die Abweichung ist dort genannt, die ADR gehört nicht zu den achtzehn der
-  Roadmap-Zeile); Trigger: [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) wird
-  angenommen, bei anderer Annahme Nacharbeit der Beispiele B20 bis B28. Die Hinnahme gilt für die Closure nicht als
-  bestätigt: Die beiden Zeilen der DoD, die die Beispiele über die neunzehn hinaus liefern (Punkt 1 und 3), bleiben
-  offen, bis der Operator über die ADR entschieden hat (Command `implement-slice`, Schritt 24).
+- Die Deckung der Beispiele über den früheren Satz hinaus — **Ausgang:** entfallen.
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) ist angenommen.
+  Der unverminderte Lauf belegt die vollständige Befundmenge (§7, Annahme-Nachtrag).
 - Review F-1: B27 und B28 liefen ohne Fall-Kennung in `SPEC-082` — **Ausgang:** entfallen; `SPEC-082` führt
   `ARCH-NEG-25` und `ARCH-NEG-26` mit Tabellenzeile, Aufbau und Gegenprobe, die Tabelle des Sensors nennt sie.
   Verifikation V-2 und V-3 (Zeile der Kante, Rückverfolgbarkeit zu
@@ -254,7 +243,7 @@ keine zweite Maschine.
   0 HIGH, 2 MEDIUM, 5 INFO. Verifikation
   [`docs/reviews/2026-12-03-slice-146-verifikation.md`](../../../reviews/2026-12-03-slice-146-verifikation.md)
   (`bdaabee7`): 0 HIGH, 1 MEDIUM, 4 LOW, 2 INFO; Zeilen 1 bis 6 der DoD bestätigt, 7 bis 10 offen bis zu dieser Closure.
-- **DoD, Stand der Closure:**
+- **DoD, Stand bei der ursprünglichen Ablage:**
   - Zeile 1 und Zeile 3 (Beispiele): **offen gelassen**, Inhalt bestätigt. Die Beispiele `B20` bis `B28` gehen über die
     neunzehn aus [`ADR-0069`](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4 hinaus und stehen allein
     auf [`ADR-0073`](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) (`Proposed`); nach Schritt
@@ -337,19 +326,27 @@ keine zweite Maschine.
   - Schwelle 3: Eine Klasse mit Stand `offen` erreicht mit dieser Closure 3 Dateien
     (`abschliessende-liste-unvollstaendig`); `wave-002-ports` läuft, der Lese-Schritt gehört in ihre Closure
     (`/close-welle`), nicht in diese. Die übrigen Klassen tragen `verkörpert` oder liegen darunter.
-- **Folge-Slices:** keiner neu. Träger der offenen Punkte: `wave-002-ports` §2 (Annahme von
-  [`ADR-0073`](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md), Zeilen 1 und 3 der DoD), das
-  Register (`waechter-verbietet-ueber-die-klasse-hinaus`, `tragende-stelle-ohne-fall`,
-  `abschliessende-liste-unvollstaendig`) und die Zeile im Reviewer-Skill (Nr. 4 e) und f)).
-- **Risiken aus §6:** alle mit Ausgang: entfallen die Mutation der neuen Zeile, F-1 mit V-2 und V-3, F-2, F-6,
-  F-7, V-1, V-4, V-5, V-7; weiter offen mit Träger und Trigger die Worker-Regel über
-  die Klasse hinaus, die Teilstring-Form, die Kopplung der Listen und F-4 (V-6), F-5, und hingenommen, **gilt erst mit
-  der Annahme**, die Abweichung von [`ADR-0069`](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 4
-  (Träger `wave-002-ports` §2; DoD Zeile 1 und 3 bleiben offen).
+- **Folge-Slices:** keiner neu. Das Register hält die Befunde zur Reichweite der Worker-Regel und zur
+  Gleichheit der Listen. Der Reviewer-Skill hält die Randfälle aus `SPEC-279` Nr. 4 e) und f).
+- **Risiken aus §6:** Die Annahme hat die Deckungsfrage der Architekturbeispiele erledigt. Die Prüfgrenzen zu
+  Worker-Regel, Teilstring-Form, Kopplung der Listen und F-4/F-5 bleiben mit ihren jeweiligen Triggern dokumentiert.
 - **Drei Paarungen:** Anker: die Zeile im Reviewer-Skill trägt `seit slice-146`; der Sensor in `.a-check.yml` ist
   keine Regel mit Anker, er hängt an `SPEC-279` Nr. 4. Folge-Slice: keiner angelegt; Träger sind Welle, Register und
   [`ADR-0073`](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) (oben). Register: die zwölf
   Dateien oben; jedes Verzeichnis trägt ein nicht leeres `evidence/`.
+
+### Annahme-Nachtrag vom 2026-12-08
+
+Der Operator hat [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) in der
+vorgelegten Fassung angenommen. Der ADR-Index nennt die Teilablösung der früheren Festlegung. Die Spezifikation
+führt die Fälle und die Grenze des Prüfers. Sensor und Reviewer-Skill tragen die Zuordnung neuer Beispiele sowie
+den Ausgang der Grenzen, die das fachliche Review hält.
+
+Die beiden offenen DoD-Zeilen sind bestätigt. Der historische
+[Verifikationsbericht](../../../reviews/2026-12-03-slice-146-verifikation.md) belegt Eingriffe in die Beispiele und
+prüft die Randfälle des damals betrachteten Stands. `make gates` endete auf `df862399` mit Exit 0. Darin standen
+Architekturprüfung und der vollständige Beispielbestand mit passender Befundmenge einschließlich der Schlüsselprobe
+grün. Die Annahme ändert die Zahl der erwarteten Beispiele und die Prüfschwellen dieses Laufs nicht.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
