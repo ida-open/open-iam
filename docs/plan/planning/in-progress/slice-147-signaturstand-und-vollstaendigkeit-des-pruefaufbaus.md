@@ -38,8 +38,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `SPEC-279` Nr. 1: Ein Driven Port ohne `portId` oder ohne Fall und eine `portId` ohne Port enden mit Exit `2`
 (`SPEC-299` Nr. 1 b)); die Beispiel-Adapter `OWN-ADAPTER-01`, `-02`, `-04` und `-06` laufen in den Testkit-Tasks.
 `-05` prüft den fehlenden Katalog. Der Slice schließt M2 mit `make contract-test` grün gegen Testdoubles.
-Die Anwenderdokumentation führt je Port Art, Modul und Vertrag (`SPEC-299` Nr. 4). Die sechs Modulverträge aus `slice-191` sind im Signaturstand erfasst. Ihr
-Vertragsverzeichnis erhält denselben Vollständigkeitsabgleich anhand seiner eigenen Kennungen.
+Die Anwenderdokumentation führt je Port Art, Modul und Vertrag (`SPEC-299` Nr. 4). Die sechs Modulverträge aus
+`slice-191` sind im Signaturstand erfasst. Ihr Vertragsverzeichnis erhält denselben Vollständigkeitsabgleich anhand
+seiner eigenen Kennungen.
 
 **Festlegung vor dem Bau:** `SPEC-532` legt Ort, Textform, Ableitung und Prüfung des Signaturstands fest (§4).
 Er umfasst die Kotlin-Hauptquellen von `blf-api` und `open-iam-api` einschließlich der Annotationen für die
