@@ -312,6 +312,7 @@ fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<Polic
 fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision
 fun deleteTenant(tenantId: TenantId)
 }
+class AuditedPolicyRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
 data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, )
 data class Question(val action: String, val resource: Resource)
 interface AuthorizationStep {
@@ -343,10 +344,12 @@ init {}
 data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
 fun interface CatalogView {
 fun snapshot(typeId: String): SchemaSnapshot?
+fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = null
 fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> = emptyList()
 fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? = null
 }
 data class RuleStandContent(val stand: RuleStand, val canonical: String)
+class RejectedModelLoad(val stand: RejectedStand, code: ErrorCode) : BlfException(code)
 data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)
 fun interface MutationParticipant {
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)

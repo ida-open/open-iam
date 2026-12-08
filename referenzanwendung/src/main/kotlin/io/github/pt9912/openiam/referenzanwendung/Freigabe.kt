@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.iam.access.AssignmentGate
 import java.security.KeyPair
@@ -45,9 +46,10 @@ class Freigabe(
 
     /** Nachweis für [paket] im Mandanten [tenantId]; [freigabe] falsch lässt die Unterschrift des Freigebenden weg. */
     fun nachweis(tenantId: TenantId, paket: ByteArray, freigabe: Boolean = true): PackageApproval {
-        val read = RulePackageReader.read(paket, deklarationen)
+        val read = PackageEnvelope.read(paket)
+        if (!read.isModel) RulePackageReader.read(read, deklarationen)
         val scope = TransactionScope.Tenant(tenantId)
-        val tuple = ApprovalTuple(installationId, scope, read.content.packageId, read.content.version, read.digest, POLICY)
+        val tuple = ApprovalTuple(installationId, scope, read.packageId, read.version, read.digest, POLICY)
         val signedAt = FORMAT.format(Instant.now())
         fun sign(role: ApprovalRole, keys: KeyPair, keyId: String) = PackageSignature(
             keyId, signedAt,

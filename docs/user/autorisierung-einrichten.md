@@ -9,6 +9,16 @@ Entwickler/Integrator, der die Policy in seine Komposition einbindet
 ([Eine Anwendung zusammensetzen](komposition.md)). Wie das Framework entscheidet, steht im
 [Hintergrund](#hintergrund).
 
+
+Die Referenzanwendung stellt für das BLF-Messprofil den Einstieg `BlfModelComposition` bereit. Installieren Sie
+dessen neutrales Schema, initialisieren Sie den Mandanten und übergeben Sie dessen Freigeberliste. Reichen Sie das
+komplett signierte Modell per `RuleCatalogPort.submit` ein und aktivieren Sie es mit Paketkennung, Version und Digest.
+Vor dem ersten aktiven Modell verweigert die Policy Entscheidungen. Der erste Stand kann Erlaubnisse an
+`call.permissions` knüpfen. Der Modellcompiler führt seine Prüffälle aus derselben Auswertung wie die Laufzeit aus.
+Das BLF-Profil registriert einen neutralen Objekttyp. Ein Sicherheitskontext mit behaupteter IAM-Identität wird vor der
+Policy abgewiesen. Das Profil unterstützt Mandanten- und Objektfragen, Attributschutz, Text und Boolean sowie
+Bedingungen zu Aufrufberechtigungen und skalaren Objektattributen.
+
 ## Die ausgelieferte Policy anbinden
 
 **Anlass:** Ihre Komposition soll mit der ausgelieferten Policy entscheiden.

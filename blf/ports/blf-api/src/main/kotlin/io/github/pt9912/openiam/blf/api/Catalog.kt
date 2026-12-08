@@ -29,6 +29,9 @@ data class RuleStand(val packageId: String, val version: String, val digest: Str
 fun interface CatalogView {
     fun snapshot(typeId: String): SchemaSnapshot?
 
+    /** Verifizierter aktiver Modellstand im Lesestand. Eine fehlgeschlagene Prüfung trägt die genaue Referenz. */
+    fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = null
+
     /** Aktive Stände des Mandanten, aufsteigend nach `packageId`; in der Transaktion des Aufrufers. */
     fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> = emptyList()
 
@@ -38,6 +41,9 @@ fun interface CatalogView {
 
 /** Inhalt eines Stands, wie der Katalog ihn gespeichert hat; der Leser prüft den Digest. */
 data class RuleStandContent(val stand: RuleStand, val canonical: String)
+
+/** Integritätsabweisung beim Laden eines bestimmten Modellstands (SPEC-041 i)). */
+class RejectedModelLoad(val stand: RejectedStand, code: ErrorCode) : BlfException(code)
 
 /** Eine Objektänderung, wie die Object-Komponente sie schreibt. */
 data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)

@@ -15,7 +15,7 @@ import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.model.ReadPackage
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import java.security.GeneralSecurityException
 import java.security.Signature
 import java.time.Instant
@@ -124,14 +124,14 @@ internal class PackageApprovals(
     fun receive(
         tx: Transaction,
         tenantId: TenantId,
-        read: ReadPackage,
+        read: PackageEnvelope,
         approval: PackageApproval,
         known: ReceivedApproval?,
         now: Instant,
     ): ReceivedApproval {
         if (
-            approval.packageId != read.content.packageId ||
-            approval.version != read.content.version ||
+            approval.packageId != read.packageId ||
+            approval.version != read.version ||
             approval.digest != read.digest
         ) {
             throw BlfException(

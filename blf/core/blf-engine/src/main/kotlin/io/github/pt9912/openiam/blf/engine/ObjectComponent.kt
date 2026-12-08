@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.AuditedPolicyRejection
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
@@ -96,6 +98,7 @@ class ObjectComponent(
     ledger: CommandLedger? = null,
     counters: CounterStore? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
+    private val modelAttributeChecks: Boolean = false,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -120,7 +123,8 @@ class ObjectComponent(
             val resource = Resource(ResourceKind.NEW, command.typeId, proposed = properties - protected,
                 proposedProtected = protected.intersect(properties.keys))
             val question = Question(OBJECT_CREATE, resource)
-            authorization.authorize(tx, caller, listOf(question))
+            val questions = writeQuestions(question, properties.keys)
+            authorization.authorize(tx, caller, questions)
             val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             checkKnown(snapshot, properties.keys, rejection)
@@ -131,7 +135,10 @@ class ObjectComponent(
             val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, properties)
             objects.insert(tx, tenantId, created)
             write(tx, Writer.of(caller), null, created) { reply ->
-                record(tx, key, digest, question.copy(resource = Resource(ResourceKind.NEW, command.typeId)), reply)
+                val recorded = questions.map {
+                    it.copy(resource = it.resource.copy(proposed = null, proposedProtected = null))
+                }
+                record(tx, key, digest, recorded, reply)
             }
         }
     }
@@ -157,7 +164,8 @@ class ObjectComponent(
                 objects.find(tx, tenantId, command.typeId, command.objectId, forUpdate = true)
             }
             val question = Question(OBJECT_UPDATE, resourceOf(command.typeId, stored))
-            authorization.authorize(tx, caller, listOf(question))
+            val questions = writeQuestions(question, properties.keys)
+            authorization.authorize(tx, caller, questions)
             val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
@@ -172,7 +180,7 @@ class ObjectComponent(
             checkValues(snapshot, merged)
             val digest = digestForWrite(content, protected)
             if (merged == stored.properties) {
-                result(stored).also { record(tx, key, digest, question, it) }
+                result(stored).also { record(tx, key, digest, questions, it) }
             } else {
                 val changed = stored.copy(
                     schemaVersion = snapshot.version,
@@ -182,7 +190,7 @@ class ObjectComponent(
                 if (!objects.update(tx, tenantId, changed, command.expectedVersion)) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
-                write(tx, Writer.of(caller), stored, changed) { record(tx, key, digest, question, it) }
+                write(tx, Writer.of(caller), stored, changed) { record(tx, key, digest, questions, it) }
             }
         }
     }
@@ -239,9 +247,9 @@ class ObjectComponent(
     }
 
     private fun record(
-        tx: Transaction, key: CommandKey, digest: CommandDigest, question: Question, reply: ObjectWriteResult,
+        tx: Transaction, key: CommandKey, digest: CommandDigest, questions: List<Question>, reply: ObjectWriteResult,
     ) {
-        ledger.record(tx, key, digest, CommandReplay(listOf(question), ObjectCommandResultJson.write(reply)),
+        ledger.record(tx, key, digest, CommandReplay(questions, ObjectCommandResultJson.write(reply)),
             listOf(reply.objectId))
     }
 
@@ -261,8 +269,24 @@ class ObjectComponent(
             val stored = snapshot?.let { objects.find(tx, tenantId, typeId, objectId, forUpdate = false) }
             authorization.authorize(tx, caller, listOf(Question(OBJECT_READ, resourceOf(typeId, stored))))
             if (snapshot == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
-            stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
+            readable(tx, caller, stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND))
         }
+    }
+
+    private fun writeQuestions(objectQuestion: Question, properties: Set<String>): List<Question> =
+        listOf(objectQuestion) + if (modelAttributeChecks) properties.sorted().map {
+            Question("attribute.write", objectQuestion.resource.copy(attributeId = it))
+        } else emptyList()
+
+    private fun readable(tx: Transaction, caller: Caller, stored: ObjectInstance): ObjectInstance {
+        if (!modelAttributeChecks) return stored
+        val ids = stored.properties.keys.sorted()
+        val decisions = authorization.authorize(tx, caller, ids.map {
+            Question("attribute.read", resourceOf(stored.typeId, stored).copy(attributeId = it))
+        })
+        val hidden = ids.zip(decisions).filter { (_, decision) -> decision.outcome == PolicyDecision.Outcome.HIDE }
+            .map { (id, _) -> id }
+        return stored.copy(properties = stored.properties - hidden.toSet())
     }
 
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult =
@@ -466,6 +490,12 @@ class ObjectComponent(
     private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T {
         val rejected = try {
             return attempts(tenantId, work)
+        } catch (rejection: AuditedPolicyRejection) {
+            attempts(tenantId) { tx ->
+                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+                audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejection.event))
+            }
+            throw BlfException(rejection.code)
         } catch (rejection: AuditedRejection) {
             rejection
         }

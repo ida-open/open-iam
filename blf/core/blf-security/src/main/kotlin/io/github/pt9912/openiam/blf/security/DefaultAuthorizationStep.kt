@@ -1,5 +1,11 @@
 package io.github.pt9912.openiam.blf.security
 
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.AuditedPolicyRejection
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
@@ -24,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.util.UUID
 
 /**
  * Autorisierungsschritt (SPEC-382 Nr. 2): Mandant und Mandantenzustand in der Transaktion des Aufrufs, dann je Frage
@@ -78,7 +85,7 @@ class DefaultAuthorizationStep(
         return requests.map { request ->
             val decision = policyAttempt(caller, request.action) { policy.decide(view, request) }
                 ?: PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
-            requirePermission(request.action, decision)
+            requirePermission(caller, request.action, decision)
             decision
         }
     }
@@ -93,15 +100,26 @@ class DefaultAuthorizationStep(
         return PolicyRequest(caller.tenantId, question.action, subject, caller.call, question.resource)
     }
 
-    private fun requirePermission(action: String, decision: PolicyDecision) {
+    private fun requirePermission(caller: Caller, action: String, decision: PolicyDecision) {
         when (decision.outcome) {
-            PolicyDecision.Outcome.FAILED ->
-                throw BlfException(decision.code?.takeIf { it in FAILED_CODES } ?: ErrorCode.POLICY_UNAVAILABLE)
+            PolicyDecision.Outcome.FAILED -> rejectDecision(caller, decision)
             PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
             PolicyDecision.Outcome.HIDE ->
                 if (action != ATTRIBUTE_READ) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             PolicyDecision.Outcome.ALLOW -> Unit
         }
+    }
+
+    private fun rejectDecision(caller: Caller, decision: PolicyDecision): Nothing {
+        val code = decision.code?.takeIf { it in FAILED_CODES } ?: ErrorCode.POLICY_UNAVAILABLE
+        val stand = decision.rejectedStand ?: throw BlfException(code)
+        throw AuditedPolicyRejection(code, AuditEventDraft(
+            tenantId = caller.tenantId, auditId = UUID.randomUUID(), actor = Actor("system", "catalog"),
+            action = "RULE_PACKAGE_CHANGE", objectRef = ObjectRef("RULE_PACKAGE", null, stand.packageId, null),
+            occurredAt = clock.now(), correlationId = caller.call.correlationId, outcome = "REJECTED",
+            reasonCode = code.name,
+            ruleApproval = RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest),
+        ))
     }
 
     private inline fun <T> policyAttempt(caller: Caller, action: String, attempt: () -> T?): T? {

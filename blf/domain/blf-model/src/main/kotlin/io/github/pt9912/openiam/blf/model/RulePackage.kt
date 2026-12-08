@@ -9,7 +9,7 @@ sealed interface Expr {
     data class Literal(val type: AttributeType, val value: TypedValue) : Expr
 
     /** `attr` mit `source = resource` ohne `path`: ein Attribut des ausgewerteten Objekts, [ID] seine Kennung. */
-    data class Attr(val name: String) : Expr {
+    data class Attr(val name: String, val source: String = "resource") : Expr {
         companion object {
             const val ID = "\$id"
         }
@@ -120,6 +120,10 @@ object RulePackageReader {
         "lt", "le", "gt", "ge", "in", "add", "sub", "mul", "div", "result",
     )
 
+    private val POLICY_OPERATIONS =
+        OPERATIONS.filterKeys { it in setOf("eq", "ne", "and", "or", "not", "coalesce", "exists", "isNull") } +
+            ("containsItem" to 2..2)
+
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
@@ -136,11 +140,11 @@ object RulePackageReader {
     private val INTEGER = Regex("-?(0|[1-9][0-9]*)")
 
     /** Liest [bytes]; die Befehle eines `APPLY_COMMAND` und ihre Felder nennt [declarations] (SPEC-457). */
-    fun read(bytes: ByteArray, declarations: ProcessDeclarations): ReadPackage {
-        val json = PackageJson.parse(bytes)
-        val content = content(json, declarations)
-        return ReadPackage(content, Jcs.write(json), Jcs.digest(json))
-    }
+    fun read(bytes: ByteArray, declarations: ProcessDeclarations): ReadPackage =
+        read(PackageEnvelope.read(bytes), declarations)
+
+    fun read(envelope: PackageEnvelope, declarations: ProcessDeclarations): ReadPackage =
+        ReadPackage(content(envelope.root, declarations), envelope.canonical, envelope.digest)
 
     /** `packageId` der Datei, wenn sie sich als JSON lesen lässt und die Kennung die Form hat, sonst `null`. */
     fun packageIdOf(bytes: ByteArray): String? = runCatching {
@@ -245,7 +249,14 @@ object RulePackageReader {
         throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
     }
 
-    private fun expr(json: JsonValue, path: String): Expr {
+    /** Gleiches Ausdrucksformat, mit den Quellen und Funktionen des BLF-Modellprofils. */
+    fun readPolicyExpression(json: JsonValue, path: String): Expr = expr(json, path, POLICY_OPERATIONS)
+
+    private fun expr(
+        json: JsonValue, path: String, policyOperations: Map<String, IntRange>? = null, level: Int = 1,
+    ): Expr {
+        if (level > MAX_EXPRESSION_DEPTH) throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
+        val operations = policyOperations ?: OPERATIONS
         val fields = obj(json, path)
         return when (val op = str(fields, "op", path)) {
             "literal" -> {
@@ -256,24 +267,30 @@ object RulePackageReader {
                     path,
                 )
             }
-            "attr" -> {
-                if ("path" in fields) throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
-                known(fields, setOf("op", "source", "name"), path)
-                if (str(fields, "source", path) != "resource")
-                    throw PackageFormatException("$path.source", "nicht resource")
-                val name = str(fields, "name", path)
-                if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
-                Expr.Attr(name)
-            }
-            in OPERATIONS -> {
+            "attr" -> attributeExpression(fields, path, policyOperations != null)
+            in operations -> {
                 known(fields, setOf("op", "args"), path)
                 val args = arr(fields["args"] ?: throw PackageFormatException("$path.args", "fehlt"), "$path.args")
-                if (args.size !in OPERATIONS.getValue(op)) throw PackageFormatException("$path.args", "falsche Zahl")
-                Expr.Call(op, args.mapIndexed { index, arg -> expr(arg, "$path.args[$index]") })
+                if (args.size !in operations.getValue(op)) throw PackageFormatException("$path.args", "falsche Zahl")
+                Expr.Call(op, args.mapIndexed { index, arg ->
+                    expr(arg, "$path.args[$index]", policyOperations, level + 1)
+                })
             }
             in NOT_SUPPORTED -> throw PackageFormatException("$path.op", "$op ist auf diesem Weg nicht unterstützt")
             else -> throw PackageFormatException("$path.op", "unbekannte Operation")
         }
+    }
+
+    private fun attributeExpression(fields: Map<String, JsonValue>, path: String, policy: Boolean): Expr.Attr {
+        if ("path" in fields) throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
+        known(fields, setOf("op", "source", "name"), path)
+        val source = str(fields, "source", path)
+        if (source != "resource" && (!policy || source != "call")) {
+            throw PackageFormatException("$path.source", "unbekannte Quelle im Ausdruckskontext")
+        }
+        val name = str(fields, "name", path)
+        if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
+        return Expr.Attr(name, source)
     }
 
     private fun literal(type: String, value: JsonValue, path: String): Expr.Literal = when (type) {
