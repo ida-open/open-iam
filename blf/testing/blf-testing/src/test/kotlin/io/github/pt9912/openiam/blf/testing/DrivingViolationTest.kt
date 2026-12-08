@@ -266,7 +266,7 @@ class DrivingViolationTest {
         undetermined(DrivingDefect.UV_LIST_SIGNED_ORDER, "UVP-SC-01"),
         undetermined(DrivingDefect.UV_LIST_SIGNED_LOW_BITS, "UVP-SC-01"),
         undetermined(DrivingDefect.UV_LIST_UNSORTED, "UVP-SC-01", "UVP-SC-02"),
-        undetermined(DrivingDefect.UV_LIST_ATTRIBUTE_ORDER_DESCENDING, "UVP-SC-01"),
+        undetermined(DrivingDefect.UV_LIST_ATTRIBUTE_ORDER_DESCENDING, "UVP-SC-01", "UVP-SC-02"),
         undetermined(DrivingDefect.UV_LIST_ATTRIBUTE_ORDER_IGNORES_CASE, "UVP-SC-01"),
         undetermined(DrivingDefect.UV_LIST_CURSOR_INCLUSIVE, "UVP-SC-01", "UVP-SC-02", "UVP-SC-03"),
         undetermined(DrivingDefect.UV_LIST_CURSOR_WITHOUT_ATTRIBUTE, "UVP-SC-01", "UVP-SC-02", "UVP-SC-03"),
