@@ -37,6 +37,7 @@ import java.security.cert.CertificateFactory
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
@@ -441,10 +442,14 @@ class KeycloakDurchstichTest {
         val marker = UUID.randomUUID().toString().replace("-", "")
         assign(scene)
         connections().use { c ->
-            c.prepareStatement("INSERT INTO iam_account_creation (tenant_id, target_id, object_id, marker, created_at) VALUES (?, 'keycloak-ziel', ?, ?, 0)").use {
+            c.prepareStatement(
+                "INSERT INTO iam_account_creation (tenant_id, target_id, object_id, marker, created_at) " +
+                    "VALUES (?, 'keycloak-ziel', ?, ?, ?)",
+            ).use {
                 it.setString(1, scene.tenant.value)
                 it.setString(2, scene.identity.toString())
                 it.setString(3, marker)
+                it.setObject(4, Instant.EPOCH.atOffset(ZoneOffset.UTC))
                 it.executeUpdate()
             }
         }
