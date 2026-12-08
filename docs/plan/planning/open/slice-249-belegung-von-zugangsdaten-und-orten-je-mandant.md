@@ -65,8 +65,8 @@ Die fachliche Anwendung der Erklärung in der IAM-Policy trägt der Anschluss de
       Ein Fehler beim Erfolgs-Audit lässt Stand, Versionszeile und alle Claims unverändert. Der Test der
       Freigabeoperation für den Löschlauf lässt fremde Claims bestehen. Der Restore-Teilnehmer entfernt alle
       Claims und deaktiviert den wiederhergestellten Stand vor neuer Übergabe. Der Zielentfernungsfall prüft
-      Rechtezähler, denselben `tx`, Ersatz und Rücknahme der Teilnehmerwirkung. Fehlt der produktive
-      Teilnehmer, rollt ein wirksames Entfernen zurück. Der Ortskonflikt trägt den W003-Anteil von `SEC-45`.
+      Rechtezähler, denselben `tx`, Ersatz und Rücknahme der Teilnehmerwirkung. Bei unaufgelöster Entfernen-ID
+      scheitert die Übernahme vor Commit. Der Ortskonflikt trägt den W003-Anteil von `SEC-45`.
 - [ ] Die Keycloak-Basiskomposition verwendet ausschließlich eine vom Betreiber wirksam gebundene Referenz oder eine
       Voreinstellung, deren zulässiger Einsatz die Eindeutigkeit wahrt. Ein Lauf mit zwei Mandanten belegt, dass
       die Komposition keine Referenz gemeinsam belegt und getrennte explizite Referenzen wirksam bleiben.
@@ -123,8 +123,10 @@ Erfolg und Abweisung enthalten keine Secret-Namen, Orte oder fremden Inhaber.
 `targetsNaming(tx, …)` und meldet jede wirksame Zielentfernung mit `removed(tx, …)` im selben Übernahme-`tx`.
 Ein Ersatz mit derselben `targetId` löst keine Entfernung aus. Der Urheber ist `OPERATION` mit `changedBy`,
 falls bekannt. Der PostgreSQL-Fall belegt den Ablauf mit einer Teilnehmerwirkung, die bei fehlgeschlagenem
-Erfolgs-Audit zurückrollt. Ohne gebundenen produktiven Teilnehmer scheitert eine wirksame Zielentfernung vor dem
-Commit. Für Löschlauf und Restore werden die gezielte Freigabe über `holder` und die gemeinsame Entwertung von
+Erfolgs-Audit zurückrollt. Eine unbekannte Entfernen-ID bleibt wirkungslos, wenn `targetsNaming` die leere
+Zielmenge tatsächlich festgestellt hat. Eine unaufgelöste ID oder eine wirksame Entfernung ohne gebundenen
+Teilnehmer lässt die Übernahme vor Commit scheitern. Für Löschlauf und Restore werden die gezielte Freigabe
+über `holder` und die gemeinsame Entwertung von
 Vollständen und Claims im produktiven Speicher belegt. Ihre vollständigen Aufrufer und die fachlichen
 Zielwirkungen bleiben bei den in §1 benannten Trägern.
 
@@ -132,8 +134,10 @@ Zielwirkungen bleiben bei den in §1 benannten Trägern.
 vollständigen Stand. Der normale Keycloak-Pfad verwendet den übernommenen Zugang vor der ersten Nutzung und
 sperrt den Zugriff bei fehlendem oder nach Restore entwertetem Stand. Die feste Voreinstellung kann beim
 Einmandantenaufruf als Betreiberangabe wirksam übernommen werden. Beansprucht sie ein zweiter Mandant, entscheidet
-auch hier der installationsweite Claim. Zwei getrennte Referenzen verwenden auch unterschiedliche, je Installation
-eindeutige Ziel-IDs. Die Anleitung nennt den konkreten Referenzeinstieg und die Betreiberangaben. Die vollständige
+auch hier der installationsweite Claim. Der Konfliktfall verwendet zwei gültige verschiedene Ziel-IDs. Ein eigener
+Fall prüft doppelte Ziel-IDs nach SPEC-453. Technisches Scheitern der Übernahme meldet `PERSISTENCE_UNAVAILABLE`.
+Diese Instanz sperrt Quellenläufe und Zielaufrufe dieses Mandanten bis zur nächsten erfolgreichen Übergabe.
+Die Anleitung nennt den konkreten Referenzeinstieg und die Betreiberangaben. Die vollständige
 Gegenstellenprüfung bleibt beim in §1 genannten Träger.
 
 **Prüfbelege.** Die vorhandenen Vertragsfälle laufen mit der realen Übernahme. Zusätzliche PostgreSQL-Fälle
