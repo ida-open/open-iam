@@ -38,7 +38,7 @@ object RuntimeScenarios {
         "die Keine-Aussage-Regel nach SPEC-456 Nr. 6, " +
         "Relationen und Kardinalität in validate (addRelations, removeRelations), das Attributrecht der " +
         "Gleichheitsauswahl außer dem nicht deklarierten Attribut, die Vereinigung der Abweisungen mehrerer Pakete, " +
-        "die Regelauswahl je Typ (die Fixture führt einen Typ), das Testprojekt von OWN-ADAPTER-02, " +
+        "die Regelauswahl je Typ (die Fixture führt einen Typ), " +
         "Pseudonyme, POLICY_UNAVAILABLE, POLICY_LIMIT_EXCEEDED und PERSISTENCE_UNAVAILABLE, Audit-Ereignisse, " +
         "affectedObjects mit berechneten Attributen anderer Objekte und die Eindeutigkeit der decisionId"
 

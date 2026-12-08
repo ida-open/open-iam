@@ -206,10 +206,9 @@ class ContractGateTest {
     }
 
     @Test
-    fun `die Szenarien von BusinessLogicRuntime nennen im Teil-Vermerk das Testprojekt von OWN-ADAPTER-02`() {
+    fun `die Szenarien von BusinessLogicRuntime nennen die Regelauswahl je Typ im Teil-Vermerk`() {
         val runtime = report.cases.filter { it.portId == RuntimeScenarios.PORT_ID }
-        assertTrue(runtime.isNotEmpty() && runtime.all { "OWN-ADAPTER-02" in it.partial.orEmpty() }, "$runtime")
-        assertTrue(runtime.all { "Regelauswahl je Typ" in it.partial.orEmpty() }, "$runtime")
+        assertTrue(runtime.isNotEmpty() && runtime.all { "Regelauswahl je Typ" in it.partial.orEmpty() }, "$runtime")
     }
 
     @Test
