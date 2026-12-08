@@ -4,10 +4,21 @@ import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm.ED25519
 import io.github.pt9912.openiam.blf.api.AuditKeyProvider
 import io.github.pt9912.openiam.blf.api.AuditSigningKey
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.security.AlgorithmParameters
+import java.security.GeneralSecurityException
+import java.security.KeyFactory
+import java.security.PublicKey
 import java.security.Signature
+import java.security.interfaces.ECPublicKey
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECParameterSpec
+import java.security.spec.X509EncodedKeySpec
 import java.time.Duration
 import java.time.Instant
 
@@ -34,11 +45,8 @@ interface AuditKeyCustody {
 class AuditKeySubject(val provider: AuditKeyProvider, val custody: AuditKeyCustody)
 
 /**
- * Fälle des Ports `AuditKeyProvider` (`portId` [PORT_ID]) nach SPEC-458 Nr. 5 und SPEC-304 Nr. 1. `AKP-CT-04` und
- * `ISO-01` führt dieses Testkit zusätzlich zu den drei Fällen der Spezifikation.
- *
- * Eine Signatur besteht, wenn sie gegen den `publicKey` des Schlüssels verifiziert; für `ECDSA_P256` gelten die
- * DER-Form und die Form aus `r` und `s` zu je 32 Byte, weil SPEC-207 sie nicht unterscheidet.
+ * Fälle des Ports `AuditKeyProvider` (`portId` [PORT_ID]) nach SPEC-458 Nr. 5 und SPEC-304 Nr. 1.
+ * ECDSA-Signaturen prüft das Orakel in DER-Form nach SPEC-222 Nr. 2 c).
  */
 object AuditKeyContract {
     const val PORT_ID = "audit-key"
@@ -65,25 +73,48 @@ object AuditKeyContract {
     private fun AuditKeySubject.byId(scope: TransactionScope) = provider.keys(scope).associateBy { it.keyId }
 
     private fun verifies(key: AuditSigningKey, data: ByteArray, signature: ByteArray): Boolean {
-        val schemes = when (key.algorithm) {
-            AuditKeyAlgorithm.ED25519 -> listOf("Ed25519")
-            AuditKeyAlgorithm.ECDSA_P256 -> listOf("SHA256withECDSA", "SHA256withECDSAinP1363Format")
+        val scheme = when (key.algorithm) {
+            AuditKeyAlgorithm.ED25519 -> "Ed25519"
+            AuditKeyAlgorithm.ECDSA_P256 -> "SHA256withECDSA"
         }
-        return schemes.any { scheme ->
-            runCatching {
-                Signature.getInstance(scheme).run {
-                    initVerify(key.publicKey)
-                    update(data)
-                    verify(signature)
-                }
-            }.getOrDefault(false)
+        return try {
+            Signature.getInstance(scheme).run {
+                initVerify(key.publicKey)
+                update(data)
+                verify(signature)
+            }
+        } catch (_: GeneralSecurityException) {
+            false
         }
     }
 
-    private fun AuditKeySubject.expectSignature(scope: TransactionScope, keyId: String, data: ByteArray) {
+    private fun exchangeKey(key: AuditSigningKey): PublicKey {
+        val supplied = key.publicKey
+        val encoded = supplied.encoded
+        oracle(supplied.format == "X.509" && encoded != null) { "publicKey hat keine X.509-Kodierung" }
+        val algorithm = if (key.algorithm == ED25519) "Ed25519" else "EC"
+        val decoded = try {
+            KeyFactory.getInstance(algorithm).generatePublic(X509EncodedKeySpec(encoded))
+        } catch (_: GeneralSecurityException) {
+            throw ContractViolation("publicKey ist kein SubjectPublicKeyInfo für das Verfahren $algorithm")
+        }
+        if (key.algorithm == AuditKeyAlgorithm.ECDSA_P256) {
+            val p256 = AlgorithmParameters.getInstance("EC").apply { init(ECGenParameterSpec("secp256r1")) }
+                .getParameterSpec(ECParameterSpec::class.java)
+            val actual = (decoded as ECPublicKey).params
+            oracle(actual.curve == p256.curve && actual.generator == p256.generator &&
+                actual.order == p256.order && actual.cofactor == p256.cofactor) { "publicKey bezeichnet nicht P-256" }
+        }
+        return decoded
+    }
+
+    private fun AuditKeySubject.expectSignature(
+        scope: TransactionScope, keyId: String, data: ByteArray, exchanged: Boolean = false,
+    ) {
         val key = byId(scope)[keyId] ?: throw ContractViolation("keys von $scope nennt $keyId nicht")
         val signature = provider.sign(scope, keyId, data)
-        oracle(verifies(key, data, signature)) {
+        val verifiedKey = if (exchanged) key.copy(publicKey = exchangeKey(key)) else key
+        oracle(verifies(verifiedKey, data, signature)) {
             "die Signatur von sign($scope, $keyId) über ${data.size} Byte besteht nicht gegen den publicKey"
         }
     }
@@ -95,11 +126,11 @@ object AuditKeyContract {
         custody.introduce(installation, "inst", AuditKeyAlgorithm.ED25519, start, null)
         custody.introduce(installation, "inst-ec", AuditKeyAlgorithm.ECDSA_P256, start, null)
         for (keyId in listOf("ed", "ec")) {
-            expectSignature(scopeA, keyId, payload)
+            expectSignature(scopeA, keyId, payload, exchanged = true)
             expectSignature(scopeA, keyId, ByteArray(0))
         }
-        expectSignature(installation, "inst", payload)
-        expectSignature(installation, "inst-ec", payload)
+        expectSignature(installation, "inst", payload, exchanged = true)
+        expectSignature(installation, "inst-ec", payload, exchanged = true)
         oracle(byId(scopeA).getValue("ed").algorithm == AuditKeyAlgorithm.ED25519) { "keys nennt das Verfahren von ed" }
         oracle(byId(scopeA).getValue("ec").algorithm == AuditKeyAlgorithm.ECDSA_P256) {
             "keys nennt das Verfahren von ec nicht"
@@ -114,15 +145,34 @@ object AuditKeyContract {
         for ((owner, keyId) in listOf(scopeA to "key-a", scopeB to "key-b", installation to "key-i")) {
             for (other in listOf(scopeA, scopeB, installation).filter { it != owner }) {
                 oracle(keyId !in byId(other)) { "keys von $other nennt den Schlüssel $keyId von $owner" }
-                expectFailure("sign($other, $keyId) mit dem Schlüssel von $owner") {
-                    provider.sign(other, keyId, payload)
-                }
+                expectNeutralMissingKey(other, keyId)
             }
         }
-        expectFailure("sign mit einem unbekannten Schlüssel") { provider.sign(scopeA, "unbekannt", payload) }
         for ((scope, keyId) in listOf(scopeA to "key-a", scopeB to "key-b", installation to "key-i")) {
             expectSignature(scope, keyId, payload)
         }
+    }
+
+    private fun AuditKeySubject.expectNeutralMissingKey(scope: TransactionScope, keyId: String) {
+        val unknownId = "fehlender-probe-key"
+        val foreign = missingKey(scope, keyId)
+        val unknown = missingKey(scope, unknownId)
+        oracle(foreign.javaClass == unknown.javaClass && foreign.message == unknown.message) {
+            "sign unterscheidet fremde und unbekannte Schlüssel"
+        }
+        val forbidden = listOf(keyId, unknownId, A.value, B.value)
+        oracle(forbidden.none { foreign.message.orEmpty().contains(it) }) {
+            "die Abweisung eines fehlenden Schlüssels enthält eine geschützte Kennung"
+        }
+    }
+
+    private fun AuditKeySubject.missingKey(scope: TransactionScope, keyId: String): Exception {
+        val thrown = attemptWithException("sign ohne Schlüssel im Geltungsraum", includeErrorMessage = false) {
+            provider.sign(scope, keyId, payload)
+        }.exceptionOrNull()
+        oracle(thrown is Exception && thrown !is BlfException && thrown !is StoreViolation &&
+            thrown !is TransactionFailed) { "sign weist den fehlenden Schlüssel nicht neutral ab" }
+        return thrown as Exception
     }
 
     /** Ohne Schlüsselverwaltung wirft jeder Aufruf, für einen Mandanten und die Installation. */
@@ -209,6 +259,8 @@ object AuditKeyContract {
         oracle(byId(scopeA).keys == setOf("shared", "only-a")) { "keys von A nennt ${byId(scopeA).keys}" }
         oracle(byId(scopeB).keys == setOf("shared")) { "keys von B nennt ${byId(scopeB).keys}" }
         oracle(byId(installation).keys == setOf("shared")) { "keys der Installation nennt ${byId(installation).keys}" }
+        expectNeutralMissingKey(scopeB, "only-a")
+        expectNeutralMissingKey(installation, "only-a")
         val keys = scopes.map { byId(it).getValue("shared") }
         oracle(keys.map { it.publicKey }.toSet().size == scopes.size) {
             "dieselbe keyId nennt in zwei Geltungsräumen denselben publicKey"

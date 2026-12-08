@@ -394,6 +394,9 @@ enum class EntryDefect {
     /** `auditVerification` nennt die Prüfung der ersten Kette zweimal. */
     LIFE_VERIFICATION_DUPLICATES_CHAIN,
 
+    /** Die Restore-Prüfberichte folgen der Reihenfolge des übergebenen Mandantenbestands. */
+    LIFE_VERIFICATION_IN_RESTORE_ORDER,
+
     /** Eine Kette ohne geladenen Schlüsselbestand ist `OK` statt `NOT_EXECUTED`. */
     LIFE_NOT_EXECUTED_AS_OK,
 

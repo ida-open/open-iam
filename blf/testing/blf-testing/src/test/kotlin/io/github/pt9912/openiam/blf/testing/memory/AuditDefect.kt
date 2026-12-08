@@ -71,4 +71,16 @@ enum class AuditDefect {
 
     /** `sign` mit einem Schlüssel `ECDSA_P256` der Installation signiert mit einem fremden Schlüssel. */
     SIGN_INSTALLATION_ECDSA_FOREIGN,
+
+    /** `sign` liefert für ECDSA der Installation das Format aus zwei festen Ganzzahlen. */
+    SIGN_INSTALLATION_ECDSA_RAW,
+
+    /** Der öffentliche ECDSA-Schlüssel der Installation hat eine ungültige SPKI-Kodierung. */
+    KEY_INSTALLATION_INVALID_SPKI,
+
+    /** Der öffentliche ECDSA-Schlüssel der Installation bezeichnet P-384. */
+    KEY_INSTALLATION_WRONG_CURVE,
+
+    /** Die Abweisung eines fremden Schlüssels unterscheidet ihn von einer unbekannten Kennung. */
+    SIGN_DISTINGUISHES_FOREIGN,
 }

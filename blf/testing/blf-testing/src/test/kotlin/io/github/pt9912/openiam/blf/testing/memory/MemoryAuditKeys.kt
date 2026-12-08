@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.AuditKeyCustody
 import java.security.KeyPair
 import java.security.KeyPairGenerator
+import java.security.PublicKey
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.time.Instant
@@ -28,7 +29,9 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
         validFrom: Instant,
         validUntil: Instant?,
     ) {
-        val pair = if (defect == AuditDefect.KEY_SHARED_ACROSS_SCOPES) {
+        val pair = if (defect == AuditDefect.KEY_INSTALLATION_WRONG_CURVE && keyId == "inst-ec") {
+            generate(algorithm, "secp384r1")
+        } else if (defect == AuditDefect.KEY_SHARED_ACROSS_SCOPES) {
             sharedPairs.getOrPut(keyId to algorithm) { generate(algorithm) }
         } else {
             generate(algorithm)
@@ -38,10 +41,10 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
             Slot(AuditSigningKey(tenantId, keyId, algorithm, pair.public, validFrom, validUntil), pair)
     }
 
-    private fun generate(algorithm: AuditKeyAlgorithm): KeyPair = when (algorithm) {
+    private fun generate(algorithm: AuditKeyAlgorithm, curve: String = "secp256r1"): KeyPair = when (algorithm) {
         AuditKeyAlgorithm.ED25519 -> KeyPairGenerator.getInstance("Ed25519").generateKeyPair()
         AuditKeyAlgorithm.ECDSA_P256 ->
-            KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+            KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec(curve)) }.generateKeyPair()
     }
 
     @Synchronized
@@ -80,6 +83,11 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
                 AuditKeyAlgorithm.ED25519
             }
             shown = shown.copy(algorithm = other)
+        }
+        if (defect == AuditDefect.KEY_INSTALLATION_INVALID_SPKI && key.keyId == "inst-ec") {
+            shown = shown.copy(publicKey = object : PublicKey by shown.publicKey {
+                override fun getEncoded(): ByteArray = byteArrayOf(1, 2, 3)
+            })
         }
         return shown
     }
@@ -125,12 +133,16 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
         }
         if (slot == null) {
             if (defect == AuditDefect.SIGN_UNKNOWN_KEY_EMPTY) return ByteArray(0)
+            if (defect == AuditDefect.SIGN_DISTINGUISHES_FOREIGN && slots.keys.any { it.second == keyId }) {
+                throw NoSuchElementException("Schlüssel gehört einem anderen Geltungsraum")
+            }
             throw NoSuchElementException("unbekannter Schlüssel")
         }
         require(data.isNotEmpty() || defect != AuditDefect.SIGN_EMPTY_DATA) { "leere Daten" }
         val scheme = when {
             slot.key.algorithm == AuditKeyAlgorithm.ED25519 -> "Ed25519"
-            scope == TransactionScope.Installation -> "SHA256withECDSAinP1363Format"
+            defect == AuditDefect.SIGN_INSTALLATION_ECDSA_RAW && scope == TransactionScope.Installation ->
+                "SHA256withECDSAinP1363Format"
             else -> "SHA256withECDSA"
         }
         val signed = if (defect == AuditDefect.SIGN_OTHER_DATA) data + byteArrayOf(1) else data

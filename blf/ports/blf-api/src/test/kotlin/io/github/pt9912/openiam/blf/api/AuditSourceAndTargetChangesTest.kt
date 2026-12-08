@@ -4,6 +4,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -19,11 +20,11 @@ class AuditSourceAndTargetChangesTest {
     )
     private val source = AuditSourceChange(sourceId, runId, Actor("issuer", "release-principal"))
     private val holdReason = AuditSourceHoldReason(AuditSourceHoldReasonCode.LOSS_THRESHOLD, 6, 10, 50, 5)
-    private val sourceRun = AuditSourceRun("fixture-code", AuditSourceRunState.HELD, listOf(holdReason), mapOf("MISSING" to 6))
-    private val inventory = AuditInventory("fixture-code", "directory")
+    private val sourceRun = AuditSourceRun("HOLD", AuditSourceRunState.HELD, listOf(holdReason), mapOf("MISSING" to 6))
+    private val inventory = AuditInventory("REQUEST", "directory")
     private val setting = AuditTargetSetting(false)
     private val releasedField = AuditReleasedField("employee", "department")
-    private val target = AuditTargetChange("fixture-code", releasedFields = listOf(releasedField))
+    private val target = AuditTargetChange("PROPOSE", changeId = id, state = "PENDING", releasedFields = listOf(releasedField))
     private val singleHolder = AuditSingleHolderChange(
         "binding", "directory", "User", AuditSingleHolderTransition.DECLARED, "record/42",
     )
@@ -52,7 +53,7 @@ class AuditSourceAndTargetChangesTest {
 
     @Test
     fun `Quellenherkunft stimmt mit den separat erfassten Quellenkennungen überein`() {
-        val organisation = AuditOrganisationChange("fixture-code", identityId = id, sourceId = sourceId)
+        val organisation = AuditOrganisationChange("SET_MANAGER", identityId = id, sourceId = sourceId)
         val organisationDraft = baseline.copy(action = "ORGANISATION_CHANGE", organisation = organisation, source = source)
         val lifecycle = LifecycleChange(
             AuditLifecycleTransition.CREATE, AuditLifecycleState.PLANNED, AuditLifecycleTrigger.PRINCIPAL,
@@ -60,6 +61,7 @@ class AuditSourceAndTargetChangesTest {
         )
         val lifecycleDraft = baseline.copy(action = "LIFECYCLE_CHANGE", lifecycle = lifecycle, source = source)
 
+        assertEquals(Actor("issuer", "release-principal"), organisationDraft.source?.releasedBy)
         assertEquals(source, organisationDraft.source)
         assertEquals(source, lifecycleDraft.source)
         assertEquals(source, organisationDraft.copy(actor = Actor("system", "source-scheduler")).source)
@@ -75,6 +77,17 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { draft.copy(objectRef = ref("OBJECT")) }
         assertThrows<IllegalArgumentException> { draft.copy(objectRef = ObjectRef("SOURCE_RUN", null, "not-a-uuid", null)) }
         assertThrows<IllegalArgumentException> { draft.copy(outcome = "REJECTED") }
+        assertThrows<IllegalArgumentException> { draft.copy(sourceRun = sourceRun.copy(state = AuditSourceRunState.RUNNING)) }
+        assertThrows<IllegalArgumentException> { draft.copy(sourceRun = sourceRun.copy(holdReasons = null)) }
+        assertThrows<IllegalArgumentException> { draft.copy(sourceRun = sourceRun.copy(counts = null)) }
+        assertThrows<IllegalArgumentException> {
+            draft.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED")
+        }
+        val denied = draft.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED",
+            sourceRun = AuditSourceRun("RELEASE", AuditSourceRunState.HELD))
+        assertEquals(AuditSourceRunState.HELD, denied.sourceRun?.state)
+        assertThrows<IllegalArgumentException> { draft.copy(action = "SOURCE_VALUES_READ") }
+        assertNull(draft.copy(action = "SOURCE_VALUES_READ", sourceRun = null).sourceRun)
         assertThrows<IllegalArgumentException> { sourceRun.copy(counts = mapOf("MISSING" to -1)) }
         assertThrows<IllegalArgumentException> { holdReason.copy(affected = -1) }
     }
@@ -83,15 +96,22 @@ class AuditSourceAndTargetChangesTest {
     fun `Bestandsaufnahme unterscheidet Lauf Identität und Kontoausnahme`() {
         val run = baseline.copy(action = "INVENTORY_RUN", objectRef = ref("INVENTORY_RUN", runId), inventory = inventory)
         val identity = run.copy(action = "INVENTORY_ACTION", objectRef = ref("OBJECT"),
-            inventory = inventory.copy(identityId = id))
+            inventory = inventory.copy(transition = "ASSIGNED", identityId = id))
         val exception = run.copy(action = "INVENTORY_ACTION", objectRef = ref("ACCOUNT_EXEMPTION"),
-            inventory = inventory.copy(exemptionId = id))
+            inventory = inventory.copy(transition = "EXEMPTED", exemptionId = id))
 
         assertEquals(id, identity.inventory?.identityId)
         assertEquals(id, exception.inventory?.exemptionId)
         assertThrows<IllegalArgumentException> { run.copy(objectRef = ref("OBJECT")) }
-        assertThrows<IllegalArgumentException> { identity.copy(inventory = inventory.copy(identityId = runId)) }
-        assertThrows<IllegalArgumentException> { exception.copy(inventory = inventory.copy(exemptionId = runId)) }
+        val assignment = requireNotNull(identity.inventory)
+        val exemption = requireNotNull(exception.inventory)
+        assertThrows<IllegalArgumentException> { identity.copy(inventory = assignment.copy(identityId = runId)) }
+        assertThrows<IllegalArgumentException> { identity.copy(inventory = assignment.copy(exemptionId = id)) }
+        assertThrows<IllegalArgumentException> { identity.copy(inventory = assignment.copy(identityId = null)) }
+        assertThrows<IllegalArgumentException> { exception.copy(inventory = exemption.copy(exemptionId = runId)) }
+        assertThrows<IllegalArgumentException> { run.copy(inventory = inventory.copy(transition = "ASSIGNED")) }
+        val denied = run.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", inventory = null)
+        assertNull(denied.inventory)
     }
 
     @Test
@@ -134,7 +154,7 @@ class AuditSourceAndTargetChangesTest {
         val mapped = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(), targetChange = target)
         val settingRef = ObjectRef("TARGET_SETTING", null, "directory", null)
         val enabled = baseline.copy(action = "TARGET_SETTING_CHANGE", objectRef = settingRef, targetSetting = setting,
-            targetChange = AuditTargetChange("fixture-code"))
+            targetChange = AuditTargetChange("DISABLE"))
 
         assertEquals(listOf(releasedField), mapped.targetChange?.releasedFields)
         assertEquals(false, enabled.targetSetting?.enabled)
@@ -143,7 +163,10 @@ class AuditSourceAndTargetChangesTest {
         val unknownVersion = mappingRef().copy(version = null)
         assertThrows<IllegalArgumentException> { mapped.copy(objectRef = unknownVersion) }
         assertEquals("ACCESS_DENIED", mapped.copy(objectRef = unknownVersion, outcome = "REJECTED",
-            reasonCode = "ACCESS_DENIED").reasonCode)
+            reasonCode = "ACCESS_DENIED", targetChange = target.copy(releasedFields = null)).reasonCode)
+        assertThrows<IllegalArgumentException> {
+            mapped.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED")
+        }
         assertThrows<IllegalArgumentException> { enabled.copy(targetChange = target) }
         val removed = AuditTargetChange("TARGET_REMOVED", changeId = id, state = "EXPIRED")
         assertEquals(removed, enabled.copy(targetChange = removed).targetChange)
@@ -156,16 +179,19 @@ class AuditSourceAndTargetChangesTest {
         val ordinary = listOf(
             baseline.copy(action = "SOURCE_RUN_CHANGE", objectRef = ref("SOURCE_RUN", runId), sourceRun = sourceRun),
             baseline.copy(action = "INVENTORY_RUN", objectRef = ref("INVENTORY_RUN", runId), inventory = inventory),
-            baseline.copy(action = "INVENTORY_ACTION", inventory = inventory.copy(identityId = id)),
+            baseline.copy(action = "INVENTORY_ACTION", inventory = inventory.copy(transition = "ASSIGNED", identityId = id)),
             baseline.copy(action = "TARGET_SETTING_CHANGE", objectRef = settingRef, targetSetting = setting),
             baseline.copy(action = "TARGET_SETTING_CHANGE", objectRef = settingRef,
-                targetChange = AuditTargetChange("fixture-code")),
+                targetChange = AuditTargetChange("DISABLE")),
             baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(), targetChange = target),
             baseline.copy(action = "OPERATOR_BINDING_CHANGE", objectRef = bindingRef(), bindingChange = binding),
         )
         ordinary.forEach { valid ->
             assertEquals("EXECUTED", valid.outcome)
-            assertEquals("ACCESS_DENIED", valid.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED").reasonCode)
+            val denied = valid.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED",
+                sourceRun = valid.sourceRun?.copy(holdReasons = null, counts = null),
+                targetChange = valid.targetChange?.copy(releasedFields = null))
+            assertEquals("ACCESS_DENIED", denied.reasonCode)
             assertThrows<IllegalArgumentException>(valid.action) { valid.copy(outcome = "REJECTED") }
             listOf("VERIFIED", "PERMANENT_FAILURE", "fixture-outcome").forEach { unrelated ->
                 assertThrows<IllegalArgumentException>(valid.action) { valid.copy(outcome = unrelated) }
@@ -175,25 +201,31 @@ class AuditSourceAndTargetChangesTest {
 
     @Test
     fun `Ausgeführtes APPROVE trägt die Kennung der Neuableitung`() {
-        val details = AuditTargetChange("APPROVE", changeId = id, derivationId = runId)
+        val details = AuditTargetChange("APPROVE", changeId = id, derivationId = runId, state = "APPLIED",
+            releasedFields = listOf(releasedField))
         val approved = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(), targetChange = details)
         val noDerivation = details.copy(derivationId = null)
-        val denied = approved.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", targetChange = noDerivation)
+        val unchanged = noDerivation.copy(state = "PENDING", releasedFields = null)
+        val denied = approved.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED", targetChange = unchanged)
 
         assertEquals(runId, approved.targetChange?.derivationId)
-        assertEquals(noDerivation, denied.targetChange)
+        assertEquals(unchanged, denied.targetChange)
+        assertThrows<IllegalArgumentException> { approved.copy(targetChange = details.copy(state = "PENDING")) }
         assertThrows<IllegalArgumentException> { approved.copy(targetChange = noDerivation) }
     }
 
     @Test
     fun `Neuableitung bindet Fehleintrag und Wiederaufnahme an das Ereignis`() {
         val failed = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(), outcome = "QUARANTINED",
-            targetChange = AuditTargetChange("DERIVATION_FAILED", derivationId = runId, subjectId = id))
-        val resumed = failed.copy(outcome = "RESUMED", targetChange = AuditTargetChange("RESUMED", derivationId = runId))
+            reasonCode = "TARGET_DERIVATION_FAILED",
+            targetChange = AuditTargetChange("DERIVATION_FAILED", derivationId = runId, subjectId = id, state = "QUARANTINED"))
+        val resumed = failed.copy(outcome = "RESUMED", reasonCode = null,
+            targetChange = AuditTargetChange("RESUMED", derivationId = runId, state = "RUNNING"))
         val resumedSetting = resumed.copy(action = "TARGET_SETTING_CHANGE", targetSetting = setting,
             objectRef = ObjectRef("TARGET_SETTING", null, "directory", null))
         val denied = failed.copy(outcome = "REJECTED", reasonCode = "FOUR_EYES_VIOLATION",
-            targetChange = AuditTargetChange("fixture-code", subjectId = id))
+            targetChange = AuditTargetChange("RESUME_DERIVATION", derivationId = runId, subjectId = id,
+                state = "QUARANTINED"))
 
         assertEquals(runId, resumedSetting.targetChange?.derivationId)
         assertEquals(id, denied.targetChange?.subjectId)
@@ -201,6 +233,11 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { failed.copy(targetChange = failureDetails.copy(derivationId = null)) }
         assertThrows<IllegalArgumentException> { failed.copy(targetChange = failureDetails.copy(subjectId = null)) }
         assertThrows<IllegalArgumentException> { failed.copy(outcome = "EXECUTED") }
+        assertThrows<IllegalArgumentException> { failed.copy(reasonCode = "ACCESS_DENIED") }
+        assertThrows<IllegalArgumentException> { failed.copy(targetChange = failureDetails.copy(state = "RUNNING")) }
+        assertThrows<IllegalArgumentException> {
+            resumed.copy(targetChange = resumed.targetChange?.copy(subjectId = id))
+        }
         assertThrows<IllegalArgumentException> { resumed.copy(targetChange = AuditTargetChange("RESUMED")) }
         assertThrows<IllegalArgumentException> { resumed.copy(outcome = "EXECUTED") }
         assertThrows<IllegalArgumentException> { denied.copy(reasonCode = null) }

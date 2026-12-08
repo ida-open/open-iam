@@ -3,7 +3,10 @@ package io.github.pt9912.openiam.blf.api
 import java.time.Instant
 import java.util.UUID
 
-/** Ergebnis der Prüfung einer Kette (SPEC-222 Nr. 4). */
+/**
+ * Ergebnis der Prüfung einer Kette (SPEC-222 Nr. 4 g)). `FINDINGS` enthält mindestens einen Befund, auch wenn alle
+ * Befunde `NOTICE` sind. `OK` ist eine ausgeführte Prüfung ohne Befunde.
+ */
 enum class VerificationResult { OK, FINDINGS, NOT_EXECUTED }
 
 /** Schwere eines Befunds (SPEC-222 Nr. 4 e) und f)). */

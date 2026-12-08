@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
+import java.time.Duration
 import java.time.Instant
 
 /** Persistierte Prüfpunkte, unabhängig vom Betreiber-Port lesbar. */
@@ -40,7 +41,8 @@ object AuditVerifierContract {
 
     fun run(adapterId: String, factory: () -> AuditVerifierSubject): ContractReport = runCases(PORT_ID, adapterId,
         factory, listOf(ContractCase("AVR-SC-01", ::scopes), ContractCase("AVR-SC-02", ::findings)
-                .partial("Kopfversatz und fehlender jüngster Prüfpunkt. NOTICE und weitere Befundursachen sind offen."),
+                .partial("Kopfversatz, fehlender jüngster Prüfpunkt und CHECKPOINT_OVERDUE als NOTICE. " +
+                    "Weitere Befundursachen und der Exit der Prüfoperation bleiben offen."),
             ContractCase("AVR-SC-03", ::notExecuted)))
 
     private data class VerificationProbe(
@@ -102,6 +104,23 @@ object AuditVerifierContract {
             "ohne bekannte Sequenz fehlt der Beleg der Kürzung"
         }
         verify(auditB, newest.sequence).checkManipulation(ContractTenants.B, FindingCode.CHECKPOINT_NEWEST_MISSING)
+        checkOverdueCheckpoint()
+    }
+
+    private fun AuditVerifierSubject.checkOverdueCheckpoint() {
+        fixture.append(auditDraft(5, auditInstallation), auditTime)
+        val first = fixture.appendCheckpoint(auditInstallation, auditTime.plusSeconds(1))
+        oracle(verify(auditInstallation, first.sequence).result == VerificationResult.OK) {
+            "der einzige gültige Prüfpunkt hinterlässt keinen Befund"
+        }
+        val overdueAt = first.signedAt.plus(Duration.ofHours(24)).plusSeconds(1)
+        val last = fixture.appendCheckpoint(auditInstallation, overdueAt)
+        val report = verify(auditInstallation, last.sequence)
+        oracle(report.tenantId == null && report.result == VerificationResult.FINDINGS &&
+            report.findings.map { it.code to it.severity } ==
+            listOf(FindingCode.CHECKPOINT_OVERDUE to FindingSeverity.NOTICE)) {
+            "der nachgeholte gültige Prüfpunkt ergibt FINDINGS mit genau einem CHECKPOINT_OVERDUE als NOTICE"
+        }
     }
 
     private fun ChainVerification.checkManipulation(tenant: TenantId, code: FindingCode) {

@@ -18,7 +18,7 @@ class AuditIdentityChangesTest {
         tenant, id, actor, "OBJECT_UPDATE", objectRef, Instant.EPOCH, "corr", "EXECUTED",
     )
     private val sourceId = UUID(0, 2)
-    private val organisation = AuditOrganisationChange("fixture-code", identityId = id, sourceId = sourceId)
+    private val organisation = AuditOrganisationChange("SET_MANAGER", identityId = id)
     private val zone = AuditZoneChange(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC"))
     private val opening = AuditPrincipalOpening(AuditPrincipalOpeningTransition.OPENED, "opening", Instant.EPOCH)
     private val link = AuditPrincipalLink.Change(AuditPrincipalLinkTransition.LINKED, linkId = id)
@@ -59,15 +59,60 @@ class AuditIdentityChangesTest {
 
     @Test
     fun `Organisationsgruppen und Zeitzonenwechsel haben ihren eigenen Bezug`() {
-        for (action in listOf("ORGANISATION_CHANGE", "RESPONSIBLE_CHANGE", "RESPONSIBLE_LOST", "DORMANT_LINK_CHANGE")) {
-            val draft = baseline.copy(action = action, organisation = organisation)
+        val variants = mapOf(
+            "ORGANISATION_CHANGE" to organisation,
+            "RESPONSIBLE_CHANGE" to AuditOrganisationChange("ASSIGN_RESPONSIBLE", identityId = id, responsibleId = sourceId),
+            "RESPONSIBLE_LOST" to AuditOrganisationChange("RESPONSIBILITY_LOST", identityId = id,
+                previousResponsibleId = sourceId),
+            "DORMANT_LINK_CHANGE" to AuditOrganisationChange("CONFIRM", identityId = id,
+                linkKind = AuditDormantLinkKind.ROLE_OWNER, linkRef = "role-1"),
+        )
+        for ((action, change) in variants) {
+            val draft = baseline.copy(action = action, organisation = change)
             assertEquals(id, draft.organisation?.identityId)
-            assertEquals(sourceId, draft.organisation?.sourceId)
             assertThrows<IllegalArgumentException> { draft.copy(objectRef = ref("TENANT", tenant.value)) }
         }
         val zoneDraft = baseline.copy(action = "LIFECYCLE_TIME_ZONE_CHANGE", objectRef = ref("LIFECYCLE_SETTING", "time-zone"),
             zoneChange = zone)
         assertThrows<IllegalArgumentException> { zoneDraft.copy(objectRef = ref("LIFECYCLE_SETTING", "other")) }
+    }
+
+    @Test
+    fun `Ruhende Stellungen und Relationen behalten ihre eigene Referenzform`() {
+        val position = AuditOrganisationChange("CONFIRM", identityId = id, linkKind = AuditDormantLinkKind.REVIEWER,
+            linkRef = "campaign-1")
+        val dormant = baseline.copy(action = "DORMANT_LINK_CHANGE", organisation = position)
+        assertEquals("campaign-1", dormant.organisation?.linkRef)
+        val relation = position.copy(linkKind = AuditDormantLinkKind.RELATION, linkRef = null,
+            relationTypeId = "identity_manager", linkSourceId = id, linkTargetId = sourceId)
+        assertEquals(relation, dormant.copy(organisation = relation).organisation)
+        assertThrows<IllegalArgumentException> { dormant.copy(organisation = relation.copy(linkRef = "campaign-1")) }
+        assertThrows<IllegalArgumentException> { dormant.copy(organisation = position.copy(relationTypeId = "manager")) }
+        assertThrows<IllegalArgumentException> { dormant.copy(organisation = position.copy(linkRef = null)) }
+        assertThrows<IllegalArgumentException> { dormant.copy(organisation = relation.copy(linkTargetId = null)) }
+    }
+
+    @Test
+    fun `Eine Abweisung übernimmt keinen angestrebten Organisationsstand`() {
+        val attempted = AuditOrganisationChange("MANAGED_WRITE", identityId = id)
+        val denied = baseline.copy(action = "ORGANISATION_CHANGE", outcome = "REJECTED",
+            reasonCode = "MANAGED_TYPE_WRITE_REJECTED", organisation = attempted)
+        assertEquals(attempted, denied.organisation)
+        assertThrows<IllegalArgumentException> { denied.copy(reasonCode = "ACCESS_DENIED") }
+        assertThrows<IllegalArgumentException> { denied.copy(organisation = attempted.copy(managerId = sourceId)) }
+        assertThrows<IllegalArgumentException> { denied.copy(outcome = "EXECUTED") }
+        val responsibleWrite = attempted.copy(relationTypeId = "identity_responsible", linkSourceId = id)
+        assertEquals(responsibleWrite, denied.copy(action = "RESPONSIBLE_CHANGE", organisation = responsibleWrite).organisation)
+        assertThrows<IllegalArgumentException> { denied.copy(organisation = responsibleWrite) }
+        assertThrows<IllegalArgumentException> {
+            denied.copy(action = "RESPONSIBLE_CHANGE", organisation = responsibleWrite.copy(relationTypeId = "identity_manager"))
+        }
+        val moving = AuditOrganisationChange("MOVE_UNIT", unitId = id, previousParentUnitId = sourceId)
+        val failedMove = denied.copy(reasonCode = "ACCESS_DENIED", organisation = moving)
+        assertEquals(moving, failedMove.organisation)
+        assertThrows<IllegalArgumentException> { failedMove.copy(organisation = moving.copy(parentUnitId = sourceId)) }
+        assertThrows<IllegalArgumentException> { failedMove.copy(organisation = moving.copy(unitId = sourceId)) }
+        assertEquals(id, failedMove.copy(outcome = "EXECUTED", reasonCode = null).organisation?.unitId)
     }
 
     @Test
@@ -142,6 +187,9 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { reidentification.copy(purpose = AuditReidentificationPurpose.MIGRATION) }
         assertThrows<IllegalArgumentException> { reidentification.copy(objectCount = 1) }
         assertEquals(0L, migration.reidentification?.objectCount)
+        assertThrows<IllegalArgumentException> {
+            migration.copy(outcome = "REJECTED", reasonCode = "PSEUDONYMIZATION_UNAVAILABLE")
+        }
     }
 
     @Test
@@ -158,6 +206,12 @@ class AuditIdentityChangesTest {
         assertNull(denied.pseudonymizationRun)
         val denialWithProgress = denied.copy(pseudonymizationRun = running.pseudonymizationRun)
         assertThrows<IllegalArgumentException> { denialWithProgress.copy(reasonCode = null) }
+        val quarantined = running.copy(outcome = "QUARANTINED", reasonCode = "PSEUDONYMIZATION_UNAVAILABLE")
+        assertEquals("PSEUDONYMIZATION_UNAVAILABLE", quarantined.reasonCode)
+        val exhausted = quarantined.copy(reasonCode = "RECALCULATION_ATTEMPTS_EXHAUSTED")
+        assertEquals("RECALCULATION_ATTEMPTS_EXHAUSTED", exhausted.reasonCode)
+        assertThrows<IllegalArgumentException> { quarantined.copy(reasonCode = null) }
+        assertThrows<IllegalArgumentException> { quarantined.copy(reasonCode = "interner Fehler: private Angabe") }
     }
 
     @Test

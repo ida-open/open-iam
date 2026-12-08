@@ -337,8 +337,8 @@ data class AuditEventDraft(
     private fun checkTenantChange() {
         require(tenantChange == null || action == "TENANT_CHANGE") { "tenantChange gehört zu TENANT_CHANGE" }
         if (action == "TENANT_CHANGE") {
-            if (tenantId == null) require(outcome == "REJECTED") {
-                "TENANT_CHANGE in der Installation erfasst eine Abweisung"
+            if (tenantId == null) require(outcome == "REJECTED" && tenantChange == null) {
+                "TENANT_CHANGE in der Installation erfasst eine Abweisung ohne Zustandsgruppe"
             } else require(tenantChange != null) {
                 "TENANT_CHANGE im Mandanten trägt tenantChange"
             }

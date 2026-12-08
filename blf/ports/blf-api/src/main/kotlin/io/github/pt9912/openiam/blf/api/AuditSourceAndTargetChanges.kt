@@ -130,7 +130,7 @@ internal fun AuditEventDraft.checkSourceAndTargetChanges() {
         source, sourceRun, inventory, targetSetting, targetChange, bindingChange, accountRelease,
     ).all { it == null }) { "Quellen- und Zielfelder gehören in die Mandantenkette" }
     source?.let { checkSource(it) }
-    sourceRun?.let { checkSourceRun() }
+    sourceRun?.let { checkSourceRun(it) }
     inventory?.let { checkInventory(it) }
     targetSetting?.let { checkTargetSetting() }
     targetChange?.let { checkTargetChange(it) }
@@ -146,30 +146,45 @@ private fun AuditEventDraft.checkSource(change: AuditSourceChange) {
     require(lifecycle?.sourceId?.let { it == change.sourceId.toString() } != false) {
         "Die Quellenkennungen in source und lifecycle stimmen überein"
     }
-    require(organisation?.sourceId?.let { it == change.sourceId } != false) {
+    require(organisation?.let { it.sourceId == change.sourceId } != false) {
         "Die Quellenkennungen in source und organisation stimmen überein"
     }
 }
 
-private fun AuditEventDraft.checkSourceRun() {
+private fun AuditEventDraft.checkSourceRun(change: AuditSourceRun) {
     require(action == "SOURCE_RUN_CHANGE" && objectRef.kind == "SOURCE_RUN" && objectRef.id.isUuidText()) {
         "sourceRun bezeichnet die Änderung des Quellenlaufs"
     }
     checkOrdinaryOutcome()
+    val states = SOURCE_RUN_STATES[change.transition].orEmpty()
+    require(states.isNotEmpty()) { "sourceRun bezeichnet einen Übergang nach SPEC-366 Nr. 3 d)" }
+    if (outcome == "REJECTED") {
+        require(change.holdReasons == null && change.counts == null) {
+            "Die Abweisung eines Quellenlaufbefehls nennt keine Berichtszahlen"
+        }
+        return
+    }
+    require(change.state in states) { "Der Zustand des Quellenlaufs folgt aus dem ausgeführten Übergang" }
+    val held = change.transition == "HOLD"
+    require(if (held) !change.holdReasons.isNullOrEmpty() else change.holdReasons == null) {
+        "Allein HOLD trägt Anhaltegründe"
+    }
+    val reportCompleted = held || change.transition == "APPLY" || change.state == AuditSourceRunState.PROBED
+    require((change.counts != null) == reportCompleted) {
+        "Berichtszähler gehören zu HOLD, APPLY und abgeschlossenem PROBE"
+    }
 }
 
 private fun AuditEventDraft.checkInventory(change: AuditInventory) {
-    val kinds = when (action) {
-        "INVENTORY_RUN" -> setOf("INVENTORY_RUN")
-        "INVENTORY_ACTION" -> setOf("OBJECT", "ACCOUNT_EXEMPTION")
-        else -> emptySet()
+    val kind = INVENTORY_TRANSITION_REFS[change.transition]
+    val expectedAction = if (kind == "INVENTORY_RUN") "INVENTORY_RUN" else "INVENTORY_ACTION"
+    require(kind != null && action == expectedAction && objectRef.kind == kind && objectRef.id.isUuidText()) {
+        "inventory bezeichnet entsprechend dem Übergang einen Lauf, eine Identität oder eine Kontoausnahme"
     }
-    require(objectRef.kind in kinds && objectRef.id.isUuidText()) {
-        "inventory bezeichnet einen Lauf, eine Identität oder eine Kontoausnahme"
-    }
+    checkOrdinaryOutcome()
     checkInventoryReference("OBJECT", change.identityId)
     checkInventoryReference("ACCOUNT_EXEMPTION", change.exemptionId)
-    checkOrdinaryOutcome()
+    require(kind != "INVENTORY_RUN" || change.accountRef == null) { "Der Lauf nennt keinen Kontosuchwert" }
     if (change.transition == "REPLACED" && outcome == "EXECUTED") checkReplacedAccount(change)
 }
 
@@ -182,7 +197,8 @@ private fun AuditEventDraft.checkReplacedAccount(change: AuditInventory) {
 }
 
 private fun AuditEventDraft.checkInventoryReference(kind: String, id: UUID?) {
-    require(objectRef.kind != kind || id == null || objectRef.id == id.toString()) {
+    val mayBeAbsent = objectRef.kind != kind || outcome == "REJECTED"
+    require((id == null && mayBeAbsent) || (id != null && objectRef.kind == kind && objectRef.id == id.toString())) {
         "Die Bestandskennung stimmt mit dem Bezugsobjekt überein"
     }
 }
@@ -204,22 +220,61 @@ private fun AuditEventDraft.checkTargetChange(change: AuditTargetChange) {
     require(action != "MAPPING_CHANGE" || outcome == "REJECTED" || objectRef.version != null) {
         "Das ausgeführte Ereignis der Abbildung nennt ihre wirksame Version"
     }
-    if (change.transition == "APPROVE" && outcome == "EXECUTED") {
-        require(change.derivationId != null) { "Die ausgeführte Freigabe nennt die Kennung der Neuableitung" }
+    require(change.transition in TARGET_CHANGE_STATES || change.transition in TARGET_OTHER_TRANSITIONS) {
+        "targetChange bezeichnet einen Übergang nach SPEC-408 Nr. 9"
     }
     when (change.transition) {
-        "DERIVATION_FAILED" -> {
-            require(change.derivationId != null && change.subjectId != null) {
-                "Ein Fehleintrag nennt die Neuableitung und das Subjekt des Paars"
-            }
-            require(outcome == "QUARANTINED") { "Der Fehleintrag wird bei Quarantäne erfasst" }
-        }
-        "RESUMED" -> require(change.derivationId != null && outcome == "RESUMED") {
-            "Die Wiederaufnahme nennt die Kennung der Neuableitung"
-        }
-        else -> checkOrdinaryOutcome()
+        "DERIVATION_FAILED", "RESUMED", "RESUME_DERIVATION" -> checkDerivation(change)
+        else -> checkTargetSettingTransition(change)
     }
 }
+
+private fun AuditEventDraft.checkTargetSettingTransition(change: AuditTargetChange) {
+    checkOrdinaryOutcome()
+    require(change.subjectId == null) { "Das Subjekt des Paars gehört zur Neuableitung" }
+    require(change.transition != "DISABLE" || action == "TARGET_SETTING_CHANGE") {
+        "DISABLE betrifft die Erstübernahme"
+    }
+    if (outcome == "REJECTED") {
+        require(change.releasedFields == null) { "Eine Abweisung übernimmt keine freigeschalteten Felder" }
+        return
+    }
+    val newState = TARGET_CHANGE_STATES[change.transition]
+    if (newState != null) {
+        require(change.changeId != null && change.state == newState) {
+            "Die ausgeführte Änderung nennt ihre Kennung und ihren neuen Zustand"
+        }
+    } else {
+        require(change.state == if (change.changeId == null) null else "EXPIRED") {
+            "Der entfallene Änderungsdatensatz wird nur bei einem offenen Vorgänger genannt"
+        }
+    }
+    require((change.derivationId != null) == (change.transition == "APPROVE")) {
+        "Allein die Freigabe nennt die dabei entstandene Neuableitung"
+    }
+    val mappingFields = action == "MAPPING_CHANGE" && change.transition in setOf("PROPOSE", "APPROVE")
+    require((change.releasedFields != null) == mappingFields) {
+        "Vorgelegte oder freigegebene Abbildungen nennen die freigeschalteten Felder"
+    }
+}
+
+private fun AuditEventDraft.checkDerivation(change: AuditTargetChange) {
+    require(change.releasedFields == null && change.changeId == null) {
+        "Die Neuableitung trägt ihre eigene Kennung und keine vorgelegte Abbildung"
+    }
+    val valid = when (change.transition) {
+        "DERIVATION_FAILED" -> outcome == "QUARANTINED" && reasonCode == "TARGET_DERIVATION_FAILED" &&
+            change.derivationId != null && change.subjectId != null && change.state == "QUARANTINED"
+        "RESUMED" -> outcome == "RESUMED" && change.derivationId != null && change.subjectId == null &&
+            change.state == "RUNNING"
+        else -> outcome == "REJECTED" && !reasonCode.isNullOrBlank() && matchesRejectedPair(change)
+    }
+    require(valid) { "Die Neuableitung nennt das fachliche Ergebnis und den Zustand des betroffenen Datensatzes" }
+}
+
+private fun AuditEventDraft.matchesRejectedPair(change: AuditTargetChange): Boolean =
+    change.subjectId == null || (change.derivationId != null && change.state == "QUARANTINED" &&
+        reasonCode == "FOUR_EYES_VIOLATION")
 
 private fun AuditEventDraft.checkBindingChange() {
     require(action == "OPERATOR_BINDING_CHANGE" && objectRef.kind == "OPERATOR_BINDING" &&
@@ -257,6 +312,26 @@ private val BINDING_ID = Regex("[A-Za-z0-9_-]{1,64}")
 private val JUSTIFICATION = Regex("[A-Za-z0-9._:/-]{1,128}")
 private val SINGLE_HOLDER_CLASSES = setOf("User", "entity")
 private val UUID_TEXT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+private val SOURCE_RUN_STATES = mapOf(
+    "START" to setOf(AuditSourceRunState.RUNNING),
+    "PROBE" to setOf(AuditSourceRunState.RUNNING, AuditSourceRunState.PROBED),
+    "HOLD" to setOf(AuditSourceRunState.HELD),
+    "RELEASE" to setOf(AuditSourceRunState.APPLYING),
+    "APPLY" to setOf(AuditSourceRunState.APPLIED),
+    "FAIL" to setOf(AuditSourceRunState.FAILED),
+    "EXPIRE" to setOf(AuditSourceRunState.EXPIRED),
+    "SUPERSEDE" to setOf(AuditSourceRunState.SUPERSEDED),
+)
+private val INVENTORY_TRANSITION_REFS = mapOf(
+    "REQUEST" to "INVENTORY_RUN", "COMPLETE" to "INVENTORY_RUN",
+    "FAIL" to "INVENTORY_RUN", "READ_REPORT" to "INVENTORY_RUN",
+    "ASSIGNED" to "OBJECT", "REPLACED" to "OBJECT",
+    "EXEMPTED" to "ACCOUNT_EXEMPTION", "LIFTED" to "ACCOUNT_EXEMPTION", "EXPIRED" to "ACCOUNT_EXEMPTION",
+)
+private val TARGET_CHANGE_STATES = mapOf("PROPOSE" to "PENDING", "APPROVE" to "APPLIED", "REJECT" to "REJECTED",
+    "WITHDRAW" to "WITHDRAWN")
+private val TARGET_OTHER_TRANSITIONS = setOf("DISABLE", "TARGET_REMOVED", "RESTORE", "DERIVATION_FAILED", "RESUMED",
+    "RESUME_DERIVATION")
 private val TARGET_CHANGE_REFERENCES = mapOf("MAPPING_CHANGE" to "MAPPING", "TARGET_SETTING_CHANGE" to "TARGET_SETTING")
 private val NON_SOURCE_MUTATIONS = setOf(
     "SOURCE_VALUES_READ", "PSEUDONYM_QUERY", "AUDIT_CHECKPOINT", "AUDIT_RETENTION", "AUDIT_CHAIN_REMOVED",

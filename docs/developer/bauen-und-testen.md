@@ -290,6 +290,18 @@ Keycloak provisionieren und zurücklesen, nach einer Änderung der Abteilung wie
 Audit-Kette des Mandanten nach. Neuberechnung, Prozess und Provisionierung laufen nebeneinander in der JVM des Tests,
 der auf Zustände in der Datenbank wartet.
 
+### Audit-Vertragsfälle
+
+`AKP-CT-01` liest die öffentlichen Schlüssel als X.509-SPKI für Ed25519 und ECDSA mit P-256 neu ein.
+Für ECDSA besteht der Signaturvergleich in DER. Der Fall weist eine sonst gültige Folge aus je 32 Bytes für
+`r` und `s` ab. `AKP-CT-02` vergleicht Ausnahmeart und neutrale Meldung für fremde und unbekannte Schlüssel.
+
+`AVR-SC-02` prüft `FINDINGS` bei einem einzelnen `CHECKPOINT_OVERDUE` mit Schwere `NOTICE`. Die Fälle zum
+Schlüsselbestand halten `NOT_EXECUTED` und die leeren Ergebnisfelder. `FLC-SC-08` prüft die geordneten
+Restore-Berichte vor der Installation. Der Exit der eigenständigen Audit-Prüfung sowie die Erfassung und
+kanonische Kodierung der fachlichen Ereignisse gehören zur jeweiligen Produktionsumsetzung. Die API-Tests prüfen
+bereits die zulässigen Feldformen für Organisation, Quellen, Bestandsaufnahme und Zielübergänge.
+
 ## IDE und direkter Aufruf von `gradlew`
 
 `make` ist der geprüfte Weg. Wer `gradlew` oder eine IDE direkt nutzt, muss die zweite JDK selbst nennen, sonst

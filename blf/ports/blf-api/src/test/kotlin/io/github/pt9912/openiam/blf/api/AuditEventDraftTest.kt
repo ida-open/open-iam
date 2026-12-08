@@ -56,6 +56,14 @@ class AuditEventDraftTest {
     }
 
     @Test
+    fun `Installationsabweisung nennt nie einen Mandantenzustand`() {
+        val rejected = tenantDraft.copy(tenantId = null, installationId = "contract-installation", action = "TENANT_CHANGE",
+            outcome = "REJECTED", reasonCode = "TENANT_UNKNOWN", objectRef = ObjectRef("TENANT", null, "absent", null))
+        assertNull(rejected.tenantChange)
+        assertThrows<IllegalArgumentException> { rejected.copy(tenantChange = suspension) }
+    }
+
+    @Test
     fun `der vollständige bisherige JVM-Konstruktor bleibt für Java sichtbar`() {
         val constructor = AuditEventDraft::class.java.getConstructor(
             TenantId::class.java, UUID::class.java, Actor::class.java, String::class.java, ObjectRef::class.java,

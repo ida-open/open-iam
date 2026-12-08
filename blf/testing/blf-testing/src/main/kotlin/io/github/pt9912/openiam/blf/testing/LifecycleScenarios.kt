@@ -211,16 +211,19 @@ object LifecycleScenarios {
 
     /** Der Bericht nennt `restoreId` und die erklärten Verbraucher der Anfrage. */
     private fun reportsTheRequest(subject: LifecycleSubject) = with(subject) {
-        val restore = RestoreNotice("restore-1", started, mapOf("contract-a" to 3L), installationSequence = 7L)
+        val upper = TenantId("Z-Audit")
+        val lower = TenantId("a-Audit")
+        val restore = RestoreNotice("restore-1", started, mapOf(lower.value to 3L), installationSequence = 7L)
         val request = InitializationRequest(restore = restore, brokerConsumers = BrokerConsumers(listOf("c1", "c2")))
-        fixture.restoredTenants(listOf(A, B))
+        fixture.restoredTenants(listOf(lower, upper))
         val report = port.initialize(request)
         oracle(report.restoreId == "restore-1") { "der Bericht nennt restoreId ${report.restoreId} statt restore-1" }
         oracle(report.brokerConsumers == listOf("c1", "c2")) {
             "der Bericht nennt brokerConsumers ${report.brokerConsumers} statt [c1, c2]"
         }
-        oracle(verificationsOf(report).keys == setOf(A, B, null)) {
-            "auditVerification nennt mit beiden Angaben der Sequenzen nicht A, B und die Installation"
+        val chainOrder = verificationsOf(report).keys.toList()
+        oracle(chainOrder == listOf(upper, lower, null)) {
+            "auditVerification ordnet Mandantenkennungen nach ihrer UTF-8-Bytefolge vor der Installation"
         }
     }
 

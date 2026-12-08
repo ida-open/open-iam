@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Finding
 import io.github.pt9912.openiam.blf.api.FindingCode
+import io.github.pt9912.openiam.blf.api.FindingSeverity
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -16,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.testing.AuditCheckpointFixture
 import io.github.pt9912.openiam.blf.testing.FixtureAuditVerifier
 import io.github.pt9912.openiam.blf.testing.auditTenant
+import java.time.Duration
 import java.time.Instant
 
 internal class MemoryAuditVerifier(
@@ -59,9 +61,14 @@ internal class MemoryAuditVerifier(
         val checkpoints = world.checkpoints(storedScope)
         val latest = checkpoints.lastOrNull()
         val problems = findings(storedScope, records, checkpoints, lastKnown)
-        return ChainVerification(tenant, if (problems.isEmpty()) VerificationResult.OK else VerificationResult.FINDINGS,
-            records.firstOrNull()?.event?.draft?.auditId, records.lastOrNull()?.event?.draft?.auditId,
-            unprotected(records, latest), problems)
+        return ChainVerification(tenant, result(problems), records.firstOrNull()?.event?.draft?.auditId,
+            records.lastOrNull()?.event?.draft?.auditId, unprotected(records, latest), problems)
+    }
+
+    private fun result(problems: List<Finding>): VerificationResult {
+        val noticeAsOk = defect == AuditDrivingDefect.VERIFY_NOTICE_AS_OK &&
+            problems.all { it.severity == FindingSeverity.NOTICE }
+        return if (problems.isEmpty() || noticeAsOk) VerificationResult.OK else VerificationResult.FINDINGS
     }
 
     private fun unprotected(records: List<AuditRecord>, latest: AuditCheckpoint?) =
@@ -81,6 +88,11 @@ internal class MemoryAuditVerifier(
             previous = event.eventHash
         }
         checkpoints.mapNotNullTo(this) { inspectCheckpoint(scope, records, it) }
+        checkpoints.zipWithNext().filter { (before, after) ->
+            Duration.between(before.signedAt, after.signedAt) > Duration.ofHours(24)
+        }.forEach { (before, after) ->
+            add(Finding(FindingCode.CHECKPOINT_OVERDUE, windowFrom = before.signedAt, windowTo = after.signedAt))
+        }
         val latest = checkpoints.lastOrNull()?.sequence ?: 0L
         if (lastKnown != null && lastKnown > latest && defect != AuditDrivingDefect.VERIFY_SKIP_LATEST) {
             add(Finding(FindingCode.CHECKPOINT_NEWEST_MISSING, lastKnown))

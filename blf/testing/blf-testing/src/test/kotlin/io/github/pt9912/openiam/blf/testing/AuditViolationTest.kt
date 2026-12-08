@@ -33,7 +33,7 @@ class AuditViolationTest {
         key(AuditDefect.INSTALLATION_KEYS_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
         key(AuditDefect.TENANT_SIGN_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
         key(AuditDefect.INSTALLATION_SIGN_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
-        key(AuditDefect.SIGN_UNKNOWN_KEY_EMPTY, "AKP-CT-02"),
+        key(AuditDefect.SIGN_UNKNOWN_KEY_EMPTY, "AKP-CT-02", "ISO-01"),
         key(AuditDefect.SIGN_OTHER_DATA, "AKP-CT-01", "AKP-CT-02", "AKP-CT-03", "AKP-CT-04", "ISO-01"),
         key(AuditDefect.KEYS_DROP_INACTIVE, "AKP-CT-04"),
         key(AuditDefect.KEYS_DROP_STATE_TIMES, "AKP-CT-04"),
@@ -46,6 +46,10 @@ class AuditViolationTest {
         key(AuditDefect.KEY_SHARED_ACROSS_SCOPES, "ISO-01"),
         key(AuditDefect.SIGN_EMPTY_DATA, "AKP-CT-01"),
         key(AuditDefect.SIGN_INSTALLATION_ECDSA_FOREIGN, "AKP-CT-01"),
+        key(AuditDefect.SIGN_INSTALLATION_ECDSA_RAW, "AKP-CT-01"),
+        key(AuditDefect.KEY_INSTALLATION_INVALID_SPKI, "AKP-CT-01"),
+        key(AuditDefect.KEY_INSTALLATION_WRONG_CURVE, "AKP-CT-01"),
+        key(AuditDefect.SIGN_DISTINGUISHES_FOREIGN, "AKP-CT-02", "ISO-01"),
         key(AuditDefect.KEYS_THROW_WITHOUT_KEYS, "AKP-CT-04"),
     )
 

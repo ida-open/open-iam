@@ -154,8 +154,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
     }
 
     /**
-     * Die Prüfung einer Kette nach einem Restore: Die Lücke des Restore ist `RESTORE_GAP` (`NOTICE`), die der
-     * Mandanten mit `FINDINGS`, die der Installation mit `OK` (SPEC-222 Nr. 4 g) legt es nicht fest).
+     * Der Restore-Bericht nennt `FINDINGS` zu den Lücken und manipulierten Ketten (SPEC-222 Nr. 4 g)).
      */
     private fun verification(tenantId: TenantId?): ChainVerification {
         val mixes = defect == EntryDefect.LIFE_FINDING_MIXES_TENANTS
@@ -179,8 +178,7 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         val failing = findings.any { it.severity == FindingSeverity.MANIPULATION }
         val result = when {
             failing && defect == EntryDefect.LIFE_FINDING_RESULT_OK -> VerificationResult.OK
-            failing || tenantId != null -> VerificationResult.FINDINGS
-            else -> VerificationResult.OK
+            else -> VerificationResult.FINDINGS
         }
         return ChainVerification(shownId, result, findings = findings)
     }
@@ -197,7 +195,9 @@ class MemoryLifecycle(private val defect: EntryDefect?) : FrameworkLifecycle, Li
         val needsSequence = defect == EntryDefect.LIFE_VERIFICATION_INSTALLATION_NEEDS_SEQUENCE
         val installation = defect != EntryDefect.LIFE_VERIFICATION_NO_INSTALLATION &&
             (!needsSequence || restore.installationSequence != null)
-        val chains = tenants.map(::verification) + listOfNotNull(if (installation) verification(null) else null)
+        val ordered = if (defect == EntryDefect.LIFE_VERIFICATION_IN_RESTORE_ORDER) tenants
+        else tenants.sortedBy { it.value }
+        val chains = ordered.map(::verification) + listOfNotNull(if (installation) verification(null) else null)
         val dropped = if (defect == EntryDefect.LIFE_NOT_EXECUTED_DROPS_CHAIN) {
             chains.filter { it.result != VerificationResult.NOT_EXECUTED }
         } else {

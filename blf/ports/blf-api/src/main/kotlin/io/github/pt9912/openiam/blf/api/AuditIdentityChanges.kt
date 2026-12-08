@@ -7,7 +7,7 @@ import java.util.UUID
 /** Art des Ruheeintrags (SPEC-340 Nr. 2). Die Audit-Gruppe trägt dabei allein Kennungen. */
 enum class AuditDormantLinkKind { RELATION, ROLE_OWNER, ROLE_APPROVER, OFFER_APPROVER, REVIEWER }
 
-/** Kennungen und codierte Werte eines Organisationsereignisses (SPEC-341 Nr. 3). */
+/** Kennungen und codierte Werte eines Organisationsereignisses. [linkRef] nennt die Stellung (SPEC-341 Nr. 3). */
 data class AuditOrganisationChange(
     val transition: String,
     val identityId: UUID? = null,
@@ -23,7 +23,27 @@ data class AuditOrganisationChange(
     val linkSourceId: UUID? = null,
     val linkTargetId: UUID? = null,
     val sourceId: UUID? = null,
-)
+    val linkRef: String? = null,
+) {
+    @Deprecated("Frühere Audit-Feldform", level = DeprecationLevel.HIDDEN)
+    constructor(
+        transition: String,
+        identityId: UUID? = null,
+        unitId: UUID? = null,
+        parentUnitId: UUID? = null,
+        previousParentUnitId: UUID? = null,
+        managerId: UUID? = null,
+        previousManagerId: UUID? = null,
+        responsibleId: UUID? = null,
+        previousResponsibleId: UUID? = null,
+        linkKind: AuditDormantLinkKind? = null,
+        relationTypeId: String? = null,
+        linkSourceId: UUID? = null,
+        linkTargetId: UUID? = null,
+        sourceId: UUID? = null,
+    ) : this(transition, identityId, unitId, parentUnitId, previousParentUnitId, managerId, previousManagerId,
+        responsibleId, previousResponsibleId, linkKind, relationTypeId, linkSourceId, linkTargetId, sourceId, null)
+}
 
 /** Erfasster Wechsel der Zeitzone eines Mandanten (SPEC-339 Nr. 2, SPEC-341 Nr. 3). */
 data class AuditZoneChange(val from: ZoneId, val to: ZoneId) {
@@ -175,9 +195,7 @@ internal fun AuditEventDraft.checkIdentityChanges() {
 }
 
 private fun AuditEventDraft.checkOrganisationChanges() {
-    require(organisation == null || (action in ORGANISATION_ACTIONS && objectRef.kind == "OBJECT")) {
-        "organisation gehört zu einer Organisationsaktion mit Objektbezug"
-    }
+    organisation?.checkEvent(this)
     require(zoneChange == null || (action == "LIFECYCLE_TIME_ZONE_CHANGE" && hasRef("LIFECYCLE_SETTING", "time-zone"))) {
         "zoneChange gehört zu LIFECYCLE_TIME_ZONE_CHANGE mit Bezug time-zone"
     }
@@ -233,6 +251,9 @@ private fun AuditEventDraft.checkDataProtectionChanges() {
         require(outcome in RUN_OUTCOMES && (outcome != "REJECTED" || reasonCode != null)) {
             "Ein Pseudonymisierungslauf trägt ein Laufergebnis oder eine Abweisung mit Grund"
         }
+        require(outcome != "QUARANTINED" || reasonCode?.matches(RUN_FAILURE_CODE) == true) {
+            "Ein Lauf in Quarantäne nennt seinen fachlichen Fehlercode"
+        }
     }
     referenceRemoval?.let { change ->
         require(action == "REFERENCE_REMOVAL" && hasRef("TARGET_REFERENCE", change.targetId)) {
@@ -274,9 +295,7 @@ private fun AuditEventDraft.checkReidentification(change: AuditReidentification)
 
 private fun AuditEventDraft.hasRef(kind: String, id: String?) = objectRef.kind == kind && objectRef.id == id
 
-private val ORGANISATION_ACTIONS = setOf(
-    "ORGANISATION_CHANGE", "RESPONSIBLE_CHANGE", "RESPONSIBLE_LOST", "DORMANT_LINK_CHANGE",
-)
+private val RUN_FAILURE_CODE = Regex("[A-Z]+(?:_[A-Z0-9]+)+")
 private val CONTEXT_REJECTION_CODES = setOf("IDENTITY_CONTEXT_MISMATCH", "ACCESS_DENIED")
 private val SCHEDULED_LINK_CHANGES = setOf(AuditPrincipalLinkTransition.EXPIRED, AuditPrincipalLinkTransition.LAPSED)
 private val RUN_OUTCOMES = setOf("EXECUTED", "RESUMED", "REJECTED", "QUARANTINED")

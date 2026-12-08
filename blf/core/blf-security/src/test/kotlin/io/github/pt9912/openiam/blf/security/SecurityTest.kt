@@ -316,7 +316,7 @@ class SecurityTest {
         val objectRef = ObjectRef("OBJECT", "identity", runId.toString(), 1)
         return listOf(
             existing.copy(action = "ORGANISATION_CHANGE", objectRef = objectRef,
-                organisation = AuditOrganisationChange("fixture-code", identityId = runId)),
+                organisation = AuditOrganisationChange("SET_MANAGER", identityId = runId)),
             existing.copy(action = "LIFECYCLE_TIME_ZONE_CHANGE",
                 objectRef = ObjectRef("LIFECYCLE_SETTING", null, "time-zone", null),
                 zoneChange = AuditZoneChange(ZoneId.of("Europe/Berlin"), ZoneId.of("UTC"))),
@@ -351,9 +351,9 @@ class SecurityTest {
             existing.copy(action = "OBJECT_UPDATE", actor = Actor("system", "source-scheduler"), objectRef = identity,
                 source = AuditSourceChange(UUID(0, 4), id)),
             existing.copy(action = "SOURCE_RUN_CHANGE", objectRef = ObjectRef("SOURCE_RUN", null, id.toString(), null),
-                sourceRun = AuditSourceRun("fixture-code", AuditSourceRunState.RUNNING)),
+                sourceRun = AuditSourceRun("START", AuditSourceRunState.RUNNING)),
             existing.copy(action = "INVENTORY_RUN", objectRef = ObjectRef("INVENTORY_RUN", null, id.toString(), null),
-                inventory = AuditInventory("fixture-code", "directory")),
+                inventory = AuditInventory("REQUEST", "directory")),
             existing.copy(action = "TARGET_SETTING_CHANGE", objectRef = ObjectRef("TARGET_SETTING", null, "directory", null),
                 targetSetting = AuditTargetSetting(false)),
             existing.copy(action = "MAPPING_CHANGE", objectRef = ObjectRef("MAPPING", null, "directory", 1),

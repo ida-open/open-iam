@@ -143,6 +143,7 @@ class EntryViolationTest {
         life(EntryDefect.LIFE_REINIT_AFTER_CLOSED, "FLC-SC-05"),
         life(EntryDefect.LIFE_DURING_INITIALIZING_ACCEPTED, "FLC-SC-07"),
         life(EntryDefect.LIFE_READY_EARLY, "FLC-SC-07"),
+        life(EntryDefect.LIFE_VERIFICATION_IN_RESTORE_ORDER, "FLC-SC-08"),
         life(EntryDefect.LIFE_REPORT_DROPS_RESTORE_ID, "FLC-SC-08"),
         life(EntryDefect.LIFE_REPORT_DROPS_CONSUMERS, "FLC-SC-08"),
         life(EntryDefect.LIFE_VERIFICATION_WITHOUT_RESTORE, "FLC-SC-02"),
