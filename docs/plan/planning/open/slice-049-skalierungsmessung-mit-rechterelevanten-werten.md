@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-203` · `SPEC-386` · `SPEC-188` · `SPEC-190` · `SPEC-463`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex.
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-01.
 
