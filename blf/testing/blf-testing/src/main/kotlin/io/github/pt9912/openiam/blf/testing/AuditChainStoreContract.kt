@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AuditChainStore
+import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditHead
@@ -358,6 +359,7 @@ object AuditChainStoreContract {
         expectProgramError("remove bis zu einem Ereignis von B") {
             attempt(tenantA) { tx -> chain.remove(tx, tenantA, contractId(9)) }
         }
+        checkMissingCursors()
         expectProgramError("archive bis zu einem Ereignis von B") {
             attempt(tenantA) { tx -> chain.archive(tx, tenantA, contractId(9)) }
         }
@@ -370,6 +372,20 @@ object AuditChainStoreContract {
         oracle(head(tenantA) == headOfE5 && headOfE5.auditId == contractId(5)) { "remove änderte den Kettenkopf" }
         val sealed = unitOfWork.execute(tenantA) { tx -> append(tenantA, tx, 6) }
         oracle(sealed == headOfE5) { "seal des append nach remove erhielt nicht den Kopf von e5" }
+    }
+
+    private fun AuditChainStoreSubject.checkMissingCursors() {
+        val missing = listOf(3L, 99L, 9L)
+        val messages = missing.map { cursor ->
+            val failure = runCatching { records(tenantA, after = cursor) }.exceptionOrNull()
+            oracle(failure is AuditCursorNotFound && failure.cause == null && failure.suppressed.isEmpty()) {
+                "ein entfernter, unbekannter oder fremder Cursor wird neutral abgewiesen"
+            }
+            failure?.message
+        }
+        oracle(messages.all { it == AuditCursorNotFound().message }) {
+            "die Abweisung nennt die Ursache eines fehlenden Cursors"
+        }
     }
 
     /**

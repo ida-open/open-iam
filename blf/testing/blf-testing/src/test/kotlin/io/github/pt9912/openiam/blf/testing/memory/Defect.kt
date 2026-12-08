@@ -302,6 +302,9 @@ enum class Defect {
     /** `records` beachtet `after` nicht. */
     RECORDS_IGNORE_AFTER,
 
+    /** `records` liest beim unbekannten Cursor vom Anfang der Kette. */
+    RECORDS_UNKNOWN_CURSOR_STARTS_OVER,
+
     /** `records` beachtet `limit` nicht. */
     RECORDS_IGNORE_LIMIT,
 

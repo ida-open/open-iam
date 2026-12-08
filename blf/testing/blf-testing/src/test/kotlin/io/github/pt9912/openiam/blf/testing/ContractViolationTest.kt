@@ -369,6 +369,7 @@ class ContractViolationTest {
         v("audit-chain-store", Defect.IGNORES_TENANT_WRITE, "ISO-03"),
         v("audit-chain-store", Defect.SCOPE_NOT_CHECKED, "PERS-CT-18", "ISO-01", "ISO-03"),
         v("audit-chain-store", Defect.RECORDS_IGNORE_AFTER, "PERS-CT-16"),
+        v("audit-chain-store", Defect.RECORDS_UNKNOWN_CURSOR_STARTS_OVER, "PERS-CT-16"),
         v("audit-chain-store", Defect.RECORDS_IGNORE_LIMIT, "PERS-CT-16"),
         v("audit-chain-store", Defect.ARCHIVE_DROPS_RECORDS, "PERS-CT-16"),
         v("audit-chain-store", Defect.REMOVE_NOTHING, "PERS-CT-16", "ISO-03"),
