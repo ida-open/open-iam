@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
 
 **Berührte Spec-Stellen:** `SPEC-001` · `SPEC-253 Nr. 5` · `SPEC-254` · `SPEC-255 Nr. 1` ·
-`SPEC-364 Nr. 3` · `SPEC-386 Nr. 9` · `SPEC-388` · `SPEC-403` · `SPEC-405` · `SPEC-440 Nr. 1 und 2` ·
+`SPEC-364 Nr. 3` · `SPEC-382 Nr. 1 h)` · `SPEC-386 Nr. 9` · `SPEC-388` · `SPEC-403` · `SPEC-405` · `SPEC-440 Nr. 1 und 2` ·
 `SPEC-441 Nr. 4` · `SPEC-443 Nr. 3` · `SPEC-450 Nr. 2` · `SPEC-452 Nr. 2` · `SPEC-456` ·
 `SPEC-465 Nr. 3` · `SPEC-532`.
 
@@ -101,6 +101,10 @@ Slice 257 prüft dieselbe Auflösung in PostgreSQL für Live-Wert, Historie und 
   ergeben beim identischen Befehl denselben Digest und denselben Rücklesewert. Eine weitere Mikrosekunde ändert
   den Digest. Eine identische Wiederholung mit `[a,b]` liefert das vorherige Ergebnis. Die Liste `[b,a]` mit
   derselben Command-ID ergibt `COMMAND_ID_CONFLICT` und lässt das Objekt unverändert.
+  Eine aufzeichnende Policy sieht neue ungeschützte Objektwerte in `Resource.proposed` bei Anlage und Replay.
+  Vorgeschlagene pseudonymisierte Attribute erscheinen allein in `proposedProtected` (SPEC-382 Nr. 1 h)).
+  Im vorhandenen Regellauf führt eine tatsächlich ausgewertete native Wertart zur Abweisung, bis der
+  zugeordnete Laufzeitpfad die Wertart unterstützt.
 - Das Fallpaar für `ValidationRequest.properties` (SPEC-456) übergibt gültige und typfremde Objektwerte an
   dieselbe reine Snapshot-Prüfung wie `ObjectComponent`. Der bestehende Laufzeit-Port wird als Signatur geprüft.
   Die produktive Bindung von `BusinessLogicRuntime.validate` trägt `wave-004-kern`. Der Adapter-Vertragstest für

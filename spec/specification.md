@@ -3797,7 +3797,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    }
    Call { time, permissions[], correlationId }
    Resource {
-     kind: OBJECT | NEW | ALL_OF_TYPE | ANY_OF_TYPE | RECORD | TENANT, typeId?, objectId?, proposed?,
+     kind: OBJECT | NEW | ALL_OF_TYPE | ANY_OF_TYPE | RECORD | TENANT, typeId?, objectId?,
+     proposed?: Map<attributeId, ObjectValue>,
      proposedProtected[]?, proposedRelations[]? { relationTypeId, targetId }, attributeId?, explicit?, relationTypeId?,
      targetId?,
      recordKind?, recordId?, fields?, links?
