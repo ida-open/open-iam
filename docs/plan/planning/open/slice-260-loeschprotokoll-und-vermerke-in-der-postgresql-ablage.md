@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-411` · `SPEC-362` · `SPEC-052` · `SPEC-095` · `SPEC-187` · `SPEC-267` ·
 `SPEC-282` · `SPEC-416` · `SPEC-417` · `SPEC-470`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-260).
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -78,6 +78,9 @@ Die Umgebungsprobe nutzt einen Wegwerfklon, eine temporäre Compose-Überlagerun
 Sie belegt erfolgreiche TLS-Verbindung, eine TLS-Ablehnung und die erlaubten und verweigerten SQL-Operationen
 der beiden Laufzeitrollen. Die Probe ändert keine getrackten Dateien. Die dauerhafte Bindung des Durchstichs
 und die Lieferfälle folgen nach dem Claim in diesem Slice.
+
+Die Vorprobe auf `67a89ba3` beobachtet beide Datenbankcluster, TLS, Rollenrechte und erneutes Lesen
+nach Archiv-Neustart. [Umgebungsbeleg](../../../reviews/2026-12-08-slice-260-umgebungsprobe.md)
 
 - `in-progress` → `next`: Eine Port-Änderung oder eine unabhängig lieferbare Schemaänderung wird separat geplant.
 - `in-progress` → `open`: Ein benötigter Vertrag des produktiven Speichers ist ungeklärt.
