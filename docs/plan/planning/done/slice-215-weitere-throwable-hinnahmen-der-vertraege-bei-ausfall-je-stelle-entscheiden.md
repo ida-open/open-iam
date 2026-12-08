@@ -34,7 +34,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Fallläufe melden `ERROR`, wenn einer der in `SPEC-087` benannten Ausfallaufrufe einen Laufzeitfehler
 (`java.lang.Error`) wirft. Die Festlegung zu G-163-2 steht in
-[`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md).
+[`slice-193`](../next/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md).
 [`slice-192`](../done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md) setzt mit
 `attemptWithException` das Muster für `SRP-CT-03` und `CKP-CT-03`. Die folgenden Ausfallaufrufe sind betroffen:
 

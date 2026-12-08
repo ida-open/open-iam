@@ -205,11 +205,11 @@ dasteht.
   Seitenwahl bei Gleichstand (`SEEN_DEPTH`), der kürzeste Weg bei mehreren (`SEEN_PATH`), die Grenze bei `FAILED`
   (`SEEN_FAILED`) und die Rückfallwege von `ISO-10` stehen als Teil-Vermerk.
 - Kopplung zu
-  [`slice-193`](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md): Entscheidet der
+  [`slice-193`](../next/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md): Entscheidet der
   Architect dort G-163-3 so, dass `model` bei `DENY` nicht zum Vertrag gehört, sind `ISO-10` (Spezifikation und
   Fall) und die Orakel mit `model` bei `DENY` nachzuziehen; entscheidet er G-163-2 anders als die Lesart von `FAILED` in
   Nr. 11 h), gilt dasselbe für `PQP-SC-50` — **Ausgang:** weiter offen; Träger ist
-  [slice-193](../open/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md), das beide Fragen
+  [slice-193](../next/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md), das beide Fragen
   (G-163-3 und G-163-2) entscheidet und `slice-182` in seiner Berührung nennt.
 - Lesarten der Spezifikation, die das Lastenheft nicht wörtlich trägt: `unconsidered` bei `FAILED` und `NOT_ACTIVE`
   über eine abwesende Identität (Nr. 11 h), `PQP-SC-50`), `complete` bei `process` und bei `identities` mit dem
