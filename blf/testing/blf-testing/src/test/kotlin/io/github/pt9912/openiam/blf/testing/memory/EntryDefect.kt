@@ -70,6 +70,12 @@ enum class EntryDefect {
     /** `PSEUDONYMIZATION_RUN` ruht im gesperrten Mandanten nicht. */
     WORK_SUSPENDED_PSEUDONYMIZATION_RUNS,
 
+    /** Meldet ruhende Einheiten als bearbeitbaren Rest. */
+    WORK_RESTING_REPORTS_MORE,
+
+    /** Lässt einen fälligen Abgleich des Schlüsselbestands unbearbeitet. */
+    WORK_SKIPS_KEY_RECONCILIATION,
+
     /** Im gesperrten Mandanten ruht jede Arbeit, auch Zustellung und Entfernen. */
     WORK_SUSPENDED_STOPS_ALL,
 
@@ -315,6 +321,15 @@ enum class EntryDefect {
 
     /** Nach `READY` gelingt eine andere Anfrage. */
     LIFE_OTHER_REQUEST_ACCEPTED,
+
+    /** Meldet einen Zustandsfehler als gescheiterten Initialisierungsschritt. */
+    LIFE_STATE_INVALID_AS_INITIALIZATION_FAILED,
+
+    /** Meldet eine ungültige Ablagekonfiguration mit dem Broker-Code. */
+    LIFE_ARCHIVE_RETURNS_MESSAGING_CODE,
+
+    /** Meldet eine ungültige Verbrauchererklärung mit dem Broker-Code. */
+    LIFE_CONSUMERS_RETURN_MESSAGING_CODE,
 
     /** Nach einem Fehler bleibt `state` `INITIALIZING`. */
     LIFE_FAILURE_KEEPS_INITIALIZING,

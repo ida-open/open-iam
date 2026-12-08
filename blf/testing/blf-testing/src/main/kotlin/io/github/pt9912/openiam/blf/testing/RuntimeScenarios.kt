@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.Effect
 import io.github.pt9912.openiam.blf.api.EffectKind
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.SchemaViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -233,9 +234,15 @@ object RuntimeScenarios {
             "validate eines gültigen neuen Objekts ist nicht gültig: $valid"
         }
         val unknown = port.validate(context, validation(properties = mapOf("unknown" to text("x"))))
-        oracle(!unknown.valid && unknown.schemaViolations.isNotEmpty()) { "ein unbekanntes Attribut ist gültig" }
+        val unknownAttribute = SchemaViolation("properties.unknown", "UNKNOWN_ATTRIBUTE")
+        oracle(!unknown.valid && unknownAttribute in unknown.schemaViolations) {
+            "validate nennt für ein unbekanntes Attribut nicht UNKNOWN_ATTRIBUTE an properties.unknown"
+        }
         val wrongType = port.validate(context, validation(properties = mapOf(RuntimeWorld.FLAG to text("yes"))))
-        oracle(!wrongType.valid && wrongType.schemaViolations.isNotEmpty()) { "ein Wert falschen Typs ist gültig" }
+        val typeMismatch = SchemaViolation("properties.${RuntimeWorld.FLAG}", "TYPE_MISMATCH")
+        oracle(!wrongType.valid && typeMismatch in wrongType.schemaViolations) {
+            "validate nennt für den Wert falschen Typs nicht TYPE_MISMATCH an properties.${RuntimeWorld.FLAG}"
+        }
         val duplicate = port.validate(context, validation(properties = mapOf(RuntimeWorld.KEY to text("k1"))))
         oracle(duplicate.valid && duplicate.schemaViolations.isEmpty()) {
             "validate prüft die Eindeutigkeit (SPEC-456 Nr. 2: nicht die Eindeutigkeit)"

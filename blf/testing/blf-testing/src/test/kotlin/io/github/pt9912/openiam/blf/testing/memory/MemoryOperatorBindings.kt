@@ -92,11 +92,20 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         val holder = wanted.entries.firstOrNull { (value, origin) ->
             claims[value]?.let { it != tenantId } == true && claimChecked(origin)
         }?.let { claims[it.key] }
-        val invalid = holder != null || idsInvalid(old, bindings, removed) || kindsInvalid(bindings)
+        val foreign = bindings.firstOrNull { it.tenantId != tenantId }?.tenantId
+            .takeUnless { defect == OB_FOREIGN_TENANT_ACCEPTED }
+        val invalid = foreign != null || holder != null || idsInvalid(old, bindings, removed) || kindsInvalid(bindings)
         if (!invalid) return
         if (defect == OB_INVALID_APPLIED) stands[key(tenantId)] = bindings
-        if (defect != OB_INVALID_NOT_RECORDED) record(tenantId, "REJECTED", old, old, emptyList(), null)
-        val text = if (defect == OB_CLAIM_NAMES_HOLDER && holder != null) "gebunden in ${holder.value}" else "invalid"
+        if (defect != OB_INVALID_NOT_RECORDED) {
+            val exposed = foreign?.value.takeIf { defect == OB_REJECT_EVENT_NAMES_FOREIGN_TENANT }
+            record(tenantId, "REJECTED", old, old, emptyList(), null, exposed)
+        }
+        val text = when {
+            defect == OB_REJECT_ERROR_NAMES_FOREIGN_TENANT && foreign != null -> "fremde tenantId ${foreign.value}"
+            defect == OB_CLAIM_NAMES_HOLDER && holder != null -> "gebunden in ${holder.value}"
+            else -> "invalid"
+        }
         throw BlfException(ErrorCode.OPERATOR_BINDING_INVALID, text)
     }
 
@@ -228,6 +237,7 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         new: List<OperatorBinding>,
         removedIds: List<String>,
         changedBy: Actor?,
+        exposedTenant: String? = null,
     ) {
         val before = old.associateBy { it.bindingId }
         val after = new.associateBy { it.bindingId }
@@ -240,7 +250,7 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         val swapped = defect == OB_EVENT_SWAPS_ADDED_AND_REMOVED
         val default = Actor("system", if (defect == OB_EVENT_DEFAULT_ACTOR_WRONG) "allowlist" else "operator-binding")
         val actor = if (defect == OB_EVENT_ACTOR_IGNORES_CHANGED_BY) default else changedBy ?: default
-        val ids = listOf("added=$added", "removed=$removed", "changed=$changed")
+        val ids = listOfNotNull("added=$added", "removed=$removed", "changed=$changed", exposedTenant)
         events.getOrPut(key(tenantId)) { ArrayList() } += BindingChange(
             outcome, actor, if (swapped) removed.toSet() else added, if (swapped) added else removed.toSet(),
             if (defect == OB_EVENT_OMITS_CHANGED) emptySet() else changed.toSet(),

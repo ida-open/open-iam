@@ -246,7 +246,13 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
         val block = mark.blockVersion.takeUnless { defect == UV_DIGEST_IGNORES_BLOCK_VERSION }
         val varies = if (defect == UV_DIGEST_VARIES) previews++ else 0
         val text = "$value|$stand|$read|$block|$varies"
-        return MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        val bytes = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+        val digest = bytes.joinToString("") { "%02x".format(it) }
+        return when (defect) {
+            UV_DIGEST_UPPERCASE -> digest.uppercase()
+            UV_DIGEST_TRUNCATED -> digest.dropLast(1)
+            else -> digest
+        }
     }
 
     // confirm

@@ -344,6 +344,18 @@ sind Broker und Workflow-Engine nicht erforderlich.
 
 **Grenzen:** Ob Ihr Adapter die Aussteller bindet, sieht das Framework nicht; allein der Vertragsfall belegt es.
 
+Für `OperatorBindingPort.apply` verwenden alle Bindungen die Mandantenkennung des Aufrufs. Die Abweisung einer
+Liste mit abweichender Kennung erhält den übernommenen Stand und meldet `OPERATOR_BINDING_INVALID`. Fehler und
+Abweisungsereignis nennen die andere Kennung nicht.
+
+Für `confirm` an `UndeterminedValuePort` übergeben Sie den `previewDigest` unverändert aus `preview`. Der SHA-256-Text
+besteht aus 64 kleingeschriebenen Hexadezimalzeichen.
+
+Die optionalen Fixture-Schnittstellen `LifecycleConfigurationFixture` und `PseudonymKeyReconciliationFixture`
+stellen die Vorbedingungen für zusätzliche Einstiegsszenarien her. Bei der Hintergrundarbeit stellt
+`makeDue(PSEUDONYMIZATION_RUN, tenantId, count)` genau `count` Läufe bereit. Den fälligen Abgleich des Schlüsselbestands
+bereitet die zusätzliche Fixture separat vor. Die Fälle beobachten die Wirkung des Abgleichs nach `runDue`.
+
 ## Fehler beheben
 
 Suchen Sie das [Fehlerbild](#nachschlagen-fehlerbilder), beheben Sie die Ursache und wiederholen Sie den Lauf.

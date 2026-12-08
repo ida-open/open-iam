@@ -64,8 +64,7 @@ object OperatorBindingScenarios {
     private const val MAX_ID = 64
     private const val SEEN = "ohne die Folgen der Entfernung eines Ziels nach SPEC-357 Nr. 4 a) bis i), den Hinweis " +
         "nach SPEC-501 Nr. 10, singleHolder (Nr. 7), die Form von location je adapterType, die Angaben einer Quelle " +
-        "über das Netz, gleichzeitige Übernahmen desselben Werts, den Neubeginn der Läufe nach einem Fehler und das " +
-        "Verhältnis der tenantId einer Bindung zu der der Übergabe"
+        "über das Netz, gleichzeitige Übernahmen desselben Werts und den Neubeginn der Läufe nach einem Fehler"
     private val unchecked = Actor("any-issuer", "any-person")
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
@@ -83,6 +82,7 @@ object OperatorBindingScenarios {
         ContractCase("OBP-SC-08", SEEN, ::treatsAnUnknownRemovedIdByTheTargetsItNames),
         ContractCase("OBP-SC-09", SEEN, ::keepsTenantsApart),
         ContractCase("OBP-SC-10", SEEN, ::keepsTheStateWhenTheTransactionFails),
+        ContractCase("OBP-SC-11", SEEN, ::rejectsBindingOfAnotherTenant),
     )
 
     private fun source(number: Int, id: String = "src-$number", tenantId: TenantId = A) = OperatorBinding(
@@ -362,6 +362,33 @@ object OperatorBindingScenarios {
         oracle(executed(B).size == 1 && executed(A).size == 2) {
             "ein Ereignis steht in der Kette eines anderen Mandanten"
         }
+    }
+
+    /** Eine fremde Mandantenkennung weist die gesamte Liste ab und bleibt aus Fehler und Ereignis. */
+    private fun rejectsBindingOfAnotherTenant(subject: OperatorBindingSubject) = with(subject) {
+        val retained = source(1)
+        val removedOnlyOnSuccess = target(4)
+        val stand = listOf(retained, removedOnlyOnSuccess)
+        val foreignStand = source(2, tenantId = B)
+        apply(A, stand)
+        apply(B, listOf(foreignStand))
+        val priorChanges = fixture.changes(B)
+        val priorRemovals = fixture.removedTargets(A) to fixture.removedTargets(B)
+        val replacement = retained.copy(location = "/data/replacement.csv")
+        val supplied = listOf(replacement, source(3, tenantId = B))
+        expectInvalid(
+            "eine Bindung mit abweichender tenantId",
+            removed = listOf(removedOnlyOnSuccess.bindingId),
+            bindings = supplied,
+        )
+        oracle(fixture.adopted(A) == stand && fixture.adopted(B) == listOf(foreignStand)) {
+            "die abgewiesene Übergabe hat einen Bindungsstand geändert"
+        }
+        val observedRemovals = fixture.removedTargets(A) to fixture.removedTargets(B)
+        oracle(fixture.changes(B) == priorChanges && observedRemovals == priorRemovals) {
+            "die abgewiesene Übergabe hat die fremde Ereigniskette oder die Zielentfernungen geändert"
+        }
+        oracle(B.value !in fixture.changes(A).last().text) { "das Abweisungsereignis nennt den anderen Mandanten" }
     }
 
     private fun keepsTheStateWhenTheTransactionFails(subject: OperatorBindingSubject) = with(subject) {

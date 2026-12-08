@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWork.ISSUER_REJECTION_SUMMARY
+import io.github.pt9912.openiam.blf.api.BackgroundWork.PSEUDONYMIZATION_RUN
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -12,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.testing.IssuerRejectionSummaryFixture
 import io.github.pt9912.openiam.blf.testing.ProcessedUnit
 import io.github.pt9912.openiam.blf.testing.ProcessingHold
+import io.github.pt9912.openiam.blf.testing.PseudonymKeyReconciliationFixture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -21,12 +23,12 @@ private const val HOLD_MILLIS = 20_000L
 /**
  * `BackgroundWorkPort` im Speicher mit der Fixture dahinter (SPEC-486). Das Double führt [ownedWork]; eine Einheit ist
  * ein Eintrag, den ein Aufruf bearbeitet. Im gesperrten Mandanten ruhen Neuberechnung, Prozesse und die Läufe der
- * Pseudonymisierung (SPEC-301 Nr. 6 a)); Zustellung, Entfernen und die übrige Arbeit laufen.
+ * Pseudonymisierung (SPEC-301 Nr. 6 a)). Zustellung, Entfernen und der fällige Schlüsselabgleich laufen weiter.
  */
 class MemoryBackgroundWork(
     private val defect: EntryDefect?,
     override val ownedWork: Set<BackgroundWork> = KERNEL_WORK,
-) : BackgroundWorkPort, IssuerRejectionSummaryFixture {
+) : BackgroundWorkPort, IssuerRejectionSummaryFixture, PseudonymKeyReconciliationFixture {
     private val issuerSummaries = MemoryIssuerSummaries(GROUP_SIZE, defect)
     private class Hold(val work: BackgroundWork) : ProcessingHold {
         @Volatile
@@ -46,6 +48,8 @@ class MemoryBackgroundWork(
     private val tenants = LinkedHashMap<TenantId, TenantState>()
     private val units = HashMap<Pair<BackgroundWork, TenantId>, MutableList<String>>()
     private val done = HashMap<BackgroundWork, MutableList<ProcessedUnit>>()
+    private val pendingReconciliations = HashSet<TenantId>()
+    private val completedReconciliations = HashMap<TenantId, Int>()
     private val unavailable = HashSet<TenantId>()
     private var ready = true
     private var numbering = 0
@@ -67,6 +71,17 @@ class MemoryBackgroundWork(
     override fun makeDue(work: BackgroundWork, tenantId: TenantId, count: Int) {
         repeat(count) { units.getOrPut(work to tenantId) { ArrayList() } += "unit-${numbering++}" }
     }
+
+    @Synchronized
+    override fun makeKeyReconciliationDue(tenantId: TenantId) {
+        pendingReconciliations += tenantId
+    }
+
+    @Synchronized
+    override fun keyReconciliationDue(tenantId: TenantId): Boolean = tenantId in pendingReconciliations
+
+    @Synchronized
+    override fun completedKeyReconciliations(tenantId: TenantId): Int = completedReconciliations[tenantId] ?: 0
 
     @Synchronized
     override fun due(work: BackgroundWork, tenantId: TenantId): Int = units[work to tenantId]?.size ?: 0
@@ -160,13 +175,17 @@ class MemoryBackgroundWork(
     private fun suspendedState(state: TenantState?) = state == TenantState.SUSPENDED ||
         (state == TenantState.DELETION_PENDING && defect != EntryDefect.WORK_DELETION_PENDING_PROCESSES)
 
-    private class Claim(val taken: List<String>, val more: Boolean)
+    private class Claim(val taken: List<String>, val more: Boolean, val reconciliation: Boolean)
 
     private fun group(work: BackgroundWork, tenantId: TenantId, context: TenantId): WorkResult {
         val claim = claim(work, tenantId) ?: return WorkResult(0, false)
         pause(work)
-        val leaked = synchronized(this) { finish(work, tenantId, context, claim.taken) }
-        return WorkResult(claim.taken.size + leaked, claim.more)
+        val reconciliationCount = if (claim.reconciliation) 1 else 0
+        val leaked = synchronized(this) {
+            if (claim.reconciliation) completedReconciliations.merge(tenantId, 1, Int::plus)
+            finish(work, tenantId, context, claim.taken, reconciliationCount)
+        }
+        return WorkResult(claim.taken.size + reconciliationCount + leaked, claim.more)
     }
 
     private fun pause(work: BackgroundWork) {
@@ -175,15 +194,26 @@ class MemoryBackgroundWork(
         held.released.await(HOLD_MILLIS, TimeUnit.MILLISECONDS)
     }
 
-    /** Übernimmt höchstens eine Gruppe; `null`, wo die Arbeit im Zustand des Mandanten ruht. */
+    /** Übernimmt höchstens eine Gruppe einschließlich eines fälligen Schlüsselabgleichs. */
     private fun claim(work: BackgroundWork, tenantId: TenantId): Claim? = synchronized(this) {
         if (tenantId in unavailable) refuse(ErrorCode.PERSISTENCE_UNAVAILABLE)
-        if (rests(work, tenants[tenantId])) return null
+        val resting = rests(work, tenants[tenantId])
+        val reconciliation = work == PSEUDONYMIZATION_RUN &&
+            defect != EntryDefect.WORK_SKIPS_KEY_RECONCILIATION && pendingReconciliations.remove(tenantId)
+        if (resting) {
+            if (reconciliation) return Claim(emptyList(), false, true)
+            if (defect == EntryDefect.WORK_RESTING_REPORTS_MORE && due(work, tenantId) > 0) {
+                return Claim(emptyList(), true, false)
+            }
+            return null
+        }
         val list = units.getOrPut(work to tenantId) { ArrayList() }
-        val taken = list.take(groupLimit())
+        val reconciliationCount = if (reconciliation) 1 else 0
+        val taken = list.take(groupLimit() - reconciliationCount)
         val leased = defect != EntryDefect.WORK_NO_LEASE
         if (leased) list.removeAll(taken.toSet())
-        Claim(taken, moreAfter(list.size - if (leased) 0 else taken.size, taken.size))
+        val remaining = list.size - if (leased) 0 else taken.size
+        Claim(taken, moreAfter(remaining, taken.size + reconciliationCount), reconciliation)
     }
 
     private fun rests(work: BackgroundWork, state: TenantState?): Boolean {
@@ -210,10 +240,13 @@ class MemoryBackgroundWork(
     }
 
     /** Schließt ab und liefert die Zahl der Einheiten anderer Mandanten, die `WORK_TENANT_SCOPE_LEAKS` bearbeitet. */
-    private fun finish(work: BackgroundWork, tenantId: TenantId, context: TenantId, taken: List<String>): Int {
+    private fun finish(
+        work: BackgroundWork, tenantId: TenantId, context: TenantId, taken: List<String>, reconciliationCount: Int,
+    ): Int {
         if (defect == EntryDefect.WORK_NO_LEASE) units[work to tenantId]?.removeAll(taken.toSet())
         done.getOrPut(work) { ArrayList() } += taken.map { ProcessedUnit(context, tenantId, it) }
-        return if (defect == EntryDefect.WORK_TENANT_SCOPE_LEAKS) leak(work, tenantId, taken.size) else 0
+        val processed = taken.size + reconciliationCount
+        return if (defect == EntryDefect.WORK_TENANT_SCOPE_LEAKS) leak(work, tenantId, processed) else 0
     }
 
     private fun moreAfter(left: Int, takenCount: Int): Boolean = when (defect) {
