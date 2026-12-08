@@ -136,7 +136,7 @@ interface PolicyPort {
 }
 
 /** Abweisung mit Audit nach dem Rollback durch den Anwendungsfall (SPEC-442). */
-class AuditedPolicyRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
+class AuditedAuthorizationRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
 
 /** Aufrufer nach Mandant, Principal und zugeordneter Identität (SPEC-440 Nr. 6). */
 data class Caller(

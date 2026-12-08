@@ -6,7 +6,7 @@ import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
 import io.github.pt9912.openiam.blf.api.PackageRef
-import io.github.pt9912.openiam.blf.api.AuditedPolicyRejection
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditApprovalSigner
@@ -160,9 +160,13 @@ class RulePackageCatalog private constructor(
                 authorization.authorize(tx, caller, listOf(Question(SUBMIT, Resource(ResourceKind.TENANT, null))))
             }
             approvals.checkForm(approval)
-            val rejection = Rejection(caller, head.getOrNull()?.packageId, version = null)
+            val packageId = head.getOrNull()?.packageId ?: RulePackageReader.packageIdOf(packageFile)
+            val rejection = Rejection(caller, packageId, version = null)
             val read = checkedPackage(head, rejection)
-            val stand = receive(tx, tenantId, read, approval, rejection)
+            val receiptRejection = if (read.isModel) Rejection(caller, read.packageId, null,
+                RuleApprovalChange(RuleApprovalTransition.RECEIVED, read.version, read.digest))
+            else rejection
+            val stand = receive(tx, tenantId, read, approval, receiptRejection)
             audit.append(
                 tx,
                 TransactionScope.Tenant(tenantId),
@@ -317,24 +321,19 @@ class RulePackageCatalog private constructor(
 
     override fun activate(context: SecurityContext, packageId: String, version: String, digest: String): RuleStand {
         val tenantId = checkForm(context)
-        if (
-            !RulePackageReader.isPackageId(packageId) ||
-            !RulePackageReader.isPackageId(version) ||
-            !DIGEST.matches(digest)
-        ) {
-            throw BlfException(
-                ErrorCode.SCHEMA_VALIDATION_FAILED,
-                "Kennung hat nicht die Form nach SPEC-463 Nr. 1 a) und 4",
-            )
-        }
         return try {
             approvals.ordered(tenantId) {
                 transaction(tenantId, CounterMode.ADVANCE) { tx ->
                     val caller = authorization.resolve(tx, context, LockMode.SHARED)
-                    if (!isModel(tx, tenantId, packageId)) {
+                    val ref = PackageRef(packageId, version, digest)
+                    val valid = activationForm(ref)
+                    if (!valid || !isReceivedModel(tx, tenantId, ref)) {
                         val question = Question(ACTIVATE, Resource(ResourceKind.TENANT, null))
                         authorization.authorize(tx, caller, listOf(question))
                     }
+                    if (!valid) throw BlfException(
+                        ErrorCode.SCHEMA_VALIDATION_FAILED, "Kennung hat nicht die Form nach SPEC-463 Nr. 1 a) und 4",
+                    )
                     activate(tx, caller, packageId, version, digest)
                 }
             }
@@ -342,6 +341,13 @@ class RulePackageCatalog private constructor(
             same.stand
         }
     }
+
+    private fun activationForm(ref: PackageRef): Boolean =
+        RulePackageReader.isPackageId(ref.packageId) && RulePackageReader.isPackageId(ref.version) &&
+            DIGEST.matches(ref.digest)
+
+    private fun isReceivedModel(tx: Transaction, tenantId: TenantId, ref: PackageRef): Boolean =
+        isModel(tx, tenantId, ref.packageId) && modelReceipt(tx, tenantId, ref) != null
 
     private fun activate(
         tx: Transaction,
@@ -352,7 +358,6 @@ class RulePackageCatalog private constructor(
     ): RuleStand {
         val tenantId = caller.tenantId
         val rejection = Rejection(caller, packageId, version = null)
-        rejection.unless { approvals.requireActivationReady(tenantId) }
         records.get(tx, tenantId, SEQUENCE, listOf(text(COUNTER)), LockMode.EXCLUSIVE)
         val receipt =
             records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
@@ -360,6 +365,10 @@ class RulePackageCatalog private constructor(
         val sequence = long(receipt, "sequence")
         val stand = RuleStand(packageId, version, digest, sequence)
         val model = isModel(tx, tenantId, packageId)
+        val failure = Rejection(caller, packageId, sequence, if (model) RuleApprovalChange(
+            RuleApprovalTransition.ACTIVATED, stand.version, stand.digest,
+        ) else null)
+        failure.unless { approvals.requireActivationReady(tenantId) }
         val stateKey = listOf(text(if (model) MODEL_STATE else "package:$packageId"))
         val state = records.get(tx, tenantId, STATE, stateKey, LockMode.EXCLUSIVE)
         if (
@@ -370,7 +379,7 @@ class RulePackageCatalog private constructor(
         ) {
             throw AlreadyActive(stand)
         }
-        checkActivation(tx, tenantId, stand, receipt, state, Rejection(caller, packageId, sequence))
+        checkActivation(tx, tenantId, stand, receipt, state, failure)
         val changes = Record(
             mapOf(
                 "package_id" to text(packageId), "active_version" to text(version), "active_digest" to text(digest),
@@ -613,11 +622,12 @@ class RulePackageCatalog private constructor(
         private val caller: Caller,
         private val packageId: String?,
         private val version: Long?,
+        private val ruleApproval: RuleApprovalChange? = null,
     ) {
         fun of(code: ErrorCode, message: String?): RuntimeException =
             AuditedRejection(
                 BlfException(code, message ?: code.name),
-                event(caller, packageId, version, "REJECTED", code),
+                event(caller, packageId, version, "REJECTED", code).copy(ruleApproval = ruleApproval),
             )
 
         /** [work], eine [BlfException] daraus als Abweisung mit ihrem Code. */
@@ -646,7 +656,7 @@ class RulePackageCatalog private constructor(
                 counters.lock(tx, tenantId, CounterKey.Rights, mode)
                 work(tx)
             }
-        } catch (rejection: AuditedPolicyRejection) {
+        } catch (rejection: AuditedAuthorizationRejection) {
             AuditedRejection(rejection, rejection.event)
         } catch (rejection: AuditedRejection) {
             rejection

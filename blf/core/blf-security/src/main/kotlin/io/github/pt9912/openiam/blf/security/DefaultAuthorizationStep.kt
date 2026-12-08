@@ -3,7 +3,7 @@ package io.github.pt9912.openiam.blf.security
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.ObjectRef
-import io.github.pt9912.openiam.blf.api.AuditedPolicyRejection
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
@@ -113,11 +113,11 @@ class DefaultAuthorizationStep(
     private fun rejectDecision(caller: Caller, decision: PolicyDecision): Nothing {
         val code = decision.code?.takeIf { it in FAILED_CODES } ?: ErrorCode.POLICY_UNAVAILABLE
         val stand = decision.rejectedStand ?: throw BlfException(code)
-        throw AuditedPolicyRejection(code, AuditEventDraft(
+        throw AuditedAuthorizationRejection(code, AuditEventDraft(
             tenantId = caller.tenantId, auditId = UUID.randomUUID(), actor = Actor("system", "catalog"),
             action = "RULE_PACKAGE_CHANGE", objectRef = ObjectRef("RULE_PACKAGE", null, stand.packageId, null),
             occurredAt = clock.now(), correlationId = caller.call.correlationId, outcome = "REJECTED",
-            reasonCode = code.name,
+            reasonCode = ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name,
             ruleApproval = RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest),
         ))
     }

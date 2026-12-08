@@ -68,11 +68,15 @@ private class ModelEvaluation(
 
     fun matches(expression: Expr?, prohibited: Boolean): Boolean {
         if (expression == null) return true
+        if (references(expression, "resource")) {
+            when (request.resource.kind) {
+                ResourceKind.ALL_OF_TYPE -> return prohibited
+                ResourceKind.ANY_OF_TYPE -> return !prohibited
+                else -> Unit
+            }
+        }
         if (request.call == null && references(expression, "call")) return prohibited
         val value = evaluate(expression)
-        if (request.resource.kind == ResourceKind.ANY_OF_TYPE && references(expression, "resource")) {
-            return !prohibited
-        }
         return if (value is TypedValue.Bool) value.value else prohibited
     }
 
@@ -105,6 +109,11 @@ private class ModelEvaluation(
 
     private fun operation(expr: Expr.Call): ObjectValue? {
         val args = expr.args.map(::evaluate)
+        val attr = expr.args.singleOrNull() as? Expr.Attr
+        if (attr?.source == "resource" && attr.name in request.resource.proposedProtected.orEmpty()) {
+            if (expr.op == "exists") return TypedValue.Bool(true)
+            if (expr.op == "isNull") return TypedValue.Bool(false)
+        }
         if (args.any { it == UndeterminedValue }) return UndeterminedValue
         if (expr.op == "coalesce") return args.firstOrNull { it != null }
         if (expr.op == "exists") return TypedValue.Bool(args.single() != null)

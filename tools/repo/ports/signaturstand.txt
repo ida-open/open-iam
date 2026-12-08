@@ -312,7 +312,7 @@ fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<Polic
 fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision
 fun deleteTenant(tenantId: TenantId)
 }
-class AuditedPolicyRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
+class AuditedAuthorizationRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
 data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, )
 data class Question(val action: String, val resource: Resource)
 interface AuthorizationStep {
@@ -502,6 +502,7 @@ PRINCIPAL_LINK_INVALID,
 PRINCIPAL_OPENING_INVALID,
 SOURCE_CONFIGURATION_INVALID,
 POLICY_RELATION_TARGET_MISSING,
+POLICY_MODEL_TESTS_FAILED,
 OBJECT_REFERENCED,
 RELATION_INVALID,
 MANAGED_TYPE_WRITE_REJECTED,

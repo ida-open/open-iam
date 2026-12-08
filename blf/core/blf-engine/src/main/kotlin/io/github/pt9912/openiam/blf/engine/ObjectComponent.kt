@@ -5,7 +5,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
-import io.github.pt9912.openiam.blf.api.AuditedPolicyRejection
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
@@ -278,9 +278,10 @@ class ObjectComponent(
     override fun get(context: SecurityContext, typeId: String, objectId: UUID): ObjectInstance {
         val tenantId = checkForm(context, commandId = null, typeId = typeId, attributeIds = emptySet())
         return transaction(tenantId) { tx ->
+            if (modelAttributeChecks) counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             val snapshot = catalog.snapshot(typeId)
-            val stored = snapshot?.let { objects.find(tx, tenantId, typeId, objectId, forUpdate = false) }
+            val stored = snapshot?.let { objects.find(tx, tenantId, typeId, objectId, forUpdate = modelAttributeChecks) }
             authorization.authorize(tx, caller, listOf(Question(OBJECT_READ, resourceOf(typeId, stored))))
             if (snapshot == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
             readable(tx, caller, stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND))
@@ -504,7 +505,7 @@ class ObjectComponent(
     private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T {
         val rejected = try {
             return attempts(tenantId, work)
-        } catch (rejection: AuditedPolicyRejection) {
+        } catch (rejection: AuditedAuthorizationRejection) {
             attempts(tenantId) { tx ->
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
                 audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejection.event))

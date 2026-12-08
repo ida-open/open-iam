@@ -153,9 +153,8 @@ internal class ModelField(val value: JsonValue, val path: String) {
             ?: malformed(path, "kein Objekt")
 
     fun only(vararg allowed: String) {
-        children().values.firstOrNull { it.path.substringAfterLast('.') !in allowed }?.let {
-            malformed(it.path, "Feld im Modellprofil unzulässig")
-        }
+        val invalid = children().keys.firstOrNull { it !in allowed } ?: return
+        malformed("$path.$invalid", "Feld im Modellprofil unzulässig")
     }
 
     fun optional(key: String) = children()[key]

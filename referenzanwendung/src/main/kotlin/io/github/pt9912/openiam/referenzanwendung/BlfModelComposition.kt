@@ -1,7 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -34,6 +39,7 @@ import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import java.sql.Connection
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Eigenständiger BLF-Einstieg mit echtem Modellkatalog und einer Registrierung ohne IAM-Identitätstyp. */
@@ -54,7 +60,7 @@ class BlfModelComposition(
     val policyData = BlfObjectPolicyData(store)
     val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate)
     val authorization: AuthorizationStep = IdentityFreeAuthorization(
-        DefaultAuthorizationStep(tenants, policy, policyData, clock),
+        DefaultAuthorizationStep(tenants, policy, policyData, clock), clock,
     )
     val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(snapshot), ProcessDeclarations(emptyList()),
@@ -73,7 +79,7 @@ class BlfModelComposition(
         initialized.set(true)
     }
 
-    private fun modelCandidate(tx: Transaction, scope: TransactionScope, ref: io.github.pt9912.openiam.blf.api.PackageRef) =
+    private fun modelCandidate(tx: Transaction, scope: TransactionScope, ref: PackageRef) =
         catalog.modelCandidate(tx, scope, ref)
 
     companion object {
@@ -86,10 +92,26 @@ class BlfModelComposition(
     }
 }
 
-private class IdentityFreeAuthorization(private val authorization: AuthorizationStep) : AuthorizationStep by authorization {
+private class IdentityFreeAuthorization(
+    private val authorization: AuthorizationStep,
+    private val clock: Clock,
+) : AuthorizationStep by authorization {
     override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode) =
-        authorization.resolve(tx, context, lock).also {
-            if (context.identityId != null) throw BlfException(ErrorCode.IDENTITY_CONTEXT_MISMATCH)
+        authorization.resolve(tx, context, lock).also { caller ->
+            val identity = context.identityId ?: return@also
+            val claimed = try {
+                UUID.fromString(identity).takeIf { it.toString() == identity }
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+            val code = ErrorCode.IDENTITY_CONTEXT_MISMATCH
+            throw AuditedAuthorizationRejection(code, AuditEventDraft(
+                tenantId = caller.tenantId, auditId = UUID.randomUUID(),
+                actor = Actor(caller.principal.issuer, caller.principal.principalId), action = "IDENTITY_CONTEXT_REJECTED",
+                objectRef = ObjectRef("TENANT", null, caller.tenantId.value, null),
+                occurredAt = clock.now(), correlationId = caller.call.correlationId, outcome = "REJECTED",
+                reasonCode = code.name, principalLink = AuditPrincipalLink.ContextRejected(claimed),
+            ))
         }
 }
 

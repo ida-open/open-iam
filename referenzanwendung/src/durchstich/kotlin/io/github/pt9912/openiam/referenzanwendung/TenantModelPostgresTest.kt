@@ -1,6 +1,15 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
+import io.github.pt9912.openiam.blf.api.Resource
+import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
+import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.Subject
+import io.github.pt9912.openiam.blf.api.TestOutcome
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -93,6 +102,10 @@ class TenantModelPostgresTest {
         val bad = own.author!!.copy(signature = "AA==")
         rejected(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { app.catalog.submit(context, invalid, own.copy(author = bad)) }
         rejected(ErrorCode.RULE_PACKAGE_SUPERSEDED) { activate(older) }
+        val superseded = events().single { it.reasonCode == ErrorCode.RULE_PACKAGE_SUPERSEDED.name }
+        assertEquals(older.version, superseded.ruleApproval?.version)
+        assertEquals(older.digest, superseded.ruleApproval?.digest)
+        assertEquals(RuleApprovalTransition.ACTIVATED, superseded.ruleApproval?.transition)
         val rule = """{"formatVersion":"1","packageId":"spaeter","version":"2"}""".toByteArray()
         val privileged = install(packageBytes("management", allowSubmit = true))
         rejected(ErrorCode.RULE_PACKAGE_REJECTED) {
@@ -118,6 +131,9 @@ class TenantModelPostgresTest {
         val next = submit(packageBytes("wartet"))
         val identity = context.copy(identityId = UUID.randomUUID().toString(), permissions = setOf("submit"))
         rejected(ErrorCode.IDENTITY_CONTEXT_MISMATCH) { activate(next, identity) }
+        val claimed = events().single { it.action == "IDENTITY_CONTEXT_REJECTED" }
+        assertEquals(Actor(context.issuer, context.principalId), claimed.actor)
+        assertEquals(AuditPrincipalLink.ContextRejected(UUID.fromString(identity.identityId)), claimed.principalLink)
         withAuditFailure("tenant_model_block_activate",
             "NOT (tenant_id = '${tenant.value}' AND action = 'RULE_PACKAGE_CHANGE' AND outcome = 'EXECUTED')") {
             rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { activate(next) }
@@ -144,12 +160,86 @@ class TenantModelPostgresTest {
         val loaded = events().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
         assertEquals("defektes-modell", loaded.correlationId)
         assertEquals(Actor("system", "catalog"), loaded.actor)
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, loaded.reasonCode)
         assertEquals(active.digest, loaded.ruleApproval?.digest)
+        assertEquals(active.digest, storedActiveDigest())
         assertNull(loaded.ruleApproval?.author)
         withAuditFailure("tenant_model_block_load", "NOT (tenant_id = '${tenant.value}' AND outcome = 'REJECTED')") {
             rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { app.objects.get(caller, TYPE, OBJECT_ID) }
         }
         assertEquals(1, events().count { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
+    }
+
+    @Test
+    fun `Aktivierungsform wird erst nach Mandant Identitaet und regulaerer Erlaubnis offengelegt`() {
+        val adminModel = install(packageBytes("administration", allowSubmit = true))
+        rejected(ErrorCode.ACCESS_DENIED) { app.catalog.activate(context, "??", "??", "??") }
+        val claimed = context.copy(identityId = UUID.randomUUID().toString())
+        rejected(ErrorCode.IDENTITY_CONTEXT_MISMATCH) { app.catalog.activate(claimed, "??", "??", "??") }
+        val permitted = context.copy(permissions = setOf("submit"))
+        rejected(ErrorCode.SCHEMA_VALIDATION_FAILED) { app.catalog.activate(permitted, "??", "??", "??") }
+        rejected(ErrorCode.ACCESS_DENIED) {
+            app.catalog.activate(context, adminModel.packageId, "unbekannt", adminModel.digest)
+        }
+        assertEquals(adminModel, active())
+    }
+
+    @Test
+    fun `Typfragen und konkretes Verbot haben in Compiler und Policy dieselbe Praezedenz`() {
+        seed()
+        val onType = mapOf("typeId" to TYPE)
+        val rules = listOf(
+            rule("unbedingt_lesen", "object.read", onType),
+            rule("objektverbot", "object.read", onType, operation("exists", attr("resource", "x_display_name")),
+                prohibited = true),
+            rule("typ_unbekannt", "object.update", onType, operation("isNull", attr("resource", "x_display_name"))),
+        )
+        val cases = listOf(
+            case("objektverbot", "object.read", "DENY"),
+            case("typverbot", "object.read", "DENY", kind = "ALL_OF_TYPE"),
+            case("moeglich", "object.read", "ALLOW", kind = "ANY_OF_TYPE"),
+            case("kein_typrecht", "object.update", "DENY", kind = "ALL_OF_TYPE"),
+        )
+        install(encodeModel("typfragen", rules, cases))
+        rejected(ErrorCode.ACCESS_DENIED) { app.objects.get(context, TYPE, OBJECT_ID) }
+        assertEquals(Outcome.DENY, typeDecision("object.read", ResourceKind.ALL_OF_TYPE))
+        assertEquals(Outcome.ALLOW, typeDecision("object.read", ResourceKind.ANY_OF_TYPE))
+        assertEquals(Outcome.DENY, typeDecision("object.update", ResourceKind.ALL_OF_TYPE))
+    }
+
+    @Test
+    fun `Auswertungsgrenze hat nach einer Erlaubnis Vorrang in Compiler und Policy`() {
+        seed()
+        val onType = mapOf("typeId" to TYPE)
+        val rules = listOf(rule("erlaubt", "object.read", onType), rule("zweite_regel", "object.read", onType, permits("read")))
+        val permissions = (0..10_000).map { "p-$it" }
+        val trial = encodeModel("limit-probe", rules, listOf(case("limit", "object.read", "ALLOW", permissions = permissions)))
+        val envelope = PackageEnvelope.read(trial)
+        val ref = PackageRef(envelope.packageId, envelope.version, envelope.digest)
+        val report = app.unitOfWork.execute(scope) { app.policy.checkCandidate(it, scope, ref, envelope.canonical) }
+        assertEquals(TestOutcome.FAILED, report.testResults.single().actual)
+        assertFalse(report.testResults.single().passed)
+        val accepted = encodeModel("limit-aktiv", rules, listOf(case("klein", "object.read", "ALLOW")))
+        install(accepted)
+        rejected(ErrorCode.POLICY_LIMIT_EXCEEDED) {
+            app.objects.get(context.copy(permissions = permissions.toSet()), TYPE, OBJECT_ID)
+        }
+    }
+
+    private fun typeDecision(action: String, kind: ResourceKind) = app.unitOfWork.execute(scope) { tx ->
+        val view = app.policyData.view(tx, scope, null)
+        app.policy.decide(view, PolicyRequest(tenant, action,
+            Subject(Principal(context.issuer, context.principalId, context.principalType), emptySet()),
+            null, Resource(kind, TYPE))).outcome
+    }
+
+    private fun storedActiveDigest(): String = connect().use { c ->
+        c.prepareStatement("SELECT active_digest FROM blf_rule_package_state WHERE tenant_id = ? AND state_key = ?")
+            .use { s ->
+                s.setString(1, tenant.value)
+                s.setString(2, "tenant-policy-model")
+                s.executeQuery().use { rows -> check(rows.next()); rows.getString(1) }
+            }
     }
 
     private fun connect() = DriverManager.getConnection(url)
@@ -205,8 +295,10 @@ class TenantModelPostgresTest {
             conditionAttribute: String = "x_display_name",
         ): ByteArray {
             val allowRead = rule("objektlesen", "object.read", mapOf("typeId" to TYPE), callAndResource(conditionAttribute))
-            val rules = if (allowSubmit) listOf(allowRead, rule("paketempfang", "rulepackage.submit", "TENANT", permits("submit")))
-                else listOf(allowRead)
+            val admin = listOf("rulepackage.submit", "rulepackage.activate").mapIndexed { index, action ->
+                rule("katalog_$index", action, "TENANT", permits("submit"))
+            }
+            val rules = if (allowSubmit) listOf(allowRead) + admin else listOf(allowRead)
             val cases = listOf(
                 case("read-ok", "object.read", if (fail) "DENY" else "ALLOW"),
                 case("read-no-call", "object.read", "DENY", call = false),
@@ -214,14 +306,22 @@ class TenantModelPostgresTest {
                 case("read-unknown", "object.read", "DENY", state = emptyMap(), undetermined = listOf("x_display_name")),
                 case("hide-mail", "attribute.read", "HIDE", attribute = "x_email"),
             )
-            val model = mapOf("rules" to rules, "testCases" to cases.take(caseCount), "protectedAttributes" to
+            return encodeModel(packageId, rules, cases.take(caseCount))
+        }
+
+        private fun encodeModel(packageId: String, rules: List<Map<String, Any>>, cases: List<Map<String, Any>>): ByteArray {
+            val model = mapOf("rules" to rules, "testCases" to cases, "protectedAttributes" to
                 listOf(mapOf("typeId" to TYPE, "attributeId" to "x_email", "onDenied" to "HIDE")))
             return CanonicalJson.write(mapOf("formatVersion" to "1", "packageId" to packageId, "version" to "1",
                 "policyModel" to model)).toByteArray()
         }
 
-        private fun rule(id: String, action: String, resource: Any, condition: Any) =
-            mapOf("ruleId" to id, "effect" to "ALLOWANCE", "actions" to listOf(action), "resource" to resource, "condition" to condition)
+        private fun rule(id: String, action: String, resource: Any, condition: Any? = null, prohibited: Boolean = false):
+            Map<String, Any> {
+            val fields = mapOf("ruleId" to id, "effect" to if (prohibited) "PROHIBITION" else "ALLOWANCE",
+                "actions" to listOf(action), "resource" to resource)
+            return if (condition == null) fields else fields + ("condition" to condition)
+        }
 
         private fun callAndResource(attribute: String) = operation("and", permits("read"),
             operation("eq", attr("resource", attribute), text("Ada Lovelace")))
@@ -239,15 +339,19 @@ class TenantModelPostgresTest {
             state: Map<String, String> = mapOf("x_display_name" to "Ada Lovelace"),
             undetermined: List<String> = emptyList(),
             attribute: String? = null,
+            kind: String = "OBJECT",
+            permissions: List<String> = listOf("read"),
         ): Map<String, Any> {
             val objectId = OBJECT_ID.toString()
             val obj = mapOf("typeId" to TYPE, "objectId" to objectId, "attributes" to state, "undetermined" to undetermined)
+            val resource = mapOf("kind" to kind, "typeId" to TYPE) +
+                (if (kind == "OBJECT") mapOf("objectId" to objectId) else emptyMap())
             val request = mapOf("action" to action,
                 "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
-                "resource" to mapOf("kind" to "OBJECT", "typeId" to TYPE, "objectId" to objectId),
+                "resource" to resource,
             ) + if (attribute == null) emptyMap() else mapOf("attributeId" to attribute)
             val body = mapOf("caseId" to id, "expected" to expected, "state" to mapOf("objects" to listOf(obj)), "request" to request)
-            return if (!call) body else body + ("call" to mapOf("time" to "2099-01-01T00:00:00Z", "permissions" to listOf("read")))
+            return if (!call) body else body + ("call" to mapOf("time" to "2099-01-01T00:00:00Z", "permissions" to permissions))
         }
     }
 }
