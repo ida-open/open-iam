@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
 
 **Berührte Spec-Stellen:** `SPEC-001` · `SPEC-253 Nr. 5` · `SPEC-254` · `SPEC-255 Nr. 1` ·
-`SPEC-364 Nr. 3` · `SPEC-382 Nr. 1 h)` · `SPEC-386 Nr. 9` · `SPEC-388` · `SPEC-403` · `SPEC-405` · `SPEC-440 Nr. 1 und 2` ·
+`SPEC-364 Nr. 3` · `SPEC-382 Nr. 1 h)` · `SPEC-386 Nr. 9` · `SPEC-388` · `SPEC-403` · `SPEC-405` ·
+`SPEC-440 Nr. 1 und 2` ·
 `SPEC-441 Nr. 4` · `SPEC-443 Nr. 3` · `SPEC-450 Nr. 2` · `SPEC-452 Nr. 2` · `SPEC-456` ·
 `SPEC-465 Nr. 3` · `SPEC-532`.
 

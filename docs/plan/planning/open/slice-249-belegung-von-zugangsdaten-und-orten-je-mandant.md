@@ -15,8 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i) und
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) a).
 [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) Trigger 3, W003-Teil.  
-**Berührte Spec-Stellen:** `SPEC-357` Nr. 2 bis 4 · `SPEC-366` Nr. 3 b) und 8 · `SPEC-123` ·
-`SPEC-446` Nr. 3 g) und 5 · `SPEC-095` f).
+**Berührte Spec-Stellen:** `SPEC-095` f) · `SPEC-123` · `SPEC-357` Nr. 2 bis 4 und 7 ·
+`SPEC-366` Nr. 3 b) und 8 · `SPEC-386` Nr. 6 · `SPEC-402` Nr. 2 · `SPEC-440` Nr. 6 · `SPEC-442` ·
+`SPEC-446` Nr. 3 g) und 5 · `SPEC-453` Nr. 1 bis 3 · `SPEC-506` Nr. 1.
 **Verantwortlich:** —.  
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -38,6 +39,8 @@ Die PostgreSQL-Fälle prüfen diese Operationen am Bindungsspeicher. Workflow un
 Eintrittspunkte des Löschlaufs und `InitializationParticipant.applyRestore` trägt der Anschluss des Lebenszyklus
 in Wave 004. Der SPEC-357-Nr.-4-Vertrag hält den Aufruf der Zielentfernung in derselben Übernahmetransaktion.
 Die Änderungen an Abbildung, Bestandsaufnahme und Aufträgen trägt der produktive IAM-Zielpfad in Wave 005.
+Die Sicherheits-Übernahme validiert `singleHolder`, hält die Rechtezählerregel und schreibt Audit-Diff und Warnungen.
+Die fachliche Anwendung der Erklärung in der IAM-Policy trägt der Anschluss des IAM-Zielpfads in Wave 005.
 
 - `slice-250` trägt in `wave-005-iam` die Gegenstellenprüfung bei der Verwendung der Referenz.
 - Die LDAP-spezifische Erkennung nach `SPEC-501` Nr. 10 gehört zu `slice-132`.
@@ -53,16 +56,22 @@ Die Änderungen an Abbildung, Bestandsaufnahme und Aufträgen trägt der produkt
       Belegungen bleiben erhalten. Fehler und Ereignis geben den anderen Mandanten nicht preis. Ein angenommener
       veränderter Stand führt das kanonisch aus PostgreSQL zurücklesbare `bindingChange` mit der tatsächlichen
       Differenz. Ein unveränderter vollständiger Stand schreibt weder Version noch Ereignis.
+      Der Übernahmepfad prüft angemeldete Quellprofile und `singleHolder`. Er belegt `singleHolder`-Validierung,
+      Rechtezähler, `DECLARED`/`CHANGED`/`WITHDRAWN` und `WARN` für eine angenommene Liste mit Erklärung,
+      auch wenn der vollständige Stand unverändert ist.
 - [ ] Die vorhandenen Vertragsfälle sind an der produktiven Übernahme mit PostgreSQL belegt. Der Nachweis erfasst jede
       der drei Wertarten, `referenceSecretRefs` gegen `secretRefs`, zwei gleichzeitige Übernahmen desselben Werts
       mit höchstens einem Erfolg sowie die Freigabe und Rücknahme von Belegungen nach `SPEC-357` Nr. 2 a) und 3.
       Ein Fehler beim Erfolgs-Audit lässt Stand, Versionszeile und alle Claims unverändert. Der Test der
       Freigabeoperation für den Löschlauf lässt fremde Claims bestehen. Der Restore-Teilnehmer entfernt alle
-      Claims und deaktiviert den wiederhergestellten Stand vor neuer Übergabe. Der Ortskonflikt trägt den
-      W003-Anteil von `SEC-45`.
+      Claims und deaktiviert den wiederhergestellten Stand vor neuer Übergabe. Der Zielentfernungsfall prüft
+      Rechtezähler, denselben `tx`, Ersatz und Rücknahme der Teilnehmerwirkung. Fehlt der produktive
+      Teilnehmer, rollt ein wirksames Entfernen zurück. Der Ortskonflikt trägt den W003-Anteil von `SEC-45`.
 - [ ] Die Keycloak-Basiskomposition verwendet ausschließlich eine vom Betreiber wirksam gebundene Referenz oder eine
       Voreinstellung, deren zulässiger Einsatz die Eindeutigkeit wahrt. Ein Lauf mit zwei Mandanten belegt, dass
       die Komposition keine Referenz gemeinsam belegt und getrennte explizite Referenzen wirksam bleiben.
+      Die explizite Betreiberübergabe folgt auf Schema- und Mandanteninitialisierung. Der normale Zugangspfad
+      prüft vor der Secret-Auflösung, dass eine passende Übernahme gilt.
 - [ ] `make gates` ist grün.
 - [ ] Review-Report unter `docs/reviews/` und getrennte Verifikation liegen vor.
 - [ ] Die betreiberseitige Angabe der Keycloak-Referenz ist am betroffenen Einstieg dokumentiert.
@@ -73,23 +82,66 @@ Die Änderungen an Abbildung, Bestandsaufnahme und Aufträgen trägt der produkt
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-security` und `OperatorBindingPort.apply` | neu | Produktiver vollständiger Stand, Claim-Transaktion und Audit |
-| Schemaressource in `blf-security` und PostgreSQL-Komposition | ergänzen | Bindungen, Versionszeile und Claims |
-| Vertrag `TargetRemovalParticipant` | deklarieren und binden | Übergabe der Zielentfernung mit demselben `tx` gemäß SPEC-357 Nr. 4 |
-| `OperatorBindingScenarios.kt` und produktive Testbindung | wiederverwenden / gezielt ergänzen | `SPEC-357` Nr. 2 a) gegen den realen Speicher belegen. Vorhandene Fälle für Werte, Ersatz und Rollback verwenden, Konkurrenz und Lifecycle-Anschlüsse abdecken. |
-| Basiskomposition und ihre Aufrufer | update | Keycloak-Referenz vor der Nutzung wirksam übernehmen |
+| `blf-security` | neu | Vollständiger Stand, Quellprofile, `singleHolder`, Claims und Audit |
+| Modulressource und PostgreSQL-Komposition | ergänzen | Gemeinsames Schema für Bindungen, Versionszeile und Claims |
+| Vertrag `TargetRemovalParticipant` | deklarieren und binden | Zielermittlung und Zielentfernung im Übernahme-`tx` |
+| `OperatorBindingScenarios.kt` und PostgreSQL-Fixture | ergänzen | Übernahme, Konkurrenz, Fehler und Lifecycle |
+| Basiskomposition und betreiberseitige Anleitung | update | Explizite Übergabe beim Referenzeinstieg vor Secret-Nutzung |
 
-Die Übernahme initialisiert bei Bedarf die mandantengebundene Versionszeile in
-`blf_operator_binding_state` mit `insertIfAbsent` und sperrt dann die vorhandene Zeile.
-Sie vergleicht den vollständigen Stand und schreibt Bindungen und Version im selben `tx`.
-`blf_installation_binding_claim` verwendet `tenantId = null`, den Schlüssel `claim_key` und den Index `holder`.
-Der produktive PostgreSQL-Fall belegt an zwei Verbindungen das tatsächliche Warten an der Primärschlüsseleinfügung
-und nach Commit oder Rollback den endgültigen Besitzer. Eine fachliche Abweisung rollt sämtliche Änderungen
-zurück und erfasst danach `REJECTED` im Aufrufmandanten. Die Erfolgserfassung gehört in die Übernahmetransaktion.
+**Prüfung und Übernahme.** CSV und SuccessFactors haben eingebaute Quellprofile. Die Komposition meldet eigene
+Profile explizit mit Typkennung, Ortsprüfung und Angabe zur Netznutzung an. Ein unbekanntes Profil wird vor
+Übernahme abgewiesen. Netzquellen benötigen Endpunkte und Secret-Referenzen. Endpunkte und Standortform werden
+nach SPEC-357 und SPEC-506 geprüft. Die Verwendung der `settings` bleibt beim Quelladapter. `referenceSecretRefs`
+zählt wie `secretRefs`. Beide Rollen bilden über den vollständigen Stand eine disjunkte Referenzmenge. Mehrere
+Bindungen desselben Mandanten dürfen einen Wert in derselben Rolle halten. Verglichen wird nach `bindingId`,
+unabhängig von der Reihenfolge der Bindungsliste.
 
-Der konkrete Bindungsspeicher verwendet die bereits vorhandenen Installationsoperationen des `RecordStore`.
-Der Zielentfernungsvertrag wird am Aufruf mit derselben Transaktion geprüft. Die produktive Fachumsetzung
-der Zielwirkung und der Anschluss an die vollständigen Workflows werden über die in §1 genannten Träger belegt.
+**Rechtezähler und Stand.** Vor dem Schreiben werden erwartete Standversion und nötiger Zählermodus ermittelt.
+Der Rechtezähler ist die erste Anweisung in der Übernahmetransaktion. Zielentfernung sowie Abgabe oder Rücknahme
+einer Eindeutigkeitserklärung verwenden `ADVANCE`. Andere Änderungen nehmen `SHARED`. Nach der Sperre
+werden Stand und notwendiger Modus erneut geprüft. Bei Abweichung wird ohne Wirkung neu begonnen. Der
+mandantengebundene Stand wird über `blf_operator_binding_state` mit `insertIfAbsent` bei Bedarf initialisiert
+und exklusiv gelesen. Eine erstmals leere wirkungslose Übernahme hinterlässt keine Versionszeile.
+
+`singleHolder` erlaubt `User` bei Kubernetes und `entity` bei Vault als Zielbindung, jeweils mit dem begrenzten
+Entscheidungsverweis gemäß SPEC-357 Nr. 7 a). Die gebundene Erklärung wird im Vollstand gespeichert. Der
+Erfolgs-Diff trägt Abgabe, Änderung und Rücknahme gemäß SPEC-366 Nr. 3 b). Eine Änderung allein am Verweis berührt
+das Audit, während die wirksame Erklärung gleich bleibt. Die Rücknahme hängt nicht vom Zustand bestehender
+Zuweisungen ab. Nach erfolgreicher Übernahme folgt für jede in der Liste enthaltene Erklärung ein `WARN` mit
+`targetId` und `objectClass`. Das gilt auch für eine angenommene Liste ohne Änderung an Stand oder Version.
+
+**Claims und Audit.** `blf_installation_binding_claim` verwendet `tenantId = null`, den Schlüssel `claim_key`
+und den Index `holder`. Neue Werte werden in stabiler Schlüsselreihenfolge mit `insertIfAbsent` belegt. Ein
+fremder `holder` führt zur fachlichen Abweisung. Eine nach dem Einfügekonflikt zwischenzeitlich freigegebene
+Zeile führt zur Wiederholung nach dem Konfliktbudget. Freigabe erfolgt mit Vergleich des eigenen Inhabers erst,
+wenn der Wert im vollständigen neuen Stand fehlt. Pro übernommener Änderung werden Bindungen, Versionszeile,
+Claims, Zielwirkung und `OPERATOR_BINDING_CHANGE` gemeinsam festgeschrieben. Ein fachlicher Fehler rollt die
+Übernahme zurück. `REJECTED` wird anschließend in einer eigenen Transaktion im Aufrufmandanten erfasst.
+Erfolg und Abweisung enthalten keine Secret-Namen, Orte oder fremden Inhaber.
+
+**Zielentfernung und Lifecycle.** Der Vertrag aus SPEC-440 Nr. 6 ermittelt unbekannte Entfernen-IDs über
+`targetsNaming(tx, …)` und meldet jede wirksame Zielentfernung mit `removed(tx, …)` im selben Übernahme-`tx`.
+Ein Ersatz mit derselben `targetId` löst keine Entfernung aus. Der Urheber ist `OPERATION` mit `changedBy`,
+falls bekannt. Der PostgreSQL-Fall belegt den Ablauf mit einer Teilnehmerwirkung, die bei fehlgeschlagenem
+Erfolgs-Audit zurückrollt. Ohne gebundenen produktiven Teilnehmer scheitert eine wirksame Zielentfernung vor dem
+Commit. Für Löschlauf und Restore werden die gezielte Freigabe über `holder` und die gemeinsame Entwertung von
+Vollständen und Claims im produktiven Speicher belegt. Ihre vollständigen Aufrufer und die fachlichen
+Zielwirkungen bleiben bei den in §1 benannten Trägern.
+
+**Referenzanwendung.** Nach der Schema- und Mandanteninitialisierung übergibt der Betreiber ausdrücklich den
+vollständigen Stand. Der normale Keycloak-Pfad verwendet den übernommenen Zugang vor der ersten Nutzung und
+sperrt den Zugriff bei fehlendem oder nach Restore entwertetem Stand. Die feste Voreinstellung kann beim
+Einmandantenaufruf als Betreiberangabe wirksam übernommen werden. Beansprucht sie ein zweiter Mandant, entscheidet
+auch hier der installationsweite Claim. Zwei getrennte Referenzen verwenden auch unterschiedliche, je Installation
+eindeutige Ziel-IDs. Die Anleitung nennt den konkreten Referenzeinstieg und die Betreiberangaben. Die vollständige
+Gegenstellenprüfung bleibt beim in §1 genannten Träger.
+
+**Prüfbelege.** Die vorhandenen Vertragsfälle laufen mit der realen Übernahme. Zusätzliche PostgreSQL-Fälle
+beobachten blockierte Einfügung und endgültigen Inhaber nach Commit bzw. Rollback, den Erhalt eines mehrfach
+referenzierten Claims und den Abbruch mit unverändertem Stand und unveränderter Version bei einem Auditfehler.
+Eine unbekannte Typkennung hinterlässt weder Bindung noch Claim.
+Eine kontrollierte Gegenprobe macht die Claim-Umgehung oder die vorzeitige Freigabe sichtbar. Der Keycloak-Fall
+prüft beide Mandanten über den normalen Einstieg und beobachtet die Secret-Auflösung mit einem zählenden Provider.
 
 ## 4. Trigger
 
@@ -111,9 +163,11 @@ dokumentiert. Die Closure-Notiz hält den Lerneintrag und verankert den W003-Nac
 
 - Ein Katalogfall belegt die In-Memory-Umsetzung, während eine produktive Transaktion die Belegung vorzeitig freigibt.
   Der Produktionsnachweis deckt die Freigabe und die konkurrierende Übernahme ab. **Ausgang:** bei Closure eintragen.
-- Ein alter Kompositionsaufruf greift weiter auf die gemeinsame Referenz zu. Der Nachweis umfasst die
-  normale Basiskomposition
-  und ihre Aufrufer. **Ausgang:** bei Closure eintragen.
+- Ein alter Kompositionsaufruf greift weiter auf die gemeinsame Referenz zu. Der Nachweis umfasst die normale
+  Basiskomposition und ihre Aufrufer. **Ausgang:** bei Closure eintragen.
+- Das bestätigte Quellprofil muss mit dem tatsächlich komponierten Adapter übereinstimmen. Der öffentliche
+  `IdentitySource` meldet keine Netznutzung. Der Quelladapter-Vertrag und der Betreiberweg benennen die Registrierung.
+  **Ausgang:** bei Closure eintragen.
 
 ## 7. Closure-Notiz
 
