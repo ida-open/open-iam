@@ -33,13 +33,23 @@ Mandanten behält die Pflichtangabe `tenantId`.
 Die fachliche Belegung von Zugangsdaten, Restore und Freigabe bleiben bei
 [slice-249](../open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md).
 Dieser Slice liefert den Speichervertrag für die installweiten Claims und erneuert den Port-Signaturstand.
+Der Installationspfad bedient allein Tabellen aus den gebundenen Modulressourcen. Schemaressourcen für Bestandswege
+und der Löschlauf bleiben bei [slice-053](../open/slice-053-commandledger-verletzungen-und-schemaressource.md) und
+[slice-059](../open/slice-059-werte-und-typen-der-datenhaltung.md).
+
+`slice-059` trägt die Schlüsselsperre für fehlende Datensätze nach
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-7 auch für Installationsschlüssel.
+Der Trigger für `slice-249` setzt den gebundenen Installationspfad voraus. Der Konkurrenznachweis für Claims
+in `slice-249` setzt die Schlüsselsperre voraus, soweit er auf einem noch fehlenden Schlüssel beruht.
 
 ## 2. Definition of Done
 
 - [ ] Die Port-Signaturen und betroffenen Aufrufer, Testdoubles und Vertragsfälle halten die Mandanten- und
       Installationsformen. Der Signaturstand ist aus den Quellen erneuert und `make port-signaturen-check` ist grün.
 - [ ] Der PostgreSQL-Adapter belegt Lesen, Einfügen, Ändern, Löschen, Listen und Zählen in der Installation
-      in derselben Transaktion wie einen Mandantendatensatz. Falsche Paarung wird vor Datenzugriff abgewiesen.
+      in derselben Transaktion wie einen Mandantendatensatz. Der Adapter weist falsche Paarungen und Installationsnamen
+      außerhalb der gebundenen Modulressourcen vor dem Datenzugriff ab. Die Gegenprobe erreicht eine vorhandene
+      Adaptertabelle ohne Moduldeklaration.
 - [ ] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
 - [ ] Unabhängiges Review, Verifikation und Closure-Notiz mit Lerneintrag liegen vor.
 
@@ -48,8 +58,9 @@ Dieser Slice liefert den Speichervertrag für die installweiten Claims und erneu
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api`, Port-Signaturstand und Testdoubles | update | `TenantId?` nach SPEC-446 Nr. 3 a), aktualisierter Stand nach SPEC-532 |
-| `blf-persistence-postgresql` und PostgreSQL-Fälle | update | Installationssätze ohne Mandantenspalte, Scope-Abweisung und Transaktionsbindung nach SPEC-446 |
-| Vertragsfälle und betroffene Aufrufer | update | Bestehende Mandantenfälle und neue Installationsfälle nach SPEC-446 |
+| `blf-persistence-postgresql` | update | Modulressourcen als Schranke des Installationspfads und Scope-Prüfung nach SPEC-446 |
+| `referenzanwendung` PostgreSQL-Fälle | update | Deklarierte Installationssätze und Adaptergrundschema auf PostgreSQL prüfen |
+| Vertragsfälle und Memory-Adapter | update | Positive und negative Installationsfälle mit Gegenprobe einer Abweisung aller Null-Aufrufe |
 
 ## 4. Trigger
 
