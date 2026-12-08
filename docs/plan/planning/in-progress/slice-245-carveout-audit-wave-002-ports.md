@@ -46,20 +46,20 @@ das Sichtbarkeitsfenster aus CO-008. Signaturstand und Gate-Beleg für M2 trägt
 Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md` §Carveout-Audit-Slice.
 Der Audit hat vier Pflichtpunkte, darunter die drei Status-Aktionen und den Beleg.
 
-- [ ] Jeder bei diesem Audit weiterhin aktive Carveout trägt sein tatsächliches aktuelles `Letzte Prüfung:`-Datum.
-- [ ] Jeder Carveout mit vollständig eingetretenem Trigger liegt nach dem reinen Lifecycle-Move in `done/`.
-- [ ] Jeder seit mehr als zwei Wellen aktive Carveout ist ausdrücklich als weiter gültig belegt oder in eine
+- [x] Jeder bei diesem Audit weiterhin aktive Carveout trägt sein tatsächliches aktuelles `Letzte Prüfung:`-Datum.
+- [x] Jeder Carveout mit vollständig eingetretenem Trigger liegt nach dem reinen Lifecycle-Move in `done/`.
+- [x] Jeder seit mehr als zwei Wellen aktive Carveout ist ausdrücklich als weiter gültig belegt oder in eine
       vom Architect entschiedene ADR überführt.
-- [ ] `done/wave-002-ports-results.md` enthält den geprüften Audit-Block mit Prüfstand, Datum, Belegen und
+- [x] `done/wave-002-ports-results.md` enthält den geprüften Audit-Block mit Prüfstand, Datum, Belegen und
       Ausgang je Carveout bereits vor dem Wechsel dieses Slice nach `done/`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das in §7.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
 
 ## 3. Plan (vor Code)
@@ -155,6 +155,11 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Risiken aus §6:** CO-002 (Belegung und Gegenstelle), CO-004 (produktive Pfade) und CO-008
   (benannte Abweichungen) bleiben mit den auditierten Trägern offen.
 - **Audit-Beleg:** [Carveout-Audit](../../../reviews/2026-12-08-slice-245-carveout-audit.md#carveout-audit).
+- **Belege:** Der Vollgate auf `54c80466` endete mit Exit 0. Die ergänzenden Planzeilen in `504f8be8`
+  bestanden den Dokumentationssensor. Der Audit-Block steht seit `37f2c43e` in der registrierten Wellen-Ergebnisnotiz.
+  [Review](../../../reviews/2026-12-08-slice-245-review.md),
+  [Nachschau](../../../reviews/2026-12-08-slice-245-nachschau.md) und
+  [Verifikation](../../../reviews/2026-12-08-slice-245-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
