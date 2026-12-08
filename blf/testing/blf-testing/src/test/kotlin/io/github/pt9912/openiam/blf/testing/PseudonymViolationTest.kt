@@ -50,6 +50,7 @@ class PseudonymViolationTest {
         v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_RETIREMENT, "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.RETIRED_KEY_BECOMES_UNREADABLE, "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_DESTRUCTION, "PKP-CT-05"),
+        v("pseudonym-key", PseudonymDefect.ACTIVE_KEY_IGNORES_SIZE, "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.KEY_STATE_UNKNOWN_EMPTY, "PKP-CT-02", "PKP-CT-05", "ISO-01"),
         v("pseudonym-key", PseudonymDefect.KEY_STATE_DESTROYED_THROWS, "PKP-CT-05"),
         v("pseudonym-key", PseudonymDefect.DESTROY_NOT_IDEMPOTENT, "PKP-CT-04"),

@@ -144,6 +144,9 @@ enum class PseudonymDefect {
     /** `activeKeyId` nennt auch einen vernichteten Schlüssel als aktiven. */
     ACTIVE_KEY_IGNORES_DESTRUCTION,
 
+    /** `activeKeyId` meldet auch einen Schlüssel unter der Mindestlänge. */
+    ACTIVE_KEY_IGNORES_SIZE,
+
     /** `activeKeyId` liefert einen leeren Text, wenn kein Schlüssel aktiv ist. */
     ACTIVE_KEY_EMPTY_WHEN_NONE,
 

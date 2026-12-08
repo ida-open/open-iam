@@ -19,6 +19,7 @@ import javax.crypto.spec.SecretKeySpec
 
 private const val IV_BYTES = 12
 private const val TAG_BITS = 128
+private const val MINIMUM_PSEUDONYM_KEY_BITS = 128
 
 private fun secretOf(vararg parts: String): ByteArray =
     MessageDigest.getInstance("SHA-256").digest(parts.joinToString("|").toByteArray(Charsets.UTF_8))
@@ -108,6 +109,7 @@ class MemoryPseudonymKeys(
         val ignoresRevocation = defect == PseudonymDefect.ACTIVE_KEY_IGNORES_REVOCATION
         val active = slots.filterKeys { it.first == tenantId.value }.values.map { it.state }
             .filter { it.purpose == purpose }
+            .filter { it.bits >= MINIMUM_PSEUDONYM_KEY_BITS || defect == PseudonymDefect.ACTIVE_KEY_IGNORES_SIZE }
             .filter { ignoresRevocation || (it.revokedAt == null && it.compromisedFrom == null) }
             .filter { it.retiredAt == null || defect == PseudonymDefect.ACTIVE_KEY_IGNORES_RETIREMENT }
             .filter { it.destroyedAt == null || defect == PseudonymDefect.ACTIVE_KEY_IGNORES_DESTRUCTION }
