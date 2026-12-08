@@ -65,21 +65,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Selbst-`REJECT` durch den Principal und durch dieselbe Person folgt der Festlegung. Die Gegenproben
+- [x] Selbst-`REJECT` durch den Principal und durch dieselbe Person folgt der Festlegung. Die Gegenproben
       und der Fall der Freigabe prüfen die tatsächlich geltenden Unterschiede.
-- [ ] `PSEUDO-E2E-006.16` beobachtet Zustand vor Auflösung und den Ausfall bei einem freigegebenen Grant.
-- [ ] Ein Fall liest beide vollständigen Actor-Records ohne Identitätsverwaltung. Mutationskatalog und Teil-Vermerk
+- [x] `PSEUDO-E2E-006.16` beobachtet Zustand vor Auflösung und den Ausfall bei einem freigegebenen Grant.
+- [x] Ein Fall liest beide vollständigen Actor-Records ohne Identitätsverwaltung. Mutationskatalog und Teil-Vermerk
       spiegeln die beobachtbaren Zusagen.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -142,7 +142,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Selbst-`REJECT` verlangt eine andere fachliche Reichweite als die Freigabe — **Ausgang:** bei Closure.
+- Selbst-`REJECT` verlangt eine andere fachliche Reichweite als die Freigabe — **Ausgang:** eingetreten und
+  belegt. `SPEC-484` Nr. 1 erlaubt die Ablehnung, und `.2` sowie `.19` prüfen beide Entscheidungen.
 
 ## 7. Closure-Notiz
 
@@ -158,12 +159,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `PSEUDO-E2E-006.2` und `.19` unterscheiden Selbst-`REJECT` und `APPROVE` beim
+  berechtigten Anfordernden und einem zweiten Principal derselben Person. `.16` prüft Zustand und Berechtigung vor
+  Schlüsselprovider und Tresor sowie die tatsächliche Auflösung eines gültigen Grants. `.1` prüft beide vollständigen
+  Actor-Records ohne IAM. Gegenmutanten färben die zugehörigen Fälle.
+- **Was ging anders als geplant:** Der Erstreview fand einen zu früh gelesenen Startwert der Positivmessung. Die
+  Messung umschließt jetzt allein die gültige Ausführung. Bestehende Adapteraufbauten erhalten einen Teil-Vermerk,
+  falls sie die Aufrufe von Provider und Tresor nicht beobachten können.
+- **Nachweis:** `make gates` und die drei Durchstich-Targets endeten am Code-Stand `e9df26de` mit Exit 0.
+  [Erstreview](../../../reviews/2026-12-08-slice-240-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-240-code-review-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-240-verifikation.md).
+- **Steering-Loop-Eintrag:** Der Startwert einer Positivkontrolle folgt den Leseproben, damit ein Zugriff der
+  beobachteten Operation zugerechnet werden kann. Die Negativkontrolle misst die abgewiesenen Ausführungen separat.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` führt einen neuen Beleg zur Messgrenze.
+- **Folge-Slices:** `slice-216` trägt die Form und Aufbewahrung der Befehlskennung. Die produktive Prüfung des
+  Rückführungspfads folgt nach §1 in `wave-004-kern`.
+- **Risiken aus §6:** Die Fälle sichern die unterschiedliche Fachentscheidung und die gemeinsamen Eingangskontrollen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
