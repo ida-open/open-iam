@@ -85,8 +85,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main`, `src/test` | update | Formfälle und Aufbewahrungsrand für Rückführung und `resume` |
+| `ReidentificationCodeScenarios.kt`, `PseudonymizationRunScenarios.kt` | update | Form vor fachlicher Erlaubnis |
+| `ReidentificationCodeScenarios.kt`, `PseudonymizationRunRepetitionScenarios.kt` | update | Aufbewahrungsrand an beiden Ports |
+| `MemoryReidentification.kt`, `MemoryPseudonymizationRuns.kt` | update | Einschluss der Gleichheit und isolierte Fehlpfade |
+| `PseudonymViolationTest.kt`, `PseudonymDefect.kt`, `RepetitionDefect.kt` | update | Betroffene Fallmenge je Gegenprobe |
+| `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Prüfbescheinigung für Form und Rand |
 | `stempel/` | update | Der Prüflauf schreibt gültige Belege |
+
+- G-167-1 erweitert `.17` und `.8` je Operation um den Doppelverstoß und die Einzelkontrollen. Die bekannten
+  Ressourcen und berechtigten Principals liefern den Kontrollaufbau. Je eine Gegenprobe zieht die fachliche
+  Berechtigung vor die Form. Die Bereitschafts- und Kontextfälle bleiben als vorgelagerte Kontrollen erhalten.
+- G-167-2 prüft vor, genau an und nach der Grenze. `.18` beobachtet die aufgezeichnete Grant-Kennung und die
+  Entscheidung für einen schon abgelehnten Grant; abweichender Inhalt ist am Rand ein Konflikt. Nach Ablauf
+  prüft der Port den Zustand neu; die Kennung kann danach für einen anderen Inhalt verwendet werden.
+  `.11` prüft die Wiederholung im Zustand `PENDING`, den unveränderten Lauf und den Konflikt am Rand.
+  Eine Gegenprobe pro Port behandelt Gleichheit beim Zeitvergleich als abgelaufen.
+- Die Fälle nutzen die konfigurierte Aufbewahrungsdauer und die Uhr der bestehenden Fixtures. Die
+  Grant-Gültigkeit, Mandantensperre und Prüfungen einer formgültigen Wiederholung haben eigene Bestandsfälle.
+- Die Lastenheft-Zusagen zum Audit, zur Löschung und zur Klartextfreiheit bleiben bei den vorgesehenen E2E-Fällen
+  und Scannern. Dieser Slice beobachtet die Antworten und Wirkungen der beiden Driving Ports.
+  Gelesen wurden auch `SPEC-239` Nr. 3 g), `SPEC-300` Nr. 3 und `SPEC-428` Nr. 2 a).
 
 ## 4. Trigger
 
@@ -157,4 +175,5 @@ nicht mehr.
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/spec-luecke-ohne-traeger` trägt die beiden Festlegungen.
 `BEO-ALL/pflichtfall-widerspricht-der-zusage` trägt die genaue Reichweite der Orakel.
 
-**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF. Die beiden Testkit-Kataloge nutzen die
+bestehenden Fixtures und Zeitsteuerungen. Die Gegenproben betreffen beobachtbare Portantworten und Laufzustände.
