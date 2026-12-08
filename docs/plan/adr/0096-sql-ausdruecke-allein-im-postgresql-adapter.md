@@ -1,4 +1,4 @@
-# ADR-0096: SQL-Ausdrücke allein im PostgreSQL-Adapter
+# ADR-0096: SQL-Ausdrücke im jeweiligen Persistenzadapter erzeugen
 
 **Status:** Proposed
 
@@ -40,7 +40,8 @@ Adapter enthält im Grundschema einen eigenen Ausdruck für die einzige Kopfzeil
 ## Entscheidung
 
 Wir wählen **dialektfreie Schemaressourcen und im Adapter erzeugte CHECK-Ausdrücke für die veröffentlichte
-Schemadatei**.
+Schemadatei**. Ein eigener Oracle-Adapter kann dieselben Fachmodulressourcen und Typsnapshots verwenden.
+Er leitet daraus die Schemadatei für seinen Dialekt ab. Jede Anwendung verwendet die Ausgabe ihres Adapters.
 
 - Der Quellenleser akzeptiert Tabellen, Spalten, Primärschlüssel, Indizes und Fremdschlüssel nach
   SPEC-470. Einträge der Art `check` sind an allen Ressourceneingängen ungültig. Eine ungültige

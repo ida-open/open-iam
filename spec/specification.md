@@ -21487,7 +21487,8 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
    Version.
 9. **Quellenprofil und Prüfung:** Die Grundschema-Ressourcen des Adapters und der Module folgen Nr. 1 bis Nr. 6
    und Nr. 8. In `constraints` führen sie allein `foreign_key`. Jeder Eintrag `type: check` ist in einer Ressource
-   ungültig. Der Adapter erzeugt CHECKs aus Snapshots (SPEC-256 Nr. 10) und eigenen typisierten Vorgaben
+   ungültig. Die Schemaressourcen der Fachmodule gelten für alle Datenbankadapter. Jeder Adapter erzeugt
+   die CHECKs seines Dialekts aus Snapshots (SPEC-256 Nr. 10) und eigenen typisierten Vorgaben
    (SPEC-256 Nr. 1). Er prüft deren Spalten und Typen vor der Ausgabe. Gültige Grundschema-Ressourcen liest er
    unabhängig von ihrer Schreibweise und schreibt das Ergebnis kanonisch. Ist eine Ressource ungültig oder kommt
    ein Tabellen- oder Indexname in zwei Quellen vor, scheitert die Ableitung und gibt keine Datei aus.
