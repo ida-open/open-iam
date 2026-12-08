@@ -174,7 +174,9 @@ object ProvisioningOrderContract {
         expectCode(ErrorCode.ACCESS_DENIED, "list mit der Berechtigung zum Entscheiden") {
             run.port.list(run.caller.context(DECIDE), OrderFilter(null, null, null), null, null)
         }
-        val inB = run.port.list(run.caller.context(READ, ORDER_OBJECT_READ, tenant = TENANT_B), OrderFilter(null, null, null), null, null)
+        val inB = run.port.list(
+            run.caller.context(READ, ORDER_OBJECT_READ, tenant = TENANT_B), OrderFilter(null, null, null), null, null,
+        )
         oracle(inB.items.isEmpty()) { "list im Mandanten B nennt Aufträge des Mandanten A: $inB" }
     }
 
