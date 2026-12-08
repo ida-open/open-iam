@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.AuditChainStore
+import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
@@ -168,8 +169,11 @@ class MemoryAuditChainStore(private val database: MemoryDatabase) : AuditChainSt
     override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> {
         tx.checkChainScope(defect, scope)
         val all = chain(tx, scope)
-        val start = if (after == null || defect == Defect.RECORDS_IGNORE_AFTER) 0 else
-            all.indexOfFirst { it.event.draft.auditId == after } + 1
+        val start = if (after == null || defect == Defect.RECORDS_IGNORE_AFTER) 0 else {
+            val position = all.indexOfFirst { it.event.draft.auditId == after }
+            if (position < 0 && defect != Defect.RECORDS_UNKNOWN_CURSOR_STARTS_OVER) throw AuditCursorNotFound()
+            position + 1
+        }
         val rest = all.drop(start)
         return if (defect == Defect.RECORDS_IGNORE_LIMIT) rest else rest.take(limit)
     }

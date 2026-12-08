@@ -395,7 +395,8 @@ interface AuditChainStore {
 
     /**
      * Die Ereignisse des Archivs und des Online-Speichers in der Reihenfolge der Kette, höchstens [limit]; mit [after]
-     * (die `auditId` des letzten gelesenen Ereignisses) allein die dahinter, sonst vom Anfang (SPEC-441 Nr. 7 a)).
+     * (die `auditId` des letzten gelesenen Ereignisses) allein die dahinter, ohne Cursor vom Anfang. Führt die Kette
+     * den Cursor weder online noch im Archiv, wirft [AuditCursorNotFound] (SPEC-441 Nr. 7 a)).
      */
     fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord>
 
@@ -422,6 +423,9 @@ interface AuditChainStore {
      */
     fun remove(tx: Transaction, scope: TransactionScope, throughAuditId: UUID)
 }
+
+/** Die aufgerufene Kette führt den Cursor nicht (SPEC-441 Nr. 7 a)). */
+class AuditCursorNotFound : IllegalArgumentException("Die Audit-Kette führt den Cursor nicht")
 
 /** Schreiber des Audits für alle Anwendungsfälle (SPEC-440 Nr. 6, Umsetzung `blf-security`). */
 interface AuditWriter {

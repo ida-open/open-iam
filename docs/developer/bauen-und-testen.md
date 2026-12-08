@@ -308,6 +308,9 @@ Für ECDSA besteht der Signaturvergleich in DER. Der Fall weist eine sonst gült
 Schlüssel. Ein Laufzeitfehler bei dieser fachlichen Abweisung ergibt `FAIL`. Die injizierten Ausfälle von
 `AKP-CT-03` folgen der Einstufung aus SPEC-087.
 
+`PERS-CT-16` prüft das Lesen ab einem gültigen Archivcursor sowie die neutrale Ausnahme für entfernte,
+nie angelegte und einer anderen Kette zugehörige Cursor.
+
 `AVR-SC-02` prüft `FINDINGS` bei einem einzelnen `CHECKPOINT_OVERDUE` mit Schwere `NOTICE`. Die Fälle zum
 Schlüsselbestand halten `NOT_EXECUTED` und die leeren Ergebnisfelder. `FLC-SC-08` prüft die geordneten
 Restore-Berichte vor der Installation. Der Exit der eigenständigen Audit-Prüfung sowie die Erfassung und
