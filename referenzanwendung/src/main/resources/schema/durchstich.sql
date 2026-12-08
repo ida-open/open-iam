@@ -50,12 +50,12 @@ ALTER TABLE blf_outbox
     ADD COLUMN IF NOT EXISTS sent_at timestamptz,
     ADD COLUMN IF NOT EXISTS sent_at_submicro bigint,
     ADD COLUMN IF NOT EXISTS trace_context text,
-    ALTER COLUMN trace_context TYPE text USING trace_context::text,
     ALTER COLUMN aggregate_id DROP NOT NULL,
     ALTER COLUMN type DROP NOT NULL,
     ALTER COLUMN message_key DROP NOT NULL,
     ALTER COLUMN headers DROP NOT NULL,
     ALTER COLUMN body DROP NOT NULL;
+ALTER TABLE blf_outbox ALTER COLUMN trace_context TYPE text USING trace_context::text;
 
 CREATE TABLE IF NOT EXISTS blf_audit_head (
     tenant_id  text PRIMARY KEY,
