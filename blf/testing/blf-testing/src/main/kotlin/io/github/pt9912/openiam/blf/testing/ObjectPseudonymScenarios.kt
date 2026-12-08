@@ -23,10 +23,8 @@ import java.time.Instant
  * Mutation nach SPEC-236 Nr. 5.
  */
 internal object ObjectPseudonymScenarios {
-    private const val SEEN = "ohne Tresoreintrag, Ereignis, Audit und Log, ohne Ausfall eines Aufrufs von Provider " +
-        "und Tresor, Siegelzeile (SPEC-236 Nr. 7), zurückgerollte Siegelung, doppelten Suchschlüssel und " +
-        "Wiederholung mit vernichtetem MAC-Schlüssel der Aufzeichnung sowie Token-Wiederverwendung ohne den " +
-        "aktiven VAULT-Schlüssel nach SPEC-236 Nr. 7"
+    private const val SEEN = "ohne Produktbeleg für persistierten Tresor, Ereignis, Audit und Log (PSEUDO-E2E-011), " +
+        "echte Sperren und konkurrierende Festschreibung sowie die produktive Zählung der Siegelungen"
 
     val cases: List<ContractCase<ObjectPortsSubject>> = listOf(
         ContractCase("OCP-SC-17", SEEN, ::refusesWithoutAnActiveKey),

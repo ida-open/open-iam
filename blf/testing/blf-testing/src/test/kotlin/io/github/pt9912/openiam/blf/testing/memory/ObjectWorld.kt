@@ -10,8 +10,9 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.testing.ObjectPortFixture
+import io.github.pt9912.openiam.blf.testing.ObjectPseudonymFixture
 import io.github.pt9912.openiam.blf.testing.ObjectRights
+import io.github.pt9912.openiam.blf.testing.PseudonymOperation
 import io.github.pt9912.openiam.blf.testing.RelationDeclaration
 import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect.*
 import java.time.Instant
@@ -30,14 +31,14 @@ internal class StoredObject(
 )
 
 /** Der erste Aufruf einer `commandId`: Inhalt und Ergebnis, das die Wiederholung liefert (SPEC-443 Nr. 3). */
-internal class Recorded(val content: Any, val result: Any?)
+internal class Recorded(val content: Any, val result: Any?, val macKeyId: String? = null)
 
 /**
  * Der Zustand hinter den Objekt-Ports im Speicher und die Fixture, die ihn herstellt (SPEC-440, SPEC-125). Die Rechte
  * eines Principals trägt sein Sicherheitskontext als Zeichenketten, die [Grants] liest. Die Ports
  * [MemoryObjectCommands] und [MemoryObjectQueries] teilen diesen Zustand und tragen die Verletzung [defect].
  */
-internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
+internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixture {
     override val schemaVersion = "sha256:contract-schema"
 
     private val types = HashMap<String, Pair<Set<String>, Set<String>>>()
@@ -73,6 +74,18 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
     override fun recordKeys(tenantId: TenantId) = pseudonyms.recordKeys(tenantId)
 
     override fun limitSeals(tenantId: TenantId, remaining: Long) = pseudonyms.limitSeals(tenantId, remaining)
+
+    override fun vaultFindCalls(tenantId: TenantId): Int = pseudonyms.vault.findCalls(tenantId)
+
+    override fun failPseudonymization(
+        tenantId: TenantId,
+        operation: PseudonymOperation,
+        attempts: Int,
+        message: String,
+    ) = pseudonyms.faults.fail(tenantId, operation, attempts, message)
+
+    override fun conflictOnLookup(tenantId: TenantId, attempts: Int, winner: Boolean) =
+        pseudonyms.vault.conflict(tenantId, attempts, winner)
 
     override fun declareRelation(declaration: RelationDeclaration) {
         declarations[declaration.relationTypeId] = declaration
@@ -164,7 +177,8 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
 
     /**
      * Führt [work] einmal je `commandId` aus: Die Wiederholung mit gleichem [content] liefert das erste Ergebnis, mit
-     * anderem `COMMAND_ID_CONFLICT` (SPEC-443 Nr. 3 bis Nr. 5); ein Fehler wird nicht aufgezeichnet.
+     * anderem `COMMAND_ID_CONFLICT` (SPEC-443 Nr. 3 bis Nr. 5). Pseudonymisierte Inhalte vergleicht die Wiederholung
+     * mit der MAC-ID der Aufzeichnung. Ein nicht lesbarer MAC steht vor Ergebnis und Inhaltskonflikt.
      */
     fun once(
         tenantId: TenantId,
@@ -172,16 +186,13 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
         operation: String,
         commandId: String,
         content: Any,
+        maskedContent: ((String) -> Any)? = null,
         work: () -> Any,
     ): Any {
         val key = ledgerKey(tenantId, context, operation, commandId)
         unavailable[key]?.let { throw it }
-        val previous = ledger[key]
-        if (previous != null) {
-            if (previous.content != content && !d(CMD_CID_CONFLICT_IGNORED)) {
-                throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
-            }
-            if (previous.result != null && !d(CMD_CID_REPLAY_REAPPLIES)) return previous.result
+        ledger[key]?.let { prior ->
+            replay(tenantId, prior, content, maskedContent)?.let { return it }
         }
         if (d(CMD_CID_RECORDS_REJECTION)) ledger[key] = Recorded(content, null)
         val result = try {
@@ -192,9 +203,28 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPortFixture {
             }
             throw failure
         }
-        if (!d(CMD_CID_NOT_RECORDED)) ledger[key] = Recorded(content, result)
+        if (!d(CMD_CID_NOT_RECORDED)) {
+            val macKeyId = maskedContent?.let { pseudonyms.activeMac(tenantId) }
+            val comparable = macKeyId?.let { maskedContent.invoke(it) } ?: content
+            ledger[key] = Recorded(comparable, result, macKeyId)
+        }
         return result
     }
+
+    private fun replay(
+        tenantId: TenantId,
+        previous: Recorded,
+        content: Any,
+        maskedContent: ((String) -> Any)?,
+    ): Any? {
+        val macKeyId = previous.macKeyId?.let { pseudonyms.replayMac(tenantId, it) }
+        val comparable = macKeyId?.let { maskedContent?.invoke(it) } ?: content
+        if (previous.content != comparable && !d(CMD_CID_CONFLICT_IGNORED)) {
+            throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
+        }
+        return previous.result?.takeUnless { d(CMD_CID_REPLAY_REAPPLIES) }
+    }
+
 }
 
 /** Die Rechte, die der Sicherheitskontext trägt (Gegenstück zu `ObjectWorld.principal`). */

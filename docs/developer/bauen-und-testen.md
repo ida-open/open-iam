@@ -280,6 +280,14 @@ Der Bericht nennt Fälle ohne diese optionalen Aufbauten. Den produktiven Aufbau
 Zielläufe nach Schreibfehlern sowie konkurrierende Übernahmen prüft die Anbindung in
 [`wave-004-kern`](../plan/planning/in-progress/roadmap.md#nächste-wellen).
 
+Die Pseudonymisierungsfälle `OCP-SC-17` bis `OCP-SC-26` lesen die Wirkung über Objekt- und Relationsports.
+`ObjectPseudonymFixture` erweitert den Aufbau von `ObjectCommandScenarios.run` um gezielte Fehler von
+Provider- oder Tresor-Aufrufen und doppelte Suchschlüssel. Bei einem konkurrierenden Eintrag liefert die Fixture
+dessen erwartete Tokenform. `vaultFindCalls` zählt alle Suchaufrufe und belegt, dass eine Abweisung an der
+Siegelzeile der Tresorsuche zuvorkommt. Der Bericht weist fehlende Fehlersteuerung oder Tresorbeobachtung aus.
+Der Speicherbeleg prüft die Siegelzeile und das verbrauchte Providerbudget nach einem Abbruch. Persistierte
+Tresoreinträge in der Produkttransaktion, Audit, Ereignis und Log gehören zu `PSEUDO-E2E-011`.
+
 `LifecycleScenarios.runWithParticipants(adapterId) { ... }` führt unter `framework-lifecycle` die Basis- und
 Teilnahmeszenarien aus. Die Factory liefert je Fall ein frisches `LifecycleParticipationSubject` mit dem
 `FrameworkLifecycle`, der Basis-Fixture und einer `LifecycleParticipationFixture`. Deren `bind` übergibt die

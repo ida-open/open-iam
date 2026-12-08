@@ -16,7 +16,10 @@ object ObjectCommandScenarios {
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> ObjectPortsSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, scenarios.map { it.partial(SEEN) } + ObjectPseudonymScenarios.cases)
+        runCases(
+            PORT_ID, adapterId, factory,
+            scenarios.map { it.partial(SEEN) } + ObjectPseudonymScenarios.cases + ObjectPseudonymFailureScenarios.cases,
+        )
 
     private val scenarios: List<ContractCase<ObjectPortsSubject>> =
         ObjectWriteScenarios.cases + ObjectRelationWriteScenarios.cases + ObjectCommandRuleScenarios.cases

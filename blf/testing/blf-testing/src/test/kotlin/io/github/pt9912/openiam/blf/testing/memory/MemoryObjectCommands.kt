@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
@@ -29,6 +30,8 @@ import java.util.UUID
 internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandPort {
     private val d = w::d
 
+    private data class MaskedContent(val content: Any, val macs: Map<String, String>)
+
     private class Added(val relationTypeId: String, val targetId: UUID, val existing: RelationInstance?)
 
     private fun form(typeId: String?, attributeIds: Set<String>, relationTypeIds: List<String>) {
@@ -44,7 +47,10 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         form(command.typeId, command.properties.keys, command.relations.map { it.relationTypeId })
         w.requireActive(tenantId, write = true)
         val content = command.copy(commandId = "")
-        return w.once(tenantId, context, "create", command.commandId, content) {
+        val masked = commandContent(tenantId, content.typeId, content.properties) { properties ->
+            content.copy(properties = properties)
+        }
+        return w.once(tenantId, context, "create", command.commandId, content, masked) {
             doCreate(tenantId, context, command)
         } as ObjectWriteResult
     }
@@ -82,9 +88,10 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         tenantId: TenantId,
         typeId: String,
         properties: Map<String, TypedValue>,
+        retained: (Map<String, TypedValue>) -> Map<String, TypedValue> = { emptyMap() },
         partial: () -> Unit,
     ): Map<String, TypedValue> = try {
-        w.pseudonyms.pseudonymize(tenantId, typeId, properties)
+        w.pseudonyms.pseudonymize(tenantId, typeId, properties, retained)
     } catch (failure: BlfException) {
         if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE && d(CMD_PSEUDO_FAILURE_KEEPS_PARTIAL_STATE)) {
             partial()
@@ -238,9 +245,28 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         } else {
             command.copy(commandId = "")
         }
-        return w.once(tenantId, context, "update", command.commandId, content) {
+        val masked = commandContent(tenantId, content.typeId, content.properties) { content.copy(properties = it) }
+        return w.once(tenantId, context, "update", command.commandId, content, masked) {
             doUpdate(tenantId, context, command)
         } as ObjectWriteResult
+    }
+
+    private fun <V : TypedValue?> commandContent(
+        tenantId: TenantId,
+        typeId: String,
+        properties: Map<String, V>,
+        withProperties: (Map<String, V>) -> Any,
+    ): ((String) -> Any)? {
+        val modes = w.pseudonyms.modes(typeId)
+        val clear = properties.mapNotNull { (name, value) ->
+            if (name in modes && value is TypedValue.Text) name to value.value else null
+        }.toMap()
+        if (clear.isEmpty()) return null
+        val remaining = withProperties(properties - clear.keys)
+        return { keyId ->
+            val macs = clear.mapValues { (name, value) -> w.pseudonyms.commandMac(tenantId, typeId, name, keyId, value) }
+            MaskedContent(remaining, macs)
+        }
     }
 
     private fun doUpdate(tenantId: TenantId, context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
@@ -262,7 +288,8 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val existing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
         checkCardinality(command.typeId, added, existing, removed)
         w.pseudonyms.checkUnchangedOrRemoved(tenantId, command.typeId, stored.properties.keys, command.properties)
-        val formed = pseudonymized(tenantId, command.typeId, named(command.properties)) {
+        val retained = retainedTokens(stored, command)
+        val formed = pseudonymized(tenantId, command.typeId, named(command.properties), retained) {
             apply(stored, kept, true)
             write(tenantId, stored.id, added)
         }
@@ -273,6 +300,20 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val relationBump = d(CMD_UPDATE_RELATION_BUMPS_VERSION) && (added.isNotEmpty() || removed.isNotEmpty())
         if (relationBump) stored.version++
         return result(stored.id, stored.version, written)
+    }
+
+    private fun retainedTokens(
+        stored: StoredObject,
+        command: ObjectUpdate,
+    ): (Map<String, TypedValue>) -> Map<String, TypedValue> {
+        val modes = w.pseudonyms.modes(command.typeId)
+        val retained = stored.properties.filterKeys {
+            it !in command.properties && modes[it] == PseudonymizationMode.TOKENIZED
+        }
+        return { formed ->
+            val merged = merge(stored.properties, command.properties + formed)
+            if (changed(stored, merged, command)) retained else emptyMap()
+        }
     }
 
     private fun named(properties: Map<String, TypedValue?>): Map<String, TypedValue> =
