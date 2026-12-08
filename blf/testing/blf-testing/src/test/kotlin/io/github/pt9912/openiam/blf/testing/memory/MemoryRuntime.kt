@@ -242,23 +242,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
             }
             selected && matches(rule, state)
         }
-        val version = if (defect == RT_TRACE_VERSION_FIRST) pack.versions.first().version else used.version
-        val matchedIds = chosen.map { it.ruleId }.let {
-            if (defect == RT_TRACE_MATCHED_RULES_SORTED) it.sorted() else it
-        }
-        val effects = when (defect) {
-            RT_EFFECTS_DROPPED -> emptyList()
-            RT_TRACE_EFFECTS_SORTED -> chosen.sortedBy { it.ruleId }.map { effect(pack.packageId, it) }
-            else -> chosen.map { effect(pack.packageId, it) }
-        }
-        val trace = DecisionTrace(
-            UUID.randomUUID(), pack.packageId, version,
-            if (defect == RT_TRACE_INPUT_VERSION_ZERO) 0L else stored.version,
-            matchedIds,
-            effects,
-            if (defect == RT_TRACE_CORRELATION_DROPPED) "" else request.correlationId,
-            defect == RT_TRACE_PERSISTED,
-        )
+        val trace = traceFor(request, stored, pack, used, chosen)
         val rejections = if (request.simulate || defect == RT_REJECTIONS_WITHOUT_SIMULATION) {
             rejections(tenantId, state).takeUnless { defect == RT_SIMULATE_REJECTIONS_DROPPED }.orEmpty()
         } else {
@@ -270,6 +254,32 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
             emptyList()
         }
         return EvaluationResult(trace, affected, request.simulate && defect == RT_SIMULATE_RESTRICTED, rejections)
+    }
+
+    private fun traceFor(
+        request: EvaluationRequest,
+        stored: Stored,
+        pack: RuntimePackageSeed,
+        used: RuntimeVersionSeed,
+        chosen: List<RuntimeRuleSeed>,
+    ): DecisionTrace {
+        val version = if (defect == RT_TRACE_VERSION_FIRST) pack.versions.first().version else used.version
+        val matchedIds = chosen.map { it.ruleId }.let {
+            if (defect == RT_TRACE_MATCHED_RULES_SORTED) it.sorted() else it
+        }
+        val effects = when (defect) {
+            RT_EFFECTS_DROPPED -> emptyList()
+            RT_TRACE_EFFECTS_SORTED -> chosen.sortedBy { it.ruleId }.map { effect(pack.packageId, it) }
+            else -> chosen.map { effect(pack.packageId, it) }
+        }
+        return DecisionTrace(
+            UUID.randomUUID(), pack.packageId, version,
+            if (defect == RT_TRACE_INPUT_VERSION_ZERO) 0L else stored.version,
+            matchedIds,
+            effects,
+            if (defect == RT_TRACE_CORRELATION_DROPPED) "" else request.correlationId,
+            defect == RT_TRACE_PERSISTED,
+        )
     }
 
     private fun effect(packageId: String, rule: RuntimeRuleSeed): Effect {
