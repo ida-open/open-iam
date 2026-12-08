@@ -1,0 +1,175 @@
+RECHTE_CSV /tmp/open-iam-slice-275-evidence/sperren/lauf.log.rechte.csv
+KATALOG_CSV /tmp/open-iam-slice-275-evidence/sperren/lauf.log.katalog.csv
+LAEUFE_TSV /tmp/open-iam-slice-275-evidence/sperren/lauf.log.laeufe.tsv
+DIAGNOSE PostgreSQL-Sperrprobe außerhalb der Lastmessung
+DATUM 2026-12-08T18:55:57Z
+COMMIT aa35cb33654f310e5cd27d815005d6989a619e69
+RECHNER 13th Gen Intel(R) Core(TM) i9-13900H, 20 vCPU, 31.1 GB, Kernel 6.8.0-147-generic
+KERNE anwendung_und_datenbank=2,4,6 steuerung=8
+FREMDE_CONTAINER 1 k3d-viper-registry
+LAST 6.66 6.66 8.96 3/3340 1820116
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-archive-postgresql.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity-types.jar ./open-iam-identity.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar ./snakeyaml-engine-2.10.jar 
+ZUTEILUNG datenbank
+  /openiam-messung-1820056-28540-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=2,4,6 speicher=4294967296
+NETZ openiam-messung-1820056-28540_messung internal=true
+ZUTEILUNG steuerung schritt=umgebung
+  /openiam-messung-1820056-28540-steuerung-run-062dc999eadb image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+DATENBANK PostgreSQL 19.0 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+EINSTELLUNG fsync=on
+EINSTELLUNG synchronous_commit=on
+EINSTELLUNG full_page_writes=on
+EINSTELLUNG wal_sync_method=fdatasync
+EINSTELLUNG shared_buffers=1GB
+EINSTELLUNG max_wal_size=4GB
+EINSTELLUNG default_transaction_isolation=read committed
+EINSTELLUNG max_connections=100
+JVM OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS, Prozessoren=1, maxHeap=989 MiB
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:processResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :blf-rules:processResources NO-SOURCE
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-engine:processResources NO-SOURCE
+> Task :blf-process:processResources UP-TO-DATE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :blf-model:classes UP-TO-DATE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :blf-security:classes UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-process:jar UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :referenzanwendung:referenzschema
+
+[Incubating] Problems report is available at: file:///tmp/open-iam-275-funktionsprobe.Rwh4bv/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 8s
+56 actionable tasks: 2 executed, 54 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+DDL written to /schema/ergaenzung.sql
+Report written to /schema/ergaenzung.report.yaml
+ghcr.io/pt9912/d-migrate:1.17.0@sha256:ff2c2d8ce5f359ba0607d17ed3bd6d95b619941d31e456db7d557e5e75e39f2e
+ZUTEILUNG steuerung schritt=laden
+  /openiam-messung-1820056-28540-steuerung-run-b3bc43e5ee41 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+REGEL profil=A paket=anzeigename/1.0.0 digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb
+LADEN db=lauf identitaeten=1 dauer_s=1.0 je_s=1 faeden=4 auftraege_offen=1 kettenglieder=4 groesse=9873 kB weg=AllowlistPort,RuleCatalogPort,ObjectCommandPort
+ZUTEILUNG steuerung schritt=sperrprobe
+  /openiam-messung-1820056-28540-steuerung-run-3f4b1b8840a0 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+SPERREN-GEGENPROBE falsche Halter-PID erkannt
+SPERREN-GEGENPROBE vor Beobachtung freigegebene Sperre erkannt
+SPERRENPROBE Advisory, Relation und Zeile durch exakte Backend-PIDs und produktive Marken belegt
+SPERRENPROBE_EXIT 0

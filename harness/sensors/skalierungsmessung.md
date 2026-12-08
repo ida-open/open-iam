@@ -12,9 +12,10 @@ MESSUNG_DIAGNOSE=an make skalierungsmessung AUFTRAEGE=1000 PROTOKOLL=/tmp/skalie
 
 Drei Aus/An-Paare in Profil A vergleichen dieselben Bestandskopien mit zwei Replikaten. Profil B prüft
 zusätzlich die Markierung der wirksamen Rechtezähler-Schreiboperationen. Die monotone Koordinatorzeit
-beginnt bei der Freigabe und endet bei der ersten Abfrage mit terminalem Auftragsstand. Die Erhebung
-und Prüfung der Aufnahme liegen außerhalb dieses Fensters. Die fachliche Prüfung der Schreib-Commits,
-Rechtezähler, Audit-Kette und Ergebnisse bleibt in beiden Betriebsarten aktiv.
+beginnt bei der Freigabe und endet bei der ersten Abfrage mit terminalem Auftragsstand. Die Aufnahme
+startet vor der Freigabe und zeichnet die Fachmarker während des Laufs auf. Stopp, Dump, Export und
+Prüfung folgen nach dem Zeitfenster. Beide Betriebsarten prüfen fachlich Schreib-Commits, Rechtezähler,
+Audit-Kette und Ergebnisse.
 
 Der An-Modus speichert JFR, Endmanifest und geprüfte Intervalle je Replikat im Verzeichnis
 `<PROTOKOLL>.marken`. Die Zeitdatei jedes Laufs enthält Betriebsart und Koordinatorfenster. Das Endmanifest

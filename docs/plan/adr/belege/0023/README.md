@@ -164,3 +164,9 @@ und den Nachweis der realen Regelpaket-Ladeprüfung.
 
 Der [Messbericht zu Slice 274](messbericht-slice-274.md) wertet die bereits veröffentlichten A-Rohdaten aus.
 [Auswertung und Gegenprobe](skalierung-slice-274/README.md) halten Prüfsummen, Rechenweg und Zeitgrenzen fest.
+
+## Diagnosemarken der Neuberechnung
+
+Der [Messbericht zu Slice 275](messbericht-slice-275.md) zeigt den kurzen Aus/An-Vergleich und die
+kontrollierte PostgreSQL-Sperrprobe. Die [Rohbelege](skalierung-slice-275/README.md) halten Images,
+Messfenster, JFR-Daten, Sperrsicht und Gegenproben mit Prüfsummen fest.

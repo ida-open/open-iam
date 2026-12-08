@@ -1,0 +1,247 @@
+RECHTE_CSV /tmp/open-iam-slice-275-evidence/vorprobe-final/lauf.log.rechte.csv
+KATALOG_CSV /tmp/open-iam-slice-275-evidence/vorprobe-final/lauf.log.katalog.csv
+LAEUFE_TSV /tmp/open-iam-slice-275-evidence/vorprobe-final/lauf.log.laeufe.tsv
+DIAGNOSE vorprobe außerhalb der Lastmessung
+DATUM 2026-12-08T18:58:42Z
+COMMIT d8016a7aadeaa78a67151ae51d7c8ee51f6221d9
+RECHNER 13th Gen Intel(R) Core(TM) i9-13900H, 20 vCPU, 31.1 GB, Kernel 6.8.0-147-generic
+KERNE anwendung_und_datenbank=2,4,6 steuerung=8
+FREMDE_CONTAINER 1 k3d-viper-registry
+LAST 4.28 5.74 8.25 3/3325 1834939
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-archive-postgresql.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity-types.jar ./open-iam-identity.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar ./snakeyaml-engine-2.10.jar 
+ZUTEILUNG datenbank
+  /openiam-messung-1834890-27965-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=2,4,6 speicher=4294967296
+NETZ openiam-messung-1834890-27965_messung internal=true
+ZUTEILUNG steuerung schritt=umgebung
+  /openiam-messung-1834890-27965-steuerung-run-b77ac01882b2 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+DATENBANK PostgreSQL 19.0 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+EINSTELLUNG fsync=on
+EINSTELLUNG synchronous_commit=on
+EINSTELLUNG full_page_writes=on
+EINSTELLUNG wal_sync_method=fdatasync
+EINSTELLUNG shared_buffers=1GB
+EINSTELLUNG max_wal_size=4GB
+EINSTELLUNG default_transaction_isolation=read committed
+EINSTELLUNG max_connections=100
+JVM OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS, Prozessoren=1, maxHeap=989 MiB
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:processResources NO-SOURCE
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:processResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :blf-policy:processResources NO-SOURCE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :blf-process:processResources UP-TO-DATE
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :blf-model:classes UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-security:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :blf-process:classes UP-TO-DATE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :blf-process:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :referenzanwendung:referenzschema
+
+[Incubating] Problems report is available at: file:///tmp/open-iam-275-funktionsprobe.Rwh4bv/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 8s
+56 actionable tasks: 2 executed, 54 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+DDL written to /schema/ergaenzung.sql
+Report written to /schema/ergaenzung.report.yaml
+ghcr.io/pt9912/d-migrate:1.17.0@sha256:ff2c2d8ce5f359ba0607d17ed3bd6d95b619941d31e456db7d557e5e75e39f2e
+ZUTEILUNG steuerung schritt=laden
+  /openiam-messung-1834890-27965-steuerung-run-864ace8656d5 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+REGEL profil=A paket=anzeigename/1.0.0 digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb
+LADEN db=bestand_a identitaeten=2 dauer_s=1.1 je_s=2 faeden=4 auftraege_offen=2 kettenglieder=5 groesse=9881 kB weg=AllowlistPort,RuleCatalogPort,ObjectCommandPort
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1834890-27965-steuerung-run-def873505f41 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ZUTEILUNG steuerung schritt=markenvorprobe
+  /openiam-messung-1834890-27965-steuerung-run-2645709b9afe image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+MARKEN-GEGENPROBE fehlende Regelmarke, Ersatzöffnung, leere Aufnahme und falsches Kindfenster erkannt
+MARKEN-GEGENPROBE Verlust eines vollständigen JFR-Chunks erkannt
+MARKEN-GEGENPROBE falsche Laufbindung erkannt
+MARKEN-VORPROBE Poolgrenzen, Claims, Auftrag, Versuch, TX und JFR-Vollständigkeit PASS
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1834890-27965-steuerung-run-bbe866b031c3 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1834890-27965-steuerung-run-0a98cf6f6a03 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r1 status={COMPLETED=2}
+BEOBACHTET A-lauf1-r1 sekunden=0.517
+LAUF A-lauf1-r1 replikate=1 auftraege=2 start_ns=1796756353398023932 dauer_ns=266917324 je_s=7.49
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[2] verarbeitet=[2] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=77900379 rechte_warten_summe=915652 kette_halten_summe=8516484 kette_warten_summe=728258 schreib_tx_summe=79909828 schreib_tx_mittel=39954914.00 schreib_tx_p50=3.9954914E7 ausserhalb_mittel=93503748.00
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=3 summe_ns=52633347 p50_ns=6121416.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=fa30773e6e09036c68e10a38c49aecc39ee586123d3841d8b7b1f927654ad0f8 kettenglieder=7 revision_nach=1 rechte_delta=0 befunde=[]
+Picked up JAVA_TOOL_OPTIONS: --limit-modules=java.se,jdk.crypto.ec
+REPLIKAT-GEGENPROBE aus steuerung=0 worker=0
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1834890-27965-steuerung-run-c002a05bed31 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1834890-27965-steuerung-run-16e8ac5c9994 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+BEOBACHTET A-lauf1-r1 sekunden=0.017
+ABBRUCH A-lauf1-r1 grund=Replikat 1 vorzeitig beendet: java.lang.IllegalStateException: JFR nicht verfügbar
+steuerung: IllegalStateException: Replikat 1 vorzeitig beendet: java.lang.IllegalStateException: JFR nicht verfügbar | Replikat 1: java.lang.IllegalStateException: JFR nicht verfügbar
+Picked up JAVA_TOOL_OPTIONS: --limit-modules=java.se,jdk.crypto.ec
+Exception in thread "main" java.lang.IllegalStateException: JFR nicht verfügbar
+	at io.github.pt9912.openiam.referenzanwendung.messung.Replikat.mitAufnahme(Replikat.kt:51)
+	at io.github.pt9912.openiam.referenzanwendung.messung.Replikat.main(Replikat.kt:38)
+REPLIKAT-GEGENPROBE ohne-jfr steuerung=2 worker=1
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1834890-27965-steuerung-run-a119e2549526 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1834890-27965-steuerung-run-c58355da23f5 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+BEOBACHTET A-lauf1-r1 sekunden=0.014
+ABBRUCH A-lauf1-r1 grund=Replikat 1 vorzeitig beendet: java.nio.file.FileSystemException: /arbeit/signal/ohne-ziel/aufnahme/.marker-1-9151510402034465755.jfr: Not a directory
+steuerung: IllegalStateException: Replikat 1 vorzeitig beendet: java.nio.file.FileSystemException: /arbeit/signal/ohne-ziel/aufnahme/.marker-1-9151510402034465755.jfr: Not a directory | Replikat 1: java.nio.file.FileSystemException: /arbeit/signal/ohne-ziel/aufnahme/.marker-1-9151510402034465755.jfr: Not a directory
+Exception in thread "main" java.nio.file.FileSystemException: /arbeit/signal/ohne-ziel/aufnahme/.marker-1-9151510402034465755.jfr: Not a directory
+	at java.base/sun.nio.fs.UnixException.translateToIOException(Unknown Source)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(Unknown Source)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(Unknown Source)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(Unknown Source)
+	at java.base/java.nio.file.Files.newByteChannel(Unknown Source)
+	at java.base/java.nio.file.Files.createFile(Unknown Source)
+	at java.base/java.nio.file.TempFileHelper.create(Unknown Source)
+	at java.base/java.nio.file.TempFileHelper.createTempFile(Unknown Source)
+	at java.base/java.nio.file.Files.createTempFile(Unknown Source)
+	at io.github.pt9912.openiam.referenzanwendung.messung.Messaufnahme$Companion.starten(Messaufnahme.kt:68)
+	at io.github.pt9912.openiam.referenzanwendung.messung.Messaufnahme$Companion.starten$default(Messaufnahme.kt:65)
+	at io.github.pt9912.openiam.referenzanwendung.messung.Replikat.mitAufnahme(Replikat.kt:49)
+	at io.github.pt9912.openiam.referenzanwendung.messung.Replikat.main(Replikat.kt:38)
+REPLIKAT-GEGENPROBE ohne-ziel steuerung=2 worker=1
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1834890-27965-steuerung-run-8829bf2aedff image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1834890-27965-steuerung-run-6ec88129b6ca image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r1 status={COMPLETED=2}
+BEOBACHTET A-lauf1-r1 sekunden=0.496
+LAUF A-lauf1-r1 replikate=1 auftraege=2 start_ns=1796756362467449892 dauer_ns=342486397 je_s=5.84
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[2] verarbeitet=[2] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=118084516 rechte_warten_summe=1863215 kette_halten_summe=23442684 kette_warten_summe=4745025 schreib_tx_summe=121847694 schreib_tx_mittel=60923847.00 schreib_tx_p50=6.0923847E7 ausserhalb_mittel=110319351.50
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=3 summe_ns=100221961 p50_ns=9441628.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=fa30773e6e09036c68e10a38c49aecc39ee586123d3841d8b7b1f927654ad0f8 kettenglieder=7 revision_nach=1 rechte_delta=0 befunde=[]
+steuerung: IllegalStateException: Endmanifest fehlt, Bindung oder Status ungültig
+Diagnoseaufnahme für Replikat 1 ungültig
+REPLIKAT-GEGENPROBE dump steuerung=2 worker=0
+MARKENVORPROBE_EXIT 0
