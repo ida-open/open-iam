@@ -110,7 +110,7 @@ object LifecycleScenarios {
         ContractCase("FLC-SC-05", SEEN, ::shutsDownAndCountsUnfinishedWork),
         ContractCase("FLC-SC-06", SEEN, ::shutsDownWithoutOpenWork),
         ContractCase("FLC-SC-07", SEEN, ::refusesAnInitializationDuringInitializing),
-        ContractCase("FLC-SC-08", SEEN, ::reportsTheRequest),
+        ContractCase("FLC-SC-08", ::restoreReportCoverage, ::reportsTheRequest),
         ContractCase("FLC-SC-09", SEEN, ::verifiesEveryChainOfTheRestoredSet),
         ContractCase("FLC-SC-10", SEEN, ::reportsAFindingOfATenantWithoutFailing),
         ContractCase("FLC-SC-11", SEEN, ::reportsAFindingOfTheInstallationWithoutFailing),
@@ -172,6 +172,8 @@ object LifecycleScenarios {
 
     /** Ein Fehler nennt Code und Gegenstand, lässt `CREATED`; dieselbe Komposition ruft erneut und gelingt. */
     private fun failsBackToCreated(subject: LifecycleSubject) = with(subject) {
+        val configuration = fixture as? LifecycleConfigurationFixture
+        configuration?.configureBrokerConsumers(null)
         val failures = listOf(
             InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "UnitOfWork"),
             InitializationFailed(
@@ -194,7 +196,6 @@ object LifecycleScenarios {
             expectState(LifecycleState.CREATED, "nach dem Fehler ${failure.code}")
             expectNotInitialized("ein Aufruf eines anderen Ports nach dem Fehler ${failure.code}")
         }
-        val configuration = fixture as? LifecycleConfigurationFixture
         if (configuration == null) port.initialize(initial) else checksConfiguration(configuration)
         expectState(LifecycleState.READY, "nach dem erneuten Aufruf")
         fixture.probe()
@@ -272,18 +273,23 @@ object LifecycleScenarios {
         fixture.probe()
     }
 
-    /** Der Bericht nennt `restoreId` und die erklärten Verbraucher der Anfrage. */
+    private fun restoreReportCoverage(subject: LifecycleSubject): String =
+        if (subject.fixture is LifecycleConfigurationFixture) SEEN
+        else "$SEEN; die Erklärung ohne gebundenen Broker wurde nicht geprüft"
+
+    /** Der Bericht nennt `restoreId` und lässt die Erklärung ohne gebundenen Broker aus. */
     private fun reportsTheRequest(subject: LifecycleSubject) = with(subject) {
         val upper = TenantId("Z-Audit")
         val lower = TenantId("a-Audit")
         val restore = RestoreNotice("restore-1", started, mapOf(lower.value to 3L), installationSequence = 7L)
         val request = InitializationRequest(restore = restore, brokerConsumers = BrokerConsumers(listOf("c1", "c2")))
         fixture.restoredTenants(listOf(lower, upper))
-        (fixture as? LifecycleConfigurationFixture)?.configureBrokerConsumers(setOf("c1", "c2"))
+        val configuration = fixture as? LifecycleConfigurationFixture
+        configuration?.configureBrokerConsumers(null)
         val report = port.initialize(request)
         oracle(report.restoreId == "restore-1") { "der Bericht nennt restoreId ${report.restoreId} statt restore-1" }
-        oracle(report.brokerConsumers == listOf("c1", "c2")) {
-            "der Bericht nennt brokerConsumers ${report.brokerConsumers} statt [c1, c2]"
+        if (configuration != null) {
+            oracle(report.brokerConsumers == null) { "der Bericht nennt Verbraucher ohne gebundenen Broker" }
         }
         val chainOrder = verificationsOf(report).keys.toList()
         oracle(chainOrder == listOf(upper, lower, null)) {

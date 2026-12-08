@@ -150,7 +150,8 @@ class EntryViolationTest {
         life(EntryDefect.LIFE_READY_EARLY, "FLC-SC-07"),
         life(EntryDefect.LIFE_VERIFICATION_IN_RESTORE_ORDER, "FLC-SC-08"),
         life(EntryDefect.LIFE_REPORT_DROPS_RESTORE_ID, "FLC-SC-08"),
-        life(EntryDefect.LIFE_REPORT_DROPS_CONSUMERS, "FLC-SC-04", "FLC-SC-08"),
+        life(EntryDefect.LIFE_REPORT_DROPS_CONSUMERS, "FLC-SC-04"),
+        life(EntryDefect.LIFE_REPORT_UNBOUND_CONSUMERS, "FLC-SC-08"),
         life(EntryDefect.LIFE_VERIFICATION_WITHOUT_RESTORE, "FLC-SC-02"),
         life(
             EntryDefect.LIFE_VERIFICATION_ABSENT,
