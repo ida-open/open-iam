@@ -18,7 +18,8 @@ data class EvaluatedStand(val packageId: String, val version: String, val digest
 
 /**
  * Vorschau eines unbestimmten Werts (SPEC-403 Nr. 3). [value] fehlt, wenn die Regel das Attribut nicht setzt (SPEC-461
- * Nr. 2). Der Wert steht allein in der Antwort: Die Textform nennt ihn nicht.
+ * Nr. 2). Der Wert steht allein in der Antwort: Die Textform nennt ihn nicht. [previewDigest] ist ein SHA-256-Digest
+ * aus 64 kleingeschriebenen Hexadezimalzeichen.
  */
 data class UndeterminedPreview(
     val objectId: UUID,
@@ -33,7 +34,8 @@ data class UndeterminedPreview(
 
 /**
  * Driving Port zum Bestätigen unbestimmter berechneter Werte (SPEC-403; Umsetzung `blf-engine`). `confirm` verlangt
- * `previewDigest` und `commandId` als Pflicht (SPEC-403 Nr. 4, SPEC-443 Nr. 1). Eine Abweisung wirft [BlfException].
+ * den unveränderten `previewDigest` der Vorschau und eine `commandId` (SPEC-403 Nr. 3–4, SPEC-443 Nr. 1).
+ * Eine Abweisung wirft [BlfException].
  */
 interface UndeterminedValuePort {
     fun list(context: SecurityContext, cursor: String?, limit: Int?): UndeterminedPage

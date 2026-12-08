@@ -32,7 +32,9 @@ data class OperatorBinding(
 /**
  * Driving Port der Bindungen des Betreibers (SPEC-357; Umsetzung `blf-security`): ohne Sicherheitskontext (SPEC-300
  * Nr. 3 f)). [apply] übergibt die vollständige Liste eines Mandanten und die Kennungen ausdrücklich entfernter
- * Bindungen; wer übergeben darf, prüft das Framework nicht (SPEC-357 Nr. 1). Eine Abweisung wirft [BlfException].
+ * Bindungen; wer übergeben darf, prüft das Framework nicht (SPEC-357 Nr. 1). Weicht die `tenantId` einer Bindung
+ * ab, bleibt der Stand erhalten. Die [BlfException] mit `OPERATOR_BINDING_INVALID` und das Abweisungsereignis
+ * nennen die andere Kennung nicht (SPEC-357 Nr. 2).
  */
 interface OperatorBindingPort {
     fun apply(

@@ -36,7 +36,7 @@ internal object DrivingMemoryContracts {
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         RuntimeScenarios.PORT_ID to (1..12).map { "BLR-SC-%02d".format(it) },
         AllowlistScenarios.PORT_ID to (1..10).map { "ALW-SC-%02d".format(it) },
-        OperatorBindingScenarios.PORT_ID to (1..10).map { "OBP-SC-%02d".format(it) },
+        OperatorBindingScenarios.PORT_ID to (1..11).map { "OBP-SC-%02d".format(it) },
         UndeterminedValueScenarios.PORT_ID to (1..11).map { "UVP-SC-%02d".format(it) },
     )
 }

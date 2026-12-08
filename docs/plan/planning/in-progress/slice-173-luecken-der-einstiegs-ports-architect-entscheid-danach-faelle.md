@@ -118,10 +118,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main` (`Lifecycle.kt`, `OperatorBindings.kt`, `UndeterminedValues.kt`, `Runtime.kt`, `Errors.kt`) | update | Formen und Codes nach der Festlegung; KDoc |
+| `blf/ports/blf-api/src/main` (`Lifecycle.kt`, `OperatorBindings.kt`, `UndeterminedValues.kt`, `Runtime.kt`, `Work.kt`, `Errors.kt`) | update | Formen und Codes nach der Festlegung; KDoc |
 | `blf/testing/blf-testing/src/main` | update | Fälle zu den festgelegten Formen, Teil-Vermerke angepasst |
 | `blf/testing/blf-testing/src/test` | update | Doubles folgen der Festlegung; Katalog `EntryDefect` |
 | `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
+| `harness/README.md` | update | Berichtsgrenzen und zusätzliche Einstiegsszenarien im Sensor-Vertrag |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 Die zusätzliche Fixture-Schnittstelle für den Schlüsselabgleich lässt bestehende Fixture-Implementierungen

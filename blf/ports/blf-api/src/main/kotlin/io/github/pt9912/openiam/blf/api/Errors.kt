@@ -98,6 +98,12 @@ enum class ErrorCode {
 
     /** Ungültige OIDC-Konfiguration bei der Initialisierung (SPEC-480 Nr. 1 b), SPEC-120). */
     OIDC_CONFIGURATION_INVALID,
+
+    /** Ungültige Konfiguration der Ablage bei der Initialisierung (SPEC-411). */
+    ARCHIVE_CONFIGURATION_INVALID,
+
+    /** Ungültige Ereigniskonfiguration, darunter die Erklärung der Verbraucher neben dem Broker (SPEC-492 Nr. 8). */
+    EVENT_CONFIGURATION_INVALID,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

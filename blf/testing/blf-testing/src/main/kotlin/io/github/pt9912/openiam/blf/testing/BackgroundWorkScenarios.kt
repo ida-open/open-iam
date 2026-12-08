@@ -42,10 +42,13 @@ interface BackgroundWorkFixture {
     /** Zahl der Einheiten einer Gruppe: so viele bearbeitet ein Aufruf höchstens (SPEC-486 Nr. 1). */
     fun groupSize(work: BackgroundWork): Int
 
-    /** Legt den Mandanten im Zustand [state] an oder setzt seinen Zustand. */
+    /** Legt den Mandanten in [state] an oder setzt seinen Zustand. In `DELETION_PENDING` fehlt `erasureStartedAt`. */
     fun tenant(tenantId: TenantId, state: TenantState)
 
-    /** Legt [count] fällige Einheiten der Arbeit [work] im Mandanten an. */
+    /**
+     * Legt [count] fällige Einheiten der Arbeit [work] im Mandanten an. Für [PSEUDONYMIZATION_RUN] sind dies Läufe
+     * (SPEC-486 Nr. 4 a)).
+     */
     fun makeDue(work: BackgroundWork, tenantId: TenantId, count: Int)
 
     /** Zahl der Einheiten der Arbeit [work] im Mandanten, die noch fällig sind. */
@@ -82,6 +85,21 @@ interface IssuerRejectionSummaryFixture : BackgroundWorkFixture {
     fun processedIssuerSummaries(): List<String>
 }
 
+/**
+ * Zusätzliche Mittel für den fälligen Abgleich des Schlüsselbestands in [PSEUDONYMIZATION_RUN] (SPEC-486 Nr. 4 a)).
+ * Der Test löst den Abgleich über [BackgroundWorkPort.runDue] aus.
+ */
+interface PseudonymKeyReconciliationFixture : BackgroundWorkFixture {
+    /** Bereitet einen fälligen Abgleich im Mandanten unabhängig von den Läufen vor. */
+    fun makeKeyReconciliationDue(tenantId: TenantId)
+
+    /** Ob der vorbereitete Abgleich weiterhin fällig ist. */
+    fun keyReconciliationDue(tenantId: TenantId): Boolean
+
+    /** Zahl der seit dem Aufbau im Mandanten abgeschlossenen Abgleiche. */
+    fun completedKeyReconciliations(tenantId: TenantId): Int
+}
+
 /** Aufbau der Szenarien von `BackgroundWorkPort`: der Driving Port und die Fixture dahinter. */
 class BackgroundWorkSubject(
     val port: BackgroundWorkPort,
@@ -90,9 +108,7 @@ class BackgroundWorkSubject(
 )
 
 /**
- * Szenarien des Driving Ports `BackgroundWorkPort` (SPEC-486 Nr. 1, Nr. 3, Nr. 4); `portId` [PORT_ID]. Die
- * Fixture-Kennung `BGW-SC-nn` zählt die Szenarien des Abschnitts; die Spezifikation führt keine Kennung (SPEC-299
- * Nr. 2 b)).
+ * Szenarien des Driving Ports `BackgroundWorkPort` mit `portId` [PORT_ID] und Kennungen `BGW-SC-nn` (SPEC-486 Nr. 4).
  */
 object BackgroundWorkScenarios {
     const val PORT_ID = "background-work"
@@ -109,7 +125,7 @@ object BackgroundWorkScenarios {
         ContractCase("BGW-SC-01", SEEN, ::nothingDue),
         ContractCase("BGW-SC-02", SEEN, ::oneGroupWithRest),
         ContractCase("BGW-SC-03", "$SEEN; parallele Aufrufe werden im Mandanten geprüft", ::twoConcurrentCalls),
-        ContractCase("BGW-SC-04", SEEN_SUSPENDED, ::suspendedTenant),
+        ContractCase("BGW-SC-04", ::suspensionCoverage, ::suspendedTenant),
         ContractCase("BGW-SC-05", SEEN, ::foreignWorkAndScope),
         ContractCase("BGW-SC-06", SEEN, ::allTenants),
         ContractCase("BGW-SC-07", SEEN, ::failingTenantInAllTenants),
@@ -132,6 +148,15 @@ object BackgroundWorkScenarios {
 
     /** Arbeit, die im gesperrten Mandanten weiterläuft (SPEC-301 Nr. 6 a)): Zustellung, Entfernen. */
     private val continuing = setOf(EVENT_DELIVERY, CLEANUP, PROCESS_CLEANUP)
+
+    private fun suspensionCoverage(subject: BackgroundWorkSubject): String =
+        if (PSEUDONYMIZATION_RUN in subject.fixture.ownedWork &&
+            subject.fixture !is PseudonymKeyReconciliationFixture
+        ) {
+            "$SEEN_SUSPENDED; der getrennt fällige Schlüsselabgleich bleibt ungeprüft (SPEC-486 Nr. 4 a))"
+        } else {
+            SEEN_SUSPENDED
+        }
 
     private fun BackgroundWorkSubject.tenantWork() =
         fixture.ownedWork.filter { it != ISSUER_REJECTION_SUMMARY }.sortedBy { it.ordinal }
@@ -261,8 +286,9 @@ object BackgroundWorkScenarios {
 
     /**
      * Gesperrter Mandant (`SUSPENDED` und `DELETION_PENDING`, SPEC-301 Nr. 6 a)): Je geführter Arbeit, die ruht,
-     * ist `processed` 0 ohne Fehler, der Auftrag bleibt und wird nach der Entsperrung bearbeitet; die Zustellung
-     * bestätigter Ereignisse und das Entfernen abgelaufener Zeilen laufen weiter.
+     * ist das Ergebnis `WorkResult(0, false)`. Ein getrennt fälliger Schlüsselabgleich zählt als eine bearbeitete
+     * Einheit; die Läufe ruhen weiter. Nach der Entsperrung wirkt der erhaltene Auftrag. Die Zustellung bestätigter
+     * Ereignisse und das Entfernen abgelaufener Zeilen laufen weiter.
      */
     private fun suspendedTenant(subject: BackgroundWorkSubject) = with(subject) {
         for (state in listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)) {
@@ -283,13 +309,34 @@ object BackgroundWorkScenarios {
     private fun BackgroundWorkSubject.restsInSuspendedTenant(work: BackgroundWork, state: TenantState) {
         fixture.makeDue(work, A, 1)
         val resting = tenantRun(work, A)
-        oracle(resting.processed == 0) { "$work im Zustand $state bearbeitet ${resting.processed} Einheiten" }
-        val all = port.runDue(work, WorkScope.AllTenants).processed
-        oracle(all == 0) { "$work mit ALL_TENANTS bearbeitet $all Einheiten des Mandanten im Zustand $state" }
+        oracle(resting == nothing) { "$work im Zustand $state liefert $resting statt $nothing" }
+        val all = port.runDue(work, WorkScope.AllTenants)
+        oracle(all == nothing) { "$work mit ALL_TENANTS im Zustand $state liefert $all statt $nothing" }
         oracle(fixture.due(work, A) == 1) { "der Auftrag von $work im Zustand $state ist nicht geblieben" }
+        if (work == PSEUDONYMIZATION_RUN) verifyKeyReconciliation(state)
         fixture.tenant(A, TenantState.ACTIVE)
         oracle(tenantRun(work, A).processed == 1) {
             "der Auftrag von $work aus dem Zustand $state wird nach der Entsperrung nicht bearbeitet"
+        }
+    }
+
+    private fun BackgroundWorkSubject.verifyKeyReconciliation(state: TenantState) {
+        val keys = fixture as? PseudonymKeyReconciliationFixture ?: return
+        val before = keys.completedKeyReconciliations(A)
+        val processedRuns = fixture.processed(PSEUDONYMIZATION_RUN)
+        keys.makeKeyReconciliationDue(A)
+        oracle(keys.keyReconciliationDue(A) && keys.completedKeyReconciliations(A) == before) {
+            "der Aufbau meldet keinen getrennt fälligen Schlüsselabgleich im Zustand $state"
+        }
+        val result = tenantRun(PSEUDONYMIZATION_RUN, A)
+        oracle(result == WorkResult(1, false)) {
+            "Schlüsselabgleich im Zustand $state liefert $result statt (1, falsch)"
+        }
+        oracle(!keys.keyReconciliationDue(A) && keys.completedKeyReconciliations(A) == before + 1) {
+            "runDue hat den fälligen Schlüsselabgleich im Zustand $state nicht genau einmal bearbeitet"
+        }
+        oracle(fixture.due(PSEUDONYMIZATION_RUN, A) == 1 && fixture.processed(PSEUDONYMIZATION_RUN) == processedRuns) {
+            "der Schlüsselabgleich im Zustand $state hat einen ruhenden Lauf verändert"
         }
     }
 

@@ -26,7 +26,10 @@ sealed interface WorkScope {
     data object Installation : WorkScope
 }
 
-/** `processed` zählt die bearbeiteten Einheiten, `more` ist wahr, wenn weitere fällig sind (SPEC-486 Nr. 1). */
+/**
+ * [processed] zählt die bearbeiteten Einheiten, [more] zeigt weitere fällige und bearbeitbare Einheiten an.
+ * Ruhen alle fälligen Einheiten, ist das Ergebnis `WorkResult(0, false)` (SPEC-486 Nr. 1).
+ */
 data class WorkResult(val processed: Int, val more: Boolean)
 
 /**

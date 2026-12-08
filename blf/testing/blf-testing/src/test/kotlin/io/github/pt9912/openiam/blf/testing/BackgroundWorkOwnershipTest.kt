@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBackgroundWork
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -25,6 +27,20 @@ class BackgroundWorkOwnershipTest {
     @Test
     fun `die Umsetzung der Sicherheit besteht die Szenarien mit ihrer Arbeit`() {
         runFor(MemoryBackgroundWork.SECURITY_WORK).assertPassed()
+    }
+
+    @Test
+    fun `BGW-SC-04 weist die fehlende Fixture für den Schlüsselabgleich aus`() {
+        val coverage = BackgroundWorkScenarios.run("memory-no-reconciliation-fixture") {
+            val port = MemoryBackgroundWork(null, MemoryBackgroundWork.SECURITY_WORK)
+            val fixture = object : IssuerRejectionSummaryFixture by port {}
+            BackgroundWorkSubject(port, fixture)
+        }
+        coverage.assertPassed()
+        val omitted = coverage.cases.single { it.fixtureId == "BGW-SC-04" }.partial.orEmpty()
+        assertTrue("Schlüsselabgleich bleibt ungeprüft" in omitted)
+        val observed = runFor(MemoryBackgroundWork.SECURITY_WORK).cases.single { it.fixtureId == "BGW-SC-04" }
+        assertFalse("Schlüsselabgleich bleibt ungeprüft" in observed.partial.orEmpty())
     }
 
     @Test

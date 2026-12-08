@@ -278,6 +278,15 @@ enum class DrivingDefect {
     /** Alle Mandanten teilen einen Stand. */
     OB_TENANTS_SHARE_STATE,
 
+    /** Übernimmt eine Bindung mit anderer Mandantenkennung. */
+    OB_FOREIGN_TENANT_ACCEPTED,
+
+    /** Nennt die Mandantenkennung der abgewiesenen Bindung in der Fehlermeldung. */
+    OB_REJECT_ERROR_NAMES_FOREIGN_TENANT,
+
+    /** Nennt die Mandantenkennung der abgewiesenen Bindung im Ereignis. */
+    OB_REJECT_EVENT_NAMES_FOREIGN_TENANT,
+
     /** Eine gescheiterte Übernahme lässt den neuen Stand zurück. */
     OB_FAILURE_KEEPS_STATE,
 
@@ -393,6 +402,12 @@ enum class DrivingDefect {
 
     /** Zwei Vorschauen derselben Eingaben nennen verschiedene `previewDigest`. */
     UV_DIGEST_VARIES,
+
+    /** Liefert den Vorschau-Digest mit großgeschriebenen Hexadezimalzeichen. */
+    UV_DIGEST_UPPERCASE,
+
+    /** Liefert den Vorschau-Digest um ein Zeichen gekürzt. */
+    UV_DIGEST_TRUNCATED,
 
     /** `confirm` nimmt einen leeren `previewDigest` an. */
     UV_CONFIRM_DIGEST_OPTIONAL,
@@ -587,6 +602,12 @@ enum class DrivingDefect {
 
     /** `validate` lässt einen Wert falschen Typs zu. */
     RT_VALIDATE_ACCEPTS_WRONG_TYPE,
+
+    /** Meldet Schema-Befunde mit einem falschen Code. */
+    RT_VALIDATE_WRONG_VIOLATION_CODE,
+
+    /** Meldet Schema-Befunde ohne den vollständigen Attributpfad. */
+    RT_VALIDATE_WRONG_VIOLATION_PATH,
 
     /** `validate` prüft die Eindeutigkeit. */
     RT_VALIDATE_CHECKS_UNIQUENESS,
