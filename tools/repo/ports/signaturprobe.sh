@@ -159,7 +159,7 @@ KOTLIN
     cat > "$probe/$blf/Rand.kt" <<'KOTLIN'
 package p
 
-@[Marker OtherMarker]
+@Marker
 private fun hidden() {
     val a = "{ // /*"
 }
@@ -175,6 +175,28 @@ val limit = compute(
     1,
 ) + 2 // x
 const val RAW = """ } // """
+KOTLIN
+    cat > "$tmp/rand-soll" <<'TEXT'
+datei blf/ports/blf-api/src/main/kotlin/p/Rand.kt
+package p
+fun interface Edge {
+fun call( a: Int, b: String, ): Result
+}
+val limit = compute( 1, ) + 2
+const val RAW = """ } // """
+TEXT
+    orakel SIG-08 0 schreiben "$probe"
+    sed -n '/^datei .*\/Rand.kt$/,/^modul /{ /^modul /!p; }' "$probe/$stand" > "$tmp/rand-ist"
+    cmp -s "$tmp/rand-soll" "$tmp/rand-ist" || die "SIG-08 Soll-Stand weicht ab"
+    orakel SIG-08 0 pruefen "$probe"
+
+    cat > "$probe/$blf/WeitererRand.kt" <<'KOTLIN'
+package p
+
+@[Marker OtherMarker]
+private fun groupedAnnotation() {
+    val a = "{ // /*"
+}
 val quoted = """A""""
 val charTemplate = "${'{'}"
 
@@ -197,13 +219,8 @@ class LineBreaks {
 }
 KOTLIN
     cat > "$tmp/rand-soll" <<'TEXT'
-datei blf/ports/blf-api/src/main/kotlin/p/Rand.kt
+datei blf/ports/blf-api/src/main/kotlin/p/WeitererRand.kt
 package p
-fun interface Edge {
-fun call( a: Int, b: String, ): Result
-}
-val limit = compute( 1, ) + 2
-const val RAW = """ } // """
 val quoted = """A""""
 val charTemplate = "${'{'}"
 class LineBreaks {
@@ -214,8 +231,13 @@ get()
 {}
 }
 TEXT
-    orakel SIG-08 0 schreiben "$probe"
-    sed -n '/^datei .*\/Rand.kt$/,/^modul /{ /^modul /!p; }' "$probe/$stand" > "$tmp/rand-ist"
-    cmp -s "$tmp/rand-soll" "$tmp/rand-ist" || die "SIG-08 Soll-Stand weicht ab"
-    orakel SIG-08 0 pruefen "$probe"
+    orakel Lexik-Rand 0 schreiben "$probe"
+    sed -n '/^datei .*\/WeitererRand.kt$/,/^modul /{ /^modul /!p; }' "$probe/$stand" > "$tmp/rand-ist"
+    cmp -s "$tmp/rand-soll" "$tmp/rand-ist" || die "Lexik-Rand Soll-Stand weicht ab"
+    orakel Lexik-Rand 0 pruefen "$probe"
+
+    cat >> "$probe/$blf/WeitererRand.kt" <<'KOTLIN'
+val ambiguousTemplate = "${/* } */ "abc"}"
+KOTLIN
+    orakel Lexik-Rand 2 schreiben "$probe"
 }
