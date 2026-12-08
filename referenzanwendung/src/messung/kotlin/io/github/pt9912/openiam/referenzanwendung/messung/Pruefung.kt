@@ -3,7 +3,6 @@ package io.github.pt9912.openiam.referenzanwendung.messung
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
-import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
@@ -99,8 +98,7 @@ internal object Pruefung {
     private fun auftraege(
         v: Connection, regel: Paketmessstand, profil: Messprofil, objekte: Set<String>, befunde: MutableList<String>,
     ): List<Messauftrag> {
-        val actor = if (profil == Messprofil.A) ActorRecord("https://idp.example", "admin-1")
-            else ActorRecord("https://messung.example", "steuerung")
+        val actor = profil.urheber
         var falsch = 0
         val auftraege = abfragen(v, "SELECT job_id, object_id, status, attempts, type_id, cause_id, cause_version, causes, " +
             "rule_package_id, rule_package_version FROM blf_recalculation_job WHERE tenant_id = ?", MANDANT,

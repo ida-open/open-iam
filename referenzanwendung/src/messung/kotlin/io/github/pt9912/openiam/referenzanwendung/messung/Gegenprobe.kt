@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung.messung
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.CounterMode
 import java.io.File
 import java.nio.file.Files
@@ -32,6 +35,7 @@ internal class Gegenprobe(private val url: (String) -> String) {
         val job = "(SELECT job_id FROM blf_recalculation_job WHERE object_id = $objekt)"
         val schreiben = "OBJECT_UPDATE"
         val mitte = "(SELECT max(sequence) / 2 FROM blf_audit)"
+        val anderer = CauseSetCodec.write(CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(p.urheber.copy(principalId = "anderer"))))
         return listOf(
             Fall("unverändert", null, null),
             Fall("falscher Wert", "UPDATE ${p.tabelle} SET ${p.spaltenpraefix}x_display_name = 'falsch' WHERE id = $objekt",
@@ -53,8 +57,8 @@ internal class Gegenprobe(private val url: (String) -> String) {
             }, "zurueckschreiben_auditinhalt="),
             Fall("offener Auftrag", "UPDATE blf_recalculation_job SET status = 'PENDING' WHERE object_id = $objekt", "restbestand="),
             Fall("fehlender Auftrag", "DELETE FROM blf_recalculation_job WHERE object_id = $objekt", "auftraege="),
-            Fall("abweichende Outbox-Urheber", "UPDATE blf_outbox SET causes = " +
-                """'{"actors":[],"origins":[],"unknown":true}' WHERE aggregate_id = $objekt""", "outbox_nicht_1_2="),
+            Fall("abweichende Outbox-Urheber", "UPDATE blf_outbox SET causes = '$anderer' WHERE aggregate_id = $objekt",
+                "outbox_nicht_1_2="),
             Fall("falsche Ursachenversion", "UPDATE blf_recalculation_job SET cause_version = 2 WHERE object_id = $objekt",
                 "auftrag_ursprung_oder_stand="),
             Fall("fehlendes Objekt", "DELETE FROM ${p.tabelle} WHERE id = $objekt", "objekte="),

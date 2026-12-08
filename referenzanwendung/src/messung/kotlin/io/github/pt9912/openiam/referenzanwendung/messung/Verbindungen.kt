@@ -65,7 +65,7 @@ class Ausleihe(val angefordert: Long) {
  *
  * Kopplung: Die Sperre am Kettenkopf erkennt die Messung an der Anweisung `FROM blf_audit_head ... FOR UPDATE` aus
  * `PostgresAuditLog`, die Übernahme an `SKIP LOCKED` und das Zurückschreiben am Outbox-Insert.
- * Eine zurückschreibende Transaktion ohne erkannten Kettenkopf bricht die Messung ab.
+ * Bei fachlich vollständigem Stand bricht eine fehlende Sperrmarke die Messung ab.
  * Den ersten Rechtezähler und seinen Modus erkennt sie
  * am Kommentar `rights:MODUS` aus `PostgresCounterStore`. `rechte_erhalten` bleibt bei einer gescheiterten
  * Sperranforderung 0. `festgeschrieben` bestätigt den Commit der Ausleihe.
