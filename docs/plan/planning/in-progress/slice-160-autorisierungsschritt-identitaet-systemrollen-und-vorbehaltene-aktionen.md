@@ -79,28 +79,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Schritt weist eine zugeordnete, nicht aktive Identität mit `ACCESS_DENIED` ab, ohne den Port zu fragen, auch
+- [x] Der Schritt weist eine zugeordnete, nicht aktive Identität mit `ACCESS_DENIED` ab, ohne den Port zu fragen, auch
       für eine Operation, die keine Erlaubnis der Policy braucht (`SPEC-382` Nr. 2 c), Nr. 5 a) und e)); die Abweisung
       ist wie eine fehlende Berechtigung der Operation erfasst.
-- [ ] Der Schritt fragt `SystemRoleProvider` je Entscheidung und füllt `Subject.systemRoles`; eine vorbehaltene Aktion
+- [x] Der Schritt fragt `SystemRoleProvider` je Entscheidung und füllt `Subject.systemRoles`; eine vorbehaltene Aktion
       ohne `security-officer` endet mit `ACCESS_DENIED`, in einem Systemkontext immer; bei Ausfall des Providers trägt
       der Principal die Rolle nie (`SRP-CT-03`); bei Wurf, Zeitüberschreitung oder fehlender Menge endet der Schritt
       mit `POLICY_UNAVAILABLE` (`SPEC-382` Nr. 3, `POL-CT-20`).
-- [ ] Je Weg ein Fall im Test des Schritts — nicht aktive Identität, vorbehaltene Aktion mit und ohne Rolle,
+- [x] Je Weg ein Fall im Test des Schritts — nicht aktive Identität, vorbehaltene Aktion mit und ohne Rolle,
       Systemkontext, Ausfall des Providers (Wurf, Überschreitung von `POLICY_MAX_DURATION`, fehlende Menge),
       jeder rot unter dem
       Bruch seiner Sicherung (Mutationsprobe).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -153,11 +153,13 @@ dasteht.
 
 - Der Schritt prüft die nicht aktive Identität, und `GrantPolicy` weist sie ebenfalls ab: Bricht die Prüfung im Schritt,
   bleibt die Suite grün, solange kein Fall zählt, dass der Port nicht gefragt wird (`BEO-ALL/tragende-stelle-ohne-fall`)
-  — **Ausgang:** bei Closure.
+  — **Ausgang: entfallen.** Der Test scheitert beim ersten unerlaubten Aufruf, die Gegenprobe prüft die Schranke.
 - Heute setzt `resolve` die Identität nie; die Prüfung im Schritt ist bis `wave-005-iam` ohne Aufrufer und allein durch
-  die Fälle belegt — **Ausgang:** bei Closure.
+  die Fälle belegt — **Ausgang: weiter offen.** Die Referenz setzt die Identität für den PostgreSQL-Fall, der produktive
+  Zuordnungspfad gehört zu `wave-005-iam`. Beleg im Beobachtungs-Register.
 - Eine fehlende Menge und eine leere Menge haben unterschiedliche Folgen. `POL-CT-20` belegt den Ausfall und die
-  Wiederkehr, der Fall der vorbehaltenen Aktion belegt die reguläre leere Menge. **Ausgang:** bei Closure.
+  Wiederkehr, der Fall der vorbehaltenen Aktion belegt die reguläre leere Menge. **Ausgang: entfallen.** Der Fall
+  unterscheidet reguläre leere Rollen, fehlende Ergebnismenge und Wiederkehr des Providers.
 
 ## 7. Closure-Notiz
 
@@ -173,12 +175,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Identitätsschranke, ihr korreliertes Abweisungslog und der Provider-Abbruch sind belegt.
+  Auch ein werfender Log-Handler erhält den Fachfehler.
+- **Was ging anders als geplant:** Die Erstverifikation fand die fehlende Meldung zur inaktiven Identität und ein zu
+  grobes Orakel für das Wartebudget. Beide Gegenproben sind auf `e38f43e4` gezielt rot.
+- **Steering-Loop-Eintrag:** Geschärfter Test. Das Wartebudget wird am Argument des Warteaufrufs gegen 1.000.000.000 ns
+  geprüft.
+  liegt in `blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/SecurityTest.kt`
+- **Beobachtungs-Register:**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-160.md).
+- **Folge-Slices:** Die produktive Zuordnung der Identität folgt `wave-005-iam`. Die entscheidende Handlung hat ihren
+  Fall in `slice-161`.
+- **Risiken aus §6:** Die Ausgänge stehen bei den Einträgen.
+- **Nachweise auf `main` (`e38f43e4`):** `make gates` mit 556 grünen Port-Vertragsfällen und Stempelcheck.
+  `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` jeweils mit Exit 0.
+  [Nachschau](../../../reviews/2026-12-08-slice-160-r4.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-160-verifikation-r2.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
