@@ -53,6 +53,8 @@ internal class Gegenprobe(private val url: (String) -> String) {
             }, "zurueckschreiben_auditinhalt="),
             Fall("offener Auftrag", "UPDATE blf_recalculation_job SET status = 'PENDING' WHERE object_id = $objekt", "restbestand="),
             Fall("fehlender Auftrag", "DELETE FROM blf_recalculation_job WHERE object_id = $objekt", "auftraege="),
+            Fall("abweichende Outbox-Urheber", "UPDATE blf_outbox SET causes = " +
+                """'{"actors":[],"origins":[],"unknown":true}' WHERE aggregate_id = $objekt""", "outbox_nicht_1_2="),
             Fall("falsche Ursachenversion", "UPDATE blf_recalculation_job SET cause_version = 2 WHERE object_id = $objekt",
                 "auftrag_ursprung_oder_stand="),
             Fall("fehlendes Objekt", "DELETE FROM ${p.tabelle} WHERE id = $objekt", "objekte="),
@@ -99,11 +101,15 @@ internal class Gegenprobe(private val url: (String) -> String) {
         val korrekt = Messauswertung.auswerten(matrix, 2, 1) {} == 0
         val quote = Messauswertung.auswerten(matrix.map { if (it.profil == Messprofil.A) it.copy(dauer = 20) else it }, 2, 1) {} == 1
         val digest = Messauswertung.auswerten(matrix.dropLast(1) + matrix.last().copy(digest = "c".repeat(64)), 2, 1) {} == 1
+        val ohneCommits = Messauswertung.auswerten(matrix.map {
+            if (it.profil == Messprofil.A && it.replikate == 1) it.copy(dauer = 0, urteil = "FAIL") else it
+        }, 2, 1) {} == 1
         val fehlend = runCatching { Messauswertung.auswerten(matrix.dropLast(1), 2, 1) {} }.isFailure
         return listOf(
             melden("korrekte Matrix mit B ohne Ziel", korrekt, ""),
             melden("zu geringe A-Quote", quote, ""),
             melden("abweichender Ergebnisdigest", digest, ""),
+            melden("fachlicher Befund ohne Schreib-Commits", ohneCommits, ""),
             melden("fehlende Rasterzelle", fehlend, ""),
         )
     }

@@ -3,7 +3,9 @@ package io.github.pt9912.openiam.referenzanwendung.messung
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -16,6 +18,7 @@ import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.Instant
 import java.time.OffsetDateTime
+import java.util.Base64
 import java.util.UUID
 
 internal data class Pruefergebnis(
@@ -63,7 +66,7 @@ internal object Pruefung {
         befunde.zaehlen("ergebnisabweichung", objekte.count { it.anzeige != it.berechnung() }, 0)
         befunde.zaehlen("version_nicht_2", objekte.count { it.version != 2L }, 0)
         befunde.zaehlen("historie_nicht_1_2", abweichendeHistorien(v, profil, ids), 0)
-        befunde.zaehlen("outbox_nicht_1_2", abweichendeOutbox(v, ids), 0)
+        befunde.zaehlen("outbox_nicht_1_2", abweichendeOutbox(outbox(v), auftraege, listOf(1L, 2L)), 0)
         val idsDerAuftraege = auftraege.associate { it.id to it.objektId }
         val audit = pruefeKette(v, profil, regel, idsDerAuftraege, befunde)
         befunde.zaehlen("offene_ursachen", abfragen(v,
@@ -89,11 +92,15 @@ internal object Pruefung {
         ) { Messobjekt(it.getObject(1, UUID::class.java).toString(), it.getString(2), it.getString(3), it.getString(4), it.getLong(5)) }
     }
 
-    private data class Messauftrag(val id: String, val objektId: String, val status: String, val versuche: Int)
+    private data class Messauftrag(
+        val id: String, val objektId: String, val status: String, val versuche: Int, val ursachen: CauseSet,
+    )
 
     private fun auftraege(
         v: Connection, regel: Paketmessstand, profil: Messprofil, objekte: Set<String>, befunde: MutableList<String>,
     ): List<Messauftrag> {
+        val actor = if (profil == Messprofil.A) ActorRecord("https://idp.example", "admin-1")
+            else ActorRecord("https://messung.example", "steuerung")
         var falsch = 0
         val auftraege = abfragen(v, "SELECT job_id, object_id, status, attempts, type_id, cause_id, cause_version, causes, " +
             "rule_package_id, rule_package_version FROM blf_recalculation_job WHERE tenant_id = ?", MANDANT,
@@ -101,10 +108,10 @@ internal object Pruefung {
             val objektId = row.getString(2)
             val causes = CauseSetCodec.read(row.getString(8))
             if (row.getString(5) != profil.typ || row.getString(6) != objektId || row.getLong(7) != 1L ||
-                causes.unknown || causes.origins != setOf(CauseOrigin.COMMAND) || causes.actors.size != 1 ||
+                causes.unknown || causes.origins != setOf(CauseOrigin.COMMAND) || causes.actors != setOf(actor) ||
                 row.getString(9) != regel.paket || row.getString(10) != regel.version
             ) falsch++
-            Messauftrag(row.getString(1), objektId, row.getString(3), row.getInt(4))
+            Messauftrag(row.getString(1), objektId, row.getString(3), row.getInt(4), causes)
         }
         befunde.zaehlen("auftrag_ursprung_oder_stand", falsch, 0)
         val gruppiert = auftraege.groupingBy { it.objektId }.eachCount()
@@ -119,13 +126,75 @@ internal object Pruefung {
         return (objekte + historie.keys).count { it !in objekte || historie[it] != listOf(1L, 2L) }
     }
 
-    private fun abweichendeOutbox(v: Connection, objekte: Set<String>): Int {
-        val outbox = abfragen(v, "SELECT aggregate_id, body, type FROM blf_outbox WHERE tenant_id = ?", MANDANT) {
-            val body = JsonReader.read(it.getString(2)) as Map<*, *>
-            it.getString(1) to (body["aggregateVersion"] as? Long).takeIf { _ -> it.getString(3) == "ObjectChanged.v2" }
+    fun seed(v: Connection, profil: Messprofil, anzahl: Int, stand: Messstand): List<String> = buildList {
+        val objekte = objekte(v, profil)
+        zaehlen("seed_objekte", objekte.size, anzahl)
+        val regel = stand.pakete.single { it.paket == profil.regel }
+        val jobs = auftraege(v, regel, profil, objekte.mapTo(mutableSetOf()) { it.id }, this)
+        val eintraege = outbox(v)
+        zaehlen("seed_outbox_ursachen", abweichendeOutbox(eintraege, jobs, listOf(1L)), 0)
+        zaehlen("seed_offene_ursachen", abweichendeUrsachen(v, profil, jobs, eintraege), 0)
+    }
+
+    private data class Messereignis(
+        val id: String, val version: Long?, val korrelation: String?, val konsistent: Boolean, val ursachen: CauseSet,
+    )
+
+    private fun outbox(v: Connection): Map<String, List<Messereignis>> = abfragen(v,
+        "SELECT aggregate_id, body, type, event_id, causes, message_digest FROM blf_outbox WHERE tenant_id = ?", MANDANT,
+    ) {
+        val bytes = when (val stored = it.getObject(2)) {
+            is ByteArray -> stored
+            is String -> Base64.getUrlDecoder().decode(stored)
+            else -> error("Outbox-Inhalt fehlt")
+        }
+        val body = JsonReader.read(bytes.decodeToString()) as Map<*, *>
+        val id = it.getString(4)
+        val aggregate = it.getString(1)
+        val ok = it.getString(3) == "ObjectChanged.v2" && body["type"] == it.getString(3) &&
+            body["eventId"] == id && body["aggregateId"] == aggregate && Sha256.hex(bytes) == it.getString(6)
+        aggregate to Messereignis(id, body["aggregateVersion"] as? Long, body["correlationId"] as? String, ok,
+            CauseSetCodec.read(it.getString(5)))
+    }.groupBy({ it.first }, { it.second })
+
+    private fun abweichendeOutbox(
+        outbox: Map<String, List<Messereignis>>, jobs: List<Messauftrag>, versionen: List<Long>,
+    ): Int {
+        val erwartet = jobs.associateBy { it.objektId }
+        return (erwartet.keys + outbox.keys).count { id ->
+            val job = erwartet[id]
+            val zeilen = outbox[id].orEmpty()
+            job == null || zeilen.mapNotNull { it.version }.sorted() != versionen || zeilen.size != versionen.size ||
+                zeilen.any { !it.konsistent || it.ursachen != job.ursachen || it.korrelation.isNullOrBlank() ||
+                    (it.version == 2L && it.korrelation != job.id) }
+        }
+    }
+
+    private data class Ursache(val attribut: String?, val konsistent: Boolean)
+
+    private fun abweichendeUrsachen(
+        v: Connection, p: Messprofil, jobs: List<Messauftrag>, outbox: Map<String, List<Messereignis>>,
+    ): Int {
+        val auftraege = jobs.associateBy { it.objektId }
+        val offen = abfragen(v, "SELECT object_id, attribute_id, relation_type_id, target_id, change_id, " +
+            "event_id, cause_id, cause_version, causes, jobs FROM blf_open_input_cause WHERE tenant_id = ?", MANDANT,
+        ) { zeile ->
+            val id = zeile.getString(1)
+            val job = auftraege[id]
+            val eventId = outbox[id]?.singleOrNull()?.id
+            val zuordnung = zeile.getString(10)?.let(JsonReader::read)
+            val konsistent = job != null && eventId != null && zeile.getString(3) == null && zeile.getString(4) == null &&
+                zeile.getString(5) == eventId && zeile.getString(6) == eventId && zeile.getString(7) == id &&
+                zeile.getLong(8) == 1L && CauseSetCodec.read(zeile.getString(9)) == job.ursachen &&
+                zuordnung == listOf(job.id)
+            id to Ursache(zeile.getString(2), konsistent)
         }.groupBy({ it.first }, { it.second })
-        return (objekte + outbox.keys).count { id ->
-            id !in objekte || outbox[id]?.groupingBy { it }?.eachCount() != mapOf(1L to 1, 2L to 1)
+        if (p == Messprofil.A) return offen.values.sumOf { it.size }
+        val attribute = setOf(null, "x_given_name", "x_family_name")
+        return (offen.keys + auftraege.keys).count { id ->
+            val zeilen = offen[id].orEmpty()
+            id !in auftraege || zeilen.size != attribute.size || zeilen.map { it.attribut }.toSet() != attribute ||
+                zeilen.any { !it.konsistent }
         }
     }
 

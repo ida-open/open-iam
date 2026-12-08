@@ -21,11 +21,11 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
     fun fahren(lauf: Lauf): Int {
         val stand = DriverManager.getConnection(url(lauf.db)).use { Pruefung.stand(it, lauf.profil) }
         println("START ${lauf.name} rechte_revision=${stand.rechtsrevision} pakete=${stand.pakete}")
-        val ablauf = ausfuehren(lauf)
+        val ablauf = ausfuehren(lauf, stand)
         val pruefung = DriverManager.getConnection(url(lauf.db)).use {
             Pruefung.pruefen(it, lauf.anzahl, lauf.profil, stand)
         }.let { ergebnis ->
-            ergebnis.copy(befunde = listOfNotNull(ablauf.seedBefund) + ergebnis.befunde)
+            ergebnis.copy(befunde = ablauf.seedBefunde + ergebnis.befunde)
         }
         val daten = Laufdaten.lesen(lauf)
         if (pruefung.befunde.isEmpty()) daten.pruefen(lauf, stand, ablauf.meldungen)
@@ -33,12 +33,12 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
         return if (pruefung.befunde.isEmpty()) 0 else 1
     }
 
-    private data class Ablauf(val meldungen: List<Endmeldung>, val seedBefund: String?)
+    private data class Ablauf(val meldungen: List<Endmeldung>, val seedBefunde: List<String>)
 
-    private fun ausfuehren(lauf: Lauf): Ablauf {
+    private fun ausfuehren(lauf: Lauf, stand: Messstand): Ablauf {
         val start = System.nanoTime()
         var grund: String? = null
-        var seedBefund: String? = null
+        val seedBefunde = mutableListOf<String>()
         try {
             warten(DATEIGRENZE, "Replikate nicht bereit") {
                 fehlerMeldung(lauf)?.let { error(it) }
@@ -47,8 +47,10 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
             DriverManager.getConnection(url(lauf.db)).use { v ->
                 val seed = auftragsstand(v)
                 if (seed != mapOf("PENDING" to lauf.anzahl)) {
-                    seedBefund = "seed_auftraege=$seed statt ${lauf.anzahl} PENDING"
-                } else {
+                    seedBefunde += "seed_auftraege=$seed statt ${lauf.anzahl} PENDING"
+                }
+                seedBefunde += Pruefung.seed(v, lauf.profil, lauf.anzahl, stand)
+                if (seedBefunde.isEmpty()) {
                     File(lauf.signal, "start").writeText("${Uhr.jetzt()}\n")
                     var status = seed
                     warten(LAUFGRENZE, "Zeitgrenze mit laufenden Aufträgen") {
@@ -67,7 +69,7 @@ internal class Laufmessung(private val url: (String) -> String, private val erge
         }
         return try {
             warten(DATEIGRENZE, "Endmeldungen fehlen") { alleDateien(lauf, "fertig") }
-            Ablauf(abschluss(lauf, grund), seedBefund)
+            Ablauf(abschluss(lauf, grund), seedBefunde)
         } catch (fehler: Exception) {
             println("ABBRUCH ${lauf.name} grund=${grund ?: fehler.message}")
             throw fehler
@@ -182,9 +184,14 @@ internal class Laufdaten private constructor(private val replikate: List<List<Au
 
     private fun rollbackZeiten() {
         val rollbacks = alle.filter { !it.festgeschrieben && it.rollbackEnde != 0L }
-        val rechte = rollbacks.mapNotNull { tx -> tx.rechteErhalten.takeIf { it > 0 }?.let { tx.rollbackEnde - it } }
+        val rechte = rollbacks.filter { it.rechteErhalten > 0 }.groupBy { it.rechteModus }
+        val shared = rechte[CounterMode.SHARED].orEmpty()
+        val exklusiv = rechte[CounterMode.ADVANCE].orEmpty() + rechte[CounterMode.EXCLUSIVE].orEmpty()
         val kette = rollbacks.mapNotNull { tx -> tx.kopfErhalten.takeIf { it > 0 }?.let { tx.rollbackEnde - it } }
-        println("  ROLLBACK_ZEITEN_NS rechte_erworben=${rechte.size} rechte_halten_summe=${rechte.sum()} " +
+        println("  ROLLBACK_ZEITEN_NS rechte_shared_erworben=${shared.size} " +
+            "rechte_shared_halten_summe=${shared.sumOf { it.rollbackEnde - it.rechteErhalten }} " +
+            "rechte_exklusiv_erworben=${exklusiv.size} " +
+            "rechte_exklusiv_halten_summe=${exklusiv.sumOf { it.rollbackEnde - it.rechteErhalten }} " +
             "kette_erworben=${kette.size} kette_halten_summe=${kette.sum()}")
     }
 
