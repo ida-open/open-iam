@@ -2232,7 +2232,8 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
    dasselbe Ereignis mit `outcome` `REJECTED` und lässt den Mandantensatz unverändert. Eine abgewiesene Aktion gegen
    einen nicht vorhandenen Mandanten oder mit ungültiger `tenantId`, darunter ein abgewiesenes `CREATE` ohne aktives
    Modell der Installation, steht als `TENANT_CHANGE` mit `REJECTED` im Audit der Installation (SPEC-352); eine
-   ungültige `tenantId` wird dort als `invalid` genannt. Je Aussteller des Principals im Verwaltungskontext und
+   ungültige `tenantId` wird dort als `invalid` genannt. Bei diesen Installationsereignissen fehlt `tenantChange`.
+   Je Aussteller des Principals im Verwaltungskontext und
    Zeitfenster steht sie bis zur Zahl `ISSUER_REJECTION_LIMIT` (SPEC-533) einzeln dort, die weiteren gehen in das
    Sammelereignis ein; den Zähler teilt sie mit den Abweisungen am Aussteller (SPEC-352 Nr. 7).
 5. **Löschen mit Frist:** `REQUEST_DELETION` beginnt die Frist `TENANT_DELETION_PERIOD`; der Mandant ist ab dem Übergang
@@ -2675,6 +2676,9 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - c) `gap?` steht nur im ersten Prüfpunkt nach einem Restore (Nr. 5). Die Signatur nach `AUDIT_CHAIN_SIGNATURE`
      (SPEC-207) deckt alle Felder außer `signature`. `keyId` nennt einen Schlüssel des Mandanten `tenantId` des
      Prüfpunkts (Nr. 6); der Prüfpunkt eines Mandanten wird nie mit dem Schlüssel eines anderen signiert.
+     `ECDSA_P256` verwendet SHA-256 und die ASN.1-DER-Sequenz der beiden positiven Ganzzahlen `r` und `s`.
+     `sign` liefert diese DER-Bytes, und die Prüfung liest dieselbe Form. Die Textdarstellung des Prüfpunkts
+     enthält die Signaturbytes als Base64url. Das Ed25519-Verfahren nach SPEC-207 bleibt dabei unverändert.
    - d) Erzeugung: Kettenkopf sperren, Kopf lesen, signieren, Prüfpunkt speichern und das Ereignis `AUDIT_CHECKPOINT`
      anfügen; die Erzeugung eines Prüfpunkts ist damit selbst eine Audit-Aktion.
    - e) Das Framework meldet jeden Prüfpunkt zusätzlich über die Metrik `blf.audit.checkpoint` (Attribute `tenant_id`
@@ -2735,8 +2739,10 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      Ereignisse danach unerkannt, THR-003).
    - f) `NOTICE`: `RESTORE_GAP` (eine nach Nr. 5 ausgewiesene Lücke), `CHECKPOINT_OVERDUE` (Abstand zweier Prüfpunkte
      über dem Intervall; Fenster) und `KEY_COMPROMISED_WINDOW` (Nr. 6).
-   - g) Exit-Code des Gates nach SPEC-121 Nr. 4: 0 bei `OK` und höchstens `NOTICE`-Befunden, 1 bei mindestens einem
-     Befund `MANIPULATION`, 2 bei nicht ausführbarer Prüfung (`NOT_EXECUTED`: Datenhaltung nicht lesbar oder
+   - g) Eine ausgeführte Prüfung ohne Befund liefert `OK`. Jeder Befund ergibt `FINDINGS`, auch bei ausschließlich
+     `NOTICE`. Exit-Code des Gates nach SPEC-121 Nr. 4: 0 bei ausgeführter Prüfung ohne `MANIPULATION`,
+     1 bei mindestens einem Befund
+     `MANIPULATION`, 2 bei nicht ausführbarer Prüfung (`NOT_EXECUTED`: Datenhaltung nicht lesbar oder
      Schlüsselbestand eines Mandanten nicht geladen; die übrigen Felder außer `tenantId` fehlen dann, `findings` ist
      leer).
    - h) `CHECKPOINT_KEY_UNKNOWN` bedeutet, dass die `keyId` eines Prüfpunkts im geladenen Schlüsselbestand des Mandanten
@@ -2820,7 +2826,9 @@ AuditKeyProvider {                                        // Driven Port, blf-ap
 
 1. **Bestand:** Ihn führt allein der Port, außerhalb der Datenhaltung (SPEC-222 Nr. 7). Das Framework speichert keinen
    Schlüssel; der Prüfpunkt führt allein `keyId`. Anlegen, Widerrufen und `compromisedFrom` sind Sache des Betreibers.
-   Schlüssel der Installation tragen keine `tenantId`.
+   Schlüssel der Installation tragen keine `tenantId`. `AuditSigningKey.publicKey` ist im Java- und Kotlin-Port ein
+   `java.security.PublicKey`. Beim Austausch wird der öffentliche Schlüssel als DER-kodierte X.509-Struktur
+   `SubjectPublicKeyInfo` mit der Kennung des Verfahrens und bei ECDSA mit der benannten Kurve P-256 übertragen.
 2. **Wahl:** Signiert wird mit dem Schlüssel ohne `revokedAt` und `compromisedFrom`, dessen Gültigkeit `now` enthält,
    unter mehreren mit dem spätesten `validFrom`, bei Gleichstand mit der kleinsten `keyId`. Gibt es keinen oder wirft
    `sign`, ist der Schlüssel nicht erreichbar (SPEC-222 Nr. 3).
@@ -2835,7 +2843,7 @@ AuditKeyProvider {                                        // Driven Port, blf-ap
 
    | Fall | Aufbau | Orakel |
    |---|---|---|
-   | `AKP-CT-01` | `sign` mit je einem Schlüssel `ED25519` und `ECDSA_P256` | die Signatur besteht gegen `publicKey` aus `keys` |
+   | `AKP-CT-01` | `sign` mit je einem Schlüssel `ED25519` und `ECDSA_P256` | Beide Signaturen bestehen gegen `publicKey` in SubjectPublicKeyInfo; ECDSA hat DER nach SPEC-222 Nr. 2 c) |
    | `AKP-CT-02` | Schlüssel ausschließlich in A, B beziehungsweise der Installation. Je anderer Geltungsraum ein `sign` mit der fremden und einer unbekannten Kennung | fremde Kennung fehlt in `keys`; beide Aufrufe werfen dieselbe Ausnahmeart mit derselben neutralen Meldung und ohne Fehlercode |
    | `AKP-CT-03` | Schlüsselverwaltung nicht erreichbar | Ausnahme, nie eine Signatur und nie ein leerer Bestand als Erfolg |
    | `AKP-CT-04` | Aktueller, abgelaufener, widerrufener und kompromittierter Schlüssel; eigener Schlüssel der Installation | `keys` liefert den Bestand des Geltungsraums mit Gültigkeit, Widerruf und Kompromittierung nach SPEC-222 Nr. 6 a); allein in der Installation fehlt `tenantId` |
@@ -12357,6 +12365,21 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    state?, releasedFields[]? }`; vom Inhalt der Abbildung trägt es allein `releasedFields[] { sourceTypeId, field }`,
    die freigeschalteten Felder der vorgelegten Abbildung; `derivationId` steht bei der Freigabe, `DERIVATION_FAILED`
    und `RESUMED`; eine Abweisung trägt `REJECTED` und den Code in `reasonCode`.
+   - a) Erfolgreiche `PROPOSE`, `APPROVE`, `REJECT` und `WITHDRAW` tragen genau den Code aus Nr. 4, `changeId`
+     und den Zustand der Änderung danach. `APPROVE` trägt zusätzlich `derivationId`; es gibt keinen zweiten
+     Freigabecode. Die Feldeinträge der vorgelegten Abbildung stehen bei `PROPOSE` und `APPROVE` der Art `MAPPING`.
+   - b) `DISABLE`, `TARGET_REMOVED` und `RESTORE` tragen `changeId` und `state = EXPIRED`, wenn sie eine offene
+     Änderung entfallen lassen. `DISABLE` betrifft nur die Erstübernahme. Ein erfasster Einstellungswechsel sowie
+     `MAPPING_CHANGE` bei `TARGET_REMOVED` nach SPEC-357 Nr. 4 a) führen ohne offenen Änderungsdatensatz weder
+     `changeId` noch einen Änderungszustand.
+   - c) `DERIVATION_FAILED` trägt `derivationId`, `subjectId` und `state = QUARANTINED` des Fehleintrags mit
+     `outcome = QUARANTINED` und `reasonCode = TARGET_DERIVATION_FAILED`. `RESUMED` trägt `derivationId`,
+     `state = RUNNING` des Auftrags und `outcome = RESUMED`. Das abgewiesene einzelne Paar aus Nr. 7 d) (6)
+     trägt `transition = RESUME_DERIVATION`, `derivationId`, `subjectId`, `state = QUARANTINED` des Fehleintrags,
+     `outcome = REJECTED` und `reasonCode = FOUR_EYES_VIOLATION`.
+   - d) Andere Abweisungen tragen den Code der versuchten Aktion (`RESUME_DERIVATION` für die Wiederaufnahme).
+     Sie führen nur bereits ermittelte Kennungen und, falls bereits ermittelt, den unveränderten Zustand des
+     betroffenen Datensatzes. Unbekannte oder nicht geprüfte Werte und `releasedFields` fehlen.
 10. **Voraussetzung und Folgen:** Ein Mandant braucht zwei Principals mit den Berechtigungen nach Nr. 4, mit
     Identitätsverwaltung zwei Personen mit Identität, um ein Ziel einzurichten.
     - a) Wer eine Änderung mit einer zweiten Person freigibt, kann sich darin begünstigen, auch erst über eine spätere
@@ -17440,6 +17463,36 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
    `SOD_CONFLICT`, `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` einer rechterelevanten Änderung (SPEC-386 Nr. 5,
    SPEC-388 Nr. 3) und die Abweisung einer entscheidenden Handlung der Commands dieser Ports; übrige Ablehnungen
    protokolliert das Log (SPEC-128).
+
+   `organisation.transition` folgt dieser Tabelle. `objectRef.kind` ist `OBJECT`. In einer erfolgreich erfassten
+   Änderung stehen die Felder der Zeile; `?` bedeutet, dass es eine solche Beziehung auf der jeweiligen Seite
+   geben muss. `sourceId` steht zusätzlich bei einer Änderung aus einem Quellenlauf (SPEC-366 Nr. 3 a)).
+
+   | `action` | `transition` | Objektbezug und Felder neben `transition` |
+   |---|---|---|
+   | `ORGANISATION_CHANGE` | `CREATE_UNIT` | Einheit, `unitId`, `parentUnitId?` |
+   | `ORGANISATION_CHANGE` | `RENAME_UNIT` | Einheit, `unitId` |
+   | `ORGANISATION_CHANGE` | `MOVE_UNIT` | Einheit, `unitId`, `parentUnitId?`, `previousParentUnitId?` |
+   | `ORGANISATION_CHANGE` | `DELETE_UNIT` | Einheit, `unitId`, `previousParentUnitId?` |
+   | `ORGANISATION_CHANGE` | `SET_UNIT` | Identität, `identityId`, `unitId?`; bei Entfernen ohne neue Einheit fehlt `unitId` |
+   | `ORGANISATION_CHANGE` | `SET_MANAGER` | Identität, `identityId`, `managerId?`, `previousManagerId?` |
+   | `ORGANISATION_CHANGE` | `REMOVE_RELATION` | entfernte Relationsinstanz nach SPEC-337 Nr. 7, `relationTypeId`, `linkSourceId`, `linkTargetId` |
+   | `RESPONSIBLE_CHANGE` | `ASSIGN_RESPONSIBLE` | Dienstidentität, `identityId`, `responsibleId`, `previousResponsibleId?` |
+   | `RESPONSIBLE_LOST` | `RESPONSIBILITY_LOST` | Dienstidentität, `identityId`, `previousResponsibleId` |
+   | `DORMANT_LINK_CHANGE` | `CONFIRM` | betroffene Identität, `identityId`, `linkKind`, dazu die Kennungen nach a) |
+
+   - a) Bei Bestätigung einer ruhenden Relation stehen `relationTypeId`, `linkSourceId` und `linkTargetId` nach
+     SPEC-340 Nr. 2. Bei Bestätigung einer ruhenden Stellung steht allein `linkRef` für deren `ref`: Rollenkennung
+     bei `ROLE_OWNER` und `ROLE_APPROVER`, Angebotskennung bei `OFFER_APPROVER`, Kampagnenkennung bei `REVIEWER`.
+     `principalKey`, sein Schlüssel und der Principal des Ruheeintrags gehören in keine dieser Feldformen.
+   - b) Eine Abweisung eines in der Tabelle genannten Befehls übernimmt dessen `transition`. Eine Abweisung eines
+     direkten Schreibversuchs auf einen verwalteten Typ oder eine verwaltete Relation trägt `MANAGED_WRITE` und
+     `MANAGED_TYPE_WRITE_REJECTED`. Sie übernimmt nur fachlich bekannte, zum Audit-Anlass gehörende Kennungen im
+     eigenen Mandanten. Felder des angestrebten Stands folgen keiner erfolgreichen Änderung und fehlen; kein Name,
+     Rohwert und keine übergebene Begründung wird übernommen.
+   - c) `actor` ist der handelnde Principal, bei einem Quellenlauf der Auslöser nach SPEC-366 Nr. 3 a). Bei
+     `RESPONSIBLE_LOST` ist es der Akteur des verursachenden Übergangs nach SPEC-338 Nr. 5, bei Bestätigung der
+     bestätigende Principal. Zeitgesteuerte Ursachen führen ihren Systemakteur nach SPEC-226.
 4. **Ereignisse:** Änderungen an Einheiten und Relationen erzeugen `ObjectChanged.v2` bzw. `RelationChanged.v2` der
    Objektkomponente (SPEC-020, SPEC-291), Änderungen des Lebenszyklus `IdentityLifecycleChanged.v1` (SPEC-228), ein
    Wegfall `ServiceIdentityResponsibilityLost.v1` (SPEC-343).
@@ -19332,7 +19385,8 @@ Technische Ausführung der gemeinsamen Regeln von
 
    - a) Jede Änderung aus einem Lauf trägt zusätzlich `source { sourceId, runId, releasedBy? }`, mit dem Principal des
      angeforderten Laufs bzw. `source-scheduler` als `actor`; `sourceId` in `lifecycle` und `organisation` ist derselbe
-     Wert.
+     Wert. `releasedBy` steht nach der Freigabe und enthält das Paar `issuer`, `principalId` des freigebenden
+     Principals (SPEC-360 Nr. 7).
    - b) Die Felder `sourceRun { transition, state, holdReasons?, counts? }`, `inventory { transition, targetId,
      identityId?, exemptionId?, accountRef? }`, `targetSetting { enabled }`, `targetChange { changeId?, derivationId?,
      subjectId?, transition, state?, releasedFields[]? }` und
@@ -19344,6 +19398,23 @@ Technische Ausführung der gemeinsamen Regeln von
    - c) Abgewiesen und erfasst (`outcome` `REJECTED`, Code in `reasonCode`) werden `ACCESS_DENIED` jeder Anforderung
      nach Nr. 2, auch lesender, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING` und die Abweisungen von Freigabe,
      Ablehnung, Zuordnen, Ausnehmen, Aufheben, Entknüpfen und Entfernen.
+   - d) `sourceRun.transition` und der dadurch erreichte `state` sind `START` → `RUNNING`, bei einem Probelauf
+     `PROBE` → `RUNNING` bzw. `PROBED`, `HOLD` → `HELD`, `RELEASE` → `APPLYING`, `APPLY` → `APPLIED`,
+     `FAIL` → `FAILED`, `EXPIRE` → `EXPIRED` und `SUPERSEDE` → `SUPERSEDED`. Bei `HOLD` stehen die Anhaltegründe
+     mit `reason`, `affected`, `base`, `percent` und `minimum` nach SPEC-359 Nr. 10 a); `windowStart` fehlt.
+     `counts` steht bei `HOLD`, `APPLY` und abgeschlossenem `PROBE` und übernimmt die aggregierten Zähler des
+     ganzen Berichts nach SPEC-359 Nr. 10 b). Protokolleinträge und Berichtsdaten je Identität fehlen. Bei
+     `SOURCE_VALUES_READ` fehlt `sourceRun`. Bei einer Abweisung steht `sourceRun` nur an einem bekannten Lauf
+     mit einem fachlichen Übergang; `transition` nennt ihn und `state` den unveränderten Stand. Zahlen fehlen.
+   - e) `inventory.transition` ist bei `INVENTORY_RUN` `REQUEST`, `COMPLETE`, `FAIL` oder `READ_REPORT` und trägt
+     die Kennung des Ziels. Bei `INVENTORY_ACTION` gilt `ASSIGNED` oder `REPLACED` mit Bezug auf die Identität
+     und `identityId`; `REPLACED` trägt den Suchwert des bisherigen Kontos (SPEC-365 Nr. 5 f)). `EXEMPTED`,
+     `LIFTED` und `EXPIRED` beziehen sich auf die Kontoausnahme und tragen `exemptionId`. Ein verfügbarer
+     einschlägiger Suchwert des Kontos kann bei diesen Kontoaktionen als `accountRef` stehen, bei `REPLACED`
+     ist er Pflicht. Die binären 32 Bytes nach SPEC-364 Nr. 5 stehen im kanonischen Ereignis als Base64url
+     ohne Füllzeichen. Bei Abweisungen kommen nur schon sicher bekannte Bezugskennungen aus dem Mandanten vor;
+     unaufgelöste Kennungen und unberechnete Suchwerte werden nicht übernommen. Ist das Ziel bei der Abweisung
+     noch nicht verifiziert, fehlt `inventory`. Das Ereignis nach c) wird dennoch erfasst.
 4. **Ereignisse:** Allein `SourceRunHeld.v1` (SPEC-360 Nr. 5); die Änderungen an Identitäten erzeugen ihre üblichen
    Ereignisse.
 5. **Datensätze** im Grundschema der Module (SPEC-256 Nr. 1), `tenant_id` an erster Stelle:
@@ -20197,7 +20268,12 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      anderen Schlüssel.
    - c) Ein Lauf ist idempotent; sein Fortschritt (`processed`, `total`) ist abfragbar (SPEC-252), und er wird als
      `PSEUDONYMIZATION_RUN` am Anfang und am Ende erfasst (Anzahl, keine Werte), ebenso seine Wiederaufnahme (SPEC-484
-     Nr. 4).
+     Nr. 4). Am Ende in `QUARANTINED` trägt das Laufereignis `outcome = QUARANTINED`. Sein `reasonCode` ist bei
+     Nichtverfügbarkeit `PSEUDONYMIZATION_UNAVAILABLE`, sonst der fachliche Fehlercode des Laufs. Fehlt ein
+     fachlicher Fehlercode, etwa nach wiederholten Lease-Abläufen, ist er `RECALCULATION_ATTEMPTS_EXHAUSTED`
+     nach SPEC-004 e). `reasonCode` beschreibt das Audit-Ereignis. Fehlertexte und interne
+     Ursachen fehlen. Das Migrationsereignis nach SPEC-239 Nr. 7 b) hat das Ergebnis `EXECUTED` und nennt seine
+     Objektzahl.
 3. **Wechsel des Schlüssels:** Wird über den Port ein neuer `MAC`-Schlüssel eingeführt, bildet das Framework ab der
    Aktivierung in jeder Mutation, die den Wert setzt, die Form im Objektzustand unter der neuen `keyId` und speichert
    die Gleichheitsformen unter ihr und unter jedem weiterhin lesbaren früheren Schlüssel (SPEC-235 Nr. 7). Bestehende

@@ -40,12 +40,13 @@ und Typen, Doubles und Fälle von `AuditKeyProvider`, `AuditVerifier` und `Audit
 Festlegung am Port sichtbar ist. Gewählt sind heute die Formen in Klammern; der Architect bestätigt oder legt anders
 fest:
 
-- **G-2** `AuditSigningKey.publicKey`: Typ und Kodierung (`java.security.PublicKey`); Vorschlag: die Form in
-  `SPEC-458`.
-- **G-3** Form der Signatur von `ECDSA_P256` (`SPEC-207` sagt „losgelöste Signatur“): der Fall nimmt DER und `r‖s` als
-  gültig; die Prüfoperation braucht eine Form.
-- **G-6** `ChainVerification.result` bei Befunden nur der Schwere `NOTICE` (`SPEC-222` Nr. 4 g): `OK` oder `FINDINGS`;
-  die Szenarien prüfen heute allein `FINDINGS` bei `MANIPULATION`.
+- **G-2** `AuditSigningKey.publicKey` ist im JVM-Port `java.security.PublicKey`; der Austausch verwendet das
+  DER-kodierte X.509 `SubjectPublicKeyInfo` (`SPEC-458` Nr. 1).
+- **G-3** `ECDSA_P256` liefert und prüft DER mit SHA-256 (`SPEC-222` Nr. 2 c), `SPEC-458` Nr. 5). `AKP-CT-01`
+  prüft beide Verfahren sowie die Form des öffentlichen Schlüssels. Eine Gegenprobe liefert bei sonst gültiger
+  ECDSA-Signatur das feste Format `r‖s`.
+- **G-6** Eine ausgeführte Auditprüfung mit allein `NOTICE` liefert `FINDINGS` bei Gate-Exit `0` (`SPEC-222` Nr. 4 g)).
+  Ein Fall ohne Manipulationsbefund beobachtet Bericht und Schwere; eine Gegenprobe liefert bei gleichem Befund `OK`.
 - **G-8** Kennungen `AKP-CT-04` und `ISO-01` des Ports `audit-key`: in `SPEC-458` Nr. 5 aufnehmen oder streichen, und
   `AuditKeyProvider` in die Liste der Isolationsfälle von `SPEC-304` Nr. 1 aufnehmen (Verifikation V-5).
 - **G-9** Reihenfolge von `InitializationReport.auditVerification` (`SPEC-482` Nr. 5): die Szenarien vergleichen nach
@@ -60,30 +61,22 @@ fest:
   Vorschlag: Zeilen in `SPEC-299` Nr. 6.
 
 - **Rest aus `slice-186`** (SPEC-301 Nr. 4): Feldform von `tenantChange` bei `TENANT_CHANGE` mit `REJECTED`
-  im Installationsaudit für nicht vorhandene oder ungültig bezeichnete Mandanten. Der Architect entscheidet, ob die
-  Gruppe fehlt oder welche Angaben ohne Mandantensatz stehen. Die Feldform für Ereignisse eines vorhandenen
-  Mandanten bleibt beschrieben. Die API von `slice-186` kann die Installationsabweisung ohne Zustandsgruppe tragen.
+  im Installationsaudit für nicht vorhandene oder ungültig bezeichnete Mandanten. Die Gruppe `tenantChange` fehlt
+  in diesen Ereignissen. Die Negativprobe fügt eine Zustandsgruppe in die Installationsabweisung ein.
 
 - **Rest aus `slice-237`** (SPEC-341 Nr. 3, SPEC-340 Nr. 2): exakte `organisation.transition`-Codes und
-  Feldkombinationen für die vier Organisationsaktionen. Die Festlegung ordnet `linkRef` der Relation oder einer
-  der vier Stellungen zu, nennt das Bezugsobjekt je Ruheeintrag und die zulässigen Angaben bei Abweisung
-  verwalteter Schreibversuche. Die Audit-Feldform darf keine Namen, Begründungen oder Quelleninhalte führen.
-  Für `PSEUDONYMIZATION_RUN` ist außerdem der genaue `outcome` beim Ende in Quarantäne mit der Form eines
-  etwaigen `reasonCode` festzulegen (SPEC-241 Nr. 2 c), SPEC-123 d), SPEC-484 Nr. 4). SPEC-239 Nr. 7 b)
-  bindet `EXECUTED` für das gesonderte Migrationsende in `REIDENTIFICATION`.
+  Feldkombinationen für die vier Organisationsaktionen stehen in `SPEC-341` Nr. 3. Die Bestätigung einer
+  Stellung nennt deren Referenz in `linkRef`; bei einer Relation steht das Tripel aus Art, Quelle und Ziel.
+  Gegenproben vertauschen die Referenzformen und übernehmen unzulässige Felder in `MANAGED_WRITE`.
+  Das Laufende in Quarantäne trägt `outcome = QUARANTINED` und den neutralen Fehlercode des Laufs nach
+  `SPEC-241` Nr. 2 c). `SPEC-239` Nr. 7 b) bindet das getrennte Migrationsende in `REIDENTIFICATION` an `EXECUTED`.
 
-- **Rest aus `slice-238`:** Für `source.releasedBy` bleibt die Audit-Serialisierung des Principal-Paars oder
-  zusätzlicher Identitätsfelder festzulegen (SPEC-366 Nr. 3 a), SPEC-360 Nr. 7). Für die Optionals von
-  `sourceRun` und `inventory` sind Codekatalog, Feldkombinationen je Übergang und `sourceRun` bei
-  `SOURCE_VALUES_READ` offen. Festzulegen sind die Audit-Teilmenge von `holdReasons` und `counts` aus dem
-  Quellenbericht, `windowStart` sowie Darstellung und Präsenz des kontobezogenen Suchwerts
-  (SPEC-366 Nr. 3 b), SPEC-359 Nr. 10, SPEC-364 Nr. 5). Für `targetChange` fehlen vollständige Übergangscodes,
-  die Herkunft von `state` und die Feldkombinationen je Aktion und Ergebnis, insbesondere bei Abweisung und
-  Restore. Der ausgeführte Code `APPROVE` bindet `derivationId` (SPEC-408 Nr. 4 und 9). Offen ist, ob der
-  Audit-Vertrag bei einer erfolgreichen Freigabe weitere Codes verwendet. Beim abgewiesenen Wiederaufnahme-Paar
-  steht `subjectId` mit
-  `FOUR_EYES_VIOLATION` fest (SPEC-408 Nr. 7 d) (6)); der genaue Audit-Übergangscode dieser Abweisung ist offen.
-  Vorläufige Audit-Kodierungen sind bei `slice-238` ausgeschlossen.
+- **Rest aus `slice-238`:** `source.releasedBy` enthält `issuer` und `principalId` des freigebenden Principals
+  (`SPEC-366` Nr. 3 a), `SPEC-360` Nr. 7). `SPEC-366` Nr. 3 d) und e) bindet Quell- und Bestandsereignisse
+  an Übergang, Bezug und optionale Zahlen. `SOURCE_VALUES_READ` steht ohne `sourceRun`. `SPEC-408` Nr. 9
+  unterscheidet den Stand einer Zieländerung, einer Neuableitung und ihres Fehleintrags. Die Gegenproben
+  prüfen ein fachfremdes Feld oder einen unzulässigen Übergang je Familie. Die Schreiber und die kanonische
+  Kodierung bleiben beim jeweils zuständigen Produktions-Slice.
 
 **Geprüft vor dem Schnitt, nicht doppelt getragen:** `slice-173` (Einstiegs-Ports), `slice-169` (Tresor und
 Schlüsselsatz) und `slice-176` (Rückführung und Ablage) tragen keine dieser Lücken; kein Slice in `open/` nennt
