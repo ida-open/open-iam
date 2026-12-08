@@ -40,9 +40,9 @@ ist heute deny-by-default, also kein Rechte-Loch, aber nicht die ausgelieferte P
 
 Wave 003 liefert die Modellaktivierung für das Messprofil in
 [slice-267](../done/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
-[slice-268](../in-progress/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker. Dieser Slice
-übernimmt diese Grundlage und
-stellt die vollständige Referenzkomposition mit den weiteren Modellformen und dem allgemeinen
+[slice-268](../in-progress/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker.
+Dieser Slice übernimmt diese Grundlage und stellt die vollständige Referenzkomposition mit den weiteren Modellformen
+und dem allgemeinen
 Vorteils- und Autorisierungsweg um. Vor dem Start der Referenzkomposition mit Identity-Typartefakt
 sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
