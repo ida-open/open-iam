@@ -174,7 +174,9 @@ class ObjectPortViolationTest {
         qry(ObjectPortDefect.QRY_RELATIONS_TYPE_IGNORED, 6),
         cmd(ObjectPortDefect.CMD_PSEUDO_PROVIDER_FAILURE_UNMAPPED, 20),
         cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_FAILURE_UNMAPPED, 21, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_FAILURE_EXPOSES_ADAPTER_MESSAGE, 20, 21),
         cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_ROW_IGNORED, 22),
+        cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_FIND_BEFORE_SEAL_ROW, 22),
         cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_ROW_END_IGNORED, 22),
         cmd(ObjectPortDefect.CMD_PSEUDO_REUSE_WITHOUT_VAULT, 22, 23),
         cmd(ObjectPortDefect.CMD_PSEUDO_SEAL_BUDGET_ROLLED_BACK, 24),
@@ -197,7 +199,7 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_PSEUDO_STABLE_NEEDS_VAULT, 17, 23),
         cmd(ObjectPortDefect.CMD_PSEUDO_MISSING_OLD_VAULT_BLOCKS, 19),
         cmd(ObjectPortDefect.CMD_PSEUDO_RETIRED_KEY_ACCEPTED, 17),
-        cmd(ObjectPortDefect.CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS, 17, 18, 19, 22, 24),
+        cmd(ObjectPortDefect.CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS, 17, 18, 19, 24),
         cmd(ObjectPortDefect.CMD_PSEUDO_NO_ACTIVE_MAC_ACCEPTED, 17),
         cmd(ObjectPortDefect.CMD_PSEUDO_TOKENIZED_WITHOUT_MAC, 17),
         cmd(ObjectPortDefect.CMD_PSEUDO_VAULT_NOT_NEEDED, 17, 22, 23),
@@ -233,6 +235,8 @@ class ObjectPortViolationTest {
         report.assertPassed()
         val affected = report.cases.filter { it.partial.orEmpty().contains("Fixture ohne Ausfallsteuerung") }
         assertEquals(setOf("OCP-SC-20", "OCP-SC-21", "OCP-SC-24", "OCP-SC-25"), affected.map { it.fixtureId }.toSet())
+        val unobserved = report.cases.filter { it.partial.orEmpty().contains("Fixture ohne Tresorbeobachtung") }
+        assertEquals(listOf("OCP-SC-22"), unobserved.map { it.fixtureId })
     }
 
     @TestFactory

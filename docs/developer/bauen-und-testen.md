@@ -265,7 +265,8 @@ lesbar bleibt.
 Die Pseudonymisierungsfälle `OCP-SC-17` bis `OCP-SC-26` lesen die Wirkung über Objekt- und Relationsports.
 `ObjectPseudonymFixture` erweitert den Aufbau von `ObjectCommandScenarios.run` um gezielte Fehler von
 Provider- oder Tresor-Aufrufen und doppelte Suchschlüssel. Bei einem konkurrierenden Eintrag liefert die Fixture
-dessen erwartete Tokenform. Der Bericht weist die fehlende Beobachtung bei Adaptern ohne diese Fehlersteuerung aus.
+dessen erwartete Tokenform. `vaultFindCalls` zählt alle Suchaufrufe und belegt, dass eine Abweisung an der
+Siegelzeile der Tresorsuche zuvorkommt. Der Bericht weist fehlende Fehlersteuerung oder Tresorbeobachtung aus.
 Der Speicherbeleg prüft die Siegelzeile und das verbrauchte Providerbudget nach einem Abbruch. Persistierte
 Tresoreinträge in der Produkttransaktion, Audit, Ereignis und Log gehören zu `PSEUDO-E2E-011`.
 

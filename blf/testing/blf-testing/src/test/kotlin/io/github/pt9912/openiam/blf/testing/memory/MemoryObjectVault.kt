@@ -18,22 +18,23 @@ import java.util.Base64
 
 internal data class SealRow(val keyId: String, val validFrom: Instant)
 
-internal class PseudonymCallFailure(val operation: PseudonymOperation) : RuntimeException(operation.name)
+internal class PseudonymCallFailure(val operation: PseudonymOperation, message: String) : RuntimeException(message)
 
 /** Die Zahl fehlschlagender Aufrufe je Adapteroperation und Mandant. */
 internal class PseudonymFaults {
-    private val faults = HashMap<Pair<TenantId, PseudonymOperation>, Int>()
+    private class Fault(var remaining: Int, val message: String)
 
-    fun fail(tenantId: TenantId, operation: PseudonymOperation, attempts: Int) {
-        faults[tenantId to operation] = attempts
+    private val faults = HashMap<Pair<TenantId, PseudonymOperation>, Fault>()
+
+    fun fail(tenantId: TenantId, operation: PseudonymOperation, attempts: Int, message: String) {
+        faults[tenantId to operation] = Fault(attempts, message)
     }
 
     fun check(tenantId: TenantId, operation: PseudonymOperation) {
-        val key = tenantId to operation
-        val remaining = faults[key] ?: return
-        if (remaining <= 0) return
-        faults[key] = remaining - 1
-        throw PseudonymCallFailure(operation)
+        val fault = faults[tenantId to operation] ?: return
+        if (fault.remaining <= 0) return
+        fault.remaining--
+        throw PseudonymCallFailure(operation, fault.message)
     }
 }
 
@@ -45,7 +46,10 @@ internal class MemoryObjectVault(private val defect: ObjectPortDefect?, private 
     private val unit = MemoryUnitOfWork(database)
     private val vault = MemoryPseudonymVault(null)
     private val conflicts = HashMap<TenantId, ForcedConflict>()
+    private val finds = HashMap<TenantId, Int>()
     private var sequence = 0L
+
+    fun findCalls(tenantId: TenantId): Int = finds[tenantId] ?: 0
 
     fun conflict(tenantId: TenantId, attempts: Int, winner: Boolean): PseudonymizedValue? {
         val token = if (winner) nextToken() else null
@@ -85,6 +89,7 @@ internal class MemoryObjectVault(private val defect: ObjectPortDefect?, private 
 
     fun find(tx: Transaction, context: AttributeContext, lookups: List<VaultLookup>): VaultEntry? =
         lookups.firstNotNullOfOrNull {
+            finds[context.tenantId] = findCalls(context.tenantId) + 1
             faults.check(context.tenantId, VAULT_FIND)
             vault.find(tx, context.tenantId, context, it.keyId, it.mac)
         }

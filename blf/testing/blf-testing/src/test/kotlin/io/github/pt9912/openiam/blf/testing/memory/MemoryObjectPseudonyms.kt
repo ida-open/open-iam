@@ -154,10 +154,7 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
 
     private fun handleFailure(failure: RuntimeException, unavailable: () -> Nothing) {
         val mapped = when (failure) {
-            is PseudonymCallFailure -> when (failure.operation) {
-                PseudonymOperation.MAC -> !d(CMD_PSEUDO_PROVIDER_FAILURE_UNMAPPED)
-                else -> !d(CMD_PSEUDO_VAULT_FAILURE_UNMAPPED)
-            }
+            is PseudonymCallFailure -> canMapAdapterFailure(failure)
             is StoreViolation -> true
             is BlfException -> {
                 if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE &&
@@ -169,6 +166,16 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
         }
         if (!mapped) throw failure
         unavailable()
+    }
+
+    private fun canMapAdapterFailure(failure: PseudonymCallFailure): Boolean {
+        if (d(CMD_PSEUDO_FAILURE_EXPOSES_ADAPTER_MESSAGE)) {
+            throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, failure.message.orEmpty())
+        }
+        return when (failure.operation) {
+            PseudonymOperation.MAC -> !d(CMD_PSEUDO_PROVIDER_FAILURE_UNMAPPED)
+            else -> !d(CMD_PSEUDO_VAULT_FAILURE_UNMAPPED)
+        }
     }
 
     private fun form(
@@ -268,8 +275,10 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
             val known = vault.find(tx, context, lookups)
             if (known != null) return vault.retain(tx, context, known.token)
         }
+        val readsEarly = d(CMD_PSEUDO_VAULT_FIND_BEFORE_SEAL_ROW)
+        val beforeSealRow = if (readsEarly) vault.find(tx, context, lookups) else null
         val row = requireSealRow(tx, tenantId, stock, unavailable)
-        val known = vault.find(tx, context, lookups)
+        val known = if (readsEarly) beforeSealRow else vault.find(tx, context, lookups)
         val needsSeal = known == null || known.sealKeyId != row.keyId
         if (needsSeal || d(CMD_PSEUDO_LIMIT_ALSO_ON_REUSE)) consumeSeal(tenantId, stock, unavailable)
         if (known != null) {

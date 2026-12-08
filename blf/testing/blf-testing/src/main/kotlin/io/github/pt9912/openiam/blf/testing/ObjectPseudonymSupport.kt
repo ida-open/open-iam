@@ -55,13 +55,15 @@ internal fun ObjectPortsSubject.declarePseudonymModel(): SecurityContext {
     return pseudoAdmin()
 }
 
-/** Ruft [call] und prüft `PSEUDONYMIZATION_UNAVAILABLE`, dessen Meldung keinen der Klartexte [clear] nennt. */
-internal fun expectUnavailable(what: String, clear: List<String>, call: () -> Any?) {
+/** Ruft [call] und prüft `PSEUDONYMIZATION_UNAVAILABLE` ohne Klartexte oder Adaptermeldungen aus [forbidden]. */
+internal fun expectUnavailable(what: String, forbidden: List<String>, call: () -> Any?) {
     val failure = runCatching(call).exceptionOrNull()
     oracle(failure is BlfException && failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
         "$what endet mit ${failure ?: "einem Ergebnis"}, erwartet PSEUDONYMIZATION_UNAVAILABLE"
     }
-    oracle(clear.none { failure?.message.orEmpty().contains(it) }) { "die Meldung von $what nennt einen Klartext" }
+    oracle(forbidden.none { failure?.message.orEmpty().contains(it) }) {
+        "die Meldung von $what nennt einen Klartext oder eine interne Adaptermeldung"
+    }
 }
 
 /**
@@ -167,13 +169,14 @@ internal class PseudonymProbe(
     private fun linksToTarget() = subject.relationsTo(context, target, PseudonymModel.LINK)
 
     /** `create` und `update` enden mit `PSEUDONYMIZATION_UNAVAILABLE`, ohne Klartext in der Meldung, ohne Wirkung. */
-    fun refuses(what: String) {
+    fun refuses(what: String, adapterMessage: String? = null) {
+        val forbidden = clear + listOfNotNull(adapterMessage)
         val persons = subject.listAll(context, PseudonymModel.PERSON).size
-        expectUnavailable("create ($what)", clear) { subject.commands.create(context, creation) }
+        expectUnavailable("create ($what)", forbidden) { subject.commands.create(context, creation) }
         oracle(subject.listAll(context, PseudonymModel.PERSON).size == persons && linksToTarget().isEmpty()) {
             "create ($what) legt ein Objekt oder eine Relation an"
         }
-        expectUnavailable("update ($what)", clear) { subject.commands.update(context, update) }
+        expectUnavailable("update ($what)", forbidden) { subject.commands.update(context, update) }
         oracle(subject.queries.get(context, PseudonymModel.PERSON, existing) == before && linksToTarget().isEmpty()) {
             "update ($what) ändert das Objekt oder legt eine Relation an"
         }

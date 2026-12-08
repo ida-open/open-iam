@@ -75,8 +75,14 @@ internal class ObjectWorld(val defect: ObjectPortDefect?) : ObjectPseudonymFixtu
 
     override fun limitSeals(tenantId: TenantId, remaining: Long) = pseudonyms.limitSeals(tenantId, remaining)
 
-    override fun failPseudonymization(tenantId: TenantId, operation: PseudonymOperation, attempts: Int) =
-        pseudonyms.faults.fail(tenantId, operation, attempts)
+    override fun vaultFindCalls(tenantId: TenantId): Int = pseudonyms.vault.findCalls(tenantId)
+
+    override fun failPseudonymization(
+        tenantId: TenantId,
+        operation: PseudonymOperation,
+        attempts: Int,
+        message: String,
+    ) = pseudonyms.faults.fail(tenantId, operation, attempts, message)
 
     override fun conflictOnLookup(tenantId: TenantId, attempts: Int, winner: Boolean) =
         pseudonyms.vault.conflict(tenantId, attempts, winner)

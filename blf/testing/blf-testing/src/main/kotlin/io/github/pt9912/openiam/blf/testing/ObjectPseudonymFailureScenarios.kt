@@ -25,11 +25,13 @@ internal object ObjectPseudonymFailureScenarios {
     private const val PRODUCT = "ohne Produktbeleg für persistierten Tresor, Ereignis, Audit und Log (PSEUDO-E2E-011)"
     private const val SEALING = "$PRODUCT, ohne produktive Zeilensperren oder Zählung der Siegelungen"
     private const val CONFLICT = "$PRODUCT, ohne produktive Konkurrenz und Kollision der zufälligen Tokenkennung"
+    private const val PROVIDER_DETAIL = "fixture-internal-provider-detail-6200"
+    private const val VAULT_DETAIL = "fixture-internal-vault-detail-6210"
 
     val cases: List<ContractCase<ObjectPortsSubject>> = listOf(
         ContractCase("OCP-SC-20", ::providerFailureCoverage, ::providerFailure),
         ContractCase("OCP-SC-21", ::vaultFailureCoverage, ::vaultFailure),
-        ContractCase("OCP-SC-22", SEALING, ::usesTheSealRow),
+        ContractCase("OCP-SC-22", ::sealRowCoverage, ::usesTheSealRow),
         ContractCase("OCP-SC-23", SEALING, ::usesVaultForKnownClearText),
         ContractCase("OCP-SC-24", ::rollbackCoverage, ::consumesTheSealOnRollback),
         ContractCase("OCP-SC-25", ::duplicateLookupCoverage, ::retriesOneDuplicateLookup),
@@ -41,6 +43,10 @@ internal object ObjectPseudonymFailureScenarios {
 
     private fun vaultFailureCoverage(subject: ObjectPortsSubject) =
         subject.faultCoverage(PRODUCT, "Ausfall von find, insert und addRef des Tresors")
+
+    private fun sealRowCoverage(subject: ObjectPortsSubject): String =
+        if (subject.fixture is ObjectPseudonymFixture) SEALING
+        else "$SEALING, ohne Beobachtung von PseudonymVault.find (Fixture ohne Tresorbeobachtung)"
 
     private fun rollbackCoverage(subject: ObjectPortsSubject) =
         subject.faultCoverage(SEALING, "nach dem Siegeln abbrechende Einfügung")
@@ -55,8 +61,8 @@ internal object ObjectPseudonymFailureScenarios {
         val setup = subject.fixture as? ObjectPseudonymFixture ?: return
         val context = subject.declarePseudonymModel()
         val probe = PseudonymProbe(subject, context, EMAIL, "provider")
-        setup.failPseudonymization(A, PseudonymOperation.MAC, attempts = 2)
-        probe.refuses("Fehler des MAC-Aufrufs bei verwendbarem MAC")
+        setup.failPseudonymization(A, PseudonymOperation.MAC, attempts = 2, message = PROVIDER_DETAIL)
+        probe.refuses("Fehler des MAC-Aufrufs bei verwendbarem MAC", adapterMessage = PROVIDER_DETAIL)
         probe.succeeds("Provider wieder erreichbar")
     }
 
@@ -65,8 +71,8 @@ internal object ObjectPseudonymFailureScenarios {
         val context = subject.declarePseudonymModel()
         for (operation in listOf(VAULT_FIND, VAULT_INSERT)) {
             val probe = PseudonymProbe(subject, context, PHONE, operation.name)
-            setup.failPseudonymization(A, operation, attempts = 2)
-            probe.refuses("Fehler von $operation bei gültiger Siegelzeile")
+            setup.failPseudonymization(A, operation, attempts = 2, message = VAULT_DETAIL)
+            probe.refuses("Fehler von $operation bei gültiger Siegelzeile", adapterMessage = VAULT_DETAIL)
             probe.succeeds("$operation wieder erreichbar")
         }
         retainsWhenVaultIsAvailable(subject, context, setup)
@@ -87,8 +93,8 @@ internal object ObjectPseudonymFailureScenarios {
         )
         book.deactivate(VAULT)
         book.push()
-        setup.failPseudonymization(A, VAULT_ADD_REF, attempts = 1)
-        expectUnavailable("addRef ohne erneuten Klartext", listOf("carried-vault-failure")) {
+        setup.failPseudonymization(A, VAULT_ADD_REF, attempts = 1, message = VAULT_DETAIL)
+        expectUnavailable("addRef ohne erneuten Klartext", listOf("carried-vault-failure", VAULT_DETAIL)) {
             commands.update(context, update)
         }
         oracle(queries.get(context, PERSON, person) == before && relationsTo(context, target, LINK).isEmpty()) {
@@ -113,13 +119,18 @@ internal object ObjectPseudonymFailureScenarios {
         book.push()
         val fresh = TokenCreation(subject, context, "new-seal-row")
         val reuse = TokenCreation(subject, context, knownClear)
-        fresh.refuses("aktiver VAULT vor Abgleich")
-        reuse.refuses("bekannter Klartext vor Abgleich")
+        refusesBeforeVaultFind(fresh, "aktiver VAULT vor Abgleich")
+        refusesBeforeVaultFind(reuse, "bekannter Klartext vor Abgleich")
         book.push(record = true)
         fixture.limitSeals(A, 0)
         reuse.refuses("alter Token muss unter dem neuen Zeilenschlüssel gesiegelt werden")
         fixture.limitSeals(A, 2)
+        val observer = fixture as? ObjectPseudonymFixture
+        val beforeFind = observer?.vaultFindCalls(A) ?: 0
         oracle(token(context, reuse.succeeds()) == known) { "die Neusiegelung ändert den Token" }
+        observer?.let {
+            oracle(it.vaultFindCalls(A) > beforeFind) { "die Wiederverwendung sucht nach Abgleich nicht im Tresor" }
+        }
         fresh.succeeds()
         val retired = book.activeId(VAULT)
         book.alter(retired) { it.copy(retiredAt = it.validFrom.plusSeconds(1)) }
@@ -127,7 +138,14 @@ internal object ObjectPseudonymFailureScenarios {
         book.alter(retired) { it.copy(retiredAt = null) }
         book.push()
         fixture.limitSeals(A, 1)
-        TokenCreation(subject, context, "ended-seal-row").refuses("Zeilenschlüssel erfasst ruhend")
+        refusesBeforeVaultFind(TokenCreation(subject, context, "ended-seal-row"), "Zeilenschlüssel erfasst ruhend")
+    }
+
+    private fun ObjectPortsSubject.refusesBeforeVaultFind(creation: TokenCreation, what: String) {
+        val observer = fixture as? ObjectPseudonymFixture
+        val before = observer?.vaultFindCalls(A)
+        creation.refuses(what)
+        oracle(observer?.vaultFindCalls(A) == before) { "die abgewiesene Anfrage ($what) sucht im Tresor" }
     }
 
     private fun usesVaultForKnownClearText(subject: ObjectPortsSubject) = with(subject) {
@@ -164,7 +182,7 @@ internal object ObjectPseudonymFailureScenarios {
         val book = KeyBook(subject)
         val creation = TokenCreation(subject, context, "seal-used-in-abort")
         fixture.limitSeals(A, 1)
-        setup.failPseudonymization(A, VAULT_INSERT, attempts = 1)
+        setup.failPseudonymization(A, VAULT_INSERT, attempts = 1, message = VAULT_DETAIL)
         creation.refuses("erste Einfügung nach erfolgreichem Seal")
         creation.refuses("derselbe Klartext am verbrauchten Seal-Budget")
         TokenCreation(subject, context, "other-after-abort").refuses("anderer Klartext am verbrauchten Seal-Budget")

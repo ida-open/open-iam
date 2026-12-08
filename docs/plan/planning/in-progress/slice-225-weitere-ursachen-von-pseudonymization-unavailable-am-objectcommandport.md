@@ -92,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/main` (`ObjectPseudonymFixture`, `ObjectPseudonymScenarios`, `ObjectPseudonymFailureScenarios`) | update | Additive Fehler- und Konfliktsteuerung, Portfälle und Grenzen der Abdeckung |
+| `blf/testing/blf-testing/src/main` (`ObjectPseudonymFixture`, `ObjectPseudonymScenarios`, `ObjectPseudonymSupport`, `ObjectPseudonymFailureScenarios`) | update | Additive Fehler- und Konfliktsteuerung, Portfälle und Grenzen der Abdeckung |
 | `blf/testing/blf-testing/src/test` (`MemoryObjectPseudonyms`, `MemoryObjectVault`, `MemoryObjectCommands`, `ObjectWorld`, `ObjectPortDefect`, `ObjectPortMemoryContracts`, `ObjectPortViolationTest`) | update | Siegelzeile und Tresor teilen eine Speichertransaktion, Providerbudget bleibt außerhalb. Das Command-Ledger speichert die MAC-ID und den maskierten Vergleichsinhalt. |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Die neu gebundenen Fälle und die Grenze des Speicherbelegs |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
@@ -101,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | OCP-SC-20 | Ein Fehler am MAC-Aufruf bei verwendbaren Schlüsseln endet neutral. Die Wiederholung derselben Befehle nach Wiederherstellung gelingt. |
 | OCP-SC-21 | Ausfälle von `find`, `insert` sowie `addRef` bei unveränderter Fortführung enden neutral. Bei Fortführung bleibt der aktive MAC nutzbar und VAULT deaktiviert. |
-| OCP-SC-22 | Eine bekannte Zeile geht vor einem allein beim Provider aktivierten neueren Schlüssel. Nach Abgleich gelingen Neuanlage und Wiederverwendung des bekannten Tokens. Eine erfasst beendete Zeile hält die Mutation an. |
+| OCP-SC-22 | Eine bekannte Zeile geht vor einem allein beim Provider aktivierten neueren Schlüssel. Nach Abgleich gelingen Neuanlage und Wiederverwendung des bekannten Tokens. Eine erfasst beendete Zeile hält die Mutation an. Die optionale Fixture beobachtet bei beiden Zeilenfehlern, dass der Port vor der Tresorsuche abweist. |
 | OCP-SC-23 | Neu genannter bekannter TOKENIZED-Klartext braucht den aktiven VAULT. Ohne VAULT gelingen deterministische Werte und unveränderte Tokenfortführung bei verwendbarem MAC. |
 | OCP-SC-24 | Ein fehlgeschlagenes Einfügen rollt den ersten Zeileneintrag zurück. Das verbrauchte Seal-Budget fehlt auch danach. |
 | OCP-SC-25 | Ein doppelter Suchschlüssel führt beim erneuten Versuch zum bekannten Gewinner. Zwei Fehler enden ohne Mutation. |
@@ -110,7 +110,8 @@ Aussagen-Berührung steht hier gar nicht.
 Gelesen wurden auch `SPEC-235` Nr. 3 und 4, `SPEC-240` Nr. 1 und `SPEC-440` Nr. 5.
 
 Fehler liefern `PSEUDONYMIZATION_UNAVAILABLE` ohne Klartext in der Antwort. Anlagen, Objektversion samt
-Eigenschaften und neue Relationen bleiben bei einem Fehler unverändert. Gezielte Gegenproben stellen den
+Eigenschaften und neue Relationen bleiben bei einem Fehler unverändert. Die Ausfallfälle von Provider und Tresor
+unterdrücken auch die interne Meldung der Adapterausnahme. Gezielte Gegenproben stellen den
 Katalogbefund je Zusage fest. Der Produktbeleg für persistierte Transaktion, Sperren, Ereignis und Log bleibt
 bei `PSEUDO-E2E-011` in `wave-004-kern`.
 
