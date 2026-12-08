@@ -52,7 +52,7 @@ Liste der Adapter-Ports nach `SPEC-279` Nr. 1.
   [`slice-191`](../done/slice-191-isolationsfaelle-der-vertraege-mit-daten-nach-der-spezifikation.md).
 - Den Signaturstand, den vollständigen Abgleich der Port- und Vertragsverzeichnisse und die Anwenderdokumentation
   je Adapter-Port liefert
-  [`slice-147`](../in-progress/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md).
+  [`slice-147`](../done/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md).
 - Produktive Umsetzungen und Verdrahtung gehören zu `wave-004-kern` und `wave-005-iam`.
 
 ## 2. Definition of Done

@@ -173,7 +173,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   fremden Geltungsräumen prüfen. Bei gruppierter Arbeit genau eine Gruppe und eine Gruppe mit Rest prüfen.
 - **Beobachtungs-Register:** `BEO-ALL/abschliessende-liste-unvollstaendig` hält die Lücke im Enum.
   [Registerbeleg](../observations/BEO-ALL/abschliessende-liste-unvollstaendig/evidence/slice-179.md)
-- **Folge-Slices:** [Slice 147](../in-progress/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)
+- **Folge-Slices:** [Slice 147](../done/slice-147-signaturstand-und-vollstaendigkeit-des-pruefaufbaus.md)
   nimmt die öffentliche Arbeitsart in den Signaturstand nach `SPEC-532` auf. Die Umsetzung in `blf-security`
   trägt `wave-004-kern`. Ihr gehören Zähler und Schema, Fensterverarbeitung, Audit, Metrik und Werte der
   Obergrenze. `wave-005-iam` bindet die Mandantenverwaltung an den Zähler. `wave-006-adapter` trägt den
