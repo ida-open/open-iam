@@ -55,8 +55,6 @@ object PseudonymizationRunScenarios {
     private const val FIRST_BYTE_SHIFT = 56
     private val started = Instant.parse("2030-01-01T00:00:00Z")
     private const val SEEN = "ohne den Lauf REKEY_VAULT über 501 Objekte, die Gruppen und das Ereignis MIGRATION"
-    private const val ORDER_OPEN =
-        "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> PseudonymizationRunSubject): ContractReport =
@@ -70,7 +68,7 @@ object PseudonymizationRunScenarios {
         ContractCase("PSEUDO-E2E-009.5", SEEN, ::repeatsResumeByCommandId),
         ContractCase("PSEUDO-E2E-009.6", SEEN, ::ordersByTheUnsignedBytes),
         ContractCase("PSEUDO-E2E-009.7", SEEN, ::refusesBeforeReady),
-        ContractCase("PSEUDO-E2E-009.8", "$SEEN; $ORDER_OPEN", ::checksTheFormOfTheCommandId),
+        ContractCase("PSEUDO-E2E-009.8", SEEN, ::checksTheFormOfTheCommandId),
         ContractCase("PSEUDO-E2E-009.9", SEEN, ::repeatsWithTheStateOfTheRepetition),
     ) + PseudonymizationRunRepetitionScenarios.cases(SEEN)
 
@@ -287,7 +285,7 @@ object PseudonymizationRunScenarios {
     /**
      * `commandId` hat 1 bis 128 Zeichen aus `[A-Za-z0-9_.:-]`, sonst `SCHEMA_VALIDATION_FAILED` ohne Wirkung (SPEC-443
      * Nr. 1): an `resume` gelingt jede Kennung auf den Rändern der Länge und jeder Zeichenart, jede Kennung daneben
-     * wird abgewiesen. Die Fälle rufen mit Berechtigung auf; die Stelle gegenüber ihr legt keine Stelle fest.
+     * wird abgewiesen. Der Doppelverstoß zeigt die Formprüfung vor der Erlaubnis (SPEC-484 Nr. 8).
      */
     private fun checksTheFormOfTheCommandId(subject: PseudonymizationRunSubject) = with(subject) {
         val untouched = run(1, PseudonymizationRunStatus.QUARANTINED)
@@ -295,6 +293,12 @@ object PseudonymizationRunScenarios {
         val resumable = CommandIdForm.valid.indices.map { run(it + 2L, PseudonymizationRunStatus.QUARANTINED) }
         seed(A, *resumable.toTypedArray())
         val resumer = fixture.principal(A, "resumer", setOf(RESUME, READ))
+        val reader = reader()
+        CommandIdForm.checkBeforePermission(
+            "resume",
+            { port.resume(resumer, untouched.runId, it) },
+            { port.resume(reader, untouched.runId, it) },
+        )
         var next = 0
         CommandIdForm.check(
             "resume",

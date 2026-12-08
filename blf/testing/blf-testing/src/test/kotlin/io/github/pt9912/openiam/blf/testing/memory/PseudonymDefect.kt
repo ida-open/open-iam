@@ -483,6 +483,11 @@ enum class PseudonymDefect {
     /** `decide` prüft die Form der `commandId` nicht. */
     REID_DECIDE_FORM_UNCHECKED,
 
+    /** Bei fehlerhafter Kennung prüft die jeweilige Operation zuerst die fachliche Erlaubnis. */
+    REID_REQUEST_PERMISSION_BEFORE_FORM,
+    REID_DECIDE_PERMISSION_BEFORE_FORM,
+    RUN_RESUME_PERMISSION_BEFORE_FORM,
+
     /** `request` prüft die Initialisierung nicht. */
     REID_REQUEST_READY_UNCHECKED,
 

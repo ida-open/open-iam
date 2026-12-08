@@ -85,10 +85,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ReidentificationCodeScenarios.kt`, `PseudonymizationRunScenarios.kt` | update | Form vor fachlicher Erlaubnis |
+| `CommandIdForm.kt`, Formfälle der beiden Ports | update | Form vor fachlicher Erlaubnis |
 | `ReidentificationCodeScenarios.kt`, `PseudonymizationRunRepetitionScenarios.kt` | update | Aufbewahrungsrand an beiden Ports |
 | `MemoryReidentification.kt`, `MemoryPseudonymizationRuns.kt` | update | Einschluss der Gleichheit und isolierte Fehlpfade |
-| `PseudonymViolationTest.kt`, `PseudonymDefect.kt`, `RepetitionDefect.kt` | update | Betroffene Fallmenge je Gegenprobe |
+| `PseudonymViolationTest.kt`, `RepetitionViolations.kt`, Speicher-Verletzungen | update | Fallmenge je Gegenprobe |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Prüfbescheinigung für Form und Rand |
 | `stempel/` | update | Der Prüflauf schreibt gültige Belege |
 

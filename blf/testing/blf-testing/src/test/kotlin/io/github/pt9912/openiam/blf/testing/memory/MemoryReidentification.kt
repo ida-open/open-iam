@@ -285,6 +285,12 @@ class MemoryReidentification(
         run: () -> T,
     ): T {
         if (!formUnchecked(operation) && !CommandIdCheck.valid(commandId, defect)) {
+            when {
+                defect == PseudonymDefect.REID_REQUEST_PERMISSION_BEFORE_FORM && operation == "request" ->
+                    require(context, REQUEST)
+                defect == PseudonymDefect.REID_DECIDE_PERMISSION_BEFORE_FORM && operation == "decide" ->
+                    require(context, APPROVE)
+            }
             denied(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
         val key = recordKey(context, operation, commandId)
@@ -306,7 +312,12 @@ class MemoryReidentification(
             PseudonymDefect.REID_RETENTION_TOO_SHORT -> Duration.ofDays(1)
             else -> commandIdRetention
         }
-        return !recorded.createdAt.plus(retention).isAfter(now)
+        val retainedUntil = recorded.createdAt.plus(retention)
+        return if (repetitionDefect == RepetitionDefect.RETENTION_EXCLUDES_EQUALITY) {
+            !retainedUntil.isAfter(now)
+        } else {
+            retainedUntil.isBefore(now)
+        }
     }
 
     private fun formUnchecked(operation: String) =

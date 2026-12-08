@@ -104,4 +104,7 @@ enum class RepetitionDefect {
 
     /** Der erste Ablauf entfernt auch jüngere, noch gültige Aufzeichnungen. */
     RUN_RETENTION_PURGES_ALL,
+
+    /** Die Aufzeichnung gilt bei `now == retainedUntil` bereits als abgelaufen. */
+    RETENTION_EXCLUDES_EQUALITY,
 }

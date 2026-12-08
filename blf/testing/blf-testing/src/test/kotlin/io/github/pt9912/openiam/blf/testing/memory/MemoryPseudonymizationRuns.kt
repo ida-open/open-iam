@@ -198,7 +198,12 @@ class MemoryPseudonymizationRuns(
         } else {
             recorded.createdAt
         }
-        return !from.plus(retention).isAfter(now)
+        val retainedUntil = from.plus(retention)
+        return if (repetitionDefect == RepetitionDefect.RETENTION_EXCLUDES_EQUALITY) {
+            !retainedUntil.isAfter(now)
+        } else {
+            retainedUntil.isBefore(now)
+        }
     }
 
     /** Die Berechtigung der Wiederholung von `resume`, mit dem Stand der Wiederholung (SPEC-443 Nr. 4). */
@@ -211,7 +216,10 @@ class MemoryPseudonymizationRuns(
     @Synchronized
     override fun resume(context: SecurityContext, runId: UUID, commandId: String) {
         admit(context, "resume", runId, commandId)
-        if (!CommandIdCheck.valid(commandId, defect)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        if (!CommandIdCheck.valid(commandId, defect)) {
+            if (defect == PseudonymDefect.RUN_RESUME_PERMISSION_BEFORE_FORM) require(context, RESUME)
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
         val key = recordKey(context, commandId)
         val recorded = live(key)
         if (recorded != null && defect != PseudonymDefect.RUN_COMMAND_ID_IGNORED) {

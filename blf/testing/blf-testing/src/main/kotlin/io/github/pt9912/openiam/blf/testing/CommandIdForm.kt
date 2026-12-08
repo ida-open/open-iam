@@ -41,6 +41,17 @@ internal object CommandIdForm {
         return "Länge ${commandId.length}, Anfang '${start.joinToString("")}'"
     }
 
+    /** Die Formprüfung geht der fachlichen Berechtigung vor (SPEC-484 Nr. 8). */
+    fun checkBeforePermission(what: String, allowed: (String) -> Unit, denied: (String) -> Unit) {
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "$what mit Formfehler und Berechtigung") {
+            allowed("invalid id")
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "$what ohne Berechtigung bei gültiger Kennung") { denied("valid-id") }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "$what mit Formfehler und ohne Berechtigung") {
+            denied("invalid id")
+        }
+    }
+
     /** Jede gültige Kennung gelingt mit [accept], jede ungültige endet in [refuse] mit `SCHEMA_VALIDATION_FAILED`. */
     fun check(what: String, accept: (String) -> Unit, refuse: (String) -> Unit) {
         for (commandId in invalid) {

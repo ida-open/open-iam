@@ -6,7 +6,7 @@ import io.github.pt9912.openiam.blf.testing.memory.RepetitionDefect
  * Die Verletzungen von [RepetitionDefect] je Port mit den Fällen, die rot werden müssen (Zusagen zur Wiederholung bei
  * Mandantenzustand, gelöschtem Objekt und Aufbewahrung, SPEC-443 Nr. 4, 5, 7; SPEC-300 Nr. 3). Jede Verletzung wirkt
  * allein im Fall ihrer Zusage: `006.21` und `009.10` (Mandantenzustand), `006.22` (gelöschtes Objekt), `009.11`
- * (Aufbewahrung). Die Menge ist gleich, nicht Teilmenge (`PseudonymViolationTest`).
+ * und `006.18` (Aufbewahrung). Die Menge ist gleich, nicht Teilmenge (`PseudonymViolationTest`).
  */
 internal object RepetitionViolations {
     private const val REID = "reidentification"
@@ -70,5 +70,8 @@ internal object RepetitionViolations {
         (both + reidOnly).map { Triple(REID, it, setOf(LOCKED_REID)) } +
             (both + runOnly).map { Triple(RUN, it, setOf(LOCKED_RUN)) } +
             deletedObject.map { Triple(REID, it, setOf(DELETED_OBJECT)) } +
-            retention.map { Triple(RUN, it, setOf(RETENTION)) }
+            retention.map { Triple(RUN, it, setOf(RETENTION)) } + listOf(
+                Triple(REID, RepetitionDefect.RETENTION_EXCLUDES_EQUALITY, setOf("PSEUDO-E2E-006.18")),
+                Triple(RUN, RepetitionDefect.RETENTION_EXCLUDES_EQUALITY, setOf(RETENTION)),
+            )
 }

@@ -244,11 +244,13 @@ Passende und fehlende Angaben werden auch mit einer fehlenden oder inaktiven zug
 Der echte Verwaltungspfad gehört zur Mandantenverwaltung.
 
 Die Wiederholungsfälle im Bericht von `make contract-test` prüfen `commandId` an `ReidentificationPort` und
-`PseudonymizationRunPort` bei gesperrtem Mandanten, an der Rückführung nach dem Löschen des Objekts und am Laufport vor
-und nach Ablauf der Aufbewahrung. Beide Testkit-Fixtures in `blf-testing` erweitern `TenantStateFixture`. Der Adapter
+`PseudonymizationRunPort` bei gesperrtem Mandanten und an der Rückführung nach dem Löschen des Objekts. Beide Ports
+werden vor, genau am und nach dem Aufbewahrungsende geprüft. Ein Formfehler an `request`, `decide` oder `resume`
+ergibt nach den Kontextprüfungen auch ohne fachliche Berechtigung `SCHEMA_VALIDATION_FAILED`.
+Beide Testkit-Fixtures in `blf-testing` erweitern `TenantStateFixture`. Der Adapter
 stellt mit `setTenantState` den Mandanten auf `ACTIVE`, `SUSPENDED`, `DELETION_PENDING` oder `DELETED`. Die
-`ReidentificationFixture` löscht das Fixture-Objekt mit `deleteObject`. Die `PseudonymizationRunFixture` stellt die Uhr
-mit `advance` vor und liefert die konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. Die Szenarien erhalten
+`ReidentificationFixture` löscht das Fixture-Objekt mit `deleteObject`. Beide Fixtures stellen die Uhr mit `advance` vor und liefern die
+konfigurierte Aufbewahrungsdauer mit `commandIdRetention`. Die Szenarien erhalten
 jeweils einen frischen Aufbau. Der Aufbau des Laufports hält den Worker während der Szenarien an, damit `PENDING`
 nach `resume` lesbar bleibt.
 

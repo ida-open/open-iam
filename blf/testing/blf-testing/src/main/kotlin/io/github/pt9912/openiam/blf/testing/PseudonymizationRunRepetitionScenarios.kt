@@ -22,12 +22,11 @@ internal object PseudonymizationRunRepetitionScenarios {
     private val day = Duration.ofDays(1)
     private val quarterDay = day.dividedBy(4)
 
-    private const val RETENTION_EDGE =
-        "Gleichheit am Ablauf von COMMAND_ID_RETENTION (Lücke der Spezifikation, Träger slice-216)"
+    private val millisecond = Duration.ofMillis(1)
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-009.10", seen, ::repeatsInALockedTenant),
-        ContractCase("PSEUDO-E2E-009.11", "$seen; $RETENTION_EDGE", ::repeatsWithinTheRetention),
+        ContractCase("PSEUDO-E2E-009.11", seen, ::repeatsWithinTheRetention),
     )
 
     private fun id(number: Long) = UUID(0L, number)
@@ -90,10 +89,8 @@ internal object PseudonymizationRunRepetitionScenarios {
     }
 
     /**
-     * Die Aufzeichnung eines Principals gilt `COMMAND_ID_RETENTION` ab ihrem Entstehen (SPEC-443 Nr. 7): Einen
-     * Vierteltag davor liefert die Wiederholung das Ergebnis und prüft den Zustand nicht erneut. Kurz nach Ablauf wird
-     * der Zustand erneut geprüft, während die jüngere Aufzeichnung eines anderen Principals weiter gilt. Einen Tag
-     * nach Ablauf gelingt die Wiederverwendung der Kennung für einen anderen Lauf. Der Rand selbst ist kein Fall.
+     * Bis einschließlich `createdAt + COMMAND_ID_RETENTION` liefert die Wiederholung das gespeicherte Ergebnis
+     * (SPEC-443 Nr. 4 und 7). Danach prüft der Port den Zustand erneut. Die jüngere Aufzeichnung bleibt gültig.
      */
     private fun repeatsWithinTheRetention(subject: PseudonymizationRunSubject) = with(subject) {
         seedQuarantined(A, 1, 2, 3)
@@ -106,16 +103,29 @@ internal object PseudonymizationRunRepetitionScenarios {
             port.resume(first, id(2), "ret.id")
         }
         port.resume(second, id(2), "ret.id")
-        fixture.advance(quarterDay.multipliedBy(2))
+        fixture.advance(quarterDay)
+        checkRetentionBoundary(first)
+        fixture.advance(millisecond)
         expectCode(ErrorCode.PSEUDONYMIZATION_RUN_STATE_INVALID, "resume nach dem Ablauf der älteren Aufzeichnung") {
             port.resume(first, id(1), "ret.id")
         }
         port.resume(second, id(2), "ret.id")
         oracle(statusOf(second, 2) == PseudonymizationRunStatus.PENDING) { "die jüngere Aufzeichnung gilt nicht" }
-        fixture.advance(day.minus(quarterDay))
+        fixture.advance(day.minus(millisecond))
         port.resume(first, id(3), "ret.id")
+        oracle(statusOf(first, 3) == PseudonymizationRunStatus.PENDING) { "die Kennung wirkt nach dem Ablauf nicht neu" }
         expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit anderem Inhalt nach der neuen Aufzeichnung") {
             port.resume(first, id(1), "ret.id")
         }
+    }
+
+    private fun PseudonymizationRunSubject.checkRetentionBoundary(first: SecurityContext) {
+        val pending = port.read(first, id(1))
+        oracle(pending.status == PseudonymizationRunStatus.PENDING) { "der Lauf ist vor dem Rand nicht PENDING" }
+        port.resume(first, id(1), "ret.id")
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "resume mit anderem Inhalt genau am Aufbewahrungsrand") {
+            port.resume(first, id(2), "ret.id")
+        }
+        oracle(port.read(first, id(1)) == pending) { "die Wiederholung am Aufbewahrungsrand ändert den Lauf" }
     }
 }

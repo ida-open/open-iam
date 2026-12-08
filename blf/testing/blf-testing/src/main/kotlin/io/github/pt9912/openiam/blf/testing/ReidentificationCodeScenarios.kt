@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.REQUEST
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.millisecond
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.plain
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.purpose
-import java.time.Duration
 import java.util.UUID
 
 /**
@@ -24,11 +23,7 @@ internal object ReidentificationCodeScenarios {
     private val attributes = listOf("email")
     private val unknownGrant = UUID(0L, 99L)
 
-    private const val ORDER_OPEN =
-        "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
     internal const val NO_RESOLUTION_OBSERVATION = "Aufrufe von Provider und Tresor vor der Zustandsprüfung"
-    private const val RETENTION_EDGE =
-        "Gleichheit am Ablauf von COMMAND_ID_RETENTION (Lücke der Spezifikation, Träger slice-216)"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.14", seen, ::refusesBeforeReady),
@@ -43,8 +38,8 @@ internal object ReidentificationCodeScenarios {
             },
             body = ::reportsAnUnavailableResolution,
         ),
-        ContractCase("PSEUDO-E2E-006.17", "$seen; $ORDER_OPEN", ::checksTheFormOfTheCommandId),
-        ContractCase("PSEUDO-E2E-006.18", "$seen; $RETENTION_EDGE", ::repeatsWithTheStateOfTheRepetition),
+        ContractCase("PSEUDO-E2E-006.17", seen, ::checksTheFormOfTheCommandId),
+        ContractCase("PSEUDO-E2E-006.18", seen, ::repeatsWithTheStateOfTheRepetition),
     )
 
     private fun Actors.requestAs(context: SecurityContext, commandId: String, attributeIds: List<String> = attributes) =
@@ -211,8 +206,7 @@ internal object ReidentificationCodeScenarios {
     /**
      * `commandId` hat 1 bis 128 Zeichen aus `[A-Za-z0-9_.:-]`, sonst `SCHEMA_VALIDATION_FAILED` ohne Wirkung (SPEC-443
      * Nr. 1): an `request` und `decide` gelingt jede Kennung auf den Rändern der Länge und jeder Zeichenart, jede
-     * Kennung daneben wird abgewiesen. Die Fälle rufen mit Berechtigung auf; die Stelle der Prüfung gegenüber ihr legt
-     * keine Stelle fest.
+     * Kennung daneben wird abgewiesen. Der Doppelverstoß zeigt die Formprüfung vor der Erlaubnis (SPEC-484 Nr. 8).
      */
     private fun checksTheFormOfTheCommandId(subject: ReidentificationSubject) = with(Actors(subject)) {
         CommandIdForm.check(
@@ -222,6 +216,13 @@ internal object ReidentificationCodeScenarios {
         )
         val pending = CommandIdForm.valid.map { request() }
         val untouched = request()
+        val outsider = principal("outsider", emptySet())
+        CommandIdForm.checkBeforePermission("request", { requestAs(requester, it) }, { requestAs(outsider, it) })
+        CommandIdForm.checkBeforePermission(
+            "decide",
+            { decideAs(approver, untouched, it) },
+            { decideAs(outsider, untouched, it) },
+        )
         var next = 0
         CommandIdForm.check(
             "decide",
@@ -322,19 +323,38 @@ internal object ReidentificationCodeScenarios {
         }
     }
 
-    /**
-     * Die Aufzeichnung gilt `COMMAND_ID_RETENTION` (SPEC-443 Nr. 7): davor liefert die Wiederholung das Ergebnis, lange
-     * danach gilt die Kennung als neu, auch mit anderem Inhalt. Die Gleichheit am Ablauf ist kein Fall: die
-     * Spezifikation nennt „Vielfaches von 24 Stunden“ und „danach“.
-     */
+    /** Die Aufzeichnung gilt bis einschließlich `createdAt + COMMAND_ID_RETENTION` (SPEC-443 Nr. 7). */
     private fun Actors.repeatsWithinTheRetention() {
         val first = requestAs(requester, "ret.id")
-        val retention = subject.fixture.commandIdRetention
-        subject.fixture.advance(retention.minus(Duration.ofDays(1)))
+        val rejected = request()
+        decideAs(approver, rejected, "ret.d", GrantDecision.REJECT)
+        subject.fixture.advance(subject.fixture.commandIdRetention.minus(millisecond))
         oracle(requestAs(requester, "ret.id") == first) { "die Aufzeichnung gilt vor COMMAND_ID_RETENTION nicht mehr" }
-        subject.fixture.advance(retention.plus(Duration.ofDays(1)))
+        decideAs(approver, rejected, "ret.d", GrantDecision.REJECT)
+        subject.fixture.advance(millisecond)
+        checkRetentionBoundary(first, rejected)
+        subject.fixture.advance(millisecond)
+        expectCode(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "decide nach dem Ablauf der Aufzeichnung") {
+            decideAs(approver, rejected, "ret.d", GrantDecision.REJECT)
+        }
         val later = requestAs(requester, "ret.id", listOf("phone"))
         oracle(later != first) { "die Kennung nach COMMAND_ID_RETENTION gilt nicht als neu" }
+        decideAs(approver, later, "ret.d", GrantDecision.REJECT)
+        oracle(status(later) == GrantStatus.REJECTED) { "decide wirkt nach dem Ablauf mit derselben Kennung nicht" }
+    }
+
+    private fun Actors.checkRetentionBoundary(first: UUID, rejected: UUID) {
+        oracle(requestAs(requester, "ret.id") == first) { "request verliert die Aufzeichnung genau am Rand" }
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "request mit geändertem Inhalt genau am Aufbewahrungsrand") {
+            requestAs(requester, "ret.id", listOf("phone"))
+        }
+        val previous = subject.port.read(requester, rejected)
+        oracle(previous.status == GrantStatus.REJECTED) { "der Grant ist vor der Wiederholung nicht abgelehnt" }
+        decideAs(approver, rejected, "ret.d", GrantDecision.REJECT)
+        expectCode(ErrorCode.COMMAND_ID_CONFLICT, "decide mit geändertem Inhalt genau am Aufbewahrungsrand") {
+            decideAs(approver, rejected, "ret.d")
+        }
+        oracle(subject.port.read(requester, rejected) == previous) { "decide ändert den abgelehnten Grant am Rand" }
     }
 
     private fun Actors.repeatsAfterErrors() {
