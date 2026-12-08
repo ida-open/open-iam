@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.testing.AssignedIdentity
 import io.github.pt9912.openiam.blf.testing.IdentityAssignment
 import io.github.pt9912.openiam.blf.testing.ReidentificationFixture
 import io.github.pt9912.openiam.blf.testing.ReidentificationIdentityObservations
+import io.github.pt9912.openiam.blf.testing.ReidentificationResolutionObservations
 import io.github.pt9912.openiam.blf.testing.ResolutionOutage
 import java.time.Duration
 import java.time.Instant
@@ -38,10 +39,12 @@ class MemoryReidentification(
     override val commandIdRetention: Duration = Duration.ofDays(7),
     private val personDefect: ReidentificationPersonDefect? = null,
     private val repetitionDefect: RepetitionDefect? = null,
-) : ReidentificationPort, ReidentificationFixture, ReidentificationIdentityObservations {
+) : ReidentificationPort, ReidentificationFixture, ReidentificationIdentityObservations,
+    ReidentificationResolutionObservations {
     private var now = Instant.parse("2030-06-01T00:00:00Z")
     private var ready = true
     private var outage: ResolutionOutage? = null
+    private val resolutionCalls = mutableMapOf<ResolutionOutage, Long>()
     private val people = ReidentificationPeople(personDefect)
     private val tenants = TenantStates(repetitionDefect)
     private var counter = 0L
@@ -121,6 +124,9 @@ class MemoryReidentification(
 
     @Synchronized
     override fun identityLookupCount() = people.lookupCount
+
+    @Synchronized
+    override fun resolutionCallCount(backend: ResolutionOutage) = resolutionCalls[backend] ?: 0L
 
     private val readyUnchecked = mapOf(
         "request" to PseudonymDefect.REID_REQUEST_READY_UNCHECKED,
@@ -238,6 +244,18 @@ class MemoryReidentification(
     }
 
     private fun actor(context: SecurityContext) = people.actor(context)
+
+    private fun requestedActor(context: SecurityContext) = actor(context).let {
+        if (!people.bound && defect == PseudonymDefect.REID_PLAIN_REQUESTED_IDENTITY) {
+            it.copy(identityId = UUID(70L, 1L))
+        } else it
+    }
+
+    private fun approvedActor(context: SecurityContext) = actor(context).let {
+        if (!people.bound && defect == PseudonymDefect.REID_PLAIN_APPROVED_PERSON) {
+            it.copy(personId = UUID(70L, 2L))
+        } else it
+    }
 
     private fun requireRead(context: SecurityContext) {
         if (defect != PseudonymDefect.REID_READ_NOT_REQUIRED) require(context, READ)
@@ -419,7 +437,7 @@ class MemoryReidentification(
         if (defect == PseudonymDefect.REID_REQUEST_REJECTS_LOST) requireReidentifiable(target, attributeIds)
         val grantId = UUID(7L, ++counter)
         grants[grantId] = ReidentificationGrant(
-            tenantId, grantId, target.ref, attributeIds, purpose, actor(context), null, GrantStatus.REQUESTED, now,
+            tenantId, grantId, target.ref, attributeIds, purpose, requestedActor(context), null, GrantStatus.REQUESTED, now,
             null, now.plus(grantTtl), null,
         )
         return grantId
@@ -501,13 +519,7 @@ class MemoryReidentification(
         )
         identity(IdentityStep.BEFORE_STATE)
         if (!open(state, approving)) denied(ErrorCode.REIDENTIFICATION_GRANT_INVALID)
-        val personEarly = personDefect == ReidentificationPersonDefect.PERSON_BEFORE_CONDITION
-        if (personEarly) requireOtherPerson(state, context)
-        identity(IdentityStep.AFTER_STATE)
-        if (isRequester(state, context) && defect != PseudonymDefect.REID_SELF_APPROVAL) {
-            denied(ErrorCode.REIDENTIFICATION_DENIED)
-        }
-        if (!personEarly) requireOtherPerson(state, context)
+        checkDecisionActor(state, context, approving) { identity(IdentityStep.AFTER_STATE) }
         identity(IdentityStep.AFTER_FOUR_EYES)
         if (defect == PseudonymDefect.REID_DECIDE_REJECTS_LOST) {
             requireReidentifiable(objects.of(state.objectRef), state.attributeIds)
@@ -516,8 +528,28 @@ class MemoryReidentification(
             state.copy(status = GrantStatus.REJECTED)
         } else {
             val expiry = if (defect == PseudonymDefect.REID_EXPIRY_FROM_REQUEST) state.expiresAt else now.plus(grantTtl)
-            state.copy(status = GrantStatus.APPROVED, approvedBy = actor(context), approvedAt = now, expiresAt = expiry)
+            state.copy(
+                status = GrantStatus.APPROVED, approvedBy = approvedActor(context), approvedAt = now, expiresAt = expiry,
+            )
         }
+    }
+
+    /** Identitätsbedingung und Vier-Augen-Vergleich für APPROVE (SPEC-239 Nr. 3 c)). */
+    private fun checkDecisionActor(
+        state: ReidentificationGrant,
+        context: SecurityContext,
+        approving: Boolean,
+        checkIdentity: () -> Unit,
+    ) {
+        val comparePerson = approving || defect == PseudonymDefect.REID_SAME_PERSON_REJECTED
+        val personEarly = comparePerson && personDefect == ReidentificationPersonDefect.PERSON_BEFORE_CONDITION
+        if (personEarly) requireOtherPerson(state, context)
+        checkIdentity()
+        val comparePrincipal = approving || defect == PseudonymDefect.REID_SELF_REJECTED
+        if (comparePrincipal && isRequester(state, context) && defect != PseudonymDefect.REID_SELF_APPROVAL) {
+            denied(ErrorCode.REIDENTIFICATION_DENIED)
+        }
+        if (comparePerson && !personEarly) requireOtherPerson(state, context)
     }
 
     /** Die Prüfungen von `execute` (SPEC-239 Nr. 4 b)); die Verletzungen ändern ihre Reihenfolge und ihre Codes. */
@@ -558,10 +590,16 @@ class MemoryReidentification(
             )
         }
 
-        /** Die Auflösung des Klartexts: ein Aufruf von Tresor und Provider, der ausfällt (SPEC-236 Nr. 5). */
+        /** Die Auflösung zeichnet jeden Aufruf auf. Ein injizierter Ausfall endet nach SPEC-236 Nr. 5. */
         fun resolve() {
-            val down = outage ?: return
-            val ignored = when (down) {
+            resolveAt(ResolutionOutage.KEY_PROVIDER)
+            resolveAt(ResolutionOutage.VAULT)
+        }
+
+        private fun resolveAt(backend: ResolutionOutage) {
+            resolutionCalls[backend] = resolutionCallCount(backend) + 1
+            if (outage != backend) return
+            val ignored = when (backend) {
                 ResolutionOutage.VAULT -> defect == PseudonymDefect.REID_UNAVAILABLE_IGNORED
                 ResolutionOutage.KEY_PROVIDER -> defect == PseudonymDefect.REID_PROVIDER_DOWN_IGNORED
             }
@@ -596,7 +634,19 @@ class MemoryReidentification(
             grants[found.grantId] = state.copy(status = GrantStatus.USED, usedAt = now)
         }
 
+        private fun probeBeforeState() {
+            if (found.status != GrantStatus.APPROVED && outage != null) {
+                try {
+                    resolve()
+                } catch (_: BlfException) {
+                    // Die Gegenprobe behält den regulären Fehlercode der anschließenden Zustandsprüfung.
+                }
+            }
+        }
+
         fun steps(): List<() -> Unit> = when (defect) {
+            PseudonymDefect.REID_RESOLUTION_BEFORE_STATE_WITH_SAME_CODE ->
+                listOf(::permission, ::owner, ::probeBeforeState, ::approved, ::resolve, ::reidentifiable)
             PseudonymDefect.REID_EXECUTE_STATE_BEFORE_PERMISSION ->
                 listOf(::approved, ::permission, ::owner, ::resolve, ::reidentifiable)
             PseudonymDefect.REID_EXECUTE_STATE_BEFORE_OWNER ->

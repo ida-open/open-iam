@@ -224,6 +224,11 @@ Die Rückführungsfälle stellen die Uhr mit `ReidentificationFixture.advance` a
 vor der Fristprüfung abgewiesene Aufrufe den Ablauf nicht feststellen. Ein berechtigt festgestelltes
 `EXPIRED` bleibt beim Zurückstellen der Uhr bestehen.
 
+Die Rückführungsfälle unterscheiden das erlaubte `REJECT` von der Vier-Augen-Regel für `APPROVE` und lesen beide
+Actor-Records ohne Identitätsverwaltung. `PSEUDO-E2E-006.16` prüft den Ausfall von Provider und Tresor bei
+freigegebener, offener und verbrauchter Rückführungsanfrage. Die optionale Fixture-Lesesicht zählt die Aufrufe
+beider Backends. Der Bericht weist die fehlende Beobachtung bei Bestandsfixtures ohne diese Lesesicht aus.
+
 Der Rückführungsfall `PSEUDO-E2E-006.20` prüft den fehlenden Mandanten im READY-Zustand vor den weiteren
 Prüfungen. Die optionale Fixture-Lesesicht zählt auch erfolglose Zugriffe auf Principal-Zuordnungen.
 Der Zähler bleibt bei fehlendem Mandanten unverändert und steigt beim berechtigten Kontrollaufruf.

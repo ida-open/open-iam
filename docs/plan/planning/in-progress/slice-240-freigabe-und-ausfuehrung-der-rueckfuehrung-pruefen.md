@@ -92,9 +92,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ReidentificationScenarios` und Memory-Doubles | update | `PSEUDO-E2E-006.16`/`.19` und Actor-Records |
-| Katalog und Teil-Vermerke | update | Gegenproben je verletzter Zusage |
+| `ReidentificationScenarios.kt`, `ReidentificationPersonScenarios.kt` | update | Entscheidungsfälle und Actor-Records |
+| `ReidentificationCodeScenarios.kt`, `MemoryReidentification.kt` | update | Ausfälle, Aufrufe und Zustandsfolge |
+| `PseudonymDefect.kt`, `PseudonymViolationTest.kt`, `ContractGateTest.kt` | update | Gegenproben und Bestandsfixture |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Sensor-Bindung und optionale Aufrufbeobachtung |
 | `stempel/` | update | Der Prüflauf schreibt gültige Belege |
+
+- `.2` verwendet den berechtigten Anfordernden für beide Entscheidungen. Nach der abgewiesenen Freigabe kann er
+  dieselbe offene Anfrage ablehnen. Ohne Berechtigung und am Fristende wird auch seine Ablehnung abgewiesen.
+- `.19` verwendet getrennte Principals mit derselben aktiven Personenidentität. `APPROVE` bleibt abgewiesen,
+  `REJECT` ist erlaubt. Die vorhandenen Fälle mit einer anderen Person bleiben erhalten.
+- `.16` kombiniert die Zustände `REQUESTED` und `USED` mit beiden Ausfällen. Nur ein gültiges Grant erreicht die
+  Auflösung. Der getrennte Aufrufzähler deckt frühe Backend-Aufrufe auch bei gleichbleibendem Fehlercode ab.
+  Eine optionale Beobachtungs-Facette hält die bisherige Fixture verwendbar.
+- `.1` liest die vollständigen Actor-Records nach Anforderung und Freigabe mit unterschiedlichen Ausstellern
+  und ohne Identitätsverwaltung. Künstlich ergänzte Identitäts- oder Personenkennungen färben den Fall rot.
+
+Die Fälle behalten Mandantentrennung, einmalige Herausgabe und irreversible Zustandsübergänge als bestehende
+Kontrollen. Klartext außerhalb der Rückführungsantwort, Audit-Ereignisse und Scanner bleiben bei den vorgesehenen
+E2E-Nachweisen der Umsetzung. Quellen sind `SPEC-239` Nr. 3–5, `SPEC-236` Nr. 5, `SPEC-348` Nr. 4–5,
+`SPEC-484` Nr. 1–2 und die Verifikation von `slice-239`.
 
 ## 4. Trigger
 
@@ -162,4 +179,7 @@ nicht mehr.
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` trägt
 die Prüfung der Fallorakel gegen §1. `BEO-ALL/spec-luecke-ohne-traeger` trägt den offenen Nachweis.
 
-**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF. Der Testkit-Bestand führt einheitliche
+Fallkennungen und gezielte Gegenproben. Die Spezifikation bindet die drei Lieferpunkte. Fehlercode, Zustand und
+optionale Aufrufbeobachtung belegen die Zusagen am Port. Die Fixture-Erweiterung ist optional und hält den Aufwand
+für Bestandsadapter klein.

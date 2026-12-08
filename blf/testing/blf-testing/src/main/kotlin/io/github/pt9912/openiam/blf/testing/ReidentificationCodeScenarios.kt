@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ClearValue
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.GrantDecision
@@ -27,6 +26,7 @@ internal object ReidentificationCodeScenarios {
 
     private const val ORDER_OPEN =
         "Stelle der Prüfung der commandId gegenüber der Berechtigung (Spezifikation nennt sie nicht)"
+    internal const val NO_RESOLUTION_OBSERVATION = "Aufrufe von Provider und Tresor vor der Zustandsprüfung"
     private const val RETENTION_EDGE =
         "Gleichheit am Ablauf von COMMAND_ID_RETENTION (Lücke der Spezifikation, Träger slice-216)"
 
@@ -35,9 +35,13 @@ internal object ReidentificationCodeScenarios {
         ContractCase("PSEUDO-E2E-006.15", seen, ::approvalNeedsAnIdentity),
         ContractCase(
             "PSEUDO-E2E-006.16",
-            "$seen; PSEUDONYMIZATION_UNAVAILABLE ohne Rückführung (kein aktiver Schlüssel, Siegelungsgrenze, " +
-                "fehlender Schlüssel im Bestand) an diesem Port nicht herstellbar",
-            ::reportsAnUnavailableResolution,
+            partialWhen = { subject ->
+                val remark = "$seen; PSEUDONYMIZATION_UNAVAILABLE ohne Rückführung (kein aktiver Schlüssel, " +
+                    "Siegelungsgrenze, fehlender Schlüssel im Bestand) an diesem Port nicht herstellbar"
+                if (subject.fixture is ReidentificationResolutionObservations) remark
+                else "$remark; $NO_RESOLUTION_OBSERVATION"
+            },
+            body = ::reportsAnUnavailableResolution,
         ),
         ContractCase("PSEUDO-E2E-006.17", "$seen; $ORDER_OPEN", ::checksTheFormOfTheCommandId),
         ContractCase("PSEUDO-E2E-006.18", "$seen; $RETENTION_EDGE", ::repeatsWithTheStateOfTheRepetition),
@@ -155,14 +159,13 @@ internal object ReidentificationCodeScenarios {
     /**
      * Ist der Tresor oder der Provider nicht verfügbar, endet `execute` des Anfordernden bei `APPROVED` mit
      * `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5), ohne Klartext und ohne Wirkung: die Freigabe bleibt `APPROVED`,
-     * nach der Wiederherstellung führt dieselbe Freigabe aus. Ein anderer Principal bleibt `ACCESS_DENIED`
-     * (SPEC-239 Nr. 4 b)). Lesart: Für ein benutztes oder nicht freigegebenes Grant legt die Spezifikation die Stelle
-     * des Ausfalls nach dem Zustand nicht fest; der Fall nimmt dort `REIDENTIFICATION_GRANT_INVALID` und
-     * `PSEUDONYMIZATION_UNAVAILABLE` hin, nie einen Klartext und nie eine Zustandsänderung (Frage an den Architect).
+     * nach der Wiederherstellung führt dieselbe Freigabe aus. Ein anderer Principal bleibt `ACCESS_DENIED`.
+     * `USED` und `REQUESTED` scheitern mit `REIDENTIFICATION_GRANT_INVALID` (SPEC-239 Nr. 4 b)). Die
+     * optionale Beobachtung belegt, dass bei diesen Abweisungen weder Provider noch Tresor aufgerufen werden.
      */
     private fun reportsAnUnavailableResolution(subject: ReidentificationSubject) = with(Actors(subject)) {
         val expected = plain.mapValues { ClearValue(it.value) }
-        val stateOrOutage = setOf(ErrorCode.REIDENTIFICATION_GRANT_INVALID, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        val observations = subject.fixture as? ReidentificationResolutionObservations
         for (outage in ResolutionOutage.entries) {
             val grantId = request().also { decide(approver, it) }
             val used = request().also {
@@ -171,27 +174,39 @@ internal object ReidentificationCodeScenarios {
             }
             val unapproved = request()
             subject.fixture.failResolution(outage)
-            expectCode(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, "execute bei Ausfall $outage") {
-                execute(requester, grantId)
-            }
-            oracle(status(grantId) == GrantStatus.APPROVED) { "der Ausfall $outage ändert die Freigabe" }
+            val before = observations?.callCounts()
             expectCode(ErrorCode.ACCESS_DENIED, "execute durch anderen Principal bei Ausfall $outage") {
                 execute(principal("other", setOf(REQUEST)), grantId)
             }
             for ((what, grant) in listOf("zweites execute" to used, "execute in REQUESTED" to unapproved)) {
-                val code = runCatching { execute(requester, grant) }.exceptionOrNull()
-                oracle(code is BlfException && code.code in stateOrOutage) {
-                    "$what bei Ausfall $outage endet mit $code, erwartet GRANT_INVALID oder UNAVAILABLE"
+                expectCode(ErrorCode.REIDENTIFICATION_GRANT_INVALID, "$what bei Ausfall $outage") {
+                    execute(requester, grant)
                 }
+            }
+            oracle(observations?.callCounts() == before) {
+                "abgewiesene Ausführungen rufen Provider oder Tresor bei Ausfall $outage auf"
             }
             oracle(status(used) == GrantStatus.USED && status(unapproved) == GrantStatus.REQUESTED) {
                 "ein abgewiesenes execute bei Ausfall $outage ändert den Zustand"
             }
+            val callsBeforeExecute = observations?.resolutionCallCount(outage)
+            expectCode(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, "execute bei Ausfall $outage") {
+                execute(requester, grantId)
+            }
+            if (observations != null && callsBeforeExecute != null) {
+                oracle(observations.resolutionCallCount(outage) > callsBeforeExecute) {
+                    "die gültige Freigabe erreicht die ausfallende Auflösung $outage nicht"
+                }
+            }
+            oracle(status(grantId) == GrantStatus.APPROVED) { "der Ausfall $outage ändert die Freigabe" }
             subject.fixture.failResolution(null)
             oracle(execute(requester, grantId).values == expected) { "execute nach dem Ausfall $outage ohne Klartext" }
             oracle(status(grantId) == GrantStatus.USED) { "execute nach dem Ausfall $outage setzt nicht USED" }
         }
     }
+
+    private fun ReidentificationResolutionObservations.callCounts() =
+        ResolutionOutage.entries.associateWith(::resolutionCallCount)
 
     /**
      * `commandId` hat 1 bis 128 Zeichen aus `[A-Za-z0-9_.:-]`, sonst `SCHEMA_VALIDATION_FAILED` ohne Wirkung (SPEC-443

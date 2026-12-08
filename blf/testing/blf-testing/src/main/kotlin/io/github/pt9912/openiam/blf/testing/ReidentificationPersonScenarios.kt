@@ -19,14 +19,12 @@ internal object ReidentificationPersonScenarios {
 
     private const val UNBOUND =
         "Person ohne eingebundene Identitätsverwaltung (SPEC-346 Nr. 3 f)) an diesem Port nicht herstellbar"
-    private const val REJECT_OPEN =
-        "REJECT durch dieselbe Person (Vergleich der Personen im Double wie bei APPROVE; Lesart, Frage an Architect)"
     private const val NOT_VISIBLE = "Ereignis IDENTITY_CONTEXT_REJECTED (SPEC-346 Nr. 3 e)) am Port nicht sichtbar"
     private const val ADMINISTRATION = "echter Verwaltungskontext (SPEC-346 Nr. 3 e), wave-005-iam)"
     internal const val NO_LOOKUP_OBSERVATION = "Zugriffe auf Principal-Zuordnungen bei fehlendem Mandanten"
 
     fun cases(seen: String) = listOf(
-        ContractCase("PSEUDO-E2E-006.19", "$seen; $UNBOUND; $REJECT_OPEN", ::approvalByTheSamePerson),
+        ContractCase("PSEUDO-E2E-006.19", "$seen; $UNBOUND", ::approvalByTheSamePerson),
         ContractCase(
             "PSEUDO-E2E-006.20",
             partialWhen = { subject ->
@@ -69,7 +67,7 @@ internal object ReidentificationPersonScenarios {
      * Die Freigabe (`APPROVE`) durch einen Principal derselben Person wie der Anfordernde ist
      * `REIDENTIFICATION_DENIED`, die Freigabe bleibt `REQUESTED` (SPEC-239 Nr. 3 c), SPEC-348 Nr. 5, bei eingebundener
      * Identitätsverwaltung); eine andere Person gibt frei. Der Stand des Handelnden trägt Identität und Person
-     * (SPEC-348 Nr. 4). Die Freigabe durch dieselbe Person als `REJECT` prüft kein Fall (Frage an den Architect).
+     * (SPEC-348 Nr. 4). Ein berechtigter zweiter Principal derselben Person darf die offene Anfrage ablehnen.
      */
     private fun approvalByTheSamePerson(subject: ReidentificationSubject) = with(Actors(subject)) {
         subject.fixture.bindIdentityManagement()
@@ -108,7 +106,7 @@ internal object ReidentificationPersonScenarios {
         }
     }
 
-    /** Zwei Principals derselben `PERSON`-Identität: `REIDENTIFICATION_DENIED`; eine andere Person gibt danach frei. */
+    /** Zwei Principals derselben `PERSON` dürfen ablehnen. Freigeben darf eine andere Person. */
     private fun Actors.sameIdentityIsDenied() {
         val shared = person(10)
         val asker = seat("requester-b", REQUEST, IdentityAssignment.ACTIVE_PERSON, shared)
@@ -123,6 +121,12 @@ internal object ReidentificationPersonScenarios {
         decide(seat("approver-b2", APPROVE, IdentityAssignment.ACTIVE_PERSON, person(11)).context, grantId)
         oracle(stateOf(asker.context, grantId) == GrantStatus.APPROVED) {
             "APPROVE einer anderen Person nach der Abweisung gelingt nicht"
+        }
+        val pending = requestAs(asker.context, "cmd-${commands++}")
+        decide(decider.context, pending, GrantDecision.REJECT)
+        val rejected = subject.port.read(asker.context, pending)
+        oracle(rejected.status == GrantStatus.REJECTED && rejected.approvedBy == null) {
+            "REJECT durch einen berechtigten zweiten Principal derselben Person muss ablehnen"
         }
     }
 
