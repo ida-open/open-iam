@@ -102,17 +102,20 @@ internal object ResumeTargetScenarios {
 
     private fun usesTypesFromMapping(run: OrderRun) {
         val fixture = run.typeFixture()
-        fixture.storedMapping("typed-target", setOf("identity"))
-        val source = run.cast.third.identityId
-        val eligible = fixture.order(OrderSeed(uuid(0x199), "typed-target", source, QUARANTINED), "project")
+        val target = "typed-target"
+        val source = uuid(0x198)
+        fixture.storedMapping(target, setOf("project"))
+        val seed = OrderSeed(uuid(0x199), target, source, QUARANTINED, reasonCode = "RETRIES_EXHAUSTED")
+        val eligible = fixture.order(seed, "project")
         val actor = Actor(run.caller.issuer, run.caller.name)
         fixture.allow(actor, ORDER_DECIDE, ResourceRef.Object(source))
+        fixture.storedMapping(target, setOf("identity"))
         expectCode(ErrorCode.ACCESS_DENIED, "resumeTarget ohne ANY_OF_TYPE an einem Quelltyp der Abbildung") {
-            run.resume("typed-target", run.reading())
+            run.resume(target, run.reading())
         }
         run.unchanged("resumeTarget ohne ANY_OF_TYPE an einem Quelltyp der Abbildung", eligible)
-        fixture.storedMapping("typed-target", setOf("project"))
-        val result = run.resume("typed-target", run.reading())
+        fixture.storedMapping(target, setOf("project"))
+        val result = run.resume(target, run.reading())
         oracle(result.items.map { it.orderId } == listOf(eligible.orderId) &&
             run.view(eligible.orderId).state == RECONCILING) { "resumeTarget mit objektgebundenem ANY_OF_TYPE: $result" }
     }
