@@ -28,7 +28,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Die bestehenden Objektbefehle `create` und `update` schützen verwaltete Typen nach SPEC-253 Nr. 10 d).
 
 Slice 059 liefert physische Wertformen und Sperren des Recordspeichers.
-[Slice 181](slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
+[Slice 181](../open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
 bindet denselben Schutz bei `delete`, direkten Relationsänderungen und eingebetteten Relationen.
 Die vollständige Migration und die Parität der Kompositionen gehören zu Wave 007.
 
