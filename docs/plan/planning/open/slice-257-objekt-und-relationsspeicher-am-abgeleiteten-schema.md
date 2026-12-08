@@ -65,6 +65,29 @@ Die produktive PostgreSQL-Probe liest alle portablen Objektwertarten nach SPEC-0
 und prüft `pageByValue` für verschiedene indizierte Dezimal-, Datums- und Zeitwerte. Beim Zeitwert vergleicht
 sie die in Slice 266 normalisierte Mikrosekunde mit Live-Wert, Historie und Suchtreffer.
 
+Die gewählten Registry-Snapshots binden Adapter, Schemadatei und Objektkomponente der Basiskomposition.
+Die PostgreSQL-Fixture richtet diesen Pfad aus der abgeleiteten Datei ein. Die bisherigen Durchstiche und
+die Messkomposition wählen ihren Bestandsaufbau ausdrücklich. Der Datenbankadapter behält die gewählte
+Schemaform im laufenden Betrieb. Der Registry-Nachweis nutzt Anlegen und Lesen am normalen Objektport.
+
+`typeOf` fragt die bekannten Live-Tabellen im Mandanten ab. Wenn eine beschädigte Datenbank dieselbe UUID
+in zwei Typen des Mandanten führt, meldet der Adapter einen neutralen Integritätsfehler. Ein eigener
+Fixture-Fall belegt ihn. Eine nur in einem fremden Mandanten vorhandene UUID ergibt `null`.
+
+Die Historie hält einen unbestimmten Wert unter seiner logischen Attributkennung als `{"undetermined":true}`.
+Die Live-Zeile nennt seine Kennung in `undetermined_attributes`. Drei Versionen eines optionalen berechneten
+Attributs belegen die Unterscheidung zwischen fehlend, unbestimmt und bestimmt.
+
+Das Löschprotokoll erhält den Zeitpunkt eines Eintrags mit der PostgreSQL-Zeitspalte und einer Spalte für
+den Rest unter einer Mikrosekunde. Die älteren Zeilen behalten ihren gespeicherten Zeitpunkt mit einem
+Rest von 0 Nanosekunden. PERS-CT-22 prüft zwei Zeitpunkte derselben Mikrosekunde in umgekehrter UUID-Reihenfolge
+sowie eine Wiederholung mit abweichendem Zeitpunkt.
+
+Die Bestandsprobe überträgt eine Identität mit zwei Historienversionen und einer Relation zu einer zweiten
+Live-Identität aus dem bisherigen Schema in eine getrennt abgeleitete Registry-Datenbank. Sie erhält
+Mandant, Kennungen, Schemaversionen und Werte. Der Objektport liest diesen Stand und schreibt eine weitere
+Version. Die vollständige Migration und die Behandlung unvollständiger Bestandswerte bleiben bei Wave 007.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `slice-251` ist abgeschlossen. Die Werte- und Sperrgrundlage aus `slice-059`
