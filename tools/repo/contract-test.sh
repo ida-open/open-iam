@@ -97,7 +97,7 @@ done
 # Ein fehlgeschlagener Einheitsnachweis bleibt rot, auch wenn zu einer PASS-Zeile der passende Stempel fehlt.
 [ "$hashfehler" -eq 0 ] || [ "$rc" -ne 0 ] || exit 2
 ports="$root/tools/repo/ports"
-awk -f "$ports/katalogpruefung.awk" "$ports/driven.tsv" "$ports/module.tsv" \
+awk -f "$ports/katalogpruefung.awk" "$ports/driven.tsv" "$ports/module.tsv" "$ports/driving.tsv" \
 	"$bericht/blf-testing/contract-test.json" "$bericht/open-iam-testing/contract-test.json" || exit 2
 befunde="$(for m in "${module[@]}"; do sed -n '/^{"ruleId"/{s/,$//;p}' "$bericht/$m/contract-test.json"; done)"
 if [ -z "$befunde" ] || grep -q '"art":"ERROR"' <<<"$befunde"; then

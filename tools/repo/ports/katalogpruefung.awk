@@ -1,4 +1,4 @@
-# Die ersten beiden Dateien führen das Soll. Die übrigen sind die aktuellen Berichte der beiden Testkit-Linien.
+# Die ersten drei Dateien führen das Soll und die erlaubten Driving-Kennungen. Die übrigen sind die aktuellen Berichte der beiden Testkit-Linien.
 function fehler(text) {
     print "contract-test: Katalog: " text > "/dev/stderr"
     rot = 1
@@ -37,7 +37,7 @@ function istEintrag(linie, verzeichnis, id, faelle,    n, i, teile, identitaet, 
         if (sollLinie[id] != linie || sollVerzeichnis[id] != verzeichnis) {
             fehler(label " gehört nach " sollLinie[id] "/" sollVerzeichnis[id] " (" sollName[id] ")")
         } else istKatalog[id]++
-    } else if (verzeichnis != "driving") fehler(label " hat keine Kennung im Soll")
+    } else fehler(label " hat keine Kennung im Soll")
     n = split(faelle, teile, " ")
     if (n == 0) fehler(label " ohne Fall" (id in sollName ? " (" sollName[id] ")" : ""))
     for (i = 1; i <= n; i++) {
@@ -58,12 +58,15 @@ function istEintrag(linie, verzeichnis, id, faelle,    n, i, teile, identitaet, 
 }
 
 BEGIN { FS = "\t" }
-FILENAME == ARGV[1] || FILENAME == ARGV[2] {
-    if ($0 !~ /^#/ && NF) sollEintrag(FILENAME == ARGV[1] ? "driven" : "module")
+FILENAME == ARGV[1] || FILENAME == ARGV[2] || FILENAME == ARGV[3] {
+    if ($0 !~ /^#/ && NF) {
+        verzeichnis = FILENAME == ARGV[1] ? "driven" : (FILENAME == ARGV[2] ? "module" : "driving")
+        sollEintrag(verzeichnis)
+    }
     next
 }
 FNR == 1 {
-    linie = FILENAME == ARGV[3] ? "blf-testing" : "open-iam-testing"
+    linie = FILENAME == ARGV[4] ? "blf-testing" : "open-iam-testing"
 }
 $0 == "],\"kataloge\":[" {
     if (++abschnitte[linie] > 1) fehler(linie " führt das Register mehrfach")
@@ -92,7 +95,7 @@ END {
     if (!abschnitte["blf-testing"]) fehler("Register von blf-testing fehlt")
     if (!abschnitte["open-iam-testing"]) fehler("Register von open-iam-testing fehlt")
     for (id in sollLinie) {
-        if (!istKatalog[id]) fehler(sollLinie[id] "/" sollVerzeichnis[id] " " id " fehlt (" sollName[id] ")")
+        if (sollVerzeichnis[id] != "driving" && !istKatalog[id]) fehler(sollLinie[id] "/" sollVerzeichnis[id] " " id " fehlt (" sollName[id] ")")
     }
     for (key in sollPflicht) {
         split(key, feld, SUBSEP)

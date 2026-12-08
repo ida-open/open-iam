@@ -27,7 +27,7 @@ trap 'rc=$?; rm -rf "$tmp"; [ "$rc" -eq 0 ] && exit 0; [ "$rc" -eq 1 ] && [ "$fe
 
 mkdir -p "$tmp/tools/repo/ports"
 cp "$wurzel/tools/repo/contract-test.sh" "$tmp/tools/repo/contract-test.sh"
-cp "$wurzel/tools/repo/ports/"{driven.tsv,module.tsv,katalogpruefung.awk} "$tmp/tools/repo/ports/"
+cp "$wurzel/tools/repo/ports/"{driven.tsv,module.tsv,driving.tsv,katalogpruefung.awk} "$tmp/tools/repo/ports/"
 soll="$tmp/tools/repo/ports"
 
 # Je Driven Port steht ein gestellter Fall, je Modulvertrag die Pflichtfälle.
@@ -57,7 +57,11 @@ hash_fremd="$(printf 'c%.0s' {1..64})"
 
 # schreibe <modul> <Bericht>: JSON und XML des Moduls mit einem testcase je Befund.
 schreibe() {
-	local ziel="$tmp/build/reports/contract-test/$1" basis="" befunde zusatz="" lokal=""
+	local ziel="$tmp/build/reports/contract-test/$1" basis="" befunde zusatz="" lokal="" port
+	case "$1" in
+	blf-testing) port=business-logic-runtime ;;
+	open-iam-testing) port=driving-adapter ;;
+	esac
 	[ -n "$2" ] || return 0
 	mkdir -p "$ziel"
 	if [ "${OHNE_KATALOG:-}" != "$1" ]; then
@@ -67,7 +71,7 @@ schreibe() {
 	befunde="$(grep '^{"ruleId"' <<<"$2" || true)"
 	if [ -n "$befunde" ]; then
 		lokal="$(awk -F '"' '{printf "%s%s/%s/%s", (NR > 1 ? " " : ""), $8, $4, $12}' <<<"$befunde")"
-		zusatz="$zusatz${zusatz:+$'\n'}{\"katalog\":\"driving\",\"portId\":\"$1\",\"faelle\":\"$lokal\"},"
+		zusatz="$zusatz${zusatz:+$'\n'}{\"katalog\":\"driving\",\"portId\":\"$port\",\"faelle\":\"$lokal\"},"
 	fi
 	if [ -n "$basis" ]; then
 		befunde="$basis${befunde:+$'\n'}$befunde"
@@ -96,11 +100,11 @@ kopf() {
 	for b in "$@"; do befunde="$befunde${befunde:+,$'\n'}$b"; done
 	printf '{"gate":"contract-test","status":"%s","befunde":[\n%s\n]}' "$status" "$befunde"
 }
-pass='{"ruleId":"X-01","portId":"blf-testing","modul":"probe","ergebnis":"PASS"}'
-pass2='{"ruleId":"Y-01","portId":"open-iam-testing","modul":"probe","ergebnis":"PASS"}'
-fail='{"ruleId":"X-02","portId":"blf-testing","modul":"probe","ergebnis":"FAIL"}'
-fail2='{"ruleId":"Y-02","portId":"open-iam-testing","modul":"probe","ergebnis":"FAIL"}'
-nicht='{"ruleId":"Y-03","portId":"open-iam-testing","modul":"probe","ergebnis":"FAIL","art":"ERROR"}'
+pass='{"ruleId":"X-01","portId":"business-logic-runtime","modul":"probe","ergebnis":"PASS"}'
+pass2='{"ruleId":"Y-01","portId":"driving-adapter","modul":"probe","ergebnis":"PASS"}'
+fail='{"ruleId":"X-02","portId":"business-logic-runtime","modul":"probe","ergebnis":"FAIL"}'
+fail2='{"ruleId":"Y-02","portId":"driving-adapter","modul":"probe","ergebnis":"FAIL"}'
+nicht='{"ruleId":"Y-03","portId":"driving-adapter","modul":"probe","ergebnis":"FAIL","art":"ERROR"}'
 
 # fall <Name> <erwarteter Exit> <Satz der Ausgabe> <Bericht blf-testing oder leer> <Bericht open-iam-testing oder leer>
 # [<tests>/<failures>/<errors> des zusammengefuehrten XML]. Die Umgebung des Falls bestimmt, was stempel.sh
@@ -244,8 +248,10 @@ KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/p' \
 	fall "doppelter Driven-Katalog" 2 "secret ist doppelt registriert" "$valid_blf" "$valid_iam"
 KATALOG_PROBE=$'/^{"katalog":"driven","portId":"secret",/s|secret/PROBE-01/probe|& secret/PROBE-01/zweiter|\n/^{"ruleId":"PROBE-01","portId":"secret",/{p;s/"probe"/"zweiter"/;}' \
 	fall "dieselbe Fixture mit zwei Adapterkennungen" 2 "secret führt Fixture PROBE-01 mehrfach" "$valid_blf" "$valid_iam"
-KATALOG_PROBE='/^{"katalog":"driving","portId":"blf-testing",/p' \
-	fall "doppelter Driving-Katalog" 2 "blf-testing ist doppelt registriert" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"driving","portId":"business-logic-runtime",/p' \
+	fall "doppelter Driving-Katalog" 2 "business-logic-runtime ist doppelt registriert" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='s/business-logic-runtime/port-ohne-vertrag/g' \
+	fall "unbekannte Driving-Kennung mit zugehörigem Befund" 2 "port-ohne-vertrag hat keine Kennung" "$valid_blf" "$valid_iam"
 KATALOG_LINIE=open-iam-testing KATALOG_PROBE='/^{"katalog":"driven","portId":"identity-source",/s/identity-source/secret/g' \
 	fall "Driven-Katalog in falscher Linie" 2 "secret gehört nach blf-testing/driven" "$valid_blf" "$valid_iam"
 KATALOG_PROBE='/^{"katalog":"module","portId":"rights-change-guard",/d' \
