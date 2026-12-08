@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="145" failures="0" errors="0">
+<testsuite name="contract-test" tests="152" failures="0" errors="0">
   <testcase classname="memory.target-references" name="REF-CT-01 (Teil)"/>
   <testcase classname="memory.target-references" name="REF-CT-02"/>
   <testcase classname="memory.target-references" name="REF-CT-03"/>
@@ -145,4 +145,11 @@
   <testcase classname="memory.provisioning-order" name="POR-SC-14 (Teil)"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-15 (Teil)"/>
   <testcase classname="memory.provisioning-order" name="POR-SC-16 (Teil)"/>
+  <testcase classname="memory.inventory" name="INV-SC-01 (Teil)"/>
+  <testcase classname="memory.inventory" name="INV-SC-02 (Teil)"/>
+  <testcase classname="memory.inventory" name="INV-SC-03 (Teil)"/>
+  <testcase classname="memory.inventory" name="INV-SC-04 (Teil)"/>
+  <testcase classname="memory.inventory" name="INV-SC-05 (Teil)"/>
+  <testcase classname="memory.inventory" name="INV-SC-06 (Teil)"/>
+  <testcase classname="memory.inventory" name="INV-SC-07 (Teil)"/>
 </testsuite>

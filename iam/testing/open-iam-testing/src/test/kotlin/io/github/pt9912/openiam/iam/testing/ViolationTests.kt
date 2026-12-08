@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.iam.testing.memory.PageDefect
 import io.github.pt9912.openiam.iam.testing.memory.ReportDefect
 import io.github.pt9912.openiam.iam.testing.memory.RequestDefect
 import io.github.pt9912.openiam.iam.testing.memory.SodDefect
+import io.github.pt9912.openiam.iam.testing.memory.InventoryDefect
 import io.github.pt9912.openiam.iam.testing.memory.TargetConfigDefect
 import io.github.pt9912.openiam.iam.testing.memory.ChangeDefect
 import io.github.pt9912.openiam.iam.testing.memory.DrivingDefect
@@ -397,4 +398,15 @@ class ViolationTests {
         List<DynamicTest> = violationTests(ReleaseDefect.entries.toTypedArray(), ProvisioningOrderCatalog.releases) {
         MemoryContracts.provisioningOrder(release = it)
     }
+    @TestFactory
+    fun `Inventarverletzungen faerben genau ihre Szenarien`(): List<DynamicTest> =
+        violationTests(InventoryDefect.entries.toTypedArray(), InventoryCatalog.defects) {
+            MemoryContracts.inventory(defect = it)
+        }
+
+    @TestFactory
+    fun `verletzte Inventarseiten faerben Bericht und Ausnehmungsliste`(): List<DynamicTest> =
+        violationTests(InventoryCatalog.pages.keys.toTypedArray(), InventoryCatalog.pages) {
+            MemoryContracts.inventory(page = it)
+        }
 }

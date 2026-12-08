@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten);
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung);
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
-[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md) (`Proposed`).
+[ADR-0092](../../adr/0092-testkit-der-iam-ports-als-eigenes-modul.md).
 
 **Berührte Spec-Stellen:** `SPEC-363` · `SPEC-364` · `SPEC-366` · `SPEC-299`
 
