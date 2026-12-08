@@ -64,7 +64,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-268](done/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
 | [slice-269](done/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
 | [slice-270](open/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md) | Skalarer Objekttext verlustfrei in PostgreSQL | SPEC-254 · SPEC-256 · SPEC-470 |
-| [slice-271](in-progress/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) | Explizite Audit-Persistenzports auf ihre Rollen begrenzen | SPEC-082 · SPEC-441 |
+| [slice-271](done/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) | Explizite Audit-Persistenzports auf ihre Rollen begrenzen | SPEC-082 · SPEC-441 |
 | [slice-272](open/slice-272-carveout-audit-wave-003-persistenz.md) | Carveout-Audit vor Abschluss der Persistenzwelle | Wellen-Closure |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
@@ -77,7 +77,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   wartenden ausschließlichen Sperre, Zeilensperren je Schlüssel und Wiedereintritt des Halters (SPEC-446 Nr. 3 d)).
   [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) belegt den Vorrang für die Zählersperre
   als Advisory-Lock. Den Vorrang der Zeilensperren prüft der Adapter. Den zugehörigen Architekturtrigger tragen
-  [`slice-271`](in-progress/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) und die
+  [`slice-271`](done/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) und die
   [Audit-Rollenbeispiele](../../../harness/sensors/architecture-check.md#beispiele). Quellen
   [slice-135](done/wave-002-ports/slice-135-persistenz-ports-zaehler-audit-kette-und-commands.md) und
   [slice-242](done/wave-002-ports/slice-242-unbekannte-cursor-am-auditchainstore-abweisen.md) mit
