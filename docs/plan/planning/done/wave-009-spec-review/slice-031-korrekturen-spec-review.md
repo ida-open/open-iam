@@ -9,5 +9,5 @@
 **Hervorgegangen:**
 [`BEO-ALL/empfehlung-auf-ungepruefter-annahme`](../../observations/BEO-ALL/empfehlung-auf-ungepruefter-annahme/observation.md)
 · [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md) ·
-[slice-032](../../done/slice-032-ldap-objektklassen.md) ·
+[slice-032](../../done/wave-002-ports/slice-032-ldap-objektklassen.md) ·
 [slice-033](../../done/wave-010-durchstich/slice-033-rueckfuehrung-abbruch-neben-entzug.md)

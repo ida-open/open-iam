@@ -9,5 +9,5 @@
 **Hervorgegangen:**
 [`BEO-ALL/gebiet-fuer-einen-lauf-zu-gross`](../../observations/BEO-ALL/gebiet-fuer-einen-lauf-zu-gross/observation.md) ·
 [`BEO-ALL/zusage-ohne-prueffall`](../../observations/BEO-ALL/zusage-ohne-prueffall/observation.md) ·
-[slice-009](../../done/slice-009-missbrauchswege-identitaeten-und-quellen.md) ·
+[slice-009](../../done/wave-002-ports/slice-009-missbrauchswege-identitaeten-und-quellen.md) ·
 [slice-031](slice-031-korrekturen-spec-review.md)

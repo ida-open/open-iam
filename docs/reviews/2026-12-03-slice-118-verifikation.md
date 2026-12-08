@@ -58,7 +58,7 @@ nichts nach `done/` bewegt.
 Connector, Änderung der Spezifikation, Sicht, andere Zuordnungsarten als eigener Gegenstand, Standard-Rolle innerhalb
 der Positivliste, Connector-Vertrag): Keine DoD-Zeile verlangt davon etwas; V-5 nennt die einzige Unschärfe (Wortlaut
 von §1). Die Grenzen des Vorgängers
-[slice-048](../plan/planning/done/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md)
+[slice-048](../plan/planning/done/wave-002-ports/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md)
 (Connector lehnt die Standard-Rolle in `readState` und `apply` ab, Lücke „Standard-Rolle in der Vorgabe“)
 widerspricht keine Zeile; der Slice löst die dort benannte Lücke auf der Seite des Auftrags.
 

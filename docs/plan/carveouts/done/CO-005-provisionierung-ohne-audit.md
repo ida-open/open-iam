@@ -10,7 +10,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** `open-iam-provisioning` (`OrderProcessor.kt`, `OrderStateMachine.kt`: die Ausgänge eines Auftrags);
 `GanzerWegTest` der Referenzanwendung.
 
-**Folge-Slice:** [`slice-051`](../../planning/done/slice-051-provisionierung-schreibt-ihr-audit.md).
+**Folge-Slice:** [`slice-051`](../../planning/done/wave-002-ports/slice-051-provisionierung-schreibt-ihr-audit.md).
 
 **Abgedeckte Befunde:** [Verifikation von `slice-044`](../../planning/done/wave-010-durchstich/archive.zip) V-7
 (`slice-041` Plan §3 Nr. 9); [Verifikation von `slice-041`](../../planning/done/wave-010-durchstich/archive.zip) V-1.
@@ -75,4 +75,4 @@ Code. Zeilen nach Stand `d14d7a0`. „Grenze im Code“ sagt, ob eine KDoc-Zeile
 |---|---|---|
 | 2026-12-02 | Angelegt für den dritten Closure-Punkt von `wave-010-durchstich` | Closure-Notizen von [`slice-044`](../../planning/done/wave-010-durchstich/slice-044-ganzer-weg-als-ein-target.md) und [`slice-041`](../../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §7 |
 | 2026-12-02 | Geltungs-Konfiguration mit Zeilen und Spalte „Grenze im Code“; die Stelle hält der Carveout | [Nachtrag des Reviews](../../../reviews/2026-12-02-carveouts-wave-010-nachtrag.md) F-11 |
-| 2026-12-03 | Aufgelöst, `slice-051` in `done/`: je Ausgang (`VERIFIED`, `PERMANENT_FAILURE`, `QUARANTINED`, Verwerfen als überholt) ein Ereignis in der Transaktion des Übergangs, `verification.assignments` allein innerhalb der Positivliste nach `sameGrant` des Ziels. Rest ohne Abweichung dieses Carveouts: Atomarität gegen PostgreSQL, `SOURCE_OBJECT_DELETED` und `TARGET_REMOVED`, fremder `reasonCode`, Wächter des Zustandswechsels, Träger die Zeile `wave-005-iam` der [Roadmap](../../planning/in-progress/roadmap.md) | [Verifikation](../../../reviews/2026-12-03-slice-051-verifikation.md), Closure-Notiz von [`slice-051`](../../planning/done/slice-051-provisionierung-schreibt-ihr-audit.md) |
+| 2026-12-03 | Aufgelöst, `slice-051` in `done/`: je Ausgang (`VERIFIED`, `PERMANENT_FAILURE`, `QUARANTINED`, Verwerfen als überholt) ein Ereignis in der Transaktion des Übergangs, `verification.assignments` allein innerhalb der Positivliste nach `sameGrant` des Ziels. Rest ohne Abweichung dieses Carveouts: Atomarität gegen PostgreSQL, `SOURCE_OBJECT_DELETED` und `TARGET_REMOVED`, fremder `reasonCode`, Wächter des Zustandswechsels, Träger die Zeile `wave-005-iam` der [Roadmap](../../planning/in-progress/roadmap.md) | [Verifikation](../../../reviews/2026-12-03-slice-051-verifikation.md), Closure-Notiz von [`slice-051`](../../planning/done/wave-002-ports/slice-051-provisionierung-schreibt-ihr-audit.md) |

@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Im lokalen Pfad startet `RoleAssignmentChanged.v1` aus der Outbox eine Prozessinstanz aus einer passenden
 wirksamen Prozessdefinition am auslösenden Objekt `identity`.
 
-**Übernimmt:** [slice-071](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) §2 und §6.
+**Übernimmt:** [slice-071](../done/wave-002-ports/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) §2 und §6.
 Der Nachweis gilt für die Instanzanlage mit passender wirksamer Definition.
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) führt sie als R-31b.
 
@@ -97,7 +97,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet und
-[slice-071](../done/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) liegt in `done/`.
+[slice-071](../done/wave-002-ports/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) liegt in `done/`.
 Der Planner stimmt Datei-Berührungen mit [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
 [slice-062](slice-062-pruefungen-von-kern-und-regelpaket.md) ab.
 

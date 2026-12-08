@@ -14,6 +14,6 @@
 [`BEO-ALL/zugesagte-handlung-ohne-port`](../../observations/BEO-ALL/zugesagte-handlung-ohne-port/observation.md) ·
 [`BEO-ALL/zusage-ohne-prueffall`](../../observations/BEO-ALL/zusage-ohne-prueffall/observation.md) ·
 [`BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie`](../../observations/BEO-ALL/zwei-gegenstaende-in-einer-arbeitskopie/observation.md)
-· [slice-028](../../done/slice-028-abweisung-am-aussteller-und-laufausgang.md) ·
-[slice-029](../../done/slice-029-schluesselwechsel-vernichtung-sperre.md) ·
-[slice-030](../../done/slice-030-abweichung-signaturschluessel-neue-mandanten.md)
+· [slice-028](../../done/wave-002-ports/slice-028-abweisung-am-aussteller-und-laufausgang.md) ·
+[slice-029](../../done/wave-002-ports/slice-029-schluesselwechsel-vernichtung-sperre.md) ·
+[slice-030](../../done/wave-002-ports/slice-030-abweichung-signaturschluessel-neue-mandanten.md)

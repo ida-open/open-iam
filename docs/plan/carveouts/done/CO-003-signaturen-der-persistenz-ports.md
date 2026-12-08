@@ -10,7 +10,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** `blf-api` (`Persistence.kt`): `RecordStore.find`, `RecordQuery.index`, `TenantRegistry.list`; ihre
 Umsetzung in `blf-persistence-postgresql` und ihre Aufrufer.
 
-**Folge-Slice:** [`slice-052`](../../planning/done/slice-052-signaturen-der-persistenz-ports.md), Umfang von
+**Folge-Slice:** [`slice-052`](../../planning/done/wave-002-ports/slice-052-signaturen-der-persistenz-ports.md), Umfang von
 `wave-002-ports`.
 
 **Abgedeckte Befunde:**

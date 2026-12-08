@@ -15,7 +15,7 @@ Schreiben, Lesen und Prüfung der Installationskette und weiterer Auditfelder.
 
 **Folge-Slice:** [`slice-053`](../planning/open/slice-053-commandledger-verletzungen-und-schemaressource.md), Umfang von
 `wave-003-persistenz`; für die Form des Audit-Ereignisses
-[`slice-055`](../planning/done/slice-055-audit-ereignis-nach-der-spezifikation.md).
+[`slice-055`](../planning/done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md).
 
 **Abgedeckte Befunde:** [`slice-039`](../planning/done/wave-010-durchstich/slice-039-identitaet-bis-zur-datenbank.md)
 §7, Liste Nr. 1, und [Review](../planning/done/wave-010-durchstich/archive.zip) F-13; [Review von

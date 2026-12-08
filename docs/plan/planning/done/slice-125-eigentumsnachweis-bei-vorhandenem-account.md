@@ -8,8 +8,8 @@ Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) k) (Eigentumsnachweis).
 Herkunft: Bedrohung F-14 aus Review und Verifikation von
-[slice-060](../done/slice-060-konto-und-sollzustand-der-provisionierung.md), Grenzen in
-[slice-114](../done/slice-114-nacharbeit-zu-konto-und-sollzustand.md) §3 und §6.
+[slice-060](../done/wave-002-ports/slice-060-konto-und-sollzustand-der-provisionierung.md), Grenzen in
+[slice-114](../done/wave-002-ports/slice-114-nacharbeit-zu-konto-und-sollzustand.md) §3 und §6.
 
 **Berührte Spec-Stellen:** `SPEC-253` Nr. 10 c) · `SPEC-365` Nr. 3 d) · `SPEC-451` Nr. 4 · `SPEC-450` Nr. 2 g) ·
 `SPEC-363` Nr. 3 und Nr. 7 · `SPEC-364` Nr. 2 a) · `SPEC-365` Nr. 2 d) · `SPEC-125` i) (1) · `SPEC-225` Nr. 1 ·
@@ -145,7 +145,7 @@ Stand des Plans: gebauter Stand des Implementers; die Zeilen folgen dem Diff.
 | `OrderProcessor.kt`, `OrderWriter.kt` | update | Der Auftrag liest die Kennung aus dem Paar; mit dem Ersetzen erfasst dieselbe Transaktion `DRIFT_REPORTED` mit `finding` `ACCOUNT_REPLACED` (`OrderWriter.accountReplaced`; `accountRef` fehlt, kein Suchwert); `Verification.stableId` aus `ObservedObject.stableId` |
 | `ProvisioningOrder.kt` (`TargetPair`, `Verification`), `schema/durchstich.sql` | update | Paar und Verifikation führen `stableId`; Tabelle `iam_target_pair`: Spalte `stable_id` neu |
 | `open-iam-api` (`ObservedObject`) | update | `stableId?` nach `SPEC-450` Nr. 2, additiv mit Voreinstellung `null`; ohne sie hat das Paar keine Quelle der `stableId` |
-| `blf-api` (`AuditEventDraft`), `blf-security` (`ChainedAuditWriter`), `blf-persistence-postgresql` (`PostgresAuditLog`), `schema/durchstich.sql` | update | Feld `drift` des Ereignisses (`SPEC-123` g)) trägt `ACCOUNT_REPLACED` (Typ `Map<String, String>`; Überschneidung mit [`slice-055`](../done/slice-055-audit-ereignis-nach-der-spezifikation.md), das `AuditEventDraft` und den kanonischen Inhalt ebenfalls ändert, §6): im kanonischen Inhalt nur, wo es nicht leer ist (`SPEC-123` Manipulationserkennung a) (2)), als Zeilen `Schlüssel=Wert` in der Spalte `drift` von `blf_audit`; roter Fall: `SecurityTest` unter der Mutation „`drift` nicht im Inhalt“ |
+| `blf-api` (`AuditEventDraft`), `blf-security` (`ChainedAuditWriter`), `blf-persistence-postgresql` (`PostgresAuditLog`), `schema/durchstich.sql` | update | Feld `drift` des Ereignisses (`SPEC-123` g)) trägt `ACCOUNT_REPLACED` (Typ `Map<String, String>`; Überschneidung mit [`slice-055`](../done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md), das `AuditEventDraft` und den kanonischen Inhalt ebenfalls ändert, §6): im kanonischen Inhalt nur, wo es nicht leer ist (`SPEC-123` Manipulationserkennung a) (2)), als Zeilen `Schlüssel=Wert` in der Spalte `drift` von `blf_audit`; roter Fall: `SecurityTest` unter der Mutation „`drift` nicht im Inhalt“ |
 | `PostgresAuditLogTest` (`blf-persistence-postgresql`), `KetteMitDriftTest` und die Leser der Kette in `DurchstichTest`, `NeuberechnungTest`, `GanzerWegTest`, `Pruefung.kt` | neu / update | Der Adapter schreibt die Spalte `drift` (Gate-Fall mit JDBC-Double); die vier Stellen, die die Kette aus den Spalten von `blf_audit` nachrechnen, lesen `drift`; ein Durchstich-Fall rechnet eine Kette mit `ACCOUNT_REPLACED` nach und bricht bei geänderter Spalte; `SecurityTest` hält den Hash ohne `drift` gegen einen festen Wert |
 | `schema/durchstich.sql` (`stable_id`) | update | Die Spalte kommt wie `blf_audit.drift` mit `ALTER TABLE … ADD COLUMN IF NOT EXISTS`, damit eine bestehende Tabelle sie bekommt |
 | `docs/user/ziele-und-quellen.md` | keine Änderung | Tabelle der Werte von `finding`: Die Zeile `ACCOUNT_REPLACED` steht seit dem Nachtrag zu `slice-105`; die Dokumentation folgt der Spezifikation, nicht dem Bau |
@@ -192,7 +192,7 @@ und die Closure-Notiz nennt den Lerneintrag.
   gebaut ist allein `ACCOUNT_REPLACED` mit Zeichenketten; Verifikation V-2, Review F-6) — **Ausgang:** weiter offen,
   Träger die Zeile `wave-005-iam` der Roadmap; Trigger: der erste Slice, der ein `finding` mit `count` oder `found`
   schreibt (`OUTSIDE_MAPPING`, `ACCOUNT_MISSING`). Überschneidung mit
-  [`slice-055`](../done/slice-055-audit-ereignis-nach-der-spezifikation.md)
+  [`slice-055`](../done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md)
   (`AuditEventDraft`, kanonischer Inhalt,
   Speicherform): dessen Plan nennt die Vorarbeit dieses Slice.
 - **`accountRef` fehlt in `ACCOUNT_REPLACED`** (das Modul bildet nie einen Suchwert; Verifikation V-4) — **Ausgang:**
