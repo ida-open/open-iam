@@ -34,12 +34,12 @@ Anlage einer Zeile und setzt Aufbewahrung, Löschen pro Aufrufer und Entfernen v
 
 ## 2. Definition of Done
 
-- [ ] Der produktive `CommandStore` speichert und liest alle Felder eines Datensatzes. Zwei Transaktionen mit
+- [x] Der produktive `CommandStore` speichert und liest alle Felder eines Datensatzes. Zwei Transaktionen mit
       demselben, anfangs fehlenden Schlüssel belegen die Sperre und die Sichtbarkeit nach Commit.
-- [ ] Datenbankfälle prüfen die strikte Zeitgrenze, Löschung je Aufrufer und Mandant, Digest-Entzug ohne
+- [x] Datenbankfälle prüfen die strikte Zeitgrenze, Löschung je Aufrufer und Mandant, Digest-Entzug ohne
       Änderung der übrigen Felder und die Geltungsraum-Abweisung nach `PERS-CT-17` und `PERS-CT-19`.
-- [ ] `make gates` und die drei Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
-- [ ] Closure-Notiz, Lerneintrag und Ausgänge der Risiken liegen vor.
+- [x] `make gates` und die drei Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [x] Closure-Notiz, Lerneintrag und Ausgänge der Risiken liegen vor.
 
 ## 3. Plan (vor Code)
 
@@ -73,11 +73,29 @@ Vertrags- und Konkurrenzfälle auf PostgreSQL bestehen, ihre Gegenproben und der
 ## 6. Risiken und offene Punkte
 
 - Die Aufbewahrung benötigt die volle Präzision von `Instant`. Der PostgreSQL-Nachweis prüft ein Löschlimit und
-  die strikte Grenze innerhalb einer Mikrosekunde. **Ausgang:** bei Closure.
+  die strikte Grenze innerhalb einer Mikrosekunde. **Ausgang: entfallen.**
+  Datensatzzeit und Grenze sind auch zwischen benachbarten Nanosekunden unterscheidbar. Die Gegenproben färben
+  Speicherrest, Vergleich und Sortierung jeweils rot.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Der CommandStore belegt den vollständigen Datensatz, die Grenzen für Mandant und Schlüssel
+  sowie die Sperre beim noch fehlenden Schlüssel. Die Bereinigung hält die Vorgabe für Batches und Digest-Entzug.
+- **Was ging anders als geplant:** Das erste Datenbankorakel erkannte den Verlust von Nanosekunden und den fälschlich
+  nicht gelöschten Datensatz nicht. Einzelne Gegenproben brechen Speicherrest, Zeitgrenze und Sortierreihenfolge.
+- **Steering-Loop-Eintrag:** Geschärfter Datenbankfall. Für einen strikten Löschvergleich müssen Rücklesewert und
+  Zeitgrenze auch innerhalb derselben Datenbank-Zeiteinheit übereinstimmen.
+  liegt in
+  `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PostgresCommandStoreDurchstichTest.kt`
+- **Beobachtungs-Register:**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-256.md).
+- **Folge:** `slice-053` bindet das Ledger an den CommandStore. Die Schemaüberführung der Anwendung trägt
+  `wave-007-kompositionen`.
+- **Risiko aus §6:** Ausgang steht beim Eintrag.
+- **Nachweis auf `main` (`02a86cb8`):** `make gates`, `make durchstich`, `make durchstich-keycloak` und
+  `make durchstich-ganzer-weg` jeweils mit Exit 0.
+  [Nachschau](../../../reviews/2026-12-08-slice-256-r3.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-256-verifikation2.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
