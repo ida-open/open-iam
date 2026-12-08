@@ -46,7 +46,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-249](open/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) | Belegung von Zugangsdaten und Orten je Mandant | SPEC-357 Nr. 2 a) |
 | [slice-251](done/slice-251-schemadatei-aus-registrierten-typen-ableiten.md) | Schemadatei aus registrierten Typen | SPEC-256, SPEC-470 |
 | [slice-252](done/slice-252-audit-ketten-in-postgresql-schreiben.md) | Audit-Ketten in PostgreSQL schreiben | `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441` |
-| [slice-253](in-progress/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
+| [slice-253](done/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
 | [slice-254](done/slice-254-recordstore-fuer-die-installation.md) | RecordStore für die Installation | SPEC-446, SPEC-532 |
 | [slice-255](done/slice-255-rechte-und-paketzaehler-in-postgresql.md) | Rechte- und Paketzähler in PostgreSQL | SPEC-386, SPEC-441 |
 | [slice-256](done/slice-256-commandstore-in-postgresql.md) | CommandStore in PostgreSQL | SPEC-441, SPEC-443 |

@@ -81,7 +81,7 @@ Vektor hält den ursprünglichen `eventHash` und den `previousHash`-Bezug des n�
 
 **Start** (`next` → `in-progress`):
 [slice-252](../done/slice-252-audit-ketten-in-postgresql-schreiben.md) ist abgeschlossen.
-[slice-253](../in-progress/slice-253-auditkette-und-ausstellerschluessel-lesen.md) liegt ebenfalls in `done/`.
+[slice-253](../done/slice-253-auditkette-und-ausstellerschluessel-lesen.md) liegt ebenfalls in `done/`.
 
 - `in-progress` → `next`: Eine Gruppe erfordert eine eigenständig lieferbare Schema- oder Portänderung.
 - `in-progress` → `open`: Ein fachlich gültiger Entwurf hat eine ungeklärte kanonische Form.
