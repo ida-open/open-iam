@@ -46,9 +46,9 @@ R-31b, `schemaVersion` und `validTo?` sind R-44, beide mit Träger in der Roadma
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Anlage der Instanzen mit Messaging-Adapter (Rolle `process`) — `wave-006-adapter`.
-- Die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender Definition — die Regelsprache trägt den
-  Auslöser nicht (`SPEC-005` Nr. 5, `SPEC-462` Nr. 2); Träger ist die Zeile `wave-004-kern` der Roadmap, Trigger:
-  Start des Slice, der die Regelsprache für Auslöser aus Ereignissen erweitert (`SPEC-005` Nr. 5, `SPEC-462` Nr. 2).
+- Die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender Definition trägt
+  [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md).
+  Für die Instanzanlage muss die Regelsprache den Auslöser tragen (`SPEC-005` Nr. 5, `SPEC-462` Nr. 2).
 - `validFrom` im flachen Body von `RoleAssignmentChanged.v1` — gebaut mit `slice-055`; hier allein die Hüllform um ihn
   (dritter Liefer-Punkt unten).
 - Entscheiden auf dem Stand des Ereignisses — `slice-057`.
@@ -62,14 +62,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] `EventWriter` ist in `blf-api` deklariert und in `blf-engine` umgesetzt; `ObjectComponent` und `AssignmentGate`
       hängen ihre Ereignisse allein darüber an (`SPEC-440` Nr. 6 h)).
-- [ ] Ohne Messaging-Adapter ruft der `EventWriter` in derselben Transaktion `ProcessStarter` mit der Zeile aus der
-      Outbox, und `ProcessStarter` bestimmt das auslösende Objekt aus Umschlag und Inhalt (`ObjectChanged.v2` aus
-      `aggregateId`, `RoleAssignmentChanged.v1` aus `payload.identityId`, Typ `identity`); Fall je Typ, rot unter
-      Mutation; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
-      **Gegenstand:** Offen bleibt die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender Definition; das
-      Objekt aus Umschlag und Inhalt je Typ, der Aufruf in derselben Transaktion und die drei Durchstiche sind
-      bestätigt (Verifikation, Closure §7). Träger des Rests: Zeile `wave-004-kern` der Roadmap, `CO-008` R-31b;
-      Trigger: Start des Slice, der die Regelsprache für Auslöser aus Ereignissen erweitert.
+- [x] Ohne Messaging-Adapter ruft der `EventWriter` in derselben Transaktion `ProcessStarter` mit der Zeile aus der
+      Outbox. Die Objektermittlung liest bei `ObjectChanged.v2` die `aggregateId` und bei `RoleAssignmentChanged.v1`
+      die `payload.identityId` als Typ `identity`. Die Fälle je Typ werden unter Mutation rot.
+      `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` sind grün (Belege in §7).
+      Die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender wirksamer Definition trägt
+      [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md) (`CO-008` R-31b).
 - [x] Die Nachricht von `RoleAssignmentChanged.v1` trägt die Hüllform nach `SPEC-465` Nr. 1 und 2: `payload` mit den
       Feldern der Zeile in Nr. 4 (`validFrom` dort statt im flachen Body), `aggregateVersion` als Ganzzahl ab 1 und
       `occurredAt` nach `SPEC-268` (heute `Instant.toString()` neben `validFrom` in dieser Form); Fall mit festem
@@ -130,8 +128,8 @@ Vektor) |
 - Anlage einer Instanz je Ereignistyp **mit Definition** für `RoleAssignmentChanged.v1`: `RulePackageReader` liest
   allein den Auslöser `ObjectChanged.v2` mit `typeId` (KDoc, „Grenze“), und `RuleChecker` prüft `trigger.typeId`
   gegen `schemaRefs`; eine Definition mit diesem Auslöser ist heute `PROCESS_DEFINITION_INVALID`. Der Slice liefert
-  für `RoleAssignmentChanged.v1` das Objekt aus der Nachricht (`EventTriggerTest`), nicht die Instanz; Träger ist die
-  Zeile `wave-004-kern` der Roadmap.
+  für `RoleAssignmentChanged.v1` das Objekt aus der Nachricht (`EventTriggerTest`).
+  Die Instanzanlage trägt [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md).
 - `schemaVersion` in `ObjectChanged.v2` (`SPEC-465` Nr. 1): `SchemaSnapshot` trägt keine Version.
 - `validTo` in `RoleAssignmentChanged.v1`: der Weg schreibt keine Gültigkeit (`AssignmentGate`, „Grenze“).
 - die Typen von `SPEC-465` Nr. 4, die heute kein Modul schreibt (`RelationChanged.v2` u. a.): ohne Erzeuger kein Fall;
@@ -176,9 +174,8 @@ dasteht.
   Schreibers (F-3, M9 rot); für drei Stellen weiter offen, je eine Zeile unten.
 - Die Anlage einer Instanz aus `RoleAssignmentChanged.v1` mit passender Definition ist nicht gebaut: `RulePackageReader`
   und `RuleChecker` tragen den Auslöser nicht (§3, „Benannt statt gebaut“); gebaut ist das Objekt aus der Nachricht
-  (`EventTriggerTest`) — **Ausgang:** weiter offen; Träger: Zeile `wave-004-kern` der Roadmap (Halbsatz „aus `slice-071`
-  weiter offen“, `CO-008` R-31b); Trigger: Start des Slice, der die Regelsprache für Auslöser aus Ereignissen erweitert
-  (`SPEC-005` Nr. 5, `SPEC-462` Nr. 2).
+  (`EventTriggerTest`) — **Ausgang:** weiter offen. Träger und Start-Trigger:
+  [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md) §4 (`CO-008` R-31b).
 - `ProcessKernel.start` verlässt sich auf `subjectId ?: return` für ein Ereignis ohne Objekt; die Mutation, die den
   Guard ersetzt, färbt keinen Fall rot (Verifikation M14, Review F-6/§6): Heute liest der Weg allein Ereignisse mit
   Objekt, die Mutation ist äquivalent — **Ausgang:** weiter offen; Träger: Zeile `wave-004-kern` der Roadmap; Trigger:
@@ -194,7 +191,8 @@ der
   Trigger: Start des Slice, der `RecalculationScheduler` testbar macht.
 - `typeId` `identity` für `RoleAssignmentChanged.v1` im `EventTrigger` gegen `SPEC-462` Nr. 2 a) und ungetypte
   Ausnahmen von `EventTrigger.of` (Review F-5, F-8) — **Ausgang:** weiter offen; Träger: Zeile `wave-004-kern` der
-  Roadmap; Trigger: wie bei der Anlage der Instanz.
+  Roadmap für allgemeine Fehlformen. Die Prüfung des festen Typs und der unzulässigen Filter für
+  `RoleAssignmentChanged.v1` trägt [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md) §2.
 - `schemaVersion` von `ObjectChanged.v2` und `validTo?` von `RoleAssignmentChanged.v1` fehlen (§3, `CO-008` R-44) —
   **Ausgang:** weiter offen; Träger: Zeile `wave-003-persistenz` der Roadmap (`slice-145`); Trigger: der Snapshot
   führt eine Version.
@@ -234,9 +232,9 @@ Mensch hat eine Rolle besetzt.
   - Zeile 1 (Deklaration, Umsetzung, allein darüber anhängen), Zeile 3 (Hüllform; M1 bis M4, M11, M12, M15 rot):
   gesetzt,
     von der Verifikation bestätigt; die Durchstiche dazu fuhr diese Closure (Beleg unten).
-  - Zeile 2: **offen**, `Gegenstand:` dort: Das Objekt je Typ und der Aufruf in derselben Transaktion sind bestätigt
-    (M5, M6, M8, M9, M10, M16 rot, drei Durchstiche grün); die Anlage der Instanz aus `RoleAssignmentChanged.v1` mit
-    passender Definition ist nicht gebaut und hat ihren Träger in der Zeile `wave-004-kern` der Roadmap.
+  - Zeile 2, abgegrenzter Lieferumfang: Das Objekt je Typ und der Aufruf in derselben Transaktion sind bestätigt
+    (M5, M6, M8, M9, M10, M16 rot, drei Durchstiche grün). Die Verifikation V-2 grenzt die Instanzanlage mit passender
+    Definition ab. Diesen offenen Gegenstand trägt [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md).
   - Zeile 4 (`make gates`) und 5 (Review): gesetzt; Zeile 6 (Doku-Update): gesetzt ohne Änderung eines Dokuments außer
     `CO-008` und Roadmap — keine Seite unter `docs/user` oder `docs/developer` nennt den Body von `ObjectChanged.v2`
     (Review, Negativbefund).
@@ -286,16 +284,17 @@ Mensch hat eine Rolle besetzt.
     ein Auftreten.
   - Schwelle 3: Alle fünf Klassen tragen den Ausgang `verkörpert`; der Lese-Schritt der Welle-Closure ist nicht
     ausgelöst.
-- **Folge-Slices:** keiner neu. Träger der offenen Punkte: Zeile `wave-004-kern` der
-  [Roadmap](../in-progress/roadmap.md) (Halbsatz „aus `slice-071` weiter offen“), Zeile `wave-003-persistenz`
-  (`schemaVersion`, `validTo?`; `slice-145`).
+- **Folge-Slices:** [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md) trägt R-31b in `wave-004-kern`.
+  Die übrigen offenen Punkte aus §6
+  tragen die dort genannten Zeilen der [Roadmap](../in-progress/roadmap.md).
 - **Carveouts:** [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md): R-14b aufgelöst, R-31
   aufgelöst für den Weg des Anhängens mit Rest R-31b, R-44 neu, eine Geschichtszeile.
 - **Risiken aus §6:** alle mit Ausgang: eines eingetreten und behoben (Sicherung ohne Fall: Typfilter, Fehlerpfad),
   fünf weiter offen mit Träger und Trigger, zwei als akzeptierte Grenze (Reihenfolge `append`/`schedule`, Regel ohne
   Wächter) mit Trigger.
-- **Drei Paarungen:** Anker: keine Regel verkörpert, kein Anker nötig. Folge-Slice: keiner angelegt; die Zeilen der
-  Roadmap sind Träger. Register: die fünf Dateien oben; jedes Verzeichnis trägt ein nicht leeres `evidence/`.
+- **Drei Paarungen:** Anker: keine Regel verkörpert. Folge-Slice:
+  [slice-244](../open/slice-244-prozessstart-aus-rollenzuweisung.md) trägt R-31b.
+  Register: die fünf Dateien oben in ihrem jeweiligen `evidence/`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
