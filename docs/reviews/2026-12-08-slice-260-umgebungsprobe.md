@@ -14,7 +14,7 @@ Beide liefen aus dem vorhandenen Pin
 `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`.
 Die Probe verwendete Compose 5.8.1, JDK 21.0.13.1 und PostgreSQL JDBC 42.7.7 mit geprüftem SHA-256.
 Der separate Eigentümer richtete die temporären Tabellen und Rechte ein.
-[Slice 260 §4](../plan/planning/in-progress/slice-260-loeschprotokoll-und-vermerke-in-der-postgresql-ablage.md)
+[Slice 260 §4](../plan/planning/done/slice-260-loeschprotokoll-und-vermerke-in-der-postgresql-ablage.md)
 
 | Beobachtung | Ergebnis |
 | --- | --- |
