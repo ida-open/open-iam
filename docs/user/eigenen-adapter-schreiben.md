@@ -107,12 +107,9 @@ mit ihm gelingt.
 Vertragsfälle prüfen auch, dass gleichzeitige Änderungen keine Vier-Augen-Regel und keine Prüfung auf eigene Vorteile
 umgehen.
 
-1. Setzen Sie die Ports um; der Adapter erfüllt die Verträge der Vertragsfälle, auch zu `UNIQUENESS_VIOLATED` und
-   `OBJECT_REFERENCED`. Der mitgelieferte Adapter erfüllt sie noch nicht ganz: Ein belegter Primärschlüssel im
-   `RecordStore.insert` ist dort `CONFLICT` statt `RecordViolation` mit `primary_key`, `RecordStore.eraseTenant` ist
-   nicht umgesetzt, und `RecordStore.get` mit Sperre sperrt einen Schlüssel ohne Datensatz nicht. Der **Dialekt** gehört
-   zu Ihrem Adapter, ein Aufrufer wählt ihn nicht. **Fremdschlüssel:** Entscheiden Sie den Fehlercode nach der
-   Operation, nicht nach dem Code Ihrer Datenbank. Löschen einer referenzierten Zeile ist `OBJECT_REFERENCED` (im
+1. Setzen Sie die Ports einschließlich der Verträge zu `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED` um.
+   Der **Dialekt** gehört zu Ihrem Adapter. Leiten Sie den Fehlercode eines Fremdschlüssels
+   aus der Operation ab. Löschen einer referenzierten Zeile ist `OBJECT_REFERENCED` (im
    `RecordStore` `RecordViolation`), Schreiben einer Zeile mit fehlendem Ziel `RELATION_INVALID` bzw. `RecordViolation`.
    Der mitgelieferte Adapter behandelt deshalb die SQLSTATE `23001` und `23503` gleich: Ein ohne `ON DELETE RESTRICT`
    angelegter Fremdschlüssel weist das Löschen mit `23503` statt `23001` ab. Für den `RecordStore`, der die Datensätze
@@ -121,8 +118,17 @@ umgehen.
      (`META-INF/open-iam/schema/<Artefaktname>.yaml`), ohne eine Klasse eines Moduls zu laden, und bedient allein die
      darin deklarierten Tabellen, nicht die Tabellen Ihrer übrigen Speicher.
    - Er setzt `tenant_id` selbst; Tabellen mit dem Präfix `blf_installation_` haben keinen Mandanten.
-   - Er trifft keine fachliche Entscheidung: sperren, Compare-and-Set, abfragen über deklarierte Indizes, Verletzungen
-     als `RecordViolation` mit dem Namen des Index bzw. Constraints melden.
+   - Er sperrt und vergleicht nach [SPEC-446 Nr. 3](../../spec/specification.md#spec-446--datensätze-und-recordstore).
+     `get` mit Sperre hält auch einen unbelegten Schlüssel bis zum Transaktionsende. Eine wartende ausschließliche
+     Sperre hat Vorrang vor späteren geteilten Anforderungen. Bereits geteilte Halter können die Sperre erneut nehmen.
+   - `insert` meldet einen belegten Primärschlüssel als `RecordViolation` mit `primary_key`. `insertIfAbsent` liefert
+     dafür `false`. Für konkurrierende Neuanlagen desselben Schlüssels kann der zweite Versuch `CONFLICT` liefern.
+     `eraseTenant` löscht in Abhängigkeitsreihenfolge höchstens `limit` Datensätze des Mandanten.
+   - Die API verwendet `RecordValue` für Felder, Schlüssel, Gleichheitsfilter, Grenzen und Cursor. Binden Sie die
+     acht in SPEC-446 deklarierten Wertarten an die entsprechenden Typen Ihres Datenbankprodukts. Eigene
+     Implementierungen und Aufrufer mit expliziten lesenden `TypedValue`-Typen stellen auf `RecordValue` um.
+     Bereits kompilierte Aufrufer von Konstruktor oder Wert-Getter von `Bound` bauen neu. Schlüssel vom Typ
+     `List<TypedValue>` können Sie in Kotlin weiter übergeben.
 2. Leiten Sie Ihr Schema selbst ab: je Typ eine Tabelle, je Relation eine Tabelle, die Grundtabellen (Mandanten, Outbox,
    Audit, Aufträge, Löschprotokoll, Tresor, Datensätze der Module), Indizes aus den Ergänzungen am Feld und die
    Pseudonymisierung. Alle Mandanten teilen es; jede mandantengebundene Tabelle trägt `tenant_id` in Primärschlüssel und
@@ -139,9 +145,10 @@ Hilfen ohne Zwang:
 | Vergleich zweier Snapshots | kompatibel oder inkompatibel mit Änderungsliste; Sie entscheiden |
 | Schemaableitung des PostgreSQL-Adapters | Beispiel; öffentliche Funktion, leitet für andere Produkte nichts ab |
 
-Der mitgelieferte Adapter gibt die Schemadatei im Schemaformat `1.0` aus, das die
-[Spezifikation](../../spec/specification.md) vollständig beschreibt; auch die Schemaressourcen der Module haben dieses
-Format. Skriptgenerator oder Runner liefert das Framework nicht.
+Die Schemadatei und die Modulressourcen verwenden das neutrale
+[Schemaformat](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) `1.0`. Der PostgreSQL-Durchstich
+erzeugt daraus mit d-migrate PostgreSQL-DDL. Die PostgreSQL-CHECK-Ausdrücke erzeugt der Adapter. Ein Adapter für ein
+anderes Datenbankprodukt verwendet dieselben Modulressourcen und erzeugt die Ausdrücke für seinen eigenen Dialekt.
 
 **Die Lesesicht der Policy** (`PolicyDataSource`): `view` bildet die Sicht in der übergebenen Transaktion, sie gilt nur
 in ihr und liest allein den genannten Bereich, einen Mandanten oder die Installation; die Sicht der Installation führt
