@@ -1470,11 +1470,12 @@ Technische Ausführung von
    - e) Liefert ein neuer Versuch andere Werte, ein anderes Ziel oder an derselben Stelle einen anderen Befehl, gilt die
      erste Wirkung.
 7. **Aufbewahrung:** Die Aufzeichnung eines Principals gilt `COMMAND_ID_RETENTION` (SPEC-444) ab ihrem Entstehen
-   (Port `Clock`) als Vielfaches von 24 Stunden; maßgeblich ist der Wert zum Zeitpunkt der Prüfung. Danach gilt die
-   Kennung als neu. Der Worker, der versandte Zeilen entfernt (SPEC-402 Nr. 3 d)), entfernt abgelaufene in gleichem
-   Abstand und gleichen Gruppen; mit dem Mandanten entfällt jede (SPEC-301 Nr. 5 b)). Das Löschen eines Objekts
-   entfernt den Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen sind; ihre Wiederholung ist
-   danach `COMMAND_ID_CONFLICT`.
+   (Port `Clock`) als Vielfaches von 24 Stunden; maßgeblich ist der Wert zum Zeitpunkt der Prüfung. Bei
+   `now = createdAt + COMMAND_ID_RETENTION` gilt die Aufzeichnung noch (SPEC-441 Nr. 8 a)). Bei einem späteren
+   Prüfzeitpunkt gilt die Kennung als neu. Der Worker, der versandte Zeilen entfernt (SPEC-402 Nr. 3 d)), entfernt
+   abgelaufene in gleichem Abstand und gleichen Gruppen; mit dem Mandanten entfällt jede (SPEC-301 Nr. 5 b)).
+   Das Löschen eines Objekts entfernt den Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen
+   sind. Ihre Wiederholung ist danach `COMMAND_ID_CONFLICT`.
 8. **Speicher:**
 
    ```text
@@ -20239,6 +20240,10 @@ Klartext zu.
 7. **Ausführung und Schnittstelle:** Die Läufe führt ein Worker in `blf-security` (Paket `adapter.driving`, SPEC-279 Nr.
    2 b)) über `BackgroundWorkPort` (SPEC-486). SPEC-252 bildet Anforderung, Entscheidung, Ausführung und das Lesen eines
    Laufs ab. Nachweis: `PSEUDO-E2E-006` und `PSEUDO-E2E-009` (SPEC-242), SEC-24 (SPEC-057).
+8. **Form der `commandId`:** `request`, `decide` und `resume` prüfen nach den vorgelagerten Prüfungen des
+   Aufrufkontexts die Form der `commandId` (SPEC-443 Nr. 1), danach die fachliche Berechtigung der Operation. Eine
+   formungültige Kennung ergibt auch bei fehlender fachlicher Berechtigung `SCHEMA_VALIDATION_FAILED`. Für eine
+   Wiederholung mit formgültiger Kennung gilt SPEC-443 Nr. 4.
 
 ### SPEC-242 — Pseudonymisierungs-E2E: Szenarien und Gates
 Technische Ausführung von [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e). Die Szenarien

@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-443` Nr. 1, 4, 7 · `SPEC-484` Nr. 1, 4
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 8 a) · `SPEC-443` Nr. 1, 4, 7 · `SPEC-484` Nr. 1, 4, 8
 
 **Verantwortlich:** —
 
@@ -34,15 +34,17 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die `commandId`-Form vor oder nach der fachlichen Berechtigung und der Zeitpunkt ihres Aufbewahrungsendes
-stehen fest und sind an Rückführung und Wiederaufnahme von Läufen belegt.
+**Ziel:** Die Rückführung und die Wiederaufnahme von Läufen belegen die Formprüfung der `commandId` vor der
+fachlichen Berechtigung und das Aufbewahrungsende ihrer Aufzeichnung.
 
 **Herkunft:** `slice-167` §3 „Benannt statt gebaut“ (`G-167-1` und `G-167-2`), mit den Zeitfällen aus `slice-219`.
 
-- `G-167-1`: `SPEC-443` Nr. 1 und `SPEC-484` Nr. 4 binden Form und Fehler. Die Festlegung ordnet den Fehler bei
-  gleichzeitig formungültiger `commandId` und fehlender Erlaubnis in `request`, `decide` und `resume` ein.
-- `G-167-2`: Der Fall beobachtet den exakten Zeitpunkt `createdAt + COMMAND_ID_RETENTION`. Die Fälle davor und
-  danach bleiben Kontrollen. Festgeschriebener Freigabeablauf aus `slice-176` bleibt eine eigene Zusage.
+- `G-167-1`: Nach `SPEC-484` Nr. 8 prüfen `request`, `decide` und `resume` den Aufrufkontext, dann die Form der
+  `commandId` und danach die fachliche Berechtigung. Der Doppelverstoß ergibt `SCHEMA_VALIDATION_FAILED` nach
+  `SPEC-443` Nr. 1. Für formgültige Wiederholungen gilt die Prüfsequenz nach `SPEC-443` Nr. 4.
+- `G-167-2`: Bei `now = createdAt + COMMAND_ID_RETENTION` gilt die Aufzeichnung noch (`SPEC-443` Nr. 7 und
+  `SPEC-441` Nr. 8 a)). Die Fälle davor und danach bleiben Kontrollen. Der Fristablauf der Rückführungsfreigabe
+  folgt `SPEC-239` Nr. 3 g).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
