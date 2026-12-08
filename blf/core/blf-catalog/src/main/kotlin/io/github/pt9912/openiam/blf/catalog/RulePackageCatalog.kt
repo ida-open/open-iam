@@ -72,11 +72,12 @@ import java.util.UUID
  * Transaktion (SPEC-442); das Ereignis nennt `packageId` allein in der Form nach SPEC-463 Nr. 1 a), sonst keine
  * Kennung.
  *
- * Grenze: ohne Übernahme der Allowlist (SPEC-336) und dieselbe Person (SPEC-041 c)), ohne `ruleApproval` im Ereignis
+ * Die Freigebertrennung prüft öffentliche Schlüssel und zugeordnete Principals (SPEC-041 c)).
+ * Grenze: ohne Personenvergleich zugeordneter Identitäten (SPEC-041 c)), ohne `ruleApproval` im Ereignis
  * und ohne Ereignis beim Laden (SPEC-041 h), i)), ohne Pakete der Installation und Berechtigungsmodelle, ohne
  * Aktivierungsauftrag (LH-FA-03.a Nr. 4).
  */
-class RulePackageCatalog(
+class RulePackageCatalog private constructor(
     private val unitOfWork: UnitOfWork,
     private val records: RecordStore,
     private val authorization: AuthorizationStep,
@@ -84,14 +85,47 @@ class RulePackageCatalog(
     snapshots: Collection<SchemaSnapshot>,
     private val declarations: ProcessDeclarations,
     private val clock: Clock,
-    installationId: String,
-    allowlist: (TenantId) -> List<AllowlistEntry>,
+    private val approvals: PackageApprovals,
     private val counters: CounterStore,
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : RuleCatalogPort, CatalogView {
     private val types = StaticCatalog(snapshots)
-    private val approvals = PackageApprovals(installationId, allowlist)
+    constructor(
+        unitOfWork: UnitOfWork,
+        records: RecordStore,
+        authorization: AuthorizationStep,
+        audit: AuditWriter,
+        snapshots: Collection<SchemaSnapshot>,
+        declarations: ProcessDeclarations,
+        clock: Clock,
+        installationId: String,
+        allowlist: (TenantId) -> List<AllowlistEntry>,
+        counters: CounterStore,
+        ids: () -> UUID = UUID::randomUUID,
+        maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
+    ) : this(
+        unitOfWork, records, authorization, audit, snapshots, declarations, clock,
+        PackageApprovals(installationId, allowlist), counters, ids, maxAttempts,
+    )
+
+    /** Verwendet den übernommenen Stand für Empfang und Aktivierung, [legacyKeys] für unversionierte Belege. */
+    constructor(
+        unitOfWork: UnitOfWork,
+        records: RecordStore,
+        authorization: AuthorizationStep,
+        audit: AuditWriter,
+        snapshots: Collection<SchemaSnapshot>,
+        declarations: ProcessDeclarations,
+        clock: Clock,
+        installationId: String,
+        allowlist: TenantAllowlist,
+        counters: CounterStore,
+        legacyKeys: (TenantId) -> List<AllowlistEntry> = { emptyList() },
+    ) : this(
+        unitOfWork, records, authorization, audit, snapshots, declarations, clock,
+        PackageApprovals(installationId, legacyKeys, allowlist), counters,
+    )
 
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -141,6 +175,7 @@ class RulePackageCatalog(
         val known = records.get(tx, tenantId, RECEIPT, key, LockMode.NONE)
         val signatures = rejection.unless {
             approvals.receive(
+                tx,
                 tenantId,
                 read,
                 approval,
@@ -205,10 +240,12 @@ class RulePackageCatalog(
             )
         }
         return try {
-            transaction(tenantId, CounterMode.ADVANCE) { tx ->
-                val caller = authorization.resolve(tx, context, LockMode.SHARED)
-                authorization.authorize(tx, caller, listOf(Question(ACTIVATE, Resource(ResourceKind.TENANT, null))))
-                activate(tx, caller, packageId, version, digest)
+            approvals.ordered(tenantId) {
+                transaction(tenantId, CounterMode.ADVANCE) { tx ->
+                    val caller = authorization.resolve(tx, context, LockMode.SHARED)
+                    authorization.authorize(tx, caller, listOf(Question(ACTIVATE, Resource(ResourceKind.TENANT, null))))
+                    activate(tx, caller, packageId, version, digest)
+                }
             }
         } catch (same: AlreadyActive) {
             same.stand
@@ -224,6 +261,7 @@ class RulePackageCatalog(
     ): RuleStand {
         val tenantId = caller.tenantId
         val rejection = Rejection(caller, packageId, version = null)
+        rejection.unless { approvals.requireActivationReady(tenantId) }
         records.get(tx, tenantId, SEQUENCE, listOf(text(COUNTER)), LockMode.EXCLUSIVE)
         val receipt =
             records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
@@ -284,7 +322,9 @@ class RulePackageCatalog(
             throw rejected.of(ErrorCode.RULE_PACKAGE_SUPERSEDED, "sequence nicht über der höchsten aktivierten")
         }
         rejected.unless {
-            approvals.checkActivation(tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), clock.now())
+            approvals.checkActivation(
+                tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), clock.now(),
+            )
             val others = activeStands(tx, tenantId)
                 .filter { it.packageId != stand.packageId }
                 .flatMap { graphOf(tx, tenantId, it) }
@@ -327,16 +367,16 @@ class RulePackageCatalog(
             records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
             ?: return null
         val stand = RuleStand(packageId, version, digest, long(receipt, "sequence"))
-        return RuleStandContent(stand, loaded(tenantId, stand, receipt))
+        return RuleStandContent(stand, loaded(tx, tenantId, stand, receipt))
     }
 
     /** Kanonische Form eines gespeicherten Stands nach der Prüfung beim Laden (SPEC-041 d), SPEC-185 Anm. 2). */
-    private fun loaded(tenantId: TenantId, stand: RuleStand, receipt: Record): String {
+    private fun loaded(tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record): String {
         val content = text(receipt, "content")
         if ("sha256:" + Sha256.hex(content) != stand.digest) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
         }
-        approvals.checkLoad(tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")))
+        approvals.checkLoad(tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")))
         return content
     }
 
@@ -365,7 +405,7 @@ class RulePackageCatalog(
         )
             ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Inhalt fehlt")
         val read = try {
-            RulePackageReader.read(loaded(tenantId, stand, receipt).toByteArray(Charsets.UTF_8), declarations)
+            RulePackageReader.read(loaded(tx, tenantId, stand, receipt).toByteArray(Charsets.UTF_8), declarations)
         } catch (failure: PackageFormatException) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
         }

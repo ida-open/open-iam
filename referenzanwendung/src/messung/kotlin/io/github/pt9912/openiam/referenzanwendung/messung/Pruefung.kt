@@ -89,6 +89,21 @@ object Pruefung {
         return Pruefergebnis(befunde, restbestand, mehrfach, digest.take(16), kette.first)
     }
 
+    private fun auditEntwurf(zeilen: ResultSet, mandant: String): AuditEventDraft {
+        val version = zeilen.getLong(8).takeUnless { zeilen.wasNull() }
+        val kopf = AuditJson.StoredHeader(
+            TenantId(mandant), null, zeilen.getObject(1, UUID::class.java), zeilen.getString(4),
+            Instant.parse(zeilen.getString(9)), zeilen.getString(10), zeilen.getString(11),
+        )
+        val inhalt = AuditJson.InstallationPayload(
+            Actor(zeilen.getString(2), zeilen.getString(3)),
+            ObjectRef(zeilen.getString(5), zeilen.getString(6), zeilen.getString(7), version),
+            zeilen.getString(12), zeilen.getString(13), zeilen.getString(14),
+            AuditJson.readGovernance(zeilen.getString(18)), AuditJson.readDrift(zeilen.getString(19)), null,
+        )
+        return AuditJson.readTenantDraft(kopf, inhalt, zeilen.getString(20))
+    }
+
     /** Rechnet die Kette des Mandanten nach (SPEC-249): Wurzel, Anschluss, jeder Hash und der Kopf. */
     private fun kette(verbindung: Connection, mandant: String): Pair<Int, List<String>> {
         var vorgaenger = Sha256.hex(mandant)
@@ -97,20 +112,13 @@ object Pruefung {
         verbindung.prepareStatement(
             "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
                 "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
-                "previous_hash, event_hash, sequence, governance, drift FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
+                "previous_hash, event_hash, sequence, governance, drift, payload FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
         ).use { anweisung ->
             anweisung.setString(1, mandant)
             anweisung.fetchSize = 1000
             anweisung.executeQuery().use { zeilen ->
                 while (zeilen.next()) {
-                    val version = zeilen.getLong(8).takeUnless { zeilen.wasNull() }
-                    val entwurf = AuditEventDraft(
-                        TenantId(mandant), zeilen.getObject(1, UUID::class.java), Actor(zeilen.getString(2), zeilen.getString(3)),
-                        zeilen.getString(4), ObjectRef(zeilen.getString(5), zeilen.getString(6), zeilen.getString(7), version),
-                        Instant.parse(zeilen.getString(9)), zeilen.getString(10), zeilen.getString(11), zeilen.getString(12),
-                        zeilen.getString(13), zeilen.getString(14),
-                        AuditJson.readGovernance(zeilen.getString(18)), AuditJson.readDrift(zeilen.getString(19)),
-                    )
+                    val entwurf = auditEntwurf(zeilen, mandant)
                     val sequenz = zeilen.getLong(17)
                     if (sequenz != erwartet && befunde.size < 3) befunde += "kette_sequenz=$sequenz statt $erwartet"
                     if (zeilen.getString(15) != vorgaenger && befunde.size < 3) befunde += "kette_anschluss_bei=$sequenz"

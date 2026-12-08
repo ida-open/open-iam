@@ -1,0 +1,392 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AllowlistChange
+import io.github.pt9912.openiam.blf.api.AllowlistEntry
+import io.github.pt9912.openiam.blf.api.AllowlistState
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyAlgorithm
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import java.security.KeyPairGenerator
+import java.security.spec.ECGenParameterSpec
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.Base64
+import java.util.HexFormat
+import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
+
+/** Übernahme, Freigabe und Schlüsselhistorie über die Referenzkomposition mit PostgreSQL (SPEC-336). */
+class TenantAllowlistPostgresTest {
+    private val url = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
+    private val freigabe = Freigabe()
+    private val other = Freigabe()
+
+    @Test
+    fun `Version null, kanonische Schluessel, Gleichheit und Wertdifferenz in der Kette`() {
+        app().use { application ->
+            val tenant = tenant(application)
+            val port = application.allowlistPort
+            val keys = freigabe.eintraege + ecKey()
+            val officer = Actor("https://idp.example", "security-officer")
+            assertEquals(AllowlistState(0, false), port.apply(tenant, emptyList()))
+            assertEquals(AllowlistState(1, true), port.apply(tenant, keys, officer))
+            assertEquals(AllowlistState(1, false), port.apply(tenant, keys.reversed()))
+
+            val first = keys.first()
+            val bad = listOf(
+                keys + first,
+                keys + first.copy(keyId = "andere-kennung", principal = null),
+                listOf(first.copy(publicKey = first.publicKey.removeSuffix("="))),
+                listOf(first.copy(algorithm = KeyAlgorithm.ECDSA_P256)),
+                listOf(ecKey("secp384r1")),
+            )
+            for (list in bad) {
+                assertCode(ErrorCode.ALLOWLIST_INVALID) { port.apply(tenant, list) }
+            }
+            assertEquals(AllowlistState(1, false), port.apply(tenant, keys))
+            val renamed = first.copy(principal = officer)
+            val added = keys.last().copy(keyId = "neu")
+            val replacement = listOf(renamed, keys.last(), added)
+            assertEquals(AllowlistState(2, true), port.apply(tenant, replacement))
+            assertEquals(AllowlistState(2, false), port.apply(tenant, replacement.reversed()))
+            assertEquals(AllowlistState(3, true), port.apply(tenant, emptyList()))
+            assertEquals(AllowlistState(3, false), port.apply(tenant, emptyList()))
+
+            val events = allowlistEvents(application, tenant)
+            val accepted = events.filter { it.outcome == "EXECUTED" }
+            assertEquals(listOf(1L, 2L, 3L), accepted.map { it.objectRef.version })
+            assertEquals(listOf(officer, SYSTEM, SYSTEM), accepted.map { it.actor })
+            assertEquals(keys.map { it.keyId }.sorted(), accepted[0].allowlistChange?.addedKeyIds)
+            assertEquals(
+                AllowlistChange(listOf("neu"), listOf(Freigabe.FREIGEBER), listOf(Freigabe.ERSTELLER)),
+                accepted[1].allowlistChange,
+            )
+            assertEquals(
+                List(bad.size) { ErrorCode.ALLOWLIST_INVALID.name },
+                events.filter { it.outcome == "REJECTED" }.map { it.reasonCode },
+            )
+        }
+    }
+
+    @TestFactory
+    fun `Kanonische Schluesselhuellen mit ungueltigen Punkten aendern den Stand nicht`(): List<DynamicTest> {
+        val ec = ecKey()
+        val cases = listOf(
+            "P-256 neben der Kurve" to replacePoint(ec, ByteArray(64)),
+            "Ed25519 y ausserhalb des Felds" to edPoint("edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f"),
+            "Ed25519 y ohne x" to edPoint("0200000000000000000000000000000000000000000000000000000000000000"),
+            "Ed25519 x=0 mit gesetztem Bit" to edPoint("0100000000000000000000000000000000000000000000000000000000000080"),
+            "Ed25519 neutrales Element" to edPoint("0100000000000000000000000000000000000000000000000000000000000000"),
+            // Der Basispunkt mit der Addition des Punkts (0, -1) hat einen Torsionsanteil.
+            "Ed25519 gemischte Ordnung" to edPoint("9599999999999999999999999999999999999999999999999999999999999999"),
+        )
+        return cases.map { (name, entry) ->
+            DynamicTest.dynamicTest(name) { rejectPoint(freigabe.eintraege + ec, entry) }
+        }
+    }
+
+    private fun rejectPoint(accepted: List<AllowlistEntry>, rejected: AllowlistEntry) {
+        app().use { application ->
+            val tenant = tenant(application)
+            val port = application.allowlistPort
+            port.apply(tenant, accepted)
+
+            assertCode(ErrorCode.ALLOWLIST_INVALID) { port.apply(tenant, listOf(rejected)) }
+            assertEquals(AllowlistState(1, false), port.apply(tenant, accepted))
+            val stand = submit(application, tenant, "1.0.0")
+            assertEquals(stand, activate(application, tenant, stand))
+            assertEquals(listOf("EXECUTED", "REJECTED"), allowlistEvents(application, tenant).map { it.outcome })
+        }
+    }
+
+    @Test
+    fun `Mandanten gesperrt, geloescht und getrennt`() {
+        app().use { application ->
+            val good = tenant(application)
+            val blocked = tenant(application, TenantState.SUSPENDED)
+            val pending = tenant(application, TenantState.DELETION_PENDING)
+            val deleted = tenant(application, TenantState.DELETED)
+            val isolated = tenant(application)
+            val port = application.allowlistPort
+            port.apply(good, freigabe.eintraege)
+            for (scope in listOf(blocked, pending)) {
+                assertCode(ErrorCode.TENANT_SUSPENDED) { port.apply(scope, freigabe.eintraege) }
+                assertTrue(allowlistEvents(application, scope).isEmpty())
+            }
+            for (scope in listOf(deleted, scope())) {
+                assertCode(ErrorCode.TENANT_UNKNOWN) { port.apply(scope, freigabe.eintraege) }
+                assertTrue(allowlistEvents(application, scope).isEmpty())
+            }
+            assertEquals(AllowlistState(0, false), port.apply(isolated, emptyList()))
+            assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) {
+                val file = Basiskomposition.anzeigename()
+                application.rules.submit(context(isolated), file, freigabe.nachweis(isolated.tenantId, file))
+            }
+            application.close()
+            assertCode(ErrorCode.NOT_INITIALIZED) { port.apply(good, emptyList()) }
+        }
+    }
+
+    @Test
+    fun `Zwei Replikate schreiben denselben Stand einmal und weitere Staende lueckenlos`() {
+        app().use { first ->
+            app().use { second ->
+                val tenant = tenant(first)
+                val equal = parallel(
+                    { first.allowlistPort.apply(tenant, freigabe.eintraege) },
+                    { second.allowlistPort.apply(tenant, freigabe.eintraege.reversed()) },
+                )
+                assertEquals(setOf(AllowlistState(1, true), AllowlistState(1, false)), equal.toSet())
+                val distinct = parallel(
+                    { first.allowlistPort.apply(tenant, other.eintraege) },
+                    { second.allowlistPort.apply(tenant, freigabe.eintraege + ecKey()) },
+                )
+                assertEquals(setOf(AllowlistState(2, true), AllowlistState(3, true)), distinct.toSet())
+                assertEquals(listOf(1L, 2L, 3L), allowlistEvents(first, tenant).map { it.objectRef.version })
+            }
+        }
+    }
+
+    @Test
+    fun `Ablehnung, Ersetzung, Ablauf und Widerruf betreffen nur neue Aktivierungen`() {
+        app().use { writer ->
+            app().use { replica ->
+                val tenant = tenant(writer)
+                writer.allowlistPort.apply(tenant, freigabe.eintraege)
+                val current = submit(replica, tenant, "1.0.0")
+                assertCode(ErrorCode.ALLOWLIST_INVALID) {
+                    writer.allowlistPort.apply(tenant, freigabe.eintraege + freigabe.eintraege.first())
+                }
+                activate(writer, tenant, current)
+                val candidate = submit(writer, tenant, "1.0.1")
+                val approver = freigabe.eintraege.last()
+                val unavailable = listOf(
+                    freigabe.eintraege.dropLast(1),
+                    freigabe.eintraege.dropLast(1) + approver.copy(validUntil = NOW.minusSeconds(1)),
+                    freigabe.eintraege.dropLast(1) + approver.copy(revokedAt = NOW),
+                    freigabe.eintraege.dropLast(1) + other.eintraege.last(),
+                )
+                for (entries in unavailable) {
+                    replica.allowlistPort.apply(tenant, entries)
+                    assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { activate(writer, tenant, candidate) }
+                    assertEquals(current, load(writer, tenant, current))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `Auditfehler rollt Liste zurueck und sperrt nur die meldende Instanz bis zum No-op`() {
+        app().use { failed ->
+            app().use { replica ->
+                val tenant = tenant(failed)
+                val before = freigabe.eintraege
+                failed.allowlistPort.apply(tenant, before)
+                val current = submit(failed, tenant, "1.0.0")
+                val next = submit(replica, tenant, "1.0.1")
+                activate(failed, tenant, current)
+
+                failAudit(tenant, true)
+                try {
+                    assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) { failed.allowlistPort.apply(tenant, other.eintraege) }
+                    assertCode(ErrorCode.RULE_PACKAGE_NOT_APPROVED) { activate(failed, tenant, current) }
+                    assertCode(ErrorCode.RULE_PACKAGE_NOT_APPROVED) { activate(failed, tenant, next) }
+                    assertEquals(current, load(failed, tenant, current))
+                    assertEquals(next, activate(replica, tenant, next))
+                } finally {
+                    failAudit(tenant, false)
+                }
+
+                assertEquals(listOf(1L), allowlistEvents(replica, tenant).map { it.objectRef.version })
+                assertEquals(AllowlistState(1, false), failed.allowlistPort.apply(tenant, before))
+                val later = submit(failed, tenant, "1.0.2")
+                assertEquals(later, activate(failed, tenant, later))
+                assertEquals(AllowlistState(2, true), failed.allowlistPort.apply(tenant, other.eintraege))
+            }
+        }
+    }
+
+    @Test
+    fun `ungueltiger Auditwert wird zur Persistenzabweisung und der bisherige Stand bleibt wirksam`() {
+        app().use { application ->
+            val tenant = tenant(application)
+            val port = application.allowlistPort
+            port.apply(tenant, freigabe.eintraege)
+            val stand = submit(application, tenant, "1.0.0")
+            activate(application, tenant, stand)
+
+            val actorWithInvalidAuditValue = Actor("https://idp.example", 0xD800.toChar().toString())
+            assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+                port.apply(tenant, other.eintraege, actorWithInvalidAuditValue)
+            }
+            assertEquals(listOf(1L), allowlistEvents(application, tenant).map { it.objectRef.version })
+            assertEquals(stand, load(application, tenant, stand))
+            assertCode(ErrorCode.RULE_PACKAGE_NOT_APPROVED) { activate(application, tenant, stand) }
+            assertEquals(AllowlistState(1, false), port.apply(tenant, freigabe.eintraege))
+            val next = submit(application, tenant, "1.0.1")
+            assertEquals(next, activate(application, tenant, next))
+        }
+    }
+
+    @Test
+    fun `Gemischter Altbeleg laedt nach Rotation mit operatorgebundenen Altschluesseln`() {
+        app(legacyKeys = freigabe.eintraege).use { application ->
+            val tenant = tenant(application)
+            application.allowlistPort.apply(tenant, freigabe.eintraege)
+            val file = Basiskomposition.anzeigename()
+            val firstApproval = freigabe.nachweis(tenant.tenantId, file, freigabe = false)
+            val stand = application.rules.submit(context(tenant), file, firstApproval).stand
+            val legacy = listOf(null)
+            assertEquals(listOf(1L), receiptVersions(application, tenant, stand, stripVersion = true))
+            assertEquals(legacy, receiptVersions(application, tenant, stand))
+
+            application.allowlistPort.apply(tenant, listOf(freigabe.eintraege.first(), other.eintraege.last()))
+            val approval = other.nachweis(tenant.tenantId, file).copy(author = null)
+            assertEquals(stand, application.rules.submit(context(tenant), file, approval).stand)
+            assertEquals(listOf(null, 2L), receiptVersions(application, tenant, stand))
+            assertEquals(stand, activate(application, tenant, stand))
+            application.allowlistPort.apply(tenant, other.eintraege)
+            assertEquals(stand, load(application, tenant, stand))
+            app(legacyKeys = other.eintraege).use { incorrect ->
+                assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { load(incorrect, tenant, stand) }
+            }
+        }
+    }
+
+    private fun app(legacyKeys: List<AllowlistEntry> = emptyList()) =
+        Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { NOW }, allowlist = { legacyKeys })
+
+    private fun scope() = TransactionScope.Tenant(TenantId("allowlist-" + UUID.randomUUID().toString().take(12)))
+
+    private fun tenant(application: Basiskomposition, state: TenantState = TenantState.ACTIVE): TransactionScope.Tenant {
+        val scope = scope()
+        application.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            application.tenants.insert(tx, Tenant(scope.tenantId, state, 1, Instant.EPOCH))
+        }
+        return scope
+    }
+
+    private fun context(scope: TransactionScope.Tenant) = SecurityContext(
+        principalId = "admin", principalType = "USER", issuer = "https://idp.example",
+        tenantId = scope.tenantId.value, identityId = null, permissions = setOf("iam-admin"),
+        authenticatedAt = NOW, correlationId = UUID.randomUUID().toString(),
+    )
+
+    private fun ecKey(curve: String = "secp256r1"): AllowlistEntry {
+        val key = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec(curve)) }.generateKeyPair()
+        return freigabe.eintraege.first().copy(
+            keyId = "ec", algorithm = KeyAlgorithm.ECDSA_P256,
+            publicKey = Base64.getEncoder().encodeToString(key.public.encoded),
+        )
+    }
+
+    private fun edPoint(encodedPoint: String): AllowlistEntry =
+        replacePoint(freigabe.eintraege.first(), HexFormat.of().parseHex(encodedPoint))
+
+    private fun replacePoint(entry: AllowlistEntry, point: ByteArray): AllowlistEntry {
+        val bytes = Base64.getDecoder().decode(entry.publicKey)
+        point.copyInto(bytes, bytes.size - point.size)
+        return entry.copy(publicKey = Base64.getEncoder().encodeToString(bytes))
+    }
+
+    private fun submit(application: Basiskomposition, scope: TransactionScope.Tenant, version: String): RuleStand {
+        val file = Basiskomposition.anzeigename().decodeToString().replace("1.0.0", version).encodeToByteArray()
+        return application.rules.submit(context(scope), file, freigabe.nachweis(scope.tenantId, file)).stand
+    }
+
+    private fun activate(application: Basiskomposition, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
+        application.rules.activate(context(scope), stand.packageId, stand.version, stand.digest)
+
+    private fun load(application: Basiskomposition, scope: TransactionScope.Tenant, stand: RuleStand): RuleStand =
+        application.unitOfWork.execute(scope) { tx ->
+            val catalog = application.rules as CatalogView
+            checkNotNull(catalog.standContent(tx, scope.tenantId, stand.packageId, stand.version)).stand
+        }
+
+    private fun allowlistEvents(application: Basiskomposition, scope: TransactionScope.Tenant): List<AuditEventDraft> =
+        application.unitOfWork.execute(scope) { tx ->
+            application.auditChain.records(tx, scope, null, 100).map { it.event.draft }
+                .filter { it.action == "ALLOWLIST_CHANGE" }
+        }
+
+    private fun <T> parallel(first: () -> T, second: () -> T): List<T> {
+        val start = CountDownLatch(1)
+        return Executors.newVirtualThreadPerTaskExecutor().use { pool ->
+            val tasks = listOf(first, second).map { work ->
+                pool.submit(Callable {
+                    start.await()
+                    work()
+                })
+            }
+            start.countDown()
+            tasks.map { it.get(10, TimeUnit.SECONDS) }
+        }
+    }
+
+    private fun failAudit(scope: TransactionScope.Tenant, fail: Boolean) {
+        val key = scope.tenantId.value.replace('-', '_')
+        val tenantId = scope.tenantId.value
+        val check = if (fail) {
+            "ADD CONSTRAINT ${key}_audit CHECK (tenant_id <> '$tenantId' OR action <> 'ALLOWLIST_CHANGE') NOT VALID"
+        } else "DROP CONSTRAINT ${key}_audit"
+        DriverManager.getConnection(url).use { connection ->
+            connection.createStatement().use { it.execute("ALTER TABLE blf_audit $check") }
+        }
+    }
+
+    private fun receiptVersions(
+        application: Basiskomposition,
+        scope: TransactionScope.Tenant,
+        stand: RuleStand,
+        stripVersion: Boolean = false,
+    ): List<Long?> = application.unitOfWork.execute(scope) { tx ->
+        val records = PostgresRecordStore()
+        val key = listOf(stand.packageId, stand.version, stand.digest).map { TypedValue.Text(it) }
+        val table = "blf_rule_package_receipt"
+        val row = checkNotNull(records.get(tx, scope.tenantId, table, key, LockMode.EXCLUSIVE))
+        val encoded = row.fields.getValue("signatures") as TypedValue.Text
+        val receipt = JsonReader.read(encoded.value) as Map<*, *>
+        val signatures = (receipt["signatures"] as List<*>).map { it as Map<*, *> }
+        if (stripVersion) {
+            val legacy = receipt.mapKeys { it.key as String }.toMutableMap()
+            legacy["signatures"] = signatures.map { it.mapKeys { entry -> entry.key as String } - "allowlistVersion" }
+            val changed = Record(mapOf("signatures" to TypedValue.Text(CanonicalJson.write(legacy))))
+            check(records.update(tx, scope.tenantId, table, key, Record(mapOf("signatures" to encoded)), changed))
+        }
+        signatures.map { it["allowlistVersion"] as Long? }
+    }
+
+    private fun assertCode(code: ErrorCode, work: () -> Any?) {
+        assertEquals(code, assertThrows<BlfException> { work() }.code)
+    }
+
+    private companion object {
+        val NOW: Instant = Instant.parse("2026-12-08T12:00:00Z")
+        val SYSTEM = Actor("system", "allowlist")
+    }
+}

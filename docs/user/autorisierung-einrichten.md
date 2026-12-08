@@ -203,15 +203,21 @@ Framework prüft nicht, wer übergibt.
 1. Rufen Sie `AllowlistPort.apply` mit dem Geltungsbereich (`TENANT` mit Mandant oder `INSTALLATION`) und der
    vollständigen Liste auf, am besten mit der ändernden Person (`changedBy`). Jeder Eintrag führt `keyId`, `algorithm`
    (`ED25519` oder `ECDSA_P256`), `publicKey`, `validFrom`, `validUntil`, wahlweise `principal` und `revokedAt`.
-   `publicKey` ist Base64 mit Auffüllzeichen in kanonischer Form (wie `signature` des Freigabenachweises); ein
-   anderer Wert gilt bei der Prüfung einer Unterschrift als ungültige Unterschrift
-   (`RULE_PACKAGE_INTEGRITY_FAILED`).
+   `publicKey` ist ein Ed25519- oder P-256-Schlüssel als DER `SubjectPublicKeyInfo`, in kanonischem Base64 mit
+   Auffüllzeichen. Eine andere Form führt bei der Übergabe zu `ALLOWLIST_INVALID`.
    Aktiviert wird nur, solange der Schlüssel jeder Unterschrift gültig und nicht widerrufen ist; ein früheres
    `signedAt` ersetzt das nicht.
 2. Geben Sie allen Instanzen dieselbe Liste.
 
 **Erfolg:** Die Antwort nennt die Version des übernommenen Stands und, ob sich etwas geändert hat. Eine geänderte Liste
-steht als `ALLOWLIST_CHANGE` im Audit; eine unveränderte bewirkt nichts.
+steht als `ALLOWLIST_CHANGE` im Audit; eine unveränderte bewirkt nichts. Aktivierungen verwenden den zuletzt
+übernommenen Stand des Mandanten. Beim Laden bereits aktivierter Pakete wird jede Unterschrift gegen ihren
+historischen Schlüssel geprüft, auch nach Entfernung, Ablauf oder Widerruf.
+
+**Referenzanwendung:** `Basiskomposition.allowlistPort` übernimmt Mandantenlisten. Beim Wechsel von einer
+Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen Altschlüssel
+per `allowlist` mit. Die Komposition nutzt diese explizite historische Quelle beim Laden solcher Belege.
+Die aktuelle Liste übergeben Sie über den Port.
 
 **Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals;
 die Liste wird nicht übernommen, der bisherige Stand gilt weiter), `NOT_INITIALIZED`, `TENANT_UNKNOWN`,

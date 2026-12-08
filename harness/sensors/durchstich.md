@@ -39,5 +39,6 @@ Durchstich außerhalb von `make gates` nach
 [ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 Die Spezifikation führt die Verträge zu
 [Persistenzports](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler),
-[RecordStore](../../spec/specification.md#spec-446--datensätze-und-recordstore) und
+[RecordStore](../../spec/specification.md#spec-446--datensätze-und-recordstore),
+[Freigeber-Übernahme](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) und
 [Betreiberbindungen](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).

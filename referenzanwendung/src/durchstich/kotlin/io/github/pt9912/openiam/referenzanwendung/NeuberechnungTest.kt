@@ -67,7 +67,7 @@ class NeuberechnungTest {
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val freigabe = Freigabe()
-    private val app = Basiskomposition(connections, allowlist = freigabe.allowlist)
+    private val app = Basiskomposition(connections)
 
     private val catalogTables = listOf(
         "blf_rule_package_receipt", "blf_rule_package_lifecycle", "blf_rule_package_state", "blf_rule_package_sequence",
@@ -88,6 +88,7 @@ class NeuberechnungTest {
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(TenantId(id), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
+        app.allowlistPort.apply(TransactionScope.Tenant(TenantId(id)), freigabe.eintraege)
         return id
     }
 
@@ -145,16 +146,21 @@ class NeuberechnungTest {
         val rows = query(
             "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
                 "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
-                "previous_hash, event_hash, drift FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
+                "previous_hash, event_hash, drift, payload FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
             tenant,
         ) {
             val version = it.getLong(8).takeUnless { _ -> it.wasNull() }
-            val draft = AuditEventDraft(
-                TenantId(tenant), it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)), it.getString(4),
-                ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), Instant.parse(it.getString(9)),
-                it.getString(10), it.getString(11), it.getString(12), it.getString(13), it.getString(14),
-                drift = AuditJson.readDrift(it.getString(17)),
+            val header = AuditJson.StoredHeader(
+                TenantId(tenant), null, it.getObject(1, UUID::class.java), it.getString(4),
+                Instant.parse(it.getString(9)), it.getString(10), it.getString(11),
             )
+            val body = AuditJson.InstallationPayload(
+                Actor(it.getString(2), it.getString(3)),
+                ObjectRef(it.getString(5), it.getString(6), it.getString(7), version),
+                it.getString(12), it.getString(13), it.getString(14),
+                null, AuditJson.readDrift(it.getString(17)), null,
+            )
+            val draft = AuditJson.readTenantDraft(header, body, it.getString(18))
             Triple(draft, it.getString(15), it.getString(16))
         }
         rows.forEachIndexed { index, (draft, previous, hash) ->
@@ -186,7 +192,7 @@ class NeuberechnungTest {
 
         val chain = chain(tenant)
         assertEquals(
-            listOf("RULE_PACKAGE_CHANGE", "RULE_PACKAGE_CHANGE", "OBJECT_CREATE", "OBJECT_UPDATE", "OBJECT_UPDATE", "OBJECT_UPDATE", "OBJECT_UPDATE"),
+            listOf("ALLOWLIST_CHANGE", "RULE_PACKAGE_CHANGE", "RULE_PACKAGE_CHANGE", "OBJECT_CREATE", "OBJECT_UPDATE", "OBJECT_UPDATE", "OBJECT_UPDATE", "OBJECT_UPDATE"),
             chain.map { it.action },
         )
         val writeBacks = chain.filter { it.rulePackageId != null }
@@ -207,7 +213,7 @@ class NeuberechnungTest {
         catalogTables.forEach { assertEquals(0, count(it, tenant), it) }
         assertEquals(
             listOf("REJECTED" to "RULE_CYCLE_DETECTED", "REJECTED" to "RULE_PACKAGE_REJECTED"),
-            chain(tenant).map { it.outcome to it.reasonCode },
+            chain(tenant).filter { it.action == "RULE_PACKAGE_CHANGE" }.map { it.outcome to it.reasonCode },
         )
         create(app, tenant)
         assertEquals(0, count("blf_recalculation_job", tenant))
@@ -225,7 +231,7 @@ class NeuberechnungTest {
         assertEquals(0L, rightsRevision(tenant), "eine abgewiesene Aktivierung erhöht den Zähler nicht")
         assertEquals(
             listOf("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED", "EXECUTED" to null, "REJECTED" to "RULE_PACKAGE_NOT_APPROVED"),
-            chain(tenant).map { it.outcome to it.reasonCode },
+            chain(tenant).filter { it.action == "RULE_PACKAGE_CHANGE" }.map { it.outcome to it.reasonCode },
         )
         create(app, tenant)
         assertEquals(0, count("blf_recalculation_job", tenant))
@@ -234,7 +240,7 @@ class NeuberechnungTest {
     @Test
     fun `zwei Replikate auf einer Datenbank - jede Identitaet genau einmal zurueckgeschrieben`() {
         val tenant = tenant()
-        val replicas = listOf(Basiskomposition(connections, claimSize = 4, allowlist = freigabe.allowlist), Basiskomposition(connections, claimSize = 4, allowlist = freigabe.allowlist))
+        val replicas = listOf(Basiskomposition(connections, claimSize = 4), Basiskomposition(connections, claimSize = 4))
         install(replicas[0], tenant)
         val created = (1..40).map { create(replicas[it % 2], tenant, "Ada$it", "Lovelace", commandId = "anlage-$it") }
         replicas.map { it.worker(idleWait = Duration.ofMillis(10)).start() }.let { workers ->
@@ -276,9 +282,9 @@ class NeuberechnungTest {
         }
         val label = "recalc-$tenant"
         val rollbacks = AtomicInteger()
-        Basiskomposition(connections, allowlist = freigabe.allowlist, furtherParticipants = listOf(participant)).use { holder ->
-            Basiskomposition({ namedConnection("$label-activate") }, allowlist = freigabe.allowlist).use { activator ->
-                Basiskomposition({ namedConnection("$label-stale", rollbacks) }, allowlist = freigabe.allowlist).use { stale ->
+        Basiskomposition(connections, furtherParticipants = listOf(participant)).use { holder ->
+            Basiskomposition({ namedConnection("$label-activate") }).use { activator ->
+                Basiskomposition({ namedConnection("$label-stale", rollbacks) }).use { stale ->
                     Executors.newVirtualThreadPerTaskExecutor().use { threads ->
                         val held = threads.submit(Callable { holder.recalculation.process(jobs.getValue(previous[0].objectId)) })
                         try {
@@ -353,8 +359,8 @@ class NeuberechnungTest {
     fun `nach Ablauf der Lease rechnet das zweite Replikat, das erste verwirft sein Ergebnis`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
         val clock = Clock { now.get() }
-        val first = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
-        val second = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
+        val first = Basiskomposition(connections, clock = clock)
+        val second = Basiskomposition(connections, clock = clock)
         val tenant = tenant()
         install(first, tenant)
         val created = create(first, tenant)
@@ -381,8 +387,8 @@ class NeuberechnungTest {
     fun `wer die Lease verloren hat, schreibt nicht zurueck, auch bevor der neue Halter verarbeitet`() {
         val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
         val clock = Clock { now.get() }
-        val first = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
-        val second = Basiskomposition(connections, clock = clock, allowlist = freigabe.allowlist)
+        val first = Basiskomposition(connections, clock = clock)
+        val second = Basiskomposition(connections, clock = clock)
         val tenant = tenant()
         install(first, tenant)
         val created = create(first, tenant)
@@ -469,7 +475,7 @@ class NeuberechnungTest {
         val tenant = tenant()
         install(app, tenant)
         val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> -> error("Ausfall nach der Anlage") }
-        Basiskomposition(connections, furtherParticipants = listOf(failing), allowlist = freigabe.allowlist).use { broken ->
+        Basiskomposition(connections, furtherParticipants = listOf(failing)).use { broken ->
             assertThrows<IllegalStateException> { create(broken, tenant) }
         }
         assertEquals(0, count("obj_identity", tenant))

@@ -98,7 +98,6 @@ class GanzerWegTest {
                 timeouts,
             ),
         ),
-        allowlist = freigabe.allowlist,
     )
     private val http = HttpClient.newBuilder().sslContext(tls).build()
     private val context = SecurityContext(
@@ -119,6 +118,7 @@ class GanzerWegTest {
         }
         val endpoint = Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port)
         app.operatorBindings.apply(tenant, listOf(Basiskomposition.keycloakOperatorBinding(tenant, endpoint)), emptyList())
+        app.allowlistPort.apply(TransactionScope.Tenant(tenant), freigabe.eintraege)
         connections().use { c ->
             c.prepareStatement(
                 "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, approval_required, permissions) " +

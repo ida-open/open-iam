@@ -75,7 +75,6 @@ class ProzessTest {
             Basiskomposition.keycloak(it, endpoint, targetId = targetId(it))
         },
         assignmentParticipant = participant,
-        allowlist = freigabe.allowlist,
     )
 
     private val app = app()
@@ -103,6 +102,7 @@ class ProzessTest {
         }
         val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))
         app.operatorBindings.apply(tenant, listOf(binding), emptyList())
+        app.allowlistPort.apply(TransactionScope.Tenant(tenant), freigabe.eintraege)
         connections().use { c ->
             c.prepareStatement(
                 "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, approval_required, permissions) " +

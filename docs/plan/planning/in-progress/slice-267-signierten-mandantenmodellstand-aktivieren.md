@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** SPEC-027 · SPEC-041 · SPEC-336 · SPEC-382 · SPEC-384 · SPEC-385 · SPEC-386 Nr. 6 ·
 SPEC-388 · SPEC-440 Nr. 6 · SPEC-463.
 
-**Verantwortlich:** —.
+**Verantwortlich:** Codex (Zweig slice-267).
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -113,7 +113,7 @@ Priorität `FAILED`, Verbot, Erlaubnis, `DENY` gelten auch im Profil.
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Vorziehung ist durch den Betreiber entschieden.
-[slice-269](../in-progress/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md)
+[slice-269](../done/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md)
 liefert die übernommene Allowlist und
 die Schlüsselhistorie.
 Slice 263 und der Regelkatalog sind auf `main`. Die Typregistrierung und die
