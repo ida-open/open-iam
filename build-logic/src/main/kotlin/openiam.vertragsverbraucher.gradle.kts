@@ -15,6 +15,7 @@ val consumers = mapOf("blf-testing" to blf, "open-iam-testing" to iam)
 val repositoryDirectory = layout.buildDirectory.dir("vertragsrepository")
 val plan = providers.gradleProperty("openiam.stempel.lauf").orNull?.let { File(it, "plan") }
 val sourceRoot = rootDir
+val kotlinVersion = the<VersionCatalogsExtension>().named("libs").findVersion("kotlin").get().requiredVersion
 val jvmTargets = Properties().apply { sourceRoot.resolve("gradle/jvm-targets.properties").inputStream().use(::load) }
 
 fun runs(testPath: String): Boolean = plan?.readLines()?.none { line ->
@@ -77,7 +78,6 @@ subprojects {
 
     val artifacts = consumers[name] ?: return@subprojects
     val kit = name
-    val kotlinVersion = the<VersionCatalogsExtension>().named("libs").findVersion("kotlin").get().requiredVersion
     val target = jvmTargets.getProperty(kit, jvmTargets.getProperty("default")).toInt()
     val jdks = jvmTargets.getProperty("supported").split(",").map { it.trim().toInt() }.filter { it >= target }
     for (jdk in jdks) {
@@ -116,6 +116,7 @@ subprojects {
             dependsOn(preparation)
             onlyIf("die Testkit-Einheit fährt") { runs(testPath) }
             dir = directory.get().asFile
+            buildName = "$kit-vertragsverbraucher-jdk$jdk"
             tasks = listOf("test")
             startParameter.isOffline = true
             startParameter.dependencyVerificationMode = DependencyVerificationMode.STRICT
