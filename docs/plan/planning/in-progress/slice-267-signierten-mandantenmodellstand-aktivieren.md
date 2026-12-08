@@ -119,7 +119,7 @@ die Schlüsselhistorie.
 Slice 263 und der Regelkatalog sind auf `main`. Die Typregistrierung und die
 Freigebertrennung des BLF-Messprofils sind vor Start geprüft. Der produktive
 Modellnachweis bindet den Registry-Objektspeicher aus
-[slice-257](slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md)
+[slice-257](../done/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md)
 an dieselbe Typregistrierung wie die Schemaableitung.
 
 - `in-progress` → `next`, wenn das Compiler-Profil Beziehungs- oder Rollenlogik für den Messvertrag braucht.
