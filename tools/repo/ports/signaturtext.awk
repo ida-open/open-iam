@@ -114,7 +114,7 @@ function scan(line,    i, c, two, three) {
             i++
         }
     }
-    if (mode == "string" || mode == "char") fail("nicht abgeschlossenes Literal")
+    if ((mode == "string" && !interpolation) || mode == "char") fail("nicht abgeschlossenes Literal")
 }
 
 function annotationEnd(code,    depth, i, c, opening, closing) {
@@ -217,26 +217,30 @@ function emit(value, code,    i, head, modifiers, hidden, strip, start, stop, re
     }
 }
 
-function readSource(file,    status, line, joined, joinedMarks, joinNext, rawBefore) {
+function readSource(file,    status, line, joined, joinedMarks, separator, literalBefore) {
     source = file
     lineNumber = hiddenBlock = round = square = comment = interpolation = escaped = templateEscape = templateChar = templateBlock = 0
     stack = mode = pendingText = pendingCode = ""
     print "datei " file
     while ((status = (getline line < file)) > 0) {
         lineNumber++
-        rawBefore = mode == "raw"
+        literalBefore = mode != ""
         scan(line)
-        if (!length(text) && !rawBefore) continue
-        joined = joinNext ? joined " " text : text
-        joinedMarks = joinNext ? joinedMarks " " marks : marks
-        joinNext = mode != "raw" && (round || square || joinedMarks ~ /=$/ ||
-            (length(joinedMarks) && afterAnnotations(joinedMarks) > length(joinedMarks)))
-        if (!joinNext) emit(joined, joinedMarks)
+        if (!length(text) && !literalBefore) continue
+        joined = separator != "" ? joined separator text : text
+        joinedMarks = separator != "" ? joinedMarks separator marks : marks
+        if (mode != "") separator = "\n"
+        else if (round || square || joinedMarks ~ /=$/ ||
+            (length(joinedMarks) && afterAnnotations(joinedMarks) > length(joinedMarks))) separator = " "
+        else {
+            separator = ""
+            emit(joined, joinedMarks)
+        }
     }
     if (status < 0) fail("Quelle nicht lesbar")
     close(file)
     if (comment || mode != "" || length(stack)) fail("Quelle enthält einen nicht abgeschlossenen Bereich")
-    if (joinNext) emit(joined, joinedMarks)
+    if (separator != "") emit(joined, joinedMarks)
     if (pendingCode != "" && !pendingHidden) print pendingText
 }
 

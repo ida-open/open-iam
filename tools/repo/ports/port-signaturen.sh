@@ -74,7 +74,8 @@ case $1 in
         (
             set -E
             trap 'die "Aufbau der Selbstprobe scheitert"' ERR
-            source "$here/signaturprobe.sh"
+            [[ -f $here/signaturprobe.sh && -r $here/signaturprobe.sh ]] || die "Selbstprobe fehlt oder ist nicht lesbar"
+            source "$here/signaturprobe.sh" || die "Selbstprobe konnte nicht geladen werden"
             selbstprobe
         )
         pruefen "$root"
