@@ -109,6 +109,9 @@ Ansatz:
   1000 Aufträgen. Gemessen wird von außen; Worker, Rechtezähler und Kette bleiben unverändert.
 - Der erste Bestand wird wiederholt, weil `slice-043` ihn ohne Rechtezähler maß; erst mit ihm sind die Kosten der
   geteilten Sperre in der Quote (Risiko 3 der Closure von `slice-043`).
+- Beide Bestände werten die ausgelieferte Regel `display_name` aus. Im zweiten liest eine Bedingung des aktiven
+  Modells den berechneten Wert `x_display_name`. Die Prüfung des Modells und der Sperrmodus belegen die Unterschiede
+  nach `SPEC-386` Nr. 1 und Nr. 6.
 - **Mitnahmen aus der Closure von `slice-043`**, zu erledigen mit dem Eingriff in den Messaufbau: Zeile `ZUTEILUNG` für
   die Steuerung (Verifikation V-1); Fäden je Replikat im Protokoll (V-2); `make skalierungsmessung` trennt Befund und
   Abbruch im Exit-Code (V-3); der Kopplungs-Kommentar in `Verbindungen.kt` nennt den Abbruch des Laufs, wenn
@@ -124,15 +127,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Rechtezähler ist im produktiven Neuberechnungslauf nachgewiesen.
 [slice-263](slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die Anbindung und Messpunkte nach
-`SPEC-386` Nr. 6.
+`SPEC-386` Nr. 6. Die gemessene Komposition kann ein Modell aktivieren und daraus die Relevanz von
+`x_display_name` bestimmen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Zwei Bestände mit je zweimal fünf Läufen und die Mitnahmen
   passen nicht in einen Lauf; die Mitnahmen werden ein eigener Slice davor.
-- `in-progress` → `open` (blockiert): Das ausgelieferte Regelpaket der Referenzanwendung hat keine Regel, die einen
-  rechterelevanten Wert zurückschreibt, und die Spezifikation legt die Arbeit je Auftrag für den zweiten Bestand nicht
-  fest (Risiko 1).
+- `in-progress` → `open` (blockiert): Die gemessene Komposition liefert den produktiven Modellstand oder die
+  Einordnung des berechneten Werts aus diesem Stand noch nicht (Risiko 1).
 
 ## 5. Closure-Trigger
 
@@ -150,9 +153,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das ausgelieferte Regelpaket schreibt keinen rechterelevanten Wert zurück (heute führt die Referenzanwendung allein
-  `anzeigename` mit `display_name`); eine eigens für die Messung gebaute Regel wäre nicht die Arbeit nach `SPEC-203`
-  Nr. 2 d) — **Ausgang:** bei Closure.
+- Der zweite Bestand schreibt `x_display_name` ohne wirksamen Bezug im aktiven Modell zurück. Die Vorbereitung
+  belegt den Bezug und der Lauf belegt die Erhöhung des Rechtezählers. **Ausgang:** bei Closure.
 - Der Messaufbau legt fest, was die Spezifikation offen lässt, etwa die Verbindungsquelle, wenn die Spec-Änderung aus
   der Closure von `slice-043` beim Start nicht auf `main` liegt (`BEO-ALL/messaufbau-legt-offene-entscheidung-fest`) —
   **Ausgang:** bei Closure.
