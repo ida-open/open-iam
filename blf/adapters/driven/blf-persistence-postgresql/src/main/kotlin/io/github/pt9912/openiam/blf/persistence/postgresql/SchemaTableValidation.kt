@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 /** Prüft die zusammengesetzte Schemadatei nach SPEC-256 Nr. 11 und SPEC-470 Nr. 3, 5 und 6. */
 internal object SchemaTableValidation {
     fun validate(tables: Map<String, SchemaTable>) {
+        require(tables.isNotEmpty()) { "Eine Schemadatei braucht mindestens eine Tabelle" }
         val globalNames = tables.keys.toMutableSet()
         for ((name, table) in tables) {
             checkName(name)

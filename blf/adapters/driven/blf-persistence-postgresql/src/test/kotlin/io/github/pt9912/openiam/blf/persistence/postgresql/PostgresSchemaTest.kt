@@ -43,6 +43,13 @@ class PostgresSchemaTest {
     }
 
     @Test
+    fun `Eine Schemaergänzung braucht mindestens eine Tabelle`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), emptySet())
+        }
+    }
+
+    @Test
     fun `Schema enthält physische Typen und mandantengebundene Schlüssel`() {
         resource("module", module)
         val text = derive(listOf(snapshot(listOf("LOCKED", "ACTIVE")), destination), "module")
