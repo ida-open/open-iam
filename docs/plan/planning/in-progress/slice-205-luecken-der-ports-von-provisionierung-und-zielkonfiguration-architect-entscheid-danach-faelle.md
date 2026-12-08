@@ -210,7 +210,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Festlegung auf `main`: `f1ad3bd4`, ergänzend `81563eb3` für `openChange`. Die Vertragsfälle bleiben in `open-iam-testing`.
+Die Festlegung liegt auf `main` in `f1ad3bd4`, für `openChange` in `81563eb3`.
+Die Vertragsfälle bleiben in `open-iam-testing`.
 
 | Sicht oder Übergang | Fälle und Gegenproben |
 |---|---|
