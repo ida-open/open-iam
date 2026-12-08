@@ -60,7 +60,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-264](done/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Ausdrücke im PostgreSQL-Adapter erzeugen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
 | [slice-265](done/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) | Alle Audit-Feldgruppen in PostgreSQL fortschreiben | SPEC-123 · SPEC-441 Nr. 7 |
 | [slice-266](done/slice-266-portable-objektwerte.md) | Portable Objektwerte nach registriertem Datentyp | SPEC-001 · SPEC-254 · SPEC-440 |
-| [slice-267](next/slice-267-signierten-mandantenmodellstand-aktivieren.md) | Signierten Mandantenmodellstand aktivieren | SPEC-041 · SPEC-384 · SPEC-385 |
+| [slice-267](in-progress/slice-267-signierten-mandantenmodellstand-aktivieren.md) | Signierten Mandantenmodellstand aktivieren | SPEC-041 · SPEC-384 · SPEC-385 |
 | [slice-268](open/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
 | [slice-269](done/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
 
