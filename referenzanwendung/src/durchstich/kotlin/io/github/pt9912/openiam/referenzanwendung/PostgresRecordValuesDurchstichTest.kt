@@ -33,7 +33,7 @@ import org.junit.jupiter.api.TestInstance
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresRecordValuesDurchstichTest {
     private lateinit var url: String
-    private val store = PostgresRecordStore()
+    private val store = PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record"))
     private val uow = PostgresUnitOfWork { DriverManager.getConnection(url) }
 
     @BeforeAll
@@ -140,6 +140,37 @@ class PostgresRecordValuesDurchstichTest {
             assertTrue(waiter.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
         }
         assertEquals(record, inTenant(tenant) { tx -> store.get(tx, tenant, KEYS, key, LockMode.NONE) })
+    }
+
+    @Test
+    fun `fehlende Installationsschlüssel sind unabhängig vom Transaktionsscope gesperrt`() {
+        val firstTenant = TransactionScope.Tenant(TenantId("installation_first"))
+        val secondTenant = TransactionScope.Tenant(TenantId("installation_second"))
+        checkInstallationLock(TransactionScope.Installation, firstTenant, "installation-to-tenant")
+        checkInstallationLock(firstTenant, secondTenant, "tenant-to-tenant")
+    }
+
+    private fun checkInstallationLock(holder: TransactionScope, requester: TransactionScope, id: String) {
+        val key = listOf(text(id))
+        val independentRecord = Record(mapOf("id" to text("$id-independent")))
+        val requesterPid = CompletableFuture<Int>()
+        Executors.newSingleThreadExecutor().use { executor ->
+            val awaiting = uow.execute(holder) { tx ->
+                assertNull(store.get(tx, null, INSTALLATION, key, LockMode.EXCLUSIVE))
+                val waiter = executor.submit<Record?> {
+                    worker(requesterPid).execute(requester) { competing ->
+                        store.get(competing, null, INSTALLATION, key, LockMode.EXCLUSIVE)
+                    }
+                }
+                awaitWait(requesterPid)
+                assertFalse(waiter.isDone)
+                independent().execute(requester) { other ->
+                    assertTrue(store.insertIfAbsent(other, null, INSTALLATION, independentRecord))
+                }
+                waiter
+            }
+            assertNull(awaiting.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+        }
     }
 
     @Test
@@ -308,6 +339,7 @@ class PostgresRecordValuesDurchstichTest {
         const val CORRELATIONS = "blf_record_correlation_probe"
         const val UUIDS = "blf_record_uuid_probe"
         const val RANKS = "blf_record_rank_probe"
+        const val INSTALLATION = "blf_installation_durchstich_record"
         val TABLES = """
             CREATE TABLE $VALUES (
                 tenant_id text NOT NULL, order_id uuid NOT NULL, label text NOT NULL, amount numeric(18,3) NOT NULL,
@@ -323,6 +355,8 @@ class PostgresRecordValuesDurchstichTest {
             CREATE TABLE $UUIDS (tenant_id text, record_id uuid, PRIMARY KEY (tenant_id, record_id));
             CREATE TABLE $RANKS (tenant_id text, id text, rank bigint NOT NULL, PRIMARY KEY (tenant_id, id));
             CREATE INDEX blf_record_rank_order ON $RANKS (tenant_id, rank);
+            CREATE TABLE $INSTALLATION (id text PRIMARY KEY, note text);
+            CREATE INDEX durchstich_installation_note ON $INSTALLATION (note);
         """.trimIndent()
     }
 }

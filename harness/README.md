@@ -194,9 +194,9 @@ schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`, kein Gate.
 Zeile.
 
 ### PostgreSQL-Durchstich
-Die Datenbankfälle für `make durchstich` prüfen Adapter-CHECKs, Record-Verletzungen, Mandantensperren und
--fristen, Ledger, Rechtezähler, Audit-Feldgruppen in Kette und Archiv, Aussteller, Outbox, Neuberechnung und
-Prozess-CAS.
+Die Datenbankfälle für `make durchstich` prüfen Adapter-CHECKs, Record-Verletzungen, Sperren unbelegter
+Schlüssel über Transaktionsscopes der Installation, Mandantensperren und -fristen, Ledger, Rechtezähler,
+Audit-Feldgruppen in Kette und Archiv, Aussteller, Outbox, Neuberechnung und Prozess-CAS.
 
 ### Sensor-Belege
 
