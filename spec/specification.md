@@ -3775,6 +3775,10 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      `identity.active` wahr, wenn die Identität `ACTIVE` oder `DISABLED` mit `TEMPORARY_ABSENCE` und ohne fälligen
      Austritt ist; der Autorisierungsschritt wendet Nr. 2 c) auf sie nicht an. Die Frage erlaubt dem Vertretenden
      nichts; seine eigene Erlaubnis wird getrennt gefragt.
+   - k) Bei `DENY` liefern eine nur in einem anderen Mandanten bekannte Objektkennung und eine unbekannte Kennung
+     bei ansonsten gleichen Eingaben dieselbe vollständige `PolicyDecision`, einschließlich `code` und `model`.
+     Eine Modellreferenz bezeichnet allein den tatsächlich ausgewerteten Stand im Geltungsraum der Anfrage und
+     folgt den Sichtbarkeitsregeln der jeweiligen Operation (für Berechtigungsabfragen SPEC-387).
 2. **Autorisierungsschritt** (`blf-security`): Jeder Use Case, der den Zugriff eines Principals prüft, die Auflösung
    nach Nr. 4 und die Frage eines Prozesses nach Nr. 5 f) rufen ihn; außer ihm und den Abfragen (SPEC-387) ruft niemand
    den Port. Alle Fragen eines Commands stehen vor seinem ersten Schreiben und werden mit dem Stand vor ihm beantwortet.
@@ -4435,6 +4439,10 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
      authentisiert mit AES-256-GCM (zufälliger IV, Schlüssel vom Driven Port `CursorKeyProvider { current(tenantId),
      byId(tenantId, keyId) }`, den der Betreiber verantwortet). Ein anderer Mandant, Aufrufer oder Parameter, ein
      veränderter Wert oder ein unbekannter Schlüssel ist `SCHEMA_VALIDATION_FAILED`. Das Framework hält keinen Zustand.
+     `current(tenantId)` wirft eine Ausnahme ohne Schlüsselmaterial, wenn der Mandant keinen aktuellen Schlüssel hat.
+     Der Aufruf erzeugt keinen Schlüssel und verwendet keinen Ersatzschlüssel. `byId` liefert für einen unbekannten
+     oder fremden Schlüssel `null`. Braucht eine Seite einen neuen `nextCursor` und kann der aktuelle Schlüssel
+     nicht geliefert werden, scheitert die ganze Seite mit `POLICY_UNAVAILABLE`.
      Ändert sich der Stand beim Blättern, enthält jede Seite nur bei ihrem Abruf erlaubte Einträge, und jeder
      durchgehend erlaubte steht an seiner Kennung genau einmal.
 8. **Modelle:** `checkModel` liefert Inhaltsfehler, Ergebnisse der Prüffälle und die rechterelevanten Kennungen und

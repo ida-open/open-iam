@@ -38,8 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 die Spezifikation nicht entscheidet, stehen fest, und `PolicyPort`, `PolicyDataSource` und `CursorKeyProvider` mit ihren
 Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
 
-- **G-163-1:** `CursorKeyProvider.current(tenantId)` für einen Mandanten ohne Schlüssel. `SPEC-387` Nr. 7 c) nennt das
-  Ergebnis nicht (Ausnahme, kein Ergebnis oder ein erzeugter Schlüssel); `slice-163` hält die Probe ohne Orakel.
+- **G-163-1:** `SPEC-387` Nr. 7 c) bindet `CursorKeyProvider.current(tenantId)` für einen Mandanten ohne aktuellen
+  Schlüssel an eine Ausnahme. Der Abruf scheitert mit `POLICY_UNAVAILABLE`, wenn die Seite einen Folgecursor braucht.
 - **G-163-2:** Die Linie zwischen Sicht und Port bei Ausfall. `slice-163` liest `SPEC-385` Nr. 6 („eine nicht lesbare
   Datenhaltung“ ist `POLICY_UNAVAILABLE`) und `SPEC-382` Nr. 1 b) („eine Ausnahme des Adapters“) so, dass eine Ausnahme
   beim Bilden der Sicht, im Lesen der Sicht (`view.find`) oder im Port „nicht auswertbar“ ist, die der Transaktion der
@@ -48,8 +48,8 @@ Doubles und Fällen folgen ihr, soweit die Festlegung am Port sichtbar ist:
 - **G-163-3:** `PolicyDecision` bei `DENY`: `code` und `model`. `ISO-01` hält für „Objekt nur in B“ und „Kennung, die
   nirgends besteht“ allein dasselbe `outcome`;
   [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) f) „gibt nichts preis“
-  verlangt gleiche Antworten, `SPEC-382` nennt die beiden Felder für `DENY` nicht. Der Architect legt fest, ob sie bei
-  `DENY` gleich, leer oder nicht Teil des Vertrags sind.
+  verlangt gleiche Antworten. `SPEC-382` Nr. 1 k) bindet die vollständige Entscheidung einschließlich `code` und
+  `model` an dieselbe Antwort. Eine Modellreferenz folgt den Sichtbarkeitsregeln der jeweiligen Operation.
 
 Zu G-163-2 gehört die Frage aus
 [`slice-192`](../done/slice-192-srp-ct-03-und-ckp-ct-03-fassen-allein-exception.md)
