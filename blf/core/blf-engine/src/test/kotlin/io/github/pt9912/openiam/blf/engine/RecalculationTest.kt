@@ -89,8 +89,8 @@ class RecalculationTest {
     private fun names(given: String, family: String) =
         mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
 
-    private fun create(tenant: TenantId = a): ObjectWriteResult =
-        component.create(context(tenant), ObjectCreation("c-1", "identity", names("Ada", "Lovelace")))
+    private fun create(tenant: TenantId = a, commandId: String = "c-1"): ObjectWriteResult =
+        component.create(context(tenant), ObjectCreation(commandId, "identity", names("Ada", "Lovelace")))
 
     private fun update(id: ObjectWriteResult, version: Long, values: Map<String, TypedValue?>) =
         component.update(context(a), ObjectUpdate("u-$version", "identity", id.objectId, version, values))
@@ -229,7 +229,7 @@ class RecalculationTest {
         create(b)
         assertEquals(0, jobsOf(b).size)
         catalog.activate(b, anzeige)
-        val ofB = create(b)
+        val ofB = create(b, commandId = "c-2")
         create(a)
         tenantStates[b] = TenantState.SUSPENDED
         assertEquals(WorkResult(1, more = false), runner().runDue(BackgroundWork.RECALCULATION, WorkScope.AllTenants))
