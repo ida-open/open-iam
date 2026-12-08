@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -63,6 +64,15 @@ interface PolicyDeterminations {
      * beides ist nicht auswertbar (SPEC-385 Nr. 6).
      */
     fun setAvailable(available: Boolean)
+}
+
+/**
+ * Optionale Facette von [PolicyDeterminations] für Umsetzungen mit sichtbarer Modellreferenz (SPEC-382 Nr. 1 k)).
+ * Der Test bestimmt damit den Stand, unter dem die Festlegungen eines Mandanten ausgewertet werden.
+ */
+fun interface PolicyModelPlacement {
+    /** Stellt [stand] als ausgewertetes Modell für Entscheidungen unter [tenantId] bereit. */
+    fun placeModel(tenantId: TenantId, stand: ModelStand)
 }
 
 /**

@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicySystem
 import io.github.pt9912.openiam.blf.testing.memory.PolicyDefect
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
 /**
@@ -65,7 +67,7 @@ class PolicyViolationTest {
         v("cursor-key", PolicyDefect.KEY_CURRENT_FOREIGN_WITHOUT_OWN, "ISO-01"),
         m("cursor-key", PolicyDefect.KEY_PROVISIONS_WHEN_MISSING, "Versuch 2", "ISO-01"),
         m("cursor-key", PolicyDefect.KEY_EXPOSES_MATERIAL_WHEN_MISSING, "nennt Schlüsselmaterial", "ISO-01"),
-        errors("cursor-key", PolicyDefect.KEY_ERROR_WHEN_MISSING, "ISO-01"),
+        m("cursor-key", PolicyDefect.KEY_ERROR_WHEN_MISSING, "statt einer gewöhnlichen Ausnahme", "ISO-01"),
         v("cursor-key", PolicyDefect.KEY_PUT_REPLACES_IN_ALL_TENANTS, "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_SHORT, "CKP-CT-01", "CKP-CT-02", "CKP-CT-03", "ISO-01", "ISO-03"),
         v("cursor-key", PolicyDefect.KEY_STALE_ON_OUTAGE, "CKP-CT-03"),
@@ -108,6 +110,7 @@ class PolicyViolationTest {
         m("policy", PolicyDefect.POLICY_SWALLOWS_READ_ERROR, "Lesen mit Error", "POL-CT-02"),
         m("policy", PolicyDefect.POLICY_DENY_LEAKS_CODE, "unterscheidet DENY", "ISO-01"),
         m("policy", PolicyDefect.POLICY_DENY_LEAKS_MODEL, "unterscheidet DENY", "ISO-01"),
+        m("policy", PolicyDefect.POLICY_DENY_MODEL_FROM_OTHER_TENANT, "Modellstand des Geltungsraums", "ISO-01"),
         v("policy", PolicyDefect.POLICY_TRANSACTION_FAILS_ON_OUTAGE, "POL-CT-02", "POL-CT-18"),
         v("policy", PolicyDefect.POLICY_BATCH_TOO_FEW_ON_OUTAGE, "POL-CT-02"),
         v("policy", PolicyDefect.POLICY_BATCH_TOO_MANY_ON_OUTAGE, "POL-CT-02"),
@@ -272,6 +275,20 @@ class PolicyViolationTest {
                 assertTrue(report.failures.any { f -> f.detail.orEmpty().contains(marker) }, "ohne $marker: $detail")
             }
         }
+    }
+
+    @Test
+    fun `ISO-01 besteht ohne Modellsteuerung mit Teil-Vermerk`() {
+        val report = PolicyContract.run("memory-without-model-placement") {
+            val subject = MemoryPolicySystem(null).policy()
+            val plain = object : PolicyDeterminations by subject.determinations {}
+            PolicySubject(
+                subject.policy, subject.secondInstance, plain, subject.unitOfWork, subject.dataSource, subject.seed,
+            )
+        }
+        report.assertPassed()
+        val isolation = report.cases.single { it.fixtureId == "ISO-01" }
+        assertTrue(isolation.partial.orEmpty().contains("Herkunft des ausgewerteten Modellstands"))
     }
 
     @TestFactory

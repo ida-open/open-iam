@@ -179,6 +179,11 @@ Für den Feldschutz gibt die Fixture den Policy-Ausfall mit `FAILED_UNAVAILABLE`
 Bei Aufbewahrung und Abweisungsstatistik weisen Teil-Vermerke die noch nicht geprüften Zusatznutzlasten aus.
 
 
+`PolicyContract` vergleicht in `ISO-01` die vollständigen `DENY`-Antworten für fremde und unbekannte Objekte.
+Mit `PolicyModelPlacement` als optionaler Facette von `PolicyDeterminations` richtet der Adapter für beide
+Mandanten unterschiedliche Stände ein. `placeModel` stellt dafür den Stand bereit, unter dem die Festlegungen
+ausgewertet werden. Ohne die Facette weist der Bericht die Prüfgrenze für die Herkunft des Modellstands aus.
+
 Die Fälle für Rollen und Zugriffe lesen Audit und ungesendete Outbox aus `AccessFixture`. `ASG-SC-08` und
 `GRT-SC-06` führen `ASSIGNMENT_DUE` mit gesetzter Uhr aus und prüfen Zustand, Version, physische Relation und
 die Folgen der Übergänge. `GRT-SC-02` prüft den Entzug in einem zweiten Mandanten. `GRT-SC-03` prüft

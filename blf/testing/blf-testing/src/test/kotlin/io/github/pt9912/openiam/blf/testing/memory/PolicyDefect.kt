@@ -169,6 +169,9 @@ enum class PolicyDefect {
     /** Das Objekt im anderen Mandanten ändert allein den Modellstand von `DENY`. */
     POLICY_DENY_LEAKS_MODEL,
 
+    /** Jede `DENY`-Antwort nennt denselben fremden Modellstand statt des Stands des Mandanten. */
+    POLICY_DENY_MODEL_FROM_OTHER_TENANT,
+
     /** Der Entzug einer Festlegung trifft die gleiche Festlegung in jedem Mandanten. */
     POLICY_REVOKE_ALL_TENANTS,
 

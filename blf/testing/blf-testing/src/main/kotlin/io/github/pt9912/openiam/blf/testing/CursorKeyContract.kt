@@ -113,9 +113,11 @@ object CursorKeyContract {
         val foreignKeys = listOf(sharedInA, sharedInB, onlyInB)
         repeat(2) {
             val what = "current($WITHOUT_KEYS), Versuch ${it + 1}"
-            val attempt = attemptWithException(what, includeErrorMessage = false) { provider.current(WITHOUT_KEYS) }
-            val failure = attempt.exceptionOrNull()
-            oracle(failure != null) { "$what liefert einen Schlüssel statt einer Ausnahme" }
+            val failure = runCatching { provider.current(WITHOUT_KEYS) }.exceptionOrNull()
+            oracle(failure is Exception) {
+                val actual = failure?.let { it::class.java.simpleName } ?: "einen Schlüssel"
+                "$what liefert $actual statt einer gewöhnlichen Ausnahme"
+            }
             val diagnostic = failure?.stackTraceToString().orEmpty()
             oracle(foreignKeys.none { containsKeyMaterial(diagnostic, it) }) {
                 "$what nennt Schlüsselmaterial in der Ausnahme"

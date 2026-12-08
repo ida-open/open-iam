@@ -19,11 +19,13 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.testing.Determination
 import io.github.pt9912.openiam.blf.testing.Determination.Effect
 import io.github.pt9912.openiam.blf.testing.PolicyDeterminations
+import io.github.pt9912.openiam.blf.testing.PolicyModelPlacement
 import java.util.UUID
 
 /** Festlegungen je Mandant im Speicher, von allen Instanzen der Umsetzung geteilt. */
-class MemoryDeterminations(private val defect: PolicyDefect? = null) : PolicyDeterminations {
+class MemoryDeterminations(private val defect: PolicyDefect? = null) : PolicyDeterminations, PolicyModelPlacement {
     private val byTenant = HashMap<TenantId, MutableList<Determination>>()
+    private val models = HashMap<TenantId, ModelStand>()
 
     @Volatile
     var available = true
@@ -46,6 +48,19 @@ class MemoryDeterminations(private val defect: PolicyDefect? = null) : PolicyDet
     override fun setAvailable(available: Boolean) {
         this.available = available
     }
+
+    @Synchronized
+    override fun placeModel(tenantId: TenantId, stand: ModelStand) {
+        models[tenantId] = stand
+    }
+
+    @Synchronized
+    fun modelOf(tenantId: TenantId): ModelStand? =
+        if (defect == PolicyDefect.POLICY_DENY_MODEL_FROM_OTHER_TENANT) {
+            models.entries.firstOrNull { it.key != tenantId }?.value
+        } else {
+            models[tenantId]
+        }
 
     @Synchronized
     fun of(tenantId: TenantId): List<Determination> = byTenant[tenantId].orEmpty().toList()
@@ -154,11 +169,12 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         val prohibited = relevant.any { it.effect == Effect.PROHIBITION && holds(it, request, view) }
         val allowed = relevant.any { it.effect == Effect.ALLOWANCE && holds(it, request, view) }
         val outcome = outcome(request, prohibited, allowed)
-        return if (outcome == Outcome.DENY) denial(view, request.resource) else PolicyDecision(outcome)
+        return if (outcome == Outcome.DENY) denial(view, request) else PolicyDecision(outcome)
     }
 
-    private fun denial(view: PolicyReadView, resource: Resource): PolicyDecision {
-        val denied = PolicyDecision(Outcome.DENY)
+    private fun denial(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
+        val resource = request.resource
+        val denied = PolicyDecision(Outcome.DENY, model = store.modelOf(request.tenantId))
         if (defect != PolicyDefect.POLICY_DENY_LEAKS_CODE && defect != PolicyDefect.POLICY_DENY_LEAKS_MODEL) return denied
         val foreign = (view as? MemoryPolicyView)?.knowsForeignObject(resource.typeId, resource.objectId) == true
         if (!foreign) return denied

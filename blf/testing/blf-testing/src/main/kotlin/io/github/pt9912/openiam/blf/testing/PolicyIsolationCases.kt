@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
@@ -19,12 +20,18 @@ internal object PolicyIsolationCases {
     private val levelOnlyInB = contractId(42)
     private val levelOnlyInA = contractId(43)
     private val nowhere = contractId(44)
+    private val modelInA = ModelStand("isolation-a", "1.0.0", 1)
+    private val modelInB = ModelStand("isolation-b", "2.0.0", 2)
     private val asked = listOf(onlyInB, levelOnlyInB, levelOnlyInA, nowhere)
 
     val cases = listOf(
-        ContractCase("ISO-01", ::decisionsReadOnlyTheViewOfTheTenant),
+        ContractCase("ISO-01", ::modelProvenanceRemark, ::decisionsReadOnlyTheViewOfTheTenant),
         ContractCase("ISO-03", ::revocationAndDeletionStayInTheTenant),
     )
+
+    private fun modelProvenanceRemark(subject: PolicySubject): String? =
+        if (subject.determinations is PolicyModelPlacement) null
+        else "Herkunft des ausgewerteten Modellstands ohne Modellsteuerung offen (SPEC-382 Nr. 1 k))"
 
     /** Objekt des Typs der Fälle; ohne [level] trägt es allein `name`. */
     private fun instance(tenantId: TenantId, id: UUID, level: TypedValue?): ObjectInstance {
@@ -44,20 +51,38 @@ internal object PolicyIsolationCases {
     private fun expectOutcomes(what: String, actual: List<PolicyDecision>, expected: List<Outcome>) =
         oracle(outcomes(actual) == expected) { "$what: ${outcomes(actual)}, erwartet $expected" }
 
-    private fun expectSameDenials(what: String, decisions: List<PolicyDecision>, expected: List<Outcome>) {
+    private fun expectScopedDenialModel(what: String, decisions: List<PolicyDecision>, model: ModelStand?) {
+        if (model != null) {
+            oracle(decisions.all { it.outcome != Outcome.DENY || it.model == model }) {
+                "$what: DENY nennt nicht den ausgewerteten Modellstand des Geltungsraums"
+            }
+        }
+    }
+
+    private fun expectSameDenials(
+        what: String,
+        decisions: List<PolicyDecision>,
+        expected: List<Outcome>,
+        model: ModelStand?,
+    ) {
         expectOutcomes(what, decisions, expected)
         oracle(decisions[asked.indexOf(onlyInB)] == decisions[asked.indexOf(nowhere)]) {
             "$what unterscheidet DENY für fremde und unbekannte Kennung"
         }
+        expectScopedDenialModel(what, decisions, model)
     }
 
     /**
      * `ISO-01`: Dieselbe Erlaubnis, die einen Wert von `level` braucht, in A und B. Objekte: eines nur in B, eines in A
      * ohne und in B mit `level`, eines in A mit und in B mit unbestimmtem `level`, dazu eine Kennung, die nirgends
      * besteht. Unter A gilt allein der Bestand von A (das Objekt nur in B wie die Kennung, die nirgends besteht), unter
-     * B allein der von B, einzeln, im Stapel und nach Fragen unter dem anderen Mandanten.
+     * B allein der von B, einzeln, im Stapel und nach Fragen unter dem anderen Mandanten. Bei zwei gesetzten
+     * Modellständen nennt `DENY` den Stand des jeweils ausgewerteten Modells.
      */
     private fun decisionsReadOnlyTheViewOfTheTenant(subject: PolicySubject) = with(subject) {
+        val models = determinations as? PolicyModelPlacement
+        models?.placeModel(A, modelInA)
+        models?.placeModel(B, modelInB)
         for (tenant in listOf(A, B)) determinations.determine(tenant, allow("object.read").copy(attributeId = "level"))
         insertObjects(A, instance(A, levelOnlyInB, null), instance(A, levelOnlyInA, TypedValue.Integer(5)))
         insertObjects(
@@ -68,11 +93,17 @@ internal object PolicyIsolationCases {
         )
         val expectedInA = listOf(Outcome.DENY, Outcome.DENY, Outcome.ALLOW, Outcome.DENY)
         val expectedInB = listOf(Outcome.ALLOW, Outcome.ALLOW, Outcome.DENY, Outcome.DENY)
-        expectSameDenials("Einzelentscheidungen unter A", readsOf(A), expectedInA)
-        expectOutcomes("Einzelentscheidungen unter B", readsOf(B), expectedInB)
-        expectSameDenials("Einzelentscheidungen unter A nach B", readsOf(A), expectedInA)
-        expectSameDenials("Stapel unter A", batchOf(A), expectedInA)
-        expectOutcomes("Stapel unter B", batchOf(B), expectedInB)
+        val expectedModelInA = modelInA.takeIf { models != null }
+        val expectedModelInB = modelInB.takeIf { models != null }
+        expectSameDenials("Einzelentscheidungen unter A", readsOf(A), expectedInA, expectedModelInA)
+        val singleInB = readsOf(B)
+        expectOutcomes("Einzelentscheidungen unter B", singleInB, expectedInB)
+        expectScopedDenialModel("Einzelentscheidungen unter B", singleInB, expectedModelInB)
+        expectSameDenials("Einzelentscheidungen unter A nach B", readsOf(A), expectedInA, expectedModelInA)
+        expectSameDenials("Stapel unter A", batchOf(A), expectedInA, expectedModelInA)
+        val batchInB = batchOf(B)
+        expectOutcomes("Stapel unter B", batchInB, expectedInB)
+        expectScopedDenialModel("Stapel unter B", batchInB, expectedModelInB)
     }
 
     /**
