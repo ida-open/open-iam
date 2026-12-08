@@ -116,8 +116,8 @@ Mandanten- und Installationsereignisse. `BackgroundWorkScenarios` beobachtet `IS
 Zählerzeilen der Installation. `BGW-SC-04` prüft ruhende Läufe und mit zusätzlicher Fixture den getrennt vorbereiteten
 Schlüsselabgleich. Mit der Konfigurations-Fixture beobachtet `FLC-SC-04` die getrennten Fehler von Ablage und
 Broker-Verbrauchern. `FLC-SC-08` prüft den Bericht bei einer Erklärung ohne Broker-Bindung.
-`OBP-SC-11` prüft die neutrale Abweisung einer Bindung mit abweichender Mandantenkennung, `BLR-SC-07` Pfad und Code zweier
-Schema-Befunde und `UVP-SC-04` die Textform des Vorschau-Digests.
+`OBP-SC-11` prüft die neutrale Abweisung einer Bindung mit abweichender Mandantenkennung. `BLR-SC-07` prüft Pfad und
+Code zweier Schema-Befunde, `UVP-SC-04` die Textform des Vorschau-Digests.
 Von `TGT-CT` trägt der Bericht die Fälle, die der Port von `open-iam-api` heute trägt
 (`TGT-CT-07`, `-08`, `-09`, `-10`, `-13` und `-15` stehen aus,
 `-11`, `-12` und `-14` laufen als Teil-Fälle); die Szenarien von `BusinessLogicRuntime`, `AllowlistPort`,
