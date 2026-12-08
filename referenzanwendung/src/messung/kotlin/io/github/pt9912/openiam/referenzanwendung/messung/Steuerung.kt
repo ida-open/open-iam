@@ -9,6 +9,8 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
+import io.github.pt9912.openiam.referenzanwendung.BlfModelComposition
+import io.github.pt9912.openiam.referenzanwendung.BlfModelMeasurement
 import io.github.pt9912.openiam.referenzanwendung.Freigabe
 import java.io.File
 import java.sql.DriverManager
@@ -58,12 +60,13 @@ object Steuerung {
             when (args.firstOrNull()) {
                 "umgebung" -> umgebung()
                 "laden" -> laden(args[1], args[2].toInt())
+                "modell-laden" -> modellLaden(args[1], args[2].toInt())
                 "vorbereiten" -> vorbereiten(args[1], args[2])
                 "messen" -> messen(args[1], args[2], args[3].toInt(), args[4].toInt(), File(args[5]))
                 "gegenprobe" -> gegenprobe(args[1], args[2].toInt())
                 "auswerten" -> auswerten()
                 else -> {
-                    System.err.println("Aufruf: umgebung | laden | vorbereiten | messen | gegenprobe | auswerten")
+                    System.err.println("Aufruf: umgebung | laden | modell-laden | vorbereiten | messen | gegenprobe | auswerten")
                     2
                 }
             }
@@ -88,7 +91,7 @@ object Steuerung {
         return 0
     }
 
-    private fun laden(db: String, anzahl: Int): Int {
+    private fun datenbank(db: String) {
         DriverManager.getConnection(url("postgres")).use { v ->
             v.createStatement().use {
                 it.execute("DROP DATABASE IF EXISTS $db WITH (FORCE)")
@@ -97,7 +100,10 @@ object Steuerung {
         }
         val schema = File("/arbeit/durchstich.sql").readText()
         DriverManager.getConnection(url(db)).use { v -> v.createStatement().use { it.execute(schema) } }
+    }
 
+    private fun laden(db: String, anzahl: Int): Int {
+        datenbank(db)
         val mandant = "t-messung"
         val beginn = System.nanoTime()
         val freigabe = Freigabe()
@@ -138,6 +144,39 @@ object Steuerung {
             }
         }
         return 0
+    }
+
+    private fun modellLaden(db: String, anzahl: Int): Int {
+        datenbank(db)
+        val mandant = TenantId("t-messung")
+        BlfModelComposition({ DriverManager.getConnection(url(db)) }, BlfModelMeasurement.INSTALLATION,
+            persistence = PersistenceSettings(connections = LADE_FAEDEN)).use { app ->
+            val aufzubauen = BlfModelMeasurement(app, mandant)
+            val control = aufzubauen.initialize()
+            val pool = Executors.newFixedThreadPool(LADE_FAEDEN)
+            try {
+                (1..anzahl).map { nr -> pool.submit { modellObjekt(app, aufzubauen, nr) } }.forEach { it.get() }
+            } finally {
+                pool.shutdown()
+            }
+            val model = aufzubauen.activateMeasurement()
+            println("MODELL profil=modell kontrolle=${control.packageId}/${control.version} digest=${control.digest} " +
+                "aktiv=${model.packageId}/${model.version} digest=${model.digest}")
+        }
+        DriverManager.getConnection(url(db)).use { v ->
+            v.createStatement().use { it.execute("VACUUM ANALYZE") }
+            val offen = Pruefung.abfragen(v, "SELECT count(*) FROM blf_recalculation_job WHERE status = 'PENDING'") {
+                it.getInt(1)
+            }.single()
+            println("LADEN profil=modell db=$db objekte=$anzahl auftraege_offen=$offen")
+            return if (offen == anzahl) 0 else 1
+        }
+    }
+
+    private fun modellObjekt(app: BlfModelComposition, aufzubauen: BlfModelMeasurement, nr: Int) {
+        val fields = mapOf("x_given_name" to TypedValue.Text("Vorname$nr"), "x_family_name" to TypedValue.Text("Familie$nr"))
+        val command = ObjectCreation("anlage-$nr", BlfModelComposition.TYPE, fields)
+        app.objects.create(aufzubauen.context(), command)
     }
 
     private fun vorbereiten(quelle: String, db: String): Int {

@@ -13,7 +13,7 @@ import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 
 internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapshot?) {
-    fun read(envelope: PackageEnvelope): Pair<ModelRules, List<ModelCase>> {
+    fun read(envelope: PackageEnvelope, includeCases: Boolean = true): Pair<ModelRules, List<ModelCase>> {
         val root = ModelField(envelope.root, "$")
         root.only("formatVersion", "packageId", "version", "metadata", "schemaRefs", "policyModel")
         root.optional("metadata")?.children()?.values?.forEach { it.text() }
@@ -27,7 +27,8 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
         if (protected.map { it.first }.toSet().size != protected.size) {
             malformed(model.path, "doppeltes geschütztes Attribut")
         }
-        val cases = model.optional("testCases")?.list().orEmpty().map(ModelCaseReader(::type)::read)
+        val cases = if (includeCases) model.optional("testCases")?.list().orEmpty().map(ModelCaseReader(::type)::read)
+            else emptyList()
         if (cases.map { it.caseId }.toSet().size != cases.size) malformed(model.path, "doppelte Fallkennung")
         return ModelRules(rules.map(::rule), protected.toMap()) to cases
     }

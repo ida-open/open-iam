@@ -82,12 +82,28 @@ class TenantModelPolicy(
         if (view.scope != scope) throw ScopeViolation()
         checkScope(view.transaction, scope)
         return attempt {
-            val active = catalog().activeModel(view.transaction, scope) ?: return@attempt PolicyDecision(Outcome.DENY)
-            val stand = active.stand
-            val (rules) = reader.read(checkedEnvelope(active.canonical, stand.ref()))
-            evaluate(rules, request) { properties(view, request) }
-                .copy(model = ModelStand(stand.packageId, stand.version, stand.sequence))
+            val (stand, rules) = checkedActive(view.transaction, scope) ?: return@attempt PolicyDecision(Outcome.DENY)
+            evaluate(rules, request) { properties(view, request) }.copy(model = stand)
         }
+    }
+
+    /** Verifizierter Stand und seine typbezogenen Ressourcenlesereferenzen im TX des Workers. */
+    fun activeReadReferences(
+        tx: Transaction, scope: TransactionScope.Tenant,
+    ): Pair<ModelStand, Map<String, Set<String>>>? {
+        checkScope(tx, scope)
+        val (stand, rules) = checkedActive(tx, scope) ?: return null
+        val byType = rules.rules.groupBy { it.typeId }.mapNotNull { (type, entries) ->
+            type?.let { it to entries.flatMap { entry -> references(entry.condition) }.toSet() }
+        }.filter { (_, attributes) -> attributes.isNotEmpty() }.toMap()
+        return stand to byType
+    }
+
+    private fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
+        val active = catalog().activeModel(tx, scope) ?: return null
+        val stand = active.stand
+        val (rules) = reader.read(checkedEnvelope(active.canonical, stand.ref()), includeCases = false)
+        return ModelStand(stand.packageId, stand.version, stand.sequence) to rules
     }
 
     override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>) = requests.map { decide(view, it) }

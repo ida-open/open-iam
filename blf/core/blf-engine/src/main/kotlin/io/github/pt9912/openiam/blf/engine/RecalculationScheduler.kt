@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -23,6 +24,7 @@ class RecalculationScheduler(
     private val jobs: RecalculationStore,
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
+    private val trackOpenInputs: Boolean = false,
 ) {
     fun schedule(
         tx: Transaction,
@@ -30,13 +32,23 @@ class RecalculationScheduler(
         before: ObjectInstance?,
         after: ObjectInstance,
         causes: CauseSet,
+    ): List<RecalculationJob> = schedule(tx, tenantId, before, after, causes, eventId = null)
+
+    fun schedule(
+        tx: Transaction,
+        tenantId: TenantId,
+        before: ObjectInstance?,
+        after: ObjectInstance,
+        causes: CauseSet,
+        eventId: UUID?,
     ): List<RecalculationJob> {
         val changed = before?.let {
             (it.properties.keys + after.properties.keys)
                 .filter { key -> it.properties[key] != after.properties[key] }
                 .toSet()
         }
-        return stands.active(tx, tenantId).mapNotNull { stand ->
+        val active = stands.active(tx, tenantId)
+        val scheduled = active.mapNotNull { stand ->
             val rules = stand.graph.filter { it.writes.typeId == after.typeId }
             val affected = if (changed == null) {
                 rules.isNotEmpty()
@@ -45,30 +57,44 @@ class RecalculationScheduler(
             }
             if (!affected) return@mapNotNull null
             val existing = jobs.findByCause(
-                tx,
-                tenantId,
-                after.id,
-                stand.ruleVersion,
-                after.id,
-                after.version,
-                forUpdate = false,
+                tx, tenantId, after.id, stand.ruleVersion, after.id, after.version, forUpdate = false,
             )
-            if (existing != null) return@mapNotNull null
+            if (existing != null) {
+                return@mapNotNull existing.takeIf {
+                    trackOpenInputs && it.status != RecalculationStatus.COMPLETED &&
+                        it.status != RecalculationStatus.DISCARDED
+                }
+            }
             RecalculationJob(
-                tenantId = tenantId,
-                jobId = ids(),
-                objectId = after.id,
-                typeId = after.typeId,
-                ruleVersion = stand.ruleVersion,
-                causeId = after.id,
-                causeVersion = after.version,
-                causes = causes,
-                status = RecalculationStatus.PENDING,
-                attempts = 0,
-                nextRunAt = clock.now(),
-                leaseVersion = 0,
-                leaseUntil = null,
+                tenantId = tenantId, jobId = ids(), objectId = after.id, typeId = after.typeId,
+                ruleVersion = stand.ruleVersion, causeId = after.id, causeVersion = after.version, causes = causes,
+                status = RecalculationStatus.PENDING, attempts = 0, nextRunAt = clock.now(),
+                leaseVersion = 0, leaseUntil = null,
             ).also { jobs.insert(tx, tenantId, it) }
         }
+        if (trackOpenInputs) {
+            val read = active.flatMap { it.graph }.flatMap { it.reads }.filter { it.typeId == after.typeId }
+            val changedInputs = read.map { it.attributeId }.toSet().intersect(changed ?: after.properties.keys)
+            val inputs = changedInputs.sorted().map<String, String?> { it } + if (before == null) listOf(null)
+                else emptyList()
+            recordInputs(tx, after, causes, checkNotNull(eventId), inputs, scheduled)
+        }
+        return scheduled
+    }
+
+    private fun recordInputs(
+        tx: Transaction, after: ObjectInstance, causes: CauseSet, eventId: UUID,
+        inputs: List<String?>, scheduled: List<RecalculationJob>,
+    ) {
+        if (inputs.isEmpty()) return
+        val tenantId = after.tenantId
+        for (attribute in inputs) {
+            jobs.addOpenCause(tx, tenantId, OpenInputCause(
+                tenantId = tenantId, changeId = eventId, objectId = after.id, attributeId = attribute,
+                relationTypeId = null, targetId = null, causeId = after.id, causeVersion = after.version,
+                eventId = eventId, causes = causes, jobs = null,
+            ))
+        }
+        jobs.attachJobs(tx, tenantId, eventId, scheduled.map { it.jobId }.distinct())
     }
 }

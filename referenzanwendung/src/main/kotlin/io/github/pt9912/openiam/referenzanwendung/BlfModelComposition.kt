@@ -25,9 +25,18 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RecalculationRunner
+import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
+import io.github.pt9912.openiam.blf.engine.RecalculationRights
+import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
@@ -49,15 +58,21 @@ import java.util.concurrent.atomic.AtomicBoolean
 class BlfModelComposition(
     connections: () -> Connection,
     val installationId: String,
+    val persistence: PersistenceSettings = PersistenceSettings(),
+    lease: (() -> Connection) -> () -> Connection = { it },
     clock: Clock = Clock(Instant::now),
-) {
-    val unitOfWork = PostgresUnitOfWork(connections)
+) : AutoCloseable {
+    private val pool = PostgresConnectionPool(connections, persistence)
+    val unitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants = PostgresTenantRegistry()
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
     private val records = PostgresRecordStore(javaClass.classLoader, MODULES)
     private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
+    private val jobs = PostgresRecalculationStore()
+    private val outbox = PostgresOutboxStore()
+    private val declarations = ProcessDeclarations(emptyList())
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val policyData = BlfObjectPolicyData(store)
@@ -69,14 +84,25 @@ class BlfModelComposition(
         DefaultAuthorizationStep(tenants, authorizingPolicy, policyData, clock), clock,
     )
     val catalog: RulePackageCatalog = RulePackageCatalog(
-        unitOfWork, records, authorization, audit, listOf(snapshot), ProcessDeclarations(emptyList()),
+        unitOfWork, records, authorization, audit, REGISTRY.snapshots, declarations,
         clock, installationId, allowlist, counters, modelCompiler = policy,
     )
+    private val stands = RuleStands(catalog, declarations)
     val objects = ObjectComponent(
-        unitOfWork, store, OutboxEventWriter(PostgresOutboxStore()), authorization, audit, catalog,
-        emptyList(), clock, ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters,
-        modelAttributeChecks = true,
+        unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
+        emptyList(), clock, recalculation = RecalculationScheduler(stands, jobs, clock, trackOpenInputs = true),
+        ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
     )
+    private val rights = RecalculationRightsSource { tx, tenant ->
+        val active = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
+        val model = active?.let { (stand, attributes) -> ModelRecalculationRights(stand, attributes) }
+        RecalculationRights(model, emptyMap())
+    }
+    val recalculation = RecalculationRunner(
+        unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
+    )
+
+    override fun close() = pool.close()
 
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
     fun initialize(tenant: Tenant) {

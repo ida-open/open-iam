@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -69,6 +70,9 @@ class TenantModelPostgresTest {
         app.allowlist.apply(scope, keys.eintraege)
         context = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null, emptySet(), now, UUID.randomUUID().toString())
     }
+
+    @AfterEach
+    fun closePool() = app.close()
 
     @Test
     fun `ausgeliefertes Modell und Compiler entscheiden mit dem echten Objektwert`() {

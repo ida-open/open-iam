@@ -31,7 +31,8 @@ tasks.register<JavaExec>("referenzschema") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("io.github.pt9912.openiam.referenzanwendung.Referenzschema")
     val path = providers.gradleProperty("openiam.schema.ausgabe")
-    doFirst { args(path.get()) }
+    val profile = providers.gradleProperty("openiam.schema.profil").orElse("legacy")
+    doFirst { args(path.get(), profile.get()) }
 }
 
 val durchstich: SourceSet = sourceSets.create("durchstich") {

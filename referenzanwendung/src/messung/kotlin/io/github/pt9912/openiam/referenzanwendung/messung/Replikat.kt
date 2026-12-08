@@ -5,7 +5,10 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
+import io.github.pt9912.openiam.referenzanwendung.BlfModelComposition
+import io.github.pt9912.openiam.referenzanwendung.BlfModelMeasurement
 import java.io.File
+import java.sql.Connection
 import java.sql.DriverManager
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -30,10 +33,7 @@ object Replikat {
         val signal = File(umgebung("MESSUNG_SIGNAL"))
 
         lateinit var verbindungen: MessendeVerbindungen
-        val app = Basiskomposition(
-            { DriverManager.getConnection(url) },
-            lease = { vorrat -> MessendeVerbindungen(vorrat).also { verbindungen = it } },
-        )
+        val app = aufbau(url) { vorrat -> MessendeVerbindungen(vorrat).also { verbindungen = it } }
         val verarbeitet = AtomicInteger()
         val port = BackgroundWorkPort { work, scope -> app.recalculation.runDue(work, scope).also { verarbeitet.addAndGet(it.processed) } }
         val worker = RecalculationWorker(port)
@@ -43,7 +43,7 @@ object Replikat {
         worker.start()
         warten(File(signal, "stopp"))
         worker.close()
-        app.close()
+        app.komposition.close()
 
         File(signal, "ausleihen-$nummer.csv").printWriter().use { aus ->
             aus.println(Ausleihe.KOPF)
@@ -54,6 +54,25 @@ object Replikat {
             "verarbeitet=${verarbeitet.get()}\nfehler=$fehler\ngrundeinstellung=${grundeinstellung(app.persistence)}\n",
         )
     }
+
+    private fun aufbau(url: String, lease: (() -> Connection) -> () -> Connection): Aufbau {
+        val connect = { DriverManager.getConnection(url) }
+        return when (System.getenv("MESSUNG_PROFIL") ?: "legacy") {
+            "legacy" -> {
+                val app = Basiskomposition(connect, lease = lease)
+                Aufbau(app, app.recalculation, app.persistence)
+            }
+            "modell" -> {
+                val app = BlfModelComposition(connect, BlfModelMeasurement.INSTALLATION, lease = lease)
+                Aufbau(app, app.recalculation, app.persistence)
+            }
+            else -> error("Unbekanntes Messprofil")
+        }
+    }
+
+    private data class Aufbau(
+        val komposition: AutoCloseable, val recalculation: BackgroundWorkPort, val persistence: PersistenceSettings,
+    )
 
     /** Fäden, Aufträge je Übernahme und Vorrat der Verbindungen, die dieses Replikat fährt (SPEC-203 Nr. 2 e)). */
     private fun grundeinstellung(vorrat: PersistenceSettings): String =

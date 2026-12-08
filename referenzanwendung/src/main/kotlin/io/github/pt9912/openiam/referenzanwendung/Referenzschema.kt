@@ -18,9 +18,13 @@ object Referenzschema {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val schema = PostgresSchema.deriveExtension(
-            javaClass.classLoader, module, setOf("blf_command", "blf_policy_revision"),
-        )
-        Files.write(Path.of(args.single()), schema.toByteArray())
+        val schema = when (args.getOrElse(1) { "legacy" }) {
+            "legacy" -> PostgresSchema.deriveExtension(
+                javaClass.classLoader, module, setOf("blf_command", "blf_policy_revision"),
+            )
+            "modell" -> BlfModelComposition.schema()
+            else -> error("Unbekanntes Schemaprofil")
+        }
+        Files.write(Path.of(args.first()), schema.toByteArray())
     }
 }

@@ -46,7 +46,7 @@ die() {
 command="${1:-}"
 case "$command" in
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung) ;;
-schema) [ $# -eq 2 ] || die "Aufruf: gradle.sh schema <datei>" ;;
+schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <datei> [legacy|modell]" ;;
 solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
 *) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
 esac
@@ -141,7 +141,8 @@ keycloak | ganzer-weg)
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
-schema) args+=(--offline --dependency-verification strict :referenzanwendung:referenzschema "-Popeniam.schema.ausgabe=$2") ;;
+schema) args+=(--offline --dependency-verification strict :referenzanwendung:referenzschema
+    "-Popeniam.schema.ausgabe=$2" "-Popeniam.schema.profil=${3:-legacy}") ;;
 solid)
 	args=(-p "$pruefer" --no-daemon --console=plain --quiet --offline --parallel --dependency-verification strict pruefen
 		"-Psolid.wurzel=$root" "-Psolid.liste=$2" "-Psolid.konfig=$3" "-Psolid.bericht=$4")

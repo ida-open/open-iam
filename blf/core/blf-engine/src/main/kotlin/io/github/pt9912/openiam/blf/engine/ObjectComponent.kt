@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -63,6 +67,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.loadRejection
 import java.util.UUID
 
 /**
@@ -386,6 +391,7 @@ class ObjectComponent(
         job: RecalculationJob,
         stored: ObjectInstance,
         changed: ObjectInstance,
+        relevant: Set<String> = emptySet(),
     ) {
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
         write(
@@ -393,7 +399,16 @@ class ObjectComponent(
             Writer(job.tenantId, RECALCULATION_ACTOR, job.jobId.toString(), job.causes, job.ruleVersion),
             stored,
             changed,
+            rightsChange = relevant.takeIf { it.isNotEmpty() }?.let { AuditRightsChange(it.sorted(), emptyList()) },
         )
+    }
+
+    internal fun auditRejectedModel(tx: Transaction, job: RecalculationJob, failure: RejectedModelLoad) {
+        val now = clock.now()
+        val caller = Caller(job.tenantId, Principal("system", "recalculation", null),
+            Call(now, emptySet(), job.jobId.toString()))
+        val event = failure.stand.loadRejection(caller, failure.code, now, ids())
+        audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(event))
     }
 
     internal fun calculatedChange(stored: ObjectInstance, values: Map<String, TypedValue?>): ObjectInstance? {
@@ -451,15 +466,17 @@ class ObjectComponent(
         caller: Writer,
         before: ObjectInstance?,
         after: ObjectInstance,
+        rightsChange: AuditRightsChange? = null,
         record: (ObjectWriteResult) -> Unit = {},
     ): ObjectWriteResult {
         val now = clock.now()
         val change = if (before == null) "CREATED" else "UPDATED"
+        val eventId = ids()
         events.append(
             tx,
             caller.tenantId,
             EventDraft(
-                eventId = ids(),
+                eventId = eventId,
                 type = OBJECT_CHANGED,
                 aggregateId = after.id,
                 aggregateVersion = after.version,
@@ -470,7 +487,7 @@ class ObjectComponent(
                 causes = caller.causes,
             ),
         )
-        recalculation?.schedule(tx, caller.tenantId, before, after, caller.causes)
+        recalculation?.schedule(tx, caller.tenantId, before, after, caller.causes, eventId)
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
         val result = result(after)
         record(result)
@@ -489,6 +506,7 @@ class ObjectComponent(
                     outcome = "EXECUTED",
                     rulePackageId = caller.ruleVersion?.packageId,
                     rulePackageVersion = caller.ruleVersion?.version,
+                    rightsChange = rightsChange,
                 ),
             ),
         )

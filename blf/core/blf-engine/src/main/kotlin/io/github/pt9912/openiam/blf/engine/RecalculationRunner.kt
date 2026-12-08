@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -61,8 +63,10 @@ class RecalculationRunner(
     private val maxAttempts: Int = MAX_RECALC_ATTEMPTS,
     private val random: Random = Random.Default,
     private val transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
+    provenanceOutbox: OutboxStore? = null,
 ) : BackgroundWorkPort {
     private val preparation = RecalculationPreparation(stands, rights, writer)
+    private val proof = provenanceOutbox?.let { InitialCalculationProof(jobs, it) }
 
     init {
         require(claimSize >= 1) { "claimSize ist mindestens 1 (SPEC-510)" }
@@ -154,6 +158,8 @@ class RecalculationRunner(
         JobOutcome.RESTING
     } catch (fenced: Fenced) {
         JobOutcome.DISCARDED
+    } catch (failure: RejectedModelLoad) {
+        fail(job, countsAttempt = false, rejectedModel = failure)
     } catch (failure: RuntimeException) {
         if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
             JobOutcome.DISCARDED
@@ -182,9 +188,14 @@ class RecalculationRunner(
         if (prepared == null) throw changed()
         val stored = objects.find(tx, tenantId, current.typeId, current.objectId, forUpdate = true)
         if (stored?.version != prepared.objectVersion) throw changed()
-        if (stored != null && prepared.changed != null) writer.writeBack(tx, current, stored, prepared.changed)
+        if (stored != null && prepared.changed != null) {
+            if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
+            val auditAttributes = if (proof == null) emptySet() else prepared.relevant
+            writer.writeBack(tx, current, stored, prepared.changed, auditAttributes)
+        }
         val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)
         if (!jobs.update(tx, tenantId, done, expectedLeaseVersion = job.leaseVersion)) throw Fenced()
+        if (proof != null) jobs.completeJob(tx, tenantId, job.jobId)
         return JobOutcome.COMPLETED
     }
 
@@ -202,7 +213,9 @@ class RecalculationRunner(
      * Setzt den Auftrag nach `PENDING` mit Backoff bzw. nach `QUARANTINED`, per Compare-and-Set auf die `leaseVersion`
      * der Übernahme. Ein ungezählter Fehler nimmt die Erhöhung dieser Übernahme zurück.
      */
-    private fun fail(job: RecalculationJob, countsAttempt: Boolean): JobOutcome = try {
+    private fun fail(
+        job: RecalculationJob, countsAttempt: Boolean, rejectedModel: RejectedModelLoad? = null,
+    ): JobOutcome = try {
         retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
             counters.lock(tx, job.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, job.tenantId)) return@retrying JobOutcome.RESTING

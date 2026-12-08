@@ -24,6 +24,8 @@ internal class RecalculationPreparation(
         val objectVersion: Long?,
         val changed: ObjectInstance?,
         val mode: CounterMode,
+        val relevant: Set<String> = emptySet(),
+        val inputsRead: Set<AttributeRef> = emptySet(),
     )
 
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
@@ -38,11 +40,14 @@ internal class RecalculationPreparation(
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) return Prepared(inputs, stored.version, null, CounterMode.SHARED)
         val relevant = relevantAttributes(rights, active.flatMap { it.graph })
-        val advance = values.keys.any { attribute ->
-            stored.properties[attribute] != changed.properties[attribute] &&
-                AttributeRef(stored.typeId, attribute) in relevant
-        }
-        return Prepared(inputs, stored.version, changed, if (advance) CounterMode.ADVANCE else CounterMode.SHARED)
+        val outputs = values.keys
+            .filter { stored.properties[it] != changed.properties[it] && AttributeRef(stored.typeId, it) in relevant }
+            .toSet()
+        val mode = if (outputs.isEmpty()) CounterMode.SHARED else CounterMode.ADVANCE
+        val written = values.keys.map { AttributeRef(stored.typeId, it) }.toSet()
+        val direct = stand.graph.filter { it.writes in written }.flatMap { it.reads }.toSet()
+        val inputsRead = readDependencies(direct, stand.graph)
+        return Prepared(inputs, stored.version, changed, mode, outputs, inputsRead)
     }
 
     fun current(tx: Transaction, tenantId: TenantId) =
@@ -53,14 +58,19 @@ internal class RecalculationPreparation(
         val relevant = mutableSetOf(AttributeRef("role", "permissions"))
         rights.model?.attributesByType?.let { relevant.addAll(attributes(it)) }
         rights.targets.values.forEach { relevant.addAll(attributes(it.attributesByType)) }
+        return readDependencies(relevant, graph)
+    }
+
+    private fun readDependencies(start: Set<AttributeRef>, graph: List<RuleDependency>): Set<AttributeRef> {
+        val references = start.toMutableSet()
         val byOutput = graph.groupBy { it.writes }
-        val toVisit = ArrayDeque(relevant)
+        val toVisit = ArrayDeque(start)
         while (toVisit.isNotEmpty()) {
             for (rule in byOutput[toVisit.removeFirst()].orEmpty()) {
-                rule.reads.filterTo(toVisit) { relevant.add(it) }
+                rule.reads.filterTo(toVisit) { references.add(it) }
             }
         }
-        return relevant
+        return references
     }
 
     private fun attributes(byType: Map<String, Set<String>>): List<AttributeRef> =

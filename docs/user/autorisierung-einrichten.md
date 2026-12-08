@@ -19,6 +19,14 @@ Das BLF-Profil registriert einen neutralen Objekttyp. Ein Sicherheitskontext mit
 Policy abgewiesen. Das Profil unterstützt Mandanten- und Objektfragen, Attributschutz, Text und Boolean sowie
 Bedingungen zu Aufrufberechtigungen und skalaren Objektattributen.
 
+Im neutralen Neuberechnungsprofil lädt die Messsteuerung zuerst das Kontrollmodell und das signierte
+Anzeigenamen-Regelpaket. Nach der Bestandsanlage aktiviert sie das Folgemodell. Dieses liest den gespeicherten
+Anzeigenamen und bestimmt zugleich seine Rechterelevanz für den Worker. Steuerung und Replikate nutzen die
+gleiche registrierte PostgreSQL-Komposition und denselben Vorrat für Verbindungen. Bei der ersten Bestimmung
+verbindet der Worker Anlage, Ereignis, Eingaben und Auftrag. Fehlt der Beleg, bleibt der Wert erhalten und
+der Auftrag wartet auf Wiederholung. Eine relevante Änderung nennt im Update-Audit die Attributkennungen.
+
+
 ## Die ausgelieferte Policy anbinden
 
 **Anlass:** Ihre Komposition soll mit der ausgelieferten Policy entscheiden.

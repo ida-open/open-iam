@@ -1,0 +1,20 @@
+{
+  "formatVersion": "1",
+  "packageId": "anzeigename-blf-messung",
+  "version": "1.0.0",
+  "metadata": {"beschreibung": "Anzeigename des BLF-Messobjekts aus Vor- und Familienname"},
+  "schemaRefs": ["blf_messperson"],
+  "rules": [
+    {
+      "ruleId": "display_name", "typeId": "blf_messperson",
+      "effect": {
+        "kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "x_display_name",
+        "value": {"op": "concat", "args": [
+          {"op": "trim", "args": [{"op": "attr", "source": "resource", "name": "x_given_name"}]},
+          {"op": "literal", "type": "TEXT", "value": " "},
+          {"op": "trim", "args": [{"op": "attr", "source": "resource", "name": "x_family_name"}]}
+        ]}
+      }
+    }
+  ]
+}
