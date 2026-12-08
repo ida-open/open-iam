@@ -167,10 +167,12 @@ mit dem gepinnten Schema-Generator auf einer leeren PostgreSQL-Datenbank und pr�
 die Fremdschlüsselabweisung und die Indexwirkung für zwei Mandanten.
 
 Der Test des Autorisierungsschritts in `blf-security` prüft die Ablehnung inaktiver Identitäten,
-vorbehaltene Aktionen und die Zuteilung von Systemrollen pro Policy-Entscheidung. Beim Ausfall des
-`SystemRoleProvider` belegt er die echte Zeitgrenze, die Abweisung vor der Policy und die Erholung
-beim nächsten Aufruf. Der Konstruktor von `DefaultAuthorizationStep` nimmt optional einen
-`SystemRoleProvider` als fünftes Argument an. Der Vier-Argument-Aufruf bindet keinen Provider.
+vorbehaltene Aktionen und die Zuteilung von Systemrollen pro Policy-Entscheidung. Bei Ausfall des `SystemRoleProvider`
+prüft er die Abweisung vor der Policy und die Erholung beim nächsten Aufruf. Die Implementierung verwendet die Vorgabe
+von 1.000 ms. Der Test beobachtet die Abweisung des blockierenden Providers innerhalb seiner Testgrenze von fünf Sekunden
+und prüft, dass der Provider unterbrochen wird. Fehler aus Lesesicht und Policy werden ebenfalls geprüft. Der Konstruktor
+von `DefaultAuthorizationStep` nimmt optional einen `SystemRoleProvider` als fünftes Argument an. Der Vier-Argument-Aufruf
+bindet keinen Provider.
 
 Die Modelltests liegen im internen Testprojekt `:blf-model-tests` unter `blf/testing/blf-model-tests/`.
 `make test` führt seine Tests für die JDK-Matrix aus. Das Projekt bindet `:blf-model` im Testquellsatz ein.

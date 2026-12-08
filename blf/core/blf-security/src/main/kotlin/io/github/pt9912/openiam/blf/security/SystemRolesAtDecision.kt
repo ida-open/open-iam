@@ -6,8 +6,6 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SystemRole
 import io.github.pt9912.openiam.blf.api.SystemRoleProvider
-import io.github.pt9912.openiam.blf.model.CanonicalJson
-import java.time.format.DateTimeFormatterBuilder
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -27,7 +25,7 @@ internal class SystemRolesAtDecision(private val provider: SystemRoleProvider, p
         Thread.ofVirtual().inheritInheritableThreadLocals(false).start(task)
         val roles = await(task, started)
         if (roles != null) return roles
-        logFailure(caller, action, started)
+        AuthorizationLog.providerUnavailable(caller, action, clock.now(), started)
         throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
     }
 
@@ -46,29 +44,8 @@ internal class SystemRolesAtDecision(private val provider: SystemRoleProvider, p
         null
     }
 
-    private fun logFailure(caller: Caller, action: String, started: Long) {
-        logger.log(
-            System.Logger.Level.WARNING,
-            CanonicalJson.write(
-                mapOf(
-                    "timestamp" to logTimestamp.format(clock.now()),
-                    "correlation_id" to caller.call.correlationId,
-                    "tenant_id" to caller.tenantId.value,
-                    "operation" to "authorize",
-                    "result" to ErrorCode.POLICY_UNAVAILABLE.name,
-                    "duration_ms" to TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
-                    "action" to action,
-                    "outcome" to "FAILED",
-                    "code" to ErrorCode.POLICY_UNAVAILABLE.name,
-                ),
-            ),
-        )
-    }
-
     private companion object {
         const val POLICY_MAX_DURATION_MS = 1_000L
         val TIMEOUT_NANOS = TimeUnit.MILLISECONDS.toNanos(POLICY_MAX_DURATION_MS)
-        val logTimestamp = DateTimeFormatterBuilder().appendInstant(3).toFormatter()
-        val logger: System.Logger = System.getLogger("open-iam.authorization")
     }
 }

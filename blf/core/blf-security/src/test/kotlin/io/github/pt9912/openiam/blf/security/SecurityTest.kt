@@ -58,6 +58,7 @@ import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Subject
 import io.github.pt9912.openiam.blf.api.SystemRole
@@ -69,10 +70,12 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ViewRelation
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
+import java.io.IOException
 import java.lang.reflect.Proxy
 import java.time.Duration
 import java.time.Instant
@@ -80,7 +83,12 @@ import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.logging.Handler
+import java.util.logging.LogRecord
+import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.api.assertThrows
@@ -193,6 +201,71 @@ class SecurityTest {
             Instant.EPOCH
         }
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { broken.authorize(tx, caller, question) }.code)
+    }
+
+    private fun failingSteps(failure: Throwable) = listOf(
+        DefaultAuthorizationStep(registry, policy { throw AssertionError("Policy darf nicht laufen") },
+            { _, _, _ -> throw failure }, { Instant.EPOCH }),
+        step(policy { throw failure }),
+    )
+
+    @Test
+    fun `gepruefte Adapterausnahmen in Lesesicht und Policy sind POLICY_UNAVAILABLE`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        for (authorization in failingSteps(IOException("Verbindung"))) {
+            val failure = assertThrows<BlfException> { authorization.authorize(tx, caller, question) }
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+        }
+    }
+
+    @Test
+    fun `Transaktions- und Scopefehler bleiben aus Lesesicht und Policy unveraendert`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val transaction = TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        for (authorization in failingSteps(transaction)) {
+            assertSame(transaction, assertThrows<TransactionFailed> { authorization.authorize(tx, caller, question) })
+        }
+        val scope = ScopeViolation()
+        for (authorization in failingSteps(scope)) {
+            assertSame(scope, assertThrows<ScopeViolation> { authorization.authorize(tx, caller, question) })
+        }
+    }
+
+    @Test
+    fun `Laufzeitabbrueche aus Lesesicht und Policy bleiben unveraendert und tragen die Korrelations-ID im Log`() {
+        val resolved = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val logger = Logger.getLogger("open-iam.authorization")
+        val records = mutableListOf<LogRecord>()
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) { records += record }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        val abort = AssertionError("sensible Adapterdaten")
+        logger.addHandler(handler)
+        try {
+            for ((index, authorization) in failingSteps(abort).withIndex()) {
+                val correlationId = "abort-$index"
+                val caller = resolved.copy(call = resolved.call.copy(correlationId = correlationId))
+                assertSame(abort, assertThrows<AssertionError> { authorization.authorize(tx, caller, question) })
+                val record = records.single { it.message.contains("\"correlation_id\":\"$correlationId\"") }
+                assertNull(record.thrown)
+                val actual = record.message.replace(Regex("\"duration_ms\":[0-9]+"), "\"duration_ms\":0")
+                assertEquals(CanonicalJson.write(mapOf(
+                    "action" to "object.read",
+                    "code" to null,
+                    "correlation_id" to correlationId,
+                    "duration_ms" to 0,
+                    "operation" to "authorize",
+                    "outcome" to "ABORTED",
+                    "result" to "ABORTED",
+                    "tenant_id" to "a",
+                    "timestamp" to "1970-01-01T00:00:00.000Z",
+                )), actual)
+            }
+        } finally {
+            logger.removeHandler(handler)
+        }
     }
 
     @Test

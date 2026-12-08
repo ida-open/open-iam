@@ -68,10 +68,11 @@ class DefaultAuthorizationStep(
         if (caller.identity?.active == false) throw BlfException(ErrorCode.ACCESS_DENIED)
         if (questions.isEmpty()) return emptyList()
         val requests = questions.map { request(caller, it) }
-        val view = policyAttempt { policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null) }
-            ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        val view = policyAttempt(caller, requests.first().action) {
+            policyData.view(tx, TransactionScope.Tenant(caller.tenantId), null)
+        } ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         return requests.map { request ->
-            val decision = policyAttempt { policy.decide(view, request) }
+            val decision = policyAttempt(caller, request.action) { policy.decide(view, request) }
                 ?: PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
             requirePermission(request.action, decision)
             decision
@@ -99,14 +100,24 @@ class DefaultAuthorizationStep(
         }
     }
 
-    private inline fun <T> policyAttempt(attempt: () -> T?): T? = try {
-        attempt()
-    } catch (failure: TransactionFailed) {
-        throw failure
-    } catch (failure: ScopeViolation) {
-        throw failure
-    } catch (_: RuntimeException) {
-        null
+    private inline fun <T> policyAttempt(caller: Caller, action: String, attempt: () -> T?): T? {
+        val started = System.nanoTime()
+        return try {
+            attempt()
+        } catch (failure: TransactionFailed) {
+            throw failure
+        } catch (failure: ScopeViolation) {
+            throw failure
+        } catch (failure: Error) {
+            // Auch bei einem Fehler beim Loggen erreicht der ursprüngliche Laufzeitfehler den Aufrufer.
+            runCatching { AuthorizationLog.aborted(caller, action, clock.now(), started) }
+            throw failure
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private companion object {
