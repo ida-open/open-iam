@@ -102,7 +102,7 @@ Defaultmasken beiderseits Position 32. Die generierten Kopiermethoden behalten K
 Für Akteur, Ergebnis, Feldbindung und Referenzzählung ändern Gegenproben jeweils eine Eigenschaft.
 Bestehende Hash-Vektoren und Scope-Gegenproben bleiben im Sensor. Die neue Stapelprobe setzt jede Form an zweite Stelle.
 
-**Offener Träger:** [`slice-187`](../open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md)
+**Offener Träger:** [`slice-187`](../next/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md)
 trägt die genaue `organisation.transition`- und `linkRef`-Matrix. SPEC-340 Nr. 2 ordnet den Ruheeintrag nach Art und
 Bezug, während SPEC-341 Nr. 3 die ausgegebene Referenz und Übergangscodes benennt. Die Matrix braucht eine
 Festlegung für verwaltete Schreibabweisungen, Wegfall, Relation und die vier Stellungstypen.

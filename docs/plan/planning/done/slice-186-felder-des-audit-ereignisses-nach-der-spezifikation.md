@@ -114,7 +114,7 @@ weist neue, noch nicht kodierte Eingänge vor dem Anhängen ab. Deren kanonische
 - `TenantChange` verwendet die geschlossenen Übergänge und den bestehenden `TenantState` aus SPEC-301.
   Bei einem Ereignis für den vorhandenen Mandanten trägt die Gruppe den beschriebenen Zustandsstand.
   `TENANT_CHANGE` mit `REJECTED` im Installationsaudit lässt sich ohne die Zustandsgruppe ausdrücken.
-  [Slice 187](../open/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) trägt die offene
+  [Slice 187](../next/slice-187-luecken-der-audit-ports-architect-entscheid-danach-faelle.md) trägt die offene
   Feldform dieser Installationsabweisung. Kein Typ setzt dafür einen Zustand voraus.
 
 Die API-Tests prüfen die Scope-Alternative, die unveränderte Mandanten-Aufrufform sowie Pflicht und Ausschluss
