@@ -14,9 +14,12 @@ import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.sql.DriverManager
+import java.sql.SQLException
 import java.time.Instant
 import java.util.HexFormat
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -79,13 +82,17 @@ class AuditSupplementDurchstichTest {
         db.append(tenant, listOf(evaluated.draft))
         db.append(installation, listOf(installed.draft))
         val tenantPayload = payload(evaluated)
+        val decisionId = requireNotNull(evaluated.draft.decisionId).toString()
         checkFailures(db, tenant, listOf(
+            tenantPayload.replace(decisionId, "fehlerhafter-pruefwert"),
             withField(tenantPayload, "tenantId", quote("other-tenant")),
             withField(tenantPayload, "previousHash", quote("wrong-hash")),
             withField(tenantPayload, "actor", "{}"),
             withField(tenantPayload, "unbekannt", "true"),
             withField(tenantPayload, "decisionId", "null"),
+            withField(tenantPayload, "decisionId", quote(decisionId)),
             withField(tenantPayload, "evaluations", "[]"),
+            tenantPayload.replace("\"matchedRuleIds\":[],", "\"matchedRuleIds\":[],\"matchedRuleIds\":[],"),
             tenantPayload.replace("\"matchedRuleIds\":[]", "\"matchedRuleIds\":2"),
             tenantPayload.replace("\"matchedRuleIds\":[],", ""),
         ), tenantPayload)
@@ -95,6 +102,7 @@ class AuditSupplementDurchstichTest {
             withField(installedPayload, "installationId", quote("other-installation")),
             withField(installedPayload, "eventHash", quote("wrong-hash")),
             withField(installedPayload, "archiveChange", "null"),
+            withField(installedPayload, "archiveChange", """{"justification":"decision-01"}"""),
         ), installedPayload)
         assertEquals(listOf(evaluated.draft), db.records(tenant).map { it.event.draft })
         assertEquals(listOf(installed.draft), db.records(installation).map { it.event.draft })
@@ -105,6 +113,11 @@ class AuditSupplementDurchstichTest {
             db.replacePayload(scope, payload)
             val error = assertThrows(TransactionFailed::class.java) { db.records(scope) }
             assertEquals(TransactionFailed.Kind.UNAVAILABLE, error.kind)
+            assertEquals("UNAVAILABLE", error.message)
+            val cause = assertInstanceOf(SQLException::class.java, error.cause)
+            assertEquals("Die Audit-Zeile ist nicht lesbar", cause.message)
+            assertNull(cause.cause)
+            assertNull(cause.nextException)
         }
         db.replacePayload(scope, valid)
     }

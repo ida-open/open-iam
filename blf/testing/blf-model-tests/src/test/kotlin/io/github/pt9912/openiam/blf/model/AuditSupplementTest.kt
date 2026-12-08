@@ -61,14 +61,18 @@ class AuditSupplementTest {
 
     @Test
     fun `der Kontosuchwert führt 32 Byte in genau einer Base64url-Form`() {
+        val bytes = ByteArray(32) { it.toByte() }
+        bytes[0] = 0xfb.toByte()
+        bytes[1] = 0xff.toByte()
         val event = draft.copy(action = "INVENTORY_ACTION", inventory = AuditInventory(
-            "REPLACED", "target", id, accountRef = AuditAccountSearchValue(ByteArray(32) { it.toByte() }),
+            "REPLACED", "target", id, accountRef = AuditAccountSearchValue(bytes),
         ))
-        val canonical = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        val canonical = "-_8CAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
         val text = """{"inventory":{"accountRef":"$canonical","identityId":"$id","targetId":"target","transition":"REPLACED"}}"""
         assertEquals(text, AuditJson.storedTenantSupplement(event))
         assertEquals(event, read(event, text))
-        listOf("", canonical.dropLast(2), "$canonical=", canonical.dropLast(1) + "9").forEach { invalid ->
+        val standard = "+/8CAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+        listOf("", canonical.dropLast(2), "$canonical=", canonical.dropLast(1) + "9", standard).forEach { invalid ->
             assertThrows(IllegalArgumentException::class.java) { read(event, text.replace(canonical, invalid)) }
         }
     }

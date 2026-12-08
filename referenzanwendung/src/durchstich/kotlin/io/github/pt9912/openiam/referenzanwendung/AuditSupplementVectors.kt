@@ -96,7 +96,7 @@ internal object AuditSupplementVectors {
             it.copy(allowlistChange = AllowlistChange(listOf("add"), emptyList(), listOf("change")))
         },
         vector("plain", "ISSUER_TENANT_REJECTED", ObjectRef("TENANT", null, "unknown", null)) {
-            it.copy(outcome = "REJECTED", reasonCode = "TENANT_UNKNOWN")
+            it.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED")
         },
     ))
 
@@ -124,7 +124,7 @@ internal object AuditSupplementVectors {
                 TenantChangeTransition.SUSPEND, TenantState.SUSPENDED, TenantState.ACTIVE,
             ))
         },
-        vector("approval", "RULE_PACKAGE_CHANGE", ObjectRef("RULE_PACKAGE", null, "policy", null)) {
+        vector("approval", "RULE_PACKAGE_CHANGE", ObjectRef("RULE_PACKAGE", null, "policy", 4)) {
             it.copy(ruleApproval = RuleApprovalChange(RuleApprovalTransition.ACTIVATED, "3.01", "sha256:$removedHash",
                 AuditApprovalSigner("issuer", "author", "a-key"), AuditApprovalSigner("issuer", "approver", "b-key")))
         },
@@ -193,11 +193,14 @@ internal object AuditSupplementVectors {
             ), sourceCounts))
         },
         vector("inventory", "INVENTORY_ACTION", identity) {
+            val bytes = ByteArray(32) { index -> index.toByte() }
+            bytes[0] = 0xfb.toByte()
+            bytes[1] = 0xff.toByte()
             it.copy(inventory = AuditInventory("REPLACED", "target", identityId = firstId,
-                accountRef = AuditAccountSearchValue(ByteArray(32) { index -> index.toByte() })))
+                accountRef = AuditAccountSearchValue(bytes)))
         },
         vector("targetSetting", "TARGET_SETTING_CHANGE", ObjectRef("TARGET_SETTING", null, "target", null)) {
-            it.copy(targetSetting = AuditTargetSetting(false))
+            it.copy(targetSetting = AuditTargetSetting(false), targetChange = AuditTargetChange("DISABLE"))
         },
         vector("targetChange", "MAPPING_CHANGE", ObjectRef("MAPPING", null, "target", 1)) {
             it.copy(targetChange = AuditTargetChange("PROPOSE", changeId = firstId, state = "PENDING",

@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
+import io.github.pt9912.openiam.blf.api.AuditDecisionJustification
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditGap
@@ -161,6 +162,48 @@ class AuditLesepfadDurchstichTest {
         val expectedAddedHash = "51ddfb0b5d4ccfa664ef4fc82dcfec420f4474c19d75cb5036b9068044445c3d"
         assertEquals(AuditRecord(AuditEvent(added, newHash, expectedAddedHash), COMMITTED), appended)
         assertEquals(listOf(old, record, appended), db.chain(scope))
+    }
+
+    @Test
+    fun `eine Installations-Altzeile bleibt lesbar und verkettet das nächste Glied`() {
+        val db = derived("audit_installation_chain_legacy")
+        val scope = TransactionScope.Installation
+        val root = "82a9de4ba3e69fdb5c08a85870bbbd3142599f681d40679aa3e555945fd117f6"
+        val oldHash = "4c74bca1f2474f54bca20fc269e28af01c38f223acdf617429e2991dfa29b324"
+        val newHash = "be3ff6bea5bf795f1f1e0f51dafb1f8b17a871806afcde982b9e34fb56ba0f2f"
+        val oldId = UUID(0, 301)
+        db.execute(
+            """
+            INSERT INTO blf_installation_audit_head (singleton, installation_id, root_hash, sequence, audit_id, event_hash)
+            VALUES (TRUE, '$INSTALLATION', '$root', 1, '$oldId', '$oldHash');
+            INSERT INTO blf_installation_audit_event (installation_id, sequence, audit_id, action, occurred_at,
+                correlation_id, outcome, previous_hash, event_hash, appended_at, payload)
+            VALUES ('$INSTALLATION', 1, '$oldId', 'ISSUER_TENANT_REJECTED', '2026-12-03T10:00:00.123Z',
+                'read-301', 'REJECTED', '$root', '$oldHash', '2026-12-03T10:00:01.789Z',
+                '{"actor":{"issuer":"issuer","principalId":"principal"},
+                  "objectRef":{"id":"old-requested","kind":"TENANT"},"reasonCode":"ACCESS_DENIED"}');
+            """.trimIndent(),
+        )
+        val oldDraft = draft(scope, 301).copy(
+            actor = Actor("issuer", "principal"), action = "ISSUER_TENANT_REJECTED",
+            objectRef = ObjectRef("TENANT", null, "old-requested", null),
+            occurredAt = Instant.parse("2026-12-03T10:00:00.123Z"), outcome = "REJECTED", reasonCode = "ACCESS_DENIED",
+        )
+        val oldRecord = AuditRecord(AuditEvent(oldDraft, root, oldHash), Instant.parse("2026-12-03T10:00:01.789Z"))
+        val read = db.chain(scope).single()
+        assertEquals(oldRecord, read)
+        assertEquals(oldHash, ChainedAuditWriter.eventHash(read.event.draft, root))
+
+        val newDraft = draft(scope, 302).copy(
+            actor = Actor("system", "bootstrap"), action = "ARCHIVE_DISABLED",
+            objectRef = ObjectRef("ARCHIVE", null, INSTALLATION, null),
+            archiveChange = AuditDecisionJustification("decision-archive"),
+        )
+        val newRecord = AuditRecord(AuditEvent(newDraft, oldHash, newHash), COMMITTED)
+        assertEquals(newRecord, db.append(newDraft, COMMITTED))
+        db.unit.execute(scope) { db.chain.archive(it, scope, oldId) }
+        assertEquals(listOf(oldRecord, newRecord), db.chain(scope))
+        assertEquals(listOf(newRecord), db.unit.execute(scope) { db.chain.records(it, scope, oldId, 2) })
     }
 
     @Test
