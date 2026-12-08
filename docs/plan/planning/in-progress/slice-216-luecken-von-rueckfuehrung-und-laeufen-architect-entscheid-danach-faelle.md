@@ -61,18 +61,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Einstieg belegt ein isolierter Fall die festgelegte Rangfolge von Form und Erlaubnis.
-- [ ] `PSEUDO-E2E-006.18` und `PSEUDO-E2E-009.11` prüfen den Rand exakt. Die Gegenprobe ändert nur den Vergleich.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Je Einstieg belegt ein isolierter Fall die festgelegte Rangfolge von Form und Erlaubnis.
+- [x] `PSEUDO-E2E-006.18` und `PSEUDO-E2E-009.11` prüfen den Rand exakt. Die Gegenprobe ändert nur den Vergleich.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -138,9 +138,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Architect entscheidet eine Lücke anders, als `slice-167` sie liest; Fälle und Doubles von `slice-167` sind dann
-  nachzuziehen — **Ausgang:** bei Closure.
+  nachzuziehen — **Ausgang:** eingetreten und behoben. Die Vergleichsgrenzen und Mehrfachabweisungen sind in den
+  Fällen verkörpert.
 - Eine Festlegung ist am Port nicht sichtbar (etwa ein Zustand, den die Fixture des Ports nicht herstellt);
-  sie steht als Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
+  sie steht als Teil-Vermerk statt als Fall — **Ausgang:** entfallen für §1. Der bestehende Aufbau kann die
+  Aufbewahrungsfrist und den Folgezustand setzen.
 
 ## 7. Closure-Notiz
 
@@ -156,12 +158,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Fälle kombinieren Kontext, Formfehler und fehlende Berechtigung für `request`, `decide`
+  und `resume`. Gültige Wiederholungen bestehen genau bis zum Fristende. Ein geänderter Inhalt kollidiert
+  dort weiterhin. Nach dem Fristende entscheidet der aktuelle Fachzustand.
+- **Was ging anders als geplant:** Das Review ergänzte den fehlenden Mandanten mit ungültiger Kennung nach `READY`. Im
+  ersten
+  JVM-Lauf färbte der historische Grant-Mutant auch den neuen Test zur erneuten Ablehnung nach Ablauf.
+  Die erwartete Fallmenge nennt jetzt alle beobachteten Wege.
+- **Nachweis:** `make gates` und die drei Durchstich-Targets endeten auf `6bb85616` mit Exit 0.
+  [Code-Review](../../../reviews/2026-12-08-slice-216-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-216-code-review-r2.md) ·
+  [Katalognachschau](../../../reviews/2026-12-08-slice-180-slice-216-katalog-nachschau.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-216-verifikation.md).
+- **Steering-Loop-Eintrag:** Ein Randfall zur Befehlsaufzeichnung verändert den aktuellen Zustand vor dem zweiten
+  Aufruf.
+  Dadurch unterscheidet das Orakel eine gespeicherte Antwort von einer gleich aussehenden neuen Ausführung.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` führt den Beleg dieses Slice.
+- **Folge-Slices:** Die gebundene Schicht mit Persistenz und produktivem Auflösungspfad trägt `wave-004-kern`;
+  `slice-168` beobachtet dort den Rückführungsfall am Kern.
+- **Risiken aus §6:** Die Ausgänge stehen bei den einzelnen Risiken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
