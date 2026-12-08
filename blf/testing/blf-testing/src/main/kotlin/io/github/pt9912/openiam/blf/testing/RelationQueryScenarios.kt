@@ -139,6 +139,8 @@ internal object RelationQueryScenarios {
         }
         checksTheFormOfTheQuery(admin, source, targets[0])
         omitsWhatTheEndsHide(source, targets)
+        holdsRelationAdmission(source, targets[0])
+        hiddenRelationsDoNotMakePages(admin, source, targets)
     }
 
     private fun ObjectPortsSubject.checksTheFormOfTheQuery(admin: SecurityContext, source: UUID, target: UUID) {
@@ -190,6 +192,77 @@ internal object RelationQueryScenarios {
         }
         expectCode(ErrorCode.ACCESS_DENIED, "listRelations nach einem Ziel ohne Recht") {
             queries.listRelations(partial, RelationQuery(LINK, targetId = targets[1]))
+        }
+    }
+
+    private fun ObjectPortsSubject.holdsRelationAdmission(source: UUID, target: UUID) {
+        val nobody = fixture.principal(A, "no-relation-read", ObjectRights())
+        val restricted = fixture.principal(A, "reads-end", ObjectRights(readObjects = setOf(source, target)))
+        val request = RelationQuery(LINK, sourceId = source)
+        val categories = listOf(
+            request.copy(relationTypeId = "LINK") to ErrorCode.SCHEMA_VALIDATION_FAILED,
+            request.copy(relationTypeId = "") to ErrorCode.SCHEMA_VALIDATION_FAILED,
+            request.copy(relationTypeId = "a".repeat(41)) to ErrorCode.SCHEMA_VALIDATION_FAILED,
+            request.copy(sourceId = null) to ErrorCode.SCHEMA_VALIDATION_FAILED,
+            request.copy(targetId = target) to ErrorCode.SCHEMA_VALIDATION_FAILED,
+            request.copy(relationTypeId = "a".repeat(40)) to ErrorCode.ACCESS_DENIED,
+            request.copy(relationTypeId = "unbekannt") to ErrorCode.ACCESS_DENIED,
+            request.copy(cursor = "x") to ErrorCode.ACCESS_DENIED,
+            request.copy(limit = 0) to ErrorCode.ACCESS_DENIED,
+        )
+        for ((query, code) in categories) {
+            expectCode(code, "listRelations ohne Leserecht, Typ, Ende und Seiteneingaben") {
+                queries.listRelations(nobody, query)
+            }
+        }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "listRelations mit lesbarem Ende und unbekannter Relationsart") {
+            queries.listRelations(restricted, request.copy(relationTypeId = "unbekannt"))
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "listRelations nach unlesbarem Ziel mit ungültiger Seitengröße") {
+            queries.listRelations(nobody, RelationQuery(LINK, targetId = target, limit = 0))
+        }
+    }
+
+    private fun ObjectPortsSubject.hiddenRelationsDoNotMakePages(
+        admin: SecurityContext,
+        source: UUID,
+        targets: List<UUID>,
+    ) {
+        val anotherHiddenTarget = create(admin, "unsichtbares-ziel").objectId
+        fixture.nextIds(lowId(5))
+        link(admin, source, anotherHiddenTarget)
+        val sourceReader = fixture.principal(
+            A, "sources-page", ObjectRights(readObjects = setOf(source, targets[0], targets[2])),
+        )
+        assertTwoReadableRelations(sourceReader, RelationQuery(LINK, sourceId = source), listOf(lowId(10), lowId(30)))
+
+        val target = create(admin, "seitenziel").objectId
+        val sources = (1..4).map { create(admin, "quelle-$it").objectId }
+        fixture.nextIds(lowId(51), lowId(52), lowId(53), lowId(54))
+        sources.forEach { link(admin, it, target) }
+        val targetReader = fixture.principal(
+            A, "targets-page", ObjectRights(readObjects = setOf(target, sources[1], sources[2])),
+        )
+        assertTwoReadableRelations(targetReader, RelationQuery(LINK, targetId = target), listOf(lowId(52), lowId(53)))
+    }
+
+    private fun ObjectPortsSubject.assertTwoReadableRelations(
+        reader: SecurityContext,
+        query: RelationQuery,
+        visibleIds: List<UUID>,
+    ) {
+        val singlePage = queries.listRelations(reader, query.copy(limit = 2))
+        oracle(singlePage.items.map { it.relationId } == visibleIds && singlePage.nextCursor == null) {
+            "unsichtbare Relationen dürfen weder Seitenplatz noch Folgecursor begründen: $singlePage"
+        }
+        val firstPage = queries.listRelations(reader, query.copy(limit = 1))
+        oracle(firstPage.items.map { it.relationId } == visibleIds.take(1) &&
+            firstPage.nextCursor == visibleIds.first().toString()) {
+            "der Folgecursor einer Seite zu 1 muss auf den letzten lesbaren Eintrag zeigen: $firstPage"
+        }
+        val secondPage = queries.listRelations(reader, query.copy(limit = 1, cursor = firstPage.nextCursor))
+        oracle(secondPage.items.map { it.relationId } == visibleIds.drop(1) && secondPage.nextCursor == null) {
+            "nach dem letzten lesbaren Eintrag darf kein Folgecursor stehen: $secondPage"
         }
     }
 

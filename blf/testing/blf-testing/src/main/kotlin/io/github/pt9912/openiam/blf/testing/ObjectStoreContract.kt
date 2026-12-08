@@ -43,7 +43,7 @@ object ObjectStoreContract {
     private val cases = listOf(
         ContractCase("PERS-CT-01", ::abortKeepsNothing),
         ContractCase("PERS-CT-04", ::violationsAreReported).partial(
-            "ohne RELATION_INVALID für zweite Relation bei max 1 und fehlendes Ziel (Fall des RelationStore)",
+            "ohne RELATION_INVALID für zweite Relation bei max 1 oder ein fehlendes Ende (Fall des RelationStore)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("PERS-CT-20", ObjectStoreRules::orderAndHistory),
@@ -150,7 +150,8 @@ object ObjectStoreContract {
     /**
      * `PERS-CT-04`: Eine veraltete `expectedVersion` ist bei `update` und `delete` `false` ohne Wirkung; ein doppelter
      * `@Unique`-Wert ist bei `insert`, `update` und in den Gleichheitsformen `UNIQUENESS_VIOLATED`; das Löschen eines
-     * referenzierten Objekts ist `OBJECT_REFERENCED`, danach entfernt `delete` Objekt, Historie und Gleichheitsformen.
+     * Objekts mit ein- oder ausgehender Relation ist `OBJECT_REFERENCED`. Nach dem Entfernen der Relation entfernt
+     * `delete` Objekt, Historie und Gleichheitsformen.
      */
     private fun violationsAreReported(subject: ObjectStoreSubject) = with(subject) {
         val first = contractId(10)
@@ -209,11 +210,10 @@ object ObjectStoreContract {
     private fun ObjectStoreSubject.referencedObjectsStay(first: UUID, second: UUID, third: UUID) {
         val link = RelationInstance(A, contractId(13), RELATION_MANY, first, second, 1)
         unitOfWork.inTenant(A) { tx -> relations.insert(tx, A, link) }
-        expectViolation("delete eines referenzierten Objekts", StoreViolationCode.OBJECT_REFERENCED, OBJECT_TYPE) {
-            unitOfWork.inTenant(A) { tx -> store.delete(tx, A, OBJECT_TYPE, second, 1) }
-        }
-        oracle(find(A, second) != null && versions(A, second).size == 1) {
-            "OBJECT_REFERENCED ließ das Objekt nicht stehen"
+        rejectsDeleteWithRelation(second, 1, "eingehend")
+        rejectsDeleteWithRelation(first, 2, "ausgehend")
+        oracle(unitOfWork.read(A) { tx -> relations.find(tx, A, RELATION_MANY, link.relationId) } == link) {
+            "ein abgewiesenes delete entfernte die Relation"
         }
         unitOfWork.inTenant(A) { tx ->
             oracle(relations.delete(tx, A, RELATION_MANY, link.relationId, 1)) { "delete der Relation ist false" }
@@ -229,6 +229,17 @@ object ObjectStoreContract {
         }
         oracle(byForm(A, contractForm(KEY_ONE, "x").form) == entries(third)) {
             "nach delete ist der Wert oder die Form nicht wieder frei für ein anderes Objekt"
+        }
+    }
+
+    private fun ObjectStoreSubject.rejectsDeleteWithRelation(id: UUID, version: Long, direction: String) {
+        val before = find(A, id)
+        val history = versions(A, id)
+        expectViolation("delete mit Relation ($direction)", StoreViolationCode.OBJECT_REFERENCED, OBJECT_TYPE) {
+            unitOfWork.inTenant(A) { tx -> store.delete(tx, A, OBJECT_TYPE, id, version) }
+        }
+        oracle(find(A, id) == before && versions(A, id) == history) {
+            "OBJECT_REFERENCED bei Relation ($direction) änderte Objekt oder Historie"
         }
     }
 

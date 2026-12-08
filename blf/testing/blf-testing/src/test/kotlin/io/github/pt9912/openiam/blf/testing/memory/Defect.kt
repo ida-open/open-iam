@@ -70,6 +70,7 @@ enum class Defect {
 
     /** `delete` löscht ein Objekt mit eingehender Relation. */
     REFERENCED_DELETE_ALLOWED,
+    SOURCE_REFERENCED_DELETE_ALLOWED,
 
     /** `page` und `pageByValue` ordnen nach der vorzeichenbehafteten statt der vorzeichenlosen Kennung. */
     PAGE_ORDER_SIGNED,
@@ -166,6 +167,7 @@ enum class Defect {
 
     /** `insert` einer Relation verlangt kein Ziel im Mandanten. */
     TARGET_NOT_REQUIRED,
+    SOURCE_NOT_REQUIRED,
 
     /** `insert` einer Relation nimmt ein Ziel, das nur ein anderer Mandant trägt. */
     TARGET_IN_ANY_TENANT,

@@ -31,6 +31,20 @@ class ObjectPortViolationTest {
         Violation(ObjectQueryScenarios.PORT_ID, defect, scenarios.map { "OQP-SC-%02d".format(it) }.toSet())
 
     private val violations = listOf(
+        cmd(ObjectPortDefect.CMD_RELATION_WRONG_SOURCE_ACCEPTED, 8),
+        cmd(ObjectPortDefect.CMD_RELATION_WRONG_TARGET_ACCEPTED, 8),
+        cmd(ObjectPortDefect.CMD_REMOVE_RELATION_WRONG_SOURCE_ACCEPTED, 5),
+        cmd(ObjectPortDefect.CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ, 5, 9),
+        cmd(ObjectPortDefect.CMD_REMOVE_TARGET_UNCHECKED, 5, 9),
+        cmd(ObjectPortDefect.CMD_DELETE_NAMES_REMOVED_RELATIONS, 7),
+        qry(ObjectPortDefect.QRY_LIST_TYPE_FORM_UNCHECKED, 4),
+        qry(ObjectPortDefect.QRY_LIST_UNKNOWN_TYPE_BEFORE_PERMISSION, 4),
+        qry(ObjectPortDefect.QRY_LIST_PAGE_BEFORE_PERMISSION, 4),
+        qry(ObjectPortDefect.QRY_RELATIONS_TYPE_FORM_UNCHECKED, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_UNKNOWN_TYPE_BEFORE_PERMISSION, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_PAGE_BEFORE_PERMISSION, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_OTHER_END_UNREADABLE_COUNTS, 6),
+        qry(ObjectPortDefect.QRY_RELATIONS_CURSOR_FOR_UNREADABLE, 6),
         cmd(ObjectPortDefect.CMD_CID_UNCHECKED, 13),
         cmd(ObjectPortDefect.CMD_CID_LENGTH_127, 13),
         cmd(ObjectPortDefect.CMD_CID_LENGTH_129, 13),

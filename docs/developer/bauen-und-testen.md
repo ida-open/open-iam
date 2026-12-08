@@ -168,6 +168,11 @@ Die Gradle-Konfiguration verlangt einen leeren Hauptquellsatz und weist Projekta
 die Gruppe mit Rest und die Scope-Abweisung. Jede Einheit ist eine fällige Zählerzeile der Installation.
 Der Testkit-Aufbau gibt die Gruppengröße für `EVENT_CAUSES_CLEANUP_BATCH_SIZE` an.
 
+Die Szenarien `OCP-SC` und `OQP-SC` prüfen für Objekte und Relationen die Form- und Berechtigungsreihenfolge,
+Existenzaussagen, Seitengröße und Folgecursor anhand lesbarer Relationen. `PERS-CT-04` prüft beide Enden einer
+Relation im Speicher. Die Entscheidungen tatsächlich ausgewerteter Regelpakete bei `delete` sind ein Teil-Vermerk
+des Objekt-Vertragsberichts und folgen der produktiven Regelumsetzung.
+
 Die Audit-Szenarien in `blf-testing` registrieren `audit-query` (`AUQ-SC`), `audit-verifier` (`AVR-SC`),
 `audit-retention` (`ART-SC`), `issuer-rejection` (`IRP-SC`) und `issuer-key-record` (`IKR-SC`). Der Adapter verbindet
 pro Szenario den jeweiligen öffentlichen Driving Port mit `AuditQueryFixture`, `FixtureAuditVerifier`,

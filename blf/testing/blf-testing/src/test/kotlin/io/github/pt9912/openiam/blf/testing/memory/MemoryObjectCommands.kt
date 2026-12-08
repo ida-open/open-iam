@@ -153,9 +153,9 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         additions: List<RelationAddition>,
     ): List<Added> = (if (d(CMD_CREATE_DUPLICATE_TARGETS)) additions else additions.distinct()).map { addition ->
         val declaration = declaration(addition.relationTypeId)
-        if (declaration.sourceTypeId != sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        requireSourceType(declaration, sourceTypeId)
         val target = target(tenantId, grants, addition.targetId)
-        if (target.typeId != declaration.targetTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        requireTargetType(declaration, target.typeId)
         val present = existing(tenantId, addition.relationTypeId, sourceId, target.id)
         Added(addition.relationTypeId, addition.targetId, present.takeUnless { d(CMD_RELATION_EXISTING_DUPLICATES) })
     }
@@ -257,7 +257,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         command.removeRelations.forEach { requireRelationDeleteRight(grants, it.relationTypeId) }
         early(CMD_PSEUDO_BEFORE_RELATIONS, tenantId, command.typeId, command.properties)
         val added = plan(tenantId, grants, command.typeId, stored.id, command.addRelations)
-        val removed = removals(tenantId, stored.id, command.removeRelations)
+        val removed = removals(tenantId, grants, stored.id, command.removeRelations)
         val existing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
         checkCardinality(command.typeId, added, existing, removed)
         val formed = pseudonymized(tenantId, command.typeId, named(command.properties)) {
@@ -336,16 +336,48 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         if (conflict) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
     }
 
-    private fun removals(tenantId: TenantId, sourceId: UUID, removals: List<RelationToRemove>): List<RelationInstance> =
-        removals.map { removal ->
-            val relation = w.relationsOf(tenantId)[removal.relationId]
-                ?.takeIf { it.relationTypeId == removal.relationTypeId && it.sourceId == sourceId }
-                ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
-            if (relation.version != removal.expectedVersion && !d(CMD_RELATION_REMOVE_VERSION_UNCHECKED)) {
-                throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
-            }
-            relation
+    private fun removals(
+        tenantId: TenantId,
+        grants: Grants,
+        sourceId: UUID,
+        removals: List<RelationToRemove>,
+    ): List<RelationInstance> = removals.map { removal ->
+        val declaration = declaration(removal.relationTypeId)
+        val relation = w.relationsOf(tenantId)[removal.relationId]?.takeIf {
+            it.relationTypeId == removal.relationTypeId &&
+                (it.sourceId == sourceId || d(CMD_REMOVE_RELATION_WRONG_SOURCE_ACCEPTED))
+        } ?: missingRemoval(grants, declaration.sourceTypeId)
+        requireReadableRemovalTarget(tenantId, grants, relation.targetId)
+        if (relation.version != removal.expectedVersion && !d(CMD_RELATION_REMOVE_VERSION_UNCHECKED)) {
+            throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
         }
+        relation
+    }
+
+    private fun missingRemoval(grants: Grants, sourceTypeId: String): Nothing {
+        if (grants.reads(sourceTypeId) || d(CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ)) {
+            throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
+        }
+        denied()
+    }
+
+    private fun requireReadableRemovalTarget(tenantId: TenantId, grants: Grants, targetId: UUID) {
+        if (d(CMD_REMOVE_TARGET_UNCHECKED)) return
+        val stored = w.objectsOf(tenantId)[targetId]
+        if (stored == null || !grants.reads(stored)) throw BlfException(ErrorCode.RELATION_INVALID)
+    }
+
+    private fun requireSourceType(declaration: RelationDeclaration, actual: String) {
+        if (declaration.sourceTypeId != actual && !d(CMD_RELATION_WRONG_SOURCE_ACCEPTED)) {
+            throw BlfException(ErrorCode.RELATION_INVALID)
+        }
+    }
+
+    private fun requireTargetType(declaration: RelationDeclaration, actual: String) {
+        if (declaration.targetTypeId != actual && !d(CMD_RELATION_WRONG_TARGET_ACCEPTED)) {
+            throw BlfException(ErrorCode.RELATION_INVALID)
+        }
+    }
 
     @Synchronized
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
@@ -379,7 +411,12 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         if (d(CMD_DELETE_CASCADES_INCOMING)) removeAll(tenantId, incoming(tenantId, stored))
         if (!d(CMD_DELETE_KEEPS_OBJECT)) w.objectsOf(tenantId).remove(stored.id)
         val version = if (d(CMD_DELETE_VERSION_UNCHANGED)) stored.version else stored.version + 1
-        return result(stored.id, version, emptyList())
+        val returned = if (d(CMD_DELETE_NAMES_REMOVED_RELATIONS)) {
+            outgoing.map { WrittenRelation(it.relationTypeId, it.relationId, it.targetId) }
+        } else {
+            emptyList()
+        }
+        return result(stored.id, version, returned)
     }
 
     private fun removeAll(tenantId: TenantId, relations: List<RelationInstance>) =
@@ -425,9 +462,10 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val declaration = declaration(command.relationTypeId)
         val missing = if (d(CMD_RELATION_MISSING_SOURCE_INVALID)) ErrorCode.RELATION_INVALID
         else ErrorCode.OBJECT_NOT_FOUND
-        val source = w.find(tenantId, declaration.sourceTypeId, command.sourceId) ?: throw BlfException(missing)
+        val source = w.objectsOf(tenantId)[command.sourceId] ?: throw BlfException(missing)
+        requireSourceType(declaration, source.typeId)
         val target = target(tenantId, grants, command.targetId)
-        if (target.typeId != declaration.targetTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        requireTargetType(declaration, target.typeId)
         val duplicate = existing(tenantId, command.relationTypeId, source.id, target.id)
         val added = listOf(Added(command.relationTypeId, target.id, null))
         val own = w.relationsOf(tenantId).values.filter { it.sourceId == source.id }
@@ -464,8 +502,11 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val declaration = declaration(command.relationTypeId)
         val relation = w.relationsOf(tenantId)[command.relationId]
             ?.takeIf { it.relationTypeId == command.relationTypeId }
-        val missing = if (d(CMD_RELATION_MISSING_DENIED)) ErrorCode.ACCESS_DENIED else ErrorCode.OBJECT_NOT_FOUND
-        relation ?: throw BlfException(missing)
+        if (relation == null) {
+            if (d(CMD_RELATION_MISSING_DENIED)) denied()
+            missingRemoval(grants, declaration.sourceTypeId)
+        }
+        requireReadableRemovalTarget(tenantId, grants, relation.targetId)
         if (relation.version != command.expectedVersion && !d(CMD_RELATION_DELETE_VERSION_UNCHECKED)) {
             throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
         }

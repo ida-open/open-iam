@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.RelationQuery
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.memory.ObjectPortDefect.*
+import io.github.pt9912.openiam.blf.testing.RelationDeclaration
 import java.util.UUID
 
 private const val DEFAULT_LIMIT = 100
@@ -67,8 +68,10 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
     @Synchronized
     override fun list(context: SecurityContext, typeId: String, cursor: String?, limit: Int?): ObjectPage {
         val tenantId = w.admit(context)
-        w.requireIdentifier(typeId)
+        if (!d(QRY_LIST_TYPE_FORM_UNCHECKED)) w.requireIdentifier(typeId)
         w.requireActive(tenantId, write = false)
+        if (d(QRY_LIST_UNKNOWN_TYPE_BEFORE_PERMISSION) && w.attributes(typeId) == null) invalid()
+        if (d(QRY_LIST_PAGE_BEFORE_PERMISSION)) checkPage(cursor, limit)
         val grants = Grants(context)
         val own = w.objectsOf(tenantId).values
         if (!grants.readsAny(typeId, own) && !d(QRY_LIST_NO_PRECONDITION)) denied()
@@ -188,21 +191,44 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
     @Synchronized
     override fun listRelations(context: SecurityContext, query: RelationQuery): RelationPage {
         val tenantId = w.admit(context)
-        w.requireIdentifier(query.relationTypeId)
+        if (!d(QRY_RELATIONS_TYPE_FORM_UNCHECKED)) w.requireIdentifier(query.relationTypeId)
         requireOneEnd(query)
         w.requireActive(tenantId, write = false)
-        val declaration = w.declarations[query.relationTypeId] ?: invalid()
-        if (!declaration.readableViaObjectPorts && !d(QRY_RELATION_HIDDEN_READABLE)) denied()
+        val declaration = w.declarations[query.relationTypeId]
+        if (d(QRY_RELATIONS_UNKNOWN_TYPE_BEFORE_PERMISSION) && declaration == null) invalid()
+        if (d(QRY_RELATIONS_PAGE_BEFORE_PERMISSION)) checkPage(query.cursor, query.limit)
         val grants = Grants(context)
-        requireEnd(tenantId, grants, query)
+        requireEnd(tenantId, grants, query, declaration)
+        if (declaration == null) invalid()
+        if (!declaration.readableViaObjectPorts && !d(QRY_RELATION_HIDDEN_READABLE)) denied()
         val size = pageSize(query.limit)
         val after = cursorOf(query.cursor)
         val matching = candidates(tenantId, query)
         requireKnownCursor(after != null && matching.none { it.relationId == after })
         val rest = matching.filter { after == null || follows(it.relationId, after) }
-        val visible = rest.filter { d(QRY_RELATION_OTHER_END_UNREADABLE_SHOWN) || readable(tenantId, grants, it) }
-        val items = visible.take(size)
-        val more = visible.size > size || (d(QRY_LIST_CURSOR_ALWAYS) && items.isNotEmpty())
+        return relationsPage(tenantId, grants, rest, size)
+    }
+
+    private fun checkPage(cursor: String?, limit: Int?) {
+        pageSize(limit)
+        cursorOf(cursor)
+    }
+
+    private fun relationsPage(
+        tenantId: TenantId,
+        grants: Grants,
+        relations: List<RelationInstance>,
+        size: Int,
+    ): RelationPage {
+        val visible = { relation: RelationInstance ->
+            d(QRY_RELATION_OTHER_END_UNREADABLE_SHOWN) || readable(tenantId, grants, relation)
+        }
+        val countHidden = d(QRY_RELATIONS_OTHER_END_UNREADABLE_COUNTS)
+        val readable = relations.filter(visible)
+        val items = if (countHidden) relations.take(size).filter(visible) else readable.take(size)
+        val countRemaining = if (d(QRY_RELATIONS_CURSOR_FOR_UNREADABLE)) relations.size else readable.size
+        val follows = countRemaining > size
+        val more = items.isNotEmpty() && (follows || d(QRY_LIST_CURSOR_ALWAYS))
         return RelationPage(items, if (more) items.last().relationId.toString() else null)
     }
 
@@ -235,12 +261,16 @@ internal class MemoryObjectQueries(private val w: ObjectWorld) : ObjectQueryPort
     }
 
     /** Ohne Leserecht an dem genannten Ende ist die Antwort `ACCESS_DENIED` (SPEC-440 Nr. 4 c)). */
-    private fun requireEnd(tenantId: TenantId, grants: Grants, query: RelationQuery) {
+    private fun requireEnd(
+        tenantId: TenantId,
+        grants: Grants,
+        query: RelationQuery,
+        declaration: RelationDeclaration?,
+    ) {
         val end = query.sourceId ?: query.targetId ?: return
-        val declaration = w.declarations.getValue(query.relationTypeId)
-        val typeId = if (query.sourceId != null) declaration.sourceTypeId else declaration.targetTypeId
+        val typeId = if (query.sourceId != null) declaration?.sourceTypeId else declaration?.targetTypeId
         val stored = w.objectsOf(tenantId)[end]
-        val allowed = if (stored != null) grants.reads(stored) else grants.reads(typeId)
+        val allowed = if (stored != null) grants.reads(stored) else typeId != null && grants.reads(typeId)
         if (!allowed && !d(QRY_RELATIONS_END_UNREADABLE_ACCEPTED)) denied()
     }
 }

@@ -363,6 +363,48 @@ enum class ObjectPortDefect {
     /** Ein `cursor`, der keinen vorhandenen Eintrag nennt, wird abgewiesen. */
     QRY_CURSOR_MUST_EXIST,
 
+    /** Eine Relation mit abweichendem Quelltyp wird angelegt. */
+    CMD_RELATION_WRONG_SOURCE_ACCEPTED,
+
+    /** Eine Relation mit abweichendem Zieltyp wird angelegt. */
+    CMD_RELATION_WRONG_TARGET_ACCEPTED,
+
+    /** Ein Update entfernt eine Relation einer anderen Quelle. */
+    CMD_REMOVE_RELATION_WRONG_SOURCE_ACCEPTED,
+
+    /** Eine fehlende Relation ist ohne Leserecht am Quelltyp `OBJECT_NOT_FOUND`. */
+    CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ,
+
+    /** Beim ausdrücklichen Entfernen einer Relation genügt das Änderungsrecht auch bei unlesbarem Ziel. */
+    CMD_REMOVE_TARGET_UNCHECKED,
+
+    /** Das Ergebnis der Objektlöschung nennt die entfernten Relationen. */
+    CMD_DELETE_NAMES_REMOVED_RELATIONS,
+
+    /** `list` prüft die Form der Typkennung nicht. */
+    QRY_LIST_TYPE_FORM_UNCHECKED,
+
+    /** `list` legt eine unbekannte Typdeklaration vor der Berechtigung offen. */
+    QRY_LIST_UNKNOWN_TYPE_BEFORE_PERMISSION,
+
+    /** `list` prüft Seiteneingaben vor der Berechtigung. */
+    QRY_LIST_PAGE_BEFORE_PERMISSION,
+
+    /** `listRelations` prüft die Form der Typkennung nicht. */
+    QRY_RELATIONS_TYPE_FORM_UNCHECKED,
+
+    /** `listRelations` legt eine unbekannte Typdeklaration vor der Berechtigung offen. */
+    QRY_RELATIONS_UNKNOWN_TYPE_BEFORE_PERMISSION,
+
+    /** `listRelations` prüft Seiteneingaben vor der Berechtigung. */
+    QRY_RELATIONS_PAGE_BEFORE_PERMISSION,
+
+    /** Eine Relation mit nicht lesbarem anderem Ende zählt gegen die Seitengröße. */
+    QRY_RELATIONS_OTHER_END_UNREADABLE_COUNTS,
+
+    /** Eine Relation mit nicht lesbarem anderem Ende begründet einen Folgecursor. */
+    QRY_RELATIONS_CURSOR_FOR_UNREADABLE,
+
     /** Ohne verfügbaren Schlüsselstand speichert die Mutation den Klartext statt zu scheitern. */
     CMD_PSEUDO_FALLS_BACK_TO_CLEAR_TEXT,
 

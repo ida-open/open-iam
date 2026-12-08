@@ -161,7 +161,7 @@ interface ObjectStoreWrites {
 
     /**
      * Entfernt Objekt, Historie und Gleichheitsformen allein bei gespeicherter Version = [expectedVersion], sonst
-     * `false`; ein Objekt mit eingehender Relation ist [StoreViolationCode.OBJECT_REFERENCED].
+     * `false`; solange das Objekt Quelle oder Ziel einer Relation ist, gilt [StoreViolationCode.OBJECT_REFERENCED].
      */
     fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long): Boolean
 
@@ -402,8 +402,8 @@ interface RelationStore {
     ): RelationInstance?
 
     /**
-     * Schreibt die Relation; ein fehlendes Ziel im Mandanten und eine zweite Relation bei `max` 1 sind
-     * [StoreViolationCode.RELATION_INVALID].
+     * Schreibt die Relation; Quelle und Ziel müssen im Mandanten mit dem jeweils deklarierten Typ bestehen.
+     * Ein fehlendes Ende und eine zweite Relation bei `max` 1 sind [StoreViolationCode.RELATION_INVALID].
      */
     fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
 

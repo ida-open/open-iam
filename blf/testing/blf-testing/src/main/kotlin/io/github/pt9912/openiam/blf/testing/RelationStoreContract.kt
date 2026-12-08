@@ -136,8 +136,8 @@ object RelationStoreContract {
 
     /**
      * `PERS-CT-04`: Eine veraltete `expectedVersion` ist bei `delete` `false` ohne Wirkung; eine zweite Relation bei
-     * `max` 1 und ein fehlendes Ziel sind `RELATION_INVALID`, ohne Werte und fremde Kennungen, und lassen keine
-     * Relation.
+     * `max` 1, eine fehlende Quelle und ein fehlendes Ziel sind `RELATION_INVALID`, ohne Werte oder fremde
+     * Kennungen. Die abgewiesenen Relationen werden nicht angelegt.
      */
     private fun violationsAreReported(subject: RelationStoreSubject) = with(subject) {
         seed(A, 1L, 2L, 3L, 4L)
@@ -168,10 +168,18 @@ object RelationStoreContract {
         insert(A, second)
         oracle(find(A, second) == second) { "nach dem Entfernen der Relation ist eine neue bei max 1 nicht zulässig" }
 
-        val missing = relation(A, 7, 1, 99)
-        expectViolation("fehlendes Ziel", invalid, relationTypeId = TYPE) { insert(A, missing) }
-        oracle(find(A, missing) == null && bySource(A, missing.sourceId).none { it.targetId == missing.targetId }) {
-            "die Relation mit fehlendem Ziel blieb stehen"
+        refusesMissingEnd(relation(A, 7, 1, 99), "Ziel")
+        refusesMissingEnd(relation(A, 8, 99, 2), "Quelle")
+    }
+
+    private fun RelationStoreSubject.refusesMissingEnd(relation: RelationInstance, end: String) {
+        expectViolation("eine Relation ohne $end", StoreViolationCode.RELATION_INVALID, relationTypeId = TYPE) {
+            insert(A, relation)
+        }
+        val bySource = bySource(A, relation.sourceId)
+        val byTarget = byTarget(A, relation.targetId)
+        oracle(find(A, relation) == null && (bySource + byTarget).none { it.relationId == relation.relationId }) {
+            "die Relation mit fehlendem Ende blieb stehen: $end"
         }
     }
 

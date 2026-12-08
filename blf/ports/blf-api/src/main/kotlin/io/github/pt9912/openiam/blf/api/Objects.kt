@@ -104,6 +104,7 @@ interface ObjectCommandPort {
 
     fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult
 
+    /** Entfernt das Objekt und seine ausgehenden Relationen; im Ergebnis ist `relations` leer (SPEC-440 Nr. 2 f)). */
     fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult
 
     fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult
@@ -118,9 +119,15 @@ interface ObjectCommandPort {
 interface ObjectQueryPort {
     fun get(context: SecurityContext, typeId: String, objectId: UUID): ObjectInstance
 
+    /** Prüft die Form von [typeId], dann das Leserecht vor Typdeklaration und Seiteneingaben (SPEC-440 Nr. 4 b)). */
     fun list(context: SecurityContext, typeId: String, cursor: String?, limit: Int?): ObjectPage
 
     fun getRelation(context: SecurityContext, relationTypeId: String, relationId: UUID): RelationInstance
 
+    /**
+     * Prüft die Form der Typkennung und genau ein Relationsende. Das Leserecht an diesem Ende folgt vor der
+     * Offenlegung der Deklaration und vor Seiteneingaben. Ein unlesbares anderes Ende begründet keinen Seitenplatz
+     * und keinen Folgecursor (SPEC-440 Nr. 4 b) und c)).
+     */
     fun listRelations(context: SecurityContext, query: RelationQuery): RelationPage
 }

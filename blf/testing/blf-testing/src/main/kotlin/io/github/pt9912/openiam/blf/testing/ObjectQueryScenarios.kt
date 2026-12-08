@@ -26,9 +26,7 @@ object ObjectQueryScenarios {
     private const val SEEN = "ohne Attributschutz (`attribute.read`, `HIDE`), geschützte und pseudonymisierte " +
         "Attribute, " +
         "`POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`, `IDENTITY_CONTEXT_MISMATCH` und " +
-        "`PRINCIPAL_KEY_UNAVAILABLE` (SPEC-440 Nr. 3); die Zählung nicht lesbarer Relationen gegen `limit` und die " +
-        "Reihenfolge von `ACCESS_DENIED` und `SCHEMA_VALIDATION_FAILED` bei `list` und `listRelations` legt die " +
-        "Spezifikation nicht fest"
+        "`PRINCIPAL_KEY_UNAVAILABLE` (SPEC-440 Nr. 3)"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> ObjectPortsSubject): ContractReport =
@@ -199,11 +197,33 @@ object ObjectQueryScenarios {
         }
         val nobody = fixture.principal(A, "nobody", ObjectRights(readTypes = setOf(OTHER)))
         expectCode(ErrorCode.ACCESS_DENIED, "list ohne Recht am Typ") { queries.list(nobody, ITEM, null, null) }
+        checksListAdmission(nobody)
         expectCode(ErrorCode.ACCESS_DENIED, "list ohne jedes Recht") {
             queries.list(fixture.principal(A, "none", ObjectRights()), ITEM, null, null)
         }
         expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list eines Typs ohne Deklaration mit Recht") {
             queries.list(fixture.principal(A, "ghost", ObjectRights(readTypes = setOf(GHOST))), GHOST, null, null)
+        }
+    }
+
+    private fun ObjectPortsSubject.checksListAdmission(nobody: SecurityContext) {
+        for (invalidType in listOf("", "ITEM", "1item", "a".repeat(41))) {
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list mit ungültiger Typkennung ohne Recht") {
+                queries.list(nobody, invalidType, null, null)
+            }
+        }
+        val boundary = "a".repeat(40)
+        expectCode(ErrorCode.ACCESS_DENIED, "list ohne Recht für eine gültig geformte Typkennung mit 40 Zeichen") {
+            queries.list(nobody, boundary, null, null)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "list ohne Recht für einen nicht deklarierten Typ") {
+            queries.list(nobody, GHOST, null, null)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "list ohne Recht mit ungültigem cursor") {
+            queries.list(nobody, ITEM, "x", null)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "list ohne Recht mit ungültigem limit") {
+            queries.list(nobody, ITEM, null, 0)
         }
     }
 }

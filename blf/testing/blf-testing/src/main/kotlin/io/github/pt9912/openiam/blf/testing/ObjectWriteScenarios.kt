@@ -223,7 +223,68 @@ internal object ObjectWriteScenarios {
         oracle(both.version == 2L && relationsFrom(context, source).size == 2) {
             "update mit Wert und Relation erhöht nicht die version auf 2 und legt die Relation an"
         }
+        removalKeepsUnknownRelationsNeutral(context, source, first)
+        refusesRemovingRelationToHiddenTarget(source, link)
         removesAndKeepsAtomic(context, source, link)
+    }
+
+    private fun ObjectPortsSubject.removalKeepsUnknownRelationsNeutral(
+        context: SecurityContext,
+        source: UUID,
+        target: UUID,
+    ) {
+        val otherSource = create(context, "andere-quelle").objectId
+        val wrongSource = link(context, otherSource, target)
+        val inB = admin(B)
+        val foreignSource = create(inB, "fremde-quelle").objectId
+        val foreignTarget = create(inB, "fremdes-ziel").objectId
+        val foreign = link(inB, foreignSource, foreignTarget)
+        val narrow = fixture.principal(
+            A,
+            "entfernt-mit-objektleserecht",
+            ObjectRights(readObjects = setOf(source, target), update = setOf(ITEM), deleteRelation = setOf(LINK)),
+        )
+        val relationIds = listOf(lowId(404), wrongSource.relationId, foreign.relationId)
+        refusesUnknownRemovals(context, source, relationIds, ErrorCode.OBJECT_NOT_FOUND)
+        refusesUnknownRemovals(narrow, source, relationIds, ErrorCode.ACCESS_DENIED)
+        oracle(relationsFrom(context, otherSource).single().relationId == wrongSource.relationId) {
+            "update hat eine Relation einer anderen Quelle entfernt"
+        }
+        oracle(relationsFrom(inB, foreignSource).single().relationId == foreign.relationId) {
+            "update hat eine Relation eines anderen Mandanten entfernt"
+        }
+    }
+
+    private fun ObjectPortsSubject.refusesUnknownRemovals(
+        principal: SecurityContext,
+        source: UUID,
+        ids: List<UUID>,
+        code: ErrorCode,
+    ) {
+        val errors = ids.map { id ->
+            val removal = RelationToRemove(LINK, id, 1)
+            val update = withRelations(source, 2, mapOf(NOTE to text("y")), remove = listOf(removal))
+            val failure = runCatching { commands.update(principal, update) }.exceptionOrNull()
+            oracle(failure is BlfException && failure.code == code) {
+                "removeRelations einer an der Quelle unbekannten Relation endet mit $failure, erwartet $code"
+            }
+            failure?.message
+        }
+        oracle(errors.distinct().size == 1) {
+            "removeRelations unterscheidet im Fehlertext fehlende und fremde Relationen"
+        }
+    }
+
+    private fun ObjectPortsSubject.refusesRemovingRelationToHiddenTarget(source: UUID, link: WrittenRelation) {
+        val narrow = fixture.principal(
+            A,
+            "entfernt-ohne-zielleserecht",
+            ObjectRights(readObjects = setOf(source), update = setOf(ITEM), deleteRelation = setOf(LINK)),
+        )
+        expectCode(ErrorCode.RELATION_INVALID, "removeRelations mit Änderungsrecht und unlesbarem Ziel") {
+            val removal = RelationToRemove(LINK, link.relationId, 1)
+            commands.update(narrow, withRelations(source, 2, remove = listOf(removal)))
+        }
     }
 
     private fun ObjectPortsSubject.removesAndKeepsAtomic(

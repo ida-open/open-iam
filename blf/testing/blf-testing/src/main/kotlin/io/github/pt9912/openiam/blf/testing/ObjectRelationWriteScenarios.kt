@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.testing.ObjectModel.LINK
 import io.github.pt9912.openiam.blf.testing.ObjectModel.NAME
 import io.github.pt9912.openiam.blf.testing.ObjectModel.NEEDS
 import io.github.pt9912.openiam.blf.testing.ObjectModel.NEEDY
+import io.github.pt9912.openiam.blf.testing.ObjectModel.OTHER
 import io.github.pt9912.openiam.blf.testing.ObjectModel.SINGLE
 import java.util.UUID
 
@@ -58,7 +59,9 @@ internal object ObjectRelationWriteScenarios {
         }
         commands.deleteRelation(context, RelationDeletion(commandId(), LINK, incoming, 1))
         val deleted = deleteOf(context, self)
-        oracle(deleted.version == 2L) { "delete nennt nicht die Version 2: ${deleted.version}" }
+        oracle(deleted.version == 2L && deleted.relations.isEmpty()) {
+            "delete nennt nicht die Version 2 mit leerer Relationsliste: $deleted"
+        }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "getRelation einer mit dem Objekt entfernten Relation") {
             queries.getRelation(context, LINK, outgoing)
         }
@@ -128,7 +131,24 @@ internal object ObjectRelationWriteScenarios {
             link(context, lowId(404), target)
         }
         refusesTargetsAlike(context, source)
+        refusesWrongTypes(context, source, target)
         holdsMax(context)
+    }
+
+    /** Die Lesbarkeit eines vorhandenen Objekts ersetzt seinen deklarierten Quell- oder Zieltyp nicht. */
+    private fun ObjectPortsSubject.refusesWrongTypes(context: SecurityContext, source: UUID, target: UUID) {
+        val other = create(context, "anderer-typ", typeId = OTHER).objectId
+        expectCode(ErrorCode.RELATION_INVALID, "createRelation mit vorhandenem falschem Quelltyp") {
+            link(context, other, target)
+        }
+        expectCode(ErrorCode.RELATION_INVALID, "createRelation mit vorhandenem falschem Zieltyp") {
+            link(context, source, other)
+        }
+        val wronglyLinked = relationsTo(context, target).any { it.sourceId == other } ||
+            relationsFrom(context, source).any { it.targetId == other }
+        oracle(!wronglyLinked) {
+            "createRelation hat eine Relation mit abweichendem Quell- oder Zieltyp angelegt"
+        }
     }
 
     private fun ObjectPortsSubject.refusesTargetsAlike(context: SecurityContext, source: UUID) {
@@ -188,6 +208,7 @@ internal object ObjectRelationWriteScenarios {
                 commands.deleteRelation(context, RelationDeletion(commandId(), LINK, relation.relationId, expected))
             }
         }
+        refusesToDeleteANonReadableTarget(source, relation.relationId)
         oracle(relationsFrom(context, source).size == 1) { "ein abgewiesenes deleteRelation entfernt die Relation" }
         val deleted = commands.deleteRelation(context, RelationDeletion(commandId(), LINK, relation.relationId, 1))
         oracle(deleted.relationId == relation.relationId && deleted.version == 2L) {
@@ -209,6 +230,18 @@ internal object ObjectRelationWriteScenarios {
         val reader = fixture.principal(A, "reader", ObjectRights(readTypes = setOf(ITEM)))
         expectCode(ErrorCode.ACCESS_DENIED, "deleteRelation einer fehlenden Relation ohne Recht") {
             commands.deleteRelation(reader, RelationDeletion(commandId(), LINK, lowId(404), 1))
+        }
+    }
+
+    private fun ObjectPortsSubject.refusesToDeleteANonReadableTarget(source: UUID, relationId: UUID) {
+        val partial = fixture.principal(
+            A, "deletes-link", ObjectRights(readObjects = setOf(source), deleteRelation = setOf(LINK)),
+        )
+        expectCode(ErrorCode.RELATION_INVALID, "deleteRelation mit löschbarer Relation und unlesbarem Ziel") {
+            commands.deleteRelation(partial, RelationDeletion(commandId(), LINK, relationId, 1))
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "deleteRelation mit fehlender Relation und eingeschränktem Leserecht") {
+            commands.deleteRelation(partial, RelationDeletion(commandId(), LINK, lowId(404), 1))
         }
     }
 

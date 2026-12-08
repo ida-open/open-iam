@@ -389,7 +389,10 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
 
     private fun isReferenced(tx: Transaction, tenant: String?, objectId: UUID) =
         tx.memory().entries("relation").any { (key, value) ->
-            (key.tenant == tenant) && (value as RelationInstance).targetId == objectId
+            val relation = value as RelationInstance
+            key.tenant == tenant &&
+                (relation.targetId == objectId ||
+                    (relation.sourceId == objectId && defect != Defect.SOURCE_REFERENCED_DELETE_ALLOWED))
         }
 
     private fun violation(attributeId: String, value: Any?) = StoreViolation(
@@ -428,7 +431,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
 }
 
 /** Form einer Relationsart, wie der Adapter sie deklariert: der Zieltyp, bei [single] höchstens eine je Quelle. */
-private class RelationShape(val targetType: String, val single: Boolean)
+private class RelationShape(val sourceType: String, val targetType: String, val single: Boolean)
 
 /**
  * `RelationStore` im Speicher; die Ordnung der Kennung ist die vorzeichenlose Bytefolge. Die Arten `RELATION_MANY` und
@@ -437,8 +440,8 @@ private class RelationShape(val targetType: String, val single: Boolean)
  */
 class MemoryRelationStore(private val defect: Defect?) : RelationStore {
     private val shapes = mapOf(
-        RELATION_MANY to RelationShape(OBJECT_TYPE, single = false),
-        RELATION_SINGLE to RelationShape(OBJECT_TYPE, single = true),
+        RELATION_MANY to RelationShape(OBJECT_TYPE, OBJECT_TYPE, single = false),
+        RELATION_SINGLE to RelationShape(OBJECT_TYPE, OBJECT_TYPE, single = true),
     )
 
     private fun key(tenantId: TenantId, relationId: UUID) = Key("relation", tenantId.value, relationId)
@@ -506,9 +509,7 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
         if (defect != Defect.ARGUMENT_TENANT_IGNORED && relation.tenantId != tenantId) throw ScopeViolation()
         val shape = shapes[relation.relationTypeId]
         if (shape != null) {
-            if (defect != Defect.TARGET_NOT_REQUIRED && !targetExists(tx, tenantId, shape, relation.targetId)) {
-                throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
-            }
+            requireBothEnds(tx, tenantId, shape, relation)
             val second = shape.single && visible(tx, tenantId, relation.relationTypeId, false)
                 .any { it.sourceId == relation.sourceId && it.relationId != relation.relationId }
             if (second && defect != Defect.MAX_ONE_NOT_ENFORCED) {
@@ -518,10 +519,18 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
         tx.memory().put(key(tenantId, relation.relationId), relation)
     }
 
-    private fun targetExists(tx: Transaction, tenantId: TenantId, shape: RelationShape, targetId: UUID): Boolean {
-        val wanted = ObjectKey(shape.targetType, targetId)
-        return tx.memory().entries("object").keys.any {
-            it.id == wanted && (defect == Defect.TARGET_IN_ANY_TENANT || it.tenant == tenantId.value)
+    private fun requireBothEnds(tx: Transaction, tenantId: TenantId, shape: RelationShape, relation: RelationInstance) {
+        val source = ObjectKey(shape.sourceType, relation.sourceId)
+        val target = ObjectKey(shape.targetType, relation.targetId)
+        val objects = tx.memory().entries("object").keys
+        val hasSource = defect == Defect.SOURCE_NOT_REQUIRED || objects.any {
+            it.id == source && it.tenant == tenantId.value
+        }
+        val hasTarget = defect == Defect.TARGET_NOT_REQUIRED || objects.any {
+            it.id == target && (defect == Defect.TARGET_IN_ANY_TENANT || it.tenant == tenantId.value)
+        }
+        if (!hasSource || !hasTarget) {
+            throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
         }
     }
 

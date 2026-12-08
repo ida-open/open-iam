@@ -150,6 +150,10 @@ Lücke und Doppelte. Unbestimmte berechnete Werte stehen als unbestimmt, pseudon
 als fehlend oder Klartext. Eine Beziehung ist als ruhend gekennzeichnet, wenn die übergebene Quelle der ruhenden
 Beziehungen sie so nennt; ohne Quelle ist keine ruhend. Nach einem Commit sieht eine neue Sicht die Änderung.
 
+In `PERS-CT-04` muss der Speicher ein Objekt mit noch vorhandener ein- oder ausgehender Relation mit
+`OBJECT_REFERENCED` stehen lassen. Beim Anlegen einer Relation müssen Quelle und Ziel mit ihrem deklarierten Typ im
+Mandanten bestehen, andernfalls meldet der Relationsspeicher `RELATION_INVALID`.
+
 **Erfolg:** Die Vertragsfälle mit den Kennungen `unit-of-work`, `counter-store`, `object-store`, `relation-store`,
 `outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store`, `record-store` und
 `policy-data-source` bestehen.
@@ -293,8 +297,9 @@ sind Broker und Workflow-Engine nicht erforderlich.
 1. Wählen Sie den Driving Port. `BusinessLogicRuntime` ist die lokale API in derselben JVM, `ObjectCommandPort` legt
    Objekte und Relationen an (`create`, `createRelation`), ändert (`update`) und entfernt sie (`delete`,
    `deleteRelation`), `ObjectQueryPort` liest und listet sie (`get`, `list`, `getRelation`, `listRelations`); die
-   IAM-Anwendungsfälle liegen in `open-iam-api`. Ein Transport ist optional und keine Voraussetzung für `evaluate`
-   oder `validate`.
+   IAM-Anwendungsfälle liegen in `open-iam-api`. Die Vertragsfälle `OCP-SC` und `OQP-SC` registrieren diese
+   beiden Objekt-Ports als `object-command` und `object-query`. Ein Transport ist optional und keine Voraussetzung
+   für `evaluate` oder `validate`.
 2. Bilden Sie den Transport ab: Anfrage lesen, DTOs auf die Eingaben abbilden, Ergebnis und Fehler zurückbilden. Die
    Eingaben tragen `schemaVersion`, `rulePackageVersion`, `correlationId` und den Mandantenkontext; die
    `correlationId` hat die [Form der Installation](komposition.md#die-form-der-korrelationskennung-festlegen), sonst
