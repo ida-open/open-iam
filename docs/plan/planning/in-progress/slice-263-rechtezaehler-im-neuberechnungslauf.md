@@ -78,6 +78,18 @@ Versionsvergleich und Rollback. Die Messung erfasst pro Versuch Modus, Sperranfo
 und Commit mit Ergebnis. Fehlgeschlagene Versuche und erfolgreich festgeschriebene Erhöhungen bleiben unterscheidbar.
 Der produktive dynamische Versionswechsel im Durchstich ist die Regelpaketaktivierung.
 
+Die Vorbereitung liest den Auftrag und das Objekt ohne Zeilensperren. Der Schreibversuch gleicht Auftrag und
+Objekt an ihren gesperrten Versionen ab und verwendet die vorbereiteten Werte. Der Konfliktversuch umfasst beide
+Transaktionen. Fehlt das Objekt, schließt der Worker den gehaltenen Auftrag unter geteilter Sperre ab.
+Eine idempotente Aktivierung kehrt nach dem Rollback ihrer vorläufigen Erhöhung zurück. Annahme eines Entwurfs
+und das Audit einer fachlichen Abweisung halten den Zähler geteilt bis zum Commit.
+
+Die ausgelieferte Zielabbildung kennt `ALL` und `ENTITLED`. Für `ENTITLED` und Zuordnungen gehen die
+Rollenberechtigungen in die Relevanz ein. Das Abgleichsfeld ist eine Kennung des Zielobjekts. Modellaktivierung,
+Änderungsfreigaben für Zielabbildungen und die Prüfung auf eigene Vorteile haben ihre Lieferpunkte in der
+Policy und der Zielkonfiguration. Der Release-Vergleich der zwei Arbeitsbestände nach
+[LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) folgt in Slice 049.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `PostgresCounterStore` und der produktive Neuberechnungsspeicher
