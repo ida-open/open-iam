@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.QUARANTINED
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderView
 import java.util.UUID
 
-internal const val OBJECT_READ = "object.read"
 internal const val ORDER_READ = "provisioning.order.read"
 internal const val ORDER_DECIDE = "provisioning.order.decide"
 

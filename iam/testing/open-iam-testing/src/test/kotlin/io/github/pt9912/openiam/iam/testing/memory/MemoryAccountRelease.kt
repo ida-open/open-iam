@@ -210,16 +210,18 @@ internal class MemoryAccountRelease(
     private fun checkTargets(identityId: UUID, targetIds: List<String>, expected: Map<String, ReleaseBasis>) {
         val named = targetIds.toSet()
         val deleted = identityId in world.deleted || on(ReleaseDefect.NOT_DELETED_ACCEPTED)
-        val known = world.pairs.keys.filter { it.first == identityId }.map { it.second }.toSet()
-        val exact = when {
-            on(ReleaseDefect.ANY_KIND_ACCEPTED) -> named.isNotEmpty() && named.all { it in known }
-            on(ReleaseDefect.SUBSET_ACCEPTED) -> named.isNotEmpty() && named.all { it in expected }
-            on(ReleaseDefect.SUPERSET_ACCEPTED) -> expected.isNotEmpty() && named.containsAll(expected.keys)
-            on(ReleaseDefect.EMPTY_ACCEPTED) && named.isEmpty() -> true
-            else -> expected.isNotEmpty() && named == expected.keys
-        }
         val unique = named.size == targetIds.size || on(ReleaseDefect.DUPLICATE_TARGETS_ACCEPTED)
-        if (!deleted || !exact || !unique) throw rejectedByRule("ACCOUNT_RELEASE_INVALID")
+        if (!deleted || !unique || !releaseSetMatches(identityId, named, expected.keys)) {
+            throw rejectedByRule("ACCOUNT_RELEASE_INVALID")
+        }
+    }
+
+    private fun releaseSetMatches(identityId: UUID, named: Set<String>, expected: Set<String>): Boolean = when {
+        on(ReleaseDefect.ANY_KIND_ACCEPTED) -> named.isNotEmpty() && named.all { identityId to it in world.pairs }
+        on(ReleaseDefect.SUBSET_ACCEPTED) -> named.isNotEmpty() && named.all { it in expected }
+        on(ReleaseDefect.SUPERSET_ACCEPTED) -> expected.isNotEmpty() && named.containsAll(expected)
+        on(ReleaseDefect.EMPTY_ACCEPTED) && named.isEmpty() -> true
+        else -> expected.isNotEmpty() && named == expected
     }
 
     /** Nr. 9 c): die Identität gehört zur Person des Principals, oder Personen eines Auftrags eines genannten Paars. */
