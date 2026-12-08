@@ -490,7 +490,7 @@ Metadaten stehen in SPEC-505, der Connector in SPEC-507, die Sperre des Kreislau
 ```text
 ObjectInstance {
   tenantId: TenantId, id: UUID, typeId: String, schemaVersion: String, version: Long,
-  properties: Map<String, TypedValue>
+  properties: Map<String, ObjectValue>
 }
 ```
 
@@ -499,6 +499,29 @@ portable Darstellung; der typisierte Zugriff nutzt die Kotlin-Typen (SPEC-253 Nr
 Attributs ist ein `PseudonymizedValue`, nie der Klartext (SPEC-235 Nr. 3). Ein berechnetes Attribut kann
 `UndeterminedValue` sein (SPEC-340 Nr. 7, SPEC-386 Nr. 9 a)), nie gleichbedeutend mit einem fehlenden Wert. `tenantId`
 ist der Mandant des Objekts (SPEC-300 Nr. 4).
+
+`ObjectValue` ist die geschlossene portable Wertform für Objektattribute. Welche Wertart für ein Attribut
+gilt, bestimmt seine `propertyDefinition` (SPEC-255 Nr. 1).
+
+| Datentyp des Attributs | Portable Wertform |
+|---|---|
+| `TEXT`, `BOOLEAN`, `INTEGER` | `TypedValue.Text`, `TypedValue.Bool`, `TypedValue.Integer` |
+| `UUID` | `TypedValue.Text` mit der UUID in kanonischer Kleinbuchstabenform |
+| `ENUM` | `TypedValue.Text` mit dem Namen einer Konstanten aus `enumValues` |
+| `DECIMAL` | exakter Dezimalwert (`BigDecimal`) |
+| `DATE` | Kalendertag (`LocalDate`) |
+| `DATETIME` | UTC-Zeitpunkt (`Instant`) |
+| `LIST<TEXT>`, `LIST<INTEGER>` | je eine geordnete Liste von `String` bzw. `Long` |
+
+Die bisherigen Objektwertarten von `TypedValue` einschließlich `PseudonymizedValue` und `UndeterminedValue`
+gehören zu `ObjectValue`. `TypedValue` bleibt eine Wertform ohne Listenvariante. Zielfeld-Differenzen
+verwenden weiter eine Liste einzelner Zielwerte nach SPEC-450 Nr. 2 a1). Ein Objektattribut mit leerer
+Liste trägt einen Wert. Ein fehlendes Attribut trägt keinen Wert. Bei `ObjectUpdate` entfernt `null`
+ein Attribut (SPEC-440 Nr. 2 c)).
+
+Die zusätzlichen Objektwertarten sind fachlich typisiert. Die nativen Persistenzformen des `RecordStore`
+nach SPEC-446 sind keine Objektwertarten. Der Persistenzadapter bildet zwischen Objektwert und physischer
+Speicherform gemäß Datentyp ab (SPEC-254, SPEC-256).
 
 ### SPEC-002 — Schema-Snapshot
 `SchemaSnapshot { typeId, version, propertyDefinitions, relationDefinitions }` wird aus der Typdeklaration im Typmodul
@@ -750,10 +773,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      createRelation(context, command: RelationCreation): RelationWriteResult
      deleteRelation(context, command: RelationDeletion): RelationWriteResult
    }
-   ObjectCreation   { commandId, typeId, schemaVersion?, properties: Map<attributeId, TypedValue>,
+   ObjectCreation   { commandId, typeId, schemaVersion?, properties: Map<attributeId, ObjectValue>,
                       relations[] { relationTypeId, targetId } }
    ObjectUpdate     { commandId, typeId, objectId, expectedVersion, schemaVersion?,
-                      properties: Map<attributeId, TypedValue?>, addRelations[] { relationTypeId, targetId },
+                      properties: Map<attributeId, ObjectValue?>, addRelations[] { relationTypeId, targetId },
                       removeRelations[] { relationTypeId, relationId, expectedVersion } }
    ObjectDeletion   { commandId, typeId, objectId, expectedVersion }
    RelationCreation { commandId, relationTypeId, sourceId, targetId }
@@ -1107,8 +1130,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Anwendungsfall (SPEC-238 Nr. 3 c) (5), SPEC-440 Nr. 4 b)): Er liest den Speicher mit `after` und `limit`,
        bis `limit` lesbare Treffer und ein weiterer vorliegen oder die Liste endet. Der Speicher kennt keinen Cursor
        außer `after`.
-     - (3) **`values` von `pageByValue`:** `COLUMN` vergleicht mit dem Wert der Spalte in dem Datentyp des Attributs,
-       `FORM_TABLE` mit dem Text der Form; ein Wert, der bei `FORM_TABLE` keine Form nennt, trifft nichts.
+     - (3) **`values` von `pageByValue`:** `COLUMN` nimmt Objektwerte (SPEC-001) im Datentyp des Attributs
+       und vergleicht mit dem Wert der Spalte. `FORM_TABLE` vergleicht mit dem Text der Form.
+       Ein Wert, der bei `FORM_TABLE` keine Form nennt, trifft nichts.
      - (4) **Löschprotokoll:** Es ist über den Port allein durch `pendingDeletions` sichtbar. Ein Eintrag ist durch
        `(tenantId, objectId)` bestimmt, der des Mandanten durch `tenantId` ohne `objectId`; `deletedAt` gehört nicht zur
        Bestimmung. `recordDeletion` eines Eintrags, den das Löschprotokoll führt, ist ohne Wirkung: Der erste
@@ -1694,7 +1718,7 @@ Technische Ausführung von
 
 ```text
 ValidationRequest { tenantId, correlationId, typeId, objectId?, schemaVersion?,
-                    properties: Map<attributeId, TypedValue?>, addRelations[] { relationTypeId, targetId },
+                    properties: Map<attributeId, ObjectValue?>, addRelations[] { relationTypeId, targetId },
                     removeRelations[] { relationTypeId, relationId } }
 ValidationResult  { valid, schemaViolations[] { path, code: String },
                     rejections[] { packageId, rulePackageVersion, ruleId, code },
@@ -20914,7 +20938,7 @@ Gegenstand der Abschnitte dieses Kapitels:
      immer. Das Lastenheft nennt Java-Typen über Annotationen
      ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) und sagt zur Zuordnung nichts.
 5. **Typisierter Zugriff:** Der typisierte Zugriff nutzt die Kotlin-Typen. Der Mapper der Typregistratur überträgt
-   zwischen Typ und `properties: Map<String, TypedValue>` (SPEC-001); einen `UndeterminedValue` bildet er nicht auf
+   zwischen Typ und `properties: Map<String, ObjectValue>` (SPEC-001); einen `UndeterminedValue` bildet er nicht auf
    `null` ab, sondern scheitert für dieses Attribut mit `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 e)); diese
    Darstellung bleibt die portable Form der Ports, Ereignisse und REST-Verträge, und die REST-Verträge liefern und
    erwarten Felder gemäß Snapshot (SPEC-017, SPEC-018, SPEC-215). Die Typdeklaration ändert die Verträge nicht.

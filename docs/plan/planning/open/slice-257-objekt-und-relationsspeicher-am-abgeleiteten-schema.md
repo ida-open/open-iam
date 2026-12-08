@@ -65,7 +65,8 @@ allein Liveobjekte des Mandanten. `FORM_TABLE` bestimmt die Treffermenge vor ihr
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): `slice-251` ist abgeschlossen. Die Werte- und Sperrgrundlage aus `slice-059`
-liegt auf `main`.
+liegt auf `main`. [Slice 266](slice-266-portable-objektwerte.md) belegt die portable Form sämtlicher
+registrierter Objektattribute am Objektport.
 
 - `in-progress` → `next`: Eine Port-Änderung oder eine unabhängig lieferbare Schemaänderung wird separat geplant.
 - `in-progress` → `open`: Ein benötigter Vertrag des produktiven Speichers ist ungeklärt.
