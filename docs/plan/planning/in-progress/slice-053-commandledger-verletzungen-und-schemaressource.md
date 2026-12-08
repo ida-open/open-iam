@@ -55,7 +55,7 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
   Objektversion und den Abschluss per Compare-and-Set auf `leaseVersion` in derselben
   Transaktion (SPEC-004 i) und j), SPEC-213). SPEC-443 Nr. 6 d) weist den Workerpfad diesem CAS-/Lease-Verfahren zu.
   Der bestehende Pfad liegt in `ObjectComponent.writeBack` und `RecalculationRunner.process`.
-  [slice-263](../open/slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die offene Anbindung des Rechtezählers
+  [slice-263](../next/slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die offene Anbindung des Rechtezählers
   im Neuberechnungslauf. `resume` und `discard` nach SPEC-489 sind eigene Befehle mit `commandId`.
 - Die Adapter der Persistenzports und die Textform von `Tenant.locks` haben eigene Träger in
   [wave-003-persistenz](../wave-003-persistenz.md). Hier wird der vorhandene `CommandStore` im Ledger verwendet.

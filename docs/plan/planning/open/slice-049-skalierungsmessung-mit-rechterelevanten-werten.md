@@ -126,7 +126,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Rechtezähler ist im produktiven Neuberechnungslauf nachgewiesen.
-[slice-263](slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die Anbindung und Messpunkte nach
+[slice-263](../next/slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die Anbindung und Messpunkte nach
 `SPEC-386` Nr. 6. Die gemessene Komposition kann ein Modell aktivieren und daraus die Relevanz von
 `x_display_name` bestimmen.
 

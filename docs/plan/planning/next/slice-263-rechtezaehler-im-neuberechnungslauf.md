@@ -30,7 +30,7 @@ Der produktive Neuberechnungslauf nimmt den Rechtezähler vor den übrigen Sperr
 aus den aktiven Ständen und prüft deren Versionen unter der Sperre vor dem Schreiben.
 
 [slice-255](../done/slice-255-rechte-und-paketzaehler-in-postgresql.md) liefert den Speicheradapter.
-[slice-049](slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) misst den Durchsatz des gebauten Pfads.
+[slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) misst den Durchsatz des gebauten Pfads.
 Die anderen schreibenden Anwendungsfälle übernehmen die Sperren in ihren produktiven Kern- und IAM-Slices.
 
 ## 2. Definition of Done
