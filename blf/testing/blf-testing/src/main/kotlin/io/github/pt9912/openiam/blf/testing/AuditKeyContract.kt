@@ -167,7 +167,7 @@ object AuditKeyContract {
     }
 
     private fun AuditKeySubject.missingKey(scope: TransactionScope, keyId: String): Exception {
-        val thrown = attemptWithException("sign ohne Schlüssel im Geltungsraum", includeErrorMessage = false) {
+        val thrown = runCatching {
             provider.sign(scope, keyId, payload)
         }.exceptionOrNull()
         oracle(thrown is Exception && thrown !is BlfException && thrown !is StoreViolation &&

@@ -65,7 +65,7 @@ class AuditIdentityChangesTest {
             "RESPONSIBLE_LOST" to AuditOrganisationChange("RESPONSIBILITY_LOST", identityId = id,
                 previousResponsibleId = sourceId),
             "DORMANT_LINK_CHANGE" to AuditOrganisationChange("CONFIRM", identityId = id,
-                linkKind = AuditDormantLinkKind.ROLE_OWNER, linkRef = "role-1"),
+                linkKind = AuditDormantLinkKind.ROLE_OWNER, linkRef = sourceId.toString()),
         )
         for ((action, change) in variants) {
             val draft = baseline.copy(action = action, organisation = change)
@@ -80,13 +80,17 @@ class AuditIdentityChangesTest {
     @Test
     fun `Ruhende Stellungen und Relationen behalten ihre eigene Referenzform`() {
         val position = AuditOrganisationChange("CONFIRM", identityId = id, linkKind = AuditDormantLinkKind.REVIEWER,
-            linkRef = "campaign-1")
+            linkRef = sourceId.toString())
         val dormant = baseline.copy(action = "DORMANT_LINK_CHANGE", organisation = position)
-        assertEquals("campaign-1", dormant.organisation?.linkRef)
+        assertEquals(sourceId.toString(), dormant.organisation?.linkRef)
+        assertThrows<IllegalArgumentException> { dormant.copy(organisation = position.copy(linkRef = "campaign-1")) }
+        val denied = dormant.copy(outcome = "REJECTED", reasonCode = "ACCESS_DENIED",
+            organisation = position.copy(linkRef = null))
+        assertThrows<IllegalArgumentException> { denied.copy(organisation = position.copy(linkRef = "1-2-3-4-5")) }
         val relation = position.copy(linkKind = AuditDormantLinkKind.RELATION, linkRef = null,
             relationTypeId = "identity_manager", linkSourceId = id, linkTargetId = sourceId)
         assertEquals(relation, dormant.copy(organisation = relation).organisation)
-        assertThrows<IllegalArgumentException> { dormant.copy(organisation = relation.copy(linkRef = "campaign-1")) }
+        assertThrows<IllegalArgumentException> { dormant.copy(organisation = relation.copy(linkRef = sourceId.toString())) }
         assertThrows<IllegalArgumentException> { dormant.copy(organisation = position.copy(relationTypeId = "manager")) }
         assertThrows<IllegalArgumentException> { dormant.copy(organisation = position.copy(linkRef = null)) }
         assertThrows<IllegalArgumentException> { dormant.copy(organisation = relation.copy(linkTargetId = null)) }
@@ -113,6 +117,26 @@ class AuditIdentityChangesTest {
         assertThrows<IllegalArgumentException> { failedMove.copy(organisation = moving.copy(parentUnitId = sourceId)) }
         assertThrows<IllegalArgumentException> { failedMove.copy(organisation = moving.copy(unitId = sourceId)) }
         assertEquals(id, failedMove.copy(outcome = "EXECUTED", reasonCode = null).organisation?.unitId)
+    }
+
+    @Test
+    fun `Verwalteter Schreibversuch gehört nur zur Aktion seiner bekannten Art`() {
+        val attempted = AuditOrganisationChange("MANAGED_WRITE")
+        val denied = baseline.copy(action = "ORGANISATION_CHANGE", outcome = "REJECTED",
+            reasonCode = "MANAGED_TYPE_WRITE_REJECTED", organisation = attempted)
+        val unit = denied.copy(objectRef = objectRef.copy(typeId = "org_unit"), organisation = attempted.copy(unitId = id))
+        assertEquals(id, unit.organisation?.unitId)
+        assertThrows<IllegalArgumentException> { unit.copy(action = "RESPONSIBLE_CHANGE", objectRef = objectRef) }
+        assertThrows<IllegalArgumentException> { unit.copy(action = "RESPONSIBLE_CHANGE", organisation = attempted) }
+        assertThrows<IllegalArgumentException> {
+            denied.copy(organisation = attempted.copy(relationTypeId = "account_of"))
+        }
+        for (relation in listOf("org_unit_parent", "identity_unit", "identity_manager")) {
+            assertEquals(attempted, denied.copy(objectRef = objectRef.copy(typeId = relation)).organisation)
+        }
+        val responsible = objectRef.copy(typeId = "identity_responsible")
+        assertEquals(attempted, denied.copy(action = "RESPONSIBLE_CHANGE", objectRef = responsible).organisation)
+        assertThrows<IllegalArgumentException> { denied.copy(objectRef = responsible) }
     }
 
     @Test
@@ -212,6 +236,8 @@ class AuditIdentityChangesTest {
         assertEquals("RECALCULATION_ATTEMPTS_EXHAUSTED", exhausted.reasonCode)
         assertThrows<IllegalArgumentException> { quarantined.copy(reasonCode = null) }
         assertThrows<IllegalArgumentException> { quarantined.copy(reasonCode = "interner Fehler: private Angabe") }
+        assertThrows<IllegalArgumentException> { quarantined.copy(reasonCode = "INTERNAL_PROVIDER_DETAIL") }
+        assertThrows<IllegalArgumentException> { quarantined.copy(pseudonymizationRun = null) }
     }
 
     @Test

@@ -83,4 +83,7 @@ enum class AuditDefect {
 
     /** Die Abweisung eines fremden Schlüssels unterscheidet ihn von einer unbekannten Kennung. */
     SIGN_DISTINGUISHES_FOREIGN,
+
+    /** Beobachteter Laufzeitfehler statt der neutralen Abweisung eines fehlenden Schlüssels. */
+    SIGN_UNKNOWN_KEY_ERROR,
 }

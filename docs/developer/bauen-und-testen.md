@@ -294,13 +294,17 @@ der auf Zustände in der Datenbank wartet.
 
 `AKP-CT-01` liest die öffentlichen Schlüssel als X.509-SPKI für Ed25519 und ECDSA mit P-256 neu ein.
 Für ECDSA besteht der Signaturvergleich in DER. Der Fall weist eine sonst gültige Folge aus je 32 Bytes für
-`r` und `s` ab. `AKP-CT-02` vergleicht Ausnahmeart und neutrale Meldung für fremde und unbekannte Schlüssel.
+`r` und `s` ab. `AKP-CT-02` und `ISO-01` vergleichen Ausnahmeart und neutrale Meldung für fremde und unbekannte
+Schlüssel. Ein Laufzeitfehler bei dieser fachlichen Abweisung ergibt `FAIL`. Die injizierten Ausfälle von
+`AKP-CT-03` folgen der Einstufung aus SPEC-087.
 
 `AVR-SC-02` prüft `FINDINGS` bei einem einzelnen `CHECKPOINT_OVERDUE` mit Schwere `NOTICE`. Die Fälle zum
 Schlüsselbestand halten `NOT_EXECUTED` und die leeren Ergebnisfelder. `FLC-SC-08` prüft die geordneten
 Restore-Berichte vor der Installation. Der Exit der eigenständigen Audit-Prüfung sowie die Erfassung und
 kanonische Kodierung der fachlichen Ereignisse gehören zur jeweiligen Produktionsumsetzung. Die API-Tests prüfen
-bereits die zulässigen Feldformen für Organisation, Quellen, Bestandsaufnahme und Zielübergänge.
+bereits die zulässigen Feldformen für Organisation, Quellen, Bestandsaufnahme und Zielübergänge. Dazu gehören die
+UUID einer ruhenden Stellung, Quarantäne mit Laufgruppe und Fehlercode, die vollständigen Quellenlaufzähler und
+die jeweils zulässigen Zustände abgewiesener Zielübergänge.
 
 ## IDE und direkter Aufruf von `gradlew`
 

@@ -6,7 +6,7 @@ import kotlin.reflect.KProperty1
 internal fun AuditOrganisationChange.checkEvent(event: AuditEventDraft) {
     val operation = organisationOperations[transition]
         ?: throw IllegalArgumentException("organisation bezeichnet einen Übergang nach SPEC-341 Nr. 3")
-    require(matchesAction(event.action, operation.action) && event.objectRef.kind == "OBJECT") {
+    require(matchesAction(event, operation.action) && event.objectRef.kind == "OBJECT") {
         "organisation gehört zur passenden Organisationsaktion mit Objektbezug"
     }
     val referenceId = if (transition in UNIT_TRANSITIONS) unitId else identityId
@@ -34,13 +34,15 @@ internal fun AuditOrganisationChange.checkEvent(event: AuditEventDraft) {
     }
 }
 
-private fun AuditOrganisationChange.matchesAction(actual: String, expected: String): Boolean {
-    if (transition != "MANAGED_WRITE") return actual == expected
-    return when (actual) {
-        ORGANISATION_CHANGE -> relationTypeId != RESPONSIBLE_RELATION
-        "RESPONSIBLE_CHANGE" -> relationTypeId == null || relationTypeId == RESPONSIBLE_RELATION
-        else -> false
-    }
+private fun AuditOrganisationChange.matchesAction(event: AuditEventDraft, expected: String): Boolean {
+    if (transition != "MANAGED_WRITE") return event.action == expected
+    if (event.action !in MANAGED_RELATION_ACTIONS.values) return false
+    val typeId = event.objectRef.typeId
+    val relationInReference = typeId?.takeIf(MANAGED_RELATION_ACTIONS::containsKey)
+    if (relationInReference != null && relationTypeId != null && relationInReference != relationTypeId) return false
+    if (event.action == "RESPONSIBLE_CHANGE" && (typeId == "org_unit" || unitId != null)) return false
+    val relation = relationTypeId ?: relationInReference
+    return relation == null || MANAGED_RELATION_ACTIONS[relation] == event.action
 }
 
 private fun AuditOrganisationChange.matchesDormantLink(executed: Boolean): Boolean {
@@ -48,7 +50,7 @@ private fun AuditOrganisationChange.matchesDormantLink(executed: Boolean): Boole
     return when (linkKind) {
         AuditDormantLinkKind.RELATION -> linkRef == null && (!executed || relationParts.all { it != null })
         null -> !executed && linkRef == null && relationParts.all { it == null }
-        else -> relationParts.all { it == null } && (!executed || !linkRef.isNullOrBlank())
+        else -> relationParts.all { it == null } && (linkRef?.isUuidText() ?: !executed)
     }
 }
 
@@ -80,7 +82,12 @@ private val relation = setOf(AuditOrganisationChange::relationTypeId, AuditOrgan
 private val organisationFields = setOf(identity, unit, parent, formerParent, manager, formerManager, responsible,
     formerResponsible, linkKind, linkRef) + relation
 private const val ORGANISATION_CHANGE = "ORGANISATION_CHANGE"
-private const val RESPONSIBLE_RELATION = "identity_responsible"
+private val MANAGED_RELATION_ACTIONS = mapOf(
+    "org_unit_parent" to ORGANISATION_CHANGE,
+    "identity_unit" to ORGANISATION_CHANGE,
+    "identity_manager" to ORGANISATION_CHANGE,
+    "identity_responsible" to "RESPONSIBLE_CHANGE",
+)
 private val UNIT_TRANSITIONS = setOf("CREATE_UNIT", "RENAME_UNIT", "MOVE_UNIT", "DELETE_UNIT")
 private val organisationOperations = mapOf(
     "CREATE_UNIT" to OrganisationOperation(ORGANISATION_CHANGE, setOf(unit), setOf(parent), emptySet()),

@@ -244,17 +244,7 @@ private fun AuditEventDraft.checkPrincipalOpening(opening: AuditPrincipalOpening
 
 private fun AuditEventDraft.checkDataProtectionChanges() {
     reidentification?.let { checkReidentification(it) }
-    pseudonymizationRun?.let { run ->
-        require(action == "PSEUDONYMIZATION_RUN" && hasRef("PSEUDONYMIZATION_RUN", run.runId.toString())) {
-            "pseudonymizationRun gehört zum bezeichneten Pseudonymisierungslauf"
-        }
-        require(outcome in RUN_OUTCOMES && (outcome != "REJECTED" || reasonCode != null)) {
-            "Ein Pseudonymisierungslauf trägt ein Laufergebnis oder eine Abweisung mit Grund"
-        }
-        require(outcome != "QUARANTINED" || reasonCode?.matches(RUN_FAILURE_CODE) == true) {
-            "Ein Lauf in Quarantäne nennt seinen fachlichen Fehlercode"
-        }
-    }
+    checkPseudonymizationRun()
     referenceRemoval?.let { change ->
         require(action == "REFERENCE_REMOVAL" && hasRef("TARGET_REFERENCE", change.targetId)) {
             "referenceRemoval gehört zur Verweisentfernung am bezeichneten Ziel"
@@ -266,6 +256,22 @@ private fun AuditEventDraft.checkDataProtectionChanges() {
         }
         require(valid) {
             "referenceRemoval erfasst den Start oder Abschluss eines Principals oder eine Abweisung mit Grund"
+        }
+    }
+}
+
+private fun AuditEventDraft.checkPseudonymizationRun() {
+    if (action == "PSEUDONYMIZATION_RUN" && outcome == "QUARANTINED") {
+        require(pseudonymizationRun != null && reasonCode in RUN_FAILURE_CODES) {
+            "Ein Lauf in Quarantäne nennt seinen Fortschritt und einen fachlichen Fehlercode"
+        }
+    }
+    pseudonymizationRun?.let { run ->
+        require(action == "PSEUDONYMIZATION_RUN" && hasRef("PSEUDONYMIZATION_RUN", run.runId.toString())) {
+            "pseudonymizationRun gehört zum bezeichneten Pseudonymisierungslauf"
+        }
+        require(outcome in RUN_OUTCOMES && (outcome != "REJECTED" || reasonCode != null)) {
+            "Ein Pseudonymisierungslauf trägt ein Laufergebnis oder eine Abweisung mit Grund"
         }
     }
 }
@@ -295,7 +301,7 @@ private fun AuditEventDraft.checkReidentification(change: AuditReidentification)
 
 private fun AuditEventDraft.hasRef(kind: String, id: String?) = objectRef.kind == kind && objectRef.id == id
 
-private val RUN_FAILURE_CODE = Regex("[A-Z]+(?:_[A-Z0-9]+)+")
+private val RUN_FAILURE_CODES = ErrorCode.entries.map { it.name }.toSet() + "RECALCULATION_ATTEMPTS_EXHAUSTED"
 private val CONTEXT_REJECTION_CODES = setOf("IDENTITY_CONTEXT_MISMATCH", "ACCESS_DENIED")
 private val SCHEDULED_LINK_CHANGES = setOf(AuditPrincipalLinkTransition.EXPIRED, AuditPrincipalLinkTransition.LAPSED)
 private val RUN_OUTCOMES = setOf("EXECUTED", "RESUMED", "REJECTED", "QUARANTINED")

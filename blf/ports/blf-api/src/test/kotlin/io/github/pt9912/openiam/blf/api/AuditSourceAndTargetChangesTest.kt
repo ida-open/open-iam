@@ -20,7 +20,13 @@ class AuditSourceAndTargetChangesTest {
     )
     private val source = AuditSourceChange(sourceId, runId, Actor("issuer", "release-principal"))
     private val holdReason = AuditSourceHoldReason(AuditSourceHoldReasonCode.LOSS_THRESHOLD, 6, 10, 50, 5)
-    private val sourceRun = AuditSourceRun("HOLD", AuditSourceRunState.HELD, listOf(holdReason), mapOf("MISSING" to 6))
+    private val counts = listOf(
+        "CREATED", "CHANGED", "UNCHANGED", "REJECTED", "MISSING", "EXITED", "EXIT_PENDING",
+        "INVALID", "CORRELATION_MISSING", "DUPLICATE", "AMBIGUOUS", "BLOCKED", "IDENTITY_KIND", "OTHER_SOURCE",
+        "UNIT_REFERENCE", "MANAGER_REFERENCE", "CONFLICT",
+        "LINKED", "HELD_BACK", "DATE_NOT_APPLIED", "STILL_DELIVERED", "EXIT_APPLIED",
+    ).associateWith { if (it == "MISSING") 6L else 0L }
+    private val sourceRun = AuditSourceRun("HOLD", AuditSourceRunState.HELD, listOf(holdReason), counts)
     private val inventory = AuditInventory("REQUEST", "directory")
     private val setting = AuditTargetSetting(false)
     private val releasedField = AuditReleasedField("employee", "department")
@@ -88,7 +94,10 @@ class AuditSourceAndTargetChangesTest {
         assertEquals(AuditSourceRunState.HELD, denied.sourceRun?.state)
         assertThrows<IllegalArgumentException> { draft.copy(action = "SOURCE_VALUES_READ") }
         assertNull(draft.copy(action = "SOURCE_VALUES_READ", sourceRun = null).sourceRun)
-        assertThrows<IllegalArgumentException> { sourceRun.copy(counts = mapOf("MISSING" to -1)) }
+        assertEquals(0L, draft.sourceRun?.counts?.get("CREATED"))
+        assertThrows<IllegalArgumentException> { sourceRun.copy(counts = counts + ("MISSING" to -1L)) }
+        assertThrows<IllegalArgumentException> { sourceRun.copy(counts = counts - "CREATED") }
+        assertThrows<IllegalArgumentException> { sourceRun.copy(counts = counts + ("employee@example.test" to 1L)) }
         assertThrows<IllegalArgumentException> { holdReason.copy(affected = -1) }
     }
 
@@ -241,6 +250,23 @@ class AuditSourceAndTargetChangesTest {
         assertThrows<IllegalArgumentException> { resumed.copy(targetChange = AuditTargetChange("RESUMED")) }
         assertThrows<IllegalArgumentException> { resumed.copy(outcome = "EXECUTED") }
         assertThrows<IllegalArgumentException> { denied.copy(reasonCode = null) }
+    }
+
+    @Test
+    fun `Abgewiesene Zielaktionen halten nur den bekannten Stand ihres Datensatzes`() {
+        val attempt = baseline.copy(action = "MAPPING_CHANGE", objectRef = mappingRef(),
+            outcome = "REJECTED", reasonCode = "ACCESS_DENIED")
+        val proposal = AuditTargetChange("PROPOSE", changeId = id, state = "PENDING")
+        assertEquals(proposal, attempt.copy(targetChange = proposal).targetChange)
+        assertThrows<IllegalArgumentException> { attempt.copy(targetChange = proposal.copy(derivationId = runId)) }
+        assertThrows<IllegalArgumentException> { attempt.copy(targetChange = proposal.copy(state = "RUNNING")) }
+        assertThrows<IllegalArgumentException> { attempt.copy(targetChange = proposal.copy(changeId = null)) }
+        val resume = AuditTargetChange("RESUME_DERIVATION", derivationId = runId, state = "SUPERSEDED")
+        assertEquals(resume, attempt.copy(targetChange = resume).targetChange)
+        assertThrows<IllegalArgumentException> { attempt.copy(targetChange = resume.copy(state = "PENDING")) }
+        assertThrows<IllegalArgumentException> { attempt.copy(targetChange = resume.copy(derivationId = null)) }
+        val early = AuditTargetChange("RESUME_DERIVATION")
+        assertEquals(early, attempt.copy(targetChange = early).targetChange)
     }
 
     @Test

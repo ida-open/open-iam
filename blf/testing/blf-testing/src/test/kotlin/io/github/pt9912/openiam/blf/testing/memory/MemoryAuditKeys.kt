@@ -131,13 +131,7 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
         } else {
             slots[scope to keyId]
         }
-        if (slot == null) {
-            if (defect == AuditDefect.SIGN_UNKNOWN_KEY_EMPTY) return ByteArray(0)
-            if (defect == AuditDefect.SIGN_DISTINGUISHES_FOREIGN && slots.keys.any { it.second == keyId }) {
-                throw NoSuchElementException("Schlüssel gehört einem anderen Geltungsraum")
-            }
-            throw NoSuchElementException("unbekannter Schlüssel")
-        }
+        if (slot == null) return missingKey(keyId)
         require(data.isNotEmpty() || defect != AuditDefect.SIGN_EMPTY_DATA) { "leere Daten" }
         val scheme = when {
             slot.key.algorithm == AuditKeyAlgorithm.ED25519 -> "Ed25519"
@@ -151,6 +145,15 @@ class MemoryAuditKeys(private val defect: AuditDefect?) : AuditKeyProvider, Audi
             update(signed)
             sign()
         }
+    }
+
+    private fun missingKey(keyId: String): ByteArray {
+        if (defect == AuditDefect.SIGN_UNKNOWN_KEY_EMPTY) return ByteArray(0)
+        if (defect == AuditDefect.SIGN_UNKNOWN_KEY_ERROR) throw Error("Abweisung fehlt")
+        if (defect == AuditDefect.SIGN_DISTINGUISHES_FOREIGN && slots.keys.any { it.second == keyId }) {
+            throw NoSuchElementException("Schlüssel gehört einem anderen Geltungsraum")
+        }
+        throw NoSuchElementException("unbekannter Schlüssel")
     }
 
     private fun signer(scope: TransactionScope, slot: Slot) =

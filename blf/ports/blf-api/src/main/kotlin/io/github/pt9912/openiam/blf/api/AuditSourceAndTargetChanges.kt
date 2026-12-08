@@ -33,8 +33,8 @@ data class AuditSourceRun(
 ) {
     init {
         require(transition.isNotBlank()) { "sourceRun trägt einen Übergangscode" }
-        require(counts.orEmpty().all { (code, count) -> code.isNotBlank() && count >= 0 }) {
-            "Die Zählung ordnet Codes nichtnegative Anzahlen zu"
+        require(counts == null || (counts.keys == SOURCE_REPORT_COUNT_KEYS && counts.values.all { it >= 0 })) {
+            "Die Zählung trägt alle Codes des Vollberichts mit nichtnegativen Anzahlen"
         }
     }
 }
@@ -236,7 +236,10 @@ private fun AuditEventDraft.checkTargetSettingTransition(change: AuditTargetChan
         "DISABLE betrifft die Erstübernahme"
     }
     if (outcome == "REJECTED") {
-        require(change.releasedFields == null) { "Eine Abweisung übernimmt keine freigeschalteten Felder" }
+        require(change.releasedFields == null && change.derivationId == null) {
+            "Die Abweisung einer Zieländerung übernimmt weder freigeschaltete Felder noch eine Neuableitung"
+        }
+        checkKnownTargetState(change.state, change.changeId, TARGET_CHANGE_RECORD_STATES)
         return
     }
     val newState = TARGET_CHANGE_STATES[change.transition]
@@ -272,9 +275,19 @@ private fun AuditEventDraft.checkDerivation(change: AuditTargetChange) {
     require(valid) { "Die Neuableitung nennt das fachliche Ergebnis und den Zustand des betroffenen Datensatzes" }
 }
 
-private fun AuditEventDraft.matchesRejectedPair(change: AuditTargetChange): Boolean =
-    change.subjectId == null || (change.derivationId != null && change.state == "QUARANTINED" &&
-        reasonCode == "FOUR_EYES_VIOLATION")
+private fun AuditEventDraft.matchesRejectedPair(change: AuditTargetChange): Boolean {
+    if (change.subjectId == null) {
+        checkKnownTargetState(change.state, change.derivationId, TARGET_DERIVATION_STATES)
+        return true
+    }
+    return change.derivationId != null && change.state == "QUARANTINED" && reasonCode == "FOUR_EYES_VIOLATION"
+}
+
+private fun checkKnownTargetState(state: String?, id: UUID?, validStates: Set<String>) {
+    require(state == null || (id != null && state in validStates)) {
+        "Ein bekannter Zielzustand ist ein Zustand des bezeichneten Datensatzes"
+    }
+}
 
 private fun AuditEventDraft.checkBindingChange() {
     require(action == "OPERATOR_BINDING_CHANGE" && objectRef.kind == "OPERATOR_BINDING" &&
@@ -304,7 +317,7 @@ private fun AuditEventDraft.requireRejectedReason() {
     require(outcome != "REJECTED" || !reasonCode.isNullOrBlank()) { "Eine Abweisung trägt ihren Fehlercode" }
 }
 
-private fun String.isUuidText() = UUID_TEXT.matches(this)
+internal fun String.isUuidText() = UUID_TEXT.matches(this)
 
 private const val ACCOUNT_SEARCH_VALUE_BYTES = 32
 
@@ -312,6 +325,13 @@ private val BINDING_ID = Regex("[A-Za-z0-9_-]{1,64}")
 private val JUSTIFICATION = Regex("[A-Za-z0-9._:/-]{1,128}")
 private val SINGLE_HOLDER_CLASSES = setOf("User", "entity")
 private val UUID_TEXT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+// Die Zähler aus SPEC-359 Nr. 10 b) liegen an der BLF-Grenze ohne Abhängigkeit von open-iam-api vor.
+private val SOURCE_REPORT_COUNT_KEYS = setOf(
+    "CREATED", "CHANGED", "UNCHANGED", "REJECTED", "MISSING", "EXITED", "EXIT_PENDING",
+    "INVALID", "CORRELATION_MISSING", "DUPLICATE", "AMBIGUOUS", "BLOCKED", "IDENTITY_KIND", "OTHER_SOURCE",
+    "UNIT_REFERENCE", "MANAGER_REFERENCE", "CONFLICT",
+    "LINKED", "HELD_BACK", "DATE_NOT_APPLIED", "STILL_DELIVERED", "EXIT_APPLIED",
+)
 private val SOURCE_RUN_STATES = mapOf(
     "START" to setOf(AuditSourceRunState.RUNNING),
     "PROBE" to setOf(AuditSourceRunState.RUNNING, AuditSourceRunState.PROBED),
@@ -330,6 +350,8 @@ private val INVENTORY_TRANSITION_REFS = mapOf(
 )
 private val TARGET_CHANGE_STATES = mapOf("PROPOSE" to "PENDING", "APPROVE" to "APPLIED", "REJECT" to "REJECTED",
     "WITHDRAW" to "WITHDRAWN")
+private val TARGET_CHANGE_RECORD_STATES = TARGET_CHANGE_STATES.values.toSet() + "EXPIRED"
+private val TARGET_DERIVATION_STATES = setOf("RUNNING", "COMPLETED", "INCOMPLETE", "SUPERSEDED")
 private val TARGET_OTHER_TRANSITIONS = setOf("DISABLE", "TARGET_REMOVED", "RESTORE", "DERIVATION_FAILED", "RESUMED",
     "RESUME_DERIVATION")
 private val TARGET_CHANGE_REFERENCES = mapOf("MAPPING_CHANGE" to "MAPPING", "TARGET_SETTING_CHANGE" to "TARGET_SETTING")

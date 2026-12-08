@@ -34,6 +34,7 @@ class AuditViolationTest {
         key(AuditDefect.TENANT_SIGN_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
         key(AuditDefect.INSTALLATION_SIGN_ERROR_ON_UNREACHABLE, "AKP-CT-03", verdict = Verdict.ERROR),
         key(AuditDefect.SIGN_UNKNOWN_KEY_EMPTY, "AKP-CT-02", "ISO-01"),
+        key(AuditDefect.SIGN_UNKNOWN_KEY_ERROR, "AKP-CT-02", "ISO-01"),
         key(AuditDefect.SIGN_OTHER_DATA, "AKP-CT-01", "AKP-CT-02", "AKP-CT-03", "AKP-CT-04", "ISO-01"),
         key(AuditDefect.KEYS_DROP_INACTIVE, "AKP-CT-04"),
         key(AuditDefect.KEYS_DROP_STATE_TIMES, "AKP-CT-04"),
