@@ -98,22 +98,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Lücken G-2, G-3, G-6, G-8, G-9, G-11 und G-185-1 stehen in der Spezifikation fest
+- [x] Die Lücken G-2, G-3, G-6, G-8, G-9, G-11 und G-185-1 stehen in der Spezifikation fest
       (Entscheid des Architect). Die in §1 übernommenen Audit-Fragen zur Installationsabweisung, Organisation,
       zum Laufende in Quarantäne sowie zu Quellen, Bestandsaufnahme und Zieländerung sind entschieden.
       Typen, Doubles und Fälle folgen den Festlegungen; was am Port nicht sichtbar ist, steht als
       Teil-Vermerk.
-- [ ] Je Festlegung ein Fall mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen
+- [x] Je Festlegung ein Fall mit einer Verletzung, die ihn und nur die Fälle färbt, die dieselbe Zusage prüfen
       (`AKP-CT`, Szenarien von `auditVerification` und die Feldform-Gegenproben).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -208,9 +208,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Architect entscheidet eine Lücke anders, als `slice-136` sie gewählt hat; die Fälle und Doubles von `slice-136`
-  sind dann nachzuziehen — **Ausgang:** bei Closure.
+  sind dann nachzuziehen — **Ausgang:** eingetreten und belegt. Schlüssel-Doubles und Prüf-Orakel folgen der
+  festgelegten Form.
 - Eine Festlegung ist am Port nicht sichtbar (etwa die Prüfform von `ECDSA_P256` in `wave-004-kern`); sie steht als
-  Teil-Vermerk statt als Fall — **Ausgang:** bei Closure.
+  Teil-Vermerk statt als Fall — **Ausgang:** weiter offen mit Träger. Die CLI und die fachlichen Schreiber entstehen
+  mit den produktiven Umsetzungen.
 
 ## 7. Closure-Notiz
 
@@ -226,12 +228,26 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Schlüsselfälle prüfen Ed25519 und ECDSA mit SPKI und das DER-Orakel. Die Initialisierung
+  prüft die Restore-Berichtsfolge und den isolierten NOTICE-Befund. Die Audit-Gruppen prüfen die geschlossenen
+  Ausprägungen für Mandant, Organisation, Pseudonymisierung, Quellen, Inventar und Zieländerung.
+- **Was ging anders als geplant:** Der Schnitt berührte drei Familien. Der unbekannte Cursor ging mit seinem eigenen
+  Vertrag an
+  `slice-242`. Die Nachschauen sicherten Fehlerverdikt, Objektbezug, UUID-Referenz und die fachlichen Feldformen.
+  `AuditOrganisationChange.copy` trägt `linkRef`; der bisherige JVM-Konstruktor ist weiterhin verfügbar.
+- **Nachweis:** `make gates` und die drei Durchstich-Targets endeten auf `6bb85616` mit Exit 0.
+  [Code-Review](../../../reviews/2026-12-08-slice-187-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-187-code-review-r2.md) ·
+  [Abschließende Nachschau](../../../reviews/2026-12-08-slice-187-code-review-r3.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-187-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Prüfung des Audit-Drafts hält Form und zulässige Felder. Wer die Herkunft eines
+  Werts oder
+  den Fehlercode eines tatsächlich ausgeführten Laufs prüfen will, beobachtet zusätzlich den produktiven Schreiber.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` führt den Beleg dieses Slice.
+- **Folge-Slices:** `slice-242` belegt den neutralen Kettencursor. Prüfoperation und CLI-Exit bei ausschließlich
+  NOTICE sowie fachliche Schreiber und kanonische Kodierung bleiben bei ihren Produktionspfaden in
+  `wave-004-kern` und `wave-005-iam`.
+- **Risiken aus §6:** Die Ausgänge stehen bei den einzelnen Risiken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
