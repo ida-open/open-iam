@@ -101,7 +101,6 @@ enum class ErrorCode {
 
     /** Ungültige Konfiguration der Ablage bei der Initialisierung (SPEC-411). */
     ARCHIVE_CONFIGURATION_INVALID,
-    TRANSPORT_CONFIGURATION_INVALID,
 
     /** Ungültige Ereigniskonfiguration, darunter die Erklärung der Verbraucher neben dem Broker (SPEC-492 Nr. 8). */
     EVENT_CONFIGURATION_INVALID,

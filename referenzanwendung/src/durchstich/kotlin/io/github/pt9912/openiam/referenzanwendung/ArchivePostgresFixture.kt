@@ -10,6 +10,8 @@ import io.github.pt9912.openiam.blf.testing.pki.TestPki
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
+import java.security.KeyPairGenerator
+import java.security.KeyStore
 import java.sql.Connection
 import java.sql.DriverManager
 import java.util.Base64
@@ -27,7 +29,7 @@ internal class ArchivePostgresFixture : AutoCloseable {
     private val ownerPassword = UUID.randomUUID().toString()
     private val pki = TestPki()
     private val issuer = pki.intermediate("Archiv-Zwischenstelle")
-    private val leaf = pki.leaf(issuer)
+    private val leaf = pki.leaf(issuer, commonName = ARCHIVE_CERTIFICATE_CN)
     private val writerRef = SecretRef("archive", "writer")
     private val purgerRef = SecretRef("archive", "purger")
     val roots get() = pki.anchors()
@@ -54,9 +56,7 @@ internal class ArchivePostgresFixture : AutoCloseable {
     private fun materialize() {
         val server = Files.createDirectories(directory.resolve("postgres"))
         protectedFile(server.resolve("admin.password"), ownerPassword)
-        protectedFile(server.resolve("server.key"), pem("PRIVATE KEY", leaf.key.encoded))
-        Files.writeString(server.resolve("server.pem"),
-            (listOf(leaf.certificate) + leaf.chain).joinToString("") { pem("CERTIFICATE", it.encoded) })
+        writeLeaf(leaf)
         Files.writeString(trustFile, pem("CERTIFICATE", pki.root.certificate.encoded))
         Files.writeString(server.resolve("pg_hba.conf"), """
             local all postgres trust
@@ -65,6 +65,39 @@ internal class ArchivePostgresFixture : AutoCloseable {
         credential(writerFile, WRITER, writerPassword)
         credential(purgerFile, PURGER, purgerPassword)
     }
+
+    private fun writeLeaf(serverLeaf: TestPki.Leaf) {
+        val server = directory.resolve("postgres")
+        val keyFile = server.resolve("server.key")
+        val key = pem("PRIVATE KEY", serverLeaf.key.encoded)
+        if (Files.exists(keyFile)) Files.writeString(keyFile, key) else protectedFile(keyFile, key)
+        Files.writeString(server.resolve("server.pem"),
+            (listOf(serverLeaf.certificate) + serverLeaf.chain).joinToString("") { pem("CERTIFICATE", it.encoded) })
+    }
+
+    fun <T> withServerLeaf(serverLeaf: TestPki.Leaf, verify: () -> T): T {
+        stop()
+        return try {
+            writeLeaf(serverLeaf)
+            start()
+            verify()
+        } finally {
+            stop()
+            writeLeaf(leaf)
+            start()
+        }
+    }
+
+    fun anchorsWithLeaf(serverLeaf: TestPki.Leaf = leaf): KeyStore = roots.apply {
+        setCertificateEntry("direct", serverLeaf.certificate)
+    }
+
+    fun leafWithoutStatus() = pki.leaf(
+        issuer, TestPki.Points(ocsp = false, crl = false), commonName = ARCHIVE_CERTIFICATE_CN,
+    )
+
+    fun leafWithWeakRsa() = pki.leaf(issuer, commonName = ARCHIVE_CERTIFICATE_CN,
+        key = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair())
 
     private fun install() {
         val schema = generatePostgresDdl(Files.createDirectories(directory.resolve("schema")), PostgresArchive.schema())
@@ -91,13 +124,13 @@ internal class ArchivePostgresFixture : AutoCloseable {
     fun port(): Int = run("port", "archive", "5432").trim().substringAfterLast(':').toInt()
 
     /** Rohe JDBC-Rolle, um die Datenbank-ACL außerhalb des Adapters zu prüfen. */
-    fun roleConnection(role: String): Connection {
+    fun roleConnection(role: String, host: String = "127.0.0.1", sslMode: String = "verify-full"): Connection {
         val ref = if (role == WRITER) writerRef else purgerRef
         val credential = secrets.resolve(ref) as SecretValue.ClientCredentials
-        return DriverManager.getConnection("jdbc:postgresql://127.0.0.1:${port()}/archive", Properties().apply {
+        return DriverManager.getConnection("jdbc:postgresql://$host:${port()}/archive", Properties().apply {
             setProperty("user", credential.clientId)
             setProperty("password", credential.clientSecret)
-            setProperty("sslmode", "verify-full")
+            setProperty("sslmode", sslMode)
             setProperty("sslrootcert", trustFile.toString())
         })
     }
@@ -180,6 +213,7 @@ internal class ArchivePostgresFixture : AutoCloseable {
     companion object {
         const val WRITER = "archive_writer"
         const val PURGER = "archive_purger"
+        private const val ARCHIVE_CERTIFICATE_CN = "archive.test.invalid"
         private const val COMPOSE_TIMEOUT_SECONDS = 90L
 
         private fun required(name: String) = checkNotNull(System.getenv(name)) { "Durchstich-Umgebung fehlt ($name)" }

@@ -58,7 +58,6 @@ Ablage.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-archive-postgresql` | neu | Beide Ablageports, Rollenauflösung, TLS-Verbindung und Veröffentlichung des Schemas |
-| `blf-api`, Port-Signaturstand | update | Deklariert den vorhandenen Spezifikationscode `TRANSPORT_CONFIGURATION_INVALID` |
 | Ablage-Vertragsfälle und Datenbank-Durchstich | update | Rollen, Ordnung, Ausfall und dauerhafte Commit-Wirkung |
 | `referenzanwendung/compose-archive.yaml`, Durchstichskript | neu / update | Zweites PostgreSQL mit eigenem Volume, Eigentümer und TLS |
 | `blf-testing`, Keycloak-Unit-Tests | update | Gemeinsame Test-PKI über eine reine Testabhängigkeit von Keycloak |
@@ -69,6 +68,10 @@ Die Schreibrolle darf beide Tabellen lesen und ergänzen. Die Bereinigungsrolle 
 Der Eigentümer richtet Schema und Rechte ein. Der Adapter prüft beim Start das Fehlen von `blf_tenant`
 in der Ablagedatenbank und die Lesbarkeit seiner beiden Tabellen. Er prüft dies mit der Schreibrolle.
 Der Verbindungsaufbau bindet `verify-full` und die Socket-Fabrik des effektiven Profils `archive`.
+Der eigenständige Adapter verwendet das TLS-Standardprofil mit REQUIRE und CA-Vertrauensankern.
+Abweichungen sind Sache der gemeinsamen Initialisierung mit Installationsbezug, Audit und `tlsDeviations`
+nach SPEC-267 Nr. 11. Die PostgreSQL-Fälle prüfen auch direkt im Trust Store eingetragene Serverblätter
+auf Mindestschlüssellänge und verfügbaren Rückrufstatus.
 Die Datumsfelder bleiben `datetime` mit Zeitzone. PostgreSQL hält sechs Nachkommastellen; der additive
 Nanosekundenrest ergänzt den logischen `Instant` wie beim `CommandStore` aus
 [slice-256](../done/slice-256-commandstore-in-postgresql.md). Der spezifizierte Index auf Mandant, `deleted_at`

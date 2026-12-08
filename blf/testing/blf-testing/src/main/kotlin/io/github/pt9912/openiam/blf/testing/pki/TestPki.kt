@@ -104,10 +104,16 @@ class TestPki : AutoCloseable {
         return child
     }
 
-    /** Ein Blatt für `127.0.0.1` unter [issuer]. */
-    fun leaf(issuer: Issuer, points: Points = Points(), address: String = "127.0.0.1", expired: Boolean = false): Leaf {
-        val key = newKey()
-        val cert = sign(Subject("localhost", key.public.encoded), issuer, ca = false, address, points, expired)
+    /** Ein wählbares Blatt für einen lokalen TLS-Endpunkt unter [issuer]. */
+    fun leaf(
+        issuer: Issuer,
+        points: Points = Points(),
+        address: String = "127.0.0.1",
+        expired: Boolean = false,
+        commonName: String = "localhost",
+        key: KeyPair = newKey(),
+    ): Leaf {
+        val cert = sign(Subject(commonName, key.public.encoded), issuer, ca = false, address, points, expired)
         val chain = generateSequence(issuer) { if (it === root) null else parentOf.getValue(it) }.takeWhile { it !== root }.map { it.certificate }.toList()
         return Leaf(cert, key.private, chain)
     }

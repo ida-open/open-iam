@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.testing.MarkArchiveContract
 import io.github.pt9912.openiam.blf.testing.MarkArchiveSubject
 import io.github.pt9912.openiam.blf.testing.pki.TestPki
 import java.nio.file.Files
+import java.security.KeyStore
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.time.Duration
@@ -227,6 +228,28 @@ class ArchiveDurchstichTest {
 
     @Test
     @Order(5)
+    fun `direkt eingetragene Serverblätter unterliegen Schlüsselprofil und REQUIRE`() {
+        val config = fixture.configuration()
+        fun start(anchors: KeyStore) = PostgresArchive(config, fixture.secrets, ArchiveTlsProfile(anchors))
+
+        start(fixture.anchorsWithLeaf())
+        val weak = fixture.leafWithWeakRsa()
+        fixture.withServerLeaf(weak) {
+            fixture.roleConnection(ArchivePostgresFixture.WRITER).use { assertTrue(it.isValid(2)) }
+            assertEquals(ErrorCode.TRANSPORT_NOT_SECURED,
+                assertThrows<BlfException> { start(fixture.anchorsWithLeaf(weak)) }.code)
+        }
+        val noStatus = fixture.leafWithoutStatus()
+        fixture.withServerLeaf(noStatus) {
+            fixture.roleConnection(ArchivePostgresFixture.WRITER).use { assertTrue(it.isValid(2)) }
+            assertEquals(ErrorCode.TRANSPORT_NOT_SECURED,
+                assertThrows<BlfException> { start(fixture.anchorsWithLeaf(noStatus)) }.code)
+        }
+        start(fixture.anchorsWithLeaf())
+    }
+
+    @Test
+    @Order(6)
     fun `TLS lehnt fremde Kette falschen Namen und Sperrstatus mit unveränderten Daten ab`() {
         fixture.resetTables()
         val config = fixture.configuration()
@@ -238,6 +261,9 @@ class ArchiveDurchstichTest {
         fixture.archive()
         assertTrue(fixture.certificateStatus.any { it.startsWith("ocsp ") && it.endsWith("Fehler") })
         fixture.useOcsp()
+        fixture.roleConnection(ArchivePostgresFixture.WRITER, host = "localhost", sslMode = "require").use {
+            assertTrue(it.isValid(2))
+        }
         assertEquals(ErrorCode.TRANSPORT_NOT_SECURED, assertThrows<BlfException> {
             PostgresArchive(config.copy(server = "localhost"), fixture.secrets, ArchiveTlsProfile(fixture.roots))
         }.code)
