@@ -30,7 +30,7 @@ class AuditSupplementTest {
     fun `die leere Pflichtliste ausgewerteter Regeln geht in den Hash ein`() {
         val event = draft.copy(evaluations = listOf(AuditEvaluation("policy", "01.10", matchedRuleIds = emptyList())))
         val expected = """{"action":"OBJECT_UPDATE","actor":{"issuer":"issuer","principalId":"principal"},""" +
-            """"auditId":"00000000-0000-0000-0000-000000000001","correlationId":"corr","""" +
+            """"auditId":"00000000-0000-0000-0000-000000000001","correlationId":"corr",""" +
             """"evaluations":[{"matchedRuleIds":[],"packageId":"policy","rulePackageVersion":"01.10"}],""" +
             """"objectRef":{"id":"00000000-0000-0000-0000-000000000007","kind":"OBJECT","typeId":"identity","version":1},""" +
             """"occurredAt":"2026-07-08T09:10:11.123Z","outcome":"EXECUTED","previousHash":"p","tenantId":"audit"}"""
