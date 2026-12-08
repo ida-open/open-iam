@@ -54,7 +54,7 @@ f)), eingehende Referenzen weisen mit `OBJECT_REFERENCED` ab, `createRelation` m
 `OBJECT_NOT_FOUND` ab (Nr. 3). Was `RelationStore` und `ObjectStore` bei ausgehender Relation und fehlender Quelle
 melden (`OBJECT_REFERENCED`, `RELATION_INVALID`), legt `SPEC-441` Nr. 4 c) nicht ausdrücklich fest; das bleibt die
 Lücke von `slice-149` und die Frage an den Architect, kein Gegenstand hier. Träger:
-[`slice-180`](../in-progress/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (G-8); bis zur
+[`slice-180`](../done/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (G-8); bis zur
 Entscheidung steht kein Fall dazu in `object-store` und `relation-store`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -161,7 +161,7 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
   Träger: [`slice-181`](../open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
 - `ObjectStore` und `RelationStore` bei ausgehender Relation (`OBJECT_REFERENCED`) und fehlender Quelle
   (`RELATION_INVALID`): `SPEC-441` Nr. 4 c) legt es nicht fest (§1); Frage an den Architect, kein Gegenstand hier;
-  Träger: [`slice-180`](../in-progress/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (G-8).
+  Träger: [`slice-180`](../done/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (G-8).
 - **Benannte Abweichung von `SPEC-001` und `SPEC-256` Nr. 2:** `schemaVersion` ist dort Pflicht mit der Version des
   Snapshots; ein `account`, das `open-iam-provisioning` ohne Katalog schreibt, trägt `NO_CATALOG_VERSION` (leer), und
   die von Hand geschriebenen Zeilen der Durchstiche (`ProzessTest`, `ProvisionierungsspeicherTest`, `GanzerWegTest`,
@@ -173,7 +173,7 @@ Principals mit Rechten. Objekte und Relationen entstehen allein über die Ports.
 **Spec-Lücken (nicht erfunden; gewählte Form im Double; Träger siehe unten):**
 
 Träger der Lücken G-1 bis G-7 und der Frage G-8 zu `OBJECT_REFERENCED`:
-[`slice-180`](../in-progress/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md).
+[`slice-180`](../done/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md).
 
 - G-1 Code und Form, wenn die Quelle einer Relation nicht den Typ der Deklaration hat oder das Ziel nicht den
   Zieltyp (`SPEC-440` Nr. 2 b), `SPEC-125` a) nennen es nicht): Double `RELATION_INVALID`, kein Fall.
@@ -295,7 +295,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Träger, der sie wirklich führt. Spec-Lücken dieses Slice: G-1 bis G-7 (Plan §3), dazu die Frage zu
   `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle (G-8) und die Lesart zum
   `cursor` ohne Eintrag (G-9, V-5); Träger
-  [`slice-180`](../in-progress/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md). Es wurde nichts
+  [`slice-180`](../done/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md). Es wurde nichts
   verkörpert, deshalb steht kein Feld `liegt in`.
 - **Beobachtungs-Register (`../observations/`):** Je eine Datei `evidence/slice-170.md` in
   `BEO-ALL/tragende-stelle-ohne-fall` (F-2), `BEO-ALL/dod-sagt-ungebautes-zu` (F-6),
@@ -309,7 +309,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `wave-004-kern`;
 [`slice-190`](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md)
   (`account` über `ObjectWriter` mit der Version des Snapshots, ersetzt `NO_CATALOG_VERSION`) in `wave-005-iam`;
-  [`slice-180`](../in-progress/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (Lücken der
+  [`slice-180`](../done/slice-180-luecken-der-objekt-ports-architect-entscheid-danach-faelle.md) (Lücken der
   Objekt-Ports G-1 bis G-9: Architect-Entscheid, danach Fälle) in `wave-002-ports` vor `slice-147`; alle in `open/`.
   Die Frage zu `OBJECT_REFERENCED` und `RELATION_INVALID` trägt `slice-180` (G-8), ihr Trigger in der Zeile
   `wave-004-kern` der Roadmap nennt `slice-181`. Offen bleibt: `ObjectWriter` (`SPEC-440` Nr. 6 b)) hat in
