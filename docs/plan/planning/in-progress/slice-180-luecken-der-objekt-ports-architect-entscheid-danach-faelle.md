@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-440` · `SPEC-441` · `SPEC-125` · `SPEC-238` · `SPEC-383` · `SPEC-299` · `SPEC-102`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-180`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-04.
 
@@ -40,18 +40,18 @@ der Spezifikation fest, und Double, Szenarien und Fälle der Objekt-Ports (`obje
 ihr, soweit die Festlegung am Port sichtbar ist. Gewählt sind heute die Formen in Klammern (`slice-170` §3); der
 Architect bestätigt oder legt anders fest:
 
-- **G-1** Code, wenn die Quelle einer Relation nicht den Typ der Deklaration hat oder das Ziel nicht den Zieltyp
-  (`SPEC-440` Nr. 2 b), `SPEC-125` a)); Double `RELATION_INVALID`, bisher kein Fall.
-- **G-2** Reihenfolge von `ACCESS_DENIED` und `SCHEMA_VALIDATION_FAILED` bei `limit`, `cursor` und Form der Anfrage
-  von `list` und `listRelations` (`SPEC-440` Nr. 5 legt sie nur für ändernde Aufrufe fest).
-- **G-3** Zählen nicht lesbare Einträge von `listRelations` gegen `limit` (für `list` sagt es `SPEC-238` Nr. 3 c) (5),
-  `SPEC-440` Nr. 4 c) schweigt); Double: sie zählen nicht.
-- **G-4** `removeRelations` mit einer `relationId`, die nicht zur Quelle gehört oder fehlt; Double
-  `OBJECT_NOT_FOUND`.
-- **G-5** Gilt „Existenz und Lesbarkeit des Ziels (sonst `RELATION_INVALID`)“ (`SPEC-383` Nr. 3) auch beim Entfernen?
-- **G-6** Inhalt von `ObjectWriteResult.relations` und `decisions` bei `delete`; Double leer.
-- **G-7** Kennungen der Szenarien (`portId`, `OCP-SC-nn`, `OQP-SC-nn`): `SPEC-102` und `SPEC-299` nennen keine;
-  Vorschlag: Zeilen in `SPEC-299` Nr. 6.
+- **G-1** Ein abweichender Quell- oder Zieltyp führt beim Anlegen zu `RELATION_INVALID` (`SPEC-440` Nr. 2 b)).
+- **G-2** Nach Kontext, Form der Typkennung und bei Relationen genau einem Ende prüft der Port die Berechtigung
+  vor Angaben zur Deklaration, Cursor und Seitengröße (`SPEC-440` Nr. 4 b)). Kombinierte Fehlerfälle beobachten die
+  Reihenfolge.
+- **G-3** Nicht lesbare Relationen belegen keinen Seitenplatz und begründen keinen Folgecursor (`SPEC-440` Nr. 4 c)).
+- **G-4** `removeRelations` behandelt eine unbekannte oder einer anderen Quelle zugeordnete Kennung nach `SPEC-126`
+  und `SPEC-440` Nr. 2 c) und Nr. 4 e). Die Fälle prüfen die Existenzaussage bei voller und eingeschränkter Erlaubnis.
+- **G-5** Bei ausdrücklich entfernter Relation gelten Zielprüfung und Existenzaussagen aus `SPEC-383` Nr. 3.
+  Das automatische Entfernen beim Objektlöschen folgt `SPEC-440` Nr. 2 f).
+- **G-6** Bei `delete` ist das Feld `relations` leer. `decisions` führt ausgewertete Stände mit Entscheidungskennung
+  nach `SPEC-440` Nr. 2 h). Der produktspezifische Nachweis ausgeführter Regeln folgt der Umsetzung in `wave-004-kern`.
+- **G-7** `SPEC-299` Nr. 7 führt die beiden vorhandenen Port- und Szenariokennungen.
 - **G-8** `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender Quelle
   (`SPEC-441` Nr. 4 c) nennt „eingehend“ nicht ausdrücklich; `SPEC-440` Nr. 2 f) lässt den Anwendungsfall die
   ausgehenden Relationen vorher entfernen). Heute prüfen die Fälle von `object-store` und `relation-store` nur
