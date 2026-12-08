@@ -37,12 +37,12 @@ internal fun AuditOrganisationChange.checkEvent(event: AuditEventDraft) {
 private fun AuditOrganisationChange.matchesAction(event: AuditEventDraft, expected: String): Boolean {
     if (transition != "MANAGED_WRITE") return event.action == expected
     if (event.action !in MANAGED_RELATION_ACTIONS.values) return false
-    val typeId = event.objectRef.typeId
-    val relationInReference = typeId?.takeIf(MANAGED_RELATION_ACTIONS::containsKey)
-    if (relationInReference != null && relationTypeId != null && relationInReference != relationTypeId) return false
-    if (event.action == "RESPONSIBLE_CHANGE" && (typeId == "org_unit" || unitId != null)) return false
-    val relation = relationTypeId ?: relationInReference
-    return relation == null || MANAGED_RELATION_ACTIONS[relation] == event.action
+    if (unitId != null && event.action != ORGANISATION_CHANGE) return false
+    return when (val typeId = event.objectRef.typeId) {
+        "org_unit" -> event.action == ORGANISATION_CHANGE && relationTypeId == null
+        null -> relationTypeId?.let { MANAGED_RELATION_ACTIONS[it] == event.action } ?: true
+        else -> MANAGED_RELATION_ACTIONS[typeId] == event.action && (relationTypeId == null || relationTypeId == typeId)
+    }
 }
 
 private fun AuditOrganisationChange.matchesDormantLink(executed: Boolean): Boolean {

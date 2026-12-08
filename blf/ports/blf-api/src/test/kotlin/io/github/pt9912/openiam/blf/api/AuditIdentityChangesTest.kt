@@ -100,7 +100,7 @@ class AuditIdentityChangesTest {
     fun `Eine Abweisung übernimmt keinen angestrebten Organisationsstand`() {
         val attempted = AuditOrganisationChange("MANAGED_WRITE", identityId = id)
         val denied = baseline.copy(action = "ORGANISATION_CHANGE", outcome = "REJECTED",
-            reasonCode = "MANAGED_TYPE_WRITE_REJECTED", organisation = attempted)
+            reasonCode = "MANAGED_TYPE_WRITE_REJECTED", objectRef = objectRef.copy(typeId = null), organisation = attempted)
         assertEquals(attempted, denied.organisation)
         assertThrows<IllegalArgumentException> { denied.copy(reasonCode = "ACCESS_DENIED") }
         assertThrows<IllegalArgumentException> { denied.copy(organisation = attempted.copy(managerId = sourceId)) }
@@ -123,13 +123,21 @@ class AuditIdentityChangesTest {
     fun `Verwalteter Schreibversuch gehört nur zur Aktion seiner bekannten Art`() {
         val attempted = AuditOrganisationChange("MANAGED_WRITE")
         val denied = baseline.copy(action = "ORGANISATION_CHANGE", outcome = "REJECTED",
-            reasonCode = "MANAGED_TYPE_WRITE_REJECTED", organisation = attempted)
+            reasonCode = "MANAGED_TYPE_WRITE_REJECTED", objectRef = objectRef.copy(typeId = null), organisation = attempted)
         val unit = denied.copy(objectRef = objectRef.copy(typeId = "org_unit"), organisation = attempted.copy(unitId = id))
         assertEquals(id, unit.organisation?.unitId)
-        assertThrows<IllegalArgumentException> { unit.copy(action = "RESPONSIBLE_CHANGE", objectRef = objectRef) }
+        assertThrows<IllegalArgumentException> { unit.copy(action = "RESPONSIBLE_CHANGE", objectRef = objectRef.copy(typeId = null)) }
         assertThrows<IllegalArgumentException> { unit.copy(action = "RESPONSIBLE_CHANGE", organisation = attempted) }
         assertThrows<IllegalArgumentException> {
             denied.copy(organisation = attempted.copy(relationTypeId = "account_of"))
+        }
+        assertThrows<IllegalArgumentException> { denied.copy(objectRef = objectRef.copy(typeId = "account_of")) }
+        assertThrows<IllegalArgumentException> {
+            unit.copy(organisation = attempted.copy(relationTypeId = "identity_manager"))
+        }
+        assertThrows<IllegalArgumentException> {
+            denied.copy(objectRef = objectRef.copy(typeId = "identity_manager"),
+                organisation = attempted.copy(relationTypeId = "identity_unit"))
         }
         for (relation in listOf("org_unit_parent", "identity_unit", "identity_manager")) {
             assertEquals(attempted, denied.copy(objectRef = objectRef.copy(typeId = relation)).organisation)
