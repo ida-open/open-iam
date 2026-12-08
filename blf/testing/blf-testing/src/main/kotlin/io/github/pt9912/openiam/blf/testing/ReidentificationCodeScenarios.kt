@@ -189,11 +189,12 @@ internal object ReidentificationCodeScenarios {
             oracle(status(used) == GrantStatus.USED && status(unapproved) == GrantStatus.REQUESTED) {
                 "ein abgewiesenes execute bei Ausfall $outage ändert den Zustand"
             }
+            val callsBeforeExecute = observations?.resolutionCallCount(outage)
             expectCode(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, "execute bei Ausfall $outage") {
                 execute(requester, grantId)
             }
-            if (observations != null && before != null) {
-                oracle(observations.resolutionCallCount(outage) > before.getValue(outage)) {
+            if (observations != null && callsBeforeExecute != null) {
+                oracle(observations.resolutionCallCount(outage) > callsBeforeExecute) {
                     "die gültige Freigabe erreicht die ausfallende Auflösung $outage nicht"
                 }
             }
