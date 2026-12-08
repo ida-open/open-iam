@@ -14,9 +14,11 @@ import java.util.UUID
 val FIXED_NOW: Instant = Instant.parse("2026-01-15T10:00:00Z")
 
 /**
- * Eine Identität des Mandanten A: [person] ist die Person, zu der sie gehört; zwei Identitäten mit gleichem [person]
- * gehören zur selben Person (SPEC-348 Nr. 5). [everActive] falsch: die Identität war nie `ACTIVE` (SPEC-309 Nr. 2).
- * [assignable] falsch: die Identität ist `DISABLED` mit `LEFT` (SPEC-309 Nr. 3 b)).
+ * Eine Identität des Mandanten A. [person] ist der Marker für die Personenzuordnung, wo der Fixture-Vertrag diese
+ * Zuordnung über den Marker abbildet (SPEC-348 Nr. 5). In [ProvisioningOrderContract] gilt für PERSON die kanonische
+ * Identitätskennung mit Principal-Zuordnung. Eigenständige Kennungen können dort denselben Marker tragen.
+ * [everActive] falsch: die Identität war nie `ACTIVE` (SPEC-309 Nr. 2). [assignable] falsch: die Identität ist
+ * `DISABLED` mit `LEFT` (SPEC-309 Nr. 3 b)).
  */
 data class IdentitySeed(
     val identityId: UUID,
