@@ -139,6 +139,9 @@ class MemoryPseudonymKeys(
         if (found.state.destroyedAt != null && defect != PseudonymDefect.DESTROY_KEEPS_KEYS_USABLE) {
             throw IllegalStateException("Schlüssel vernichtet")
         }
+        if (found.state.retiredAt != null && defect == PseudonymDefect.RETIRED_KEY_BECOMES_UNREADABLE) {
+            throw NoSuchElementException("Schlüssel nicht lesbar")
+        }
         return found.secret
     }
 

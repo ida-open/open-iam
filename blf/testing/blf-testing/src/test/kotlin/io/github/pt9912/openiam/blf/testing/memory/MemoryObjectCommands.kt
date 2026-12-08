@@ -51,6 +51,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     private fun doCreate(tenantId: TenantId, context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
         val grants = Grants(context)
+        w.pseudonyms.checkEarlyCommandMac(tenantId, command.typeId, command.properties)
         early(CMD_PSEUDO_BEFORE_PERMISSION, tenantId, command.typeId, command.properties)
         if (d(CMD_UNKNOWN_TYPE_BEFORE_PERMISSION)) requireKnown(command.typeId)
         if (!grants.creates(command.typeId) && !d(CMD_CREATE_RIGHT_UNCHECKED)) denied()
@@ -244,6 +245,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
 
     private fun doUpdate(tenantId: TenantId, context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
         val grants = Grants(context)
+        w.pseudonyms.checkEarlyCommandMac(tenantId, command.typeId, named(command.properties))
         early(CMD_PSEUDO_BEFORE_PERMISSION, tenantId, command.typeId, command.properties)
         val right = grants.updates(command.typeId) || d(CMD_UPDATE_RIGHT_UNCHECKED)
         if (right) early(CMD_PSEUDO_BEFORE_VERSION, tenantId, command.typeId, command.properties)
@@ -259,6 +261,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         val removed = removals(tenantId, grants, stored.id, command.removeRelations)
         val existing = w.relationsOf(tenantId).values.filter { it.sourceId == stored.id }
         checkCardinality(command.typeId, added, existing, removed)
+        w.pseudonyms.checkUnchangedOrRemoved(tenantId, command.typeId, stored.properties.keys, command.properties)
         val formed = pseudonymized(tenantId, command.typeId, named(command.properties)) {
             apply(stored, kept, true)
             write(tenantId, stored.id, added)

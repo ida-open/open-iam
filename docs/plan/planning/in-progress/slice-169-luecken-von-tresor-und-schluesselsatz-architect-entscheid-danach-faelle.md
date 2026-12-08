@@ -121,13 +121,31 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api/src/main` (`PseudonymVault.kt`, `PseudonymKeys.kt`) | update | Form von `eraseTenant`, `insert`, `activeKeyId` und der Aufrufe mit fremdem Kontext nach der Festlegung; KDoc |
 | `blf/testing/blf-testing/src/main` (`PseudonymVaultContract.kt`, `PseudonymKeyContract.kt`) | update | Fälle zu `limit`, `refCount`, Wahl des aktiven Schlüssels (soweit am Port sichtbar); `ISO-01`, `-02`, `-03`, `-06` prüfen die festgelegte Form |
-| `blf/testing/blf-testing/src/test` (`MemoryPseudonymVault.kt`, `MemoryKeyProviders.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`) | update | Doubles folgen der Festlegung; Katalog `PseudonymDefect`: je Festlegung ein Einbau |
+| `blf/testing/blf-testing/src/test` (`MemoryPseudonymVault.kt`, `MemoryKeyProviders.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt`) | update | Tresorvalidierung, lesbare ruhende Schlüssel und Gegenproben |
 | `blf/testing/blf-testing` (`ObjectPseudonymScenarios`, `ObjectPortDefect`, `memory/MemoryObjectPseudonyms`) | update | Orakel, Teil-Vermerk und Verletzungen von `OCP-SC-17` bis `-19` nach der Festlegung zu `G-218-1` bis `G-218-4` |
-| `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
+| `harness/README.md`, `docs/user/eigenen-adapter-schreiben.md` | update | Vertrag der Ports und Sensorbindung der geschärften Fälle |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Die Festlegungen schärfen das Verhalten und die Fehlerformen. Die bestehenden Aufrufsignaturen tragen die Fälle.
-Der Implementer konkretisiert vor Code die Gegenproben und die Wirkung auf die jeweiligen Testkitsensoren.
+Die bestehenden Aufrufsignaturen tragen die Fälle. `VLT-CT-06` prüft `0`, `-1` und `1` für `refCount`
+und `limit` mit passenden Mandanten. Gegenproben nehmen die 0 und die negative Eingabe je Operation an oder
+weisen die 1 ab. `ISO-01`, `ISO-02` und `ISO-06` trennen `ScopeViolation` mit abweichendem Kontext von `null`
+bei einer passenden Suche. `ISO-03` prüft beide Geltungsräume, abweichenden Kontext und Aufrufmandant, sowie
+die unbekannten Einträge mit passenden Mandanten. Eine Gegenprobe umgeht die Kontextprüfung des Tresors.
+`PKP-CT-05` prüft die Lesbarkeit ruhender Schlüssel. Die Einrichtung mehrerer zugleich als aktiv bestimmter
+Schlüssel ist kein öffentlicher Aufbau des Testkits.
+
+`OCP-SC-17` liefert aktive, ruhende und widersprüchlich als aktiv bezeichnete Schlüssel in getrennten
+Provider-Sichten. Die Fälle prüfen die Priorität von Berechtigung, Version, Schema und Relationsziel beim
+neuen Aufruf. Vorgezogene Schlüsselprüfung, Annahme eines ruhenden aktiven Schlüssels und ein Schlüsselzwang
+bei Fortführung oder Entfernung sind gesonderte Gegenproben. `OCP-SC-19` prüft den fehlenden früheren
+`VAULT`-Schlüssel bei beiden Attributarten und hält den jeweils benötigten aktiven Schlüssel bereit.
+`OCP-SC-18` behält die Prüfung an der Siegelungsgrenze. Die Siegelzeile, Wiederverwendung oder der
+Inhaltsvergleich bei einer Wiederholung tragen die Folgeszenarien von `slice-225`.
+
+Gelesen wurden `SPEC-235` Nr. 4 und 7, `SPEC-236` Nr. 3 bis 8, `SPEC-237` Nr. 4,
+`SPEC-304` Nr. 1, `SPEC-441` Nr. 2 g), `SPEC-440` Nr. 5 und `SPEC-443` Nr. 3 bis 5.
+Der Repo-Lauf prüft Dokumentation, Architektur und SOLID. `make gates` fährt die Testmatrix mit den vorhandenen
+Fallkennungen und dem genauen Mutationskatalog. Die produktive Persistenz und die weiteren Ausfallpfade folgen §1.
 
 ## 4. Trigger
 
@@ -203,7 +221,14 @@ nicht mehr.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register durchgegangen: `BEO-ALL/dod-sagt-ungebautes-zu` (verkörpert):
 die DoD sagt nur zu, was die Festlegung trägt und am Port sichtbar ist; `BEO-ALL/tragende-stelle-ohne-fall`
-(verkörpert): je Festlegung ein Fall mit Einbau im Katalog; `BEO-ALL/randwert-ohne-fall` (verkörpert): `limit` und
-`refCount` sind Ränder und bekommen einen Fall, sobald sie festgelegt sind.
+(verkörpert): je Festlegung ein Fall mit Einbau im Katalog. `BEO-ALL/randwert-ohne-fall` (verkörpert) trägt die
+Prüfungen für `limit` und `refCount` unterhalb und auf der Grenze.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+
+- **Konventionen-Dichte:** Öffentliche Port-KDoc, Fallkennungen und Sensorbindung folgen den bestehenden Konventionen.
+- **Phase-Reife:** Port-Signaturen und Runner stehen. Der Slice schärft Verhalten und Belege in der Port-Welle.
+- **Evidenz-/Diskrepanz-Risiko:** Fehlerart, Datenhaltung und konkurrierende Rechte-, Versions- oder Schemafehler
+  sind je Eingabepfad auseinanderzuhalten. Die Gegenproben prüfen die erwarteten Fallmengen.
+- **Reconciliation-Aufwand:** Es gibt keinen produktiven Adapter in diesem Slice. Das Testkit hält die beobachtbare
+  Port-Sicht, die übrigen Ausfallpfade hat `slice-225`.
