@@ -37,16 +37,16 @@ Ereignisse an beiden Ketten; andere bislang unkodierte optionale Gruppen bleiben
 
 ## 2. Definition of Done
 
-- [ ] Mandanten und die Installation schreiben in getrennte Ketten. Die Installationswurzel folgt SPEC-352.
+- [x] Mandanten und die Installation schreiben in getrennte Ketten. Die Installationswurzel folgt SPEC-352.
       Ein Abbruch lässt im PostgreSQL-Nachweis weder Ereignis noch neuen Kettenkopf zurück. Eine abweichende
       Installation-ID scheitert unter der gespeicherten Wurzel vor `seal`; ein Gegenfall prüft die einzige Kopfzeile.
       Zwei gleichzeitige Appends sperren den vorhandenen Installationskopf; der zweite wartet im Kopf-SELECT.
-- [ ] Der PostgreSQL-Test liest `governance`, `drift`, `occurred_at` und die verwendeten optionalen Feldgruppen
+- [x] Der PostgreSQL-Test liest `governance`, `drift`, `occurred_at` und die verwendeten optionalen Feldgruppen
       verlustfrei aus dem produktiven Append-Pfad. Zwei Schreibvorgänge je Kette belegen die Kettenverkettung.
       Ein feststehender RFC-8785-Altvektor belegt das Fortsetzen ohne Neusiegelung. Die eigene Legacy-Datenbank
       zeigt die fehlenden Spalten vor dem Upgrade und ihren Zustand danach.
-- [ ] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
-- [ ] Review und Verifikation sind belegt. Die Closure hält Lerneintrag, Risiken und Beobachtungen fest.
+- [x] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
+- [x] Review und Verifikation sind belegt. Die Closure hält Lerneintrag, Risiken und Beobachtungen fest.
 
 ## 3. Plan (vor Code)
 
@@ -98,11 +98,28 @@ Die Closure-Notiz führt den Lerneintrag.
 
 - Ein erfolgreicher Append ohne einen gesperrten und fortgeschriebenen Kettenkopf bleibt bei reinen Lese-Tests
   unentdeckt. Der Nachweis beobachtet den wartenden Kopf-SELECT in PostgreSQL und prüft seine Reihenfolge über die
-  Hash-Verkettung. Gegenproben entziehen die Kopfsperre und die Kopf-Fortschreibung. **Ausgang:** bei Closure.
+  Hash-Verkettung. Gegenproben entziehen die Kopfsperre und die Kopf-Fortschreibung. **Ausgang: entfallen.**
+  Ohne Kopfsperre erreicht der zweite Append den Kopf vor der Freigabe. Ohne Kopfupdate scheitert die Sequenz
+  beim zweiten Installationsglied.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert:** Die beiden Ketten, die atomaren Rückrollen und der nachweisbare Wartepunkt des
+  zweiten Appends bestehen auf dem abgeleiteten PostgreSQL. Die Alt-Tabelle hält ihre ursprünglichen Hashes.
+- **Was ging anders als geplant:** Der Review fand die I-JSON-Grenze und die Abhängigkeit des Testorakels vom
+  Produktionsencoder. Feste Hashvektoren prüfen den Inhalt mit unabhängig berechneten Werten.
+  Kanonischer JSON-Text erhält eingebettetes U+0000 in beiden Datenbankschemata.
+- **Steering-Loop-Eintrag:** Geschärfter PostgreSQL-Fall. Das Append-Orakel prüft einen festen Hash, den fehlenden
+  Kopf nach Rollback und beim parallelen Append den konkreten wartenden SELECT in der Datenbank.
+  Der Fall liegt in
+  `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/AuditSchreibpfadDurchstichTest.kt`
+- **Beobachtungs-Register:**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-252.md).
+- **Folge:** `slice-253` liefert den Lesepfad, das Archivpräfix und die exakte Darstellung von U+0000
+  in den direkten Fachkennungen.
+- **Belege auf `main` (`d3562c90`):** `make gates` mit 556 grünen Vertragsfällen und alle drei Durchstiche.
+  [Nachschau](../../../reviews/2026-12-08-slice-252-r3.md) ·
+  [Nachverifikation](../../../reviews/2026-12-08-slice-252-verifikation-r2.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
