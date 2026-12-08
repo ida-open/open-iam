@@ -84,6 +84,13 @@ class MemoryAccessWorld private constructor(internal val tenantId: TenantId, pri
         rights += actor to (action to on)
     }
 
+    internal fun allowsObject(actor: Actor, action: String, id: UUID? = null) =
+        rights.any { (principal, right) ->
+            val (grantedAction, target) = right
+            principal == actor && grantedAction == action && target is ResourceRef.Object &&
+                (id == null || target.id == id)
+        }
+
     internal fun allowsRelation(
         actor: Actor,
         action: String,

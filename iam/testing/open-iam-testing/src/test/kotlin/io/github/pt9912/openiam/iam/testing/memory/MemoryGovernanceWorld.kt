@@ -94,7 +94,10 @@ class MemoryGovernanceWorld(val access: MemoryAccessWorld = MemoryAccessWorld())
         campaignPolicy.reset()
     }
 
-    override fun allow(actor: Actor, action: String, on: ResourceRef) = campaignPolicy.allow(actor, action, on)
+    override fun allow(actor: Actor, action: String, on: ResourceRef) {
+        if (on is ResourceRef.Object) access.allow(actor, action, on)
+        else campaignPolicy.allow(actor, action, on)
+    }
 
     override fun manager(identityId: UUID, managerId: UUID) {
         managers[identityId]?.let { formerManagers += identityId to it }

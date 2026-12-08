@@ -23,8 +23,12 @@ enum class DeputyDefect {
     INITIAL_VERSION_ZERO,
     AUTOMATIC_VERSION_UNCHANGED,
     APPOINT_REVEALS_UNREADABLE_IDENTITY,
+    APPOINT_OBJECT_READ_DISCLOSES_TYPE,
     PAST_START_REJECTED,
     END_VERSION_BEFORE_STATE,
+    END_OBJECT_READ_DISCLOSES_TYPE,
+    END_READ_SUFFICES_TO_DISCLOSE,
+    END_ACCEPTS_STALE_VERSION,
     LIST_FOREIGN_EMPTY,
     SKIPS_DEPUTY_EXPIRATION,
     DEPUTY_IGNORES_DEPARTURE,
@@ -167,7 +171,8 @@ class MemoryDeputies(
 
     private fun checkPartiesExist(c: SecurityContext, represented: UUID, deputy: UUID) {
         if (world.access.inTenantA(c) && known(represented) && known(deputy)) return
-        val mayRead = "object.read" in c.permissions || on(DeputyDefect.APPOINT_REVEALS_UNREADABLE_IDENTITY)
+        val mayRead = "object.read" in c.permissions || on(DeputyDefect.APPOINT_REVEALS_UNREADABLE_IDENTITY) ||
+            on(DeputyDefect.APPOINT_OBJECT_READ_DISCLOSES_TYPE) && allowsObjectRead(c, "object.read")
         throw rejected(if (mayRead) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED)
     }
 
@@ -263,9 +268,7 @@ class MemoryDeputies(
         DeputyshipView {
         val entry = world.deputies[deputyshipId]?.takeIf { world.access.inTenantA(context) }
         if (entry == null) {
-            val mayEndAndRead = "deputy.end" in context.permissions && "deputy.read" in context.permissions
-            val disclose = mayEndAndRead || on(DeputyDefect.END_EXISTENCE_BEFORE_PERMISSION)
-            throw rejected(if (disclose) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED)
+            throw rejected(missingEndCode(context))
         }
         val permitted = {
             if (!on(DeputyDefect.END_UNCHECKED) && !mayEnd(context, entry)) throw rejected(ErrorCode.ACCESS_DENIED)
@@ -281,8 +284,21 @@ class MemoryDeputies(
         }
     }
 
+    private fun missingEndCode(context: SecurityContext): ErrorCode {
+        val mayEnd = "deputy.end" in context.permissions || on(DeputyDefect.END_READ_SUFFICES_TO_DISCLOSE)
+        val mayRead = "deputy.read" in context.permissions ||
+            on(DeputyDefect.END_OBJECT_READ_DISCLOSES_TYPE) && allowsObjectRead(context, "deputy.read")
+        val disclose = mayEnd && mayRead || on(DeputyDefect.END_EXISTENCE_BEFORE_PERMISSION)
+        return if (disclose) ErrorCode.OBJECT_NOT_FOUND else ErrorCode.ACCESS_DENIED
+    }
+
     private fun checkVersion(entry: DeputyEntry, expectedVersion: Long) {
-        if (entry.version != expectedVersion && !on(DeputyDefect.END_VERSION_UNCHECKED)) {
+        val mismatch = if (on(DeputyDefect.END_ACCEPTS_STALE_VERSION)) {
+            expectedVersion > entry.version
+        } else {
+            expectedVersion != entry.version
+        }
+        if (mismatch && !on(DeputyDefect.END_VERSION_UNCHECKED)) {
             throw rejected(ErrorCode.OBJECT_VERSION_CONFLICT)
         }
     }
@@ -406,10 +422,13 @@ class MemoryDeputies(
         val party = entry != null && own != null &&
             (own == entry.represented || (own == entry.deputy && !on(DeputyDefect.GET_DEPUTY_NOT_PARTY)))
         val allowed = (party && !on(DeputyDefect.GET_PARTY_NEEDS_PERMISSION)) || "deputy.read" in context.permissions ||
-            on(DeputyDefect.GET_UNCHECKED)
+            (entry != null && allowsObjectRead(context, "deputy.read", deputyshipId)) || on(DeputyDefect.GET_UNCHECKED)
         if (!allowed) throw rejected(ErrorCode.ACCESS_DENIED)
         return (entry ?: throw rejected(ErrorCode.OBJECT_NOT_FOUND)).view()
     }
+
+    private fun allowsObjectRead(context: SecurityContext, action: String, id: UUID? = null) =
+        world.access.inTenantA(context) && world.access.allowsObject(world.access.actorOf(context), action, id)
 
     override fun list(context: SecurityContext, identityId: UUID, cursor: String?, limit: Int?):
         IamPage<DeputyshipView> {

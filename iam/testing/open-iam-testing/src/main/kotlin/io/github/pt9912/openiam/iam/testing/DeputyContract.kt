@@ -52,7 +52,7 @@ object DeputyContract {
                     "trifft hier auch die Bedingung, bei end prüft sie DEP-SC-07 (SPEC-337 Nr. 5)",
             ),
             ContractCase("DEP-SC-03", ::checksTheOrder).partial(
-                "ohne objektbeschränktes Leserecht und fälligen Austritt (SPEC-126, SPEC-348 Nr. 2)",
+                "ohne fälligen Austritt (SPEC-348 Nr. 2)",
             ),
             ContractCase("DEP-SC-04", ::refusesSelfAppointment).partial(
                 "$NO_CODE; ohne die Reihenfolge gegen Eingaben (SPEC-412 Nr. 3 a))",
@@ -63,7 +63,7 @@ object DeputyContract {
             ),
             ContractCase("DEP-SC-06", ::refusesOverlaps).partial(NO_CODE),
             ContractCase("DEP-SC-07", ::ends).partial(
-                "$NO_CODE; ohne Audit, Ereignis oder objektbeschränktes Leserecht",
+                "$NO_CODE; ohne Audit und Ereignis",
             ),
             ContractCase("DEP-SC-08", ::readsAndLists),
             ContractCase("DEP-SC-09", ::repeatsByCommandId),
@@ -224,6 +224,7 @@ object DeputyContract {
         expectCode(missing, "appoint einer unbekannten vertretenden Identität mit Leserecht") {
             run.appoint(by = unknownDeputy, ctx = fullRead)
         }
+        refusesUnknownPartyWithObjectRead(run, unknownRepresented, unknownDeputy)
         val nobody = run.cast.stranger.context(APPOINT, OBJECT_READ, identified = false)
         expectCode(missing, "appoint einer unbekannten Identität ohne Identität des Principals") {
             run.appoint(on = unknownRepresented, ctx = nobody)
@@ -362,6 +363,17 @@ object DeputyContract {
         oracle(again.state == DeputyshipState.ACTIVE) { "appoint im Fenster einer beendeten Vertretung: $again" }
     }
 
+    /** Objektgebundenes Leserecht lässt beide unbekannten Identitätskennungen verdeckt (SPEC-126). */
+    private fun refusesUnknownPartyWithObjectRead(run: Run, unknownRepresented: UUID, unknownDeputy: UUID) {
+        run.fixture.allow(run.represented.actor, OBJECT_READ, ResourceRef.Object(run.deputy.identityId))
+        expectCode(ErrorCode.ACCESS_DENIED, "appoint einer unbekannten vertretenen Identität mit Objektleserecht") {
+            run.appoint(on = unknownRepresented)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "appoint einer unbekannten vertretenden Identität mit Objektleserecht") {
+            run.appoint(by = unknownDeputy)
+        }
+    }
+
     /** SPEC-412 Nr. 4 a): wer beenden darf, Wirkung, Zustand, Version. */
     private fun ends(subject: DeputySubject) {
         val run = Run(subject)
@@ -394,19 +406,25 @@ object DeputyContract {
             run.end(third, who = run.bystander, version = third.version + 1)
         }
         oracle(run.get(third.deputyshipId).state == DeputyshipState.ACTIVE) { "die Abweisungen beenden die Vertretung" }
-        expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "end mit falscher Version") {
-            run.end(third, version = third.version + 1)
-        }
-        oracle(run.get(third.deputyshipId) == third) { "end mit falscher Version ändert die Vertretung" }
+        refusesDifferentVersions(run, third)
         val byManager = run.end(third, ctx = run.manager.context(END))
         oracle(byManager.state == DeputyshipState.ENDED && byManager.endReason == DeputyshipEndReason.TERMINATED) {
             "end der Vorgesetzten mit deputy.end: $byManager"
         }
         refusesAfterEnd(run, second, byDeputy, byManager)
-        refusesUnknownEnd(run)
+        refusesUnknownEnd(run, fourth)
         oracle(run.get(fourth.deputyshipId).state == DeputyshipState.ACTIVE) { "end beendet eine andere Vertretung" }
         oracle(run.get(second.deputyshipId) == byDeputy) { "end einer beendeten Vertretung ändert sie" }
         endsNotByAFormerManager(run)
+    }
+
+    private fun refusesDifferentVersions(run: Run, active: DeputyshipView) {
+        for (different in listOf(active.version + 1, active.version - 1)) {
+            expectCode(ErrorCode.OBJECT_VERSION_CONFLICT, "end mit falscher Version $different") {
+                run.end(active, version = different)
+            }
+            oracle(run.get(active.deputyshipId) == active) { "end mit falscher Version ändert die Vertretung" }
+        }
     }
 
     private fun refusesAfterEnd(
@@ -429,15 +447,24 @@ object DeputyContract {
         }
     }
 
-    private fun refusesUnknownEnd(run: Run) {
+    private fun refusesUnknownEnd(run: Run, known: DeputyshipView) {
+        val unknown = uuid(0x779)
         expectCode(ErrorCode.ACCESS_DENIED, "end einer unbekannten Vertretung ohne deputy.end") {
-            run.port.end(run.represented.context(), uuid(0x779), 1, run.cmd())
+            run.port.end(run.represented.context(), unknown, 1, run.cmd())
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "end einer unbekannten Vertretung allein mit deputy.read") {
+            run.port.end(run.manager.context(READ), unknown, 1, run.cmd())
         }
         expectCode(ErrorCode.ACCESS_DENIED, "end einer unbekannten Vertretung mit deputy.end ohne Leserecht") {
-            run.port.end(run.manager.context(END), uuid(0x779), 1, run.cmd())
+            run.port.end(run.manager.context(END), unknown, 1, run.cmd())
+        }
+        run.fixture.allow(run.manager.actor, READ, ResourceRef.Object(known.deputyshipId))
+        oracle(run.get(known.deputyshipId, run.manager) == known) { "die objektgebundene Leseerlaubnis wirkt nicht" }
+        expectCode(ErrorCode.ACCESS_DENIED, "end einer unbekannten Vertretung mit deputy.end und Objektleserecht") {
+            run.port.end(run.manager.context(END), unknown, 1, run.cmd())
         }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "end einer unbekannten Vertretung mit deputy.end und Leserecht") {
-            run.port.end(run.manager.context(END, READ), uuid(0x779), 1, run.cmd())
+            run.port.end(run.manager.context(END, READ), unknown, 1, run.cmd())
         }
     }
 
