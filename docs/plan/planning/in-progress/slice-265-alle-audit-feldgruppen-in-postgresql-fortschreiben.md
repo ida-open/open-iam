@@ -51,6 +51,7 @@ fachlich zulässige vorbereitete Entwürfe. Er hält die ursprünglichen Bytes u
 |---|---|---|
 | `blf-model` | update | Typisierte kanonische und verlustfreie Projektion, Rückleseform und unabhängige Hashvektoren |
 | `blf-persistence-postgresql` | update | Bestehende Text-Payloads beider Ketten, gemeinsamer Zeilendecoder |
+| `blf-model-tests`, `blf-security` | update | Pflichtlisten, Suchwertform und Vorprüfung der ergänzten Entwürfe |
 | `referenzanwendung` | update | PostgreSQL-Orakel beider Ketten, Archiv und Rückleseprobe unter Mutation |
 | `harness/README.md` | update | Bindung der erweiterten Modell- und Datenbankfälle |
 

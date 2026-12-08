@@ -155,6 +155,12 @@ class AuditLesepfadDurchstichTest {
         assertEquals(listOf(false, true), db.idEncodings(scope))
         assertEquals(newHash, ChainedAuditWriter.eventHash(db.chain(scope).last().event.draft, oldHash))
         assertCheckpointRoundTrip(db, scope, record)
+
+        val added = draft(scope, 201).copy(decisionId = UUID(0, 991))
+        val appended = db.append(added, COMMITTED)
+        val expectedAddedHash = "51ddfb0b5d4ccfa664ef4fc82dcfec420f4474c19d75cb5036b9068044445c3d"
+        assertEquals(AuditRecord(AuditEvent(added, newHash, expectedAddedHash), COMMITTED), appended)
+        assertEquals(listOf(old, record, appended), db.chain(scope))
     }
 
     @Test

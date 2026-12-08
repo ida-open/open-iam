@@ -3,11 +3,9 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditEvent
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.ObjectRef
-import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -20,54 +18,38 @@ import java.util.UUID
 
 internal fun ResultSet.readAuditRecord(chain: PostgresAuditChain): AuditRecord = decodeAuditRow {
     val tenantId = chain.tenantId
-    val draft = if (tenantId != null) readTenantDraft(tenantId) else readInstallationDraft()
+    val header = AuditJson.StoredHeader(
+        tenantId = tenantId,
+        installationId = if (tenantId == null) getString("installation_id") else null,
+        auditId = getObject("audit_id", UUID::class.java),
+        action = getString("action"),
+        occurredAt = readTime("occurred_at", "occurred_at_submillis", 1_000_000),
+        correlationId = getString("correlation_id"),
+        outcome = getString("outcome"),
+    )
+    val payload = getString("payload")
+    val draft = if (tenantId != null) AuditJson.readTenantDraft(header, readTenantBody(), payload)
+    else AuditJson.readInstallationDraft(header, payload)
     AuditRecord(
         AuditEvent(draft, getString("previous_hash"), getString("event_hash")),
         readTime("appended_at", "appended_at_submicro", 1_000),
     )
 }
 
-private fun ResultSet.readTenantDraft(tenantId: TenantId): AuditEventDraft {
+private fun ResultSet.readTenantBody(): AuditJson.InstallationPayload {
     val encodedIds = getBoolean("ids_are_json")
-    return AuditEventDraft(
-        tenantId = tenantId,
-        auditId = getObject("audit_id", UUID::class.java),
+    return AuditJson.InstallationPayload(
         actor = Actor(getString("actor_issuer"), readAuditId("actor_principal_id", encodedIds)),
-        action = getString("action"),
         objectRef = ObjectRef(
             getString("object_kind"), getString("object_type_id"), readAuditId("object_id", encodedIds),
             getObject("object_version", Long::class.javaObjectType),
         ),
-        occurredAt = readTime("occurred_at", "occurred_at_submillis", 1_000_000),
-        correlationId = getString("correlation_id"),
-        outcome = getString("outcome"),
         reasonCode = getString("reason_code"),
         rulePackageId = getString("rule_package_id"),
         rulePackageVersion = getString("rule_package_version"),
         governance = AuditJson.readGovernance(getString("governance")),
         drift = AuditJson.readDrift(getString("drift")),
         policyChange = AuditJson.readPolicyChange(getString("policy_change")),
-    )
-}
-
-private fun ResultSet.readInstallationDraft(): AuditEventDraft {
-    val body = AuditJson.readInstallationPayload(getString("payload"))
-    return AuditEventDraft(
-        tenantId = null,
-        installationId = getString("installation_id"),
-        auditId = getObject("audit_id", UUID::class.java),
-        actor = body.actor,
-        action = getString("action"),
-        objectRef = body.objectRef,
-        occurredAt = readTime("occurred_at", "occurred_at_submillis", 1_000_000),
-        correlationId = getString("correlation_id"),
-        outcome = getString("outcome"),
-        reasonCode = body.reasonCode,
-        rulePackageId = body.rulePackageId,
-        rulePackageVersion = body.rulePackageVersion,
-        governance = body.governance,
-        drift = body.drift,
-        policyChange = body.policyChange,
     )
 }
 

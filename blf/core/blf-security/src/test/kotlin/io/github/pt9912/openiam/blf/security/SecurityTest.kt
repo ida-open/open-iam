@@ -554,9 +554,9 @@ class SecurityTest {
     )
 
     @Test
-    fun `unkodierte Audit-Inhalte werden vor dem ersten Anhängen abgewiesen`() {
+    fun `ergänzte Audit-Inhalte werden versiegelt und unverändert übergeben`() {
         val existing = draft()
-        val unsupported = listOf(
+        val supplemented = listOf(
             existing.copy(action = "LIFECYCLE_CHANGE", lifecycle = LifecycleChange(
                 AuditLifecycleTransition.CREATE, AuditLifecycleState.PLANNED, AuditLifecycleTrigger.PRINCIPAL,
             )),
@@ -572,18 +572,19 @@ class SecurityTest {
             existing.copy(action = "AUDIT_RESTORE", chainMaintenance =
                 AuditChainMaintenance(restoreId = "restore-1", gap = AuditGap(1, 2, Instant.EPOCH, Instant.EPOCH))),
             existing.copy(action = "CALCULATION_CONFIRMATION", confirmation = CalculationConfirmation("risk")),
-        ) + unencodedIdentityChanges(existing) + unencodedSourceAndTargetChanges(existing)
-        var appends = 0
+        ) + identityChanges(existing) + sourceAndTargetChanges(existing)
+        val appends = mutableListOf<AuditRecord>()
         val log = object : AuditLog {
             override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
-                seal(AuditHead(null, null)).also { appends++ }
+                seal(AuditHead(null, appends.lastOrNull()?.event?.eventHash)).also { appends += it }
         }
-        val writer = ChainedAuditWriter(log) { Instant.EPOCH }
-        unsupported.forEach { event ->
-            assertThrows<IllegalArgumentException> { ChainedAuditWriter.eventHash(event, "previous") }
-            assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(existing, event)) }
+        val distinct = supplemented.mapIndexed { index, event -> event.copy(auditId = UUID(0, index + 10L)) }
+        ChainedAuditWriter(log) { Instant.EPOCH }.append(tx, tx.scope, distinct)
+        assertEquals(distinct, appends.map { it.event.draft })
+        assertEquals(Sha256.hex("a"), appends.first().event.previousHash)
+        appends.zipWithNext().forEach { (before, after) ->
+            assertEquals(before.event.eventHash, after.event.previousHash)
         }
-        assertEquals(0, appends)
     }
 
     @Test
@@ -628,6 +629,9 @@ class SecurityTest {
             valid.copy(actor = valid.actor.copy(issuer = "\uD800")),
             valid.copy(governance = Governance("CHANGE", before = mapOf("\uDC00" to emptyList<Long>()))),
             valid.copy(drift = Drift("target", "COUNT", count = max + 1)),
+            valid.copy(action = "PSEUDONYMIZATION_RUN",
+                objectRef = ObjectRef("PSEUDONYMIZATION_RUN", null, UUID(0, 3).toString(), null),
+                pseudonymizationRun = AuditPseudonymizationRun(UUID(0, 3), max + 1, max + 1)),
         )
         for (invalid in malformed) {
             assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(valid, invalid)) }
@@ -640,7 +644,7 @@ class SecurityTest {
         assertEquals(legacyHash, ChainedAuditWriter.eventHash(legacy, previous))
     }
 
-    private fun unencodedIdentityChanges(existing: AuditEventDraft): List<AuditEventDraft> {
+    private fun identityChanges(existing: AuditEventDraft): List<AuditEventDraft> {
         val runId = UUID(0, 3)
         val tenantId = requireNotNull(existing.tenantId).value
         val objectRef = ObjectRef("OBJECT", "identity", runId.toString(), 1)
@@ -673,7 +677,7 @@ class SecurityTest {
         )
     }
 
-    private fun unencodedSourceAndTargetChanges(existing: AuditEventDraft): List<AuditEventDraft> {
+    private fun sourceAndTargetChanges(existing: AuditEventDraft): List<AuditEventDraft> {
         val id = UUID(0, 3)
         val tenantId = requireNotNull(existing.tenantId).value
         val identity = ObjectRef("OBJECT", "identity", id.toString(), 1)

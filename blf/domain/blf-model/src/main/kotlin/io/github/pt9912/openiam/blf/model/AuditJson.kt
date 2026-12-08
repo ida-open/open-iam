@@ -11,10 +11,12 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyChange
 import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
 import io.github.pt9912.openiam.blf.api.PolicyChangeValue
+import io.github.pt9912.openiam.blf.api.TenantId
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.UUID
 
 /**
  * Kanonischer Inhalt der Audit-Ereignisse und ihrer kodierten Gruppen (SPEC-123 Manipulationserkennung a) (2), (3)):
@@ -39,7 +41,6 @@ object AuditJson {
 
     /** Inhalt eines Ereignisses einschließlich `previousHash`, den die Kette mit SHA-256 versiegelt. */
     fun eventContent(draft: AuditEventDraft, previousHash: String): Map<String, Any> = buildMap {
-        requireSupported(draft)
         draft.tenantId?.let { put("tenantId", it.value) }
         draft.installationId?.let { put("installationId", it) }
         put("auditId", draft.auditId.toString())
@@ -54,7 +55,7 @@ object AuditJson {
     /** Die Felder in der Installations-Payload ergänzen die einzeln gespeicherten Felder des Ereignisses. */
     fun installationPayload(draft: AuditEventDraft): Map<String, Any> = payload(draft, forStorage = false)
 
-    /** Die gespeicherte Payload erhält auch leere Werte der Governance-Gruppe aus dem Entwurf. */
+    /** Die gespeicherte Payload erhält auch leere Werte und exakte Zeitpunkte des Entwurfs. */
     fun storedInstallationPayload(draft: AuditEventDraft): Map<String, Any> = payload(draft, forStorage = true)
 
     private fun payload(draft: AuditEventDraft, forStorage: Boolean): Map<String, Any> = buildMap {
@@ -68,11 +69,41 @@ object AuditJson {
         draft.governance?.let { put("governance", governanceFields(it, forStorage)) }
         draft.drift?.let { put("drift", drift(it)) }
         draft.policyChange?.let { put("policyChange", policyChange(it)) }
+        putAll(supplement(draft, forStorage))
     }
 
-    /** Fachfelder aus der gespeicherten JSON-Payload eines Installationsereignisses. */
-    fun readInstallationPayload(text: String): InstallationPayload {
+    /** TEXT-Payload der Mandantenzeile. Stammdaten bleiben in ihren eigenen Spalten. */
+    fun storedTenantSupplement(draft: AuditEventDraft): String = CanonicalJson.write(supplement(draft, true))
+
+    private fun supplement(draft: AuditEventDraft, stored: Boolean): Map<String, Any> =
+        coreAuditSupplement(draft, stored) + identityAuditSupplement(draft, stored) +
+            sourceTargetAuditSupplement(draft, stored)
+
+    data class StoredHeader(
+        val tenantId: TenantId?,
+        val installationId: String?,
+        val auditId: UUID,
+        val action: String,
+        val occurredAt: Instant,
+        val correlationId: String,
+        val outcome: String,
+    )
+
+    /** Rekonstruiert eine Mandantenzeile mit Stammdaten aus den einzelnen Ereignisspalten. */
+    fun readTenantDraft(header: StoredHeader, body: InstallationPayload, text: String): AuditEventDraft =
+        readStoredDraft(header, body, readStoredObject(text))
+
+    /** Rekonstruiert eine Installationszeile mit Stammdaten und Ergänzungen aus ihrer Payload. */
+    fun readInstallationDraft(header: StoredHeader, text: String): AuditEventDraft {
         val fields = readStoredObject(text)
+        require(fields.values.none { it == null }) { "JSON-null ist kein Audit-Feldwert" }
+        return readStoredDraft(header, readInstallationPayload(fields), fields - INSTALLATION_STAMMFELDER)
+    }
+
+    /** Stammdaten aus der gespeicherten JSON-Payload eines Installationsereignisses. */
+    fun readInstallationPayload(text: String): InstallationPayload = readInstallationPayload(readStoredObject(text))
+
+    private fun readInstallationPayload(fields: Map<String, Any?>): InstallationPayload {
         val actor = asObject(fields["actor"])
         val ref = asObject(fields["objectRef"])
         return InstallationPayload(
@@ -128,17 +159,10 @@ object AuditJson {
 
     private const val MAX_EXACT_INTEGER = 9_007_199_254_740_991L
 
-    /** Entwürfe mit diesen Feldgruppen brauchen eine eigene kanonische Kodierung. */
-    private fun requireSupported(draft: AuditEventDraft) {
-        require(listOf(
-            draft.lifecycle, draft.tenantChange, draft.evaluations, draft.decisionId, draft.allowlistChange,
-            draft.ruleApproval, draft.archiveChange, draft.messagingChange, draft.chainMaintenance,
-            draft.rejectionSummary, draft.confirmation, draft.organisation, draft.zoneChange, draft.principalLink,
-            draft.principalOpening, draft.reidentification, draft.pseudonymizationRun, draft.rightsChange,
-            draft.referenceRemoval, draft.source, draft.sourceRun, draft.inventory, draft.targetSetting,
-            draft.targetChange, draft.bindingChange, draft.accountRelease,
-        ).all { it == null }) { "Die Feldgruppe hat in diesem Schreiber keine kanonische Kodierung" }
-    }
+    private val INSTALLATION_STAMMFELDER = setOf(
+        "actor", "objectRef", "reasonCode", "rulePackageId", "rulePackageVersion", "governance", "drift",
+        "policyChange",
+    )
 
     private fun objectRef(ref: ObjectRef): Map<String, Any> = buildMap {
         put("kind", ref.kind)

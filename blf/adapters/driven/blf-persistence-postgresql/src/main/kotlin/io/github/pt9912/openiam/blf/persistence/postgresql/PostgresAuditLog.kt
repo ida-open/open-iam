@@ -59,7 +59,7 @@ class PostgresAuditLog(private val installationId: String? = null) : AuditLog {
                 "reason_code, previous_hash, event_hash, appended_at, rule_package_id, rule_package_version, " +
                 "governance, drift, policy_change, payload, occurred_at_submillis, appended_at_submicro, " +
                 "ids_are_json) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).use {
             val event = record.event
             val draft = event.draft
@@ -86,8 +86,9 @@ class PostgresAuditLog(private val installationId: String? = null) : AuditLog {
             it.bindSchemaText(20, AuditJson.storedGovernanceText(draft.governance))
             it.bindSchemaText(21, AuditJson.driftText(draft.drift))
             it.bindSchemaText(22, AuditJson.policyChangeText(draft.policyChange))
-            it.bindExactTimes(23, record)
-            if (encodeIds) it.setBoolean(25, true) else it.setNull(25, Types.BOOLEAN)
+            it.bindSchemaText(23, AuditJson.storedTenantSupplement(draft))
+            it.bindExactTimes(24, record)
+            if (encodeIds) it.setBoolean(26, true) else it.setNull(26, Types.BOOLEAN)
             it.executeUpdate()
         }
     }
