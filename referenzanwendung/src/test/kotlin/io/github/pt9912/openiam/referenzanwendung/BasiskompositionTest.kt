@@ -80,7 +80,9 @@ class BasiskompositionTest {
         val bound = Basiskomposition.keycloak(TenantId("t-1"), endpoint).bind(provider)
         val mapping = bound.mapping.objects.single()
         val wrong = mapping.copy(correlation = mapping.correlation.copy(sourceAttributeId = "fehlt"))
-        val target = ZielKonfiguration(emptyList()) { bound.copy(mapping = bound.mapping.copy(objects = listOf(wrong))) }
+        val target = ZielKonfiguration(requiresSecrets = false) {
+            bound.copy(mapping = bound.mapping.copy(objects = listOf(wrong)))
+        }
         val failure = assertThrows<BlfException> { Basiskomposition(untouched, targets = listOf(target)) }
         assertEquals(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, failure.code)
         assertEquals("correlation.sourceAttributeId", failure.message)
