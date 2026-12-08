@@ -2,8 +2,8 @@ package io.github.pt9912.openiam.blf.api
 
 import java.util.UUID
 
-/** Wert eines Attributs; die Arten entsprechen den Attributtypen eines Snapshots. */
-sealed interface TypedValue : RecordValue {
+/** Skalare Wertform für Zielwerte und bestehende Objekt- und Record-Werte. */
+sealed interface TypedValue : ObjectValue, RecordValue {
     data class Text(val value: String) : TypedValue
 
     data class Bool(val value: Boolean) : TypedValue
@@ -21,7 +21,7 @@ data class ObjectInstance(
     val typeId: String,
     val schemaVersion: String,
     val version: Long,
-    val properties: Map<String, TypedValue>,
+    val properties: Map<String, ObjectValue>,
 )
 
 /**
@@ -31,7 +31,7 @@ data class ObjectInstance(
 data class ObjectCreation(
     val commandId: String,
     val typeId: String,
-    val properties: Map<String, TypedValue>,
+    val properties: Map<String, ObjectValue>,
     val schemaVersion: String? = null,
     val relations: List<RelationAddition> = emptyList(),
 )
@@ -48,7 +48,7 @@ data class ObjectUpdate(
     val typeId: String,
     val objectId: UUID,
     val expectedVersion: Long,
-    val properties: Map<String, TypedValue?>,
+    val properties: Map<String, ObjectValue?>,
     val schemaVersion: String? = null,
     val addRelations: List<RelationAddition> = emptyList(),
     val removeRelations: List<RelationToRemove> = emptyList(),

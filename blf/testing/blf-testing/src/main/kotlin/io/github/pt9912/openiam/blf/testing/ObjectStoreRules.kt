@@ -2,12 +2,16 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import io.github.pt9912.openiam.blf.api.ValueMatch
+import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 
 /** Die Fälle `PERS-CT-20` bis `PERS-CT-22` von `ObjectStore` (SPEC-441 Nr. 9). */
@@ -43,6 +47,36 @@ internal object ObjectStoreRules {
         }
         versionsAndDeletion(mid, all)
         columnNamesTheAttribute()
+        columnMatchesPortableValues()
+    }
+
+    /** Die native COLUMN-Suche vergleicht den portablen Wert vor der Seitengrenze (SPEC-441 Nr. 4 a)). */
+    private fun ObjectStoreSubject.columnMatchesPortableValues() {
+        val first = byteId(0x10, 2)
+        val second = byteId(0x20, 2)
+        val fields = mapOf(
+            "amount" to (ObjectValue.Decimal(BigDecimal("7.400")) to ObjectValue.Decimal(BigDecimal("7.41"))),
+            "dueDate" to (ObjectValue.Date(LocalDate.parse("2026-01-03")) to ObjectValue.Date(LocalDate.parse("2026-01-04"))),
+            "scheduledAt" to (ObjectValue.DateTime(OBJECT_OLDEST) to ObjectValue.DateTime(OBJECT_OLDEST.plusNanos(1000))),
+        )
+        unitOfWork.inTenant(A) { tx ->
+            store.insert(tx, A, contractObjectWith(first, 1, "first").let {
+                it.copy(properties = it.properties + fields.mapValues { (_, pair) -> pair.first })
+            })
+            store.insert(tx, A, contractObjectWith(second, 1, "second").let {
+                it.copy(properties = it.properties + fields.mapValues { (_, pair) -> pair.second })
+            })
+        }
+        for ((attribute, values) in fields) {
+            unitOfWork.read(A) { tx ->
+                val hit = store.pageByValue(tx, A, OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.first), null, 1)
+                oracle(hit == listOf(ObjectEntry(first, 1))) { "COLUMN überspringt den Treffer für $attribute" }
+                val after = store.pageByValue(tx, A, OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.first), first, 1)
+                oracle(after.isEmpty()) { "COLUMN hält after für $attribute nicht" }
+                val next = store.pageByValue(tx, A, OBJECT_TYPE, attribute, ValueMatch.COLUMN, listOf(values.second), first, 1)
+                oracle(next == listOf(ObjectEntry(second, 1))) { "COLUMN findet den zweiten Wert für $attribute nicht" }
+            }
+        }
     }
 
     /** `pageByValue` mit `COLUMN` vergleicht den Wert des genannten Attributs, nicht den eines anderen. */

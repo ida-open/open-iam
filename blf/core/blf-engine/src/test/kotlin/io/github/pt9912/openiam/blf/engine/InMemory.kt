@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -173,7 +174,7 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         typeId: String,
         attributeId: String,
         match: ValueMatch,
-        values: List<TypedValue>,
+        values: List<ObjectValue>,
         after: UUID?,
         limit: Int,
     ) = throw UnsupportedOperationException()

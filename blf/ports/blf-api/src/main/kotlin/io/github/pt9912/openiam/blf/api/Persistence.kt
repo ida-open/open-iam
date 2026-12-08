@@ -132,7 +132,7 @@ interface ObjectStoreReads {
         typeId: String,
         attributeId: String,
         match: ValueMatch,
-        values: List<TypedValue>,
+        values: List<ObjectValue>,
         after: UUID?,
         limit: Int,
     ): List<ObjectEntry>

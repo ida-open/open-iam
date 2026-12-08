@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -183,7 +184,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         typeId: String,
         attributeId: String,
         match: ValueMatch,
-        values: List<TypedValue>,
+        values: List<ObjectValue>,
         after: UUID?,
         limit: Int,
     ): List<ObjectEntry> {
@@ -328,7 +329,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
 
     private fun entryKey(entry: DeletionEntry) = entry.objectId?.toString().orEmpty()
 
-    private fun formText(value: TypedValue): String? = when (value) {
+    private fun formText(value: ObjectValue): String? = when (value) {
         is TypedValue.Text -> value.value
         is PseudonymizedValue -> if (defect == Defect.FORM_TABLE_IGNORES_PSEUDONYMIZED) null else value.form
         else -> null

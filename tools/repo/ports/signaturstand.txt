@@ -286,7 +286,7 @@ enum class RecordKind { ASSIGNMENT, ACCESS_REQUEST, CAMPAIGN }
 data class ProposedRelation(val relationTypeId: String, val targetId: UUID)
 data class Reviewer(val identityId: String, val dormant: Boolean)
 data class RecordLinks( val beneficiary: String? = null, val requestedRole: String? = null, val requestedTarget: String? = null, val reviewers: List<Reviewer> = emptyList(), )
-data class Resource( val kind: ResourceKind, val typeId: String?, val objectId: UUID? = null, val proposed: Map<String, TypedValue>? = null, val proposedProtected: Set<String>? = null, val proposedRelations: List<ProposedRelation>? = null, val attributeId: String? = null, val explicit: Boolean = false, val relationTypeId: String? = null, val targetId: UUID? = null, val recordKind: RecordKind? = null, val recordId: String? = null, val fields: Map<String, String>? = null, val links: RecordLinks? = null, ) {
+data class Resource( val kind: ResourceKind, val typeId: String?, val objectId: UUID? = null, val proposed: Map<String, ObjectValue>? = null, val proposedProtected: Set<String>? = null, val proposedRelations: List<ProposedRelation>? = null, val attributeId: String? = null, val explicit: Boolean = false, val relationTypeId: String? = null, val targetId: UUID? = null, val recordKind: RecordKind? = null, val recordId: String? = null, val fields: Map<String, String>? = null, val links: RecordLinks? = null, ) {
 init {}
 }
 data class Principal(val issuer: String, val principalId: String, val principalType: String?)
@@ -603,18 +603,42 @@ fun publish(message: OutboundMessage)
 fun interface MessageIntakePort {
 fun receive(subscription: String, message: InboundMessage): IntakeResult
 }
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectValue.kt
+package io.github.pt9912.openiam.blf.api
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+sealed interface ObjectValue {
+class Decimal(value: BigDecimal) : ObjectValue {
+val value: BigDecimal = value.stripTrailingZeros()
+override fun equals(other: Any?): Boolean = other is Decimal && value == other.value
+override fun hashCode(): Int = value.hashCode()
+}
+data class Date(val value: LocalDate) : ObjectValue
+data class DateTime(val value: Instant) : ObjectValue
+class TextList(values: List<String>) : ObjectValue {
+val values: List<String> = java.util.List.copyOf(values)
+override fun equals(other: Any?): Boolean = other is TextList && values == other.values
+override fun hashCode(): Int = values.hashCode()
+}
+class IntegerList(values: List<Long>) : ObjectValue {
+val values: List<Long> = java.util.List.copyOf(values)
+override fun equals(other: Any?): Boolean = other is IntegerList && values == other.values
+override fun hashCode(): Int = values.hashCode()
+}
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Objects.kt
 package io.github.pt9912.openiam.blf.api
 import java.util.UUID
-sealed interface TypedValue : RecordValue {
+sealed interface TypedValue : ObjectValue, RecordValue {
 data class Text(val value: String) : TypedValue
 data class Bool(val value: Boolean) : TypedValue
 data class Integer(val value: Long) : TypedValue
 }
-data class ObjectInstance( val tenantId: TenantId, val id: UUID, val typeId: String, val schemaVersion: String, val version: Long, val properties: Map<String, TypedValue>, )
-data class ObjectCreation( val commandId: String, val typeId: String, val properties: Map<String, TypedValue>, val schemaVersion: String? = null, val relations: List<RelationAddition> = emptyList(), )
+data class ObjectInstance( val tenantId: TenantId, val id: UUID, val typeId: String, val schemaVersion: String, val version: Long, val properties: Map<String, ObjectValue>, )
+data class ObjectCreation( val commandId: String, val typeId: String, val properties: Map<String, ObjectValue>, val schemaVersion: String? = null, val relations: List<RelationAddition> = emptyList(), )
 data class RelationToRemove(val relationTypeId: String, val relationId: UUID, val expectedVersion: Long)
-data class ObjectUpdate( val commandId: String, val typeId: String, val objectId: UUID, val expectedVersion: Long, val properties: Map<String, TypedValue?>, val schemaVersion: String? = null, val addRelations: List<RelationAddition> = emptyList(), val removeRelations: List<RelationToRemove> = emptyList(), )
+data class ObjectUpdate( val commandId: String, val typeId: String, val objectId: UUID, val expectedVersion: Long, val properties: Map<String, ObjectValue?>, val schemaVersion: String? = null, val addRelations: List<RelationAddition> = emptyList(), val removeRelations: List<RelationToRemove> = emptyList(), )
 data class ObjectDeletion(val commandId: String, val typeId: String, val objectId: UUID, val expectedVersion: Long)
 data class RelationCreation(val commandId: String, val relationTypeId: String, val sourceId: UUID, val targetId: UUID)
 data class RelationDeletion( val commandId: String, val relationTypeId: String, val relationId: UUID, val expectedVersion: Long, )
@@ -718,7 +742,7 @@ fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String?
 fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance?
 fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance>
 fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry>
-fun pageByValue( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, match: ValueMatch, values: List<TypedValue>, after: UUID?, limit: Int, ): List<ObjectEntry>
+fun pageByValue( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, match: ValueMatch, values: List<ObjectValue>, after: UUID?, limit: Int, ): List<ObjectEntry>
 }
 interface ObjectStoreWrites {
 fun insert( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), )
@@ -1096,7 +1120,7 @@ package io.github.pt9912.openiam.blf.api
 import java.util.UUID
 data class RelationAddition(val relationTypeId: String, val targetId: UUID)
 data class RelationRemoval(val relationTypeId: String, val relationId: UUID)
-data class ValidationRequest( val tenantId: TenantId, val correlationId: String, val typeId: String, val objectId: UUID?, val schemaVersion: String?, val properties: Map<String, TypedValue?>, val addRelations: List<RelationAddition>, val removeRelations: List<RelationRemoval>, ) {
+data class ValidationRequest( val tenantId: TenantId, val correlationId: String, val typeId: String, val objectId: UUID?, val schemaVersion: String?, val properties: Map<String, ObjectValue?>, val addRelations: List<RelationAddition>, val removeRelations: List<RelationRemoval>, ) {
 override fun toString(): String = "ValidationRequest(typeId=$typeId, objectId=$objectId, correlationId=$correlationId)"
 }
 data class SchemaViolation(val path: String, val code: String)

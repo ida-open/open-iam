@@ -2,7 +2,6 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
@@ -35,6 +34,7 @@ import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Pseudonymization
@@ -48,6 +48,7 @@ import io.github.pt9912.openiam.blf.api.RelationQuery
 import io.github.pt9912.openiam.blf.api.RelationWriteResult
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -56,6 +57,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import java.util.UUID
 
@@ -105,26 +107,28 @@ class ObjectComponent(
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
         if (command.relations.isNotEmpty()) notImplemented("create mit relations")
+        val properties = command.properties.mapValues { (_, value) -> checkNotNull(normalizeObjectValue(value)) }
         val content = ObjectCommandContent(tenantId, command.typeId, mapOf(
             "typeId" to command.typeId, "schemaVersion" to command.schemaVersion, "relations" to emptyList<Any>(),
-        ), command.properties)
+        ), properties)
         return mutation(tenantId) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.create", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
             replay(tx, caller, key, content, protected)
-            val resource = Resource(ResourceKind.NEW, command.typeId, proposed = command.properties - protected,
-                proposedProtected = protected.intersect(command.properties.keys))
+            val resource = Resource(ResourceKind.NEW, command.typeId, proposed = properties - protected,
+                proposedProtected = protected.intersect(properties.keys))
             val question = Question(OBJECT_CREATE, resource)
             authorization.authorize(tx, caller, listOf(question))
             val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
-            checkKnown(snapshot, command.properties.keys, rejection)
-            checkValues(snapshot, command.properties)
+            checkKnown(snapshot, properties.keys, rejection)
+            checkCommandValues(properties)
+            checkValues(snapshot, properties)
             checkSchemaVersion(snapshot, command.schemaVersion, rejection)
             val digest = digestForWrite(content, protected)
-            val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, command.properties)
+            val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, properties)
             objects.insert(tx, tenantId, created)
             write(tx, Writer.of(caller), null, created) { reply ->
                 record(tx, key, digest, question.copy(resource = Resource(ResourceKind.NEW, command.typeId)), reply)
@@ -137,11 +141,12 @@ class ObjectComponent(
         if (command.addRelations.isNotEmpty() || command.removeRelations.isNotEmpty()) {
             notImplemented("update mit addRelations oder removeRelations")
         }
+        val properties = command.properties.mapValues { (_, value) -> normalizeObjectValue(value) }
         val content = ObjectCommandContent(tenantId, command.typeId, mapOf(
             "typeId" to command.typeId, "objectId" to command.objectId.toString(),
             "expectedVersion" to command.expectedVersion, "schemaVersion" to command.schemaVersion,
             "addRelations" to emptyList<Any>(), "removeRelations" to emptyList<Any>(),
-        ), command.properties)
+        ), properties)
         return mutation(tenantId) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.update", command.commandId)
@@ -157,10 +162,11 @@ class ObjectComponent(
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             if (stored.version != command.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
-            checkKnown(snapshot, command.properties.keys, rejection)
+            checkKnown(snapshot, properties.keys, rejection)
             checkSchemaVersion(snapshot, command.schemaVersion, rejection)
+            checkCommandValues(properties)
             val merged = stored.properties.toMutableMap()
-            command.properties.forEach { (attributeId, value) ->
+            properties.forEach { (attributeId, value) ->
                 if (value == null) merged.remove(attributeId) else merged[attributeId] = value
             }
             checkValues(snapshot, merged)
@@ -309,7 +315,7 @@ class ObjectComponent(
         if (commandId != null && !COMMAND_ID.matches(commandId)) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "commandId hat nicht die Form nach SPEC-443 Nr. 1")
         }
-        if (!IDENTIFIER.matches(typeId) || attributeIds.any { !IDENTIFIER.matches(it) }) {
+        if (!IDENTIFIER.matches(typeId) || attributeIds.any { !ATTRIBUTE_ID.matches(it) }) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Kennung hat nicht die Form nach SPEC-253 Nr. 2")
         }
         return TenantId(tenant)
@@ -325,7 +331,8 @@ class ObjectComponent(
      * SPEC-253 Nr. 3).
      */
     private fun checkKnown(snapshot: SchemaSnapshot, attributeIds: Set<String>, rejection: RejectionTarget) {
-        if (attributeIds.any { snapshot.attributes[it]?.calculated != false }) {
+        val writable = snapshot.propertyDefinitions.filterNot { it.calculated }.map { it.attributeId }.toSet()
+        if (!writable.containsAll(attributeIds)) {
             throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
     }
@@ -351,7 +358,8 @@ class ObjectComponent(
 
     internal fun calculatedChange(stored: ObjectInstance, values: Map<String, TypedValue?>): ObjectInstance? {
         val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
-        check(values.keys.all { snapshot.attributes[it]?.calculated == true }) { "allein berechnete Attribute" }
+        val calculated = snapshot.propertyDefinitions.filter { it.calculated }.map { it.attributeId }.toSet()
+        check(calculated.containsAll(values.keys)) { "allein berechnete Attribute" }
         val merged = stored.properties.toMutableMap()
         values.forEach { (attributeId, value) ->
             if (value == null) merged.remove(attributeId) else merged[attributeId] = value
@@ -361,21 +369,15 @@ class ObjectComponent(
         return stored.copy(schemaVersion = snapshot.version, version = stored.version + 1, properties = merged)
     }
 
-    private fun checkValues(snapshot: SchemaSnapshot, values: Map<String, TypedValue>) {
-        values.forEach { (attributeId, value) ->
-            val declaration = checkNotNull(snapshot.attributes[attributeId]) { "Attribut ohne Prüfung nach checkKnown" }
-            val fits = when (declaration.type) {
-                AttributeType.TEXT -> value is TypedValue.Text
-                AttributeType.BOOLEAN -> value is TypedValue.Bool
-                AttributeType.INTEGER -> value is TypedValue.Integer
-                AttributeType.UUID -> value is TypedValue.Text && UUID_FORM.matches(value.value)
-            }
-            if (!fits)
-                throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Attribut $attributeId hat einen anderen Typ")
+    private fun checkCommandValues(values: Map<String, ObjectValue?>) {
+        if (values.values.any { it is PseudonymizedValue || it is UndeterminedValue }) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
-        snapshot.attributes.values.firstOrNull { it.required && it.attributeId !in values }?.let {
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Pflichtattribut ${it.attributeId} fehlt")
-        }
+    }
+
+    private fun checkValues(snapshot: SchemaSnapshot, values: Map<String, ObjectValue>) {
+        val finding = objectValueFindings(snapshot, values).firstOrNull() ?: return
+        throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "${finding.path}: ${finding.code}")
     }
 
     /** Wer schreibt: Mandant, Handelnder, Korrelation, Urheber und bei einer Regel deren Stand. */
@@ -525,13 +527,11 @@ class ObjectComponent(
         /** Handelnder des Zurückschreibens im Systemkontext (SPEC-042 e)). */
         val RECALCULATION_ACTOR = Actor("system", "recalculation")
 
-        private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
         private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
-        /**
-         * `typeId` und `attributeId`: `[a-z][a-z0-9_]*` mit höchstens `IDENTIFIER_MAX_LENGTH` = 40 Zeichen (SPEC-262).
-         */
+        /** Kennungen nach SPEC-253 Nr. 2 mit der Zeichengrenze nach SPEC-262. */
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
+        private val ATTRIBUTE_ID = Regex("[a-z][A-Za-z0-9_]{0,39}")
     }
 }

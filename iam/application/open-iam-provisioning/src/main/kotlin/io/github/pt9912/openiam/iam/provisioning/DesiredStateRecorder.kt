@@ -1,16 +1,20 @@
 package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
@@ -147,7 +151,7 @@ class DesiredStateRecorder(
     private fun desired(
         mapping: TargetMapping,
         identityId: UUID,
-        properties: Map<String, TypedValue>,
+        properties: Map<String, ObjectValue>,
         intent: Intent,
     ): TargetObject? {
         val objectMapping = mapping.objects.firstOrNull { it.sourceTypeId == IDENTITY_TYPE_ID } ?: return null
@@ -156,7 +160,7 @@ class DesiredStateRecorder(
             .flatMap { it.grants }
             .distinct()
             .sortedWith(compareBy<TargetGrant>({ it.kind }, { it.name }, { it.qualifier.orEmpty() }))
-        val matchValue = properties[objectMapping.correlation.sourceAttributeId]
+        val matchValue = scalarCorrelation(properties[objectMapping.correlation.sourceAttributeId])
         return TargetObject(
             identityId,
             objectMapping.objectClass,
@@ -164,6 +168,14 @@ class DesiredStateRecorder(
             state = intent.state,
             assignments = grants,
         )
+    }
+
+    private fun scalarCorrelation(value: ObjectValue?): TypedValue? = when (value) {
+        null, UndeterminedValue -> null
+        is TypedValue.Text -> value
+        is TypedValue.Bool -> value
+        is TypedValue.Integer -> value
+        else -> throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, "correlation.sourceAttributeId")
     }
 
     private fun record(tx: Transaction, report: Report, binding: ProvisioningTargetBinding, obj: TargetObject) {

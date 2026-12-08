@@ -22,7 +22,7 @@ dependencies {
     implementation(project(":open-iam-provisioning"))
     implementation(project(":open-iam-access"))
     implementation(project(":open-iam-connector-keycloak"))
-    testImplementation(project(":open-iam-identity-types"))
+    implementation(project(":open-iam-identity-types"))
     testImplementation(project(":open-iam-access-types"))
     testImplementation(project(":open-iam-provisioning-types"))
 }

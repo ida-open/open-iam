@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RelationWriteResult
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.testing.RelationDeclaration
@@ -87,10 +88,10 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
     private fun pseudonymized(
         tenantId: TenantId,
         typeId: String,
-        properties: Map<String, TypedValue>,
-        retained: (Map<String, TypedValue>) -> Map<String, TypedValue> = { emptyMap() },
+        properties: Map<String, ObjectValue>,
+        retained: (Map<String, ObjectValue>) -> Map<String, ObjectValue> = { emptyMap() },
         partial: () -> Unit,
-    ): Map<String, TypedValue> = try {
+    ): Map<String, ObjectValue> = try {
         w.pseudonyms.pseudonymize(tenantId, typeId, properties, retained)
     } catch (failure: BlfException) {
         if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE && d(CMD_PSEUDO_FAILURE_KEEPS_PARTIAL_STATE)) {
@@ -108,7 +109,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         candidate: ObjectPortDefect,
         tenantId: TenantId,
         typeId: String,
-        props: Map<String, TypedValue?>,
+        props: Map<String, ObjectValue?>,
     ) {
         if (d(candidate)) w.pseudonyms.pseudonymize(tenantId, typeId, named(props))
     }
@@ -305,7 +306,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
     private fun retainedTokens(
         stored: StoredObject,
         command: ObjectUpdate,
-    ): (Map<String, TypedValue>) -> Map<String, TypedValue> {
+    ): (Map<String, ObjectValue>) -> Map<String, ObjectValue> {
         val modes = w.pseudonyms.modes(command.typeId)
         val retained = stored.properties.filterKeys {
             it !in command.properties && modes[it] == PseudonymizationMode.TOKENIZED
@@ -316,16 +317,16 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         }
     }
 
-    private fun named(properties: Map<String, TypedValue?>): Map<String, TypedValue> =
+    private fun named(properties: Map<String, ObjectValue?>): Map<String, ObjectValue> =
         properties.mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
 
-    private fun changed(stored: StoredObject, merged: Map<String, TypedValue>, command: ObjectUpdate) =
+    private fun changed(stored: StoredObject, merged: Map<String, ObjectValue>, command: ObjectUpdate) =
         merged != stored.properties || (d(CMD_UPDATE_NULL_ABSENT_BUMPS) && nullsAbsent(stored, command))
 
     private fun nullsAbsent(stored: StoredObject, command: ObjectUpdate) =
         command.properties.any { (name, value) -> value == null && name !in stored.properties }
 
-    private fun merge(stored: Map<String, TypedValue>, update: Map<String, TypedValue?>): Map<String, TypedValue> {
+    private fun merge(stored: Map<String, ObjectValue>, update: Map<String, ObjectValue?>): Map<String, ObjectValue> {
         if (update.isEmpty()) return stored
         val replaced = if (d(CMD_UPDATE_DROPS_UNNAMED)) emptyMap() else stored
         val merged = replaced.toMutableMap()
@@ -339,7 +340,7 @@ internal class MemoryObjectCommands(private val w: ObjectWorld) : ObjectCommandP
         return merged
     }
 
-    private fun apply(stored: StoredObject, merged: Map<String, TypedValue>, changed: Boolean) {
+    private fun apply(stored: StoredObject, merged: Map<String, ObjectValue>, changed: Boolean) {
         val bump = d(CMD_UPDATE_NOOP_BUMPS) || (changed && !d(CMD_UPDATE_NO_VERSION_BUMP))
         stored.properties = merged
         if (bump) stored.version += if (d(CMD_UPDATE_BUMPS_BY_TWO)) 2 else 1

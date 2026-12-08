@@ -1,16 +1,16 @@
 package io.github.pt9912.openiam.blf.model
 
+import java.math.BigDecimal
 import java.security.MessageDigest
 
 /**
  * Kanonisches JSON nach RFC 8785 für die Werte unten: Schlüssel aufsteigend nach UTF-16-Codeeinheiten, keine
- * Leerzeichen, Zahlen als ganze Dezimalzahl, Listen in der übergebenen Reihenfolge; in Zeichenketten sind allein `"`,
+ * Leerzeichen, Zahlen als exakte Dezimalzahl, Listen in der übergebenen Reihenfolge; in Zeichenketten sind allein `"`,
  * `\` und die Zeichen unter U+0020 maskiert, diese als `\b`, `\t`, `\n`, `\f`, `\r` oder `\u00xx`. Werte: `String`,
- * `Long`, `Int`, `Boolean`, `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
+ * `Long`, `Int`, `BigDecimal`, `Boolean`, `null`, `Map<String, *>` und `List<*>`; ein anderer Wert ist ein Fehler des Aufrufers.
  *
- * Grenzen gegenüber RFC 8785: Eine ganze Zahl über 2^53 schreibt [write] als exakte Ganzzahl, RFC 8785 gibt den
- * Doppelwert aus; ein einzelnes Surrogat in einer Zeichenkette weist [write] nicht ab, [bytes] kodiert es als `?`
- * (RFC 8785 verlangt wohlgeformten Text). Zahlen unter 2^53 und wohlgeformte Zeichenketten stimmen überein.
+ * Ganze Zahlen und `BigDecimal` bleiben exakt. Dezimalzahlen stehen ohne Exponent und ohne nachgestellte Nullen.
+ * Ein einzelnes Surrogat in einer Zeichenkette kodiert [bytes] als `?` (RFC 8785 verlangt wohlgeformten Text).
  */
 object CanonicalJson {
     fun write(value: Any?): String = StringBuilder().also { append(it, value) }.toString()
@@ -23,6 +23,7 @@ object CanonicalJson {
             is String -> appendString(out, value)
             is Boolean -> out.append(value)
             is Long, is Int -> out.append(value.toString())
+            is BigDecimal -> out.append(value.stripTrailingZeros().toPlainString())
             is Map<*, *> -> {
                 out.append('{')
                 value.entries

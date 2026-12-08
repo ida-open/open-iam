@@ -1,34 +1,41 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.AttributeDeclaration
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RangeDefinition
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SchemaViolation
+import io.github.pt9912.openiam.blf.api.SizeDefinition
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValidationRequest
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Sha256
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.Proxy
+import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 class ObjectComponentTest {
@@ -37,19 +44,22 @@ class ObjectComponentTest {
     private val outbox = InMemoryOutbox(state)
     private val audit = InMemoryAudit(state)
     private val authorization = PermissionAuthorization(state)
-    private val catalog = CatalogView { typeId ->
-        if (typeId != "identity") {
-            null
-        } else {
-            SchemaSnapshot(
-                "identity",
-                listOf(
-                    AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
-                    AttributeDeclaration("email", AttributeType.TEXT, required = false),
-                ).associateBy { it.attributeId },
-            )
-        }
-    }
+    private val portableSnapshot = SchemaSnapshot(
+        "identity", "", listOf(
+            PropertyDefinition("given_name", DataType.TEXT, required = true),
+            PropertyDefinition("email", DataType.TEXT),
+            PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(6, 2),
+                range = RangeDefinition("-25", "25")),
+            PropertyDefinition("dueDate", DataType.DATE),
+            PropertyDefinition("scheduledAt", DataType.DATETIME),
+            PropertyDefinition("phase", DataType.ENUM, enumValues = listOf("OPEN", "CLOSED")),
+            PropertyDefinition("labels", DataType.LIST, elementType = DataType.TEXT, size = SizeDefinition(null, 3)),
+            PropertyDefinition("numbers", DataType.LIST, elementType = DataType.INTEGER),
+            PropertyDefinition("key", DataType.UUID),
+            PropertyDefinition("label", DataType.TEXT, calculated = true),
+        ), emptyList(),
+    )
+    private val catalog = CatalogView { typeId -> portableSnapshot.takeIf { it.typeId == typeId } }
     private val component = ObjectComponent(
         unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, catalog,
         listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
@@ -65,6 +75,122 @@ class ObjectComponentTest {
 
     private fun create(name: String = "Ada") =
         component.create(writer, ObjectCreation("c-1", "identity", mapOf("given_name" to TypedValue.Text(name))))
+
+    private val firstMicro = Instant.parse("2026-01-03T08:30:45.123456135Z")
+    private val sameMicro = Instant.parse("2026-01-03T08:30:45.123456987Z")
+    private val nextMicro = Instant.parse("2026-01-03T08:30:45.123457000Z")
+    private val storedMicro = Instant.parse("2026-01-03T08:30:45.123456Z")
+
+    private fun portableCreation() = ObjectCreation("portable", "identity", mapOf(
+        "given_name" to TypedValue.Text("Ada"),
+        "amount" to ObjectValue.Decimal(BigDecimal("12.50")),
+        "dueDate" to ObjectValue.Date(LocalDate.parse("2026-01-03")),
+        "scheduledAt" to ObjectValue.DateTime(firstMicro),
+        "phase" to TypedValue.Text("OPEN"),
+        "labels" to ObjectValue.TextList(listOf("alpha-neu", "beta-neu")),
+        "numbers" to ObjectValue.IntegerList(listOf(6L, 7L)),
+        "key" to TypedValue.Text("00000000-0000-0000-0000-000000000001"),
+    ))
+
+    @Test
+    fun `der Objektport haelt alle Wertarten und gibt sie nicht im ObjectChanged Ereignis aus`() {
+        val command = portableCreation()
+        val created = component.create(writer, command)
+        val expected = command.properties + ("scheduledAt" to ObjectValue.DateTime(storedMicro))
+        assertEquals(expected, authorization.questions.last().resource.proposed)
+        assertEquals(expected, component.get(writer, "identity", created.objectId).properties)
+        val body = state.outbox.single().second.body.decodeToString()
+        assertTrue("\"payload\":{\"change\":\"CREATED\",\"typeId\":\"identity\"}" in body)
+        for (marker in listOf("alpha-neu", "12.5", "2026-01-03", "OPEN", "scheduledAt")) {
+            assertTrue(marker !in body)
+        }
+    }
+
+    @Test
+    fun `Replay haelt Listenfolge und UTC Mikrosekunde und fragt die portablen Werte erneut`() {
+        val command = portableCreation()
+        val created = component.create(writer, command)
+        val same = command.copy(properties = command.properties + ("scheduledAt" to ObjectValue.DateTime(sameMicro)))
+        assertEquals(created, component.create(writer, same))
+        assertEquals(command.properties + ("scheduledAt" to ObjectValue.DateTime(storedMicro)),
+            authorization.questions.last().resource.proposed)
+        val changes = mapOf(
+            "scheduledAt" to ObjectValue.DateTime(nextMicro),
+            "labels" to ObjectValue.TextList(listOf("beta-neu", "alpha-neu")),
+        )
+        for (change in changes) {
+            val error = assertThrows<BlfException> {
+                component.create(writer, command.copy(properties = command.properties + change.toPair()))
+            }
+            assertEquals(ErrorCode.COMMAND_ID_CONFLICT, error.code)
+        }
+        assertEquals(1, state.outbox.size)
+        assertEquals(ObjectValue.DateTime(storedMicro), component.get(writer, "identity", created.objectId)
+            .properties["scheduledAt"])
+    }
+
+    @Test
+    fun `leere Liste bleibt ein Wert und null entfernt das Attribut`() {
+        val created = component.create(writer, portableCreation())
+        val empty = component.update(writer, ObjectUpdate("empty", "identity", created.objectId, 1,
+            mapOf("labels" to ObjectValue.TextList(emptyList()))))
+        assertEquals(ObjectValue.TextList(emptyList()), component.get(writer, "identity", created.objectId)
+            .properties["labels"])
+        component.update(writer, ObjectUpdate("remove", "identity", created.objectId, empty.version,
+            mapOf("labels" to null)))
+        assertTrue("labels" !in component.get(writer, "identity", created.objectId).properties)
+        assertEquals(3, state.outbox.size)
+    }
+
+    @Test
+    fun `neue Befehle weisen fremde Wertarten und verletzte Snapshotgrenzen ohne Wirkung ab`() {
+        val badValues = listOf(
+            "labels" to ObjectValue.IntegerList(emptyList()),
+            "phase" to TypedValue.Text("UNKNOWN"),
+            "dueDate" to TypedValue.Text("2026-01-03"),
+            "amount" to ObjectValue.Decimal(BigDecimal("25.01")),
+            "amount" to ObjectValue.Decimal(BigDecimal("1.234")),
+            "labels" to ObjectValue.TextList(listOf("a", "b", "c", "d")),
+        )
+        for (bad in badValues) {
+            val command = portableCreation()
+            val failure = assertThrows<BlfException> {
+                component.create(writer, command.copy(properties = command.properties + bad))
+            }
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, failure.code)
+        }
+        assertTrue(state.objects.isEmpty() && state.commands.isEmpty() && state.outbox.isEmpty())
+    }
+
+    @Test
+    fun `ValidationRequest und Objektport halten dieselben portablen Attribute am Snapshot`() {
+        val request = ValidationRequest(TenantId("a"), writer.correlationId, "identity", null, null,
+            portableCreation().properties, emptyList(), emptyList())
+        fun findings(input: ValidationRequest) = objectValueFindings(portableSnapshot,
+            input.properties.mapNotNull { (name, value) -> value?.let { name to it } }.toMap())
+        assertTrue(findings(request).isEmpty())
+        val wrong = request.copy(properties = request.properties + ("dueDate" to TypedValue.Text("2026-01-03")))
+        assertEquals(listOf(SchemaViolation("properties.dueDate", "TYPE_MISMATCH")), findings(wrong))
+    }
+
+    @Test
+    fun `der Digest fuer einen alten skalaren Befehl behaelt seine Byteform`() {
+        create()
+        val oldJson = """{"properties":{"given_name":"Ada"},"relations":[],"schemaVersion":null,"typeId":"identity"}"""
+        assertEquals(Sha256.hex(oldJson), state.commands.values.single().first.digest)
+    }
+
+    @Test
+    fun `Regeln lassen ungelesene native Attribute stehen und weisen ihren direkten Zugriff ab`() {
+        val created = component.create(writer, portableCreation())
+        val stored = component.get(writer, "identity", created.objectId)
+        assertEquals(TypedValue.Text("Ada"), Evaluator.evaluate(Expr.Attr("given_name"), stored))
+        val prepared = component.calculatedChange(stored, mapOf("label" to TypedValue.Text("Ada")))!!
+        assertEquals(stored.properties["dueDate"], prepared.properties["dueDate"])
+        val failure = assertThrows<BlfException> { Evaluator.evaluate(Expr.Attr("dueDate"), stored) }
+        assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
+        assertEquals(stored, component.get(writer, "identity", created.objectId))
+    }
 
     @Test
     fun `Anlage schreibt Objekt, Outbox, Mitschreibende und zuletzt das Audit`() {

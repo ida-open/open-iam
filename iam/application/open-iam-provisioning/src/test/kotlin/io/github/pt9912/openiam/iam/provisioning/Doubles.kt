@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.Record
@@ -354,7 +355,7 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         typeId: String,
         attributeId: String,
         match: ValueMatch,
-        values: List<TypedValue>,
+        values: List<ObjectValue>,
         after: UUID?,
         limit: Int,
     ) = throw UnsupportedOperationException()

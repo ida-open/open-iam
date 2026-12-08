@@ -417,3 +417,18 @@ JAVA_HOME="$tools/jdk21" GRADLE_USER_HOME="$tools/gradle" ./gradlew \
 
 Für eine IDE gehört dieselbe Eigenschaft `org.gradle.java.installations.paths` in die `gradle.properties` ihres
 Gradle-User-Home. Der Import in eine IDE ist nicht erprobt.
+
+### Portable Objektwerte im Port-Vertrag
+
+`ObjectCreation`, `ObjectUpdate`, `ObjectInstance`, `ValidationRequest` sowie der COLUMN-Vergleich des
+Objektspeichers verwenden `ObjectValue`. `TypedValue` ist ein Untertyp. Aufrufende mit `Map<String, TypedValue>`
+können ihre bisherigen Werte weiter übergeben. Kotlin-Overrides von `ObjectStore.pageByValue` verwenden
+`List<ObjectValue>`. Java verwendet für die Kovarianz die in der generierten Signatur ausgewiesene Wildcard.
+Für Leser, die einen einzelnen Eigenschaftswert verarbeiten, gehört `ObjectValue` in die Fallunterscheidung.
+
+Die Objektvarianten für Dezimalzahlen, Kalendertage, UTC-Zeitpunkte und Listen stehen in `ObjectValue`.
+ENUM-Namen und kanonische UUID bleiben `TypedValue.Text`; der registrierte Snapshot unterscheidet sie.
+Ein Objektbefehl kürzt Zeitpunkte auf Mikrosekunden. Im Replay gelten die kanonische Zeit und die übergebene
+Listenreihenfolge. Eine leere Liste ist ein Wert. `null` im Änderungsbefehl entfernt das Attribut.
+`Resource.proposed` führt die portablen Werte für die Autorisierung. Geschützte Attribute nennt allein
+`proposedProtected` als Kennungen. Zielfeldwerte und die Werte des `RecordStore` tragen ihre jeweiligen Wertformen.

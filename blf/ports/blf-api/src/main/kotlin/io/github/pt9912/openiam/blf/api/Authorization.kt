@@ -35,7 +35,7 @@ data class Resource(
     val kind: ResourceKind,
     val typeId: String?,
     val objectId: UUID? = null,
-    val proposed: Map<String, TypedValue>? = null,
+    val proposed: Map<String, ObjectValue>? = null,
     val proposedProtected: Set<String>? = null,
     val proposedRelations: List<ProposedRelation>? = null,
     val attributeId: String? = null,

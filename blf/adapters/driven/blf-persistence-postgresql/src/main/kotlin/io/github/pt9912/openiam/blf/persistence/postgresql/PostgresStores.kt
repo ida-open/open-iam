@@ -4,10 +4,10 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordPage
@@ -27,7 +27,6 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -336,7 +335,7 @@ class PostgresObjectStore : ObjectStore {
         typeId: String,
         attributeId: String,
         match: ValueMatch,
-        values: List<TypedValue>,
+        values: List<ObjectValue>,
         after: UUID?,
         limit: Int,
     ): List<ObjectEntry> {
@@ -1038,13 +1037,13 @@ class PostgresRelationStore : RelationStore {
     }
 }
 
-internal fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {
+internal fun bind(statement: PreparedStatement, index: Int, value: ObjectValue?) {
     when (value) {
         null -> statement.setNull(index, Types.NULL)
         is TypedValue.Text -> statement.setString(index, value.value)
         is TypedValue.Bool -> statement.setBoolean(index, value.value)
         is TypedValue.Integer -> statement.setLong(index, value.value)
-        is UndeterminedValue, is PseudonymizedValue -> throw IllegalArgumentException(
+        else -> throw IllegalArgumentException(
             "${value::class.simpleName} hat in den Spalten dieses Wegs keine Speicherform",
         )
     }

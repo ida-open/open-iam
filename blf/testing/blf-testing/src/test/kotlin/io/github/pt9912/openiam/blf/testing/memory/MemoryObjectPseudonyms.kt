@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultLookup
 import io.github.pt9912.openiam.blf.testing.PseudonymOperation
@@ -117,9 +118,9 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
     fun pseudonymize(
         tenantId: TenantId,
         typeId: String,
-        properties: Map<String, TypedValue>,
-        retained: (Map<String, TypedValue>) -> Map<String, TypedValue> = { emptyMap() },
-    ): Map<String, TypedValue> {
+        properties: Map<String, ObjectValue>,
+        retained: (Map<String, ObjectValue>) -> Map<String, ObjectValue> = { emptyMap() },
+    ): Map<String, ObjectValue> {
         val modes = modes(typeId)
         if (modes.isEmpty() && !d(CMD_PSEUDO_BLOCKS_PLAIN_MUTATIONS)) return properties
         val named = properties.filterKeys { it in modes }
@@ -184,7 +185,7 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
         typeId: String,
         clear: Map<String, String>,
         unavailable: () -> Nothing,
-    ): Map<String, TypedValue> {
+    ): Map<String, ObjectValue> {
         val stock = stock(tenantId)
         val modes = modes(typeId)
         val stable = clear.keys.any { modes.getValue(it) == PseudonymizationMode.DETERMINISTIC }
@@ -221,7 +222,7 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
     fun commandMac(tenantId: TenantId, typeId: String, attributeId: String, keyId: String, plain: String): String =
         encoding("command", AttributeContext(tenantId, typeId, attributeId), keyId, plain)
 
-    fun checkEarlyCommandMac(tenantId: TenantId, typeId: String, properties: Map<String, TypedValue>) {
+    fun checkEarlyCommandMac(tenantId: TenantId, typeId: String, properties: Map<String, ObjectValue>) {
         if (d(CMD_PSEUDO_COMMAND_MAC_BEFORE_CHECKS) && properties.keys.any { it in modes(typeId) }) {
             requireMac(stock(tenantId), ::unavailableWithoutPayload)
         }
@@ -231,7 +232,7 @@ internal class MemoryObjectPseudonyms(private val defect: ObjectPortDefect?) {
         tenantId: TenantId,
         typeId: String,
         stored: Set<String>,
-        changes: Map<String, TypedValue?>,
+        changes: Map<String, ObjectValue?>,
     ) {
         val affected = when (defect) {
             CMD_PSEUDO_REQUIRES_KEY_FOR_RETAINED -> stored - changes.keys

@@ -19,7 +19,7 @@ data class ValidationRequest(
     val typeId: String,
     val objectId: UUID?,
     val schemaVersion: String?,
-    val properties: Map<String, TypedValue?>,
+    val properties: Map<String, ObjectValue?>,
     val addRelations: List<RelationAddition>,
     val removeRelations: List<RelationRemoval>,
 ) {

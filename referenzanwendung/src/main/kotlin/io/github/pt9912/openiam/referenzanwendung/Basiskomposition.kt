@@ -1,21 +1,21 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
-import io.github.pt9912.openiam.blf.api.AttributeDeclaration
-import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BindingKind
 import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.Clock
-import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.PseudonymVault
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
@@ -36,8 +37,8 @@ import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
@@ -78,6 +79,7 @@ import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
@@ -227,15 +229,8 @@ class Basiskomposition(
         const val INSTALLATION_ID = "referenzanwendung"
 
         /** Typ `identity` mit den Erweiterungen der Referenzanwendung: Präfix `x_`, keines Pflicht (SPEC-253 Nr. 8 c)). */
-        val IDENTITY = SchemaSnapshot(
-            "identity",
-            listOf(
-                AttributeDeclaration("x_given_name", AttributeType.TEXT, required = false),
-                AttributeDeclaration("x_family_name", AttributeType.TEXT, required = false),
-                AttributeDeclaration("x_email", AttributeType.TEXT, required = false),
-                AttributeDeclaration("x_department", AttributeType.TEXT, required = false),
-                AttributeDeclaration("x_display_name", AttributeType.TEXT, required = false, calculated = true),
-            ).associateBy { it.attributeId },
+        val IDENTITY: SchemaSnapshot = checkNotNull(
+            TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes)).snapshot("identity"),
         )
 
         /** Berechtigung `iam-admin` legt Identitäten an, ändert und liest sie und übergibt und aktiviert Regelpakete. */
@@ -308,6 +303,7 @@ class Basiskomposition(
             if (configured.any { !validTarget(it) } || configured.map { it.targetId }.toSet().size != configured.size) {
                 throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID)
             }
+            configured.forEach(::checkCorrelation)
             return configured
         }
 
@@ -316,6 +312,23 @@ class Basiskomposition(
             target.access.endpoints.isNotEmpty() && target.access.endpoints.all {
                 it.scheme.isNotBlank() && it.host.isNotBlank() && it.port in 1..MAX_PORT
             }
+
+        private fun checkCorrelation(binding: ProvisioningTargetBinding) {
+            for (mapping in binding.mapping.objects) {
+                val source = IDENTITY.propertyDefinitions.singleOrNull {
+                    mapping.sourceTypeId == IDENTITY.typeId && it.attributeId == mapping.correlation.sourceAttributeId
+                }
+                if (source == null || source.dataType !in scalarCorrelationTypes ||
+                    source.pseudonymization != Pseudonymization.NONE
+                ) {
+                    throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, "correlation.sourceAttributeId")
+                }
+            }
+        }
+
+        private val scalarCorrelationTypes = setOf(
+            DataType.TEXT, DataType.BOOLEAN, DataType.INTEGER, DataType.UUID, DataType.ENUM,
+        )
 
         private val BINDING_ID = Regex("[A-Za-z0-9_-]{1,64}")
         private const val MAX_PORT = 65_535

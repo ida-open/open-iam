@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -121,7 +122,7 @@ class AssignmentGateTest {
                 typeId: String,
                 attributeId: String,
                 match: ValueMatch,
-                values: List<TypedValue>,
+                values: List<ObjectValue>,
                 after: UUID?,
                 limit: Int,
             ) = error("nicht erwartet")

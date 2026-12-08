@@ -9,7 +9,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
-import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymFixture
 import io.github.pt9912.openiam.blf.testing.ObjectRights
 import io.github.pt9912.openiam.blf.testing.PseudonymOperation
@@ -27,7 +27,7 @@ internal class StoredObject(
     val id: UUID,
     val typeId: String,
     var version: Long,
-    var properties: Map<String, TypedValue>,
+    var properties: Map<String, ObjectValue>,
 )
 
 /** Der erste Aufruf einer `commandId`: Inhalt und Ergebnis, das die Wiederholung liefert (SPEC-443 Nr. 3). */

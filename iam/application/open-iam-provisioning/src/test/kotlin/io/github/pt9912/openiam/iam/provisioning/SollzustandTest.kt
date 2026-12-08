@@ -1,9 +1,13 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.TargetGrant
@@ -151,6 +155,32 @@ class SollzustandTest : ProvisioningFixture() {
 
         assertThrows<IllegalStateException> { assign() }
 
+        assertTrue(orders().isEmpty())
+        assertTrue(records.all(tenant, ProvisioningRecords.PAIR_TABLE).isEmpty())
+    }
+
+    @Test
+    fun `ein bestimmter skalarer Abgleichswert erreicht unveraendert die Zielvorgabe`() {
+        val match = TypedValue.Text("neuer-abgleich")
+        objects.put(ObjectInstance(tenant, identity, "identity", "", 1, mapOf("email" to match)))
+        assign()
+        assertEquals(match, orders().single().desired.matchValue)
+    }
+
+    @Test
+    fun `ein unbestimmter Abgleichswert bleibt in der Zielvorgabe leer`() {
+        objects.put(ObjectInstance(tenant, identity, "identity", "", 1, mapOf("email" to UndeterminedValue)))
+        assign()
+        assertNull(orders().single().desired.matchValue)
+    }
+
+    @Test
+    fun `ein inkompatibler vorhandener Abgleichswert weist die feste Bindung ohne Auftrag ab`() {
+        val value = ObjectValue.TextList(listOf("fremder-wert"))
+        objects.put(ObjectInstance(tenant, identity, "identity", "", 1, mapOf("email" to value)))
+        val failure = assertThrows<BlfException> { assign() }
+        assertEquals(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, failure.code)
+        assertEquals("correlation.sourceAttributeId", failure.message)
         assertTrue(orders().isEmpty())
         assertTrue(records.all(tenant, ProvisioningRecords.PAIR_TABLE).isEmpty())
     }

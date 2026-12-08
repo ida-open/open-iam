@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
@@ -17,7 +19,11 @@ object Evaluator {
         is Expr.Literal -> expr.value
         is Expr.Attr ->
             if (expr.name == Expr.Attr.ID) TypedValue.Text(resource.id.toString())
-            else resource.properties[expr.name]
+            else when (val value = resource.properties[expr.name]) {
+                null -> null
+                is TypedValue -> value
+                else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Attributtyp wird nicht ausgewertet")
+            }
         is Expr.Call -> call(expr.op, expr.args.map { evaluate(it, resource) }, expr.args)
     }
 

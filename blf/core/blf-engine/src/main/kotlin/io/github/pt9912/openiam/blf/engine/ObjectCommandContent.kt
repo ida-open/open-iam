@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.DecisionRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -18,6 +19,7 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.text.Normalizer
+import java.time.format.DateTimeFormatterBuilder
 import java.util.Base64
 import java.util.UUID
 
@@ -26,7 +28,7 @@ internal class ObjectCommandContent(
     private val tenantId: TenantId,
     private val typeId: String,
     private val fields: Map<String, Any?>,
-    val properties: Map<String, TypedValue?>,
+    val properties: Map<String, ObjectValue?>,
 ) {
     fun fresh(protected: Set<String>, keys: PseudonymKeyProvider?): CommandDigest {
         val needed = properties.any { (name, value) -> name in protected && value != null }
@@ -55,7 +57,7 @@ internal class ObjectCommandContent(
         return Sha256.hex(CanonicalJson.write(fields + ("properties" to values)))
     }
 
-    private fun mac(keys: PseudonymKeyProvider?, key: String, attribute: String, value: TypedValue): String = useKeys(keys) {
+    private fun mac(keys: PseudonymKeyProvider?, key: String, attribute: String, value: ObjectValue): String = useKeys(keys) {
         val state = keyState(tenantId, key)
         check(state.purpose == KeyPurpose.MAC && state.destroyedAt == null && state.bits >= MIN_KEY_BITS)
         val text = Normalizer.normalize((value as TypedValue.Text).value, Normalizer.Form.NFC)
@@ -77,16 +79,22 @@ internal class ObjectCommandContent(
         throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
     }
 
-    private fun canonicalValue(value: TypedValue?): Any? = when (value) {
+    private fun canonicalValue(value: ObjectValue?): Any? = when (value) {
         is TypedValue.Text -> value.value
         is TypedValue.Bool -> value.value
         is TypedValue.Integer -> value.value
+        is ObjectValue.Decimal -> value.value
+        is ObjectValue.Date -> value.value.toString()
+        is ObjectValue.DateTime -> dateTime.format(value.value)
+        is ObjectValue.TextList -> value.values
+        is ObjectValue.IntegerList -> value.values
         is PseudonymizedValue, UndeterminedValue -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         null -> null
     }
 
     private companion object {
         const val MIN_KEY_BITS = 128
+        val dateTime = DateTimeFormatterBuilder().appendInstant(6).toFormatter()
     }
 }
 
