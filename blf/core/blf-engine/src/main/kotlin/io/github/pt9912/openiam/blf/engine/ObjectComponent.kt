@@ -392,6 +392,7 @@ class ObjectComponent(
         stored: ObjectInstance,
         changed: ObjectInstance,
         relevant: Set<String> = emptySet(),
+        finish: () -> Unit = {},
     ) {
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
         write(
@@ -400,7 +401,7 @@ class ObjectComponent(
             stored,
             changed,
             rightsChange = relevant.takeIf { it.isNotEmpty() }?.let { AuditRightsChange(it.sorted(), emptyList()) },
-        )
+        ) { finish() }
     }
 
     internal fun auditRejectedModel(tx: Transaction, job: RecalculationJob, failure: RejectedModelLoad) {

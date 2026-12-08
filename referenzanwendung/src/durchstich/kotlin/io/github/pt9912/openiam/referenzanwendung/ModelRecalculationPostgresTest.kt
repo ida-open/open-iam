@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -12,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -25,6 +27,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObj
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.PreparedStatement
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -82,7 +85,7 @@ class ModelRecalculationPostgresTest {
         setup.initialize()
         val control = create(2)
         val expected = create(1)
-        val queued = app.recalculation.claim(tenant).associateBy { it.objectId }
+        val queued = claimJobs()
         val mark = revision()
         assertEquals(JobOutcome.COMPLETED, app.recalculation.process(queued.getValue(control)))
         assertEquals(mark, revision())
@@ -91,9 +94,10 @@ class ModelRecalculationPostgresTest {
         val beforeWrite = CountDownLatch(1)
         val switched = CountDownLatch(1)
         val armed = AtomicBoolean(true)
+        val statements = ArrayList<String>()
         val connect = { connect() }
         val watch = { take: () -> Connection ->
-            { PauseCommit(take(), armed, beforeWrite, switched) }
+            { PauseCommit(take(), armed, beforeWrite, switched, statements) }
         }
         BlfModelComposition(connect, BlfModelMeasurement.INSTALLATION, lease = watch).use { replica ->
             Executors.newSingleThreadExecutor().use { thread ->
@@ -111,6 +115,7 @@ class ModelRecalculationPostgresTest {
             }
         }
         assertEquals(mark + 2, revision())
+        assertLockOrder(statements)
         val visible = app.objects.get(setup.context(), TYPE, expected)
         assertEquals(TypedValue.Text(BlfModelMeasurement.EXPECTED), visible.properties["x_display_name"])
         assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { app.objects.get(setup.context(), TYPE, control) }.code)
@@ -142,13 +147,15 @@ class ModelRecalculationPostgresTest {
         val withoutCreation = create(1)
         val foreignInput = create(2)
         val irrelevantInput = create(3)
+        val missingEvent = create(4)
         setup.activateMeasurement()
         deleteCreation(withoutCreation)
+        invalidateEvent(missingEvent)
         addOpen(foreignInput, "x_given_name")
         val unrelated = addOpen(irrelevantInput, "x_email")
-        val queued = app.recalculation.claim(tenant).associateBy { it.objectId }
+        val queued = claimJobs()
         val mark = revision()
-        for (blocked in listOf(withoutCreation, foreignInput)) {
+        for (blocked in listOf(withoutCreation, foreignInput, missingEvent)) {
             val job = queued.getValue(blocked)
             val open = causes(blocked)
             assertEquals(JobOutcome.RETRY, app.recalculation.process(job))
@@ -169,16 +176,21 @@ class ModelRecalculationPostgresTest {
         setup.initialize()
         val fenced = create(1)
         val auditError = create(2)
+        val casRejected = create(3)
         setup.activateMeasurement()
-        val queued = app.recalculation.claim(tenant).associateBy { it.objectId }
+        val queued = claimJobs()
         val stale = queued.getValue(fenced)
         renew(stale)
         val revision = revision()
-        for (id in listOf(fenced, auditError)) {
+        for (id in listOf(fenced, auditError, casRejected)) {
             val open = causes(id)
             val job = queued.getValue(id)
-            val result = if (id == fenced) app.recalculation.process(job) else blockedAudit { app.recalculation.process(job) }
-            assertEquals(if (id == fenced) JobOutcome.DISCARDED else JobOutcome.RETRY, result)
+            val result = when (id) {
+                fenced -> app.recalculation.process(job)
+                auditError -> blockedAudit { app.recalculation.process(job) }
+                else -> blockedCompletion { app.recalculation.process(job) }
+            }
+            assertEquals(if (id == auditError) JobOutcome.RETRY else JobOutcome.DISCARDED, result)
             assertEquals(1L, version(id))
             assertEquals(open, causes(id))
             assertTrue(audits().none { it.action == "OBJECT_UPDATE" && it.objectRef.id == id.toString() })
@@ -191,7 +203,7 @@ class ModelRecalculationPostgresTest {
         setup.initialize()
         val first = create(1)
         val second = create(2)
-        val queued = app.recalculation.claim(tenant).associateBy { it.objectId }
+        val queued = claimJobs()
         val a = queued.getValue(first)
         val b = queued.getValue(second)
         val open = addOpen(first, "x_email", listOf(a.jobId, b.jobId))
@@ -199,6 +211,93 @@ class ModelRecalculationPostgresTest {
         assertEquals(listOf(b.jobId), causes(first).single { it.changeId == open }.jobs)
         assertEquals(JobOutcome.COMPLETED, app.recalculation.process(b))
         assertTrue(causes(first).isEmpty())
+    }
+
+    @Test
+    fun `fehlendes Modell und nachgewiesener Ladefehler haben getrennte Wiederholungswege`() {
+        setup.initialize()
+        val corrupted = create(1)
+        val absent = create(2)
+        val auditError = create(3)
+        val model = setup.activateMeasurement()
+        executeModelSql("UPDATE blf_rule_package_receipt SET content = '{}' WHERE tenant_id = ? AND package_id = ?",
+            model.packageId)
+        val queued = claimJobs()
+        val mark = revision()
+        val brokenJob = queued.getValue(corrupted)
+        assertEquals(JobOutcome.RETRY, app.recalculation.process(brokenJob))
+        val load = audits().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, load.reasonCode)
+        assertEquals(model.digest, load.ruleApproval?.digest)
+        assertEquals(brokenJob.jobId.toString(), load.correlationId)
+        val failed = queued.getValue(auditError)
+        val failureCauses = causes(auditError)
+        val refusedAudit = "NOT (tenant_id = '${tenant.value}' AND action = 'RULE_PACKAGE_CHANGE' AND outcome = 'REJECTED')"
+        assertEquals(JobOutcome.DISCARDED, blockedAudit(refusedAudit) { app.recalculation.process(failed) })
+        assertEquals(failed, listed().single { it.jobId == failed.jobId })
+        assertEquals(failureCauses, causes(auditError))
+        assertEquals(1L, version(auditError))
+        executeModelSql("DELETE FROM blf_rule_package_state WHERE tenant_id = ? AND state_key = ?", "tenant-policy-model")
+        assertEquals(JobOutcome.RETRY, app.recalculation.process(queued.getValue(absent)))
+        assertEquals(1, audits().count { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
+        assertEquals(mark, revision())
+        for (id in listOf(corrupted, absent)) {
+            assertEquals(1L, version(id))
+            assertEquals(3, causes(id).size)
+            val job = listed().single { it.objectId == id }
+            assertEquals(0, job.attempts)
+            assertEquals(RecalculationStatus.PENDING, job.status)
+        }
+    }
+
+    @Test
+    fun `identisch gebundener Principal mit Identitaet oder Person erfuellt den neutralen Anlagenachweis nicht`() {
+        setup.initialize()
+        val objects = listOf(create(1), create(2))
+        setup.activateMeasurement()
+        val queued = claimJobs()
+        val mark = revision()
+        for ((index, objectId) in objects.withIndex()) {
+            val job = queued.getValue(objectId)
+            val actor = job.causes.actors.single()
+            val bound = if (index == 0) actor.copy(identityId = UUID.randomUUID()) else actor.copy(personId = UUID.randomUUID())
+            rebind(job, CauseSet.of(job.causes.origins, setOf(bound)))
+            val updated = listed().single { it.jobId == job.jobId }
+            assertEquals(JobOutcome.RETRY, app.recalculation.process(updated))
+            assertEquals(1L, version(objectId))
+            assertEquals(3, causes(objectId).size)
+        }
+        assertEquals(mark, revision())
+    }
+
+    private fun rebind(job: RecalculationJob, proof: CauseSet) {
+        val open = causes(job.objectId)
+        app.unitOfWork.execute(scope) { tx ->
+            assertTrue(jobs.update(tx, tenant, job.copy(causes = proof), job.leaseVersion))
+            jobs.removeOpenCauses(tx, tenant, job.objectId)
+            open.forEach { jobs.addOpenCause(tx, tenant, it.copy(causes = proof)) }
+        }
+        connect().use { c ->
+            c.prepareStatement("UPDATE blf_outbox SET causes = ? WHERE tenant_id = ? AND event_id = ?").use { s ->
+                s.setString(1, CauseSetCodec.write(proof))
+                s.setString(2, tenant.value)
+                s.setObject(3, open.first().eventId)
+                assertEquals(1, s.executeUpdate())
+            }
+        }
+    }
+
+    private fun assertLockOrder(statements: List<String>) {
+        val cas = statements.indexOfLast { it.startsWith("UPDATE blf_recalculation_job SET status") }
+        val open = statements.indexOfFirst { "blf_open_input_cause" in it && "FOR UPDATE" in it }
+        val head = statements.indexOfFirst { "FROM blf_audit_head" in it && "FOR UPDATE" in it }
+        assertTrue(cas >= 0 && open > cas && head > open, "Job-CAS, Kausalzeilen und Audit-Kettenkopf in dieser Folge")
+    }
+
+    private fun executeModelSql(sql: String, key: String) {
+        connect().use { c ->
+            c.prepareStatement(sql).use { s -> s.setString(1, tenant.value); s.setString(2, key); assertEquals(1, s.executeUpdate()) }
+        }
     }
 
     private fun assertMeasurementAudit(id: UUID, job: RecalculationJob) {
@@ -228,6 +327,8 @@ class ModelRecalculationPostgresTest {
     private fun audits() = app.unitOfWork.execute(scope) { app.auditChain.records(it, scope, null, 100).map { r -> r.event.draft } }
     private fun written(id: UUID) = audits().single { it.action == "OBJECT_UPDATE" && it.objectRef.id == id.toString() }
 
+    private fun claimJobs() = requireNotNull(app.recalculation.claim(tenant)).associateBy { it.objectId }
+
     private fun create(index: Int) = app.objects.create(setup.context(), command(index)).objectId
 
     private fun command(index: Int) = ObjectCreation(
@@ -244,6 +345,20 @@ class ModelRecalculationPostgresTest {
         }
     }
 
+    private fun invalidateEvent(id: UUID) {
+        val missing = UUID.randomUUID()
+        val sql = "UPDATE blf_open_input_cause SET change_id = ?, event_id = ? WHERE tenant_id = ? AND object_id = ?"
+        connect().use { c ->
+            c.prepareStatement(sql).use { s ->
+                s.setObject(1, missing)
+                s.setObject(2, missing)
+                s.setString(3, tenant.value)
+                s.setObject(4, id)
+                assertEquals(3, s.executeUpdate())
+            }
+        }
+    }
+
     private fun addOpen(objectId: UUID, attr: String, attachments: List<UUID>? = null): UUID {
         val change = UUID.randomUUID()
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://messung.example", "zweiter")))
@@ -255,8 +370,10 @@ class ModelRecalculationPostgresTest {
         return change
     }
 
-    private fun <T> blockedAudit(work: () -> T): T {
-        val rule = "CHECK (NOT (tenant_id = '${tenant.value}' AND action = 'OBJECT_UPDATE')) NOT VALID"
+    private fun <T> blockedAudit(
+        predicate: String = "NOT (tenant_id = '${tenant.value}' AND action = 'OBJECT_UPDATE')", work: () -> T,
+    ): T {
+        val rule = "CHECK ($predicate) NOT VALID"
         connect().use { c -> c.createStatement().use { it.execute("ALTER TABLE blf_audit ADD CONSTRAINT test_model_update $rule") } }
         return try {
             work()
@@ -265,12 +382,36 @@ class ModelRecalculationPostgresTest {
         }
     }
 
+    private fun <T> blockedCompletion(work: () -> T): T {
+        val function = "CREATE FUNCTION skip_calc_cas() RETURNS trigger LANGUAGE plpgsql AS " +
+            "'BEGIN RETURN NULL; END;'"
+        val trigger = "CREATE TRIGGER skip_calc_cas BEFORE UPDATE ON blf_recalculation_job FOR EACH ROW " +
+            "WHEN (NEW.tenant_id = '${tenant.value}' AND NEW.status = 'COMPLETED') EXECUTE FUNCTION skip_calc_cas()"
+        connect().use { c -> c.createStatement().use { s -> s.execute(function); s.execute(trigger) } }
+        return try {
+            work()
+        } finally {
+            connect().use { c ->
+                c.createStatement().use { s ->
+                    s.execute("DROP TRIGGER skip_calc_cas ON blf_recalculation_job")
+                    s.execute("DROP FUNCTION skip_calc_cas()")
+                }
+            }
+        }
+    }
+
     private class PauseCommit(
         private val connection: Connection,
         private val armed: AtomicBoolean,
         private val prepared: CountDownLatch,
         private val released: CountDownLatch,
+        private val statements: MutableList<String>,
     ) : Connection by connection {
+        override fun prepareStatement(sql: String): PreparedStatement {
+            statements.add(sql)
+            return connection.prepareStatement(sql)
+        }
+
         override fun commit() {
             connection.commit()
             if (armed.compareAndSet(true, false)) {

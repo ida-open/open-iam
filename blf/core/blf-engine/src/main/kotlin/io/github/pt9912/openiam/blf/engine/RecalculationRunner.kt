@@ -31,7 +31,7 @@ import kotlin.random.Random
 enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
 
 /**
- * Umsetzung von `BackgroundWorkPort` für `RECALCULATION` (SPEC-486, SPEC-004, SPEC-213), im Systemkontext ohne Policy.
+ * Umsetzung von `BackgroundWorkPort` für `RECALCULATION` (SPEC-486, SPEC-004, SPEC-213), im Systemkontext.
  *
  * Je Mandant: [claim] übernimmt in einer Transaktion bis zu [claimSize] fällige Aufträge — je Auftrag `IN_PROGRESS`,
  * `attempts` + 1, `leaseVersion` + 1 und Lease bis jetzt plus [leaseDuration], per Compare-and-Set auf die
@@ -46,7 +46,8 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
  * den vorbereiteten Stand nach den Sperren ab. Ein Konflikt beginnt mit frischer Vorbereitung. Jede Operation
  * versucht ihre Transaktion höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)).
  *
- * Die Lease hat die bei Übernahme gesetzte Dauer. Die Prüfung auf eigene Vorteile gehört zum Policy-Pfad.
+ * Die Lease hat die bei Übernahme gesetzte Dauer. Das neutrale Modellprofil prüft den Anlagenachweis, schließt den
+ * Auftrag und entfernt sein Token aus offenen Ursachen vor der Sperre des Audit-Kettenkopfs.
  */
 class RecalculationRunner(
     private val unitOfWork: UnitOfWork,
@@ -191,12 +192,17 @@ class RecalculationRunner(
         if (stored != null && prepared.changed != null) {
             if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
             val auditAttributes = if (proof == null) emptySet() else prepared.relevant
-            writer.writeBack(tx, current, stored, prepared.changed, auditAttributes)
+            writer.writeBack(tx, current, stored, prepared.changed, auditAttributes) { finish(tx, current) }
+        } else {
+            finish(tx, current)
         }
-        val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)
-        if (!jobs.update(tx, tenantId, done, expectedLeaseVersion = job.leaseVersion)) throw Fenced()
-        if (proof != null) jobs.completeJob(tx, tenantId, job.jobId)
         return JobOutcome.COMPLETED
+    }
+
+    private fun finish(tx: Transaction, current: RecalculationJob) {
+        val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)
+        if (!jobs.update(tx, current.tenantId, done, expectedLeaseVersion = current.leaseVersion)) throw Fenced()
+        if (proof != null) jobs.completeJob(tx, current.tenantId, current.jobId)
     }
 
     private fun held(job: RecalculationJob, current: RecalculationJob): Boolean =
@@ -231,11 +237,11 @@ class RecalculationRunner(
                     nextRunAt = clock.now().plus(backoff(current.attempts)),
                 )
             }
-            when {
-                !jobs.update(tx, job.tenantId, next, expectedLeaseVersion = job.leaseVersion) -> JobOutcome.DISCARDED
-                next.status == RecalculationStatus.QUARANTINED -> JobOutcome.QUARANTINED
-                else -> JobOutcome.RETRY
+            if (!jobs.update(tx, job.tenantId, next, expectedLeaseVersion = job.leaseVersion)) {
+                return@retrying JobOutcome.DISCARDED
             }
+            if (rejectedModel != null) writer.auditRejectedModel(tx, job, rejectedModel)
+            if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
         }
     } catch (failure: RuntimeException) {
         JobOutcome.DISCARDED

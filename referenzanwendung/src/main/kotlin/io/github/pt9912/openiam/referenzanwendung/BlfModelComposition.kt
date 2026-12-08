@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -94,9 +95,9 @@ class BlfModelComposition(
         ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
     )
     private val rights = RecalculationRightsSource { tx, tenant ->
-        val active = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
-        val model = active?.let { (stand, attributes) -> ModelRecalculationRights(stand, attributes) }
-        RecalculationRights(model, emptyMap())
+        val (stand, attributes) = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
+            ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        RecalculationRights(ModelRecalculationRights(stand, attributes), emptyMap())
     }
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,

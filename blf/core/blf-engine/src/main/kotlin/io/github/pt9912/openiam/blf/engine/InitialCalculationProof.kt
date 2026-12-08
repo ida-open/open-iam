@@ -39,9 +39,9 @@ internal class InitialCalculationProof(private val jobs: RecalculationStore, pri
             if ((before != null && before != UndeterminedValue) || after == null || after == UndeterminedValue) reject()
         }
         val actorCause = job.causes
-        if (actorCause.unknown || actorCause.origins != setOf(CauseOrigin.COMMAND) || actorCause.actors.size != 1) {
-            reject()
-        }
+        if (actorCause.unknown || actorCause.origins != setOf(CauseOrigin.COMMAND)) reject()
+        val actor = actorCause.actors.singleOrNull() ?: reject()
+        if (actor.identityId != null || actor.personId != null) reject()
     }
 
     private fun checkOrigins(tx: Transaction, job: RecalculationJob, names: Set<String>) {
