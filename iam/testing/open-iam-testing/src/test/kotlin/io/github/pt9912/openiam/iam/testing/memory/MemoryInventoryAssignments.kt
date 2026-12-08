@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.iam.api.DifferenceKind.DELETE
 import io.github.pt9912.openiam.iam.api.DifferenceKind.REVOKE
 import io.github.pt9912.openiam.iam.api.IdentityKind
 import io.github.pt9912.openiam.iam.testing.InventoryAccountSeed
+import io.github.pt9912.openiam.iam.testing.InventoryAdoptionChange
 import io.github.pt9912.openiam.iam.testing.InventoryAdoptionRecord
 import io.github.pt9912.openiam.iam.testing.InventoryOrderRecord
 
@@ -30,7 +31,7 @@ internal class MemoryInventoryAssignments(private val defect: InventoryDefect?) 
     ): AssignmentPreview {
         val target = world.targetOf(targetId)
         val selected = entries.map { entry -> current(world, targetId, target, entry) }
-        val digest = digest(world, target, entries, selected)
+        val digest = digest(world, targetId, target, entries, selected)
         val views = entries.zip(selected).map { (entry, account) ->
             AssignmentPreviewEntry(entry.externalId, entry.identityId, changes(world, context, entry, account))
         }
@@ -66,7 +67,7 @@ internal class MemoryInventoryAssignments(private val defect: InventoryDefect?) 
                 throw failure
             }
         }
-        val currentDigest = digest(world, target, entries, selected)
+        val currentDigest = digest(world, targetId, target, entries, selected)
         if (currentDigest != previewDigest && defect != InventoryDefect.ASSIGN_WRONG_DIGEST) {
             throw rejectedByRule("ADOPTION_STATE_CHANGED")
         }
@@ -116,36 +117,66 @@ internal class MemoryInventoryAssignments(private val defect: InventoryDefect?) 
 
     private fun digest(
         world: MemoryInventoryWorld,
+        targetId: String,
         target: InventoryTarget,
         entries: List<AssignmentEntry>,
         accounts: List<InventoryAccountSeed>,
     ): String {
         val state = entries.zip(accounts).map { (entry, account) ->
-            listOf(entry, world.access.identities[entry.identityId], target.desiredVersions[entry.identityId],
-                if (defect == InventoryDefect.DIGEST_IGNORES_ACCOUNT_CHANGE) account.copy(active = true) else account)
+            val versions = world.identityVersions(entry.identityId)
+            val exemptions = world.exemptions.values
+                .filter { it.targetId == targetId && it.externalId == account.externalId }
+                .map { Triple(it.exemptionId, it.state, it.version) }.sortedBy { it.first }
+            listOf(
+                entry, readAccount(account),
+                versions.identity.takeUnless { defect == InventoryDefect.DIGEST_IGNORES_IDENTITY_VERSION },
+                versions.lifecycle.takeUnless { defect == InventoryDefect.DIGEST_IGNORES_LIFECYCLE_VERSION },
+                target.desiredVersions[entry.identityId].takeUnless {
+                    defect == InventoryDefect.DIGEST_IGNORES_DESIRED_VERSION
+                },
+                exemptions, differences(account).takeUnless { defect == InventoryDefect.DIGEST_IGNORES_CHANGES },
+            )
         }
-        return Sha256.hex(listOf(target.definition.mappingVersion, state).toString())
+        val mappingVersion = target.definition.mappingVersion
+            .takeUnless { defect == InventoryDefect.DIGEST_IGNORES_MAPPING_VERSION }
+        return Sha256.hex(listOf(mappingVersion, state).toString())
     }
+
+    private fun readAccount(account: InventoryAccountSeed): InventoryAccountSeed = account.copy(
+        stableId = account.stableId.takeUnless { defect == InventoryDefect.DIGEST_IGNORES_ACCOUNT_CHANGE },
+        fields = account.fields.map { it.copy(desired = null) },
+        desiredGrants = emptySet(),
+        desiredActive = true,
+        desiredPresent = true,
+    )
 
     private fun changes(
         world: MemoryInventoryWorld,
         context: SecurityContext,
         entry: AssignmentEntry,
         account: InventoryAccountSeed,
-    ): List<AssignmentChange> = buildList {
-        account.fields.filter { it.actual != it.desired }.forEach { field ->
-            val hidden = !world.mayRead(context, entry.identityId, field.sourceAttribute) &&
+    ): List<AssignmentChange> {
+        val sources = account.fields.associate { it.name to it.sourceAttribute }
+        val changes = differences(account).map { change ->
+            val source = sources[change.name].takeIf { change.kind == ATTRIBUTE }
+            val hidden = source != null && !world.mayRead(context, entry.identityId, source) &&
                 defect != InventoryDefect.PREVIEW_EXPOSES_HIDDEN
-            add(AssignmentChange(ATTRIBUTE, field.name, field.actual.takeUnless { hidden },
-                field.desired.takeUnless { hidden }, hidden))
+            if (hidden) change.copy(old = null, new = null, hidden = true) else change
+        }
+        return if (defect == InventoryDefect.PREVIEW_ONLY_ADDS) {
+            changes.filterNot { it.kind in setOf(REVOKE, DEACTIVATE, DELETE) }
+        } else changes
+    }
+
+    private fun differences(account: InventoryAccountSeed): List<AssignmentChange> = buildList {
+        account.fields.filter { it.actual != it.desired }.forEach { field ->
+            add(AssignmentChange(ATTRIBUTE, field.name, field.actual, field.desired, false))
         }
         (account.desiredGrants - account.actualGrants).forEach { add(action(ASSIGN, it.name)) }
-        if (defect != InventoryDefect.PREVIEW_ONLY_ADDS) {
-            (account.actualGrants - account.desiredGrants).forEach { add(action(REVOKE, it.name)) }
-            if (!account.desiredPresent) add(action(DELETE, account.externalId))
-            else if (account.active != account.desiredActive) {
-                add(action(if (account.desiredActive) ACTIVATE else DEACTIVATE, account.externalId))
-            }
+        (account.actualGrants - account.desiredGrants).forEach { add(action(REVOKE, it.name)) }
+        if (!account.desiredPresent) add(action(DELETE, account.externalId))
+        else if (account.active != account.desiredActive) {
+            add(action(if (account.desiredActive) ACTIVATE else DEACTIVATE, account.externalId))
         }
     }
 
@@ -161,8 +192,11 @@ internal class MemoryInventoryAssignments(private val defect: InventoryDefect?) 
     ) {
         val version = (target.desiredVersions[entry.identityId] ?: 0L) + 1
         val order = InventoryOrderRecord(world.access.nextId(), entry.identityId, version)
+        val changes = if (defect == InventoryDefect.ASSIGN_DROPS_CHANGES) emptyList() else {
+            differences(target.accounts.getValue(entry.externalId)).map { InventoryAdoptionChange(it.kind, it.name) }
+        }
         val adoption = InventoryAdoptionRecord(entry.identityId, entry.externalId, order.orderId, version, digest,
-            world.actorRecord(context))
+            world.actorRecord(context), changes)
         target.desiredVersions[entry.identityId] = version
         target.orders += order
         target.adoptions += adoption

@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue.Text
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.AssignmentChange
 import io.github.pt9912.openiam.iam.api.AssignmentEntry
+import io.github.pt9912.openiam.iam.api.AssignmentPreview
 import io.github.pt9912.openiam.iam.api.DifferenceKind.ATTRIBUTE
 import io.github.pt9912.openiam.iam.api.DifferenceKind.DEACTIVATE
 import io.github.pt9912.openiam.iam.api.DifferenceKind.DELETE
@@ -34,12 +35,51 @@ internal object InventoryAssignmentScenarios {
             "Die gleiche Auswahl im selben Stand liefert denselben Digest: $preview"
         }
 
-        batch.changedSecond()
-        oracle(batch.preview().previewDigest != preview.previewDigest) { "Kontostand ändert den Digest nicht" }
+        checkDigestInputs(batch, preview)
         deletionInPreview(batch)
         unavailableForPreview(batch)
         expectCode(ACCESS_DENIED, "Vorschau ohne inventory.assign") {
             run.port.previewAssignment(run.caller.context(INVENTORY_READ), INVENTORY_TARGET, batch.entries)
+        }
+    }
+
+    private fun checkDigestInputs(batch: InventoryBatch, original: AssignmentPreview) {
+        val fixture = batch.run.fixture
+        val identity = batch.second.identityId
+        val originalVersions = InventoryIdentityVersions(identity = 5L, lifecycle = 11L)
+        fixture.storedIdentityVersions(identity, originalVersions)
+        fixture.storedDesiredVersion(INVENTORY_TARGET, identity, 9L)
+        val baseline = batch.preview()
+        oracle(baseline.entries == original.entries) { "Die Versionen verändern die gezeigten Änderungen" }
+
+        batch.changedSecond()
+        digestChanged(batch, baseline, "gelesene stabile Kontokennung")
+        fixture.account(INVENTORY_TARGET, batch.secondAccount)
+        fixture.target(INVENTORY_TARGET, MAPPING_VERSION + 1)
+        digestChanged(batch, baseline, "Abbildungsversion")
+        fixture.target(INVENTORY_TARGET, MAPPING_VERSION)
+        fixture.storedDesiredVersion(INVENTORY_TARGET, identity, 17L)
+        digestChanged(batch, baseline, "Sollversion")
+        fixture.storedDesiredVersion(INVENTORY_TARGET, identity, 9L)
+        fixture.storedIdentityVersions(identity, originalVersions.copy(identity = 6L))
+        digestChanged(batch, baseline, "Identitätsversion")
+        fixture.storedIdentityVersions(identity, originalVersions.copy(lifecycle = 12L))
+        digestChanged(batch, baseline, "Lebenszyklusversion")
+        fixture.storedIdentityVersions(identity, originalVersions)
+        oracle(batch.preview() == baseline) { "Die Rückkehr zum Ausgangsstand stellt denselben Digest her" }
+
+        val desired = batch.secondAccount.copy(desiredGrants = setOf(TargetGrant("role", "new-role")))
+        fixture.account(INVENTORY_TARGET, desired)
+        val changed = batch.preview()
+        oracle(changed.entries != baseline.entries && changed.previewDigest != baseline.previewDigest) {
+            "Eine andere Solländerung bei unverändertem gelesenem Konto ändert den Digest: $changed"
+        }
+    }
+
+    private fun digestChanged(batch: InventoryBatch, baseline: AssignmentPreview, input: String) {
+        val changed = batch.preview()
+        oracle(changed.entries == baseline.entries && changed.previewDigest != baseline.previewDigest) {
+            "$input muss den Digest bei gleichen gezeigten Änderungen ändern: $changed"
         }
     }
 
@@ -92,14 +132,14 @@ internal object InventoryAssignmentScenarios {
         val after = fresh.snapshot()
         oracle(after.accounts == before.accounts && after.versions == before.versions.map { it + 1 } &&
             after.orders.size == 2 && after.adoptions.size == 2) { "Zuordnungswirkung für zwei Konten: $after" }
-        assertConfirmed(fresh, after, preview.previewDigest)
+        assertConfirmed(fresh, after, preview)
         fresh.assign(preview.previewDigest, "confirm")
         oracle(fresh.snapshot() == after && fresh.run.executed("ASSIGNED").size == 2) {
             "Wiederholung verändert Zuordnung, Aufträge, Konten oder Audit"
         }
     }
 
-    private fun assertConfirmed(batch: InventoryBatch, after: InventoryBatchState, digest: String) {
+    private fun assertConfirmed(batch: InventoryBatch, after: InventoryBatchState, preview: AssignmentPreview) {
         val run = batch.run
         for ((entry, version) in batch.entries.zip(after.versions)) {
             val adoption = after.adoptions.singleOrNull { it.identityId == entry.identityId }
@@ -108,10 +148,18 @@ internal object InventoryAssignmentScenarios {
                 it.matchesInventory(run.caller, "INVENTORY_ACTION", "OBJECT", entry.identityId) &&
                     it.inventory?.identityId == entry.identityId
             }
-            oracle(adoption != null && adoption.externalId == entry.externalId && adoption.previewDigest == digest &&
+            oracle(adoption != null && adoption.externalId == entry.externalId &&
+                adoption.previewDigest == preview.previewDigest &&
                 adoption.confirmedBy == actorRecord(run.caller) && order != null && order.orderId == adoption.orderId &&
                 adoption.desiredVersion == version && order.desiredVersion == version && events.size == 1) {
                 "Zuordnung, Auftrag, Version und Audit für ${entry.identityId}: $adoption / $order / $events"
+            }
+            val shown = preview.entries.single {
+                it.identityId == entry.identityId && it.externalId == entry.externalId
+            }.changes.map { InventoryAdoptionChange(it.kind, it.name) }
+            val stored = requireNotNull(adoption).changes
+            oracle(shown.isNotEmpty() && stored.groupingBy { it }.eachCount() == shown.groupingBy { it }.eachCount()) {
+                "Gespeicherte Änderungsposten für ${entry.identityId}: $stored, in der Vorschau: $shown"
             }
         }
         oracle(after.orders.map { it.orderId }.distinct().size == 2) { "Je Eintrag entsteht ein eigener Auftrag" }
@@ -222,7 +270,7 @@ internal class InventoryBatch(subject: InventorySubject) {
     }
 
     fun changedSecond() {
-        run.fixture.account(INVENTORY_TARGET, secondAccount.copy(active = false))
+        run.fixture.account(INVENTORY_TARGET, secondAccount.copy(stableId = "second-stable-id"))
     }
 
     fun preview() = run.port.previewAssignment(run.caller.context(INVENTORY_ASSIGN), INVENTORY_TARGET, entries)

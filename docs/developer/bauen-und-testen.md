@@ -304,7 +304,9 @@ der auf Zustände in der Datenbank wartet.
 
 Die `INV-SC`-Szenarien verwenden `InventorySubject` mit dem Driving Port und `InventoryFixture`. Die Fixture stellt
 freigegebene Abbildungen, Zielkonten, gespeicherte Läufe, Berichte und Ausnehmungen bereit. Über dieselbe Fixture lesen
-die Fälle die Läufe, unveränderte Zielkonten, die Zuordnungen samt Aufträgen und Sollversionen sowie das Audit. Den
+die Fälle die Läufe, unveränderte Zielkonten, die Zuordnungen samt Änderungsposten, Aufträgen und Sollversionen
+sowie das Audit. Die Vorschau variiert Kontostand, vier Versionen und Solländerungen getrennt. Die Liste vergleicht
+den berechtigten Abruf und die Abweisung desselben Ziels mit Ausnehmen- oder Aufheben-Recht. Den
 angeforderten Lauf und neue Ausnehmungen erzeugen die Operationen des Ports.
 
 Die Teil-Vermerke führen die produktiven Nachweise bei der Umsetzung von `open-iam-provisioning` in
@@ -312,7 +314,9 @@ Die Teil-Vermerke führen die produktiven Nachweise bei der Umsetzung von `open-
 `request` und `report` belegen keine Connector-Seiten, Wiederanläufe, Replikatrennen, Klassifizierung, Maskierung
 beim Speichern oder den atomaren Berichtstausch. Die Vorschau und Bestätigung prüfen kein Ablösen, keine
 zielabhängige Normalisierung oder Pseudonymisierung, keine Genehmigungspflicht bereits zugeteilter Rollen, keinen
-Rechtezähler und keine physische Transaktion. Bei Ausnehmungen bleiben HMAC, NFC, Sperrrennen, Systemablauf,
+Rechtezähler und keine physische Transaktion. Der Nachweis des Ausnehmungsstands im Vorschau-Digest folgt, sobald
+der produktive ID- und MATCH-Abgleich verfügbar ist. Der produktive Auftrag belegt die anschließende Verarbeitung
+der gespeicherten Änderungsposten. Bei Ausnehmungen bleiben HMAC, NFC, Sperrrennen, Systemablauf,
 CLEAR und Restore der Ablage offen. Die Listensicht wird mit einem wiederhergestellten Anfangszustand geprüft.
 Wo `ErrorCode` einen fachlichen Code nicht führt, belegen die Fälle die Abweisung und unveränderte Wirkungen
 (SPEC-363, SPEC-364 und SPEC-366).

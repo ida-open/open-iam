@@ -36,12 +36,15 @@ object InventoryContract {
             ),
             ContractCase("INV-SC-03", InventoryAssignmentScenarios::preview).partial(
                 "$CODE_NOT_LISTED. Ablösen, zielabhängige Normalisierung und Pseudonymisierung bleiben offen " +
-                    "(SPEC-364 Nr. 2–3). Der Fall beobachtet Stabilität und Zustandsbezug des Digests.",
+                    "(SPEC-364 Nr. 2–3). Die Digest-Proben ändern Konto, Abbildungsversion, Sollversion, " +
+                    "Identitätsversion, Lebenszyklusversion und Solländerungen einzeln. Der Nachweis zum " +
+                    "Ausnehmungsstand folgt mit dem produktiven ID- und MATCH-Abgleich in wave-005-iam.",
             ),
             ContractCase("INV-SC-04", InventoryAssignmentScenarios::assign).partial(
                 "$CODE_NOT_LISTED. Ablösen, Genehmigungspflicht bereits zugeteilter Rollen, " +
                     "Rechtezähler, physische Transaktion und fälliger Austritt vor der Entscheidung " +
-                    "bleiben offen (SPEC-364 Nr. 2 und 4, SPEC-348 Nr. 2)",
+                    "bleiben offen (SPEC-364 Nr. 2 und 4, SPEC-348 Nr. 2). Die Verarbeitung der gespeicherten " +
+                    "Änderungsposten durch den produktiven Auftrag folgt in wave-005-iam.",
             ),
             ContractCase("INV-SC-05", InventoryExemptionScenarios::exempt).partial(
                 "$CODE_NOT_LISTED. HMAC, NFC, konkurrierende Sperren und Ablage bleiben offen " +

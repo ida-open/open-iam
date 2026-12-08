@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.AccountExemptionView
+import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.InventoryEntryView
 import io.github.pt9912.openiam.iam.api.InventoryPort
 import io.github.pt9912.openiam.iam.api.InventoryRunView
@@ -36,6 +37,7 @@ data class InventoryAccountSeed(
     val desiredActive: Boolean = true,
     val desiredPresent: Boolean = true,
     val adoptionInProgress: Boolean = false,
+    val stableId: String? = null,
 )
 
 /** Einzelner gespeicherter Berichtseintrag. [sourceAttributes] bildet Zielfelder auf Quellattribute ab. */
@@ -43,6 +45,9 @@ data class InventoryReportEntrySeed(
     val view: InventoryEntryView,
     val sourceAttributes: Map<String, String> = emptyMap(),
 )
+
+/** Art und Name eines gespeicherten Änderungspostens (SPEC-364 Nr. 1). */
+data class InventoryAdoptionChange(val kind: DifferenceKind, val name: String)
 
 /** Ein gespeicherter AccountAdoption mit seiner Auftragsreferenz, unabhängig vom Zielzustand. */
 data class InventoryAdoptionRecord(
@@ -52,14 +57,18 @@ data class InventoryAdoptionRecord(
     val desiredVersion: Long,
     val previewDigest: String,
     val confirmedBy: ActorRecord,
+    val changes: List<InventoryAdoptionChange>,
 )
 
 /** Minimale Sicht eines für die Zuordnung gespeicherten Auftrags. */
 data class InventoryOrderRecord(val orderId: UUID, val identityId: UUID, val desiredVersion: Long)
 
+/** Die unabhängig gespeicherten Versionen der Identität und ihres Lebenszyklus (SPEC-364 Nr. 3). */
+data class InventoryIdentityVersions(val identity: Long, val lifecycle: Long)
+
 /** Aufbaumittel für externe Daten und gespeicherte Anfangszustände der Bestandsaufnahme (SPEC-299 Nr. 2 d)). */
 interface InventorySetup {
-    /** Legt ein Ziel an oder ersetzt seine freigegebene Abbildung. Null steht für ein Ziel ohne Abbildung. */
+    /** Legt ein Ziel mit einer Standardabbildung an oder ändert deren Version. Null steht für keine Abbildung. */
     fun target(targetId: String, mappingVersion: Long?)
 
     /** Legt ein Konto im Ziel an oder ersetzt seinen Zustand anhand der externen Kennung. */
@@ -73,6 +82,9 @@ interface InventorySetup {
 
     /** Bereitet die Sollversion eines Identität-Ziel-Paars ohne offenen Auftrag vor. */
     fun storedDesiredVersion(targetId: String, identityId: UUID, version: Long)
+
+    /** Setzt die Versionen einer vorhandenen Identität, ohne Daten oder Lebenszykluszustand zu ändern. */
+    fun storedIdentityVersions(identityId: UUID, versions: InventoryIdentityVersions)
 
     /** Stellt die Verantwortung der PERSON für die Dienstidentität her (SPEC-348 Nr. 5). */
     fun responsible(serviceId: UUID, personId: UUID)

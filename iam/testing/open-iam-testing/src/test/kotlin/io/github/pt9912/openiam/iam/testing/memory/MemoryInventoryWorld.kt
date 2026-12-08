@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.iam.testing.AccessFixture
 import io.github.pt9912.openiam.iam.testing.InventoryAccountSeed
 import io.github.pt9912.openiam.iam.testing.InventoryAdoptionRecord
 import io.github.pt9912.openiam.iam.testing.InventoryFixture
+import io.github.pt9912.openiam.iam.testing.InventoryIdentityVersions
 import io.github.pt9912.openiam.iam.testing.InventoryOrderRecord
 import io.github.pt9912.openiam.iam.testing.InventoryReportEntrySeed
 import io.github.pt9912.openiam.iam.testing.TENANT_B
@@ -28,11 +29,15 @@ import java.util.UUID
 internal enum class InventoryDefect {
     REQUEST_SECOND_ACTIVE, REQUEST_NO_MAPPING, REQUEST_FOREIGN_TARGET, REQUEST_REPLAY_AS_NEW,
     REPORT_EMPTY_WITHOUT_RUN, REPORT_NEWEST_RUN, REPORT_TEXT_ORDER, REPORT_EXPOSES_HIDDEN, REPORT_MASKS_ORPHAN,
-    PREVIEW_REORDERS, PREVIEW_ONLY_ADDS, PREVIEW_EXPOSES_HIDDEN, DIGEST_IGNORES_ACCOUNT_CHANGE, PREVIEW_WRITES,
+    PREVIEW_REORDERS, PREVIEW_ONLY_ADDS, PREVIEW_EXPOSES_HIDDEN, PREVIEW_WRITES,
+    DIGEST_IGNORES_ACCOUNT_CHANGE, DIGEST_IGNORES_MAPPING_VERSION, DIGEST_IGNORES_DESIRED_VERSION,
+    DIGEST_IGNORES_IDENTITY_VERSION, DIGEST_IGNORES_LIFECYCLE_VERSION, DIGEST_IGNORES_CHANGES,
     ASSIGN_PARTIAL_BATCH, ASSIGN_WRONG_DIGEST, ASSIGN_DUPLICATE, ASSIGN_SAME_PERSON, ASSIGN_NO_ATTRIBUTE_READ,
+    ASSIGN_DROPS_CHANGES,
     EXEMPT_OWN_PERSON, EXEMPT_EMPTY_REASON, EXEMPT_NOW, EXEMPT_DUPLICATE, EXEMPT_AUDIT_REASON,
     LIFT_DELETES_RECORD, LIFT_RETAINS_REASON, LIFT_DEMANDS_PERSON, LIFT_ACCEPTS_ENDED, LIFT_IGNORES_VERSION,
     EXEMPTIONS_DROPS_ENDED, EXEMPTIONS_UNSORTED, EXEMPTIONS_SIGNED_ORDER, EXEMPTIONS_OTHER_TARGET,
+    EXEMPTIONS_SKIPS_OWN_PERMISSION, EXEMPTIONS_EXISTENCE_BEFORE_PERMISSION,
 }
 
 internal class InventoryTarget(val definition: TargetState) {
@@ -58,6 +63,7 @@ internal class MemoryInventoryWorld private constructor(
     val exemptions = LinkedHashMap<UUID, AccountExemptionView>()
     private val attributeGrants = HashSet<Triple<Actor, UUID, String>>()
     private val responsibilities = HashMap<UUID, UUID>()
+    private val identityVersions = HashMap<UUID, InventoryIdentityVersions>()
     val now get() = access.now
 
     override fun forTenant(tenantId: String): MemoryInventoryWorld =
@@ -70,13 +76,14 @@ internal class MemoryInventoryWorld private constructor(
             it.exemptions.clear()
             it.attributeGrants.clear()
             it.responsibilities.clear()
+            it.identityVersions.clear()
         }
     }
 
     override fun target(targetId: String, mappingVersion: Long?) {
         val state = targets.getOrPut(targetId) { InventoryTarget(TargetState(autoAdoption = false)) }.definition
         state.mappingVersion = mappingVersion ?: 0L
-        state.mapping = mappingVersion?.let { configuration.mapping(it.toInt()) }
+        state.mapping = mappingVersion?.let { configuration.mapping(1) }
     }
 
     fun targetOf(targetId: String, readForeign: Boolean = false): InventoryTarget {
@@ -102,6 +109,14 @@ internal class MemoryInventoryWorld private constructor(
     override fun storedDesiredVersion(targetId: String, identityId: UUID, version: Long) {
         targetOf(targetId).desiredVersions[identityId] = version
     }
+
+    override fun storedIdentityVersions(identityId: UUID, versions: InventoryIdentityVersions) {
+        require(identityId in access.identities)
+        identityVersions[identityId] = versions
+    }
+
+    fun identityVersions(identityId: UUID): InventoryIdentityVersions =
+        identityVersions[identityId] ?: InventoryIdentityVersions(identity = 1L, lifecycle = 1L)
 
     override fun responsible(serviceId: UUID, personId: UUID) {
         responsibilities[serviceId] = personId
