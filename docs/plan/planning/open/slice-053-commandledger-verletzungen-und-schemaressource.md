@@ -1,4 +1,4 @@
-# Slice slice-053: CommandLedger, RecordViolation und Schemaressource der Identität
+# Slice slice-053: CommandLedger, RecordViolation und Schemaressourcen der IAM-Module
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-443` · `SPEC-446` ·
 [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex.
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
@@ -36,14 +36,11 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der Persistenzweg des Durchstichs hält drei Zusagen, die er auslässt: Anlage, Änderung, das Zurückschreiben
-der Neuberechnung und die Prozessbefehle laufen über `CommandLedger` als versionierte Commands (`SPEC-443`,
-[LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation)); der Adapter wirft bei einer Verletzung
-`RecordViolation` (`SPEC-446` Nr. 3 g)); die vier Tabellen der IAM-Module im Schema der Referenzanwendung kommen als
-Schemaressourcen aus ihren Modulen (`SPEC-446` Nr. 2). Der Slice gehört zum Umfang von `wave-003-persistenz`; die
-Roadmap führt ihn dort. Er berührt mehr als zwei Schichten, weil jede Zusage an allen ihren Aufrufern zugleich gilt; je
-Zusage bleibt er bei höchstens zwei (Ledger: Kern und Aufrufer; `RecordViolation`: Adapter; Schemaressourcen: Module
-und Komposition), und die Rückführung in §4 spaltet eine blockierte Zusage ab.
+**Ziel:** Der Persistenzweg des Durchstichs führt Principal-Anlage und -Änderung sowie die Prozessbefehle
+`ASSIGN_ROLE` und `END_ASSIGNMENT` über `CommandLedger` (SPEC-443). Der PostgreSQL-Adapter unterscheidet die
+benannten Datenbankverletzungen nach SPEC-446 Nr. 3 g). Die fünf IAM-Tabellen des Wegs kommen aus den
+Schemaressourcen ihrer Module (SPEC-446 Nr. 2). Je Zusage beschreibt §3 den eigenen Pfad. Die Rückführung
+in §4 spaltet eine blockierte Zusage ab.
 
 Löst [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) mit seinen Teilen 1 bis 3 auf.
 Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F-8, Verifikation V-1, Nachschau N-2;
@@ -53,14 +50,21 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
 
 - Übrige Punkte aus „benannt statt gebaut“ von `slice-039` (Rechtezähler, Relationen, Eindeutigkeit, Ableitung der
   Schemadatei, Migrationsschritt) — übriger Umfang von `wave-003-persistenz`.
-- Neuberechnung über das Zurückschreiben hinaus — `wave-004-kern`.
-- Der Adapter der Ports `CounterStore`, `CommandStore` und `AuditChainStore` und die Textform von `Tenant.locks` —
-  Träger: Zeile `wave-003-persistenz` der Roadmap, Trigger: Start des Slice des Persistenz-Adapters; dieser
-  Slice baut das Ledger, nicht den Adapter von `CommandStore`.
-- Bestätigung von [ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
-  [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) und
-  [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) — ein anderer Vorgang (Architect); dieser
-  Slice erprobt ihre Fassung.
+- SPEC-021 führt `RecalculateObject.v1` als internen versionierten Command des Workers
+  ([ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md)). Das Zurückschreiben hält die
+  Objektversion und den Abschluss per Compare-and-Set auf `leaseVersion` in derselben
+  Transaktion (SPEC-004 i) und j), SPEC-213). SPEC-443 Nr. 6 d) weist den Workerpfad diesem CAS-/Lease-Verfahren zu.
+  Der bestehende Pfad liegt in `ObjectComponent.writeBack` und `RecalculationRunner.process`.
+  [slice-263](slice-263-rechtezaehler-im-neuberechnungslauf.md) trägt die offene Anbindung des Rechtezählers
+  im Neuberechnungslauf. `resume` und `discard` nach SPEC-489 sind eigene Befehle mit `commandId`.
+- Die Adapter der Persistenzports und die Textform von `Tenant.locks` haben eigene Träger in
+  [wave-003-persistenz](../wave-003-persistenz.md). Hier wird der vorhandene `CommandStore` im Ledger verwendet.
+- [slice-059](slice-059-werte-und-typen-der-datenhaltung.md) trägt die durch CO-008 R-7 abgegrenzten
+  Schlüsselsperren des `RecordStore` einschließlich fehlender Schlüssel. Die Typumstellung des Wegs liegt
+  ebenfalls dort. Die Schemaressourcen übernehmen hier den durch den Produktweg verwendeten Typstand.
+- Die fachlichen Schreibpfade für pseudonymisierte Werte, die übrigen Objekt- und Relationsbefehle sowie die
+  Ausführung weiterer Prozessbefehlsarten bleiben bei ihren Umsetzungs-Slices. Das Ledger muss die
+  vorhandenen fachlichen Grenzen halten und nimmt bei fehlender Schlüsselbindung keinen Klartext in den Digest auf.
 
 ## 2. Definition of Done
 
@@ -69,19 +73,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-api` deklariert `CommandLedger`. Anlage, Änderung, Zurückschreiben (`RecalculateObject.v1`) und die
-      Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` laufen über `CommandLedger`.
-      Eine Wiederholung mit gleicher Kennung wirkt nicht zweimal, eine mit
-      abweichendem Inhalt wird abgewiesen (`SPEC-443`); je Fall rot unter Mutation.
-- [ ] `insert` gegen einen bereits belegten Primärschlüssel liefert `RecordViolation(primary_key)`. Das gilt
-      für einen früher festgeschriebenen Datensatz und einen früheren `insert` derselben Transaktion.
-      Bei belegtem Schlüssel liefert `insertIfAbsent` regulär `false`. Zwei konkurrierende Neuanlagen folgen
-      der Konfliktregel in `SPEC-446` Nr. 3 g). Die übrigen Constraint-Verletzungen liefern `RecordViolation`
-      mit der dort vorgesehenen Benennung. `PERS-CT-09` ist grün.
-- [ ] `iam_identity_lifecycle`, `iam_target_pair`, `iam_provisioning_order` und `iam_role_assignment` stehen in den
-      Schemaressourcen von `open-iam-identity`, `open-iam-provisioning` und `open-iam-access`, nicht mehr in
-      `referenzanwendung/src/main/resources/schema/durchstich.sql`; `make durchstich`, `make durchstich-keycloak` und
-      `make durchstich-ganzer-weg` grün.
+- [ ] `blf-api` deklariert `CommandLedger`; der Signaturstand enthält den internen Modulvertrag.
+      Principal-Anlage und -Änderung liefern nach Inhaltsvergleich und erneuter Erlaubnis das erste Ergebnis
+      ohne zweite Wirkung. Abweichender Inhalt ist `COMMAND_ID_CONFLICT`. Die Prozessbefehle `ASSIGN_ROLE` und
+      `END_ASSIGNMENT` liefern das erste Ergebnis auch bei abweichenden Werten. Rechteentzug, abgewiesene
+      Erstaufrufe und das Entfernen der Prozessaufzeichnungen beim Abschluss sind belegt. Je Zusage eine Gegenprobe.
+- [ ] `insert` gegen einen bereits belegten Primärschlüssel liefert `RecordViolation(primary_key)`, sowohl nach
+      einem früheren Commit als auch bei einem zweiten `insert` in derselben Transaktion. `insertIfAbsent` liefert
+      bei Belegung `false`. Der konkurrierende Fall liefert dasselbe Ergebnis oder `CONFLICT` nach SPEC-446 Nr. 3 g).
+      PostgreSQL belegt auch den Indexnamen aus `PERS-CT-09` sowie Fremdschlüssel, `check` und `required`.
+      Den vollständigen Sperrnachweis von `PERS-CT-09` trägt
+      [slice-059](slice-059-werte-und-typen-der-datenhaltung.md).
+- [ ] `iam_identity_lifecycle` kommt aus `open-iam-identity`, `iam_role_assignment` aus `open-iam-access`.
+      `iam_target_pair`, `iam_provisioning_order` und `iam_account_creation` kommen aus `open-iam-provisioning`.
+      Der Produktweg installiert diese Tabellen aus den Modulressourcen und `blf_command` aus dem Grundschema in
+      derselben Datenbank. Die fünf IAM-Definitionen entfallen in `durchstich.sql`. Die drei Durchstiche sind grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -104,31 +110,53 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` und `blf-security` (`CommandLedger`), `blf-engine` (`ObjectComponent`), `blf-process`, `open-iam-access` (`AssignmentGate`) | neu / update | Commands über das Ledger |
-| `blf-persistence-postgresql` (`PostgresRecordStore`, `PostgresUnitOfWork`) | update | Aufruferfehler bei bereits belegtem Primärschlüssel und Namen der übrigen Constraints am Speicher abbilden. Die Konfliktklassifikation der Transaktion hält den konkurrierenden Schlüsselpfad. |
-| `open-iam-identity`, `open-iam-provisioning`, `open-iam-access`, Schema der Referenzanwendung | update | Schemaressourcen der Module |
-| Tests | neu / update | je Zusage ein Fall |
+| `blf-api`, `blf-security`, `ObjectComponent`, `ProcessKernel` | neu / update | Ledger, Anschluss und atomare Aufzeichnung nach SPEC-440 und SPEC-443 |
+| `PostgresRecordStore` | update | Benannte Verletzungen aus strukturierten PostgreSQL-Feldern und Primärschlüssel-Duplikate nach SPEC-446 Nr. 3 g) |
+| Module und Referenzanwendung | update | Schemaressourcen und Installation der Tabellen in Durchstichen und Messaufbau |
+| Tests | neu / update | Aktualisierte Erlaubnis, Wiederholung, Rollback, reale Constraints und Ressourcennachweis |
+
+Der Ledger-Vertrag ist nach SPEC-440 Nr. 6 ein gebundener Modulvertrag. Fehlt die Pflichtbindung, scheitert die
+Initialisierung mit `PORT_NOT_CONFIGURED`. Der Ledger verwendet `CommandStore` und Uhr. Der Aufrufer führt
+die Transaktion, prüft Mandant und Identität vor `lookup` und trennt Principal und Prozess bei Geltung und Replay.
+
+- Anlage und Änderung sperren den Schlüssel im Mandanten nach SPEC-440 Nr. 5. Der Schlüssel bindet den Principal
+  aus Aussteller und Kennung, Port und Methode sowie `commandId`. Der neue Inhalt umfasst auch erwartete Versionen
+  und unterscheidet einen zu entfernenden Wert von einem fehlenden Feld. Beim Replay werden die erlaubten Fragen
+  aus den aufgezeichneten Kennungen und dem aktuellen Aufruf rekonstruiert. Ein inzwischen fehlendes Objekt wird
+  auf Typebene gefragt. Erlaubter Replay rollt zurück und liefert das gespeicherte Ergebnis ohne weiteren Effekt.
+- Ein pseudonymisierter Eingabewert geht als MAC nach SPEC-443 Nr. 3 in den Inhalt ein. Beim Erstaufruf entsteht der
+  MAC nach Berechtigung, Version und Schema mit dem aktiven Schlüssel. Beim Vergleich gilt die gespeicherte
+  `macKeyId`. Ein nicht nutzbarer nötiger Schlüssel führt zu `PSEUDONYMIZATION_UNAVAILABLE`. Der derzeitige
+  Objektpfad schreibt klare Werte. Die Ledger-Fälle belegen die Schlüsselwahl und ihre
+  Reihenfolge mit der gebundenen Schnittstelle; der produktive Pseudonym-Schreibpfad bleibt gesondert nachzuweisen.
+- Der Prozesskern bindet den Ledger um den Handler und verwendet `PROCESS(instanceId)`,
+  `ProcessCommands.execute` und die aus Instanz, Schritt und Ordinal gebildete Kennung. Er sperrt den Schlüssel
+  in der Reihenfolge nach SPEC-386 Nr. 6 vor der Prozesszeile und prüft Schritt und Lease vor der Ausgabe erneut.
+  Ein Treffer liefert `APPLIED` oder `NO_EFFECT` samt etwaiger Ergebniskennung ohne Inhaltsvergleich oder
+  erneute Handler-Wirkung. Ein Erfolg wird im Schritt-Commit erfasst. Eine Abweisung hinterlässt keine
+  Aufzeichnung. Der Commit des Übergangs in den Endzustand entfernt die Datensätze des Prozessaufrufers.
+- Die neuen IAM-Definitionen erhalten Spalten, Pflichtwerte, Indizes und `stable_id` des bisherigen Wegs. Die
+  Anwendung bereitet deren DDL aus den Modulressourcen und den `blf_command`-Teil des Grundschemas mit dem
+  gepinnten Generator vor. Durchstiche und Skalierungsmessung nutzen die gemeinsame Schemavorbereitung.
+  Die Bindungsgrenze der Installation aus [slice-254](../done/slice-254-recordstore-fuer-die-installation.md)
+  gilt weiterhin. Der bestehende Mandantenpfad für Kern-Tabellen der Referenz bleibt bis zu deren
+  Modulressourcen an den bestehenden Bestand gebunden.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice in ihrer Slice-Liste;
-damit liegt `wave-002-ports` mit dem Signaturstand von `blf-api` einschließlich `CommandStore` und
-`RecordViolation` in `done/`. Die produktive Schemaableitung aus `slice-251` und der PostgreSQL-`CommandStore`
-aus `slice-256` liegen auf `main`. Dieser Slice deklariert `CommandLedger` in `blf-api`, implementiert ihn in
-`blf-security` und bindet ihn an die im Ziel genannten Aufrufer an. Die Portänderung liefert den neuen
-Signaturstand und die Nachweise der betroffenen Aufrufer.
+**Start** (`next` → `in-progress`): Wave 003 führt den Slice. Der Signaturstand enthält `CommandStore` und
+`RecordViolation`. Die nutzbare Schemaableitung aus `slice-251` und der PostgreSQL-`CommandStore` aus
+`slice-256` liegen auf `main`. Der Implementer grenzt je betroffenem Aufrufer die vorhandene Identitäts-,
+Schlüssel- und Sperrenbindung gegen SPEC-440 Nr. 5 und SPEC-443 ab und benennt die produktiven Nachweisstellen.
 
-**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
-
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Eine der drei Zusagen verlangt eine weitere Port-Deklaration
-  neben `CommandLedger` oder die Ableitung der Schemadatei (`SPEC-256`) liegt beim Start noch nicht vor.
-  Dann geht die Zusage in einen eigenen Slice. Die übrigen bleiben lieferbar, weil
-  [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) je Teil auflöst.
-- `in-progress` → `open` (blockiert — Carveout?): Eine der drei ADRs wird anders angenommen, als dieser Slice sie
-  erprobt.
+- `in-progress` → `next`: Ein Ledger-Aufrufer verlangt zuerst einen neuen Vertrag, eine eigenständig lieferbare
+  Identitäts- oder Schlüsselbindung oder eine Änderung des Sperrverfahrens. Die Zusage geht in einen eigenen
+  Schnitt. [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) löst je Teil auf.
+- `in-progress` → `open`: Eine benötigte Schema- oder Speicherbindung liegt nicht auf `main`, oder der
+  Produktweg kann die fünf Moduldefinitionen und `blf_command` nicht in derselben Testdatenbank installieren.
 
 ## 5. Closure-Trigger
 
@@ -145,8 +173,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+- Eine Wiederholung nutzt veraltete Erlaubnisse, speichert vorgesehene Werte oder bildet einen MAC vor der
+  Erstprüfung. Gegenproben halten Rechteentzug, den Zeitpunkt der MAC-Bildung sowie die Wahl der gespeicherten
+  Schlüsselkennung mit gebundenem Provider gegen den Aufrufweg. **Ausgang:** bei Closure.
+- Ein Durchstich liest die fünf IAM-Tabellen weiterhin aus handgeschriebenem SQL oder nutzt für den Ledger
+  eine andere Datenbank. Der Produktlauf belegt die Ressourcen und dieselbe Transaktion für Wirkung und
+  `blf_command` (`BEO-ALL/tragende-stelle-ohne-fall`). **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
