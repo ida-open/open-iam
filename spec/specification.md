@@ -13014,9 +13014,10 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
    Ist der Typ `account` registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`).
 7. **Persistenz** über `RecordStore` mit der Schemaressource von `open-iam-provisioning` (SPEC-446 Nr. 2), `tenant_id`
    an erster Stelle, außer in der Sperre gemeinsamer Zielobjekte, die keinem Mandanten gehört (SPEC-137 Nr. 12). Jede
-   Spalte trägt den Namen ihres Felds in `snake_case`. `desired`, `verification`, `subjectPersonIds`, `traceContext`
-   sowie `confirmedBy` in `iam_account_release` sind `json`. `causes` ist das kanonische JSON-Dokument des `CauseSet`
-   (SPEC-402) im Spaltentyp `text` nach SPEC-470 Nr. 4.
+   Spalte trägt den Namen ihres Felds in `snake_case`. `subjectPersonIds`, `traceContext` und `confirmedBy`
+   in `iam_account_release` sind `json`. `desired`, `verification` und `causes` stehen als kanonische
+   JSON-Dokumente im Spaltentyp `text` nach SPEC-470 Nr. 4. `causes` folgt dem Format des `CauseSet` (SPEC-402).
+   Die Textkodierung erhält auch JSON-Escapes für die nach SPEC-450 und SPEC-452 zulässigen Zeichen.
 
    | Tabelle | Schlüssel nach `tenant_id` | Eindeutigkeit und Indizes |
    |---|---|---|
