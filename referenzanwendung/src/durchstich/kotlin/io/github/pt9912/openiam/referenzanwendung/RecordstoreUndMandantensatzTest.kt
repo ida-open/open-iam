@@ -18,6 +18,10 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,7 +37,7 @@ import org.junit.jupiter.api.TestInstance
  * Operationen von `RecordStore` und Felder von `Tenant`, die der Adapter auf dem Schema des Durchstichs umsetzt, gegen
  * PostgreSQL (LH-FA-02, LH-FA-36, SPEC-446 Nr. 3 und SPEC-441 Nr. 3): `insertIfAbsent`, `delete`, `count`, `find` mit
  * `from`, `descending`, `after` und `next`, `RecordViolation` für Primärschlüssel, eindeutigen Index, Fremdschlüssel
- * und `required`, die Prüfung des Geltungsraums jeder Operation und die fünf Felder des Mandantensatzes. Die Tabellen
+ * `check` und `required`, die Prüfung des Geltungsraums jeder Operation und die fünf Felder des Mandantensatzes. Die Tabellen
  * `durchstich_record_parent` und `durchstich_record_child` legt der Test selbst an; beide Mandanten führen dieselben
  * Kennungen, sodass allein `tenant_id` sie trennt.
  */
@@ -139,10 +143,8 @@ class RecordstoreUndMandantensatzTest {
         val b = newTenant()
         insert(b, row("dup", code = "cb"))
         insert(a, row("dup", note = "aus A", code = "ca"))
-        val taken = assertThrows(TransactionFailed::class.java) {
-            tx(a) { records.insert(it, a, parent, row("dup", note = "zweite")) }
-        }
-        assertEquals(TransactionFailed.Kind.CONFLICT, taken.kind)
+        val taken = violation(a) { records.insert(it, a, parent, row("dup", note = "zweite")) }
+        assertEquals(parent to "primary_key", taken.table to taken.constraint)
         val unique = violation(a) { records.insert(it, a, parent, row("other", code = "ca")) }
         assertEquals(parent to "durchstich_record_parent_code", unique.table to unique.constraint)
         val change = violation(a) {
@@ -152,7 +154,7 @@ class RecordstoreUndMandantensatzTest {
             )
         }
         assertEquals("durchstich_record_parent_code", change.constraint)
-        for (failure in listOf(unique, change)) {
+        for (failure in listOf(taken, unique, change)) {
             val hints = failure.message.orEmpty()
             assertFalse(listOf(b.value, a.value, "aus A", "cb", "ca").any { it in hints }, hints)
         }
@@ -160,6 +162,56 @@ class RecordstoreUndMandantensatzTest {
         assertEquals("aus A", (get(a, "dup")?.get("note") as TypedValue.Text).value)
         insert(a, row("no-code-1"), row("no-code-2"))
         assertNotNull(get(a, "no-code-2"))
+    }
+
+    @Test
+    fun `zweites insert derselben Transaktion meldet primary_key und rollt das erste insert zurück`() {
+        val tenant = newTenant()
+        val duplicate = violation(tenant) { transaction ->
+            records.insert(transaction, tenant, parent, row("same"))
+            assertFalse(records.insertIfAbsent(transaction, tenant, parent, row("same")))
+            records.insert(transaction, tenant, parent, row("same"))
+        }
+        assertEquals(parent to "primary_key", duplicate.table to duplicate.constraint)
+        assertNull(get(tenant, "same"))
+    }
+
+    @Test
+    fun `konkurrierende Inserts lassen genau einen Gewinner und melden dem anderen die Kollision`() {
+        val tenant = newTenant()
+        val start = CyclicBarrier(2)
+        val outcomes = Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            val tasks = List(2) { threads.submit(Callable {
+                runCatching {
+                    tx(tenant) { transaction ->
+                        start.await(5, TimeUnit.SECONDS)
+                        records.insert(transaction, tenant, parent, row("race"))
+                    }
+                }
+            }) }
+            tasks.map { it.get(10, TimeUnit.SECONDS) }
+        }
+        assertEquals(1, outcomes.count { it.isSuccess })
+        when (val loser = outcomes.single { it.isFailure }.exceptionOrNull()) {
+            is RecordViolation -> assertEquals(parent to "primary_key", loser.table to loser.constraint)
+            is TransactionFailed -> assertEquals(TransactionFailed.Kind.CONFLICT, loser.kind)
+            else -> throw AssertionError("Erwartet wurde eine Kollision am Primärschlüssel", loser)
+        }
+        assertNotNull(get(tenant, "race"))
+    }
+
+    @Test
+    fun `check und restrict werden mit dem Constraint aus den Serverfeldern gemeldet`() {
+        val tenant = newTenant()
+        val check = violation(tenant) { records.insert(it, tenant, parent, row("bad-rank", rank = -1)) }
+        assertEquals(parent to "durchstich_record_parent_rank_check", check.table to check.constraint)
+        assertNull(get(tenant, "bad-rank"))
+        insert(tenant, row("restricted"))
+        val restrict = violation(tenant) {
+            records.delete(it, tenant, parent, key("restricted"), Record(emptyMap()))
+        }
+        assertEquals(parent to "durchstich_record_restrict", restrict.table to restrict.constraint)
+        assertNotNull(get(tenant, "restricted"))
     }
 
     @Test
@@ -453,10 +505,19 @@ class RecordstoreUndMandantensatzTest {
             CREATE TABLE IF NOT EXISTS durchstich_record_parent (
                 tenant_id text NOT NULL, id text NOT NULL, grp text, rank bigint, note text, code text,
                 PRIMARY KEY (tenant_id, id),
-                CONSTRAINT durchstich_record_parent_code UNIQUE (tenant_id, code)
+                CONSTRAINT durchstich_record_parent_code UNIQUE (tenant_id, code),
+                CONSTRAINT durchstich_record_parent_rank_check CHECK (rank >= 0)
             );
             CREATE INDEX IF NOT EXISTS durchstich_record_parent_grp_rank
                 ON durchstich_record_parent (tenant_id, grp, rank);
+            CREATE OR REPLACE FUNCTION durchstich_record_restrict() RETURNS trigger
+            LANGUAGE plpgsql AS ${'$'}${'$'}
+            BEGIN
+                RAISE SQLSTATE '23001' USING CONSTRAINT = 'durchstich_record_restrict';
+            END;
+            ${'$'}${'$'};
+            CREATE OR REPLACE TRIGGER durchstich_record_restrict BEFORE DELETE ON durchstich_record_parent
+                FOR EACH ROW WHEN (OLD.id = 'restricted') EXECUTE FUNCTION durchstich_record_restrict();
             CREATE TABLE IF NOT EXISTS blf_installation_durchstich_record (
                 id text PRIMARY KEY, note text
             );

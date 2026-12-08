@@ -34,6 +34,21 @@ object PostgresSchema {
         return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
     }
 
+    /** Leitet die Schemaergänzung einer bestehenden Datenbank aus Modulen und gewählten Adaptertabellen ab. */
+    fun deriveExtension(
+        classLoader: ClassLoader,
+        resourceArtifacts: Collection<String>,
+        baseTableNames: Set<String>,
+    ): PostgresSchemaFile {
+        val base = baseTables()
+        require(base.keys.containsAll(baseTableNames)) { "Unbekannte Tabelle des Adaptergrundschemas" }
+        val modules = moduleTables(classLoader, resourceArtifacts)
+        require(base.keys.intersect(modules.keys).isEmpty()) { "Modulressource deklariert eine Adaptertabelle" }
+        val tables = base.filterKeys { it in baseTableNames } + modules
+        SchemaTableValidation.validate(tables)
+        return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
+    }
+
     /** Die Installationsnamen aus Modulressourcen; Tabellen des Adaptergrundschemas sind reserviert. */
     internal fun installationModuleTables(
         classLoader: ClassLoader,

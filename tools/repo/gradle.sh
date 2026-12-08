@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
-# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema
 #         gradle.sh solid <liste> <konfig> <bericht>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
@@ -46,8 +46,9 @@ die() {
 command="${1:-}"
 case "$command" in
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung) ;;
+schema) [ $# -eq 2 ] || die "Aufruf: gradle.sh schema <datei>" ;;
 solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|solid" ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -102,7 +103,8 @@ export JAVA_HOME
 
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
-	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] || [ "$command" = solid ]; then
+	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] ||
+	[ "$command" = schema ] || [ "$command" = solid ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -139,6 +141,7 @@ keycloak | ganzer-weg)
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
+schema) args+=(--offline --dependency-verification strict :referenzanwendung:referenzschema "-Popeniam.schema.ausgabe=$2") ;;
 solid)
 	args=(-p "$pruefer" --no-daemon --console=plain --quiet --offline --parallel --dependency-verification strict pruefen
 		"-Psolid.wurzel=$root" "-Psolid.liste=$2" "-Psolid.konfig=$3" "-Psolid.bericht=$4")

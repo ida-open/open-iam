@@ -9,17 +9,18 @@ set -euo pipefail
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 project="openiam-durchstich-$$-$RANDOM"
 compose=(docker compose -p "$project" -f "$root/referenzanwendung/compose.yaml")
-schema_generator=ghcr.io/pt9912/d-migrate:1.17.0@sha256:ff2c2d8ce5f359ba0607d17ed3bd6d95b619941d31e456db7d557e5e75e39f2e
+schema_work="$(mktemp -d)"
 
 cleanup() {
 	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+	rm -rf "$schema_work"
 }
 trap cleanup EXIT
 
-if ! docker image inspect "$schema_generator" >/dev/null 2>&1; then
-	docker pull "$schema_generator"
-fi
+schema_generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$schema_work")"
 "${compose[@]}" up -d --wait
+"${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -1 -U postgres -d durchstich -f - \
+	<"$schema_work/durchstich.sql" >/dev/null
 address="$("${compose[@]}" port postgres 5432)"
 [ -n "$address" ] || {
 	echo "durchstich: kein Port fuer postgres" >&2

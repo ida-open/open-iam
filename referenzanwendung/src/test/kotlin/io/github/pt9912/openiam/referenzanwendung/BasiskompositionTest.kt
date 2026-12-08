@@ -62,6 +62,12 @@ class BasiskompositionTest {
     }
 
     @Test
+    fun `Command-Aufbewahrung unter einem Tag endet vor der Datenhaltung`() {
+        val problem = assertThrows<BlfException> { Basiskomposition(untouched, commandRetentionDays = 0) }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, problem.code)
+    }
+
+    @Test
     fun `eine Referenz ohne angebundenen Provider endet den Bau mit PORT_NOT_CONFIGURED vor der Datenhaltung`() {
         val failure = assertThrows<BlfException> {
             Basiskomposition(untouched, targets = listOf(Basiskomposition.keycloak(TenantId("t-1"), endpoint)))

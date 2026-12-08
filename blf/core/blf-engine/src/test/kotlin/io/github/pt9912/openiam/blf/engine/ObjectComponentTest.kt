@@ -4,11 +4,17 @@ import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -21,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.lang.reflect.Proxy
 import java.time.Instant
 import java.util.UUID
 
@@ -46,6 +53,7 @@ class ObjectComponentTest {
     private val component = ObjectComponent(
         unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, catalog,
         listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
+        ledger = InMemoryLedger(state), counters = SharedCounter,
     )
 
     private fun context(tenant: String?, vararg permissions: String) = SecurityContext(
@@ -93,6 +101,47 @@ class ObjectComponentTest {
         }
         assertEquals(ErrorCode.ACCESS_DENIED, error.code)
         assertTrue(state.writes.isEmpty())
+    }
+
+    @Test
+    fun `geschützter Command greift erst nach Erlaubnis Version und Schema auf den MAC zu`() {
+        var keyUses = 0
+        val keys = Proxy.newProxyInstance(PseudonymKeyProvider::class.java.classLoader,
+            arrayOf(PseudonymKeyProvider::class.java)) { _, method, _ ->
+            when (method.name) {
+                "activeKeyId" -> "current".also { keyUses++ }
+                "keyState" -> PseudonymKeyState("current", KeyPurpose.MAC, 256, Instant.EPOCH)
+                "mac" -> ByteArray(32)
+                else -> error("nicht gebraucht")
+            }
+        } as PseudonymKeyProvider
+        val snapshot = SchemaSnapshot("identity", "known", listOf(
+            PropertyDefinition("given_name", DataType.TEXT, required = true),
+            PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+        ), emptyList())
+        val guarded = ObjectComponent(
+            unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, { snapshot },
+            emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state), counters = SharedCounter, pseudonymKeys = keys,
+        )
+        val values = mapOf("given_name" to TypedValue.Text("Ada"), "secret" to TypedValue.Text("geheim"))
+        val create = ObjectCreation("protected", "identity", values)
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { guarded.create(context("a"), create) }.code)
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows<BlfException> {
+            guarded.create(writer, create.copy(properties = values + ("unknown" to TypedValue.Text("x"))))
+        }.code)
+        val plain = guarded.create(writer, ObjectCreation("plain", "identity", values - "secret"))
+        assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, assertThrows<BlfException> {
+            guarded.update(writer, ObjectUpdate("version", "identity", plain.objectId, 9, values))
+        }.code)
+        assertEquals(0, keyUses)
+        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> {
+            guarded.create(writer, create)
+        }.code)
+        assertEquals(1, keyUses)
+        assertEquals(1, state.objects.size)
+        assertEquals(setOf("plain"), state.commands.keys.map { it.commandId }.toSet())
+        assertEquals(setOf("secret"), authorization.questions.last().resource.proposedProtected)
+        assertEquals(values - "secret", authorization.questions.last().resource.proposed)
     }
 
     @Test
@@ -147,6 +196,7 @@ class ObjectComponentTest {
         }
         val strict = ObjectComponent(
             unitOfWork, objects, OutboxEventWriter(outbox), authorization, InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH },
+            ledger = InMemoryLedger(state), counters = SharedCounter,
         )
         val change = assertThrows<BlfException> {
             strict.update(writer, ObjectUpdate("c-1", "role", UUID.randomUUID(), 1, emptyMap()))

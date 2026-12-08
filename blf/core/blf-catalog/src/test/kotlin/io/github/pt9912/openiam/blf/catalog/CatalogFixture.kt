@@ -66,9 +66,11 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
         return true
     }
 
-    /** Der Katalog fragt über den Primärschlüssel; ein Index ist ein Fehler des Tests. */
-    override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean =
-        throw UnsupportedOperationException()
+    override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean {
+        if (keyOf(table, record) in rows[requireNotNull(tenantId) to table].orEmpty()) return false
+        insert(tx, tenantId, table, record)
+        return true
+    }
 
     override fun delete(
         tx: Transaction,

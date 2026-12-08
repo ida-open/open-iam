@@ -12,6 +12,14 @@ import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandDigest
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
@@ -28,6 +36,8 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RelationCreation
@@ -51,9 +61,9 @@ import java.util.UUID
 
 /**
  * Object-Komponente: setzt `ObjectCommandPort` und `ObjectQueryPort` als Transaktionsskript um (SPEC-440 Nr. 5).
- * Reihenfolge eines ändernden Aufrufs: Form, Mandant und Principal, Berechtigung, Existenz und Version, Schema,
- * Schreiben von Objekt, Outbox und Mitschreibenden, Audit als letzter Schritt. Eine Abweisung wegen unbekannter Typ-
- * oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442. Bei `CONFLICT` läuft
+ * Reihenfolge eines ändernden Aufrufs: Form, Rechtezähler, Mandant und Principal, Ledger, Berechtigung,
+ * Existenz und Version, Schema, Objekt, Outbox, Mitschreibende, Ledger-Aufzeichnung und Audit. Eine Abweisung wegen
+ * unbekannter Typ- oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442. Bei `CONFLICT` läuft
  * das Skript erneut, insgesamt höchstens [maxAttempts] mal (SPEC-441 Nr. 2 e)).
  *
  * Ein berechnetes Attribut setzt kein Command (SPEC-253 Nr. 3); ein Command, das eines nennt, weist ab wie eine
@@ -62,9 +72,9 @@ import java.util.UUID
  * [events] an (SPEC-440 Nr. 6 h)); ruft der Schreiber einen Prozesskern, entstehen im selben Commit die
  * Prozessinstanzen (SPEC-454 Nr. 7, SPEC-492 Nr. 3).
  *
- * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Validierungen,
- * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet. Die Transaktion der
- * Abweisung nimmt den Rechtezähler nicht (SPEC-442 Nr. 1 c)). `delete`, `createRelation`, `deleteRelation`, `list`,
+ * Grenze: Der Weg ohne aktives Modell nutzt den geteilten Rechtezähler. Relationen, Validierungen, geschützte
+ * Schreibwerte und die Prüfung auf eigene Vorteile sind nicht gebunden. Die Transaktion der Abweisung nimmt den
+ * Rechtezähler nicht (SPEC-442 Nr. 1 c)). `delete`, `createRelation`, `deleteRelation`, `list`,
  * `getRelation` und `listRelations` sind nicht umgesetzt und enden mit [UnsupportedOperationException]; ein Command
  * mit `relations`, `addRelations` oder `removeRelations` endet ebenso, bevor es etwas schreibt. Die Ergebnisse tragen
  * keine Relationen und keine Entscheidungen. Kein Szenario von `make contract-test` läuft gegen die Komponente.
@@ -81,7 +91,13 @@ class ObjectComponent(
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
     private val recalculation: RecalculationScheduler? = null,
+    ledger: CommandLedger? = null,
+    counters: CounterStore? = null,
+    private val pseudonymKeys: PseudonymKeyProvider? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
+    private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+    private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
     }
@@ -89,21 +105,30 @@ class ObjectComponent(
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
         if (command.relations.isNotEmpty()) notImplemented("create mit relations")
-        return transaction(tenantId) { tx ->
-            val caller = authorization.resolve(tx, context, LockMode.SHARED)
-            authorization.authorize(
-                tx,
-                caller,
-                listOf(Question(OBJECT_CREATE, Resource(ResourceKind.NEW, command.typeId))),
-            )
+        val content = ObjectCommandContent(tenantId, command.typeId, mapOf(
+            "typeId" to command.typeId, "schemaVersion" to command.schemaVersion, "relations" to emptyList<Any>(),
+        ), command.properties)
+        return mutation(tenantId) { tx ->
+            val caller = resolveWriter(tx, context, tenantId)
+            val key = key(caller, "ObjectCommandPort.create", command.commandId)
+            val snapshot = catalog.snapshot(command.typeId)
+            val protected = protectedAttributes(snapshot)
+            replay(tx, caller, key, content, protected)
+            val resource = Resource(ResourceKind.NEW, command.typeId, proposed = command.properties - protected,
+                proposedProtected = protected.intersect(command.properties.keys))
+            val question = Question(OBJECT_CREATE, resource)
+            authorization.authorize(tx, caller, listOf(question))
             val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null)
-            val snapshot = catalog.snapshot(command.typeId) ?: throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             checkKnown(snapshot, command.properties.keys, rejection)
             checkValues(snapshot, command.properties)
             checkSchemaVersion(snapshot, command.schemaVersion, rejection)
+            val digest = digestForWrite(content, protected)
             val created = ObjectInstance(tenantId, ids(), command.typeId, snapshot.version, 1, command.properties)
             objects.insert(tx, tenantId, created)
-            write(tx, Writer.of(caller), null, created)
+            write(tx, Writer.of(caller), null, created) { reply ->
+                record(tx, key, digest, question.copy(resource = Resource(ResourceKind.NEW, command.typeId)), reply)
+            }
         }
     }
 
@@ -112,12 +137,22 @@ class ObjectComponent(
         if (command.addRelations.isNotEmpty() || command.removeRelations.isNotEmpty()) {
             notImplemented("update mit addRelations oder removeRelations")
         }
-        return transaction(tenantId) { tx ->
-            val caller = authorization.resolve(tx, context, LockMode.SHARED)
+        val content = ObjectCommandContent(tenantId, command.typeId, mapOf(
+            "typeId" to command.typeId, "objectId" to command.objectId.toString(),
+            "expectedVersion" to command.expectedVersion, "schemaVersion" to command.schemaVersion,
+            "addRelations" to emptyList<Any>(), "removeRelations" to emptyList<Any>(),
+        ), command.properties)
+        return mutation(tenantId) { tx ->
+            val caller = resolveWriter(tx, context, tenantId)
+            val key = key(caller, "ObjectCommandPort.update", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
-            val stored =
-                snapshot?.let { objects.find(tx, tenantId, command.typeId, command.objectId, forUpdate = true) }
-            authorization.authorize(tx, caller, listOf(Question(OBJECT_UPDATE, resourceOf(command.typeId, stored))))
+            val protected = protectedAttributes(snapshot)
+            replay(tx, caller, key, content, protected)
+            val stored = snapshot?.let {
+                objects.find(tx, tenantId, command.typeId, command.objectId, forUpdate = true)
+            }
+            val question = Question(OBJECT_UPDATE, resourceOf(command.typeId, stored))
+            authorization.authorize(tx, caller, listOf(question))
             val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
@@ -129,8 +164,9 @@ class ObjectComponent(
                 if (value == null) merged.remove(attributeId) else merged[attributeId] = value
             }
             checkValues(snapshot, merged)
+            val digest = digestForWrite(content, protected)
             if (merged == stored.properties) {
-                result(stored)
+                result(stored).also { record(tx, key, digest, question, it) }
             } else {
                 val changed = stored.copy(
                     schemaVersion = snapshot.version,
@@ -140,10 +176,76 @@ class ObjectComponent(
                 if (!objects.update(tx, tenantId, changed, command.expectedVersion)) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
-                write(tx, Writer.of(caller), stored, changed)
+                write(tx, Writer.of(caller), stored, changed) { record(tx, key, digest, question, it) }
             }
         }
     }
+
+    private fun resolveWriter(tx: Transaction, context: SecurityContext, tenantId: TenantId): Caller {
+        counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+        val caller = authorization.resolve(tx, context, LockMode.SHARED)
+        authorization.authorize(tx, caller, emptyList())
+        return caller
+    }
+
+    private fun key(caller: Caller, operation: String, commandId: String) = CommandKey(
+        caller.tenantId, CommandCaller.Principal(caller.principal.issuer, caller.principal.principalId),
+        operation, commandId,
+    )
+
+    private fun protectedAttributes(snapshot: SchemaSnapshot?): Set<String> =
+        snapshot?.propertyDefinitions.orEmpty().filter { it.pseudonymization != Pseudonymization.NONE }
+            .mapTo(mutableSetOf()) { it.attributeId }
+
+    private fun digestForWrite(content: ObjectCommandContent, protected: Set<String>): CommandDigest {
+        val digest = content.fresh(protected, pseudonymKeys)
+        if (content.properties.keys.any { it in protected }) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        return digest
+    }
+
+    private fun replay(
+        tx: Transaction,
+        caller: Caller,
+        key: CommandKey,
+        content: ObjectCommandContent,
+        protected: Set<String>,
+    ) {
+        val replay = ledger.lookup(tx, key) { content.replay(protected, pseudonymKeys, it) } ?: return
+        val questions = replay.questions.map { question ->
+            val resource = question.resource
+            val now = when (resource.kind) {
+                ResourceKind.NEW -> resource.copy(
+                    proposed = content.properties.filterValues { it != null }
+                        .mapValues { checkNotNull(it.value) } - protected,
+                    proposedProtected = protected.intersect(content.properties.keys),
+                )
+                ResourceKind.OBJECT -> {
+                    val typeId = checkNotNull(resource.typeId)
+                    val exists = objects.find(tx, caller.tenantId, typeId, checkNotNull(resource.objectId), false)
+                    if (exists == null) resource.copy(kind = ResourceKind.ALL_OF_TYPE, objectId = null) else resource
+                }
+                else -> resource
+            }
+            question.copy(resource = now)
+        }
+        authorization.authorize(tx, caller, questions)
+        throw Replayed(ObjectCommandResultJson.read(replay.result))
+    }
+
+    private fun record(
+        tx: Transaction, key: CommandKey, digest: CommandDigest, question: Question, reply: ObjectWriteResult,
+    ) {
+        ledger.record(tx, key, digest, CommandReplay(listOf(question), ObjectCommandResultJson.write(reply)),
+            listOf(reply.objectId))
+    }
+
+    private fun mutation(tenantId: TenantId, work: (Transaction) -> ObjectWriteResult): ObjectWriteResult = try {
+        transaction(tenantId, work)
+    } catch (replay: Replayed) {
+        replay.result
+    }
+
+    private class Replayed(val result: ObjectWriteResult) : RuntimeException()
 
     override fun get(context: SecurityContext, typeId: String, objectId: UUID): ObjectInstance {
         val tenantId = checkForm(context, commandId = null, typeId = typeId, attributeIds = emptySet())
@@ -311,6 +413,7 @@ class ObjectComponent(
         caller: Writer,
         before: ObjectInstance?,
         after: ObjectInstance,
+        record: (ObjectWriteResult) -> Unit = {},
     ): ObjectWriteResult {
         val now = clock.now()
         val change = if (before == null) "CREATED" else "UPDATED"
@@ -331,6 +434,8 @@ class ObjectComponent(
         )
         recalculation?.schedule(tx, caller.tenantId, before, after, caller.causes)
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
+        val result = result(after)
+        record(result)
         audit.append(
             tx,
             TransactionScope.Tenant(caller.tenantId),
@@ -349,7 +454,7 @@ class ObjectComponent(
                 ),
             ),
         )
-        return result(after)
+        return result
     }
 
     private fun result(stored: ObjectInstance) =

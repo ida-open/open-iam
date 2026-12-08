@@ -30,6 +30,8 @@ import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
@@ -40,9 +42,11 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.iam.access.AssignmentGate
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
@@ -103,7 +107,9 @@ class Basiskomposition(
     allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
     val persistence: PersistenceSettings = PersistenceSettings(),
     lease: (() -> Connection) -> () -> Connection = { it },
+    commandRetentionDays: Int = DefaultCommandLedger.DEFAULT_RETENTION_DAYS,
 ) : AutoCloseable {
+    private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     val targetBindings: List<ProvisioningTargetBinding> = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
@@ -115,7 +121,9 @@ class Basiskomposition(
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
+    private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
+    private val processAudit = ProcessStepAudit(audit)
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
         allowlist,
@@ -123,7 +131,7 @@ class Basiskomposition(
     private val stands = RuleStands(catalog, AssignmentGate.DECLARATIONS)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
-    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, audit)
+    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, processAudit)
 
     /**
      * Schreiber der Ereignisse für alle Module: hängt an die Outbox an und ruft im selben Commit den Prozesskern. Der
@@ -133,11 +141,14 @@ class Basiskomposition(
     private val events = OutboxEventWriter(outbox, ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
-    val access = AssignmentGate(objectStore, relations, records, events, audit, assignmentParticipant ?: desiredState, clock)
+    val access = AssignmentGate(
+        objectStore, relations, records, events, processAudit, assignmentParticipant ?: desiredState, clock,
+    )
 
     /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
     val processes: ProcessKernel = ProcessKernel(
-        unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end), audit, clock,
+        unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
+        processAudit, clock, ledger = ledger, counters = counters,
     )
 
     private val objects = ObjectComponent(
@@ -150,6 +161,8 @@ class Basiskomposition(
         participants = listOf(IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
         clock = clock,
         recalculation = RecalculationScheduler(stands, jobs, clock),
+        ledger = ledger,
+        counters = counters,
     )
 
     val commands: ObjectCommandPort = objects
@@ -301,7 +314,7 @@ class Basiskomposition(
         /** Referenz der Zugangsdaten des Ziels `keycloak`; den Wert liefert der `SecretProvider` der Anwendung. */
         val KEYCLOAK_SECRET = SecretRef("referenzanwendung", "keycloak-ziel")
 
-        /** Schema des Durchstichs als Text (`schema/durchstich.sql`). */
+        /** Grundbestand des Durchstichs; der Schemaaufbau ergänzt Adapter- und Modultabellen vor dem Start. */
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
     }
 }

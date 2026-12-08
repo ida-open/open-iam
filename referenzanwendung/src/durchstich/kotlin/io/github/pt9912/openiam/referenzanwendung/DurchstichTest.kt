@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CallerIdentity
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -26,12 +27,16 @@ import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import java.sql.DriverManager
 import java.sql.ResultSet
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Callable
@@ -42,6 +47,7 @@ import java.util.logging.LogRecord
 import java.util.logging.Logger
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -158,7 +164,8 @@ class DurchstichTest {
                     authorization.resolve(tx, context, lock).copy(identity = identity)
             },
             ChainedAuditWriter(PostgresAuditLog()) { Instant.EPOCH }, { Basiskomposition.IDENTITY }, emptyList(),
-            { Instant.EPOCH },
+            { Instant.EPOCH }, ledger = DefaultCommandLedger(PostgresCommandStore(), { Instant.EPOCH }),
+            counters = PostgresCounterStore(),
         )
         val logger = Logger.getLogger("open-iam.authorization")
         val records = mutableListOf<LogRecord>()
@@ -178,6 +185,65 @@ class DurchstichTest {
         assertTrue(log.contains("\"action\":\"object.read\""))
         assertTrue(log.contains("\"code\":\"ACCESS_DENIED\""))
         assertEquals(before, count("blf_audit", tenant))
+    }
+
+    @Test
+    fun `Principal wiederholt Anlage und Änderung nach Inhaltsvergleich und erneuter Erlaubnis`() {
+        val tenant = tenant()
+        val writer = context(tenant)
+        val create = ObjectCreation("create-replay", "identity", names("Ada", "Lovelace"))
+        val created = app.commands.create(writer, create)
+        assertEquals(created, app.commands.create(context(tenant), create))
+        val update = ObjectUpdate("update-replay", "identity", created.objectId, 1, email("ada@example.org"))
+        val changed = app.commands.update(writer, update)
+        assertEquals(changed, app.commands.update(context(tenant), update))
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+            app.commands.update(context(tenant, "keine"), update)
+        }.code)
+        assertEquals(ErrorCode.COMMAND_ID_CONFLICT, assertThrows<BlfException> {
+            app.commands.update(writer, update.copy(expectedVersion = 2))
+        }.code)
+        assertEquals(ErrorCode.COMMAND_ID_CONFLICT, assertThrows<BlfException> {
+            app.commands.create(writer, create.copy(properties = names("Andere", "Person")))
+        }.code)
+        assertEquals(ErrorCode.COMMAND_ID_CONFLICT, assertThrows<BlfException> {
+            app.commands.update(writer, update.copy(properties = mapOf("x_email" to null)))
+        }.code)
+        assertEquals(1, count("obj_identity", tenant))
+        assertEquals(2, count("blf_outbox", tenant))
+        assertEquals(2, count("blf_audit", tenant))
+        assertEquals(2, count("blf_command", tenant))
+    }
+
+    @Test
+    fun `gebundene Command-Aufbewahrung gilt einschließlich ihrer Zeitgrenze`() {
+        val tenant = tenant()
+        var now = Instant.parse("2026-12-01T10:00:00Z")
+        val request = ObjectCreation("retention", "identity", names("Ada", "Lovelace"))
+        Basiskomposition(connections, clock = Clock { now }, commandRetentionDays = 2).use { configured ->
+            val first = configured.commands.create(context(tenant), request)
+            now = now.plus(Duration.ofDays(2))
+            assertEquals(first, configured.commands.create(context(tenant), request))
+            now = now.plusNanos(1)
+            val fresh = configured.commands.create(context(tenant), request)
+            assertNotEquals(first.objectId, fresh.objectId)
+        }
+        assertEquals(2, count("obj_identity", tenant))
+        assertEquals(1, count("blf_command", tenant))
+    }
+
+    @Test
+    fun `abgewiesener Erstaufruf verbraucht seine Command-ID nicht`() {
+        val tenant = tenant()
+        val first = ObjectCreation("retry-after-denial", "identity", names("Ada", "Lovelace"))
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+            app.commands.create(context(tenant, "keine"), first)
+        }.code)
+        assertEquals(0, count("blf_command", tenant))
+        val changed = first.copy(properties = names("Alicia", "Boole"))
+        val accepted = app.commands.create(context(tenant), changed)
+        assertEquals(changed.properties, app.queries.get(context(tenant), "identity", accepted.objectId).properties)
+        assertEquals(1, count("blf_command", tenant))
     }
 
     @Test

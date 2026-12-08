@@ -95,7 +95,8 @@ object Steuerung {
                 it.execute("CREATE DATABASE $db")
             }
         }
-        DriverManager.getConnection(url(db)).use { v -> v.createStatement().use { it.execute(Basiskomposition.schema()) } }
+        val schema = File("/arbeit/durchstich.sql").readText()
+        DriverManager.getConnection(url(db)).use { v -> v.createStatement().use { it.execute(schema) } }
 
         val mandant = "t-messung"
         val beginn = System.nanoTime()

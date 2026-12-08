@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -10,7 +9,15 @@ import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OutboxEntry
@@ -97,12 +104,16 @@ class ProcessKernel(
     private val catalog: CatalogView,
     private val evaluation: StepEvaluation,
     handlers: List<ProcessCommandHandler>,
-    private val audit: AuditWriter,
+    private val audit: ProcessStepAudit,
     private val clock: Clock,
     private val claimSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     private val random: Random = Random.Default,
     private val transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
+    ledger: CommandLedger? = null,
+    counters: CounterStore? = null,
 ) : ProcessStarter, BackgroundWorkPort {
+    private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+    private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val handlers = handlers.associateBy { it.commandType }
     private val declarations = ProcessDeclarations.of(handlers)
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
@@ -180,6 +191,7 @@ class ProcessKernel(
     /** Übernimmt fällige Instanzen des Mandanten; geliefert werden die übernommenen mit ihrer neuen `leaseVersion`. */
     fun claim(tenantId: TenantId): List<ProcessInstance> = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, tenantId)) return@retrying emptyList()
             val now = clock.now()
             val due = RecordQuery(
@@ -188,10 +200,17 @@ class ProcessKernel(
                 to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
                 limit = claimSize,
             )
-            records.find(tx, tenantId, TABLE, due).records.map { instance(tenantId, it) }.mapNotNull { instance ->
-                val definition = definition(tx, instance)
-                if (instance.stepAttempts >= (definition.maxAttempts ?: MAX_ATTEMPTS)) {
-                    write(tx, instance, mapOf("status" to text(FAILED), "lease_until" to null))
+            val ordered = records.find(tx, tenantId, TABLE, due).records.map { instance(tenantId, it) }
+                .sortedBy { it.instanceId.toString() }.map { it to definition(tx, it) }
+            val exhausted = ordered.filter { (instance, definition) ->
+                instance.stepAttempts >= (definition.maxAttempts ?: MAX_ATTEMPTS)
+            }.map { it.first }.toSet()
+            exhausted.forEach { clearCommands(tx, it) }
+            ordered.mapNotNull { (instance, definition) ->
+                if (instance in exhausted) {
+                    if (!write(tx, instance, mapOf("status" to text(FAILED), "lease_until" to null))) {
+                        throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                    }
                     null
                 } else {
                     val leaseUntil =
@@ -219,53 +238,13 @@ class ProcessKernel(
 
     /** Führt den offenen Schritt einer von [claim] übernommenen Instanz aus. */
     fun step(claimed: ProcessInstance): StepOutcome = try {
-        retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
-            if (!active(tx, claimed.tenantId)) return@retrying StepOutcome.RESTING
-            val current = held(tx, claimed) ?: return@retrying StepOutcome.DISCARDED
-            val definition = definition(tx, current)
-            val step = definition.step(current.currentStep)
-            val ref = StepRef(
-                current.packageId, current.definitionVersion, current.packageDigest, current.definitionId, step.stepId,
-            )
-            var results = current.results
-            val next = when (step) {
-                is Step.EvaluateRule -> {
-                    val inputs = evaluate(tx, current, ref)
-                    results = results.filter { it.stepId != step.stepId } +
-                        ProcessInstance.StepResult(step.stepId, inputs.matched == true, checkNotNull(inputs.decisionId))
-                    step.next ?: definition.following(step)
-                }
-                is Step.ApplyCommand -> {
-                    val inputs = evaluate(tx, current, ref)
-                    val handler = handlers[step.commandType]
-                        ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden")
-                    handler.execute(tx, context(current, step), inputs.values)
-                    step.next ?: definition.following(step)
-                }
-                is Step.Branch -> step.stepId
-            }
-            val following = settle(definition, next, results.associate { it.stepId to it.matched })
-            val changes = mapOf(
-                "status" to text(if (following == ProcessDefinition.END) COMPLETED else RUNNING),
-                "current_step" to text(following),
-                "results" to text(
-                    CanonicalJson.write(
-                        results.map {
-                            mapOf(
-                                "stepId" to it.stepId,
-                                "matched" to it.matched,
-                                "decisionId" to it.decisionId.toString(),
-                            )
-                        },
-                    ),
-                ),
-                "step_attempts" to TypedValue.Integer(0),
-                "lease_until" to null,
-                "next_run_at" to TypedValue.Integer(clock.now().toEpochMilli()),
-            )
-            if (!write(tx, current, changes)) throw Fenced()
-            StepOutcome.STEPPED
-        }
+        val scope = TransactionScope.Tenant(claimed.tenantId)
+        val conflicts = Conflicts(transactionAttempts)
+        val definition = retrying(scope, conflicts) { definition(it, claimed) }
+        val step = definition.step(claimed.currentStep)
+        applyWithRights(scope, claimed, definition, step, conflicts)
+    } catch (resting: Resting) {
+        StepOutcome.RESTING
     } catch (fenced: Fenced) {
         StepOutcome.DISCARDED
     } catch (failure: RuntimeException) {
@@ -276,14 +255,133 @@ class ProcessKernel(
         }
     }
 
+    private fun applyWithRights(
+        scope: TransactionScope.Tenant,
+        claimed: ProcessInstance,
+        definition: ProcessDefinition,
+        step: Step,
+        conflicts: Conflicts,
+    ): StepOutcome {
+        val ending = step is Step.ApplyCommand && step.commandType == END_ASSIGNMENT
+        val key = if (step is Step.ApplyCommand) commandKey(claimed, step) else null
+        var mode = if (ending) CounterMode.ADVANCE else CounterMode.SHARED
+        var changes = 0
+        while (true) {
+            try {
+                return retrying(scope, conflicts) { tx ->
+                    counters.lock(tx, claimed.tenantId, CounterKey.Rights, mode)
+                    if (!active(tx, claimed.tenantId)) throw Resting()
+                    val replay = key?.let { ledger.lookup(tx, it) }
+                    val current = held(tx, claimed) ?: throw Fenced()
+                    when {
+                        mode == CounterMode.ADVANCE && replay != null -> throw ChangeRightsMode(CounterMode.SHARED)
+                        ending && mode == CounterMode.SHARED && replay == null ->
+                            throw ChangeRightsMode(CounterMode.ADVANCE)
+                    }
+                    audit.afterStep(tx) {
+                        applyStep(tx, current, definition, step, key, replay)
+                    }
+                }
+            } catch (change: ChangeRightsMode) {
+                // Der Moduswechsel beginnt nach dem Rollback mit einer neuen Transaktion.
+                if (++changes > transactionAttempts) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                mode = change.mode
+            }
+        }
+    }
+
+    private fun applyStep(
+        tx: Transaction,
+        current: ProcessInstance,
+        definition: ProcessDefinition,
+        step: Step,
+        commandKey: CommandKey?,
+        replay: CommandReplay?,
+    ): StepOutcome {
+        val ref = StepRef(
+            current.packageId, current.definitionVersion, current.packageDigest, current.definitionId, step.stepId,
+        )
+        var results = current.results
+        val next = when (step) {
+            is Step.EvaluateRule -> {
+                val inputs = evaluate(tx, current, ref)
+                results = results.filter { it.stepId != step.stepId } +
+                    ProcessInstance.StepResult(step.stepId, inputs.matched == true, checkNotNull(inputs.decisionId))
+                step.next ?: definition.following(step)
+            }
+            is Step.ApplyCommand -> {
+                executeCommand(tx, current, step, ref, checkNotNull(commandKey), replay)
+                step.next ?: definition.following(step)
+            }
+            is Step.Branch -> step.stepId
+        }
+        val following = settle(definition, next, results.associate { it.stepId to it.matched })
+        val changes = mapOf(
+            "status" to text(if (following == ProcessDefinition.END) COMPLETED else RUNNING),
+            "current_step" to text(following),
+            "results" to text(
+                CanonicalJson.write(
+                    results.map {
+                        mapOf(
+                            "stepId" to it.stepId,
+                            "matched" to it.matched,
+                            "decisionId" to it.decisionId.toString(),
+                        )
+                    },
+                ),
+            ),
+            "step_attempts" to TypedValue.Integer(0),
+            "lease_until" to null,
+            "next_run_at" to TypedValue.Integer(clock.now().toEpochMilli()),
+        )
+        if (following == ProcessDefinition.END) clearCommands(tx, current)
+        if (!write(tx, current, changes)) throw Fenced()
+        return StepOutcome.STEPPED
+    }
+
+    private fun executeCommand(
+        tx: Transaction,
+        current: ProcessInstance,
+        step: Step.ApplyCommand,
+        ref: StepRef,
+        key: CommandKey,
+        replay: CommandReplay?,
+    ): CommandResult {
+        if (replay != null) {
+            val saved = JsonReader.read(replay.result) as Map<*, *>
+            return CommandResult(CommandResult.Outcome.valueOf(saved["outcome"] as String),
+                (saved["resourceId"] as String?)?.let(UUID::fromString))
+        }
+        val inputs = evaluate(tx, current, ref)
+        val handler = handlers[step.commandType]
+            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden")
+        val result = handler.execute(tx, context(current, step), inputs.values)
+        val stored = CanonicalJson.write(buildMap {
+            put("outcome", result.outcome.name)
+            result.resourceId?.let { put("resourceId", it.toString()) }
+        })
+        ledger.record(tx, key, null, CommandReplay(emptyList(), stored), emptyList())
+        return result
+    }
+
+    private fun commandKey(instance: ProcessInstance, step: Step.ApplyCommand) = CommandKey(
+        instance.tenantId, CommandCaller.Process(instance.instanceId), "ProcessCommands.execute",
+        commandId(instance, step),
+    )
+
+    private fun commandId(instance: ProcessInstance, step: Step) = "${instance.instanceId}:${step.stepId}:0"
+
+    private fun clearCommands(tx: Transaction, instance: ProcessInstance) =
+        ledger.removeByCaller(tx, instance.tenantId, CommandCaller.Process(instance.instanceId))
+
     /**
      * Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört.
      */
     private fun fail(claimed: ProcessInstance, rejected: AuditEventDraft?): StepOutcome = try {
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
+            counters.lock(tx, claimed.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, claimed.tenantId)) return@retrying StepOutcome.RESTING
             val current = held(tx, claimed) ?: return@retrying StepOutcome.DISCARDED
-            rejected?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it)) }
             val exhausted = current.stepAttempts >= (definition(tx, current).maxAttempts ?: MAX_ATTEMPTS)
             val changes = if (exhausted) {
                 mapOf("status" to text(FAILED), "lease_until" to null)
@@ -293,28 +391,29 @@ class ProcessKernel(
                     "next_run_at" to TypedValue.Integer(clock.now().plus(backoff(current.stepAttempts)).toEpochMilli()),
                 )
             }
-            when {
-                !write(tx, current, changes) -> StepOutcome.DISCARDED
-                exhausted -> StepOutcome.FAILED
-                else -> StepOutcome.RETRY
-            }
+            if (exhausted) clearCommands(tx, current)
+            if (!write(tx, current, changes)) throw Fenced()
+            rejected?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it)) }
+            if (exhausted) StepOutcome.FAILED else StepOutcome.RETRY
         }
     } catch (failure: RuntimeException) {
         StepOutcome.DISCARDED
     }
 
-    /** Die Instanz, gesperrt, wenn sie läuft und die Lease der Übernahme noch gilt. */
+    /** Der Stand vor Ausführung. Das abschließende Compare-and-Set hält die Lease über die gesamte Wirkung. */
     private fun held(tx: Transaction, claimed: ProcessInstance): ProcessInstance? =
-        records.get(tx, claimed.tenantId, TABLE, listOf(text(claimed.instanceId.toString())), LockMode.EXCLUSIVE)
+        records.get(tx, claimed.tenantId, TABLE, listOf(text(claimed.instanceId.toString())), LockMode.NONE)
             ?.let { instance(claimed.tenantId, it) }
-            ?.takeIf { it.status == RUNNING && it.leaseVersion == claimed.leaseVersion }
+            ?.takeIf {
+                it.status == RUNNING && it.leaseVersion == claimed.leaseVersion && it.currentStep == claimed.currentStep
+            }
 
     private fun context(instance: ProcessInstance, step: Step) = ProcessCommandContext(
         tenantId = instance.tenantId,
         process = ProcessRef(instance.packageId, instance.definitionId, instance.definitionVersion),
         instanceId = instance.instanceId,
         stepId = step.stepId,
-        commandId = "${instance.instanceId}:${step.stepId}:0",
+        commandId = commandId(instance, step),
         decisionId = instance.results.lastOrNull()?.decisionId,
         causes = instance.causes,
         correlationId = instance.correlationId,
@@ -337,7 +436,8 @@ class ProcessKernel(
             current.tenantId,
             TABLE,
             listOf(text(current.instanceId.toString())),
-            Record(mapOf("lease_version" to TypedValue.Integer(current.leaseVersion))),
+            Record(mapOf("lease_version" to TypedValue.Integer(current.leaseVersion), "status" to text(current.status),
+                "current_step" to text(current.currentStep))),
             Record(changes),
         )
 
@@ -407,15 +507,27 @@ class ProcessKernel(
     private fun active(tx: Transaction, tenantId: TenantId): Boolean =
         tenants.find(tx, tenantId, LockMode.SHARED)?.state == TenantState.ACTIVE
 
-    private fun <T> retrying(scope: TransactionScope, work: (Transaction) -> T): T {
-        var attempt = 1
+    private fun <T> retrying(
+        scope: TransactionScope,
+        conflicts: Conflicts = Conflicts(transactionAttempts),
+        work: (Transaction) -> T,
+    ): T {
         while (true) {
             try {
                 return unitOfWork.execute(scope, work)
             } catch (failed: TransactionFailed) {
-                if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= transactionAttempts) throw failed
-                attempt++
+                conflicts.retryOrThrow(failed)
             }
+        }
+    }
+
+    /** Ein gemeinsames Konfliktbudget für Vorprüfung, Wirkung und Replay-Neuprüfung desselben Schritts. */
+    private class Conflicts(private val maximum: Int) {
+        private var attempt = 1
+
+        fun retryOrThrow(failure: TransactionFailed) {
+            if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt >= maximum) throw failure
+            attempt++
         }
     }
 
@@ -429,12 +541,17 @@ class ProcessKernel(
 
     private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 
+    private class Resting : RuntimeException()
+
+    private class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
+
     companion object {
         const val TABLE = "blf_process_instance"
         const val DUE_INDEX = "blf_process_instance_due"
         const val RUNNING = "RUNNING"
         const val COMPLETED = "COMPLETED"
         const val FAILED = "FAILED"
+        private const val END_ASSIGNMENT = "END_ASSIGNMENT"
 
         /** `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420): Gruppengröße nach SPEC-486 Nr. 1. */
         const val EVENT_CAUSES_CLEANUP_BATCH_SIZE = 500

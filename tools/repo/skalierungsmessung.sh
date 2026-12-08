@@ -118,6 +118,7 @@ haupt() {
 		die "Bau gescheitert"
 	}
 	echo "KLASSENPFAD $(cd "$MESSUNG_KLASSENPFAD" && printf "%s " ./*.jar)"
+	bash "$root/tools/repo/durchstich-schema.sh" "$MESSUNG_ARBEIT" >/dev/null || die "Schemaerzeugung gescheitert"
 
 	"${compose[@]}" up -d --wait postgres >/dev/null 2>&1 || die "Datenbank startet nicht"
 	echo "ZUTEILUNG datenbank:"

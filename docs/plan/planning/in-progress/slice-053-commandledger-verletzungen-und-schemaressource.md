@@ -65,6 +65,16 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
 - Die fachlichen Schreibpfade für pseudonymisierte Werte, die übrigen Objekt- und Relationsbefehle sowie die
   Ausführung weiterer Prozessbefehlsarten bleiben bei ihren Umsetzungs-Slices. Das Ledger muss die
   vorhandenen fachlichen Grenzen halten und nimmt bei fehlender Schlüsselbindung keinen Klartext in den Digest auf.
+- Die produktive Zuordnung des Principals nach SPEC-346 Nr. 3 folgt mit
+  [slice-161](../open/slice-161-pol-ct-06-entscheidende-handlung-ueber-den-autorisierungsschritt.md). Der
+  Referenzweg mit `GrantPolicy` hat keinen Zuordnungsbestand. Eine gebundene inaktive Identität wird vor Lookup
+  abgewiesen. Die Sperrmodus-Vorprüfung mit aktivem Modell und versionierten Regel- und Abbildungsständen folgt mit
+  `ObjectWriter.prepare` in [wave-004-kern](roadmap.md) und der produktiven Policy aus
+  [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+- Der produktive Tresor hat seinen Adapterträger in [slice-261](../open/slice-261-pseudonymtresor-in-postgresql.md).
+  Die geschützte Schreibstrecke muss ihn mit dem Objektpfad in [wave-004-kern](roadmap.md) verbinden.
+  Die Angleichung von `ProcessCommands` und der restlichen Prozessverträge liegt ebenfalls dort, siehe
+  [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
 
 ## 2. Definition of Done
 
@@ -110,9 +120,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api`, `blf-security`, `ObjectComponent`, `ProcessKernel` | neu / update | Ledger, Anschluss und atomare Aufzeichnung nach SPEC-440 und SPEC-443 |
+| `blf-api`, `blf-security`, `blf-engine`, `blf-process` | neu / update | Ledger, Anschluss und atomare Aufzeichnung nach SPEC-440 und SPEC-443 |
 | `PostgresRecordStore` | update | Benannte Verletzungen aus strukturierten PostgreSQL-Feldern und Primärschlüssel-Duplikate nach SPEC-446 Nr. 3 g) |
-| Module und Referenzanwendung | update | Schemaressourcen und Installation der Tabellen in Durchstichen und Messaufbau |
+| `blf-catalog` | update | Regelpaket-Zähler und Empfangszeile erkennen konkurrierende Initialisierung über `insertIfAbsent` |
+| `open-iam-access`, `open-iam-identity`, `open-iam-provisioning` | neu | Schemaressourcen der fünf IAM-Tabellen |
+| Referenzanwendung und Werkzeuge | update | Installation der Module, `blf_command` und `blf_policy_revision` vor Durchstichen und Messaufbau |
 | Tests | neu / update | Aktualisierte Erlaubnis, Wiederholung, Rollback, reale Constraints und Ressourcennachweis |
 
 Der Ledger-Vertrag ist nach SPEC-440 Nr. 6 ein gebundener Modulvertrag. Fehlt die Pflichtbindung, scheitert die
@@ -124,20 +136,28 @@ die Transaktion, prüft Mandant und Identität vor `lookup` und trennt Principal
   und unterscheidet einen zu entfernenden Wert von einem fehlenden Feld. Beim Replay werden die erlaubten Fragen
   aus den aufgezeichneten Kennungen und dem aktuellen Aufruf rekonstruiert. Ein inzwischen fehlendes Objekt wird
   auf Typebene gefragt. Erlaubter Replay rollt zurück und liefert das gespeicherte Ergebnis ohne weiteren Effekt.
+  Die Referenzkomposition bindet die Aufbewahrung in ganzen Tagen mit Default sieben und prüft die Untergrenze
+  beim Bau. Der spätere Entsorgungsworker gehört zur Aufbewahrungsstrecke der Kernwelle.
 - Ein pseudonymisierter Eingabewert geht als MAC nach SPEC-443 Nr. 3 in den Inhalt ein. Beim Erstaufruf entsteht der
   MAC nach Berechtigung, Version und Schema mit dem aktiven Schlüssel. Beim Vergleich gilt die gespeicherte
-  `macKeyId`. Ein nicht nutzbarer nötiger Schlüssel führt zu `PSEUDONYMIZATION_UNAVAILABLE`. Der derzeitige
-  Objektpfad schreibt klare Werte. Die Ledger-Fälle belegen die Schlüsselwahl und ihre
-  Reihenfolge mit der gebundenen Schnittstelle; der produktive Pseudonym-Schreibpfad bleibt gesondert nachzuweisen.
+  `macKeyId`. Ein nicht nutzbarer nötiger Schlüssel führt zu `PSEUDONYMIZATION_UNAVAILABLE`. Der Referenzweg
+  weist die Änderung deklarierter geschützter Felder mit demselben Code ab, bis der produktive Schreibpfad
+  gebunden ist. Die Ledger-Fälle belegen die Schlüsselwahl und ihre Reihenfolge mit der gebundenen Schnittstelle.
 - Der Prozesskern bindet den Ledger um den Handler und verwendet `PROCESS(instanceId)`,
-  `ProcessCommands.execute` und die aus Instanz, Schritt und Ordinal gebildete Kennung. Er sperrt den Schlüssel
-  in der Reihenfolge nach SPEC-386 Nr. 6 vor der Prozesszeile und prüft Schritt und Lease vor der Ausgabe erneut.
+  `ProcessCommands.execute` und die aus Instanz, Schritt und Ordinal gebildete Kennung. `END_ASSIGNMENT` erhöht den
+  Rechtezähler vor Mandant und Command-Schlüssel. Ergibt das Lookup eine Wiederholung, rollt der Lauf die Erhöhung
+  zurück und prüft den Treffer in einer neuen Transaktion unter geteilter Sperre. Der übrige Referenzweg hält den
+  Zähler geteilt. Die Ledger-Sperre steht vor der Prozesszeile. Schritt und Lease werden vor Ausführung und beim
+  abschließenden Prozess-CAS geprüft.
   Ein Treffer liefert `APPLIED` oder `NO_EFFECT` samt etwaiger Ergebniskennung ohne Inhaltsvergleich oder
-  erneute Handler-Wirkung. Ein Erfolg wird im Schritt-Commit erfasst. Eine Abweisung hinterlässt keine
-  Aufzeichnung. Der Commit des Übergangs in den Endzustand entfernt die Datensätze des Prozessaufrufers.
+  erneute Handler-Wirkung. Ein Erfolg wird im Schritt-Commit erfasst. Der Commit des Übergangs in den Endzustand
+  entfernt die Datensätze des Prozessaufrufers. Der Prozess-Auditwriter sammelt die Entwürfe der Zuweisungsschranke
+  und der Sollzustandsmeldung samt überholtem Auftrag und schreibt sie nach dem Prozess-CAS.
+  Eine Abweisung hinterlässt keine Aufzeichnung und erfasst ihr etwaiges Ereignis getrennt.
 - Die neuen IAM-Definitionen erhalten Spalten, Pflichtwerte, Indizes und `stable_id` des bisherigen Wegs. Die
   Anwendung bereitet deren DDL aus den Modulressourcen und den `blf_command`-Teil des Grundschemas mit dem
-  gepinnten Generator vor. Durchstiche und Skalierungsmessung nutzen die gemeinsame Schemavorbereitung.
+  gepinnten Generator vor. Der Rechtezähler des Wegs kommt ebenfalls aus dem Grundschema. Durchstiche und
+  Skalierungsmessung nutzen die gemeinsame Schemavorbereitung. `make test` kompiliert sie ohne Generatorlauf.
   Die Bindungsgrenze der Installation aus [slice-254](../done/slice-254-recordstore-fuer-die-installation.md)
   gilt weiterhin. Der bestehende Mandantenpfad für Kern-Tabellen der Referenz bleibt bis zu deren
   Modulressourcen an den bestehenden Bestand gebunden.

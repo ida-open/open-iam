@@ -6,6 +6,14 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandDigest
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -56,9 +64,11 @@ class InMemoryState {
     val participated = mutableListOf<Pair<TenantId, ObjectChange>>()
     val writes = mutableListOf<String>()
     val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
+    val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
+        commands.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -76,6 +86,8 @@ class InMemoryState {
         writes.addAll(saved.writes)
         jobs.clear()
         jobs.putAll(saved.jobs)
+        commands.clear()
+        commands.putAll(saved.commands)
     }
 
     class Snapshot(
@@ -86,6 +98,7 @@ class InMemoryState {
         val participated: List<Pair<TenantId, ObjectChange>>,
         val writes: List<String>,
         val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
+        val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
     )
 }
 
@@ -356,4 +369,31 @@ class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
 
     override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
         active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }
+}
+
+internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger {
+    override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?): CommandReplay? =
+        state.commands[key]?.let { (content, replay) ->
+            if (content.digest != checkNotNull(digest)(content.macKeyId)) {
+                throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
+            }
+            replay
+        }
+
+    override fun record(
+        tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
+    ) {
+        state.commands[key] = checkNotNull(content) to replay
+    }
+
+    override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) = error("nicht gebraucht")
+}
+
+internal object SharedCounter : CounterStore {
+    override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+        check(counter == CounterKey.Rights && mode == CounterMode.SHARED)
+        return 0
+    }
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
 }

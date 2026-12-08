@@ -74,9 +74,8 @@ class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork
          * Serialisierungsfehler, Deadlock, Sperrzeitgrenze und Eindeutigkeitsverletzung: Die Verletzung entsteht, wenn
          * zwei Transaktionen denselben Schlüssel anlegen (SPEC-441 Nr. 2 d)).
          *
-         * Grenze: Auch eine Eindeutigkeitsverletzung aus einem Fehler des Aufrufers ist `CONFLICT`. Die
-         * `RecordViolation` (SPEC-446 Nr. 3 g)) bildet `PostgresRecordStore` für jede Verletzung außer der des
-         * Primärschlüssels.
+         * `PostgresRecordStore` meldet benannte Schlüsselverletzungen als `RecordViolation` (SPEC-446 Nr. 3 g)).
+         * Hier wird eine vom Port weitergereichte Eindeutigkeitsverletzung zu `CONFLICT`.
          */
         private val CONFLICT_STATES = setOf("40001", "40P01", "55P03", "23505")
 

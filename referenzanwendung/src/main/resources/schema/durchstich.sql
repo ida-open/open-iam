@@ -1,8 +1,6 @@
--- Schema der Referenzanwendung fuer den Durchstich. Tabellenform nach SPEC-256 (obj_<typeId> mit Historie, rel_<relationId>,
--- tenant_id in jedem Schluessel), Tabellen der Ports nach SPEC-441, der Datensatz des Lebenszyklus und die Datensaetze
--- der Provisionierung nach SPEC-451 Nr. 7 (iam_, SPEC-446 Nr. 2). Zeitpunkte der Auftraege stehen als Millisekunden seit
--- der Epoche, desired und verification als kanonisches JSON in text.
--- Grenze: von Hand geschrieben; die Ableitung der Schemadatei (SPEC-256) und der Migrationsschritt (SPEC-282) fehlen.
+-- Grundbestand der Referenzanwendung fuer den Durchstich. Tabellenform nach SPEC-256 (obj_<typeId> mit Historie,
+-- rel_<relationId>, tenant_id in jedem Schluessel), Tabellen der Ports nach SPEC-441.
+-- Der gemeinsame Schemaaufbau ergaenzt die IAM-Modultabellen und blf_command aus den abgeleiteten Quellen.
 CREATE TABLE IF NOT EXISTS blf_tenant (
     tenant_id text PRIMARY KEY,
     state     text   NOT NULL,
@@ -98,18 +96,6 @@ CREATE TABLE IF NOT EXISTS blf_installation_audit_event (
     appended_at     timestamptz NOT NULL,
     payload         text        NOT NULL,
     PRIMARY KEY (installation_id, sequence)
-);
-
-CREATE TABLE IF NOT EXISTS iam_identity_lifecycle (
-    tenant_id   text    NOT NULL,
-    identity_id text    NOT NULL,
-    kind        text    NOT NULL,
-    state       text    NOT NULL,
-    reason      text,
-    ever_active boolean NOT NULL,
-    since       text    NOT NULL,
-    version     bigint  NOT NULL,
-    PRIMARY KEY (tenant_id, identity_id)
 );
 
 -- Regelpakete und Neuberechnung: Tabellen des Katalogs (blf-catalog, SPEC-446 Nr. 5) und der Auftraege
@@ -278,104 +264,20 @@ CREATE TABLE IF NOT EXISTS rel_identity_responsible (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_773732f5fbf94168 ON rel_identity_responsible (tenant_id, source_id);
 CREATE INDEX IF NOT EXISTS rel_identity_responsible_target ON rel_identity_responsible (tenant_id, target_id);
 
-CREATE TABLE IF NOT EXISTS iam_target_pair (
-    tenant_id       text   NOT NULL,
-    target_id       text   NOT NULL,
-    subject_id      text   NOT NULL,
-    target_type     text   NOT NULL,
-    subject_type_id text   NOT NULL,
-    desired_version bigint NOT NULL,
-    external_id     text,
-    ever_managed    boolean NOT NULL,
-    version         bigint NOT NULL,
-    PRIMARY KEY (tenant_id, target_id, subject_id)
-);
-CREATE INDEX IF NOT EXISTS iam_target_pair_subject_id ON iam_target_pair (tenant_id, subject_id);
-
--- Nachweis der Anlage je Paar (AccountCreation, SPEC-365 Nr. 3): das Kennzeichen, das der Connector vor dem Senden meldet.
-CREATE TABLE IF NOT EXISTS iam_account_creation (
-    tenant_id  text   NOT NULL,
-    target_id  text   NOT NULL,
-    object_id  text   NOT NULL,
-    marker     text   NOT NULL,
-    created_at bigint NOT NULL,
-    PRIMARY KEY (tenant_id, target_id, object_id)
-);
-
-CREATE TABLE IF NOT EXISTS iam_provisioning_order (
-    tenant_id        text    NOT NULL,
-    order_id         text    NOT NULL,
-    command_id       text    NOT NULL,
-    target_id        text    NOT NULL,
-    binding_id       text    NOT NULL,
-    subject_type_id  text    NOT NULL,
-    subject_id       text    NOT NULL,
-    subject_person_ids text  NOT NULL,
-    desired_version  bigint  NOT NULL,
-    mapping_version  bigint  NOT NULL,
-    desired          text    NOT NULL,
-    causes           text    NOT NULL,
-    state            text    NOT NULL,
-    attempts         bigint  NOT NULL,
-    read_retries     bigint  NOT NULL,
-    next_run_at      bigint  NOT NULL,
-    lease_version    bigint  NOT NULL,
-    lease_until      bigint,
-    outcome_unknown  boolean NOT NULL,
-    visible_until    bigint,
-    external_id      text,
-    last_error_code  text,
-    last_reason_code text,
-    verification     text,
-    correlation_id   text    NOT NULL,
-    created_at       bigint  NOT NULL,
-    version          bigint  NOT NULL,
-    PRIMARY KEY (tenant_id, order_id)
-);
-CREATE UNIQUE INDEX IF NOT EXISTS iam_provisioning_order_target_subject_version
-    ON iam_provisioning_order (tenant_id, target_id, subject_id, desired_version);
-CREATE INDEX IF NOT EXISTS iam_provisioning_order_state_next_run_at ON iam_provisioning_order (tenant_id, state, next_run_at);
-CREATE INDEX IF NOT EXISTS iam_provisioning_order_target_id_state ON iam_provisioning_order (tenant_id, target_id, state);
-CREATE INDEX IF NOT EXISTS iam_provisioning_order_subject_id ON iam_provisioning_order (tenant_id, subject_id);
-
--- Prozess und Zuweisung: das gelesene Attribut der Regel, das Genehmigungskennzeichen der Rolle (approvalRequired,
--- SPEC-253 Nr. 10 a)), die Kennungen eines Ereignisses der Governance im Audit (SPEC-314 Nr. 4 b)), die Felder von DRIFT_REPORTED (SPEC-123 g)), die stabile Kennung des Paars (SPEC-451 Nr. 4), die Zuweisungen (iam_role_assignment, SPEC-316; live_key ist bei einer nicht beendeten Zuweisung
--- Identitaet und Rolle, sonst ohne Wert) und die Prozessinstanzen (blf_process_instance, SPEC-446 Nr. 5, SPEC-454 Nr. 11).
+-- Prozess und Zuweisung: das gelesene Attribut der Regel, das Genehmigungskennzeichen der Rolle (SPEC-253 Nr. 10 a)),
+-- Kennungen der Governance (SPEC-314 Nr. 4 b)) und Felder von DRIFT_REPORTED (SPEC-123 g)) im Audit.
 ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS x_department text;
 ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS x_department text;
 ALTER TABLE obj_role ADD COLUMN IF NOT EXISTS approval_required boolean;
 ALTER TABLE obj_role_history ADD COLUMN IF NOT EXISTS approval_required boolean;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS governance text;
 ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS drift text;
-ALTER TABLE iam_target_pair ADD COLUMN IF NOT EXISTS stable_id text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS locks text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS since text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS deletion_due_at text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS erasure_started_at text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS key_destruction_pending boolean;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS recorded_destroyed_keys text[];
-
-CREATE TABLE IF NOT EXISTS iam_role_assignment (
-    tenant_id                   text   NOT NULL,
-    assignment_id               text   NOT NULL,
-    identity_id                 text   NOT NULL,
-    role_id                     text   NOT NULL,
-    valid_from                  text   NOT NULL,
-    state                       text   NOT NULL,
-    end_reason                  text,
-    origin_kind                 text   NOT NULL,
-    origin_package_id           text,
-    origin_definition_id        text,
-    origin_rule_package_version text,
-    origin_decision_id          text,
-    origin_causes               text   NOT NULL,
-    live_key                    text,
-    version                     bigint NOT NULL,
-    PRIMARY KEY (tenant_id, assignment_id)
-);
-CREATE UNIQUE INDEX IF NOT EXISTS iam_role_assignment_live_key ON iam_role_assignment (tenant_id, live_key);
-CREATE INDEX IF NOT EXISTS iam_role_assignment_identity_id ON iam_role_assignment (tenant_id, identity_id);
-CREATE INDEX IF NOT EXISTS iam_role_assignment_role_id ON iam_role_assignment (tenant_id, role_id);
 
 CREATE TABLE IF NOT EXISTS blf_process_instance (
     tenant_id           text   NOT NULL,

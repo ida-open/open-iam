@@ -43,6 +43,7 @@ class ObjectComponentSpecTest {
         InMemoryUnitOfWork(state), InMemoryObjects(state), OutboxEventWriter(InMemoryOutbox(state)),
         PermissionAuthorization(state), InMemoryAudit(state), catalog, listOf(RecordingParticipant(state)),
         { Instant.parse("2026-12-01T10:00:00Z") },
+        ledger = InMemoryLedger(state), counters = SharedCounter,
     )
     private val writer = SecurityContext(
         principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = "a", identityId = null,

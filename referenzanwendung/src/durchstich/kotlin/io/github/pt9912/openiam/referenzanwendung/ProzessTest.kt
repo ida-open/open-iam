@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
 import java.sql.DriverManager
@@ -178,6 +179,10 @@ class ProzessTest {
 
     private fun orders(tenant: TenantId) = count("SELECT count(*) FROM iam_provisioning_order WHERE tenant_id = ?", tenant)
 
+    private fun processCommands(tenant: TenantId) = count(
+        "SELECT count(*) FROM blf_command WHERE tenant_id = ? AND operation = 'ProcessCommands.execute'", tenant,
+    )
+
     @Test
     fun `Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu`() {
         val tenant = tenant()
@@ -196,6 +201,7 @@ class ProzessTest {
         assertEquals(listOf("ACTIVE", "RULE", "anzeigename"), listOf(assignment.state, assignment.originKind, assignment.packageId))
         assertEquals(true, instances(tenant).single().results.contains(assignment.decisionId!!), "decisionId der Auswertung")
         assertEquals(listOf(1, 1, 1, 1), listOf(relations(tenant), events(tenant), audits(tenant, "EXECUTED"), orders(tenant)))
+        assertEquals(0, processCommands(tenant), "Befehlsaufzeichnungen entfallen im Abschluss-Commit")
     }
 
     @Test
@@ -210,6 +216,7 @@ class ProzessTest {
         assertEquals(listOf(0, 0, 0, 0), listOf(relations(tenant), events(tenant), audits(tenant, "EXECUTED"), orders(tenant)))
         val instance = instances(tenant).single()
         assertEquals(listOf("RUNNING", "assign", 1L), listOf(instance.status, instance.currentStep, instance.attempts))
+        assertEquals(0, processCommands(tenant))
     }
 
     @Test
@@ -238,6 +245,56 @@ class ProzessTest {
             eventBodies(tenant).map { (it["payload"] as Map<*, *>)["validFrom"] },
             "validFrom beider Ereignisse ist der Beginn der Zuweisung in der Form nach SPEC-268",
         )
+    }
+
+    @Test
+    fun `gescheiterter Prozess-CAS rollt Entzug und überholten Auftrag vor dem Audit zurück`() {
+        val tenant = tenant()
+        val identity = create(tenant, "berichte")
+        drain(tenant)
+        app.commands.update(context(tenant), ObjectUpdate(
+            "cas-end", "identity", identity, 1, mapOf("x_department" to TypedValue.Text("vertrieb")),
+        ))
+        assertEquals(1, runDue(app, tenant).processed)
+        val claim = app.processes.claim(tenant).single()
+        assertEquals("revoke", claim.currentStep)
+        val before = count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant)
+        connections().use { c ->
+            c.createStatement().use { statement -> statement.execute("""
+                CREATE FUNCTION pruefe_audit_zeitpunkt() RETURNS trigger LANGUAGE plpgsql AS ${'$'}${'$'}
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM iam_provisioning_order
+                                   WHERE tenant_id = OLD.tenant_id AND state = 'DISCARDED') THEN
+                        RAISE EXCEPTION 'Auftrag wurde vor dem Prozess-CAS nicht überholt';
+                    END IF;
+                    IF (SELECT count(*) FROM blf_audit WHERE tenant_id = OLD.tenant_id) <> TG_ARGV[0]::bigint THEN
+                        RAISE EXCEPTION 'Audit wurde vor dem Prozess-CAS geschrieben';
+                    END IF;
+                    RETURN NULL;
+                END;
+                ${'$'}${'$'};
+                CREATE TRIGGER pruefe_audit_zeitpunkt BEFORE UPDATE ON blf_process_instance FOR EACH ROW
+                    WHEN (OLD.tenant_id = '${tenant.value}' AND OLD.current_step = 'revoke' AND NEW.status = 'COMPLETED')
+                    EXECUTE FUNCTION pruefe_audit_zeitpunkt('$before');
+            """.trimIndent()) }
+        }
+        try {
+            assertEquals(StepOutcome.DISCARDED, app.processes.step(claim))
+        } finally {
+            connections().use { c -> c.createStatement().use {
+                it.execute("DROP TRIGGER pruefe_audit_zeitpunkt ON blf_process_instance; DROP FUNCTION pruefe_audit_zeitpunkt()")
+            } }
+        }
+        assertEquals("ACTIVE", assignments(tenant).single().state)
+        assertEquals(1, orders(tenant))
+        assertEquals(0, processCommands(tenant))
+        assertEquals(before, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant))
+
+        assertEquals(StepOutcome.STEPPED, app.processes.step(claim))
+        assertEquals("ENDED", assignments(tenant).single().state)
+        assertEquals(2, orders(tenant))
+        assertEquals(0, processCommands(tenant))
+        assertEquals(before + 2, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant))
     }
 
     @Test

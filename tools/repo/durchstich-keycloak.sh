@@ -68,7 +68,12 @@ keytool=("${compose[@]}" run --rm --no-deps --user "$(id -u):$(id -g)" -v "$tls:
 "${keytool[@]}" -exportcert -rfc -alias keycloak -keystore /tls/server.p12 \
 	-storepass:env KC_HTTPS_KEY_STORE_PASSWORD -file /tls/server.pem >/dev/null 2>&1
 
+schema_work="$tls/schema"
+mkdir "$schema_work"
+bash "$root/tools/repo/durchstich-schema.sh" "$schema_work" >/dev/null
 "${compose[@]}" up -d --wait
+"${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -1 -U postgres -d durchstich -f - \
+	<"$schema_work/durchstich.sql" >/dev/null
 postgres="$("${compose[@]}" port postgres 5432)"
 keycloak="$("${compose[@]}" port keycloak 8443)"
 [ -n "$postgres" ] && [ -n "$keycloak" ] || {

@@ -61,6 +61,7 @@ class RecalculationTest {
     private val component = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), InMemoryAudit(state), catalog,
         emptyList(), clock, recalculation = scheduler,
+        ledger = InMemoryLedger(state), counters = SharedCounter,
     )
 
     private fun runner(
@@ -92,7 +93,7 @@ class RecalculationTest {
         component.create(context(tenant), ObjectCreation("c-1", "identity", names("Ada", "Lovelace")))
 
     private fun update(id: ObjectWriteResult, version: Long, values: Map<String, TypedValue?>) =
-        component.update(context(a), ObjectUpdate("u-1", "identity", id.objectId, version, values))
+        component.update(context(a), ObjectUpdate("u-$version", "identity", id.objectId, version, values))
 
     private fun stored(id: ObjectWriteResult, tenant: TenantId = a) = state.objects.getValue(Triple(tenant, "identity", id.objectId))
 

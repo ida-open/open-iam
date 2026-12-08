@@ -531,15 +531,10 @@ class PostgresOutboxStore : OutboxStore {
  * Datensätze der Module in ihren Tabellen (SPEC-446 Nr. 3); Spalten nennt der Datensatz. Der Speicher liest
  * Primärschlüssel und Indizes aus dem Datenbankkatalog. Bei Mandantentabellen bindet jede Abfrage `tenant_id`
  * (SPEC-300 Nr. 5). Schlüssel und Indexvergleiche der Aufrufer beziehen sich auf die fachlichen Spalten.
- * Ein Schreiben, das Primärschlüssel, einen eindeutigen
- * Index, einen Fremdschlüssel oder `required` verletzt (SQLSTATE 23505, 23503, 23502), ist eine [RecordViolation]; für
- * `check` (23514) bildet der Speicher sie ebenso, kein Test fährt sie. `insertIfAbsent` liefert bei belegtem
- * Primärschlüssel `false`. Ein `insert` mit belegtem
- * Primärschlüssel ist `CONFLICT` (die `UnitOfWork` klassifiziert SQLSTATE 23505), keine [RecordViolation] mit
- * `primary_key`: Der Speicher unterscheidet das gleichzeitige Anlegen desselben Schlüssels, das SPEC-441 Nr. 2 d) als
- * `CONFLICT` führt, nicht von einem zweiten `insert` desselben Schlüssels in einer Transaktion. `find` ordnet mit
- * `NULLS LAST` aufsteigend und mit `NULLS FIRST` absteigend; `next` steht, wenn nach dem letzten Datensatz der Seite
- * ein weiterer folgt.
+ * Schreibverletzungen an Primär- und Fremdschlüsseln, eindeutigen Indizes, `check` und `required` melden
+ * [RecordViolation]. Die Primärschlüsselverletzung trägt `primary_key`; `insertIfAbsent` liefert bei belegtem
+ * Primärschlüssel `false`. `find` ordnet mit `NULLS LAST` aufsteigend und mit `NULLS FIRST` absteigend; `next` steht,
+ * wenn nach dem letzten Datensatz der Seite ein weiterer folgt.
  *
  * Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an. Der Mandantenpfad liest Tabellen
  * und Schlüssel aus dem Datenbankkatalog. `eraseTenant` wirft nach der Prüfung des Geltungsraums
@@ -846,8 +841,11 @@ class PostgresRecordStore private constructor(private val installationTables: Se
      */
     private fun violation(table: String, primaryKey: String, failure: SQLException): RecordViolation? {
         val constraint = when (failure.sqlState) {
-            UNIQUE_VIOLATION_STATE -> serverField(failure, "getConstraint")?.takeUnless { it == primaryKey }
-            FOREIGN_KEY_VIOLATION_STATE, CHECK_VIOLATION_STATE -> serverField(failure, "getConstraint")
+            UNIQUE_VIOLATION_STATE -> serverField(failure, "getConstraint")?.let {
+                if (it == primaryKey) "primary_key" else it
+            }
+            RESTRICT_VIOLATION_STATE, FOREIGN_KEY_VIOLATION_STATE, CHECK_VIOLATION_STATE ->
+                serverField(failure, "getConstraint")
             NOT_NULL_VIOLATION_STATE -> serverField(failure, "getColumn")
             else -> null
         }
@@ -901,6 +899,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     private companion object {
         const val UNIQUE_VIOLATION_STATE = "23505"
         const val FOREIGN_KEY_VIOLATION_STATE = "23503"
+        const val RESTRICT_VIOLATION_STATE = "23001"
         const val CHECK_VIOLATION_STATE = "23514"
         const val NOT_NULL_VIOLATION_STATE = "23502"
     }

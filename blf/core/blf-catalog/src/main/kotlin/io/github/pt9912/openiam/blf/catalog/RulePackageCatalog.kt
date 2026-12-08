@@ -163,16 +163,14 @@ class RulePackageCatalog(
             throw rejection.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
         }
         val sequence = nextSequence(tx, tenantId)
-        records.insert(
-            tx, tenantId, RECEIPT,
-            Record(
-                mapOf(
-                    "package_id" to text(packageId), "version" to text(version), "digest" to text(read.digest),
-                    "sequence" to TypedValue.Integer(sequence), "received_at" to text(clock.now().toString()),
-                    "content" to text(read.canonical), "signatures" to text(signatures),
-                ),
-            ),
-        )
+        val receipt = Record(mapOf(
+            "package_id" to text(packageId), "version" to text(version), "digest" to text(read.digest),
+            "sequence" to TypedValue.Integer(sequence), "received_at" to text(clock.now().toString()),
+            "content" to text(read.canonical), "signatures" to text(signatures),
+        ))
+        if (!records.insertIfAbsent(tx, tenantId, RECEIPT, receipt)) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
         records.insert(
             tx, tenantId, LIFECYCLE,
             Record(
@@ -351,12 +349,10 @@ class RulePackageCatalog(
         val key = listOf(text(COUNTER))
         val counter = records.get(tx, tenantId, SEQUENCE, key, LockMode.EXCLUSIVE)
         if (counter == null) {
-            records.insert(
-                tx,
-                tenantId,
-                SEQUENCE,
-                Record(mapOf("counter_id" to text(COUNTER), "last_sequence" to TypedValue.Integer(1))),
-            )
+            val initial = Record(mapOf("counter_id" to text(COUNTER), "last_sequence" to TypedValue.Integer(1)))
+            if (!records.insertIfAbsent(tx, tenantId, SEQUENCE, initial)) {
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
             return 1
         }
         val next = long(counter, "last_sequence") + 1

@@ -99,8 +99,10 @@ class NeuberechnungTest {
         app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
     }
 
-    private fun create(app: Basiskomposition, tenant: String, given: String = "Ada", family: String = "Lovelace"): ObjectWriteResult =
-        app.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names(given, family)))
+    private fun create(
+        app: Basiskomposition, tenant: String, given: String = "Ada", family: String = "Lovelace",
+        commandId: String = "anlage-1",
+    ): ObjectWriteResult = app.commands.create(context(tenant), ObjectCreation(commandId, "identity", names(given, family)))
 
     private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> = connections().use { connection ->
         connection.prepareStatement(sql).use { statement ->
@@ -225,7 +227,7 @@ class NeuberechnungTest {
         val tenant = tenant()
         val replicas = listOf(Basiskomposition(connections, claimSize = 4, allowlist = freigabe.allowlist), Basiskomposition(connections, claimSize = 4, allowlist = freigabe.allowlist))
         install(replicas[0], tenant)
-        val created = (1..40).map { create(replicas[it % 2], tenant, "Ada$it", "Lovelace") }
+        val created = (1..40).map { create(replicas[it % 2], tenant, "Ada$it", "Lovelace", commandId = "anlage-$it") }
         replicas.map { it.worker(idleWait = Duration.ofMillis(10)).start() }.let { workers ->
             try {
                 awaitCompleted(tenant)

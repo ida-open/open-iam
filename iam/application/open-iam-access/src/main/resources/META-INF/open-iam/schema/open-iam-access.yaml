@@ -1,0 +1,26 @@
+name: open-iam
+schema_format: '1.0'
+tables:
+  iam_role_assignment:
+    columns:
+      assignment_id: { required: true, type: text }
+      end_reason: { type: text }
+      identity_id: { required: true, type: text }
+      live_key: { type: text }
+      origin_causes: { required: true, type: text }
+      origin_decision_id: { type: text }
+      origin_definition_id: { type: text }
+      origin_kind: { required: true, type: text }
+      origin_package_id: { type: text }
+      origin_rule_package_version: { type: text }
+      role_id: { required: true, type: text }
+      state: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      valid_from: { required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, identity_id], name: iam_role_assignment_identity_id }
+      - { columns: [tenant_id, live_key], name: iam_role_assignment_live_key, unique: true }
+      - { columns: [tenant_id, role_id], name: iam_role_assignment_role_id }
+    primary_key: [tenant_id, assignment_id]
+version: '1.0.0'
