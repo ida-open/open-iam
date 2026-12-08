@@ -52,7 +52,8 @@ dieser Slice hält den Textstand der Ports und führt die isolierten Verbraucher
 
 - `make api-compatibility-check` und der ABI-Vergleich gegen ein Release — `wave-008-release`; der Signaturstand hier
   ist die Bezugsgröße, nicht das Gate.
-- `OWN-ADAPTER-03` (Port nur über ein internes Paket) — prüft `make api-compatibility-check`, `wave-008-release`.
+- `OWN-ADAPTER-03` und die Probe eines nur intern erreichbaren `SecretProvider` aus `OWN-ADAPTER-05` prüft
+  `make api-compatibility-check` in `wave-008-release`.
 - Adapter und Testumgebungen — `wave-003-persistenz`, `wave-006-adapter`.
 
 ## 2. Definition of Done
@@ -66,9 +67,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und eine Prüfung weist eine Abweichung zwischen Stand und Quelltext ab; die Zeile in `harness/README.md` §Sensors
       steht, falls ein Target entsteht.
 - [ ] `make contract-test` führt jeden Driven Port der geschlossenen Liste mit `portId` und mindestens einem Fall, endet
-      bei einem Port ohne Fall oder einer `portId` ohne Port mit Exit `2`, und `OWN-ADAPTER-01`, `-02`, `-04`, `-05`
-      laufen; die Anwenderdokumentation führt je Port Art, Modul und Vertrag. Der Abgleich weist auch fehlende, doppelte
-  oder falsch zugeordnete Kennungen der Modulverträge gemäß der Festlegung aus `slice-226` ab.
+      bei einem Port ohne Fall oder einer `portId` ohne Port mit Exit `2`. `OWN-ADAPTER-01`, `-02`, `-04`, der
+      Fall zum fehlenden Katalog von `-05` und der getrennte Consumer für `-06` laufen. Die Anwenderdokumentation
+      führt je Port Art, Modul und Vertrag. Der Abgleich weist auch fehlende, doppelte oder falsch zugeordnete
+      Kennungen der Modulverträge gemäß der Festlegung aus `slice-226` ab.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
