@@ -6,8 +6,9 @@
 
 **Autor:** Codex (Architect)
 
-**Supersedes:** [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md), allein Teilentscheidung 4 zur Aufnahme von CHECK-Ausdrücken
-aus Grundschema-Ressourcen. §Umfang der Ablösung nennt die betroffene Zusage.
+**Supersedes:** [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md).
+Die Ablösung betrifft die Aufnahme von CHECK-Ausdrücken
+in Teilentscheidung 4. §Umfang der Ablösung nennt die betroffene Zusage.
 
 **Bezug:**
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),

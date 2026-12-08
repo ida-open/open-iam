@@ -52,7 +52,7 @@ Die Prüfung der tatsächlich eingerichteten Datenbankstruktur liegt bei der Anw
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Spezifikation und Folge-ADR mit `Supersedes ADR-0028` | update / neu | Quellenprofil und Adapterausgabe festlegen |
+| Spezifikation und Folge-ADR | update / neu | Quellenprofil und Adapterausgabe festlegen |
 | `blf-persistence-postgresql` | update | YAML-Eingangsgrenze, typisierte CHECKs und PostgreSQL-Rendering |
 | Tests, Durchstich und Sensorbindung | update | Eingangsgrenze und wirksame Ausgabeformen gegen PostgreSQL belegen |
 | Laufzeit- und Build-Eingänge des Parser-Prototyps | entfernen | Die Ableitung verarbeitet keinen eingelesenen SQL-Ausdruck |
@@ -66,7 +66,8 @@ auch einen fachlich und syntaktisch gültigen SQL-Ausdruck als unzulässigen Res
 ## 4. Trigger
 
 Die Welle ist eröffnet und der Ableitungspfad aus `slice-251` liegt auf `main`. Die Neuplanung des aktiven
-Slice verwendet die fortgeschriebene Spezifikation und ADR-0096 nach ihrer Annahme.
+Slice verwendet die fortgeschriebene Spezifikation und
+[ADR-0096](../../adr/0096-sql-ausdruecke-allein-im-postgresql-adapter.md).
 
 - `in-progress` → `next`: Ein ausgeliefertes Modul benötigt einen eigenen portablen Constraint-Typ.
 - `in-progress` → `open`: Eine veröffentlichte Modulressource setzt den bisherigen Eingangsvertrag voraus
