@@ -1,0 +1,4 @@
+PASS Nanosekunden an der Sekundengrenze, Überlappung, Rest und Rückgabe im Nachlauf
+PASS fehlender Verbindungsmarker, erwarteter Exit 2
+PASS zusätzliches A-Paar, erwarteter Exit 2
+PASS abweichende Primärdaten, erwarteter Exit 2
