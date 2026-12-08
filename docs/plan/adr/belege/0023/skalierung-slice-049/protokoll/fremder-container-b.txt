@@ -1,0 +1,21 @@
+2026-12-08T18:14:50Z
+openiam-messung-1480494-14713-steuerung-run-8c7ae65ec55c d77e090ae1f6 Up 40 seconds
+openiam-messung-1480494-14713-replikat-run-e8f4f5f07589 d77e090ae1f6 Up 40 seconds
+openiam-messung-1480494-14713-postgres-1 postgres:19-alpine Up 17 minutes (healthy)
+k3d-viper-registry registry:2 Up 7 days
+    PID PSR %CPU COMMAND
+1562963  19  499 java
+1560510  16  475 java
+1562847   3  235 java
+1565069   9  172 java
+1565079   8  144 java
+1565071  12  137 java
+1565206  14 97.6 Suricata-Main
+1565605   7 88.7 java
+1565526   5 81.5 java
+1561376   2 61.7 java
+1565700   2 59.6 java
+4148284   4 26.5 code
+1603527   1 13.3 chrome
+ 905256   5 12.5 code
+32.41 15.28 14.78 68/4508 1565897

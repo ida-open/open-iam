@@ -1,0 +1,1812 @@
+[
+  {
+    "profil": "A",
+    "paar": 1,
+    "replikate": 1,
+    "dauer_ns": 60779621046,
+    "durchsatz": 164.5288310111653,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 3399696.7331,
+    "aussen_mittel_ns": 2678265.3715,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 693796527,
+        "median_ns": 38794.5,
+        "p95_ns": 94196
+      },
+      "bis_rechte": {
+        "summe_ns": 797754556,
+        "median_ns": 60990.5,
+        "p95_ns": 144184
+      },
+      "rechte_warten": {
+        "summe_ns": 553488817,
+        "median_ns": 45112.0,
+        "p95_ns": 85455
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 10882832236,
+        "median_ns": 920335.0,
+        "p95_ns": 1805884
+      },
+      "kette_warten": {
+        "summe_ns": 421634551,
+        "median_ns": 35738.5,
+        "p95_ns": 65407
+      },
+      "kette_bis_commit": {
+        "summe_ns": 1798003099,
+        "median_ns": 148185.5,
+        "p95_ns": 293310
+      },
+      "commit": {
+        "summe_ns": 19543254072,
+        "median_ns": 1848815.0,
+        "p95_ns": 2342864
+      },
+      "rechte_halten": {
+        "summe_ns": 32645723958,
+        "median_ns": 2989098.5,
+        "p95_ns": 4871893
+      },
+      "kette_halten": {
+        "summe_ns": 21341257171,
+        "median_ns": 2002021.0,
+        "p95_ns": 2862406
+      },
+      "rest_innen": {
+        "summe_ns": 13478589891,
+        "median_ns": 1143012.0,
+        "p95_ns": 2265696
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.3511252094653279,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.016280535013936476,
+    "kette_warten_anteil_schreibzeit": 0.01240212242741823,
+    "lade_count": 10001,
+    "lade_summe_ns": 16132513618,
+    "lade_median_ns": 1380014,
+    "lade_p95_ns": 2470716
+  },
+  {
+    "profil": "A",
+    "paar": 1,
+    "replikate": 2,
+    "dauer_ns": 41223918863,
+    "durchsatz": 242.57761697118445,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 4660240.0819,
+    "aussen_mittel_ns": 3574684.9908,
+    "schreibverteilung": [
+      4992,
+      5008
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1046306677,
+        "median_ns": 49011.5,
+        "p95_ns": 174258
+      },
+      "bis_rechte": {
+        "summe_ns": 1273825902,
+        "median_ns": 84599.5,
+        "p95_ns": 233014
+      },
+      "rechte_warten": {
+        "summe_ns": 903631264,
+        "median_ns": 55175.0,
+        "p95_ns": 150377
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 19446808755,
+        "median_ns": 1434878.5,
+        "p95_ns": 4765883
+      },
+      "kette_warten": {
+        "summe_ns": 1496692103,
+        "median_ns": 53918.0,
+        "p95_ns": 227308
+      },
+      "kette_bis_commit": {
+        "summe_ns": 3132179654,
+        "median_ns": 213121.5,
+        "p95_ns": 735066
+      },
+      "commit": {
+        "summe_ns": 20349263141,
+        "median_ns": 1848720.0,
+        "p95_ns": 3379119
+      },
+      "rechte_halten": {
+        "summe_ns": 44424943653,
+        "median_ns": 3729326.5,
+        "p95_ns": 8244902
+      },
+      "kette_halten": {
+        "summe_ns": 23481442795,
+        "median_ns": 2077352.0,
+        "p95_ns": 4065015
+      },
+      "rest_innen": {
+        "summe_ns": 23852814311,
+        "median_ns": 1792951.0,
+        "p95_ns": 5742994
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.5696072436256289,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.01939022986196852,
+    "kette_warten_anteil_schreibzeit": 0.03211620166980308,
+    "lade_count": 10002,
+    "lade_summe_ns": 19643676163,
+    "lade_median_ns": 1635120.0,
+    "lade_p95_ns": 3517687
+  },
+  {
+    "profil": "A",
+    "paar": 2,
+    "replikate": 1,
+    "dauer_ns": 61177255743,
+    "durchsatz": 163.45944058048428,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 3394462.8724,
+    "aussen_mittel_ns": 2723262.7019,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 703364164,
+        "median_ns": 39957.5,
+        "p95_ns": 101070
+      },
+      "bis_rechte": {
+        "summe_ns": 796866852,
+        "median_ns": 63282.0,
+        "p95_ns": 146206
+      },
+      "rechte_warten": {
+        "summe_ns": 557490870,
+        "median_ns": 45822.0,
+        "p95_ns": 83357
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 10989627880,
+        "median_ns": 936489.0,
+        "p95_ns": 1859196
+      },
+      "kette_warten": {
+        "summe_ns": 422875475,
+        "median_ns": 35542.5,
+        "p95_ns": 65058
+      },
+      "kette_bis_commit": {
+        "summe_ns": 1793058151,
+        "median_ns": 148698.5,
+        "p95_ns": 288128
+      },
+      "commit": {
+        "summe_ns": 19384709496,
+        "median_ns": 1850619.5,
+        "p95_ns": 2164579
+      },
+      "rechte_halten": {
+        "summe_ns": 32590271002,
+        "median_ns": 3008649.0,
+        "p95_ns": 4771354
+      },
+      "kette_halten": {
+        "summe_ns": 21177767647,
+        "median_ns": 2006069.0,
+        "p95_ns": 2570010
+      },
+      "rest_innen": {
+        "summe_ns": 13579552883,
+        "median_ns": 1162882.5,
+        "p95_ns": 2358195
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.34617060523220994,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.016423537123734545,
+    "kette_warten_anteil_schreibzeit": 0.012457802335631755,
+    "lade_count": 10001,
+    "lade_summe_ns": 16397277315,
+    "lade_median_ns": 1403182,
+    "lade_p95_ns": 2428400
+  },
+  {
+    "profil": "A",
+    "paar": 2,
+    "replikate": 2,
+    "dauer_ns": 40571390817,
+    "durchsatz": 246.4791026047314,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 4593591.9243,
+    "aussen_mittel_ns": 3509826.9106,
+    "schreibverteilung": [
+      4992,
+      5008
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1027102022,
+        "median_ns": 47478.0,
+        "p95_ns": 164649
+      },
+      "bis_rechte": {
+        "summe_ns": 1244717887,
+        "median_ns": 80101.5,
+        "p95_ns": 240437
+      },
+      "rechte_warten": {
+        "summe_ns": 890217415,
+        "median_ns": 53015.0,
+        "p95_ns": 143799
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 18943039045,
+        "median_ns": 1357920.0,
+        "p95_ns": 4822255
+      },
+      "kette_warten": {
+        "summe_ns": 1428151309,
+        "median_ns": 50358.0,
+        "p95_ns": 218663
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2994234622,
+        "median_ns": 199880.5,
+        "p95_ns": 676079
+      },
+      "commit": {
+        "summe_ns": 20435558965,
+        "median_ns": 1847328.5,
+        "p95_ns": 3416735
+      },
+      "rechte_halten": {
+        "summe_ns": 43800983941,
+        "median_ns": 3643772.0,
+        "p95_ns": 8162101
+      },
+      "kette_halten": {
+        "summe_ns": 23429793587,
+        "median_ns": 2066886.5,
+        "p95_ns": 4114079
+      },
+      "rest_innen": {
+        "summe_ns": 23181991554,
+        "median_ns": 1692984.0,
+        "p95_ns": 5648810
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.5774954497537851,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.019379549373786765,
+    "kette_warten_anteil_schreibzeit": 0.031090077928888526,
+    "lade_count": 10002,
+    "lade_summe_ns": 19249288327,
+    "lade_median_ns": 1532475.0,
+    "lade_p95_ns": 3467953
+  },
+  {
+    "profil": "A",
+    "paar": 3,
+    "replikate": 1,
+    "dauer_ns": 63205503917,
+    "durchsatz": 158.21406966601782,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 3433903.7123,
+    "aussen_mittel_ns": 2886646.6794,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 622076290,
+        "median_ns": 43914.5,
+        "p95_ns": 107714
+      },
+      "bis_rechte": {
+        "summe_ns": 850031594,
+        "median_ns": 70410.5,
+        "p95_ns": 151170
+      },
+      "rechte_warten": {
+        "summe_ns": 572321054,
+        "median_ns": 50186.0,
+        "p95_ns": 89631
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 11422640039,
+        "median_ns": 1035541.0,
+        "p95_ns": 1770329
+      },
+      "kette_warten": {
+        "summe_ns": 453125747,
+        "median_ns": 39070.5,
+        "p95_ns": 69950
+      },
+      "kette_bis_commit": {
+        "summe_ns": 1883680080,
+        "median_ns": 164644.5,
+        "p95_ns": 304277
+      },
+      "commit": {
+        "summe_ns": 19157238609,
+        "median_ns": 1850982.5,
+        "p95_ns": 2086755
+      },
+      "rechte_halten": {
+        "summe_ns": 32916684475,
+        "median_ns": 3121716.5,
+        "p95_ns": 4332902
+      },
+      "kette_halten": {
+        "summe_ns": 21040918689,
+        "median_ns": 2020720.5,
+        "p95_ns": 2395845
+      },
+      "rest_innen": {
+        "summe_ns": 14156351713,
+        "median_ns": 1286781.5,
+        "p95_ns": 2200735
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.3328969375298462,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.01666677641396835,
+    "kette_warten_anteil_schreibzeit": 0.01319564510143181,
+    "lade_count": 10001,
+    "lade_summe_ns": 17550364053,
+    "lade_median_ns": 1489476,
+    "lade_p95_ns": 2561493
+  },
+  {
+    "profil": "A",
+    "paar": 3,
+    "replikate": 2,
+    "dauer_ns": 39919070441,
+    "durchsatz": 250.5068351924653,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 4532648.9866,
+    "aussen_mittel_ns": 3446568.1864,
+    "schreibverteilung": [
+      4976,
+      5024
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 989044503,
+        "median_ns": 46901.0,
+        "p95_ns": 159350
+      },
+      "bis_rechte": {
+        "summe_ns": 1235216526,
+        "median_ns": 79422.5,
+        "p95_ns": 228389
+      },
+      "rechte_warten": {
+        "summe_ns": 854757772,
+        "median_ns": 52303.0,
+        "p95_ns": 139933
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 18534110119,
+        "median_ns": 1358889.0,
+        "p95_ns": 4570017
+      },
+      "kette_warten": {
+        "summe_ns": 1366190708,
+        "median_ns": 50001.0,
+        "p95_ns": 205034
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2948809871,
+        "median_ns": 196956.5,
+        "p95_ns": 737345
+      },
+      "commit": {
+        "summe_ns": 20387404870,
+        "median_ns": 1845000.5,
+        "p95_ns": 3427994
+      },
+      "rechte_halten": {
+        "summe_ns": 43236515568,
+        "median_ns": 3649654.5,
+        "p95_ns": 7856735
+      },
+      "kette_halten": {
+        "summe_ns": 23336214741,
+        "median_ns": 2064176.0,
+        "p95_ns": 4004048
+      },
+      "rest_innen": {
+        "summe_ns": 22718136516,
+        "median_ns": 1696522.5,
+        "p95_ns": 5401325
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.5845881300139666,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.018857797604159177,
+    "kette_warten_anteil_schreibzeit": 0.030141109802212983,
+    "lade_count": 10002,
+    "lade_summe_ns": 19065713532,
+    "lade_median_ns": 1519208.0,
+    "lade_p95_ns": 3334790
+  },
+  {
+    "profil": "A",
+    "paar": 4,
+    "replikate": 1,
+    "dauer_ns": 63702815663,
+    "durchsatz": 156.97893249965435,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 3464162.5009,
+    "aussen_mittel_ns": 2906119.0654,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 659167521,
+        "median_ns": 43255.5,
+        "p95_ns": 107706
+      },
+      "bis_rechte": {
+        "summe_ns": 866647387,
+        "median_ns": 70268.5,
+        "p95_ns": 154772
+      },
+      "rechte_warten": {
+        "summe_ns": 592707743,
+        "median_ns": 50182.0,
+        "p95_ns": 91835
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 11420669700,
+        "median_ns": 1018731.0,
+        "p95_ns": 1807245
+      },
+      "kette_warten": {
+        "summe_ns": 469750727,
+        "median_ns": 38614.0,
+        "p95_ns": 71817
+      },
+      "kette_bis_commit": {
+        "summe_ns": 1924126989,
+        "median_ns": 162325.5,
+        "p95_ns": 307514
+      },
+      "commit": {
+        "summe_ns": 19367722463,
+        "median_ns": 1850558.5,
+        "p95_ns": 2124597
+      },
+      "rechte_halten": {
+        "summe_ns": 33182269879,
+        "median_ns": 3111287.5,
+        "p95_ns": 4646480
+      },
+      "kette_halten": {
+        "summe_ns": 21291849452,
+        "median_ns": 2020107.5,
+        "p95_ns": 2556833
+      },
+      "rest_innen": {
+        "summe_ns": 14211444076,
+        "median_ns": 1267879.0,
+        "p95_ns": 2284520
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.33423717979183104,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.017109698025020846,
+    "kette_warten_anteil_schreibzeit": 0.013560297095703718,
+    "lade_count": 10001,
+    "lade_summe_ns": 17577819245,
+    "lade_median_ns": 1485170,
+    "lade_p95_ns": 2550181
+  },
+  {
+    "profil": "A",
+    "paar": 4,
+    "replikate": 2,
+    "dauer_ns": 42120156585,
+    "durchsatz": 237.41602146752797,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 4729687.1446,
+    "aussen_mittel_ns": 3686103.195,
+    "schreibverteilung": [
+      5040,
+      4960
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1055618152,
+        "median_ns": 52449.5,
+        "p95_ns": 182863
+      },
+      "bis_rechte": {
+        "summe_ns": 1397045296,
+        "median_ns": 89819.5,
+        "p95_ns": 247811
+      },
+      "rechte_warten": {
+        "summe_ns": 927939565,
+        "median_ns": 57936.5,
+        "p95_ns": 159051
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 19798305921,
+        "median_ns": 1473880.0,
+        "p95_ns": 4919125
+      },
+      "kette_warten": {
+        "summe_ns": 1458549743,
+        "median_ns": 53929.0,
+        "p95_ns": 226523
+      },
+      "kette_bis_commit": {
+        "summe_ns": 3155582834,
+        "median_ns": 214238.0,
+        "p95_ns": 707235
+      },
+      "commit": {
+        "summe_ns": 20559448087,
+        "median_ns": 1859569.5,
+        "p95_ns": 3468010
+      },
+      "rechte_halten": {
+        "summe_ns": 44971886585,
+        "median_ns": 3778278.0,
+        "p95_ns": 8386663
+      },
+      "kette_halten": {
+        "summe_ns": 23715030921,
+        "median_ns": 2096213.5,
+        "p95_ns": 4171714
+      },
+      "rest_innen": {
+        "summe_ns": 24350934051,
+        "median_ns": 1829642.0,
+        "p95_ns": 5901235
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.5630328290243226,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.01961947030808267,
+    "kette_warten_anteil_schreibzeit": 0.030838186510185182,
+    "lade_count": 10002,
+    "lade_summe_ns": 20197926690,
+    "lade_median_ns": 1646842.0,
+    "lade_p95_ns": 3606012
+  },
+  {
+    "profil": "A",
+    "paar": 5,
+    "replikate": 1,
+    "dauer_ns": 63681733766,
+    "durchsatz": 157.03090052078718,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 3479886.7479,
+    "aussen_mittel_ns": 2888286.6287,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 649798220,
+        "median_ns": 44554.0,
+        "p95_ns": 106337
+      },
+      "bis_rechte": {
+        "summe_ns": 854263458,
+        "median_ns": 70966.5,
+        "p95_ns": 149049
+      },
+      "rechte_warten": {
+        "summe_ns": 577331050,
+        "median_ns": 50392.5,
+        "p95_ns": 92403
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 11579804528,
+        "median_ns": 1033435.5,
+        "p95_ns": 1831360
+      },
+      "kette_warten": {
+        "summe_ns": 468747455,
+        "median_ns": 38881.0,
+        "p95_ns": 72531
+      },
+      "kette_bis_commit": {
+        "summe_ns": 1919400082,
+        "median_ns": 165577.0,
+        "p95_ns": 302888
+      },
+      "commit": {
+        "summe_ns": 19399320906,
+        "median_ns": 1859230.0,
+        "p95_ns": 2101780
+      },
+      "rechte_halten": {
+        "summe_ns": 33367272971,
+        "median_ns": 3135901.5,
+        "p95_ns": 4551488
+      },
+      "kette_halten": {
+        "summe_ns": 21318720988,
+        "median_ns": 2033228.0,
+        "p95_ns": 2494407
+      },
+      "rest_innen": {
+        "summe_ns": 14353468068,
+        "median_ns": 1287560.0,
+        "p95_ns": 2303238
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.3347697954697046,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.016590512617929327,
+    "kette_warten_anteil_schreibzeit": 0.013470192824030093,
+    "lade_count": 10001,
+    "lade_summe_ns": 17399716373,
+    "lade_median_ns": 1475631,
+    "lade_p95_ns": 2567344
+  },
+  {
+    "profil": "A",
+    "paar": 5,
+    "replikate": 2,
+    "dauer_ns": 41526883043,
+    "durchsatz": 240.80786389976012,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3d00dabc3383f7bac6c4ed6132e388535fc1fb0722af6a797852ec40f2f4a476",
+    "innen_mittel_ns": 4697977.1964,
+    "aussen_mittel_ns": 3597294.5211,
+    "schreibverteilung": [
+      5008,
+      4992
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1120044202,
+        "median_ns": 49769.0,
+        "p95_ns": 175511
+      },
+      "bis_rechte": {
+        "summe_ns": 1294649381,
+        "median_ns": 85794.0,
+        "p95_ns": 232874
+      },
+      "rechte_warten": {
+        "summe_ns": 979306006,
+        "median_ns": 55547.5,
+        "p95_ns": 156365
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 19679671250,
+        "median_ns": 1432686.0,
+        "p95_ns": 4967425
+      },
+      "kette_warten": {
+        "summe_ns": 1436949545,
+        "median_ns": 54028.0,
+        "p95_ns": 212425
+      },
+      "kette_bis_commit": {
+        "summe_ns": 3129015469,
+        "median_ns": 210984.5,
+        "p95_ns": 712701
+      },
+      "commit": {
+        "summe_ns": 20460180313,
+        "median_ns": 1847395.5,
+        "p95_ns": 3480696
+      },
+      "rechte_halten": {
+        "summe_ns": 44705816577,
+        "median_ns": 3726528.5,
+        "p95_ns": 8446261
+      },
+      "kette_halten": {
+        "summe_ns": 23589195782,
+        "median_ns": 2080988.0,
+        "p95_ns": 4118646
+      },
+      "rest_innen": {
+        "summe_ns": 24103336100,
+        "median_ns": 1782494.0,
+        "p95_ns": 5937352
+      }
+    },
+    "rechte_anteil": 0.0,
+    "kette_anteil": 0.5680463847376651,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.020845269465131284,
+    "kette_warten_anteil_schreibzeit": 0.030586558532066016,
+    "lade_count": 10002,
+    "lade_summe_ns": 19684033611,
+    "lade_median_ns": 1620005.5,
+    "lade_p95_ns": 3428853
+  },
+  {
+    "profil": "B",
+    "paar": 1,
+    "replikate": 1,
+    "dauer_ns": 144859746449,
+    "durchsatz": 69.03228981917793,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 10011798.5715,
+    "aussen_mittel_ns": 4474176.0734,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 700901843,
+        "median_ns": 49220.5,
+        "p95_ns": 115451
+      },
+      "bis_rechte": {
+        "summe_ns": 873761018,
+        "median_ns": 73713.0,
+        "p95_ns": 151093
+      },
+      "rechte_warten": {
+        "summe_ns": 561955505,
+        "median_ns": 48623.5,
+        "p95_ns": 88337
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 76530058965,
+        "median_ns": 7439122.0,
+        "p95_ns": 12031762
+      },
+      "kette_warten": {
+        "summe_ns": 470801633,
+        "median_ns": 38739.0,
+        "p95_ns": 79756
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2005244533,
+        "median_ns": 168958.0,
+        "p95_ns": 326394
+      },
+      "commit": {
+        "summe_ns": 19676164061,
+        "median_ns": 1883342.0,
+        "p95_ns": 2196300
+      },
+      "rechte_halten": {
+        "summe_ns": 98682269192,
+        "median_ns": 9603790.5,
+        "p95_ns": 14455213
+      },
+      "kette_halten": {
+        "summe_ns": 21681408594,
+        "median_ns": 2061452.0,
+        "p95_ns": 2653174
+      },
+      "rest_innen": {
+        "summe_ns": 79409064516,
+        "median_ns": 7710948.5,
+        "p95_ns": 12450964
+      }
+    },
+    "rechte_anteil": 0.6812263006876278,
+    "kette_anteil": 0.14967172817490232,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.005612932591349628,
+    "kette_warten_anteil_schreibzeit": 0.004702468089402072,
+    "lade_count": 10001,
+    "lade_summe_ns": 16182457976,
+    "lade_median_ns": 1395754,
+    "lade_p95_ns": 2438858
+  },
+  {
+    "profil": "B",
+    "paar": 1,
+    "replikate": 2,
+    "dauer_ns": 136150604864,
+    "durchsatz": 73.44807619465914,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 19999342.5641,
+    "aussen_mittel_ns": 7208780.5745,
+    "schreibverteilung": [
+      4992,
+      5008
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1234729227,
+        "median_ns": 69903.5,
+        "p95_ns": 170563
+      },
+      "bis_rechte": {
+        "summe_ns": 1484454233,
+        "median_ns": 121261.5,
+        "p95_ns": 215750
+      },
+      "rechte_warten": {
+        "summe_ns": 69770353503,
+        "median_ns": 6901235.0,
+        "p95_ns": 12108813
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 103305536230,
+        "median_ns": 9741409.0,
+        "p95_ns": 15904154
+      },
+      "kette_warten": {
+        "summe_ns": 717703999,
+        "median_ns": 60338.5,
+        "p95_ns": 124612
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2949862748,
+        "median_ns": 250337.0,
+        "p95_ns": 456933
+      },
+      "commit": {
+        "summe_ns": 21765514928,
+        "median_ns": 1950394.5,
+        "p95_ns": 3746598
+      },
+      "rechte_halten": {
+        "summe_ns": 128738617905,
+        "median_ns": 12210897.0,
+        "p95_ns": 18945093
+      },
+      "kette_halten": {
+        "summe_ns": 24715377676,
+        "median_ns": 2222695.5,
+        "p95_ns": 4202019
+      },
+      "rest_innen": {
+        "summe_ns": 107739853211,
+        "median_ns": 10146934.0,
+        "p95_ns": 16512397
+      }
+    },
+    "rechte_anteil": 0.9455603817081548,
+    "kette_anteil": 0.18152969427266252,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.348863235275753,
+    "kette_warten_anteil_schreibzeit": 0.0035886379599713494,
+    "lade_count": 10002,
+    "lade_summe_ns": 22870095630,
+    "lade_median_ns": 2072847.0,
+    "lade_p95_ns": 4710561
+  },
+  {
+    "profil": "B",
+    "paar": 2,
+    "replikate": 1,
+    "dauer_ns": 252041812904,
+    "durchsatz": 39.67595648031976,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 17107205.6415,
+    "aussen_mittel_ns": 8096975.6489,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1302552951,
+        "median_ns": 89163.0,
+        "p95_ns": 169289
+      },
+      "bis_rechte": {
+        "summe_ns": 1805868182,
+        "median_ns": 147004.0,
+        "p95_ns": 236224
+      },
+      "rechte_warten": {
+        "summe_ns": 1242405076,
+        "median_ns": 102916.0,
+        "p95_ns": 148438
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 131709146823,
+        "median_ns": 12918772.0,
+        "p95_ns": 19338372
+      },
+      "kette_warten": {
+        "summe_ns": 1045175648,
+        "median_ns": 82719.0,
+        "p95_ns": 128875
+      },
+      "kette_bis_commit": {
+        "summe_ns": 4051091152,
+        "median_ns": 331300.5,
+        "p95_ns": 563308
+      },
+      "commit": {
+        "summe_ns": 31218369534,
+        "median_ns": 2122475.5,
+        "p95_ns": 5764790
+      },
+      "rechte_halten": {
+        "summe_ns": 168023783157,
+        "median_ns": 16447569.5,
+        "p95_ns": 23511231
+      },
+      "kette_halten": {
+        "summe_ns": 35269460686,
+        "median_ns": 2552343.5,
+        "p95_ns": 6154826
+      },
+      "rest_innen": {
+        "summe_ns": 137566106157,
+        "median_ns": 13446402.0,
+        "p95_ns": 20286436
+      }
+    },
+    "rechte_anteil": 0.6666504308195816,
+    "kette_anteil": 0.13993495872620848,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.00726246648363235,
+    "kette_warten_anteil_schreibzeit": 0.006109563828849587,
+    "lade_count": 10001,
+    "lade_summe_ns": 28430180643,
+    "lade_median_ns": 2607184,
+    "lade_p95_ns": 4695360
+  },
+  {
+    "profil": "B",
+    "paar": 2,
+    "replikate": 2,
+    "dauer_ns": 158040864421,
+    "durchsatz": 63.27477413285541,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 23397264.318,
+    "aussen_mittel_ns": 8191692.3598,
+    "schreibverteilung": [
+      5008,
+      4992
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1503054483,
+        "median_ns": 64634.0,
+        "p95_ns": 292501
+      },
+      "bis_rechte": {
+        "summe_ns": 1809498322,
+        "median_ns": 108528.0,
+        "p95_ns": 349554
+      },
+      "rechte_warten": {
+        "summe_ns": 83292283313,
+        "median_ns": 6927332.5,
+        "p95_ns": 18040856
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 116532759465,
+        "median_ns": 9044443.5,
+        "p95_ns": 25266355
+      },
+      "kette_warten": {
+        "summe_ns": 829184524,
+        "median_ns": 53134.5,
+        "p95_ns": 133548
+      },
+      "kette_bis_commit": {
+        "summe_ns": 3411171871,
+        "median_ns": 215090.0,
+        "p95_ns": 648265
+      },
+      "commit": {
+        "summe_ns": 28097745685,
+        "median_ns": 2043439.0,
+        "p95_ns": 5648400
+      },
+      "rechte_halten": {
+        "summe_ns": 148870861545,
+        "median_ns": 12432969.0,
+        "p95_ns": 30593320
+      },
+      "kette_halten": {
+        "summe_ns": 31508917556,
+        "median_ns": 2383956.0,
+        "p95_ns": 6203681
+      },
+      "rest_innen": {
+        "summe_ns": 121753429658,
+        "median_ns": 9394865.5,
+        "p95_ns": 26678071
+      }
+    },
+    "rechte_anteil": 0.9419770139223466,
+    "kette_anteil": 0.19937196415266625,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.35599154747729,
+    "kette_warten_anteil_schreibzeit": 0.0035439379268032254,
+    "lade_count": 10002,
+    "lade_summe_ns": 25366634763,
+    "lade_median_ns": 2013979.0,
+    "lade_p95_ns": 5961767
+  },
+  {
+    "profil": "B",
+    "paar": 3,
+    "replikate": 1,
+    "dauer_ns": 142343275017,
+    "durchsatz": 70.25270423773588,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 9837512.3701,
+    "aussen_mittel_ns": 4396815.1316,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 701306976,
+        "median_ns": 46706.0,
+        "p95_ns": 113894
+      },
+      "bis_rechte": {
+        "summe_ns": 865973664,
+        "median_ns": 70945.0,
+        "p95_ns": 148663
+      },
+      "rechte_warten": {
+        "summe_ns": 565472876,
+        "median_ns": 47012.5,
+        "p95_ns": 87629
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 74829575566,
+        "median_ns": 7183518.5,
+        "p95_ns": 12432547
+      },
+      "kette_warten": {
+        "summe_ns": 461584767,
+        "median_ns": 37683.0,
+        "p95_ns": 78305
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2035985253,
+        "median_ns": 161919.5,
+        "p95_ns": 363423
+      },
+      "commit": {
+        "summe_ns": 19616531575,
+        "median_ns": 1879042.5,
+        "p95_ns": 2176596
+      },
+      "rechte_halten": {
+        "summe_ns": 96943677161,
+        "median_ns": 9347883.0,
+        "p95_ns": 14838166
+      },
+      "kette_halten": {
+        "summe_ns": 21652516828,
+        "median_ns": 2053063.0,
+        "p95_ns": 2630044
+      },
+      "rest_innen": {
+        "summe_ns": 77731534483,
+        "median_ns": 7455747.5,
+        "p95_ns": 12821159
+      }
+    },
+    "rechte_anteil": 0.6810555479310284,
+    "kette_anteil": 0.15211478607200832,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.005748128741557576,
+    "kette_warten_anteil_schreibzeit": 0.004692088300726659,
+    "lade_count": 10001,
+    "lade_summe_ns": 15860292866,
+    "lade_median_ns": 1381079,
+    "lade_p95_ns": 2392325
+  },
+  {
+    "profil": "B",
+    "paar": 3,
+    "replikate": 2,
+    "dauer_ns": 115745513362,
+    "durchsatz": 86.39643740422568,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 17129888.88,
+    "aussen_mittel_ns": 6001962.0927,
+    "schreibverteilung": [
+      5008,
+      4992
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1017057610,
+        "median_ns": 53503.0,
+        "p95_ns": 144734
+      },
+      "bis_rechte": {
+        "summe_ns": 1204845061,
+        "median_ns": 85325.0,
+        "p95_ns": 189160
+      },
+      "rechte_warten": {
+        "summe_ns": 60749565671,
+        "median_ns": 5688131.0,
+        "p95_ns": 11309285
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 86445322090,
+        "median_ns": 7916834.5,
+        "p95_ns": 14883818
+      },
+      "kette_warten": {
+        "summe_ns": 516992600,
+        "median_ns": 39111.5,
+        "p95_ns": 88615
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2245371484,
+        "median_ns": 170665.5,
+        "p95_ns": 394311
+      },
+      "commit": {
+        "summe_ns": 20136791894,
+        "median_ns": 1901171.0,
+        "p95_ns": 2691945
+      },
+      "rechte_halten": {
+        "summe_ns": 109344478068,
+        "median_ns": 10102400.0,
+        "p95_ns": 17658568
+      },
+      "kette_halten": {
+        "summe_ns": 22382163378,
+        "median_ns": 2088045.0,
+        "p95_ns": 3282528
+      },
+      "rest_innen": {
+        "summe_ns": 89895538635,
+        "median_ns": 8201903.0,
+        "p95_ns": 15548150
+      }
+    },
+    "rechte_anteil": 0.9446973354899689,
+    "kette_anteil": 0.19337391772585294,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.35464074575479676,
+    "kette_warten_anteil_schreibzeit": 0.0030180732847812845,
+    "lade_count": 10002,
+    "lade_summe_ns": 19188172935,
+    "lade_median_ns": 1416047.0,
+    "lade_p95_ns": 4407754
+  },
+  {
+    "profil": "B",
+    "paar": 4,
+    "replikate": 1,
+    "dauer_ns": 140587573350,
+    "durchsatz": 71.13004202088676,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 9746843.5459,
+    "aussen_mittel_ns": 4311913.7891,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 678294139,
+        "median_ns": 46756.0,
+        "p95_ns": 112643
+      },
+      "bis_rechte": {
+        "summe_ns": 857343170,
+        "median_ns": 70321.0,
+        "p95_ns": 141735
+      },
+      "rechte_warten": {
+        "summe_ns": 540685811,
+        "median_ns": 46144.5,
+        "p95_ns": 82748
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 74112425005,
+        "median_ns": 7186564.5,
+        "p95_ns": 11633642
+      },
+      "kette_warten": {
+        "summe_ns": 454351276,
+        "median_ns": 36701.0,
+        "p95_ns": 75293
+      },
+      "kette_bis_commit": {
+        "summe_ns": 1983088528,
+        "median_ns": 160041.5,
+        "p95_ns": 357018
+      },
+      "commit": {
+        "summe_ns": 19520541669,
+        "median_ns": 1872412.5,
+        "p95_ns": 2172119
+      },
+      "rechte_halten": {
+        "summe_ns": 96070406478,
+        "median_ns": 9352436.0,
+        "p95_ns": 14016943
+      },
+      "kette_halten": {
+        "summe_ns": 21503630197,
+        "median_ns": 2042372.0,
+        "p95_ns": 2631593
+      },
+      "rest_innen": {
+        "summe_ns": 76952856703,
+        "median_ns": 7459030.0,
+        "p95_ns": 12035225
+      }
+    },
+    "rechte_anteil": 0.6833492049743812,
+    "kette_anteil": 0.15295541195142195,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.005547291371342869,
+    "kette_warten_anteil_schreibzeit": 0.004661522203166198,
+    "lade_count": 10001,
+    "lade_summe_ns": 15633284098,
+    "lade_median_ns": 1376151,
+    "lade_p95_ns": 2360212
+  },
+  {
+    "profil": "B",
+    "paar": 4,
+    "replikate": 2,
+    "dauer_ns": 117295811657,
+    "durchsatz": 85.2545360207942,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 17394006.0185,
+    "aussen_mittel_ns": 6046544.5331,
+    "schreibverteilung": [
+      5008,
+      4992
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1081215679,
+        "median_ns": 54083.5,
+        "p95_ns": 154653
+      },
+      "bis_rechte": {
+        "summe_ns": 1247790824,
+        "median_ns": 85211.5,
+        "p95_ns": 203831
+      },
+      "rechte_warten": {
+        "summe_ns": 61860810878,
+        "median_ns": 5837033.0,
+        "p95_ns": 11492573
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 87761319543,
+        "median_ns": 8065246.0,
+        "p95_ns": 14975905
+      },
+      "kette_warten": {
+        "summe_ns": 518072007,
+        "median_ns": 39259.5,
+        "p95_ns": 93204
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2340190160,
+        "median_ns": 172724.5,
+        "p95_ns": 421431
+      },
+      "commit": {
+        "summe_ns": 20211876773,
+        "median_ns": 1898662.5,
+        "p95_ns": 2739294
+      },
+      "rechte_halten": {
+        "summe_ns": 110831458483,
+        "median_ns": 10275775.0,
+        "p95_ns": 17786335
+      },
+      "kette_halten": {
+        "summe_ns": 22552066933,
+        "median_ns": 2089137.5,
+        "p95_ns": 3358103
+      },
+      "rest_innen": {
+        "summe_ns": 91349300527,
+        "median_ns": 8341729.0,
+        "p95_ns": 15669991
+      }
+    },
+    "rechte_anteil": 0.9448884569476081,
+    "kette_anteil": 0.19226660026828105,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.35564441458859897,
+    "kette_warten_anteil_schreibzeit": 0.0029784513495567755,
+    "lade_count": 10002,
+    "lade_summe_ns": 19197398038,
+    "lade_median_ns": 1419475.0,
+    "lade_p95_ns": 4269956
+  },
+  {
+    "profil": "B",
+    "paar": 5,
+    "replikate": 1,
+    "dauer_ns": 144431571104,
+    "durchsatz": 69.23693984329338,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 10013942.9792,
+    "aussen_mittel_ns": 4429214.1312,
+    "schreibverteilung": [
+      10000
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 728864221,
+        "median_ns": 47858.0,
+        "p95_ns": 122221
+      },
+      "bis_rechte": {
+        "summe_ns": 909205318,
+        "median_ns": 71873.0,
+        "p95_ns": 167356
+      },
+      "rechte_warten": {
+        "summe_ns": 570210484,
+        "median_ns": 47378.5,
+        "p95_ns": 91866
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 76505373755,
+        "median_ns": 7184113.5,
+        "p95_ns": 12874038
+      },
+      "kette_warten": {
+        "summe_ns": 484980862,
+        "median_ns": 38431.5,
+        "p95_ns": 80993
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2042741655,
+        "median_ns": 162070.0,
+        "p95_ns": 378643
+      },
+      "commit": {
+        "summe_ns": 19626917718,
+        "median_ns": 1880329.5,
+        "p95_ns": 2180275
+      },
+      "rechte_halten": {
+        "summe_ns": 98660013990,
+        "median_ns": 9353022.5,
+        "p95_ns": 15325350
+      },
+      "kette_halten": {
+        "summe_ns": 21669659373,
+        "median_ns": 2051271.0,
+        "p95_ns": 2715926
+      },
+      "rest_innen": {
+        "summe_ns": 79457320728,
+        "median_ns": 7450321.0,
+        "p95_ns": 13389673
+      }
+    },
+    "rechte_anteil": 0.6830917453564115,
+    "kette_anteil": 0.15003409024330597,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.005694165476919396,
+    "kette_warten_anteil_schreibzeit": 0.0048430559571524985,
+    "lade_count": 10001,
+    "lade_summe_ns": 15947181615,
+    "lade_median_ns": 1374752,
+    "lade_p95_ns": 2460271
+  },
+  {
+    "profil": "B",
+    "paar": 5,
+    "replikate": 2,
+    "dauer_ns": 117918759811,
+    "durchsatz": 84.80414834779457,
+    "rest": 0,
+    "wiederholt": 0,
+    "digest": "3510e31904acfae95050a1f0363a3abcd29369b068173d48603e65baf5f7f70b",
+    "innen_mittel_ns": 17448261.9678,
+    "aussen_mittel_ns": 6119212.6813,
+    "schreibverteilung": [
+      4992,
+      5008
+    ],
+    "kante": {
+      "ausleihe": {
+        "summe_ns": 1064380093,
+        "median_ns": 54984.5,
+        "p95_ns": 157420
+      },
+      "bis_rechte": {
+        "summe_ns": 1205753043,
+        "median_ns": 86314.5,
+        "p95_ns": 190951
+      },
+      "rechte_warten": {
+        "summe_ns": 61752976450,
+        "median_ns": 5863805.0,
+        "p95_ns": 11376248
+      },
+      "nach_rechte_vor_kette": {
+        "summe_ns": 88426856420,
+        "median_ns": 8186472.5,
+        "p95_ns": 14584210
+      },
+      "kette_warten": {
+        "summe_ns": 511109077,
+        "median_ns": 40031.0,
+        "p95_ns": 90776
+      },
+      "kette_bis_commit": {
+        "summe_ns": 2346479514,
+        "median_ns": 175381.0,
+        "p95_ns": 422115
+      },
+      "commit": {
+        "summe_ns": 20239445174,
+        "median_ns": 1896429.0,
+        "p95_ns": 2922044
+      },
+      "rechte_halten": {
+        "summe_ns": 111523890185,
+        "median_ns": 10392884.0,
+        "p95_ns": 17387013
+      },
+      "kette_halten": {
+        "summe_ns": 22585924688,
+        "median_ns": 2086712.5,
+        "p95_ns": 3431932
+      },
+      "rest_innen": {
+        "summe_ns": 91979088977,
+        "median_ns": 8476823.5,
+        "p95_ns": 15227344
+      }
+    },
+    "rechte_anteil": 0.945768852757189,
+    "kette_anteil": 0.19153801078132676,
+    "rollback_count": 0,
+    "rollback_haltezeit": {
+      "rechte_shared": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "rechte_exklusiv": {
+        "anzahl": 0,
+        "summe_ns": 0
+      },
+      "kette": {
+        "anzahl": 0,
+        "summe_ns": 0
+      }
+    },
+    "rechte_warten_anteil_schreibzeit": 0.35392050259196245,
+    "kette_warten_anteil_schreibzeit": 0.002929283603967142,
+    "lade_count": 10002,
+    "lade_summe_ns": 19541375448,
+    "lade_median_ns": 1439769.5,
+    "lade_p95_ns": 4337679
+  }
+]

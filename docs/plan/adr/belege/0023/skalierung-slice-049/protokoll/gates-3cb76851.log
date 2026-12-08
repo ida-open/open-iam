@@ -1,0 +1,747 @@
+environment-check: grün — 5/5 Pflicht-Werkzeuge tragen ihr Soll.
+environment-check: grün — 35/35 Pflicht-Werkzeuge tragen ihr Soll.
+build-tools-verify: jdk21 21.0.13.1
+build-tools-verify: jdk25 25.0.5.1
+build-tools-verify: maven 3.10.2
+build-tools-verify: shellcheck 0.11.0
+build-tools-verify: bats 1.14.0
+build-tools-verify: gradle 9.9.3
+baseline-verify: v7.0.0 OK — 55 Dateien (Integritaet + Vollstaendigkeit, netzlos)
+".harness/state/bin/d-check"
+d-check: pinsync: 2 Pin(s) geprüft, 4 Quelle(n) gelesen
+d-check: linelength: 1628 Datei(en), 89086 Zeile(n) geprüft, 416 davon mit einem Wort über der Grenze ausgenommen
+d-check: 1638 Datei(en) geprüft, 0 Befund(e)
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:stempelHuelle
+> Task :blf-observability-otel:stempelHuelle
+> Task :blf-model-tests:stempelHuelle
+> Task :open-iam-access:stempelHuelle
+> Task :blf-model:stempelHuelle
+> Task :blf-spring-boot-starter:stempelHuelle
+> Task :blf-rules:stempelHuelle
+> Task :blf-archive-postgresql:stempelHuelle
+> Task :blf-micronaut:stempelHuelle
+> Task :blf-security-oidc:stempelHuelle
+> Task :blf-persistence-postgresql:stempelHuelle
+> Task :blf-process-temporal:stempelHuelle
+> Task :blf-messaging-kafka:stempelHuelle
+> Task :blf-policy:stempelHuelle
+> Task :blf-catalog:stempelHuelle
+> Task :blf-engine:stempelHuelle
+> Task :open-iam-connector-azure:stempelHuelle
+> Task :blf-testing:stempelHuelle
+> Task :open-iam-connector-jdbc:stempelHuelle
+> Task :blf-messaging-nats:stempelHuelle
+> Task :blf-security:stempelHuelle
+> Task :open-iam-connector-aws-identity-center:stempelHuelle
+> Task :open-iam-connector-vault:stempelHuelle
+> Task :open-iam-connector-successfactors:stempelHuelle
+> Task :open-iam-connector-google:stempelHuelle
+> Task :open-iam-connector-ldap:stempelHuelle
+> Task :open-iam-connector-keycloak:stempelHuelle
+> Task :open-iam-connector-active-directory:stempelHuelle
+> Task :open-iam-api:stempelHuelle
+> Task :open-iam-connector-aws-iam:stempelHuelle
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-messaging-kafka:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-governance:stempelHuelle
+> Task :open-iam-identity-types:stempelHuelle
+> Task :open-iam-provisioning-types:stempelHuelle
+> Task :open-iam-connector-kubernetes:stempelHuelle
+> Task :open-iam-source-successfactors:stempelHuelle
+> Task :open-iam-domain:stempelHuelle
+> Task :blf-rules:processResources NO-SOURCE
+> Task :open-iam-source-csv:stempelHuelle
+> Task :blf-micronaut:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-messaging-nats:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:stempelHuelle
+> Task :blf-messaging-kafka:processResources NO-SOURCE
+> Task :blf-model-tests:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:processResources NO-SOURCE
+> Task :open-iam-access-types:stempelHuelle
+> Task :open-iam-connector-scim:stempelHuelle
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-observability-otel:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :blf-process-temporal:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :open-iam-testing:stempelHuelle
+> Task :blf-security-oidc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-messaging-nats:processResources NO-SOURCE
+> Task :blf-spring-boot-starter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:stempelHuelle
+> Task :blf-micronaut:processResources NO-SOURCE
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:processResources NO-SOURCE
+> Task :blf-process-temporal:processResources NO-SOURCE
+> Task :blf-archive-postgresql:processTestResources NO-SOURCE
+> Task :blf-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security-oidc:processResources NO-SOURCE
+> Task :blf-security-oidc:processTestResources NO-SOURCE
+> Task :blf-model:processTestResources NO-SOURCE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :blf-rules:processTestResources NO-SOURCE
+> Task :blf-catalog:processTestResources NO-SOURCE
+> Task :blf-engine:processTestResources NO-SOURCE
+> Task :open-iam-access-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model-tests:compileKotlin NO-SOURCE
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-process-temporal:processTestResources NO-SOURCE
+> Task :blf-messaging-kafka:processTestResources NO-SOURCE
+> Task :blf-messaging-nats:processTestResources NO-SOURCE
+> Task :blf-observability-otel:processResources NO-SOURCE
+> Task :blf-spring-boot-starter:processResources NO-SOURCE
+> Task :open-iam-connector-active-directory:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-aws-iam:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model-tests:compileJava NO-SOURCE
+> Task :blf-process:processResources UP-TO-DATE
+> Task :blf-testing:processResources NO-SOURCE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-connector-azure:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :referenzanwendung:stempelHuelle
+> Task :blf-model-tests:processResources NO-SOURCE
+> Task :blf-micronaut:processTestResources NO-SOURCE
+> Task :blf-security:processTestResources NO-SOURCE
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :open-iam-connector-google:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-jdbc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:processTestResources NO-SOURCE
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-aws-identity-center:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-kubernetes:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-ldap:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-testing:processTestResources NO-SOURCE
+> Task :open-iam-connector-aws-iam:processResources NO-SOURCE
+> Task :open-iam-api:processTestResources NO-SOURCE
+> Task :blf-policy:processTestResources NO-SOURCE
+> Task :blf-model-tests:classes UP-TO-DATE
+> Task :open-iam-connector-successfactors:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-jdbc:processResources NO-SOURCE
+> Task :blf-spring-boot-starter:processTestResources NO-SOURCE
+> Task :open-iam-connector-scim:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:processTestResources NO-SOURCE
+> Task :open-iam-connector-azure:processResources NO-SOURCE
+> Task :blf-observability-otel:processTestResources NO-SOURCE
+> Task :open-iam-connector-vault:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-active-directory:processResources NO-SOURCE
+> Task :open-iam-governance:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-google:processResources NO-SOURCE
+> Task :open-iam-access-types:processResources UP-TO-DATE
+> Task :open-iam-connector-aws-iam:processTestResources NO-SOURCE
+> Task :open-iam-connector-jdbc:processTestResources NO-SOURCE
+> Task :open-iam-connector-scim:processResources NO-SOURCE
+> Task :open-iam-connector-kubernetes:processResources NO-SOURCE
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:processResources NO-SOURCE
+> Task :open-iam-connector-active-directory:processTestResources NO-SOURCE
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access-types:processTestResources NO-SOURCE
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:processTestResources NO-SOURCE
+> Task :open-iam-source-csv:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-successfactors:processResources NO-SOURCE
+> Task :open-iam-connector-ldap:processResources NO-SOURCE
+> Task :open-iam-connector-google:processTestResources NO-SOURCE
+> Task :open-iam-provisioning-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-kubernetes:processTestResources NO-SOURCE
+> Task :open-iam-access:processTestResources NO-SOURCE
+> Task :open-iam-connector-azure:processTestResources NO-SOURCE
+> Task :open-iam-connector-vault:processResources NO-SOURCE
+> Task :open-iam-governance:processResources NO-SOURCE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-scim:processTestResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :open-iam-connector-ldap:processTestResources NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:processTestResources NO-SOURCE
+> Task :open-iam-source-csv:processResources NO-SOURCE
+> Task :open-iam-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model-tests:jar UP-TO-DATE
+> Task :open-iam-source-successfactors:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:processTestResources NO-SOURCE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :open-iam-provisioning-types:processResources UP-TO-DATE
+> Task :open-iam-connector-vault:processTestResources NO-SOURCE
+> Task :open-iam-governance:processTestResources NO-SOURCE
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-successfactors:processTestResources NO-SOURCE
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :open-iam-source-csv:processTestResources NO-SOURCE
+> Task :open-iam-provisioning:processTestResources NO-SOURCE
+> Task :open-iam-identity:processTestResources NO-SOURCE
+> Task :open-iam-identity-types:processTestResources NO-SOURCE
+> Task :open-iam-testing:processResources NO-SOURCE
+> Task :blf-model-tests:processTestResources NO-SOURCE
+> Task :open-iam-provisioning-types:processTestResources NO-SOURCE
+> Task :open-iam-source-successfactors:processResources NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-messaging-nats:compileKotlin NO-SOURCE
+> Task :blf-observability-otel:compileKotlin NO-SOURCE
+> Task :blf-messaging-kafka:compileKotlin NO-SOURCE
+> Task :blf-micronaut:compileKotlin NO-SOURCE
+> Task :open-iam-testing:processTestResources NO-SOURCE
+> Task :blf-spring-boot-starter:compileKotlin NO-SOURCE
+> Task :blf-messaging-nats:compileJava NO-SOURCE
+> Task :open-iam-source-successfactors:processTestResources NO-SOURCE
+> Task :blf-messaging-nats:classes UP-TO-DATE
+> Task :blf-process-temporal:compileKotlin NO-SOURCE
+> Task :blf-spring-boot-starter:compileJava NO-SOURCE
+> Task :blf-messaging-kafka:compileJava NO-SOURCE
+> Task :blf-micronaut:compileJava NO-SOURCE
+> Task :blf-observability-otel:compileJava NO-SOURCE
+> Task :blf-security-oidc:compileKotlin NO-SOURCE
+> Task :blf-observability-otel:classes UP-TO-DATE
+> Task :blf-messaging-kafka:classes UP-TO-DATE
+> Task :blf-micronaut:classes UP-TO-DATE
+> Task :blf-spring-boot-starter:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :blf-process-temporal:compileJava NO-SOURCE
+> Task :blf-process-temporal:classes UP-TO-DATE
+> Task :blf-security-oidc:compileJava NO-SOURCE
+> Task :blf-security-oidc:classes UP-TO-DATE
+> Task :referenzanwendung:processDurchstichResources UP-TO-DATE
+> Task :blf-messaging-nats:jar UP-TO-DATE
+> Task :referenzanwendung:processMessungResources NO-SOURCE
+> Task :blf-spring-boot-starter:jar UP-TO-DATE
+> Task :blf-micronaut:jar UP-TO-DATE
+> Task :blf-observability-otel:jar UP-TO-DATE
+> Task :referenzanwendung:processTestResources NO-SOURCE
+> Task :blf-messaging-nats:compileTestKotlin NO-SOURCE
+> Task :blf-messaging-kafka:jar UP-TO-DATE
+> Task :blf-security-oidc:jar UP-TO-DATE
+> Task :blf-observability-otel:compileTestKotlin NO-SOURCE
+> Task :blf-api:stempelHuelle
+> Task :blf-spring-boot-starter:compileTestKotlin NO-SOURCE
+> Task :blf-process-temporal:jar UP-TO-DATE
+> Task :blf-micronaut:compileTestKotlin NO-SOURCE
+> Task :blf-messaging-nats:compileTestJava NO-SOURCE
+> Task :blf-messaging-nats:testClasses UP-TO-DATE
+> Task :blf-messaging-kafka:compileTestKotlin NO-SOURCE
+> Task :blf-micronaut:compileTestJava NO-SOURCE
+> Task :blf-observability-otel:compileTestJava NO-SOURCE
+> Task :blf-spring-boot-starter:compileTestJava NO-SOURCE
+> Task :blf-messaging-kafka:compileTestJava NO-SOURCE
+> Task :blf-observability-otel:testClasses UP-TO-DATE
+> Task :blf-messaging-kafka:testClasses UP-TO-DATE
+> Task :blf-spring-boot-starter:testClasses UP-TO-DATE
+> Task :blf-micronaut:testClasses UP-TO-DATE
+> Task :blf-process-temporal:compileTestKotlin NO-SOURCE
+> Task :blf-security-oidc:compileTestKotlin NO-SOURCE
+> Task :blf-process-temporal:compileTestJava NO-SOURCE
+> Task :blf-process-temporal:testClasses UP-TO-DATE
+> Task :open-iam-access-types:compileKotlin UP-TO-DATE
+> Task :blf-security-oidc:compileTestJava NO-SOURCE
+> Task :open-iam-provisioning-types:compileKotlin UP-TO-DATE
+> Task :blf-security-oidc:testClasses UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :open-iam-access-types:compileJava NO-SOURCE
+> Task :open-iam-provisioning-types:compileJava NO-SOURCE
+> Task :open-iam-provisioning-types:classes UP-TO-DATE
+> Task :open-iam-access-types:classes UP-TO-DATE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :open-iam-access-types:jar UP-TO-DATE
+> Task :open-iam-provisioning-types:jar UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :open-iam-identity-types:compileTestKotlin UP-TO-DATE
+> Task :open-iam-access-types:compileTestKotlin UP-TO-DATE
+> Task :blf-api:compileTestKotlin UP-TO-DATE
+> Task :open-iam-provisioning-types:compileTestKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileTestJava NO-SOURCE
+> Task :open-iam-access-types:compileTestJava NO-SOURCE
+> Task :open-iam-access-types:testClasses UP-TO-DATE
+> Task :open-iam-identity-types:testClasses UP-TO-DATE
+> Task :blf-api:compileTestJava NO-SOURCE
+> Task :open-iam-provisioning-types:compileTestJava NO-SOURCE
+> Task :open-iam-provisioning-types:testClasses UP-TO-DATE
+> Task :blf-api:processTestResources UP-TO-DATE
+> Task :blf-api:testClasses UP-TO-DATE
+> Task :blf-api:generateMetadataFileForVertragPublication SKIPPED
+> Task :blf-api:generatePomFileForVertragPublication
+> Task :open-iam-api:generatePomFileForVertragPublication
+> Task :open-iam-testing:generatePomFileForVertragPublication
+> Task :blf-testing:generatePomFileForVertragPublication
+> Task :open-iam-domain:generatePomFileForVertragPublication
+> Task :blf-model:generatePomFileForVertragPublication
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :blf-model:classes UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :blf-model:compileTestKotlin NO-SOURCE
+> Task :blf-model:compileTestJava NO-SOURCE
+> Task :blf-model:testClasses UP-TO-DATE
+> Task :blf-model:generateMetadataFileForVertragPublication SKIPPED
+> Task :blf-model-tests:compileTestKotlin UP-TO-DATE
+> Task :blf-model-tests:compileTestJava NO-SOURCE
+> Task :blf-model-tests:testClasses UP-TO-DATE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:compileTestKotlin NO-SOURCE
+> Task :blf-security:classes UP-TO-DATE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileTestJava NO-SOURCE
+> Task :blf-archive-postgresql:testClasses UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :blf-process:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :open-iam-connector-active-directory:compileKotlin NO-SOURCE
+> Task :blf-testing:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :open-iam-connector-jdbc:compileKotlin NO-SOURCE
+> Task :blf-rules:compileTestKotlin UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-active-directory:compileJava NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:compileKotlin NO-SOURCE
+> Task :open-iam-connector-azure:compileKotlin NO-SOURCE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :open-iam-connector-active-directory:classes UP-TO-DATE
+> Task :open-iam-connector-google:compileKotlin NO-SOURCE
+> Task :open-iam-connector-aws-iam:compileKotlin NO-SOURCE
+> Task :blf-testing:compileJava NO-SOURCE
+> Task :blf-testing:classes UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :open-iam-connector-ldap:compileKotlin NO-SOURCE
+> Task :open-iam-connector-jdbc:compileJava NO-SOURCE
+> Task :blf-rules:compileTestJava NO-SOURCE
+> Task :open-iam-connector-jdbc:classes UP-TO-DATE
+> Task :blf-rules:testClasses UP-TO-DATE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :open-iam-connector-kubernetes:compileKotlin NO-SOURCE
+> Task :open-iam-connector-kubernetes:compileJava NO-SOURCE
+> Task :open-iam-connector-kubernetes:classes UP-TO-DATE
+> Task :open-iam-connector-aws-identity-center:compileJava NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:classes UP-TO-DATE
+> Task :open-iam-connector-azure:compileJava NO-SOURCE
+> Task :open-iam-connector-azure:classes UP-TO-DATE
+> Task :open-iam-connector-active-directory:jar UP-TO-DATE
+> Task :open-iam-connector-ldap:compileJava NO-SOURCE
+> Task :open-iam-connector-ldap:classes UP-TO-DATE
+> Task :open-iam-connector-google:compileJava NO-SOURCE
+> Task :open-iam-connector-aws-iam:compileJava NO-SOURCE
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :open-iam-connector-google:classes UP-TO-DATE
+> Task :open-iam-connector-aws-iam:classes UP-TO-DATE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :open-iam-connector-jdbc:jar UP-TO-DATE
+> Task :open-iam-connector-active-directory:compileTestKotlin NO-SOURCE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :open-iam-domain:compileTestKotlin UP-TO-DATE
+> Task :open-iam-connector-active-directory:compileTestJava NO-SOURCE
+> Task :open-iam-connector-active-directory:testClasses UP-TO-DATE
+> Task :open-iam-connector-scim:compileKotlin NO-SOURCE
+> Task :blf-testing:jar UP-TO-DATE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :open-iam-connector-ldap:jar UP-TO-DATE
+> Task :open-iam-connector-aws-iam:jar UP-TO-DATE
+> Task :open-iam-connector-azure:jar UP-TO-DATE
+> Task :open-iam-connector-aws-identity-center:jar UP-TO-DATE
+> Task :open-iam-connector-jdbc:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-scim:compileJava NO-SOURCE
+> Task :open-iam-connector-scim:classes UP-TO-DATE
+> Task :open-iam-connector-google:jar UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-aws-identity-center:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-azure:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-kubernetes:jar UP-TO-DATE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-connector-jdbc:compileTestJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-connector-jdbc:testClasses UP-TO-DATE
+> Task :open-iam-connector-aws-identity-center:compileTestJava NO-SOURCE
+> Task :blf-process:compileTestKotlin UP-TO-DATE
+> Task :open-iam-connector-successfactors:compileKotlin NO-SOURCE
+> Task :open-iam-connector-google:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-kubernetes:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-ldap:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-azure:compileTestJava NO-SOURCE
+> Task :open-iam-connector-azure:testClasses UP-TO-DATE
+> Task :open-iam-connector-scim:jar UP-TO-DATE
+> Task :open-iam-connector-google:compileTestJava NO-SOURCE
+> Task :open-iam-connector-google:testClasses UP-TO-DATE
+> Task :open-iam-domain:compileTestJava NO-SOURCE
+> Task :open-iam-domain:testClasses UP-TO-DATE
+> Task :open-iam-connector-aws-iam:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:testClasses UP-TO-DATE
+> Task :open-iam-connector-ldap:compileTestJava NO-SOURCE
+> Task :blf-process:compileTestJava NO-SOURCE
+> Task :open-iam-connector-ldap:testClasses UP-TO-DATE
+> Task :blf-process:testClasses UP-TO-DATE
+> Task :open-iam-connector-kubernetes:compileTestJava NO-SOURCE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :open-iam-connector-kubernetes:testClasses UP-TO-DATE
+> Task :open-iam-connector-vault:compileKotlin NO-SOURCE
+> Task :open-iam-connector-scim:compileTestKotlin NO-SOURCE
+> Task :blf-security:compileTestKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileTestKotlin UP-TO-DATE
+> Task :open-iam-connector-aws-iam:compileTestJava NO-SOURCE
+> Task :open-iam-connector-aws-iam:testClasses UP-TO-DATE
+> Task :open-iam-domain:generateMetadataFileForVertragPublication SKIPPED
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-governance:compileKotlin NO-SOURCE
+> Task :open-iam-api:compileTestKotlin UP-TO-DATE
+> Task :blf-security:compileTestJava NO-SOURCE
+> Task :open-iam-connector-scim:compileTestJava NO-SOURCE
+> Task :open-iam-connector-scim:testClasses UP-TO-DATE
+> Task :open-iam-connector-successfactors:compileJava NO-SOURCE
+> Task :open-iam-connector-successfactors:classes UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileTestJava NO-SOURCE
+> Task :blf-persistence-postgresql:testClasses UP-TO-DATE
+> Task :open-iam-governance:compileJava NO-SOURCE
+> Task :open-iam-connector-vault:compileJava NO-SOURCE
+> Task :open-iam-governance:classes UP-TO-DATE
+> Task :open-iam-connector-vault:classes UP-TO-DATE
+> Task :blf-security:testClasses UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-source-successfactors:compileKotlin NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :open-iam-source-csv:compileKotlin NO-SOURCE
+> Task :open-iam-source-csv:compileJava NO-SOURCE
+> Task :open-iam-source-successfactors:compileJava NO-SOURCE
+> Task :open-iam-source-successfactors:classes UP-TO-DATE
+> Task :open-iam-source-csv:classes UP-TO-DATE
+> Task :open-iam-governance:jar UP-TO-DATE
+> Task :open-iam-connector-successfactors:jar UP-TO-DATE
+> Task :open-iam-connector-vault:jar UP-TO-DATE
+> Task :open-iam-source-csv:jar UP-TO-DATE
+> Task :open-iam-api:compileTestJava UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :open-iam-api:testClasses UP-TO-DATE
+> Task :blf-engine:compileTestKotlin UP-TO-DATE
+> Task :open-iam-api:generateMetadataFileForVertragPublication SKIPPED
+> Task :open-iam-source-successfactors:jar UP-TO-DATE
+> Task :blf-engine:compileTestJava NO-SOURCE
+> Task :blf-engine:testClasses UP-TO-DATE
+> Task :open-iam-governance:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-vault:compileTestKotlin NO-SOURCE
+> Task :open-iam-source-csv:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-successfactors:compileTestKotlin NO-SOURCE
+> Task :open-iam-source-successfactors:compileTestKotlin NO-SOURCE
+> Task :open-iam-connector-vault:compileTestJava NO-SOURCE
+> Task :open-iam-connector-vault:testClasses UP-TO-DATE
+> Task :open-iam-governance:compileTestJava NO-SOURCE
+> Task :open-iam-source-successfactors:compileTestJava NO-SOURCE
+> Task :open-iam-connector-successfactors:compileTestJava NO-SOURCE
+> Task :open-iam-source-successfactors:testClasses UP-TO-DATE
+> Task :open-iam-source-csv:compileTestJava NO-SOURCE
+> Task :open-iam-source-csv:testClasses UP-TO-DATE
+> Task :open-iam-connector-successfactors:testClasses UP-TO-DATE
+> Task :open-iam-governance:testClasses UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileTestKotlin UP-TO-DATE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :blf-catalog:compileTestJava UP-TO-DATE
+> Task :open-iam-access:compileTestKotlin UP-TO-DATE
+> Task :blf-catalog:testClasses UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :open-iam-access:compileTestJava NO-SOURCE
+> Task :open-iam-access:testClasses UP-TO-DATE
+> Task :blf-policy:compileTestKotlin UP-TO-DATE
+> Task :blf-policy:compileTestJava NO-SOURCE
+> Task :blf-policy:testClasses UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileTestKotlin UP-TO-DATE
+> Task :blf-testing:compileTestKotlin UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileTestJava NO-SOURCE
+> Task :open-iam-connector-keycloak:testClasses UP-TO-DATE
+> Task :open-iam-testing:compileKotlin UP-TO-DATE
+> Task :blf-testing:compileTestJava NO-SOURCE
+> Task :blf-testing:testClasses UP-TO-DATE
+> Task :open-iam-testing:compileJava NO-SOURCE
+> Task :blf-testing:generateMetadataFileForVertragPublication SKIPPED
+> Task :open-iam-testing:classes UP-TO-DATE
+> Task :open-iam-testing:jar UP-TO-DATE
+> Task :open-iam-identity:compileTestKotlin UP-TO-DATE
+> Task :open-iam-identity:compileTestJava NO-SOURCE
+> Task :open-iam-identity:testClasses UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :open-iam-provisioning:compileTestKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileTestJava NO-SOURCE
+> Task :open-iam-provisioning:testClasses UP-TO-DATE
+> Task :open-iam-testing:compileTestKotlin UP-TO-DATE
+> Task :open-iam-testing:compileTestJava NO-SOURCE
+> Task :open-iam-testing:testClasses UP-TO-DATE
+> Task :open-iam-testing:generateMetadataFileForVertragPublication SKIPPED
+> Task :referenzanwendung:compileDurchstichKotlin UP-TO-DATE
+> Task :referenzanwendung:compileDurchstichJava NO-SOURCE
+> Task :referenzanwendung:durchstichClasses UP-TO-DATE
+> Task :referenzanwendung:compileMessungKotlin UP-TO-DATE
+> Task :referenzanwendung:compileMessungJava NO-SOURCE
+> Task :referenzanwendung:messungClasses UP-TO-DATE
+> Task :referenzanwendung:jar UP-TO-DATE
+> Task :referenzanwendung:compileTestKotlin UP-TO-DATE
+> Task :referenzanwendung:compileTestJava NO-SOURCE
+> Task :referenzanwendung:testClasses UP-TO-DATE
+> Task :stempelPlan
+> Task :blf-rules:test SKIPPED
+> Task :blf-model-tests:test SKIPPED
+> Task :blf-process:test SKIPPED
+> Task :blf-security:test SKIPPED
+> Task :vertragsrepositoryVorbereiten SKIPPED
+> Task :blf-policy:test SKIPPED
+> Task :blf-catalog:test SKIPPED
+> Task :blf-persistence-postgresql:test SKIPPED
+> Task :blf-api:test SKIPPED
+> Task :open-iam-access:test SKIPPED
+> Task :blf-rules:testJdk25 SKIPPED
+> Task :blf-engine:test SKIPPED
+> Task :blf-process:testJdk25 SKIPPED
+> Task :blf-policy:testJdk25 SKIPPED
+> Task :blf-security:testJdk25 SKIPPED
+> Task :blf-process:jvmMatrixTest UP-TO-DATE
+> Task :blf-archive-postgresql:test NO-SOURCE
+> Task :blf-api:testJdk25 SKIPPED
+> Task :blf-persistence-postgresql:testJdk25 SKIPPED
+> Task :blf-process-temporal:test NO-SOURCE
+> Task :blf-messaging-kafka:test NO-SOURCE
+> Task :blf-engine:testJdk25 SKIPPED
+> Task :blf-persistence-postgresql:jvmMatrixTest UP-TO-DATE
+> Task :blf-api:jvmMatrixTest UP-TO-DATE
+> Task :blf-messaging-nats:test NO-SOURCE
+> Task :blf-rules:jvmMatrixTest UP-TO-DATE
+> Task :blf-micronaut:test NO-SOURCE
+> Task :open-iam-access:testJdk25 SKIPPED
+> Task :blf-model:test NO-SOURCE
+> Task :blf-model-tests:testJdk25 SKIPPED
+> Task :blf-micronaut:jvmMatrixTest UP-TO-DATE
+> Task :blf-observability-otel:test NO-SOURCE
+> Task :blf-spring-boot-starter:test NO-SOURCE
+> Task :blf-model-tests:jvmMatrixTest UP-TO-DATE
+> Task :blf-security-oidc:test NO-SOURCE
+> Task :blf-archive-postgresql:testJdk25 NO-SOURCE
+> Task :blf-messaging-kafka:testJdk25 NO-SOURCE
+> Task :open-iam-api:test SKIPPED
+> Task :blf-spring-boot-starter:testJdk25 NO-SOURCE
+> Task :blf-spring-boot-starter:jvmMatrixTest UP-TO-DATE
+> Task :blf-security-oidc:testJdk25 NO-SOURCE
+> Task :open-iam-api:testJdk25 SKIPPED
+> Task :blf-security-oidc:jvmMatrixTest UP-TO-DATE
+> Task :blf-messaging-nats:testJdk25 NO-SOURCE
+> Task :open-iam-api:jvmMatrixTest UP-TO-DATE
+> Task :blf-policy:jvmMatrixTest UP-TO-DATE
+> Task :blf-security:jvmMatrixTest UP-TO-DATE
+> Task :blf-messaging-nats:jvmMatrixTest UP-TO-DATE
+> Task :blf-archive-postgresql:jvmMatrixTest UP-TO-DATE
+> Task :blf-testing:publishVertragPublicationToVertragRepository SKIPPED
+> Task :open-iam-connector-aws-iam:test NO-SOURCE
+> Task :open-iam-connector-active-directory:test NO-SOURCE
+> Task :open-iam-access:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-connector-aws-identity-center:test NO-SOURCE
+> Task :blf-observability-otel:testJdk25 NO-SOURCE
+> Task :open-iam-access-types:test SKIPPED
+> Task :blf-observability-otel:jvmMatrixTest UP-TO-DATE
+> Task :blf-api:publishVertragPublicationToVertragRepository SKIPPED
+> Task :blf-model:testJdk25 NO-SOURCE
+> Task :blf-model:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-access-types:testJdk25 SKIPPED
+> Task :open-iam-connector-google:test NO-SOURCE
+> Task :open-iam-access-types:jvmMatrixTest UP-TO-DATE
+> Task :blf-model:publishVertragPublicationToVertragRepository SKIPPED
+> Task :open-iam-connector-keycloak:test SKIPPED
+> Task :blf-testing:vertragsverbraucherVorbereitenJdk21 SKIPPED
+> Task :open-iam-connector-keycloak:testJdk25 SKIPPED
+> Task :open-iam-connector-keycloak:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-domain:test SKIPPED
+> Task :open-iam-domain:testJdk25 SKIPPED
+> Task :blf-messaging-kafka:jvmMatrixTest UP-TO-DATE
+> Task :blf-engine:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-connector-aws-iam:testJdk25 NO-SOURCE
+> Task :open-iam-connector-aws-iam:jvmMatrixTest UP-TO-DATE
+> Task :blf-process-temporal:testJdk25 NO-SOURCE
+> Task :blf-process-temporal:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-identity-types:test SKIPPED
+> Task :open-iam-provisioning:test SKIPPED
+> Task :open-iam-provisioning-types:test SKIPPED
+> Task :open-iam-domain:jvmMatrixTest UP-TO-DATE
+> Task :blf-testing:vertragsverbraucherJdk21 SKIPPED
+> Task :open-iam-provisioning-types:testJdk25 SKIPPED
+> Task :blf-testing:test SKIPPED
+> Task :open-iam-connector-aws-identity-center:testJdk25 NO-SOURCE
+> Task :open-iam-identity:test SKIPPED
+> Task :open-iam-connector-active-directory:testJdk25 NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-identity-types:testJdk25 SKIPPED
+> Task :open-iam-connector-ldap:test NO-SOURCE
+> Task :open-iam-connector-vault:test NO-SOURCE
+> Task :open-iam-connector-azure:test NO-SOURCE
+> Task :open-iam-identity:testJdk25 SKIPPED
+> Task :open-iam-identity-types:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-connector-jdbc:test NO-SOURCE
+> Task :open-iam-connector-google:testJdk25 NO-SOURCE
+> Task :blf-testing:vertragsverbraucherVorbereitenJdk25 SKIPPED
+> Task :open-iam-identity:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-testing:publishVertragPublicationToVertragRepository SKIPPED
+> Task :blf-testing:vertragsverbraucherJdk25 SKIPPED
+> Task :open-iam-connector-google:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-api:publishVertragPublicationToVertragRepository SKIPPED
+> Task :open-iam-connector-vault:testJdk25 NO-SOURCE
+> Task :open-iam-connector-active-directory:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-connector-jdbc:testJdk25 NO-SOURCE
+> Task :open-iam-provisioning-types:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-source-csv:test NO-SOURCE
+> Task :open-iam-connector-jdbc:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-governance:test NO-SOURCE
+> Task :open-iam-connector-vault:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-source-successfactors:test NO-SOURCE
+> Task :open-iam-connector-successfactors:test NO-SOURCE
+> Task :open-iam-domain:publishVertragPublicationToVertragRepository SKIPPED
+> Task :open-iam-connector-kubernetes:test NO-SOURCE
+> Task :blf-testing:testJdk25 SKIPPED
+> Task :open-iam-connector-scim:test NO-SOURCE
+> Task :blf-testing:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-testing:vertragsverbraucherVorbereitenJdk21 SKIPPED
+> Task :open-iam-source-successfactors:testJdk25 NO-SOURCE
+> Task :open-iam-source-successfactors:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-testing:vertragsverbraucherJdk21 SKIPPED
+> Task :open-iam-governance:testJdk25 NO-SOURCE
+> Task :open-iam-governance:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-connector-azure:testJdk25 NO-SOURCE
+> Task :open-iam-connector-azure:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-testing:test SKIPPED
+> Task :open-iam-testing:vertragsverbraucherVorbereitenJdk25 SKIPPED
+> Task :open-iam-connector-ldap:testJdk25 NO-SOURCE
+> Task :open-iam-testing:vertragsverbraucherJdk25 SKIPPED
+> Task :open-iam-connector-ldap:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-connector-successfactors:testJdk25 NO-SOURCE
+> Task :open-iam-source-csv:testJdk25 NO-SOURCE
+> Task :open-iam-connector-kubernetes:testJdk25 NO-SOURCE
+> Task :open-iam-connector-kubernetes:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-testing:testJdk25 SKIPPED
+> Task :open-iam-connector-scim:testJdk25 NO-SOURCE
+> Task :open-iam-connector-scim:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-connector-successfactors:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-testing:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-source-csv:jvmMatrixTest UP-TO-DATE
+> Task :open-iam-provisioning:testJdk25
+> Task :open-iam-provisioning:jvmMatrixTest
+> Task :blf-catalog:testJdk25
+> Task :blf-catalog:jvmMatrixTest
+> Task :referenzanwendung:test
+> Task :referenzanwendung:testJdk25
+> Task :referenzanwendung:jvmMatrixTest
+
+[Incubating] Problems report is available at: file:///tmp/open-iam-slice-049-gate.Y19ygf/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 21s
+170 actionable tasks: 56 executed, 114 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+stempel: fixtures-architecture-check uebernommen PASS (stempel/fixtures-architecture-check, 36e823c7d23823eccbc866195979381fa89ba1fa701c6f2a5cd70d7bd9fbba67)
+stempel: fixtures-solid-check uebernommen PASS (stempel/fixtures-solid-check, 0d6cfe3267b1cc3ea13093d791bc0f9a10f65ddb72226545989388e7325d6818)
+stempel: test-blf-api-jdk21 uebernommen PASS (stempel/test-blf-api-jdk21, c99ed47599ae7a766543c0a141fc6b6f71529b73f40dae4c700cc8a2b3bff83f)
+stempel: test-blf-api-jdk25 uebernommen PASS (stempel/test-blf-api-jdk25, 7545c0d0221272720f2b5bbb95ca67e9028aa133bcd356d5aecb5b6df704e99f)
+stempel: test-blf-catalog-jdk21 uebernommen PASS (stempel/test-blf-catalog-jdk21, 92378c2223f02041eaa4c3ddec870fd9d1ea7d9327448649bf064fcfdafaf6b2)
+stempel: test-blf-catalog-jdk25 stichprobe PASS (34d025985b32af3b8459bfff845d1b9618ade0697878caea17d8e03541fa65b8)
+stempel: test-blf-engine-jdk21 uebernommen PASS (stempel/test-blf-engine-jdk21, 363ee5d6f43487bb1256d0cb9f1038dc2f71bfb8d0f46e3e59c92747ad5b6410)
+stempel: test-blf-engine-jdk25 uebernommen PASS (stempel/test-blf-engine-jdk25, bf3e2c6d54d1da306f1c642e58cf2c044d5800bc7a73b9bbffe7a207abffb918)
+stempel: test-blf-model-tests-jdk21 uebernommen PASS (stempel/test-blf-model-tests-jdk21, 2e2d379cdba12179b4d01cb746e572a08279416317828d32b016506256c17de4)
+stempel: test-blf-model-tests-jdk25 uebernommen PASS (stempel/test-blf-model-tests-jdk25, b3682eab83d244c029e2cb29ec1225c6a14bbaa2372be52219a564337a34ac64)
+stempel: test-blf-persistence-postgresql-jdk21 uebernommen PASS (stempel/test-blf-persistence-postgresql-jdk21, 37beb7079987fe8be9ed101a06cb50ef4f433e40cdee95af0e24451a75837e8b)
+stempel: test-blf-persistence-postgresql-jdk25 uebernommen PASS (stempel/test-blf-persistence-postgresql-jdk25, b625b0d4f700e0e282fc58d415c70174f81cf096618d01575ca1e1e710e5c46b)
+stempel: test-blf-policy-jdk21 uebernommen PASS (stempel/test-blf-policy-jdk21, 1884bcc0aa75130669041bb634f572280539b208c8b93fbe52bf045bb8254616)
+stempel: test-blf-policy-jdk25 uebernommen PASS (stempel/test-blf-policy-jdk25, f887e945619437a0ec3ba006ff437891482fae834b94d5c2eea6adf6a5e04226)
+stempel: test-blf-process-jdk21 uebernommen PASS (stempel/test-blf-process-jdk21, 77258964f36647da57576e1ddf7eef24bc1a6ddf270dcc7948c4e11989f53cdb)
+stempel: test-blf-process-jdk25 uebernommen PASS (stempel/test-blf-process-jdk25, 3cee9ac694155bec3c08db0240a054f728eeadf67f2e3d3c4a258b468d700f7a)
+stempel: test-blf-rules-jdk21 uebernommen PASS (stempel/test-blf-rules-jdk21, 88c0f631b0ca5127c5d7d50bbadccfa4df040b7a359d86ca9fcb1895ddb4de5e)
+stempel: test-blf-rules-jdk25 uebernommen PASS (stempel/test-blf-rules-jdk25, fb8257a376803e185a17aa81ee8934e703808cf2bcc961ce996fef76577d6324)
+stempel: test-blf-security-jdk21 uebernommen PASS (stempel/test-blf-security-jdk21, a2588493cd85700ad82927637f91ea141f8ad6bb566c731a5b870350693996f7)
+stempel: test-blf-security-jdk25 uebernommen PASS (stempel/test-blf-security-jdk25, d6455fbcf4465e75063ae1ff9c4526f172f80bb2aa270be920d57899ce969699)
+stempel: test-blf-testing-jdk21 uebernommen PASS (stempel/test-blf-testing-jdk21, 9e5c2d8c3f3c2dd6571b6fe1d33eacf65f72cdc69cd25bee57a0f9f5947157a0)
+stempel: test-blf-testing-jdk25 uebernommen PASS (stempel/test-blf-testing-jdk25, 3998db34f125088a8db5894ceb5024d85e8a77f17cd4d2a1d467cb5fab91ae35)
+stempel: test-open-iam-access-jdk21 uebernommen PASS (stempel/test-open-iam-access-jdk21, c039ea30390d2f2898bbbd0dd152c8e45a9a45fb0027e372492cc5491ab18ee8)
+stempel: test-open-iam-access-jdk25 uebernommen PASS (stempel/test-open-iam-access-jdk25, 814990fc1bc61a5b4ff405a8e924e0a0cde97ad16cab451621c8443466556642)
+stempel: test-open-iam-access-types-jdk21 uebernommen PASS (stempel/test-open-iam-access-types-jdk21, 17d63489ab405f983e4e58cb5f147c5b5b2ab7028064e015669a21f4a0d6f8d0)
+stempel: test-open-iam-access-types-jdk25 uebernommen PASS (stempel/test-open-iam-access-types-jdk25, 2c8d630c9a00031e3782453bc41be815d17aa457a5988c223ac12cf3afe68b1d)
+stempel: test-open-iam-api-jdk21 uebernommen PASS (stempel/test-open-iam-api-jdk21, 6bf6f70235a8f4d01f4586d1c71e5b6113c4611c4753d2e96d6225bafedf858d)
+stempel: test-open-iam-api-jdk25 uebernommen PASS (stempel/test-open-iam-api-jdk25, 6dd945e6697eeea7c4306deb75c55248b5ccae31f713492c0e9bdc177c2f596e)
+stempel: test-open-iam-connector-keycloak-jdk21 uebernommen PASS (stempel/test-open-iam-connector-keycloak-jdk21, b345fc896e175a02aaa1910615815c7da1849bfd8e636ba36a0018a04a13faec)
+stempel: test-open-iam-connector-keycloak-jdk25 uebernommen PASS (stempel/test-open-iam-connector-keycloak-jdk25, 9366e12a872a92648bebdbe34e3afd60cbd96b4ede3685c5f85b601e926340dc)
+stempel: test-open-iam-domain-jdk21 uebernommen PASS (stempel/test-open-iam-domain-jdk21, 18d0d876ff797b90611e73671fb2a62defd62adbc18f6f7498b4663f58d1b0d9)
+stempel: test-open-iam-domain-jdk25 uebernommen PASS (stempel/test-open-iam-domain-jdk25, 4a141ab492c70f2f9d790fe1d439319fb9526ee34e0d1a85b796808328f7b570)
+stempel: test-open-iam-identity-jdk21 uebernommen PASS (stempel/test-open-iam-identity-jdk21, d70b25a38ff8fa4f35b920cb6c5d39ea385830e07262aa12cdbaf50ddfc844be)
+stempel: test-open-iam-identity-jdk25 uebernommen PASS (stempel/test-open-iam-identity-jdk25, 1e5301e39a0bc4d546f69889186c9600f09ac66669eadf5164624b46c26e5809)
+stempel: test-open-iam-identity-types-jdk21 uebernommen PASS (stempel/test-open-iam-identity-types-jdk21, fc94c676fd7498dc9f66f0aab3f47af9de4671e782d5548a495721299383f9fc)
+stempel: test-open-iam-identity-types-jdk25 uebernommen PASS (stempel/test-open-iam-identity-types-jdk25, 4332465f3e8305215c2da27b52f18c238280d4ede3ebda9ff24f82d757bc27e7)
+stempel: test-open-iam-provisioning-jdk21 uebernommen PASS (stempel/test-open-iam-provisioning-jdk21, 794a3b8894dc4fe01d322062897d4b542b5363d707f7c36a568a06c8f3bc3ae8)
+stempel: test-open-iam-provisioning-jdk25 stichprobe PASS (079ca75ed8fc4bd0e6e3cbca4b92c5ee8941cab072bd7d7644e7ec6063df518c)
+stempel: test-open-iam-provisioning-types-jdk21 uebernommen PASS (stempel/test-open-iam-provisioning-types-jdk21, 1454fe986055424ef1ca3982e26cef736d0aa77c745b7991d8fa73c13ffc881c)
+stempel: test-open-iam-provisioning-types-jdk25 uebernommen PASS (stempel/test-open-iam-provisioning-types-jdk25, 83c9dd3a1b9e78b0464f40a456e7a72481d889a8c08cb7a8423699b0746b0561)
+stempel: test-open-iam-testing-jdk21 uebernommen PASS (stempel/test-open-iam-testing-jdk21, 7fbc52377a8f1d5607cdceee0de40fce6b03a25b06dd2814b1903001add244a0)
+stempel: test-open-iam-testing-jdk25 uebernommen PASS (stempel/test-open-iam-testing-jdk25, b3c14a29b0ed52bb94df4a82717607d1c769c042d51f0588d9e0492fffda7389)
+stempel: test-referenzanwendung-jdk21 gelaufen PASS (5d44135faab71f9c2c68058fa34351257de842239a2f2087c609e9ee4b1a8261)
+stempel: test-referenzanwendung-jdk25 gelaufen PASS (2d2b7a3e3f4504089763bb8bb86fde9250fd2626c598e18cef44ba9c1ab4663d)
+stempel: Stichprobe rotiert nach dem Hash des Arbeitsbaums: test-blf-catalog-jdk25 test-open-iam-provisioning-jdk25
+stempel: 40 von 44 stempelbaren Einheiten uebernommen
+compose-pin-check: 12 Image-Zeile(n) geprueft
+gesamt: 0 Befund(e)
+stempel: fixtures-architecture-check uebernommen PASS (stempel/fixtures-architecture-check, 36e823c7d23823eccbc866195979381fa89ba1fa701c6f2a5cd70d7bd9fbba67)
+solid-check: Werkzeuge starten (707 Kotlin-, 3 Java-Dateien)
+solid-check: 0 Befund(e), davon 0 FAIL; Bericht unter build/reports/solid-check
+stempel: fixtures-solid-check uebernommen PASS (stempel/fixtures-solid-check, 0d6cfe3267b1cc3ea13093d791bc0f9a10f65ddb72226545989388e7325d6818)
+contract-test: Status PASS, 556 Faelle PASS, 0 Faelle FAIL (/tmp/open-iam-slice-049-gate.Y19ygf/build/reports/contract-test/contract-test.json); blf-testing: 404 Faelle; open-iam-testing: 152 Faelle; blf-testing uebernommen; open-iam-testing uebernommen
+stempel: test-blf-testing-jdk21 offener Belegentzug; Stempel stempel/test-blf-testing-jdk21 geloescht
+stempel-probe: 254 Faelle, 0 anders als erwartet
+stempel-check: Selbstprobe und Stempel gueltig

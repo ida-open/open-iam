@@ -152,3 +152,10 @@ sind kein Messwert.
 | [`protokoll/nachmessung.txt`](skalierung-slice-043/protokoll/nachmessung.txt) | dasselbe nach dem Rebase auf `slice-042`, allein mit Vorrat |
 | [`protokoll/probe-nach-review-abbruch.txt`](skalierung-slice-043/protokoll/probe-nach-review-abbruch.txt) | erster Versuch der Probe nach dem Review, abgebrochen in der Gegenprobe |
 | [`protokoll/probe-nach-review.txt`](skalierung-slice-043/protokoll/probe-nach-review.txt) | Probe nach dem Review: 1000 Aufträge, beide Verbindungsquellen, Gegenprobe 14 von 14 |
+
+## Skalierung mit Rechtezähler
+
+[Messbericht Slice 049](messbericht-slice-049.md) dokumentiert das vollständige Raster aus fünf Paaren
+für beide Bestände, die Messgrenze und den Betreiberentscheid. Die
+[Protokolle und Rohdaten](skalierung-slice-049/README.md) enthalten den Stand für beide Sperrmodi
+und den Nachweis der realen Regelpaket-Ladeprüfung.

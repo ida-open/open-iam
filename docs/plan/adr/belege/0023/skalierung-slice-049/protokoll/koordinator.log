@@ -1,0 +1,188 @@
+fe46684a570f6e063dc0da2f7d0f1c330ccbc695
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :blf-rules:processResources NO-SOURCE
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-engine:processResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :blf-process:processResources UP-TO-DATE
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :blf-model:classes UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :blf-process:jar UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-security:classes UP-TO-DATE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :referenzanwendung:referenzschema
+
+[Incubating] Problems report is available at: file:///tmp/open-iam-slice-049.7HZcPK/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 12s
+56 actionable tasks: 2 executed, 54 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+DDL written to /schema/ergaenzung.sql
+Report written to /schema/ergaenzung.report.yaml
+ghcr.io/pt9912/d-migrate:1.17.0@sha256:ff2c2d8ce5f359ba0607d17ed3bd6d95b619941d31e456db7d557e5e75e39f2e
+REGEL profil=A paket=anzeigename/1.0.0 digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb
+LADEN db=bestand identitaeten=4 dauer_s=1.3 je_s=3 faeden=4 auftraege_offen=4 kettenglieder=7 groesse=9881 kB weg=AllowlistPort,RuleCatalogPort,ObjectCommandPort
+UPDATE 4
+dbde1c62f9503a72ed23f819bfbc427b7787b5bed351fdb1224553e29d5e6ac4
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r1 status={COMPLETED=4}
+BEOBACHTET A-lauf1-r1 sekunden=0.786
+LAUF A-lauf1-r1 replikate=1 auftraege=4 start_ns=1796751410114985710 dauer_ns=0 je_s=-
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[0] verarbeitet=[4] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=0 rechte_warten_summe=0 kette_halten_summe=0 kette_warten_summe=0 schreib_tx_summe=0 schreib_tx_mittel=0.00 schreib_tx_p50=0.0 ausserhalb_mittel=0.00
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=5 summe_ns=154929792 p50_ns=1.787849E7
+  PRUEFUNG status=FAIL restbestand=0 mehrfach_uebernommen=0 digest=445fd4cc7d5379b27a7855dae6c491ea45bafba5717ff8a235cad41956795772 kettenglieder=7 revision_nach=1 rechte_delta=0 befunde=[version_nicht_2=4 statt 0, historie_nicht_1_2=4 statt 0, outbox_nicht_1_2=4 statt 0, ohne_ereignis_des_zurueckschreibens=4 statt 0]
+  status   | count 
+-----------+-------
+ COMPLETED |     4
+(1 row)
+
+  PRUEFUNG status=FAIL restbestand=0 mehrfach_uebernommen=0 digest=445fd4cc7d5379b27a7855dae6c491ea45bafba5717ff8a235cad41956795772 kettenglieder=7 revision_nach=1 rechte_delta=0 befunde=[version_nicht_2=4 statt 0, historie_nicht_1_2=4 statt 0, outbox_nicht_1_2=4 statt 0, ohne_ereignis_des_zurueckschreibens=4 statt 0]
+KOORDINATOR Gegenfall ohne-wirkung Exit=1 Worker=0
+CREATE FUNCTION
+CREATE TRIGGER
+144a37d4687580309ca83dc4ee62a673b1fc6c0122481ad12016bb3075fe8055
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r1 status={QUARANTINED=1, COMPLETED=3}
+BEOBACHTET A-lauf1-r1 sekunden=0.879
+LAUF A-lauf1-r1 replikate=1 auftraege=4 start_ns=1796751415289749059 dauer_ns=600090802 je_s=5.00
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[3] verarbeitet=[3] schreib_rollback=0 alle_rollback=1
+  COMMIT_ZEITEN_NS rechte_halten_summe=182700920 rechte_warten_summe=4222870 kette_halten_summe=23461414 kette_warten_summe=2451769 schreib_tx_summe=189900877 schreib_tx_mittel=63300292.33 schreib_tx_p50=4.391832E7 ausserhalb_mittel=136729975.00
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=1 rechte_shared_halten_summe=18391689 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=4 summe_ns=134301780 p50_ns=1.63939415E7
+  PRUEFUNG status=FAIL restbestand=1 mehrfach_uebernommen=0 digest=e1c344d3daf73d9780efff2f6f1b8f07a572ffbb08f15f4a2a6b1716417580fc kettenglieder=10 revision_nach=1 rechte_delta=0 befunde=[restbestand=1 statt 0, ergebnisabweichung=1 statt 0, version_nicht_2=1 statt 0, historie_nicht_1_2=1 statt 0, outbox_nicht_1_2=1 statt 0, ohne_ereignis_des_zurueckschreibens=1 statt 0]
+   status    | count 
+-------------+-------
+ COMPLETED   |     3
+ QUARANTINED |     1
+(2 rows)
+
+  PRUEFUNG status=FAIL restbestand=1 mehrfach_uebernommen=0 digest=e1c344d3daf73d9780efff2f6f1b8f07a572ffbb08f15f4a2a6b1716417580fc kettenglieder=10 revision_nach=1 rechte_delta=0 befunde=[restbestand=1 statt 0, ergebnisabweichung=1 statt 0, version_nicht_2=1 statt 0, historie_nicht_1_2=1 statt 0, outbox_nicht_1_2=1 statt 0, ohne_ereignis_des_zurueckschreibens=1 statt 0]
+AUFTRAGSENDE A-lauf1-r1 status={QUARANTINED=1, COMPLETED=3}
+KOORDINATOR Gegenfall terminal Exit=1 Worker=0
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+BEOBACHTET A-lauf1-r1 sekunden=0.034
+ABBRUCH A-lauf1-r1 grund=Replikat 1 vorzeitig beendet: Probe
+steuerung: IllegalStateException: Replikat 1 vorzeitig beendet: Probe | Replikat 1: Probe
+ABBRUCH A-lauf1-r1 grund=Replikat 1 vorzeitig beendet: Probe
+KOORDINATOR Gegenfall Workerfehler Exit=2

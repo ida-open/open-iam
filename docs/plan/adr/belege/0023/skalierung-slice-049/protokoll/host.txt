@@ -1,0 +1,46 @@
+vorher 2026-12-08T17:56:39Z
+CPU 2 SMT 2-3
+CPU 4 SMT 4-5
+CPU 6 SMT 6-7
+CPU 8 SMT 8-9
+docker k3d-viper-registry registry:2
+docker-last k3d-viper-registry 0.00% 6.418MiB / 31.07GiB
+    PID PSR %CPU COMMAND
+1480316   5 99.6 Suricata-Main
+4148284  14 26.3 code
+1603527   2 13.3 chrome
+ 905256  12 11.8 code
+1455012   2 11.7 chrome
+ 789223  12 10.7 code
+1992298   7  6.6 containerd
+1824216  16  5.8 chrome
+ 925230   2  4.8 Xorg
+1553722  17  3.4 codex
+ 925544   6  2.4 gnome-shell
+1603332   2  2.2 chrome
+ 925771   0  2.1 gvfs-udisks2-vo
+ 988510   6  1.9 dockerd
+4149914  10  1.7 code
+nachher 2026-12-08T18:35:32Z
+CPU 2 SMT 2-3
+CPU 4 SMT 4-5
+CPU 6 SMT 6-7
+CPU 8 SMT 8-9
+docker k3d-viper-registry registry:2
+docker-last k3d-viper-registry 0.00% 11.46MiB / 31.07GiB
+    PID PSR %CPU COMMAND
+1664368   5  100 Suricata-Main
+4148284   0 26.8 code
+1603527  12 13.3 chrome
+ 905256  16 13.2 code
+1455012   8 11.6 chrome
+ 789223   3 10.8 code
+1992298   7  6.6 containerd
+1824216  13  5.4 chrome
+ 925230   8  4.8 Xorg
+1553722  17  3.4 codex
+ 925544  13  2.4 gnome-shell
+1603332   7  2.2 chrome
+ 925771   2  2.1 gvfs-udisks2-vo
+ 988510   6  1.9 dockerd
+ 761987   3  1.8 chrome
