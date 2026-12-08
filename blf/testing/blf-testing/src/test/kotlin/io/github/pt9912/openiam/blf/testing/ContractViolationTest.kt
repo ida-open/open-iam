@@ -72,7 +72,7 @@ class ContractViolationTest {
         v("object-store", Defect.PAGE_AFTER_INCLUSIVE, "ISO-01", "ISO-02", "PERS-CT-20"),
         v("object-store", Defect.PAGE_IGNORES_LIMIT, "ISO-01", "ISO-02", "PERS-CT-20"),
         v("object-store", Defect.PAGE_IGNORES_AFTER, "ISO-01", "PERS-CT-20"),
-        v("object-store", Defect.PAGE_BY_VALUE_IGNORES_AFTER, "ISO-02"),
+        v("object-store", Defect.PAGE_BY_VALUE_IGNORES_AFTER, "ISO-02", "PERS-CT-20"),
         v("object-store", Defect.PAGE_BY_VALUE_DUPLICATES, "ISO-02"),
         v(
             "object-store", Defect.FORM_TABLE_SEARCHES_COLUMN,

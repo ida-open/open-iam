@@ -25,9 +25,8 @@ import java.util.UUID
  *
  * Der Aufrufer deklariert den Typ `contract-object` mit den Attributen `name` (Text), `code` (Text, `@Unique`) und
  * `email` (Text, `DETERMINISTIC` und `@Unique`, Gleichheitsformen in der Formtabelle), `phone` (Text,
- * `DETERMINISTIC`, Gleichheitsformen in der Formtabelle), `amount` (DECIMAL mit mindestens vier Stellen
- * und mindestens zwei Nachkommastellen), `dueDate` (DATE) und `scheduledAt` (DATETIME, UTC mit Mikrosekunden)
- * sowie die Relationsarten
+ * `DETERMINISTIC`, Gleichheitsformen in der Formtabelle), `amount` (DECIMAL(4,2)), `dueDate` (DATE) und
+ * `scheduledAt` (DATETIME, UTC mit Mikrosekunden) sowie die Relationsarten
  * `contract-relation` und `contract-relation-single` (`max` 1) von `contract-object` nach `contract-object`.
  */
 class ObjectStoreSubject(val unitOfWork: UnitOfWork, val store: ObjectStore, val relations: RelationStore)

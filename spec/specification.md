@@ -1482,8 +1482,9 @@ Technische Ausführung von
    bisherige Kodierung für Text, Wahrheitswerte, Ganzzahlen und MAC bleibt erhalten. DATE und DATETIME
    verwenden den UTC-Jahresbereich 0001 bis 9999. Ein Wert außerhalb der kanonischen Darstellung führt beim
    neuen Aufruf zu `SCHEMA_VALIDATION_FAILED` und beim Vergleich zu `COMMAND_ID_CONFLICT`.
-   Eine kanonische Dezimalzahl eines Befehls umfasst höchstens 1 MiB ASCII-Bytes samt Vorzeichen und Dezimalpunkt.
-   Die Prüfung bestimmt die Länge vor der Expansion der Dezimalschreibweise. Eine Überschreitung führt beim neuen
+   Die kanonischen Dezimalzahlen eines Objektbefehls umfassen zusammen höchstens 1 MiB ASCII-Bytes, jeweils samt
+   Vorzeichen und Dezimalpunkt. Die Prüfung zieht die Länge jeder Zahl vor der Expansion vom Befehlsbudget ab.
+   Eine Überschreitung führt beim neuen
    Aufruf zu `SCHEMA_VALIDATION_FAILED`, beim Vergleich mit einer bestehenden Aufzeichnung zu `COMMAND_ID_CONFLICT`,
    jeweils ohne Wirkung. Diese Kodiergrenze ändert keine Attributdeklaration und kein Auswertungsbudget (SPEC-208).
    Der Wert eines pseudonymisierten Attributs geht als MAC ein: `PseudonymKeyProvider.mac` mit dem aktiven

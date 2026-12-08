@@ -114,6 +114,16 @@ class ObjectComponentTest {
     }
 
     @Test
+    fun `native Digestwerte verwenden ihre Wertart und die genaue kanonische Darstellung`() {
+        component.create(writer, portableCreation())
+        val expected = """{"properties":{"amount":{"decimal":12.5},"dueDate":{"date":"2026-01-03"},"given_name":"Ada",""" +
+            """"key":"00000000-0000-0000-0000-000000000001","labels":{"textList":["alpha-neu","beta-neu"]},""" +
+            """"numbers":{"integerList":[6,7]},"phase":"OPEN","scheduledAt":{"dateTime":"2026-01-03T08:30:45.123456Z"}},""" +
+            """"relations":[],"schemaVersion":null,"typeId":"identity"}"""
+        assertEquals(Sha256.hex(expected), state.commands.values.single().first.digest)
+    }
+
+    @Test
     fun `Replay haelt Listenfolge und UTC Mikrosekunde und fragt die portablen Werte erneut`() {
         val command = portableCreation()
         val created = component.create(writer, command)
@@ -174,6 +184,25 @@ class ObjectComponentTest {
         }
         assertEquals(1, state.outbox.size)
         assertEquals(1, state.commands.size)
+    }
+
+    @Test
+    fun `ein Befehl verbraucht sein Dezimalbudget ueber alle Dezimalattribute hinweg`() {
+        val decimal = ObjectValue.Decimal(BigDecimal(BigInteger.ONE, -550_000))
+        fun content(properties: Map<String, ObjectValue>) =
+            ObjectCommandContent(TenantId("a"), "identity", emptyMap(), properties)
+        content(mapOf("amount" to decimal)).fresh(emptySet(), null)
+        content(mapOf("otherAmount" to decimal)).fresh(emptySet(), null)
+        val both = mapOf("amount" to decimal, "otherAmount" to decimal)
+        val fresh = assertThrows<BlfException> { content(both).fresh(emptySet(), null) }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, fresh.code)
+        val command = portableCreation()
+        component.create(writer, command)
+        val replay = assertThrows<BlfException> {
+            component.create(writer, command.copy(properties = command.properties + both))
+        }
+        assertEquals(ErrorCode.COMMAND_ID_CONFLICT, replay.code)
+        assertEquals(1, state.outbox.size)
     }
 
     @Test

@@ -14,28 +14,25 @@ import java.security.MessageDigest
  * (RFC 8785 verlangt wohlgeformten Text). Zahlen unter 2^53 und wohlgeformte Zeichenketten stimmen überein.
  */
 object CanonicalJson {
-    fun write(value: Any?): String = render(value, command = false)
+    fun write(value: Any?): String = render(value, decimals = null)
 
     fun bytes(value: Any?): ByteArray = write(value).toByteArray(Charsets.UTF_8)
 
     /** Kanonischer Befehlsinhalt mit exakten Dezimalzahlen nach SPEC-443 Nr. 3. */
-    fun writeCommand(value: Any?): String = render(value, command = true)
+    fun writeCommand(value: Any?): String = render(value, CommandDecimals())
 
     class CommandDecimalTooLarge : RuntimeException()
 
-    private fun render(value: Any?, command: Boolean): String =
-        StringBuilder().also { append(it, value, command) }.toString()
+    private fun render(value: Any?, decimals: CommandDecimals?): String =
+        StringBuilder().also { append(it, value, decimals) }.toString()
 
-    private fun append(out: StringBuilder, value: Any?, command: Boolean) {
+    private fun append(out: StringBuilder, value: Any?, decimals: CommandDecimals?) {
         when (value) {
             null -> out.append("null")
             is String -> appendString(out, value)
             is Boolean -> out.append(value)
             is Long, is Int -> out.append(value.toString())
-            is BigDecimal -> {
-                require(command) { "BigDecimal ist nur in kanonischem Befehlsinhalt zulässig" }
-                out.append(commandDecimal(value))
-            }
+            is BigDecimal -> out.append(requireNotNull(decimals) { "kein Wert des kanonischen JSON: BigDecimal" }.text(value))
             is Map<*, *> -> {
                 out.append('{')
                 value.entries
@@ -45,7 +42,7 @@ object CanonicalJson {
                         if (index > 0) out.append(',')
                         appendString(out, key)
                         out.append(':')
-                        append(out, item, command)
+                        append(out, item, decimals)
                     }
                 out.append('}')
             }
@@ -53,7 +50,7 @@ object CanonicalJson {
                 out.append('[')
                 value.forEachIndexed { index, item ->
                     if (index > 0) out.append(',')
-                    append(out, item, command)
+                    append(out, item, decimals)
                 }
                 out.append(']')
             }
@@ -61,24 +58,28 @@ object CanonicalJson {
         }
     }
 
-    private fun commandDecimal(value: BigDecimal): String {
-        val normalized = try {
-            value.stripTrailingZeros()
-        } catch (_: ArithmeticException) {
-            throw CommandDecimalTooLarge()
-        }
-        val digits = normalized.precision().toLong()
-        val scale = normalized.scale().toLong()
-        val length = when {
-            scale <= 0 -> digits - scale
-            digits > scale -> digits + 1
-            else -> scale + 2
-        } + if (normalized.signum() < 0) 1 else 0
-        if (length > COMMAND_DECIMAL_BYTES) throw CommandDecimalTooLarge()
-        return normalized.toPlainString()
-    }
+    /** Jede Befehlsdarstellung erhält ein eigenes Budget für die expandierten Dezimalzahlen. */
+    private class CommandDecimals {
+        private var remaining = 1_048_576L
 
-    private const val COMMAND_DECIMAL_BYTES = 1_048_576L
+        fun text(value: BigDecimal): String {
+            val normalized = try {
+                value.stripTrailingZeros()
+            } catch (_: ArithmeticException) {
+                throw CommandDecimalTooLarge()
+            }
+            val digits = normalized.precision().toLong()
+            val scale = normalized.scale().toLong()
+            val length = when {
+                scale <= 0 -> digits - scale
+                digits > scale -> digits + 1
+                else -> scale + 2
+            } + if (normalized.signum() < 0) 1 else 0
+            if (length > remaining) throw CommandDecimalTooLarge()
+            remaining -= length
+            return normalized.toPlainString()
+        }
+    }
 
     private fun appendString(out: StringBuilder, value: String) {
         out.append('"')

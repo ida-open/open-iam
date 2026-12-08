@@ -106,7 +106,7 @@ internal class ObjectCommandContent(
         }
         is ObjectValue.TextList -> mapOf("textList" to value.values)
         is ObjectValue.IntegerList -> mapOf("integerList" to value.values)
-        is PseudonymizedValue, UndeterminedValue -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        is PseudonymizedValue, UndeterminedValue -> throw BlfException(encodingError)
         null -> null
     }
 
