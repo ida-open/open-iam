@@ -35,15 +35,15 @@ fachlich zulässige vorbereitete Entwürfe. Er hält die ursprünglichen Bytes u
 
 ## 2. Definition of Done
 
-- [ ] Ein typisierter Codec führt jede Feldgruppe zu den kanonischen Bytes und zurück. Pflichtlisten wie
+- [x] Ein typisierter Codec führt jede Feldgruppe zu den kanonischen Bytes und zurück. Pflichtlisten wie
       `evaluations[].matchedRuleIds` bleiben als leere Liste erhalten, wenn der Feldvertrag die Liste verlangt.
-- [ ] Beide Ketten lesen die vollständig gespeicherten Gruppen online und aus dem Archiv. Schemaänderungen sind
+- [x] Beide Ketten lesen die vollständig gespeicherten Gruppen online und aus dem Archiv. Schemaänderungen sind
       additiv. Die bestehenden `payload`-Textspalten tragen die Ergänzungen. Der Decoder erkennt fremde
       Schlüssel und behält die getrennt gelesenen Kernfelder und Hashes.
-- [ ] PostgreSQL-Roundtrips mit unabhängigen Sollbytes und SHA-256-Werten belegen jede zusätzliche Gruppe,
+- [x] PostgreSQL-Roundtrips mit unabhängigen Sollbytes und SHA-256-Werten belegen jede zusätzliche Gruppe,
       ein Archivglied, die Weiterführung eines Altglieds und ein eingebettetes U+0000.
-- [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
-- [ ] Review, Verifikation, Risikoausgänge, Beobachtung und Closure-Lerneintrag sind belegt.
+- [x] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
+- [x] Review, Verifikation, Risikoausgänge, Beobachtung und Closure-Lerneintrag sind belegt.
 
 ## 3. Plan (vor Code)
 
@@ -108,11 +108,27 @@ verbleibenden Prüfpfad der Wave 004.
 ## 6. Risiken und offene Punkte
 
 - Ein gemeinsamer fehlerhafter Encoder lässt Writer und Sollwert gleich aussehen. Feste unabhängige
-  Bytevektoren und der Übergang vom Alt- zum Neuglied machen die Abweichung sichtbar. **Ausgang:** bei Closure.
+  Bytevektoren und der Übergang vom Alt- zum Neuglied machen die Abweichung sichtbar. **Ausgang:** eingetreten im
+  Solltext der Pflichtliste. Ein korrigierter fester Vektor und die gezielten Gegenproben unterscheiden Produkt und
+  Orakel.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert.** Mandanten- und Installationskette lesen die 26 Ergänzungsgruppen aus ihren bestehenden
+  Payloads. Altglied, Archiv, Pflichtlisten und eingebettetes U+0000 sind durch feste Byte- und Hashorakel belegt.
+- **Was ging anders als geplant.** Die unabhängige Verifikation erkannte ein Zusatzzeichen im Soll-JSON.
+  Das korrigierte Orakel ist auf beiden JDKs grün. Jede der vier Modellmutationen trifft dort genau einen Fall.
+- **Steering-Loop-Eintrag.** Ein Gegenlauf prüft den grünen Ausgang und vergleicht die vollständige Menge der
+  beobachteten Fehler mit den erwarteten Fällen.
+- **Beobachtungs-Register.** `BEO-ALL/tragende-stelle-ohne-fall` ist gesichtet. Fünf isolierte
+  PostgreSQL-Gegenproben
+  treffen erwartete Fehler beim Lesen, an der Kettenbindung oder an der Archivgrenze.
+- **Folge-Slices.** Slice 249 nutzt die gespeicherte Feldgruppe `bindingChange`. Wave 004 trägt die Einbindung
+  von `AuditVerifier` und die Lesart leerer Strukturen in CO-004 Teil 4b.
+- **Belege auf `main` (`1acc8e21`).** `make gates` und die drei Durchstiche sind grün.
+  Die XML-Berichte zählen 148 PostgreSQL-Fälle, 13 Keycloak-Fälle und einen Gesamtpfad.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-265-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-265-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

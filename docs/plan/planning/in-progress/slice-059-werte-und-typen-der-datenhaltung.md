@@ -49,10 +49,12 @@ Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R
 
 - Die Schemaableitung und die Registrierung der Ressourcen trägt `slice-053`. Hier werden deklarierte Spaltentypen
   und die vorhandenen Schreib- und Leseroutinen gemeinsam umgestellt.
-- Schlüssel und Aufbewahrung des `CommandStore` trägt `slice-256`. Mandantensatz und Sperrhistorie trägt `slice-262`.
+- Schlüssel und Aufbewahrung des `CommandStore` trägt `slice-256` . Mandantensatz und Sperrhistorie trägt
+  `slice-262` .
   Ihre PostgreSQL-Fälle halten die bereits gelieferten Verträge.
 - Die produktiven Ergänzungen am Prozesszustand und der Prozessschritt tragen `slice-057` und Wave 004.
-  Die Prozessspalten des vorhandenen Wegs werden hier typisiert. Der vorhandene Abfrage- und Seitenvertrag gilt weiter.
+  Die Prozessspalten des vorhandenen Wegs werden hier typisiert. Der vorhandene Abfrage- und Seitenvertrag gilt
+  weiter.
 - Die IAM-Fachpfade in Wave 005 tragen `valid_to` und Zeitindizes für Zuweisung (SPEC-309 und SPEC-316),
   die Datierungsspalten und ihre fünf Indizes (SPEC-341 Nr. 5), `grant_key` (SPEC-366 Nr. 5) sowie
   `stable_id`, `trace_context`, `activation_pending` und das fachliche Entfernen von `desired` (SPEC-451).
@@ -65,27 +67,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PERS-CT-09` belegt am produktiven `RecordStore` die Sperre fehlender Schlüssel, den Vorrang für wartendes
+- [x] `PERS-CT-09` belegt am produktiven `RecordStore` die Sperre fehlender Schlüssel, den Vorrang für wartendes
       `EXCLUSIVE` und den sofortigen Wiederaufruf des geteilten Halters bei `get` und `find`. Gegenfälle belegen
-      getrennte Mandanten, Installationsbereich, Tabellen, Schlüsselbestandteile und `TEXT`- gegenüber `UUID`-Werten.
-- [ ] PostgreSQL hält alle acht Wertarten aus `SPEC-470` Nr. 4. Der SQL-Fall beobachtet Spaltentyp, Rücklesewert,
+      getrennte Mandanten, Installationsbereich, Tabellen, Schlüsselbestandteile und `TEXT` - gegenüber `UUID`
+      -Werten.
+- [x] PostgreSQL hält alle acht Wertarten aus `SPEC-470` Nr. 4. Der SQL-Fall beobachtet Spaltentyp, Rücklesewert,
       fehlenden Wert und die typgerechten Vergleiche in Schlüssel, CAS und Abfrage. Er weist einen falschen
       Port-Werttyp als Programmfehler aus. Die Migration liest vorhandene Werte nach der Umstellung gleichwertig.
-- [ ] Im Prozessdurchstich belegen der native UUID- und UTC-Zeitwert, der JSON-Prozessstand und der fällige
+- [x] Im Prozessdurchstich belegen der native UUID- und UTC-Zeitwert, der JSON-Prozessstand und der fällige
       Arbeitsindex Anlage und Fortsetzung einer Instanz. Korrelationsspalten halten 128 Zeichen und ursprüngliche
       Schreibweise in beiden Auditketten, Instanz und Provisionierungsauftrag. `PERS-CT-14` belegt die Trennung
       zweier Textschreibweisen. Die vorgesehenen Referenzdurchstiche sind grün.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
+  eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -123,7 +127,8 @@ und Base64url-Bytefolgen behalten `TEXT` gemäß SPEC-470 Nr. 4.
 
 Schemaressource, SQL und laufender Aufrufer wechseln gemeinsam. Die Bestandsprobe startet mit den bisherigen
 Spaltentypen und prüft nach Migration negative und positive Epoch-Millisekunden, ISO-Zeit, UUID, JSON und SQL-NULL.
-Der Migrationsschritt prüft vorab Länge, Konvertierbarkeit und mögliche Schlüsselkollisionen. Ungültige Bestandswerte
+Der Migrationsschritt prüft vorab Länge, Konvertierbarkeit und mögliche Schlüsselkollisionen. Ungültige
+Bestandswerte
 brechen die Migration atomar ab. Der in
 [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md) beschriebene Konvertierungsweg verwendet
 bei Typwechseln `USING`. Der PostgreSQL-Adapter trägt die dialektspezifische Konvertierung. Der gepinnte
@@ -172,7 +177,8 @@ gegen den tatsächlich von d-migrate ergänzten Referenzaufbau.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `wave-003-persistenz` ist eröffnet und führt diesen Slice in ihrer Slice-Liste, und
+**Start** (`next` → `in-progress` ): `wave-003-persistenz` ist eröffnet und führt diesen Slice in ihrer Slice-Liste,
+und
 `slice-053` liegt in `done/`; beide ändern die Tabellen des Wegs.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -197,7 +203,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bestehende Textwerte sind nicht verlustfrei konvertierbar. Der Vorabtest prüft auch Kollisionen durch die
-  Gleichheit des neuen SQL-Typs. **Ausgang:** bei Closure.
+  Gleichheit des neuen SQL-Typs. **Ausgang:** entfallen für konvertierbare Altdaten. UUID-Kollision, Überlänge und
+  ein später JSON-Fehler rollen vollständig zurück.
 - Die kanonischen Urheberdokumente benötigen den byteerhaltenden Spaltentyp `text` nach SPEC-470 Nr. 4.
   [SPEC-454 Nr. 11](../../../../spec/specification.md#spec-454--prozess-port) und
   [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
@@ -208,7 +215,8 @@ dasteht.
   [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
   nennt für diese Dokumente `text`. **Ausgang:** entfallen durch Abgleich der Feldregel.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Gezielt entnommene Schlüsselsperre, Seitenprüfung, Dezimalpräzision, Epochumrechnung und
+  Scope-Bindung färben ihre Fälle rot.
 
 ## 7. Closure-Notiz
 
@@ -224,12 +232,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert.** Alle acht Speicherwertarten und alle fünf migrierten Tabellen sind im echten Katalog
+  geprüft. Der Adapter sperrt fehlende Schlüssel in Mandant und Installation und prüft nach dem Warten die Seite
+  erneut.
+- **Was ging anders als geplant.** Urheber, Sollzustand und Verifikation bleiben kanonische JSON-Dokumente in
+  Textspalten. Die Testgegenproben halten U+0000 und den genauen Übergang zwischen Sekunde und Millisekunde fest.
+- **Steering-Loop-Eintrag.** Seiten- und Schlüsselorakel beobachten eine blockierte Transaktion in PostgreSQL.
+  Gleichheit des logischen Installationsschlüssels wird über unterschiedliche Transaktionsscopes geprüft.
+- **Beobachtungs-Register.**
+  [BEO-ALL/tragende-stelle-ohne-fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-059.md)
+  trägt den zuerst fehlenden Seiten- und Installationsfall.
+- **Folge-Slices.** Slice 257 bindet die Objekt- und Relationsspeicher an das Registry-Schema.
+  Wave 007 trägt den Produktions-Migrationslauf und die Kompositionsparität.
+- **Risiken aus §6.** Ungültige Altdaten lassen den ursprünglichen Stand bestehen. Die Gegenproben und die
+  öffentliche
+  Umstellungsnotiz halten die Speicher- und API-Grenzen fest.
+- **Belege auf `main` (`1acc8e21`).** `make gates` und die drei Durchstiche sind grün.
+  Die XML-Berichte zählen 148 PostgreSQL-Fälle, 13 Keycloak-Fälle und einen Gesamtpfad.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-059-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-059-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

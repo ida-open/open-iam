@@ -30,19 +30,20 @@ Der produktive Neuberechnungslauf nimmt den Rechtezähler vor den übrigen Sperr
 aus den aktiven Ständen und prüft deren Versionen unter der Sperre vor dem Schreiben.
 
 [slice-255](../done/slice-255-rechte-und-paketzaehler-in-postgresql.md) liefert den Speicheradapter.
-[slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) misst den Durchsatz des gebauten Pfads.
+[slice-049](../open/slice-049-skalierungsmessung-mit-rechterelevanten-werten.md) misst den Durchsatz des gebauten
+Pfads.
 Die anderen schreibenden Anwendungsfälle übernehmen die Sperren in ihren produktiven Kern- und IAM-Slices.
 
 ## 2. Definition of Done
 
-- [ ] Übernehmen, Quarantäne und Rücksetzen nehmen den Zähler vor dem Mandantensatz geteilt. Das Zurückschreiben
+- [x] Übernehmen, Quarantäne und Rücksetzen nehmen den Zähler vor dem Mandantensatz geteilt. Das Zurückschreiben
       nimmt ihn geteilt oder erhöht ihn nach der Einordnung der berechneten Ausgaben und ihrer Eingaben.
-- [ ] Ein Versionswechsel zwischen Vorbereitung und Sperre erzwingt Neubeginn. Datenbankfälle prüfen geteilte
+- [x] Ein Versionswechsel zwischen Vorbereitung und Sperre erzwingt Neubeginn. Datenbankfälle prüfen geteilte
       Parallelität, Vorrang einer wartenden Erhöhung und erneute Einordnung nach Versionswechsel.
-- [ ] Die Referenzkomposition bindet den PostgreSQL-Zähler im laufenden Worker. Die Maßpunkte für Wartezeit und
+- [x] Die Referenzkomposition bindet den PostgreSQL-Zähler im laufenden Worker. Die Maßpunkte für Wartezeit und
       Haltezeit lassen sich je Sperrmodus für `slice-049` erfassen.
-- [ ] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
-- [ ] Doku, Closure-Notiz, Lerneintrag und Risikoausgänge liegen vor. Das Beobachtungs-Register ist gesichtet.
+- [x] `make gates` und die Durchstiche sind grün. Unabhängiger Review und Verifikation sind belegt.
+- [x] Doku, Closure-Notiz, Lerneintrag und Risikoausgänge liegen vor. Das Beobachtungs-Register ist gesichtet.
 
 ## 3. Plan (vor Code)
 
@@ -72,11 +73,13 @@ Eine fremde Lease hat keine Wirkung. Erst der erfolgreiche Versuch schreibt Obje
 Auftragsabschluss zusammen. Übernehmen, Quarantäne und Rücksetzen nehmen den Zähler geteilt.
 
 **Aktivierung und Sensor.** Die echte Regelpaketaktivierung nimmt `ADVANCE` vor Mandant und Katalogschlüssel.
-Eine idempotente Wiederholung erhöht den Zähler nicht dauerhaft. Der Durchstich beobachtet die geteilte Parallelität,
+Eine idempotente Wiederholung erhöht den Zähler nicht dauerhaft. Der Durchstich beobachtet die geteilte
+Parallelität,
 den wartenden Aktivierer und den nachfolgenden Worker an ihren PostgreSQL-Sperren. Der vor dem Paketwechsel
 vorbereitete Worker verwirft den ersten Schreibversuch. Gegenproben entziehen Aktivierungssperre,
 Versionsvergleich und Rollback. Die Messung erfasst pro Versuch Modus, Sperranforderung, Erhalt der Sperre
-und Commit mit Ergebnis. Fehlgeschlagene Versuche und erfolgreich festgeschriebene Erhöhungen bleiben unterscheidbar.
+und Commit mit Ergebnis. Fehlgeschlagene Versuche und erfolgreich festgeschriebene Erhöhungen bleiben
+unterscheidbar.
 Der produktive dynamische Versionswechsel im Durchstich ist die Regelpaketaktivierung. Eine Modellumschaltung im
 Speichertest prüft getrennt den Wechsel von geteiltem zum erhöhenden Modus und die Abweisung unlesbarer Stände.
 
@@ -110,13 +113,31 @@ Gegenproben, Review und Lerneintrag liegen vor.
 ## 6. Risiken und offene Punkte
 
 - Eine alte Vorbereitung stuft einen Auftrag nach einem Modell- oder Paketwechsel weiter als geteilt ein.
-  Der Datenbankfall wechselt die Version, während der Auftrag auf die Sperre wartet. **Ausgang:** bei Closure.
+  Der Datenbankfall wechselt die Version, während der Auftrag auf die Sperre wartet. **Ausgang:** entfallen.
+  Versionsvergleich und Rollback sind unabhängig rot unter Mutation.
 - Die Messung vermischt Warte- und Haltezeit oder zählt fehlgeschlagene Sperrversuche als erfolgreiche Aufträge.
-  Die Gegenprobe protokolliert jeden Versuch mit Ergebnis. **Ausgang:** bei Closure.
+  Die Gegenprobe protokolliert jeden Versuch mit Ergebnis. **Ausgang:** entfallen im Messkanal. Der Gegenfall
+  erkennt fehlende Commit-Zeitpunkte, der Mini-Lauf belegt SHARED.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+- **Was hat funktioniert.** Geteilte Worker laufen in PostgreSQL parallel. Ein wartendes `ADVANCE` erhält Vorrang.
+  Ein zwischen Vorbereitung und Schreiben geänderter Stand erzwingt Wiederholung ohne fortgeschriebenen Zähler.
+- **Was ging anders als geplant.** Die Messdatei enthält je Sperrversuch beide Commit-Zeitpunkte. Die Gegenprobe
+  erhält
+  die Datenzeilen und entzieht genau diese Spalten. So lässt sich ihre Auswirkung auf die Messung getrennt prüfen.
+- **Steering-Loop-Eintrag.** Das Messorakel prüft Ende und Zeitfolge pro Versuch und unterscheidet bestätigte
+  Aufrufe
+  von einem Abbruch oder einer Rücknahme.
+- **Beobachtungs-Register.** `BEO-ALL/aussage-ueber-den-messumfang-hinaus` ist gesichtet. Die Mini-Messung mit 24
+  Aufträgen je Konfiguration bestätigt 53 geteilte Sperrversuche einschließlich 48 Schreibtransaktionen.
+- **Folge-Slices.** Slice 049 misst den Durchsatz beider Bestände. Der zweite Bestand braucht einen produktiv
+  aktivierten
+  Modellstand. Die Mini-Messung verwendet den Stand ohne aktives Modell.
+- **Belege auf `main` (`1acc8e21`).** `make gates` und die drei Durchstiche sind grün.
+  Die XML-Berichte zählen 148 PostgreSQL-Fälle, 13 Keycloak-Fälle und einen Gesamtpfad.
+  [Unabhängige Nachschau](../../../reviews/2026-12-08-slice-263-r3.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-263-verifikation.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

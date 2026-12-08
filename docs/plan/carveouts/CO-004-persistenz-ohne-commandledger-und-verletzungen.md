@@ -7,11 +7,11 @@
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
 
-**Geltungsbereich:** Teil 4b. Die übrigen Audit-Feldgruppen und ihre Behandlung im Verifier.
+**Geltungsbereich:** Teil 4b. Einbindung des Audit-Verifiers und Lesart leerer Strukturen.
 
 **Folge-Slice:**
 [slice-265](../planning/in-progress/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
-trägt die PostgreSQL-Speicherform. Die Einbindung des Verifiers und die Governance-Lesart liegen in `wave-004-kern`.
+belegt die PostgreSQL-Speicherform. Die Einbindung des Verifiers und die Governance-Lesart liegen in `wave-004-kern`.
 
 **Beleg für die aufgelösten Teile 1 bis 3:**
 [slice-053](../planning/done/slice-053-commandledger-verletzungen-und-schemaressource.md)
@@ -87,8 +87,7 @@ Review und Verifikation prüfen die Ausnahme und halten den Beleg für ihre Aufl
 
 | Datei | Stelle | Grenze |
 |---|---|---|
-| `blf-model` · `AuditJson.kt` | `requireSupported` | Eingabegrenze der bereits gespeicherten Audit-Feldgruppen |
-| `blf-persistence-postgresql` · `PostgresAuditRows.kt` | Zeilendecoder | Rückleseform für die bereits gespeicherten Audit-Feldgruppen |
+| [`wave-004-kern`](../planning/in-progress/roadmap.md) | Bindung von `AuditVerifier` | Periodische Prüfung und Lesart leerer Strukturen |
 
 ## Verifikation (nach Auflösung)
 
@@ -111,3 +110,4 @@ Review und Verifikation prüfen die Ausnahme und halten den Beleg für ihre Aufl
 | 2026-12-03 | Teil 4 aufgelöst für die Felder von `AuditEventDraft`, Rest als Teil 4b: `slice-055` führt `governance` nach `SPEC-314` Nr. 4 b) und c) samt `transition` (auch bei Abweisung), speichert sie als kanonisches JSON, `content` nach `SPEC-123` a) (1) bis (3) mit festen Vektoren, `drift` mit `count` als Zahl und `found` als Wahrheitswert (Review: neun von zehn Mutationen rot, die zehnte äquivalent). Teil 4b führt `installationId` und die übrigen Felder von `AuditEvent`, Träger die Zeile `wave-003-persistenz` der Roadmap | [Verifikation von `slice-055`](../planning/done/wave-002-ports/archive.zip) V-2, V-4, [Review](../planning/done/wave-002-ports/archive.zip) F-2 |
 | 2026-12-08 | Weiter aktiv. Ledger, produktive Fehlerabbildung und Schemaressourcen liegen bei `slice-053`. Teil 4b betrifft Schreiben und Lesen in W003 sowie den Prüfpfad in W004. | [Audit der Port-Welle](../planning/done/wave-002-ports-results.md#carveout-audit) |
 | 2026-12-08 | Teile 1 bis 3 aufgelöst. PostgreSQL belegt Ledger, strukturierte Fehlerabbildung und die installierten IAM-Modulressourcen. Teil 4b bleibt aktiv. | [Verifikation](../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md) auf `f4f0eca3` |
+| 2026-12-08 | Der Speicheranteil von Teil 4b ist belegt. Beide Ketten lesen die vollständigen Feldgruppen online und im Archiv. Die Verifier-Bindung bleibt offen. | [Verifikation von Slice 265](../../reviews/2026-12-08-slice-265-verifikation.md) |
