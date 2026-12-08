@@ -93,9 +93,10 @@ wenn alle Teile aufgelöst sind.
 4. **Audit-Form** (Träger `slice-055`; aufgelöst für die Felder von `AuditEventDraft`, Geschichte 2026-12-03):
    `governance` hat die Struktur nach `SPEC-314` Nr. 4 b) samt `transition` und kommt aus `blf_audit` verlustfrei
    zurück, und `ChainedAuditWriter.content` folgt `SPEC-123` Manipulationserkennung a) (1) bis (3) für diese Felder.
-4b. **Rest der Audit-Form** (Träger: Zeile `wave-003-persistenz` der Roadmap, Lesart zu leeren Objekten und Listen:
-   Zeile `wave-004-kern`): Ein Ereignis der Installation (`installationId` statt `tenantId`, Kettenwurzel der
-   Installation) und die übrigen Felder von `AuditEvent` nach `SPEC-123` (`decisionId`, `evaluations`, `lifecycle`,
+4b. **Rest der Audit-Form:** [slice-265](../planning/open/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
+   trägt die Speicherform. Die Lesart zu leeren Objekten und Listen liegt in `wave-004-kern`.
+   Ein Ereignis der Installation mit `installationId` und eigener Kettenwurzel sowie die übrigen Felder von
+   `AuditEvent` nach `SPEC-123` (`decisionId`, `evaluations`, `lifecycle`,
    `chainMaintenance` u. a.) sind in `AuditEventDraft` ausdrückbar. Die W003-Strecke schreibt sie kanonisch und
    liest sie vollständig zurück. W004 bindet `AuditVerifier` ein und weist die Behandlung leerer Objekte und Listen
    im Lesepfad nach.

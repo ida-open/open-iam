@@ -1,0 +1,98 @@
+# Slice slice-265: Alle Audit-Feldgruppen in PostgreSQL fortschreiben
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
+
+**Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md).
+
+**Berührte Spec-Stellen:** SPEC-123 · SPEC-222 · SPEC-249 · SPEC-352 · SPEC-441 Nr. 7 · SPEC-470.
+
+**Verantwortlich:** —
+
+**Autor:** Codex. **Datum:** 2026-12-08.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** PostgreSQL schreibt und liest alle kanonischen Gruppen vorbereiteter Audit-Entwürfe in der Mandanten-
+und Installationskette. Der Lieferpunkt trägt den Speicherteil von
+[CO-004 Teil 4b](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md#auflösungs-trigger).
+
+Die produzierenden Fachpfade bleiben in den Wellen 004 und 005. Wave 004 trägt die periodische Prüfung, die
+Aufbewahrung und die Lesart der Governance-Zustandsschlüssel bei Pflichtlisten. Der PostgreSQL-Nachweis nutzt
+fachlich zulässige vorbereitete Entwürfe. Er hält die ursprünglichen Bytes und Hashes der vorhandenen Ketten.
+
+## 2. Definition of Done
+
+- [ ] Ein typisierter Codec führt jede Feldgruppe zu den kanonischen Bytes und zurück. Pflichtlisten wie
+      `evaluations[].matchedRuleIds` bleiben als leere Liste erhalten, wenn der Feldvertrag die Liste verlangt.
+- [ ] Beide Ketten lesen die vollständig gespeicherten Gruppen online und aus dem Archiv. Schemaänderungen sind
+      additiv. Die neuen Felder können vorhandene Kernfelder und Hashes im Decoder nicht überlagern.
+- [ ] PostgreSQL-Roundtrips mit unabhängigen Sollbytes und SHA-256-Werten belegen jede zusätzliche Gruppe,
+      ein Archivglied, die Weiterführung eines Altglieds und ein eingebettetes U+0000.
+- [ ] `make gates` und die vorgesehenen Datenbank-Durchstiche sind grün.
+- [ ] Review, Verifikation, Risikoausgänge, Beobachtung und Closure-Lerneintrag sind belegt.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-model` | update | Gemeinsame typisierte kanonische Projektion, explizite Rückleseform und unabhängige Hashvektoren |
+| `blf-persistence-postgresql` | update | Additive optionale Textspalte für Mandantengruppen, Installations-Payload, gemeinsamer Lesepfad |
+| `referenzanwendung` | update | PostgreSQL-Orakel beider Ketten, Archiv und Rückleseprobe unter Mutation |
+| `harness/README.md` | update | Bindung der erweiterten Modell- und Datenbankfälle |
+
+Die Feldliste folgt der Sperrliste des heutigen Audit-Codecs. Sie umfasst `decisionId`, `evaluations`,
+`lifecycle`, `tenantChange`, `allowlistChange`, `ruleApproval`, `archiveChange`, `messagingChange`,
+`chainMaintenance`, `rejectionSummary`, `confirmation`, `organisation`, `zoneChange`, `principalLink`,
+`principalOpening`, `reidentification`, `pseudonymizationRun`, `rightsChange`, `referenceRemoval`,
+`source`, `sourceRun`, `inventory`, `targetSetting`, `targetChange`, `bindingChange` und `accountRelease`.
+
+Bei `chainMaintenance` halten getrennte Entwürfe die Form von `AUDIT_RETENTION`,
+`AUDIT_CHAIN_REMOVED` und `AUDIT_RESTORE`. Die festen Vektoren prüfen Reihenfolge, verschachtelte
+Pflichtliste, optional fehlende Schlüssel und die in der Spezifikation bestimmten Zahlen-, UUID- und
+Zeitformen. Eine Gegenprobe ändert genau einen Feldtyp in der kanonischen Projektion. Ein unabhängiger alter
+Vektor hält den ursprünglichen `eventHash` und den `previousHash`-Bezug des nächsten Glieds.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`):
+[slice-252](../done/slice-252-audit-ketten-in-postgresql-schreiben.md) ist abgeschlossen.
+[slice-253](../in-progress/slice-253-auditkette-und-ausstellerschluessel-lesen.md) liegt ebenfalls in `done/`.
+
+- `in-progress` → `next`: Eine Gruppe erfordert eine eigenständig lieferbare Schema- oder Portänderung.
+- `in-progress` → `open`: Ein fachlich gültiger Entwurf hat eine ungeklärte kanonische Form.
+
+## 5. Closure-Trigger
+
+Beide PostgreSQL-Ketten und der Archivpfad bestehen gegen unabhängige Byte- und Hashorakel. Die Gegenprobe,
+die unabhängigen Berichte und der Lerneintrag liegen vor. CO-004 führt den Speicherbeleg und den
+verbleibenden Prüfpfad der Wave 004.
+
+## 6. Risiken und offene Punkte
+
+- Ein gemeinsamer fehlerhafter Encoder lässt Writer und Sollwert gleich aussehen. Feste unabhängige
+  Bytevektoren und der Übergang vom Alt- zum Neuglied machen die Abweichung sichtbar. **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*`, Default des Repos.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` trägt die Gegenprobe.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

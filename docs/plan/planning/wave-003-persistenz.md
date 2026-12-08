@@ -58,6 +58,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-262](done/slice-262-mandantensatz-und-sperrhistorie-in-postgresql.md) | Mandantensatz und Sperrhistorie in PostgreSQL | SPEC-301 · SPEC-441 Nr. 3 |
 | [slice-263](open/slice-263-rechtezaehler-im-neuberechnungslauf.md) | Rechtezähler im Neuberechnungslauf | SPEC-386 Nr. 1 und Nr. 6 · SPEC-203 Nr. 2 |
 | [slice-264](in-progress/slice-264-check-spalten-im-postgresql-schema-pruefen.md) | CHECK-Spalten beim Ableiten des PostgreSQL-Schemas prüfen | SPEC-470 Nr. 3 c), Nr. 5 a) und Nr. 9 |
+| [slice-265](open/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md) | Alle Audit-Feldgruppen in PostgreSQL fortschreiben | SPEC-123 · SPEC-441 Nr. 7 |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
@@ -97,7 +98,8 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   [slice-129](done/wave-002-ports/slice-129-lastenheft-aenderungen-zu-ausstellern-und-zur-kette-der-installation.md)
   sind entschieden. [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) und
   SPEC-352 tragen Zähler und Sammelereignis. Ihre produktive Anbindung übernehmen Wave 004 und Wave 005.
-  `slice-252` und `slice-253` tragen Schreiben und Lesen der Kette in Wave 003. Weitere Quellen
+  `slice-252` und `slice-253` tragen Schreiben und Lesen der Kette in Wave 003.
+  `slice-265` trägt die verbleibenden gespeicherten Feldgruppen aus CO-004 Teil 4b. Weitere Quellen
   [slice-055](done/wave-002-ports/slice-055-audit-ereignis-nach-der-spezifikation.md) und
   [Archiv der Port-Slices](done/wave-002-ports/archive.zip).
 - **Ablage und Tresor.** `blf-archive-postgresql` übernimmt beim Schnitt des Ablageadapters die Byteordnung über
