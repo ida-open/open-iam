@@ -36,6 +36,7 @@ BEGIN
 
     ALTER TABLE iam_provisioning_order
         ALTER COLUMN correlation_id TYPE varchar(128),
+        ALTER COLUMN desired TYPE jsonb USING desired::jsonb,
         ALTER COLUMN subject_person_ids TYPE jsonb USING subject_person_ids::jsonb,
         ALTER COLUMN verification TYPE jsonb USING verification::jsonb,
         ALTER COLUMN created_at TYPE timestamptz USING

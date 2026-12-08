@@ -106,7 +106,8 @@ data class TargetPair(
 
 /**
  * Tabellen und Datensätze des Moduls (SPEC-451 Nr. 7). Spalten tragen den Namen ihres Felds in `snake_case`;
- * Zeitpunkte stehen als Millisekunden seit der Epoche, `desired` und `verification` als kanonisches JSON.
+ * Zeitspalten tragen UTC-Zeitpunkte. `desired`, `verification` und `subject_person_ids` tragen JSON-Werte.
+ * `causes` hält das kanonische Dokument einschließlich maskierter Steuerzeichen.
  */
 object ProvisioningRecords {
     const val ORDER_TABLE = "iam_provisioning_order"
@@ -134,7 +135,7 @@ object ProvisioningRecords {
             "subject_person_ids" to RecordValue.Json(CanonicalJson.write(order.subjectPersonIds)),
             "desired_version" to TypedValue.Integer(order.desiredVersion),
             "mapping_version" to TypedValue.Integer(order.mappingVersion),
-            "desired" to text(TargetObjectJson.write(order.desired)),
+            "desired" to RecordValue.Json(TargetObjectJson.write(order.desired)),
             "causes" to text(CauseSetCodec.write(order.causes)),
         ) + mutable(order),
     )
@@ -171,7 +172,7 @@ object ProvisioningRecords {
             subjectPersonIds = (JsonReader.read((f["subject_person_ids"] as RecordValue.Json).value) as List<*>).map { it as String },
             desiredVersion = f.long("desired_version"),
             mappingVersion = f.long("mapping_version"),
-            desired = TargetObjectJson.read(f.text("desired")),
+            desired = TargetObjectJson.read((f["desired"] as RecordValue.Json).value),
             causes = CauseSetCodec.read(f.text("causes")),
             state = OrderState.valueOf(f.text("state")),
             attempts = f.long("attempts").toInt(),

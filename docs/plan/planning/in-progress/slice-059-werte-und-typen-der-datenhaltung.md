@@ -125,12 +125,13 @@ beschränkt Ausdrücke auf Bezeichner wie `CAST` und `TIMESTAMP`. Die für exakt
 `INTERVAL`- und UTC-Ausdrücke fehlen. Der Adapter liefert dafür `postgresql-record-types.sql` als atomaren
 Vorschritt vor dem d-migrate-Abgleich mit dem neutralen Zielschema. Der Vorschritt übernimmt Prozesskennungen,
 den Prozessmandanten, Prozess- und IAM-Zeitwerte, die strukturierten JSON-Spalten und die vier Korrelationsspalten.
-Er sperrt die
-betroffenen Tabellen bis zum Ende und weist Überlänge, ungültige Casts und normalisierte Schlüsselduplikate ab.
+Er sperrt die betroffenen Tabellen bis zum Ende und weist Überlänge, ungültige Casts und normalisierte
+Schlüsselduplikate ab.
 
 **Prozess und Korrelation.** `instance_id`, `trigger_event_id` und `subject_id` sind UUID. Die vorhandenen Felder
 `trigger_occurred_at`, `next_run_at` und `lease_until` sind UTC-Zeitpunkte. `results` ist JSONB.
-`causes` behält seinen kanonischen JSON-Text einschließlich maskiertem U+0000 in Urheberkennungen.
+`causes` behält in Prozessinstanz und Provisionierungsauftrag seinen kanonischen JSON-Text einschließlich
+maskiertem U+0000 in Urheberkennungen. `desired`, `verification` und `subject_person_ids` sind JSON-Werte.
 Die Typumstellung erhält die bestehende Auswahl und Fencing-Prüfung. Das Rohwert-Orakel vergleicht UTC und
 Mikrosekunden, gleiche UUIDs aus zwei Schreibweisen und die Reihenfolge von JSON-Arrays. SPEC-268 formatiert
 Zeitstempel an der vorgesehenen Ausgabegrenze auf Millisekunden. Korrelationskennungen sind SQL-`varchar(128)`
@@ -178,6 +179,11 @@ dasteht.
 
 - Bestehende Textwerte sind nicht verlustfrei konvertierbar. Der Vorabtest prüft auch Kollisionen durch die
   Gleichheit des neuen SQL-Typs. **Ausgang:** bei Closure.
+- Die physischen Typangaben für `causes` in
+  [SPEC-454 Nr. 11](../../../../spec/specification.md#spec-454--prozess-port) und
+  [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
+  nennen `json`. Die kanonischen Urheberdokumente benötigen die byteerhaltende Form von SPEC-470 Nr. 4,
+  weil PostgreSQL `jsonb` maskiertes U+0000 abweist. Die Schärfung steht vor Closure aus. **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 

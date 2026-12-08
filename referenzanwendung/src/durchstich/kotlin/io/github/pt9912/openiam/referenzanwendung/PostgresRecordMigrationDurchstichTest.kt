@@ -44,6 +44,9 @@ class PostgresRecordMigrationDurchstichTest {
                     assertNull(rows.getObject("lease_until"))
                     assertEquals("[\"x\", \"y\"]", rows.getString("subject_person_ids"))
                     assertEquals("null", rows.getString("verification"))
+                    assertEquals("jsonb", rows.metaData.getColumnTypeName(rows.findColumn("desired")))
+                    assertEquals("{\"grants\": [1, 2]}", rows.getString("desired"))
+                    assertEquals(causes, rows.getString("causes"))
                 }
                 statement.executeQuery("SELECT created_at FROM iam_account_creation").use { rows ->
                     assertTrue(rows.next())
@@ -82,7 +85,8 @@ class PostgresRecordMigrationDurchstichTest {
                     '$correlation', $NEGATIVE, NULL, '$causes', 'test');
                 INSERT INTO blf_audit VALUES ('$correlation');
                 INSERT INTO blf_installation_audit_event VALUES ('$correlation');
-                INSERT INTO iam_provisioning_order VALUES ('$correlation', '["x","y"]', 'null', -1, $POSITIVE, NULL, -1001);
+                INSERT INTO iam_provisioning_order VALUES ('$correlation', '["x","y"]', 'null', '{"grants":[1,2]}', '$causes',
+                    -1, $POSITIVE, NULL, -1001);
                 INSERT INTO iam_account_creation VALUES (999);
             """.trimIndent())
         }
@@ -135,8 +139,9 @@ class PostgresRecordMigrationDurchstichTest {
             CREATE TABLE blf_audit (correlation_id text NOT NULL);
             CREATE TABLE blf_installation_audit_event (correlation_id text NOT NULL);
             CREATE TABLE iam_provisioning_order (
-                correlation_id text NOT NULL, subject_person_ids text NOT NULL, verification text,
-                created_at bigint NOT NULL, next_run_at bigint NOT NULL, lease_until bigint, visible_until bigint
+                correlation_id text NOT NULL, subject_person_ids text NOT NULL, verification text, desired text NOT NULL,
+                causes text NOT NULL, created_at bigint NOT NULL, next_run_at bigint NOT NULL,
+                lease_until bigint, visible_until bigint
             );
             CREATE TABLE iam_account_creation (created_at bigint NOT NULL);
         """.trimIndent()
