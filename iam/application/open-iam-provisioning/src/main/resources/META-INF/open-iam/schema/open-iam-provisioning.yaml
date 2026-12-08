@@ -3,7 +3,7 @@ schema_format: '1.0'
 tables:
   iam_account_creation:
     columns:
-      created_at: { required: true, type: biginteger }
+      created_at: { required: true, timezone: true, type: datetime }
       marker: { required: true, type: text }
       object_id: { required: true, type: text }
       target_id: { required: true, type: text }
@@ -15,29 +15,29 @@ tables:
       binding_id: { required: true, type: text }
       causes: { required: true, type: text }
       command_id: { required: true, type: text }
-      correlation_id: { required: true, type: text }
-      created_at: { required: true, type: biginteger }
+      correlation_id: { max_length: 128, required: true, type: text }
+      created_at: { required: true, timezone: true, type: datetime }
       desired: { required: true, type: text }
       desired_version: { required: true, type: biginteger }
       external_id: { type: text }
       last_error_code: { type: text }
       last_reason_code: { type: text }
-      lease_until: { type: biginteger }
+      lease_until: { timezone: true, type: datetime }
       lease_version: { required: true, type: biginteger }
       mapping_version: { required: true, type: biginteger }
-      next_run_at: { required: true, type: biginteger }
+      next_run_at: { required: true, timezone: true, type: datetime }
       order_id: { required: true, type: text }
       outcome_unknown: { required: true, type: boolean }
       read_retries: { required: true, type: biginteger }
       state: { required: true, type: text }
       subject_id: { required: true, type: text }
-      subject_person_ids: { required: true, type: text }
+      subject_person_ids: { required: true, type: json }
       subject_type_id: { required: true, type: text }
       target_id: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
-      verification: { type: text }
+      verification: { type: json }
       version: { required: true, type: biginteger }
-      visible_until: { type: biginteger }
+      visible_until: { timezone: true, type: datetime }
     indices:
       - { columns: [tenant_id, state, next_run_at], name: iam_provisioning_order_state_next_run_at }
       - { columns: [tenant_id, subject_id], name: iam_provisioning_order_subject_id }

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -130,7 +131,7 @@ object ProvisioningRecords {
             "binding_id" to text(order.bindingId),
             "subject_type_id" to text(order.subjectTypeId),
             "subject_id" to text(order.subjectId.toString()),
-            "subject_person_ids" to text(CanonicalJson.write(order.subjectPersonIds)),
+            "subject_person_ids" to RecordValue.Json(CanonicalJson.write(order.subjectPersonIds)),
             "desired_version" to TypedValue.Integer(order.desiredVersion),
             "mapping_version" to TypedValue.Integer(order.mappingVersion),
             "desired" to text(TargetObjectJson.write(order.desired)),
@@ -143,17 +144,17 @@ object ProvisioningRecords {
         "state" to text(order.state.name),
         "attempts" to TypedValue.Integer(order.attempts.toLong()),
         "read_retries" to TypedValue.Integer(order.readRetries.toLong()),
-        "next_run_at" to millis(order.nextRunAt),
+        "next_run_at" to RecordValue.DateTime(order.nextRunAt),
         "lease_version" to TypedValue.Integer(order.leaseVersion),
-        "lease_until" to order.leaseUntil?.let(::millis),
+        "lease_until" to order.leaseUntil?.let { RecordValue.DateTime(it) },
         "outcome_unknown" to TypedValue.Bool(order.outcomeUnknown),
-        "visible_until" to order.visibleUntil?.let(::millis),
+        "visible_until" to order.visibleUntil?.let { RecordValue.DateTime(it) },
         "external_id" to order.externalId?.let(::text),
         "last_error_code" to order.lastErrorCode?.let(::text),
         "last_reason_code" to order.lastReasonCode?.let(::text),
-        "verification" to order.verification?.let { text(verificationJson(it)) },
+        "verification" to order.verification?.let { RecordValue.Json(verificationJson(it)) },
         "correlation_id" to text(order.correlationId),
-        "created_at" to millis(order.createdAt),
+        "created_at" to RecordValue.DateTime(order.createdAt),
         "version" to TypedValue.Integer(order.version),
     )
 
@@ -167,7 +168,7 @@ object ProvisioningRecords {
             bindingId = f.text("binding_id"),
             subjectTypeId = f.text("subject_type_id"),
             subjectId = UUID.fromString(f.text("subject_id")),
-            subjectPersonIds = (JsonReader.read(f.text("subject_person_ids")) as List<*>).map { it as String },
+            subjectPersonIds = (JsonReader.read((f["subject_person_ids"] as RecordValue.Json).value) as List<*>).map { it as String },
             desiredVersion = f.long("desired_version"),
             mappingVersion = f.long("mapping_version"),
             desired = TargetObjectJson.read(f.text("desired")),
@@ -175,17 +176,17 @@ object ProvisioningRecords {
             state = OrderState.valueOf(f.text("state")),
             attempts = f.long("attempts").toInt(),
             readRetries = f.long("read_retries").toInt(),
-            nextRunAt = Instant.ofEpochMilli(f.long("next_run_at")),
+            nextRunAt = f.instant("next_run_at"),
             leaseVersion = f.long("lease_version"),
-            leaseUntil = f.longOrNull("lease_until")?.let(Instant::ofEpochMilli),
+            leaseUntil = f.instantOrNull("lease_until"),
             outcomeUnknown = (f["outcome_unknown"] as TypedValue.Bool).value,
-            visibleUntil = f.longOrNull("visible_until")?.let(Instant::ofEpochMilli),
+            visibleUntil = f.instantOrNull("visible_until"),
             externalId = f.textOrNull("external_id"),
             lastErrorCode = f.textOrNull("last_error_code"),
             lastReasonCode = f.textOrNull("last_reason_code"),
-            verification = f.textOrNull("verification")?.let(::verification),
+            verification = (f["verification"] as? RecordValue.Json)?.value?.let(::verification),
             correlationId = f.text("correlation_id"),
-            createdAt = Instant.ofEpochMilli(f.long("created_at")),
+            createdAt = f.instant("created_at"),
             version = f.long("version"),
         )
     }
@@ -241,7 +242,6 @@ object ProvisioningRecords {
 
     private fun text(value: String) = TypedValue.Text(value)
 
-    private fun millis(value: Instant) = TypedValue.Integer(value.toEpochMilli())
 
     private fun Map<String, TypedValue?>.text(name: String) = (this[name] as TypedValue.Text).value
 
@@ -249,7 +249,9 @@ object ProvisioningRecords {
 
     private fun Map<String, TypedValue?>.long(name: String) = (this[name] as TypedValue.Integer).value
 
-    private fun Map<String, TypedValue?>.longOrNull(name: String) = (this[name] as TypedValue.Integer?)?.value
+    private fun Map<String, TypedValue?>.instant(name: String) = (this[name] as RecordValue.DateTime).value
+
+    private fun Map<String, TypedValue?>.instantOrNull(name: String) = (this[name] as? RecordValue.DateTime)?.value
 }
 
 /** Zielvorgabe als kanonisches JSON; dieselbe Vorgabe ergibt denselben Text. */
@@ -287,7 +289,7 @@ object TargetObjectJson {
         is TypedValue.Text -> mapOf("text" to value.value)
         is TypedValue.Bool -> mapOf("bool" to value.value)
         is TypedValue.Integer -> mapOf("integer" to value.value)
-        is UndeterminedValue, is PseudonymizedValue ->
+        is UndeterminedValue, is PseudonymizedValue, is RecordValue ->
             throw IllegalArgumentException("${value::class.simpleName} ist kein Vergleichswert eines Auftrags")
     }
 

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
@@ -64,7 +65,7 @@ internal fun recalculationBaseline(value: TypedValue?): String? = value?.let {
             is TypedValue.Integer -> it.value
             is TypedValue.Text -> it.value
             is PseudonymizedValue -> mapOf(PSEUDONYM_FORM to it.form)
-            UndeterminedValue -> throw IllegalArgumentException("Der Ausgangswert muss bestimmt sein")
+            UndeterminedValue, is RecordValue -> throw IllegalArgumentException("Der Ausgangswert muss bestimmt sein")
         },
     )
 }

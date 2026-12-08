@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
@@ -196,6 +197,7 @@ class MemoryRecordStore : RecordStore, Snapshottable {
 
     private fun compare(a: TypedValue?, b: TypedValue): Int = when (a) {
         is TypedValue.Integer -> a.value.compareTo((b as TypedValue.Integer).value)
+        is RecordValue.DateTime -> a.value.compareTo((b as RecordValue.DateTime).value)
         is TypedValue.Text -> a.value.compareTo((b as TypedValue.Text).value)
         else -> 1
     }

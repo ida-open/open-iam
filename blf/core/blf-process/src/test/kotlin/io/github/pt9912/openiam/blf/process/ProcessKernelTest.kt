@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -123,14 +124,14 @@ class ProcessKernelTest {
     /** Allein `blf_process_instance` mit Schlüssel `instance_id` und dem Index der fälligen Instanzen. */
     private val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record? =
-            rows[(key.single() as TypedValue.Text).value]
+            rows[(key.single() as RecordValue.Uuid).value.toString()]
 
         override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
-            rows[(record.fields.getValue("instance_id") as TypedValue.Text).value] = record
+            rows[(record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()] = record
         }
 
         override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
-            val id = (key.single() as TypedValue.Text).value
+            val id = (key.single() as RecordValue.Uuid).value.toString()
             val row = rows[id] ?: return false
             if (expected.fields.any { (column, value) -> row.fields[column] != value }) return false
             rows[id] = Record(row.fields + changes.fields)
@@ -158,7 +159,8 @@ class ProcessKernelTest {
         override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage = RecordPage(
             rows.values.filter {
                 it.fields["status"] == query.equals.single() &&
-                    (it.fields.getValue("next_run_at") as TypedValue.Integer).value <= (query.to!!.value as TypedValue.Integer).value
+                    (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <=
+                        (query.to!!.value as RecordValue.DateTime).value
             }.take(query.limit),
         )
     }
@@ -282,8 +284,8 @@ class ProcessKernelTest {
 
         val fields = rows.values.single().fields
         assertEquals(
-            listOf(objectId.toString(), entry.eventId.toString(), now.toString(), "corr-1"),
-            listOf("subject_id", "trigger_event_id", "trigger_occurred_at", "correlation_id").map { (fields.getValue(it) as TypedValue.Text).value },
+            listOf(RecordValue.Uuid(objectId), RecordValue.Uuid(entry.eventId), RecordValue.DateTime(now), TypedValue.Text("corr-1")),
+            listOf("subject_id", "trigger_event_id", "trigger_occurred_at", "correlation_id").map(fields::getValue),
         )
     }
 
@@ -322,7 +324,7 @@ class ProcessKernelTest {
 
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
 
-        assertEquals(TypedValue.Text(exact.toString()), rows.values.single().fields["trigger_occurred_at"])
+        assertEquals(RecordValue.DateTime(exact), rows.values.single().fields["trigger_occurred_at"])
     }
 
     @Test

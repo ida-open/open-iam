@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -467,6 +468,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
 
     private val keys = ConcurrentHashMap<String, List<String>>()
     private val primaryKeys = ConcurrentHashMap<String, String>()
+    private val columns = ConcurrentHashMap<String, Map<String, RecordColumn>>()
 
     override fun get(
         tx: Transaction,
@@ -477,12 +479,13 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     ): Record? {
         val connection = connectionFor(tx, tenantId, table)
         val columns = keyColumns(connection, table)
-        require(key.size == columns.size) { "Schlüssel passt nicht zur Tabelle" }
+        checkKey(connection, table, columns, key)
+        RecordLocks(connection, tenantId, table).acquire(key, lock)
         val where = columns.joinToString("") { " AND $it = ?" }
-        val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}$where${lockSuffix(lock)}"
+        val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}$where"
         return connection.prepareStatement(sql).use {
             bindAll(it, 1, tenantId, key)
-            it.executeQuery().use { rows -> if (rows.next()) record(rows) else null }
+            it.executeQuery().use { rows -> if (rows.next()) record(connection, table, rows) else null }
         }
     }
 
@@ -517,11 +520,22 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         return columns.drop(1).map(::identifier)
     }
 
-    private fun lockSuffix(lock: LockMode) = when (lock) {
-        LockMode.NONE -> ""
-        LockMode.SHARED -> " FOR SHARE"
-        LockMode.EXCLUSIVE -> " FOR UPDATE"
+    private fun checkKey(connection: Connection, table: String, names: List<String>, key: List<TypedValue>) {
+        require(key.size == names.size) { "Schlüssel passt nicht zur Tabelle" }
+        val fields = columnTypes(connection, table)
+        names.zip(key).forEach { (name, value) -> fields.getValue(name).check(value) }
     }
+
+    private fun checkFields(connection: Connection, table: String, record: Record) {
+        val fields = columnTypes(connection, table)
+        record.fields.forEach { (name, value) ->
+            recordColumn(name)
+            requireNotNull(fields[name]) { "Spalte gehört nicht zur Tabelle" }.check(value)
+        }
+    }
+
+    private fun columnTypes(connection: Connection, table: String): Map<String, RecordColumn> =
+        columns.getOrPut(table) { RecordColumn.columns(connection, table) }
 
     override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
         val connection = connectionFor(tx, tenantId, table)
@@ -544,13 +558,17 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         record: Record,
         tail: String,
     ): Int {
+        checkFields(connection, table, record)
+        val keys = keyColumns(connection, table)
+        val key = keys.mapNotNull(record.fields::get)
+        if (key.size == keys.size) RecordLocks(connection, tenantId, table).acquire(key, LockMode.EXCLUSIVE)
         val names = tenantColumns(tenantId) + record.fields.keys.map(::recordColumn)
         return connection.prepareStatement(
             "INSERT INTO ${identifier(table)} (${names.joinToString(", ")}) VALUES " +
                 "(${names.joinToString(", ") { "?" }})$tail",
         ).use {
             val first = bindTenant(it, 1, tenantId)
-            record.fields.values.forEachIndexed { index, value -> bind(it, first + index, value) }
+            record.fields.values.forEachIndexed { index, value -> it.bindRecord(first + index, value) }
             it.executeUpdate()
         }
     }
@@ -565,18 +583,21 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     ): Boolean {
         val connection = connectionFor(tx, tenantId, table)
         val columns = keyColumns(connection, table)
-        require(key.size == columns.size) { "Schlüssel passt nicht zur Tabelle" }
+        checkKey(connection, table, columns, key)
+        checkFields(connection, table, expected)
+        checkFields(connection, table, changes)
         require(changes.fields.isNotEmpty() && changes.fields.keys.none { it in columns }) { "Änderung am Schlüssel" }
+        RecordLocks(connection, tenantId, table).acquire(key, LockMode.EXCLUSIVE)
         val assignments = changes.fields.keys.joinToString(", ") { "${recordColumn(it)} = ?" }
         val sql = "UPDATE ${identifier(table)} SET $assignments ${wherePrefix(tenantId)}" +
             conditions(columns, expected).joinToString("") { " AND $it" }
         return guarded(table, primaryKeyName(connection, table)) {
             connection.prepareStatement(sql).use {
                 var index = 1
-                changes.fields.values.forEach { value -> bind(it, index++, value) }
+                changes.fields.values.forEach { value -> it.bindRecord(index++, value) }
                 index = bindTenant(it, index, tenantId)
-                key.forEach { value -> bind(it, index++, value) }
-                expected.fields.values.filterNotNull().forEach { value -> bind(it, index++, value) }
+                key.forEach { value -> it.bindRecord(index++, value) }
+                expected.fields.values.filterNotNull().forEach { value -> it.bindRecord(index++, value) }
                 it.executeUpdate() == 1
             }
         }
@@ -591,15 +612,17 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     ): Boolean {
         val connection = connectionFor(tx, tenantId, table)
         val columns = keyColumns(connection, table)
-        require(key.size == columns.size) { "Schlüssel passt nicht zur Tabelle" }
+        checkKey(connection, table, columns, key)
+        checkFields(connection, table, expected)
+        RecordLocks(connection, tenantId, table).acquire(key, LockMode.EXCLUSIVE)
         val sql = "DELETE FROM ${identifier(table)} ${wherePrefix(tenantId)}" +
             conditions(columns, expected).joinToString("") { " AND $it" }
         return guarded(table, primaryKeyName(connection, table)) {
             connection.prepareStatement(sql).use {
                 var index = 1
                 index = bindTenant(it, index, tenantId)
-                key.forEach { value -> bind(it, index++, value) }
-                expected.fields.values.filterNotNull().forEach { value -> bind(it, index++, value) }
+                key.forEach { value -> it.bindRecord(index++, value) }
+                expected.fields.values.filterNotNull().forEach { value -> it.bindRecord(index++, value) }
                 it.executeUpdate() == 1
             }
         }
@@ -614,16 +637,22 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
         val connection = connectionFor(tx, tenantId, table)
         val columns = queryColumns(connection, table, query)
-        val order = (columns.drop(query.equals.size) + keyColumns(connection, table)).distinct()
+        val keys = keyColumns(connection, table)
+        val order = (columns.drop(query.equals.size) + keys).distinct()
         val filter = filter(columns, query)
-        val behind = query.after?.let { cursor -> after(order, cursor, query.descending) }
+        val behind = query.after?.let { cursor ->
+            checkCursor(connection, table, order, cursor)
+            after(order, cursor, query.descending)
+        }
         val direction = if (query.descending) "DESC NULLS FIRST" else "ASC NULLS LAST"
         val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}${filter.sql}${behind?.sql.orEmpty()} " +
-            "ORDER BY ${order.joinToString(", ") { "$it $direction" }} LIMIT ?${lockSuffix(query.lock)}"
-        val records = connection.prepareStatement(sql).use {
-            val next = bindAll(it, 1, tenantId, filter.values + behind?.values.orEmpty())
-            it.setInt(next, query.limit)
-            it.executeQuery().use { rows -> buildList { while (rows.next()) add(record(rows)) } }
+            "ORDER BY ${order.joinToString(", ") { "$it $direction" }} LIMIT ?"
+        val records = RecordLocks(connection, tenantId, table).page(query.lock, keys) {
+            connection.prepareStatement(sql).use {
+                val next = bindAll(it, 1, tenantId, filter.values + behind?.values.orEmpty())
+                it.setInt(next, query.limit)
+                it.executeQuery().use { rows -> buildList { while (rows.next()) add(record(connection, table, rows)) } }
+            }
         }
         val last = records.lastOrNull()?.takeIf { records.size == query.limit }
         val cursor = last?.let { RecordCursor(order.map { column -> it.fields[column] }) }
@@ -633,7 +662,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
 
     private fun bindAll(statement: PreparedStatement, first: Int, tenantId: TenantId?, values: List<TypedValue>): Int {
         var index = bindTenant(statement, first, tenantId)
-        values.forEach { value -> bind(statement, index++, value) }
+        values.forEach { value -> statement.bindRecord(index++, value) }
         return index
     }
 
@@ -678,6 +707,9 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         val columns = query.index?.let { indexColumns(connection, table, it) } ?: keyColumns(connection, table)
         val bounded = query.equals.size + (if (query.from != null || query.to != null) 1 else 0)
         require(bounded <= columns.size) { "Abfrage nennt mehr Spalten als der Index" }
+        val types = columnTypes(connection, table)
+        columns.zip(query.equals).forEach { (name, value) -> types.getValue(name).check(value) }
+        listOfNotNull(query.from, query.to).forEach { types.getValue(columns[query.equals.size]).check(it.value) }
         return columns
     }
 
@@ -708,17 +740,23 @@ class PostgresRecordStore private constructor(private val installationTables: Se
      * Die Datensätze hinter [cursor] in der Ordnung `NULLS LAST` aufsteigend bzw. `NULLS FIRST` absteigend: eine
      * Spalte folgt, wenn alle vorigen den Wert des Cursors tragen und sie selbst dahinter liegt.
      */
-    private fun after(order: List<String>, cursor: RecordCursor, descending: Boolean): Condition {
+    private fun checkCursor(connection: Connection, table: String, order: List<String>, cursor: RecordCursor) {
         require(cursor.position.size == order.size) { "Cursor gehört zu einer anderen Abfrage" }
+        val types = columnTypes(connection, table)
+        order.zip(cursor.position).forEach { (name, value) -> types.getValue(name).check(value) }
+    }
+
+    private fun after(order: List<String>, cursor: RecordCursor, descending: Boolean): Condition {
         val values = ArrayList<TypedValue>()
         val alternatives = order.indices.mapNotNull { index ->
+            val value = cursor.position[index]
+            if (value == null && !descending) return@mapNotNull null
             val equal = (0 until index).map { earlier ->
                 val value = cursor.position[earlier]
                 if (value == null) "${order[earlier]} IS NULL" else "${order[earlier]} = ?".also { values += value }
             }
-            val value = cursor.position[index]
             val next = if (value == null) {
-                if (descending) "${order[index]} IS NOT NULL" else return@mapNotNull null
+                "${order[index]} IS NOT NULL"
             } else {
                 values += value
                 if (descending) "${order[index]} < ?" else "(${order[index]} > ? OR ${order[index]} IS NULL)"
@@ -786,12 +824,16 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         }.let { columns -> recordColumns(table, columns) }
     }
 
-    private fun record(rows: ResultSet): Record {
+    private fun record(connection: Connection, table: String, rows: ResultSet): Record {
         val meta = rows.metaData
+        val types = columnTypes(connection, table)
         return Record(
             (1..meta.columnCount)
                 .filter { meta.getColumnName(it) != "tenant_id" }
-                .associate { meta.getColumnName(it) to read(rows, it, meta.getColumnType(it)) },
+                .associate { index ->
+                    val name = meta.getColumnName(index)
+                    name to types.getValue(name).read(rows, index)
+                },
         )
     }
 
@@ -1004,7 +1046,7 @@ internal fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) 
         is TypedValue.Text -> statement.setString(index, value.value)
         is TypedValue.Bool -> statement.setBoolean(index, value.value)
         is TypedValue.Integer -> statement.setLong(index, value.value)
-        is UndeterminedValue, is PseudonymizedValue -> throw IllegalArgumentException(
+        is UndeterminedValue, is PseudonymizedValue, is RecordValue -> throw IllegalArgumentException(
             "${value::class.simpleName} hat in den Spalten dieses Wegs keine Speicherform",
         )
     }

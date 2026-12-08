@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -196,12 +197,18 @@ class KeycloakDurchstichTest {
                             .map { i -> rows.metaData.getColumnName(i) }
                             .filter { name -> name != "tenant_id" }
                             .associateWith { name ->
-                                when (val value = rows.getObject(name)) {
-                                    null -> null
-                                    is String -> TypedValue.Text(value)
-                                    is Boolean -> TypedValue.Bool(value)
-                                    is Number -> TypedValue.Integer(value.toLong())
-                                    else -> error("Spalte $name")
+                                when (name) {
+                                    "created_at", "next_run_at", "visible_until", "lease_until" ->
+                                        rows.getObject(name, java.time.OffsetDateTime::class.java)?.toInstant()
+                                            ?.let { RecordValue.DateTime(it) }
+                                    "subject_person_ids", "verification" -> rows.getString(name)?.let { RecordValue.Json(it) }
+                                    else -> when (val value = rows.getObject(name)) {
+                                        null -> null
+                                        is String -> TypedValue.Text(value)
+                                        is Boolean -> TypedValue.Bool(value)
+                                        is Number -> TypedValue.Integer(value.toLong())
+                                        else -> error("Spalte $name")
+                                    }
                                 }
                             }
                         add(ProvisioningRecords.order(scene.tenant, Record(fields)))

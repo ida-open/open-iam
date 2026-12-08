@@ -119,11 +119,17 @@ Spaltentypen und prüft nach Migration negative und positive Epoch-Millisekunden
 Der Migrationsschritt prüft vorab Länge, Konvertierbarkeit und mögliche Schlüsselkollisionen. Ungültige Bestandswerte
 brechen die Migration atomar ab. Der in
 [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md) beschriebene Konvertierungsweg verwendet
-bei Typwechseln `USING`. Der PostgreSQL-Adapter trägt die dialektspezifische Konvertierung. Die Bestandsprobe
-verwendet den erprobten d-migrate-Overlay-Mechanismus.
+bei Typwechseln `USING`. Der PostgreSQL-Adapter trägt die dialektspezifische Konvertierung. Der gepinnte
+[Overlay-Resolver von d-migrate 1.17.0](https://github.com/pt9912/d-migrate/blob/v1.17.0/adapters/driven/driver-postgresql/src/main/kotlin/dev/dmigrate/driver/postgresql/PostgresUsingOverlayResolver.kt)
+beschränkt Ausdrücke auf Bezeichner wie `CAST` und `TIMESTAMP`. Die für exakte Epoch-Millisekunden nötigen
+`INTERVAL`- und UTC-Ausdrücke fehlen. Der Adapter liefert dafür `postgresql-record-types.sql` als atomaren
+Vorschritt vor dem d-migrate-Abgleich mit dem neutralen Zielschema. Der Vorschritt übernimmt Prozesskennungen,
+Prozess- und IAM-Zeitwerte, die strukturierten JSON-Spalten und die vier Korrelationsspalten. Er sperrt die
+betroffenen Tabellen bis zum Ende und weist Überlänge, ungültige Casts und normalisierte Schlüsselduplikate ab.
 
 **Prozess und Korrelation.** `instance_id`, `trigger_event_id` und `subject_id` sind UUID. Die vorhandenen Felder
-`trigger_occurred_at`, `next_run_at` und `lease_until` sind UTC-Zeitpunkte. `causes` und `results` sind JSON.
+`trigger_occurred_at`, `next_run_at` und `lease_until` sind UTC-Zeitpunkte. `results` ist JSONB.
+`causes` behält seinen kanonischen JSON-Text einschließlich maskiertem U+0000 in Urheberkennungen.
 Die Typumstellung erhält die bestehende Auswahl und Fencing-Prüfung. Das Rohwert-Orakel vergleicht UTC und
 Mikrosekunden, gleiche UUIDs aus zwei Schreibweisen und die Reihenfolge von JSON-Arrays. SPEC-268 formatiert
 Zeitstempel an der vorgesehenen Ausgabegrenze auf Millisekunden. Korrelationskennungen sind SQL-`varchar(128)`

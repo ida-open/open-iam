@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.api
 
+import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 /** Geltungsraum einer Transaktion (SPEC-441 Nr. 2). */
@@ -288,6 +290,21 @@ interface OutboxStore {
 
 /** Datensatz eines Moduls: Spaltenname auf Wert (SPEC-446 Nr. 3). */
 data class Record(val fields: Map<String, TypedValue?>)
+
+/** Zusätzliche native Wertarten des RecordStore (SPEC-446 Nr. 3, SPEC-470 Nr. 4). */
+sealed interface RecordValue : TypedValue {
+    data class Decimal(val value: BigDecimal) : RecordValue
+
+    data class Date(val value: LocalDate) : RecordValue
+
+    data class DateTime(val value: Instant) : RecordValue
+
+    data class Uuid(val value: UUID) : RecordValue
+
+    /** Kanonischer JSON-Text einschließlich des JSON-Werts `null`. */
+    data class Json(val value: String) : RecordValue
+}
+
 
 /**
  * Verletzung der Datenhaltung durch ein Schreiben in den `RecordStore` (SPEC-446 Nr. 3 g)): [constraint] ist der Name

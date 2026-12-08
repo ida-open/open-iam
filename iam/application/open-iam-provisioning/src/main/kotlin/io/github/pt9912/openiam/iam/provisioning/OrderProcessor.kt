@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Bound
@@ -138,7 +139,7 @@ class OrderProcessor(
                         RecordQuery(
                             index = ProvisioningRecords.DUE_INDEX,
                             equals = listOf(TypedValue.Text(state.name)),
-                            to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
+                            to = Bound(RecordValue.DateTime(now), inclusive = true),
                             limit = groupSize,
                         ),
                     ).records

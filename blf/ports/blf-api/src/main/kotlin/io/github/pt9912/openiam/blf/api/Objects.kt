@@ -2,7 +2,7 @@ package io.github.pt9912.openiam.blf.api
 
 import java.util.UUID
 
-/** Wert eines Attributs; die Arten entsprechen den Attributtypen eines Snapshots. */
+/** Werte der Ports. Objektattribute folgen den Typen eines Snapshots, [RecordValue] ergänzt Persistenzwertarten. */
 sealed interface TypedValue {
     data class Text(val value: String) : TypedValue
 

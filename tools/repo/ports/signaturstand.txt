@@ -676,7 +676,9 @@ data class Only(val tenantIds: Set<TenantId>) : PermittedTenants
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt
 package io.github.pt9912.openiam.blf.api
+import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 sealed interface TransactionScope {
 data class Tenant(val tenantId: TenantId) : TransactionScope
@@ -741,6 +743,13 @@ fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: In
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 data class Record(val fields: Map<String, TypedValue?>)
+sealed interface RecordValue : TypedValue {
+data class Decimal(val value: BigDecimal) : RecordValue
+data class Date(val value: LocalDate) : RecordValue
+data class DateTime(val value: Instant) : RecordValue
+data class Uuid(val value: UUID) : RecordValue
+data class Json(val value: String) : RecordValue
+}
 class RecordViolation(val table: String, val constraint: String) : RuntimeException("$table: $constraint")
 interface RecordStore {
 fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record?

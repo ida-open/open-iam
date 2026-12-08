@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -144,7 +145,7 @@ internal class Accounts(
                     "target_id" to TypedValue.Text(targetId),
                     "object_id" to TypedValue.Text(subjectId.toString()),
                     MARKER to TypedValue.Text(proof.marker),
-                    "created_at" to TypedValue.Integer(clock.now().toEpochMilli()),
+                    "created_at" to RecordValue.DateTime(clock.now()),
                 ),
             ),
         )

@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS blf_audit (
     object_id          text        NOT NULL,
     object_version     bigint,
     occurred_at        text        NOT NULL,
-    correlation_id     text        NOT NULL,
+    correlation_id     varchar(128) NOT NULL,
     outcome            text        NOT NULL,
     reason_code        text,
     previous_hash      text        NOT NULL,
@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS blf_installation_audit_event (
     audit_id        uuid        NOT NULL UNIQUE,
     action          text        NOT NULL,
     occurred_at     timestamptz NOT NULL,
-    correlation_id  text        NOT NULL,
+    correlation_id  varchar(128) NOT NULL,
     outcome         text        NOT NULL,
     previous_hash   text        NOT NULL,
     event_hash      text        NOT NULL,
@@ -373,27 +373,3 @@ ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS deletion_due_at text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS erasure_started_at text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS key_destruction_pending boolean;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS recorded_destroyed_keys text[];
-
-CREATE TABLE IF NOT EXISTS blf_process_instance (
-    tenant_id           text   NOT NULL,
-    instance_id         text   NOT NULL,
-    package_id          text   NOT NULL,
-    definition_id       text   NOT NULL,
-    definition_version  text   NOT NULL,
-    package_digest      text   NOT NULL,
-    trigger_event_id    text   NOT NULL,
-    trigger_occurred_at text   NOT NULL,
-    subject_id          text,
-    causes              text   NOT NULL,
-    status              text   NOT NULL,
-    correlation_id      text   NOT NULL,
-    current_step        text   NOT NULL,
-    results             text   NOT NULL,
-    step_attempts       bigint NOT NULL,
-    next_run_at         bigint NOT NULL,
-    lease_version       bigint NOT NULL,
-    lease_until         bigint,
-    PRIMARY KEY (tenant_id, instance_id)
-);
-CREATE UNIQUE INDEX IF NOT EXISTS blf_process_instance_trigger ON blf_process_instance (tenant_id, definition_id, trigger_event_id);
-CREATE INDEX IF NOT EXISTS blf_process_instance_due ON blf_process_instance (tenant_id, status, next_run_at);

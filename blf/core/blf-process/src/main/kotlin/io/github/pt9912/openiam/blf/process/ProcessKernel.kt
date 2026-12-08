@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepEvaluation
@@ -133,25 +134,25 @@ class ProcessKernel(
                 .filter { it.trigger.change == null || it.trigger.change == event.change }
                 .forEach { definition ->
                     val instanceId = UUID.nameUUIDFromBytes("$tenantId|${definition.id}|${event.eventId}".toByteArray())
-                    if (records.get(tx, tenantId, TABLE, listOf(text(instanceId.toString())), LockMode.NONE) != null)
+                    if (records.get(tx, tenantId, TABLE, listOf(RecordValue.Uuid(instanceId)), LockMode.NONE) != null)
                         return@forEach
                     val first = settle(definition, definition.steps.first().stepId, emptyMap())
                     val fields = mapOf(
-                        "instance_id" to text(instanceId.toString()),
+                        "instance_id" to RecordValue.Uuid(instanceId),
                         "package_id" to text(stand.packageId),
                         "definition_id" to text(definition.id),
                         "definition_version" to text(stand.version),
                         "package_digest" to text(stand.digest),
-                        "trigger_event_id" to text(event.eventId.toString()),
-                        "trigger_occurred_at" to text(event.occurredAt.toString()),
-                        "subject_id" to text(subjectId.toString()),
+                        "trigger_event_id" to RecordValue.Uuid(event.eventId),
+                        "trigger_occurred_at" to RecordValue.DateTime(event.occurredAt),
+                        "subject_id" to RecordValue.Uuid(subjectId),
                         "causes" to text(CauseSetCodec.write(event.causes)),
                         "status" to text(if (first == ProcessDefinition.END) COMPLETED else RUNNING),
                         "correlation_id" to text(event.correlationId),
                         "current_step" to text(first),
-                        "results" to text("[]"),
+                        "results" to RecordValue.Json("[]"),
                         "step_attempts" to TypedValue.Integer(0),
-                        "next_run_at" to TypedValue.Integer(clock.now().toEpochMilli()),
+                        "next_run_at" to RecordValue.DateTime(clock.now()),
                         "lease_version" to TypedValue.Integer(0),
                         "lease_until" to null,
                     )
@@ -197,7 +198,7 @@ class ProcessKernel(
             val due = RecordQuery(
                 DUE_INDEX,
                 listOf(text(RUNNING)),
-                to = Bound(TypedValue.Integer(now.toEpochMilli()), inclusive = true),
+                to = Bound(RecordValue.DateTime(now), inclusive = true),
                 limit = claimSize,
             )
             val ordered = records.find(tx, tenantId, TABLE, due).records.map { instance(tenantId, it) }
@@ -214,7 +215,7 @@ class ProcessKernel(
                     null
                 } else {
                     val leaseUntil =
-                        now.plus(definition.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: STEP_TIMEOUT).toEpochMilli()
+                        now.plus(definition.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: STEP_TIMEOUT)
                     val taken = instance.copy(
                         stepAttempts = instance.stepAttempts + 1,
                         leaseVersion = instance.leaseVersion + 1,
@@ -222,8 +223,8 @@ class ProcessKernel(
                     val changes = mapOf(
                         "step_attempts" to TypedValue.Integer(taken.stepAttempts),
                         "lease_version" to TypedValue.Integer(taken.leaseVersion),
-                        "lease_until" to TypedValue.Integer(leaseUntil),
-                        "next_run_at" to TypedValue.Integer(leaseUntil),
+                        "lease_until" to RecordValue.DateTime(leaseUntil),
+                        "next_run_at" to RecordValue.DateTime(leaseUntil),
                     )
                     taken.takeIf { write(tx, instance, changes) }
                 }
@@ -319,7 +320,7 @@ class ProcessKernel(
         val changes = mapOf(
             "status" to text(if (following == ProcessDefinition.END) COMPLETED else RUNNING),
             "current_step" to text(following),
-            "results" to text(
+            "results" to RecordValue.Json(
                 CanonicalJson.write(
                     results.map {
                         mapOf(
@@ -332,7 +333,7 @@ class ProcessKernel(
             ),
             "step_attempts" to TypedValue.Integer(0),
             "lease_until" to null,
-            "next_run_at" to TypedValue.Integer(clock.now().toEpochMilli()),
+            "next_run_at" to RecordValue.DateTime(clock.now()),
         )
         if (following == ProcessDefinition.END) clearCommands(tx, current)
         if (!write(tx, current, changes)) throw Fenced()
@@ -388,7 +389,7 @@ class ProcessKernel(
             } else {
                 mapOf(
                     "lease_until" to null,
-                    "next_run_at" to TypedValue.Integer(clock.now().plus(backoff(current.stepAttempts)).toEpochMilli()),
+                    "next_run_at" to RecordValue.DateTime(clock.now().plus(backoff(current.stepAttempts))),
                 )
             }
             if (exhausted) clearCommands(tx, current)
@@ -402,7 +403,7 @@ class ProcessKernel(
 
     /** Der Stand vor Ausführung. Das abschließende Compare-and-Set hält die Lease über die gesamte Wirkung. */
     private fun held(tx: Transaction, claimed: ProcessInstance): ProcessInstance? =
-        records.get(tx, claimed.tenantId, TABLE, listOf(text(claimed.instanceId.toString())), LockMode.NONE)
+        records.get(tx, claimed.tenantId, TABLE, listOf(RecordValue.Uuid(claimed.instanceId)), LockMode.NONE)
             ?.let { instance(claimed.tenantId, it) }
             ?.takeIf {
                 it.status == RUNNING && it.leaseVersion == claimed.leaseVersion && it.currentStep == claimed.currentStep
@@ -435,7 +436,7 @@ class ProcessKernel(
             tx,
             current.tenantId,
             TABLE,
-            listOf(text(current.instanceId.toString())),
+            listOf(RecordValue.Uuid(current.instanceId)),
             Record(mapOf("lease_version" to TypedValue.Integer(current.leaseVersion), "status" to text(current.status),
                 "current_step" to text(current.currentStep))),
             Record(changes),
@@ -470,7 +471,7 @@ class ProcessKernel(
     private fun instance(tenantId: TenantId, record: Record): ProcessInstance {
         fun str(column: String) = (record.fields[column] as TypedValue.Text).value
         fun long(column: String) = (record.fields[column] as TypedValue.Integer).value
-        val results = (JsonReader.read(str("results")) as List<*>).map {
+        val results = (JsonReader.read((record.fields["results"] as RecordValue.Json).value) as List<*>).map {
             val result = it as Map<*, *>
             ProcessInstance.StepResult(
                 result["stepId"] as String,
@@ -480,12 +481,12 @@ class ProcessKernel(
         }
         return ProcessInstance(
             tenantId = tenantId,
-            instanceId = UUID.fromString(str("instance_id")),
+            instanceId = (record.fields["instance_id"] as RecordValue.Uuid).value,
             packageId = str("package_id"),
             definitionId = str("definition_id"),
             definitionVersion = str("definition_version"),
             packageDigest = str("package_digest"),
-            subjectId = (record.fields["subject_id"] as? TypedValue.Text)?.let { UUID.fromString(it.value) },
+            subjectId = (record.fields["subject_id"] as? RecordValue.Uuid)?.value,
             causes = CauseSetCodec.read(str("causes")),
             status = str("status"),
             correlationId = str("correlation_id"),

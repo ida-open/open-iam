@@ -1,0 +1,234 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import java.math.BigDecimal
+import java.sql.DriverManager
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+
+/** Der RecordStore hält alle nativen Spaltenwerte und die Sperren seiner Primärschlüssel in PostgreSQL. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PostgresRecordValuesDurchstichTest {
+    private lateinit var url: String
+    private val store = PostgresRecordStore()
+    private val uow = PostgresUnitOfWork { DriverManager.getConnection(url) }
+
+    @BeforeAll
+    fun prepare() {
+        url = createProbeDatabase("record_values_probe")
+        DriverManager.getConnection(url).use { connection ->
+            connection.createStatement().use { statement -> statement.execute(TABLES) }
+        }
+    }
+
+    @Test
+    fun `alle acht Spaltenarten behalten Typ und Wert und JSON-null ist von SQL-NULL verschieden`() {
+        val tenant = TenantId("types")
+        val id = RecordValue.Uuid(UUID(1, 1))
+        val record = Record(linkedMapOf(
+            "order_id" to id,
+            "label" to text("StAnd"),
+            "amount" to RecordValue.Decimal(BigDecimal("123456789012.340")),
+            "quantity" to TypedValue.Integer(Long.MAX_VALUE),
+            "active" to TypedValue.Bool(true),
+            "day" to RecordValue.Date(LocalDate.parse("2026-03-29")),
+            "occurred_at" to RecordValue.DateTime(Instant.parse("2026-03-29T00:59:59.124567Z")),
+            "payload" to RecordValue.Json("{\"a\":null,\"score\":1000,\"z\":[1,2]}"),
+            "optional_payload" to null,
+        ))
+        inTenant(tenant) { tx -> store.insert(tx, tenant, VALUES, record) }
+        assertEquals(record, inTenant(tenant) { tx -> store.get(tx, tenant, VALUES, listOf(id), LockMode.NONE) })
+        assertNativeTypes()
+        val expected = Record(mapOf("amount" to RecordValue.Decimal(BigDecimal("123456789012.34")),
+            "payload" to RecordValue.Json("{\"z\":[1,2],\"a\":null,\"score\":1.0e3}"), "optional_payload" to null))
+        val change = Record(mapOf("optional_payload" to RecordValue.Json("null")))
+        inTenant(tenant) { tx -> assertTrue(store.update(tx, tenant, VALUES, listOf(id), expected, change)) }
+        val isJsonNull = RecordQuery("blf_record_values_optional", listOf(RecordValue.Json("null")), limit = 1)
+        assertEquals(1L, inTenant(tenant) { tx -> store.count(tx, tenant, VALUES, isJsonNull) })
+        assertEquals(0L, inTenant(tenant) { tx -> store.count(tx, tenant, VALUES, isJsonNull.copy(equals = listOf(null))) })
+        assertThrows(IllegalArgumentException::class.java) {
+            inTenant(tenant) { tx -> store.get(tx, tenant, VALUES, listOf(text(id.value.toString())), LockMode.SHARED) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            inTenant(tenant) { tx ->
+                store.update(tx, tenant, VALUES, listOf(id), change,
+                    Record(mapOf("amount" to RecordValue.Decimal(BigDecimal("1.2345")))))
+            }
+        }
+        assertEquals(Record(record.fields + change.fields),
+            inTenant(tenant) { tx -> store.get(tx, tenant, VALUES, listOf(id), LockMode.NONE) })
+    }
+
+    @Test
+    fun `ein fehlender Schlüssel sperrt Anlage und gibt den Schreibweg nach Abort frei`() {
+        val tenant = TenantId("missing")
+        val other = TenantId("other")
+        val key = listOf(text("pair"), text("X"))
+        val record = Record(mapOf("part_a" to key[0], "part_b" to key[1]))
+        val waiterPid = CompletableFuture<Int>()
+        Executors.newSingleThreadExecutor().use { executor ->
+            lateinit var waiter: java.util.concurrent.Future<Boolean>
+            assertThrows(Abort::class.java) {
+                inTenant(tenant) { tx ->
+                    assertNull(store.get(tx, tenant, KEYS, key, LockMode.EXCLUSIVE))
+                    waiter = executor.submit<Boolean> {
+                        worker(waiterPid).execute(TransactionScope.Tenant(tenant)) { waiting ->
+                            store.insertIfAbsent(waiting, tenant, KEYS, record)
+                        }
+                    }
+                    awaitWait(waiterPid)
+                    assertNull(store.get(tx, tenant, KEYS, key, LockMode.SHARED))
+                    inIndependent(tenant, KEYS, listOf(text("pair"), text("x")))
+                    inIndependent(other, KEYS, key)
+                    inIndependent(tenant, OTHER_KEYS, key)
+                    throw Abort()
+                }
+            }
+            assertTrue(waiter.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+        }
+        assertEquals(record, inTenant(tenant) { tx -> store.get(tx, tenant, KEYS, key, LockMode.NONE) })
+    }
+
+    @Test
+    fun `wartende exklusive Suche hat Vorrang und der geteilte Halter liest erneut`() {
+        checkPriority(TenantId("find_get"), useFind = true)
+        checkPriority(TenantId("get_find"), useFind = false)
+    }
+
+    private fun checkPriority(tenant: TenantId, useFind: Boolean) {
+        val key = listOf(text("pair"), text("member"))
+        val record = Record(mapOf("part_a" to key[0], "part_b" to key[1]))
+        inTenant(tenant) { tx -> store.insert(tx, tenant, KEYS, record) }
+        val exclusivePid = CompletableFuture<Int>()
+        val laterPid = CompletableFuture<Int>()
+        val exclusiveEntered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        Executors.newFixedThreadPool(2).use { executor ->
+            try {
+                val (first, later) = inTenant(tenant) { tx ->
+                    assertEquals(record, lockedRead(tx, tenant, key, !useFind, LockMode.SHARED))
+                    val exclusive = executor.submit<Record?> {
+                        worker(exclusivePid).execute(TransactionScope.Tenant(tenant)) { other ->
+                            lockedRead(other, tenant, key, useFind, LockMode.EXCLUSIVE).also {
+                                exclusiveEntered.countDown()
+                                assertTrue(release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                            }
+                        }
+                    }
+                    awaitWait(exclusivePid)
+                    assertEquals(record, lockedRead(tx, tenant, key, useFind, LockMode.SHARED))
+                    val shared = executor.submit<Record?> {
+                        worker(laterPid).execute(TransactionScope.Tenant(tenant)) { other ->
+                            lockedRead(other, tenant, key, !useFind, LockMode.SHARED)
+                        }
+                    }
+                    awaitWait(laterPid)
+                    exclusive to shared
+                }
+                assertTrue(exclusiveEntered.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertFalse(later.isDone)
+                release.countDown()
+                assertEquals(record, first.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                assertEquals(record, later.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            } finally {
+                release.countDown()
+            }
+        }
+    }
+
+    private fun lockedRead(tx: Transaction, tenant: TenantId, key: List<TypedValue>, find: Boolean, mode: LockMode) =
+        if (find) store.find(tx, tenant, KEYS, RecordQuery(null, key, limit = 1, lock = mode)).records.single()
+        else store.get(tx, tenant, KEYS, key, mode)
+
+    private fun inIndependent(tenant: TenantId, table: String, key: List<TypedValue>) {
+        val other = PostgresUnitOfWork {
+            DriverManager.getConnection(url).also { connection ->
+                connection.createStatement().use { it.execute("SET lock_timeout TO '1s'") }
+            }
+        }
+        assertNull(other.execute(TransactionScope.Tenant(tenant)) { tx -> store.get(tx, tenant, table, key, LockMode.EXCLUSIVE) })
+    }
+
+    private fun worker(pid: CompletableFuture<Int>) = PostgresUnitOfWork {
+        DriverManager.getConnection(url).also { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT pg_backend_pid()").use { rows -> rows.next(); pid.complete(rows.getInt(1)) }
+            }
+        }
+    }
+
+    private fun awaitWait(backend: CompletableFuture<Int>) {
+        val pid = backend.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS)
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement(
+                "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND pid = ? AND NOT granted)",
+            ).use { statement ->
+                statement.setInt(1, pid)
+                while (System.nanoTime() < until) {
+                    if (statement.executeQuery().use { rows -> rows.next(); rows.getBoolean(1) }) return
+                    Thread.sleep(10)
+                }
+            }
+        }
+        error("PostgreSQL zeigt keinen wartenden Schlüssellock für $pid")
+    }
+
+    private fun assertNativeTypes() {
+        DriverManager.getConnection(url).use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT * FROM blf_record_values LIMIT 1").use { rows ->
+                    assertTrue(rows.next())
+                    val types = (2..rows.metaData.columnCount).map(rows.metaData::getColumnTypeName)
+                    assertEquals(listOf("uuid", "text", "numeric", "int8", "bool", "date", "timestamptz", "jsonb", "jsonb"), types)
+                }
+            }
+        }
+    }
+
+    private fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
+        uow.execute(TransactionScope.Tenant(tenant), work)
+
+    private fun text(value: String) = TypedValue.Text(value)
+
+    private class Abort : RuntimeException()
+
+    private companion object {
+        const val TIMEOUT_SECONDS = 5L
+        const val VALUES = "blf_record_values"
+        const val KEYS = "blf_record_key_probe"
+        const val OTHER_KEYS = "blf_record_other_key_probe"
+        val TABLES = """
+            CREATE TABLE $VALUES (
+                tenant_id text NOT NULL, order_id uuid NOT NULL, label text NOT NULL, amount numeric(18,3) NOT NULL,
+                quantity bigint NOT NULL, active boolean NOT NULL, day date NOT NULL, occurred_at timestamptz NOT NULL,
+                payload jsonb NOT NULL, optional_payload jsonb, PRIMARY KEY (tenant_id, order_id)
+            );
+            CREATE INDEX blf_record_values_optional ON $VALUES (tenant_id, optional_payload);
+            CREATE TABLE $KEYS (tenant_id text, part_a text, part_b text, PRIMARY KEY (tenant_id, part_a, part_b));
+            CREATE TABLE $OTHER_KEYS (LIKE $KEYS INCLUDING ALL);
+        """.trimIndent()
+    }
+}
