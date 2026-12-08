@@ -62,24 +62,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Fixture und das Double von `ObjectPortFixture` und `MemoryObjectPseudonyms` führen eine Siegelzeile
+- [x] Die Fixture und das Double von `ObjectPortFixture` und `MemoryObjectPseudonyms` führen eine Siegelzeile
       (Schlüssel der Zeile), lassen einen Aufruf von Provider oder Tresor scheitern und kennen Eindeutigkeit der
       Suchschlüssel und das Zurückrollen einer Siegelung als Aufbau.
-- [ ] Je Ursache ein Fall mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung am Objekt, rot gegen ein Double mit
+- [x] Je Ursache ein Fall mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung am Objekt, rot gegen ein Double mit
       Verletzung (Katalog `ObjectPortDefect`): Ausfall von Provider und Tresor, Vorrang der Siegelzeile (auch
       Wiederverwendung ohne aktiven `VAULT`-Schlüssel), zurückgerollte Siegelung, zweimal doppelter Suchschlüssel.
-- [ ] Die Wiederholung mit vernichtetem `MAC`-Schlüssel der Aufzeichnung hat einen Fall (`SPEC-443` Nr. 3), und der
+- [x] Die Wiederholung mit vernichtetem `MAC`-Schlüssel der Aufzeichnung hat einen Fall (`SPEC-443` Nr. 3), und der
       Teil-Vermerk von `OCP-SC-17` bis `-19` nennt, was nach diesem Slice noch fehlt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -145,9 +145,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die zurückgerollte Siegelung oder der zweimal doppelte Suchschlüssel ist am `ObjectCommandPort` nicht herstellbar
-  und steht als Teil-Vermerk — **Ausgang:** bei Closure.
-- Die Antwort zu `G-218-4` ändert das Orakel von `OCP-SC-17` nach dem Start — **Ausgang:** bei Closure.
+- Die optionale Fixture beobachtet die zurückgerollte Siegelzeile, das verbrauchte Providerbudget und die
+  zweite Kollision eines Suchschlüssels — **Ausgang:** entfallen für die Situationen im Testdouble.
+  Der produktive Nachweis bleibt in der Roadmap-Zeile zu `wave-004-kern`.
+- Die Festlegung zu G-218-4 steht in der Spezifikation. Die neuen Fälle ergänzen die zugänglichen
+  Fehlerwege von `ObjectCommandPort` — **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -163,12 +165,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die sieben neuen Fälle trennen Provider- und Tresorfehler, die maßgebliche Siegelzeile,
+  Tokenfortführung, zurückgerollte Zeilenablage, zweimalige Kollision und die Wiederholung mit vernichtetem MAC.
+  Das Providerbudget bleibt nach einem Transaktionsabbruch verbraucht. Nach Wiederherstellung gelingt dieselbe
+  Mutation.
+- **Was ging anders als geplant:** Die Nachschau verfolgte den ersten Tresorzugriff und die tatsächlich von Provider
+  oder Tresor gelieferte Diagnose. Die Gegenproben ändern nur die Reihenfolge oder die ausgegebene Meldung.
+  Die Nachschau hält F-5 als LOW zur Länge eines Konstruktoraufrufs fest.
+- **Belege:** `make gates` hatte auf `038cb368` Exit 0 und 556 grüne Vertragsfälle.
+  Das BLF-Testkit führte je 4170 Tests auf JDK 21 und 25. Die drei Durchstiche hatten auf demselben Stand
+  Exit 0 mit 73, 13 und einem Test.
+  [Review](../../../reviews/2026-12-08-slice-225-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-225-code-review-r2.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-225-verifikation.md).
+- **Steering-Loop-Eintrag:** Ein Fehlercode belegt keine Reihenfolge. Die Abweisung beobachtet den Zähler an der
+  Grenze vor dem ersten Tresorzugriff, die erfolgreiche Kontrolle erhöht ihn. Eine markierte fremde Diagnose prüft
+  die Neutralität unabhängig vom Fehlercode.
+- **Beobachtungs-Register:** Beleg in `BEO-ALL/pruefumfang-kleiner-als-die-zusage` für die Zugriffsschranke und
+  die Übernahme fremder Fehlertexte.
+- **Folge-Slices:** Die Roadmap-Zeile zu `wave-004-kern` führt `PSEUDO-E2E-011` beim Bau der produktiven
+  Pseudonymisierung. Der Nachweis erfasst Objekt, Tresor, Outbox, Antwort und Log bis zur erfolgreichen
+  Wiederholung nach Wiederherstellung.
+- **Risiken aus §6:** Produktive Speicherung und Nebenwirkungen prüft der Framework-Durchstich der Kernwelle.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

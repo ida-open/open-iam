@@ -63,22 +63,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ALW-SC` und `OBP-SC` prüfen die beobachtbaren Festlegungen aus §1. Je Zusage färbt mindestens ein
+- [x] `ALW-SC` und `OBP-SC` prüfen die beobachtbaren Festlegungen aus §1. Je Zusage färbt mindestens ein
       gezielter Gegenadapter genau die betroffenen Fälle. Der Vertrag nennt die beobachtbaren Eingaben und Ausgänge.
-- [ ] Die vorhandenen IDs, zugehörigen Teil-Vermerke und Sensorbeschreibung entsprechen dem Vertrag. Eine
+- [x] Die vorhandenen IDs, zugehörigen Teil-Vermerke und Sensorbeschreibung entsprechen dem Vertrag. Eine
       unzugängliche Beobachtung bleibt mit ihrem Träger und ihrem Auslöser belegt.
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
+- [x] Doku-Update: Teil-Vermerke in `docs/developer/bauen-und-testen.md`, die Zeile von `make contract-test` in
       `harness/README.md` bei geänderter Bindung.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -145,8 +145,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Fälle unterscheiden den ungespeicherten Anfangsstand nicht von der ersten Version — **Ausgang:** bei Closure.
-- Ein Fehlschlag ist am öffentlichen Aufbau nur teilweise beobachtbar — **Ausgang:** bei Closure.
+- Der ungespeicherte Anfangsstand und die erste Übernahme sind am getrennten Zustand mit Version 0 und 1
+  geprüft — **Ausgang:** entfallen.
+- Fehler, Wiederholung und bindungsbezogene Zielmenge sind über Port und Fixture sichtbar. Der produktive
+  Übernahmepfad nach Schreibfehler und bei konkurrierender Änderung, die Registrierung und tatsächliche
+  Quellen- oder Zielläufe gehören zur Kernwelle — **Ausgang:** weiter offen für diese Produktnachweise.
 
 ## 7. Closure-Notiz
 
@@ -162,12 +165,29 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Fälle prüfen Versionen, kanonische Ed25519- und P-256-Schlüssel sowie den
+  Vorrang bei fehlender Installationskennung. Der Speicherfehler erhält den alten Stand. Die Wiederholung prüft
+  die tatsächlich übernommene Liste mit ihrem Audit. Beim Entfernen einer Bindung beobachtet die Fixture
+  alle zugehörigen Ziele und genau ein Ereignis mit der erwarteten Menge entfernter Kennungen.
+- **Was ging anders als geplant:** Die Nachschauen ergänzten den erfolgreichen Wiederholstand, Zielmengen mit mehreren
+  Zielen je Kennung und die HTTPS-Form der SuccessFactors-URI.
+  Der Gegenadapter lässt gezielt eine leere Portangabe passieren.
+  Das Audit-Orakel prüft eine Menge.
+- **Belege:** `make gates` hatte auf `038cb368` Exit 0 und 556 grüne Vertragsfälle.
+  Das BLF-Testkit führte je 4170 Tests auf JDK 21 und 25. Die drei Durchstiche hatten auf demselben Stand
+  Exit 0 mit 73, 13 und einem Test.
+  [Review](../../../reviews/2026-12-08-slice-198-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-198-code-review-r2.md) ·
+  [Zweite Nachschau](../../../reviews/2026-12-08-slice-198-code-review-r3.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-198-verifikation.md).
+- **Steering-Loop-Eintrag:** Der Erfolgsweg nach einem Schreibfehler prüft den fachlichen Stand, dessen Version
+  und das Audit zusammen. Wenn eine Kennung mehrere Ziele adressiert, stellt die Gegenprobe mehrere Ziele her.
+- **Beobachtungs-Register:** Beleg in `BEO-ALL/pruefumfang-kleiner-als-die-zusage` zur beobachteten Übernahme und
+  wirksamen Zielmenge.
+- **Folge-Slices:** `slice-243` trägt die Verträge von Runtime und unbestimmten Werten. Installation, Übernahme
+  und Betriebsbindung der Allowlist und Operatorbindungen gehören zu `wave-004-kern`.
+- **Risiken aus §6:** Die Fälle dokumentieren Registrierung, Produktwirkung nach entferntem Ziel und die
+  konkurrierende produktive Übernahme als Grenzen der Fixture.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
