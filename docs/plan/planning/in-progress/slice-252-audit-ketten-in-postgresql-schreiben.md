@@ -30,7 +30,7 @@ atomar mit der Wirkung. Der Adapter speichert die kanonischen Ereignisinhalte ve
 Kettenprüfung benötigten Felder aus PostgreSQL.
 
 Der Leseweg mit Cursor, Prüfpunkten und Archivpräfix gehört zu
-[slice-253](slice-253-auditkette-und-ausstellerschluessel-lesen.md).
+[slice-253](../open/slice-253-auditkette-und-ausstellerschluessel-lesen.md).
 Die Zähleraggregation und der Worker haben ihre Träger in Wave 004 und Wave 005.
 
 ## 2. Definition of Done
