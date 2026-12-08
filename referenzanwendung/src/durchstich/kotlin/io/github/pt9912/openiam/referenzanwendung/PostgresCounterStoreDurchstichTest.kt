@@ -96,6 +96,9 @@ class PostgresCounterStoreDurchstichTest {
         assertThrows(ScopeViolation::class.java) {
             uow.execute(TransactionScope.Tenant(first)) { store.eraseTenant(it, second, 2) }
         }
+        assertThrows(IllegalArgumentException::class.java) { erase(first, 0) }
+        assertThrows(IllegalArgumentException::class.java) { erase(first, -1) }
+        assertEquals(1L, stand(first, rights))
         assertEquals(2, erase(first, 2))
         assertEquals(1, erase(first, 2))
         assertEquals(0, erase(first, 2))

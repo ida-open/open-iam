@@ -35,8 +35,7 @@ class PostgresCounterStore : CounterStore {
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         val connection = tx.jdbc(tenantId)
-        require(limit >= 0) { "limit darf nicht negativ sein" }
-        if (limit == 0) return 0
+        require(limit > 0) { "limit muss positiv sein" }
         val rights = connection.prepareStatement("DELETE FROM blf_policy_revision WHERE tenant_id = ?").use {
             it.setString(1, tenantId.value)
             it.executeUpdate()
