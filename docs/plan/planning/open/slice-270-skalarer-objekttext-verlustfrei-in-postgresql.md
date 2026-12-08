@@ -30,9 +30,11 @@ SPEC-441 Nr. 4 · SPEC-443 Nr. 3 · SPEC-460 Nr. 8 · SPEC-470 Nr. 4.
 verlustfrei. Live-Wert, Gleichheitssuche, Eindeutigkeit und Historie erhalten dieselbe fachliche Bedeutung.
 
 Der Betreiber hat die Textdomäne und d-migrate als DDL-Erzeuger für die zusätzlichen Regeln gewählt.
-Die Registry liefert eine neutrale Deklaration. Gleichheit/Eindeutigkeit und die werttreue Typmigration sind
-bis zur Bereitstellung beider upstream Fähigkeiten blockiert. ENUM, Pseudonymformen und `RecordStore` folgen
-ihren eigenen Typabbildungen. `LIST<TEXT>` liegt in 257. Die ausdrücklich gewählte Legacy-Komposition und der
+Die Registry liefert eine neutrale Deklaration. Der
+[Quellcommit](https://github.com/pt9912/d-migrate/commit/9f1b0b3244b48b70d8c182a44c62906347ba4c0d)
+liegt vor. Der Start wartet auf ein veröffentlichtes Release mit beiden Fähigkeiten und die Vorprobe auf dessen
+gepinntem Image. ENUM, Pseudonymformen und `RecordStore` folgen ihren eigenen Typabbildungen. `LIST<TEXT>` liegt in
+257. Die ausdrücklich gewählte Legacy-Komposition und der
 vollständige Kompositions-/Flyway-/Paritätsnachweis bleiben dem vorgesehenen W007-Pfad zugeordnet. 270 belegt
 das konkrete Upgrade des bisherigen Registry-Objektbestands.
 
