@@ -92,7 +92,9 @@ class ModelRecalculationPostgresTest {
         val before = events()
         val update = ObjectUpdate("aenderung", TYPE, id, 1, mapOf("x_given_name" to TypedValue.Text("Ada")))
         assertRejectionLocks(update, context)
-        val direct = update.copy(commandId = "direkt", properties = mapOf("x_family_name" to TypedValue.Text("Neu")))
+        val direct = update.copy(commandId = "direkt", properties = mapOf(
+            "x_email" to TypedValue.Text("neu@example.test"),
+        ))
         assertEquals(ErrorCode.POLICY_UNAVAILABLE,
             assertThrows<BlfException> { app.objects.update(setup.context(), direct) }.code)
         assertEquals(ErrorCode.POLICY_UNAVAILABLE,
@@ -119,13 +121,14 @@ class ModelRecalculationPostgresTest {
             assertEquals(ErrorCode.POLICY_UNAVAILABLE,
                 assertThrows<BlfException> { replica.objects.update(context, update) }.code)
         }
-        val rolledBack = statements.indexOf("rollback")
         val committed = statements.indexOf("commit")
-        assertTrue(rolledBack >= 0 && committed > rolledBack)
+        assertTrue(committed > 0)
+        val rolledBack = statements.subList(0, committed).lastIndexOf("rollback")
+        assertTrue(rolledBack >= 0)
         val rejection = statements.subList(rolledBack + 1, committed)
         val head = rejection.indexOfFirst { "FROM blf_audit_head" in it && "FOR UPDATE" in it }
         assertTrue(rejection.firstOrNull()?.endsWith("/* rights:SHARED */") == true && head > 0,
-            "Ablehnungs-Audit sperrt Rechtezähler SHARED vor Audit-Kettenkopf")
+            "Ablehnungs-Audit sperrt Rechtezähler SHARED vor Audit-Kettenkopf: $rejection")
     }
 
     private fun observedConnection(statements: MutableList<String>): Connection {

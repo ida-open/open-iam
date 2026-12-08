@@ -12,7 +12,7 @@ internal fun modelWithWritePermission(id: UUID): ByteArray {
         "resource" to resource,
     )
     val condition = mapOf("op" to "or", "args" to listOf(
-        equalsResource("x_display_name", BlfModelMeasurement.EXPECTED), equalsResource("x_family_name", "Familie1"),
+        equalsResource("x_display_name", BlfModelMeasurement.EXPECTED), equalsResource("x_email", "alt@example.test"),
     ))
     val reads = mapOf(
         "ruleId" to "anzeige", "effect" to "ALLOWANCE", "actions" to listOf("object.read"),
