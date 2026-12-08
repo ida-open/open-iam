@@ -151,7 +151,8 @@ Die folgenden Einträge aus dem [Beobachtungs-Register](observations/README.md) 
 - `wave-002-ports` liefert Ports, Vertragstests und Signaturstand. Die Adapter dieser Welle liefern die
   Datenhaltung und den Autorisierungsschritt für `wave-004-kern`.
 - `wave-006-adapter` kann seit Abschluss von Wave 002 parallel laufen.
-- `slice-269` geht `slice-267` voraus. `slice-268` folgt auf `slice-267` und `slice-263`.
+- `slice-269` geht `slice-267` voraus. Der produktive Modellnachweis aus `slice-267` bindet den
+  Registry-Objektspeicher aus `slice-257`. `slice-268` folgt auf `slice-267` und `slice-263`.
   `slice-049` startet nach dem produktiven Nachweis der beiden Modellstände in `slice-268`.
 
 ## 6. Out-of-Scope für diese Welle
