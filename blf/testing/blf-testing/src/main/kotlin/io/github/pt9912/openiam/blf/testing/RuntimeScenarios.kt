@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.testing.RuntimeSupport.second
 import io.github.pt9912.openiam.blf.testing.RuntimeSupport.text
 import io.github.pt9912.openiam.blf.testing.RuntimeSupport.validation
 import io.github.pt9912.openiam.blf.testing.RuntimeSupport.world
+import java.util.UUID
 
 /**
  * Szenarien des Driving Ports `BusinessLogicRuntime` (SPEC-025, SPEC-456 Nr. 1 bis Nr. 4 und Nr. 7, SPEC-238 Nr. 3),
@@ -62,22 +63,27 @@ object RuntimeScenarios {
 
     private val decide = Effect(PACKAGE, "d1", EffectKind.DECIDE, decision = "ALLOW", explanation = "because")
     private val request = Effect(PACKAGE, "a1", EffectKind.REQUEST_ACTION, action = "NOTIFY")
+    private val earlierDecision = Effect(PACKAGE, "rv1", EffectKind.DECIDE, decision = "OLD", explanation = "earlier")
 
     /** Vor `READY` ist jede Operation `NOT_INITIALIZED`. */
     private fun refusesBeforeReady(subject: RuntimeSubject) = with(subject) {
         world()
         val context = full()
+        val callers = listOf(
+            Triple("mit passendem Mandanten", context, A),
+            Triple("ohne Mandanten im Kontext", context.copy(tenantId = null), A),
+            Triple("mit verschiedenem Mandanten", context, B),
+        )
+        val writes = listOf(fixture.writes(A), fixture.writes(B))
         fixture.setReady(false)
-        val schema = fixture.schemaVersion()
-        expectCode(ErrorCode.NOT_INITIALIZED, "validate vor READY") { port.validate(context, validation()) }
-        expectCode(ErrorCode.NOT_INITIALIZED, "evaluate vor READY") { port.evaluate(context, evaluation()) }
-        expectCode(ErrorCode.NOT_INITIALIZED, "analyzeDependencies vor READY") {
-            port.analyzeDependencies(context, dependencies())
+        for ((what, caller, named) in callers) {
+            for ((operation, call) in calls(caller, named)) {
+                expectCode(ErrorCode.NOT_INITIALIZED, "$operation vor READY $what", call)
+            }
         }
-        expectCode(ErrorCode.NOT_INITIALIZED, "findByAttribute vor READY") {
-            port.findByAttribute(context, query(text("r1"), schema))
-        }
+        oracle(listOf(fixture.writes(A), fixture.writes(B)) == writes) { "ein Aufruf vor READY schreibt" }
         fixture.setReady(true)
+        calls(context, A).forEach { (_, call) -> call() }
         oracle(port.validate(context, validation()).valid) { "validate nach READY ist nicht gültig" }
     }
 
@@ -133,11 +139,11 @@ object RuntimeScenarios {
         oracle(trace.correlationId == CORRELATION && !trace.persisted) {
             "der Trace nennt correlationId ${trace.correlationId} oder persisted ${trace.persisted}"
         }
-        oracle(trace.matchedRuleIds.sorted() == listOf("a1", "d1")) {
-            "matchedRuleIds nennt ${trace.matchedRuleIds} statt die zutreffenden Regeln DECIDE und REQUEST_ACTION"
+        oracle(trace.matchedRuleIds == listOf("d1", "a1")) {
+            "matchedRuleIds nennt ${trace.matchedRuleIds} statt [d1, a1] in Paketfolge"
         }
-        oracle(trace.effects.toSet() == setOf(decide, request) && trace.effects.size == 2) {
-            "effects nennt ${trace.effects} statt die Wirkungen der zutreffenden Regeln"
+        oracle(trace.effects == listOf(decide, request)) {
+            "effects nennt ${trace.effects} statt je einer Wirkung zu d1 und a1 in Paketfolge"
         }
         val one = port.evaluate(context, evaluation(ruleId = "a1")).trace
         oracle(one.matchedRuleIds == listOf("a1") && one.effects == listOf(request)) {
@@ -150,16 +156,27 @@ object RuntimeScenarios {
         world()
         val context = full()
         val earlier = port.evaluate(context, evaluation(version = "1")).trace
-        oracle(earlier.rulePackageVersion == "1" && earlier.matchedRuleIds == listOf("rv1")) {
+        oracle(
+            earlier.rulePackageVersion == "1" && earlier.matchedRuleIds == listOf("rv1") &&
+                earlier.effects == listOf(earlierDecision),
+        ) {
             "evaluate mit dem früher aktivierten Stand 1 wertet ${earlier.rulePackageVersion} " +
                 "mit ${earlier.matchedRuleIds} aus"
         }
         val active = port.evaluate(context, evaluation(version = "2")).trace
-        oracle(active.rulePackageVersion == "2" && active.matchedRuleIds.sorted() == listOf("a1", "d1")) {
-            "evaluate mit dem aktiven Stand 2 wertet ${active.rulePackageVersion} aus"
+        oracle(
+            active.rulePackageVersion == "2" && active.matchedRuleIds == listOf("d1", "a1") &&
+                active.effects == listOf(decide, request),
+        ) {
+            "evaluate mit dem aktiven Stand 2 liefert einen anderen Stand oder eine andere Paketfolge"
         }
-        for (version in listOf("3", "0")) {
+        for (version in listOf("3", "never.active_3-", "a".repeat(64))) {
             expectCode(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "evaluate mit dem nie aktiven Stand '$version'") {
+                port.evaluate(context, evaluation(version = version))
+            }
+        }
+        for (version in listOf("", "a/b", "a".repeat(65))) {
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "evaluate mit formungültigem Stand '$version'") {
                 port.evaluate(context, evaluation(version = version))
             }
         }
@@ -193,13 +210,20 @@ object RuntimeScenarios {
         }
         fixture.seedObject(A, id(3), 1L, mapOf(RuntimeWorld.FLAG to TypedValue.Bool(true)))
         val flaggedStored = port.evaluate(context, evaluation(objectId = id(3)))
-        oracle("d2" in flaggedStored.trace.matchedRuleIds) { "evaluate wertet den gespeicherten Stand nicht aus" }
+        oracle(flaggedStored.trace.matchedRuleIds == listOf("d1", "a1", "d2")) {
+            "evaluate nennt die zutreffenden Entscheidungsregeln des gespeicherten Stands nicht in Paketfolge"
+        }
+        oracle(flaggedStored.rejections.isEmpty()) { "evaluate ohne Simulation nennt Abweisungen" }
+        val flaggedSimulated = port.evaluate(context, evaluation(objectId = id(3), simulate = true))
+        oracle(flaggedSimulated.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R-2"))) {
+            "evaluate mit Simulation nennt die Abweisung des gespeicherten Stands nicht"
+        }
         val stored = port.evaluate(context, evaluation())
         oracle("d2" !in stored.trace.matchedRuleIds && !stored.trace.persisted) {
             "evaluate ohne simulate wertet einen geänderten Stand aus"
         }
         val simulated = port.evaluate(context, evaluation(simulate = true, change = flagged))
-        oracle(simulated.trace.matchedRuleIds.sorted() == listOf("a1", "d1", "d2") && !simulated.trace.persisted) {
+        oracle(simulated.trace.matchedRuleIds == listOf("d1", "a1", "d2") && !simulated.trace.persisted) {
             "die Simulation nennt ${simulated.trace.matchedRuleIds} (persisted ${simulated.trace.persisted}) " +
                 "statt die Regeln des geänderten Stands"
         }
@@ -213,7 +237,7 @@ object RuntimeScenarios {
             "die Simulation nennt das Objekt nicht in affectedObjects oder meldet restrictedToReadable"
         }
         val unchanged = port.evaluate(context, evaluation(simulate = true))
-        oracle(unchanged.trace.matchedRuleIds.sorted() == listOf("a1", "d1") && unchanged.rejections.isEmpty()) {
+        oracle(unchanged.trace.matchedRuleIds == listOf("d1", "a1") && unchanged.rejections.isEmpty()) {
             "die Simulation ohne change wertet nicht den gespeicherten Stand aus"
         }
         val after = port.evaluate(context, evaluation())
@@ -257,12 +281,15 @@ object RuntimeScenarios {
             "validate einer Änderung nennt Abweisungen ${changed.rejections}"
         }
         val removal = validation(objectId = first, properties = mapOf(RuntimeWorld.NOTE to null))
-        oracle(port.validate(context, removal).valid) {
-            "validate mit entfernendem null ist nicht gültig"
-        }
+        val withoutNote = port.validate(context, removal)
+        oracle(withoutNote.valid) { "validate mit entfernendem null ist nicht gültig" }
         val onObject = port.validate(context, validation(objectId = first, properties = mapOf("unknown" to text("x"))))
         oracle(!onObject.valid && fixture.writes(A) == writes) {
             "validate mit objectId prüft das Schema nicht oder schreibt"
+        }
+        val responses = listOf(valid, unknown, wrongType, duplicate, rejected, changed, withoutNote, onObject)
+        oracle(responses.all { it.decisions.isEmpty() }) {
+            "validate liefert Entscheidungen"
         }
     }
 
@@ -296,6 +323,7 @@ object RuntimeScenarios {
             "analyzeDependencies mit schema.read ist abgewiesen"
         }
         val context = full()
+        checksLookupOrder(nobody, context)
         val missing = ErrorCode.OBJECT_NOT_FOUND
         expectCode(missing, "evaluate eines unbekannten Objekts") { port.evaluate(context, evaluation(id(9))) }
         expectCode(missing, "validate eines unbekannten Objekts") { port.validate(context, validation(id(9))) }
@@ -306,4 +334,33 @@ object RuntimeScenarios {
             port.validate(context, validation(second))
         }
     }
+
+    private fun RuntimeSubject.checksLookupOrder(blind: SecurityContext, reader: SecurityContext) {
+        val missing = id(9)
+        val schema = fixture.schemaVersion()
+        val wrongVersion = "$schema-other"
+        val writes = fixture.writes(A)
+        val controls = listOf(
+            Lookup(blind, first, wrongVersion, ErrorCode.ACCESS_DENIED),
+            Lookup(blind, missing, schema, ErrorCode.ACCESS_DENIED),
+            Lookup(reader, missing, wrongVersion, ErrorCode.UNSUPPORTED_CONTRACT_VERSION),
+            Lookup(reader, missing, schema, ErrorCode.OBJECT_NOT_FOUND),
+        )
+        for ((caller, id, version, expected) in controls) {
+            expectCode(expected, "validate mit ${caller.principalId}, Objekt $id und schemaVersion $version") {
+                port.validate(caller, validation(id, schemaVersion = version))
+            }
+            expectCode(expected, "evaluate mit ${caller.principalId}, Objekt $id und schemaVersion $version") {
+                port.evaluate(caller, evaluation(id, schemaVersion = version))
+            }
+        }
+        oracle(fixture.writes(A) == writes) { "eine abgewiesene Anfrage schreibt" }
+    }
+
+    private data class Lookup(
+        val caller: SecurityContext,
+        val objectId: UUID,
+        val schemaVersion: String,
+        val expected: ErrorCode,
+    )
 }

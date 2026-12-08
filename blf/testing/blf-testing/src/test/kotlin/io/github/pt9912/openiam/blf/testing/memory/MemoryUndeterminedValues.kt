@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.UndeterminedPage
 import io.github.pt9912.openiam.blf.api.UndeterminedPreview
 import io.github.pt9912.openiam.blf.api.UndeterminedValuePort
 import io.github.pt9912.openiam.blf.testing.ConfirmationRecord
+import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.DigestInput
 import io.github.pt9912.openiam.blf.testing.UndeterminedSeed
 import io.github.pt9912.openiam.blf.testing.UndeterminedSlot
@@ -28,6 +29,7 @@ private const val MAX_LIMIT = 1000
 private const val DEFAULT_LIMIT = 100
 private const val MAX_COMMAND_ID = 128
 private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]+")
+private val ATTRIBUTE_ID = Regex("[a-z][A-Za-z0-9_]{0,39}")
 
 /**
  * `UndeterminedValuePort` im Speicher mit der Fixture dahinter (SPEC-403). Die Rechte eines Principals trägt sein
@@ -89,8 +91,9 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
     @Synchronized
     override fun confirmations(tenantId: TenantId): List<ConfirmationRecord> = records[tenantId].orEmpty().toList()
 
-    private fun tenantOf(context: SecurityContext) =
-        TenantId(context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING))
+    private fun tenantOf(context: SecurityContext) = context.tenantId?.let(::TenantId)
+        ?: if (defect == UV_CONTEXT_TENANT_DEFAULTS) ContractTenants.A
+        else throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
 
     private fun granted(context: SecurityContext, kind: String, slot: UndeterminedSlot, atObject: Boolean): Boolean =
         if (atObject) context.permissions.any { it.startsWith("$kind:${slot.objectId}/") }
@@ -117,7 +120,9 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
         val permission = granted(context, CONFIRM, slot, atObject) ||
             (defect == UV_CONFIRM_READ_PERMISSION_ONLY && granted(context, READ, slot, false))
         val policy = defect == UV_CONFIRM_POLICY_IGNORED || granted(context, POLICY, slot, false)
-        return permission && policy
+        val requiredRead = defect != UV_CONFIRM_REQUIRES_READ ||
+            granted(context, READ, slot, false)
+        return permission && policy && requiredRead
     }
 
     private fun markOf(tenantId: TenantId, slot: UndeterminedSlot, ignoresTenant: Boolean): Mark? =
@@ -129,19 +134,34 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
     private fun cursorOf(cursor: String): Pair<UUID, String>? {
         val object_ = cursor.substringBefore('/', "")
         val attribute = cursor.substringAfter('/', "")
-        val id = runCatching { UUID.fromString(object_) }.getOrNull()
-        return if (id == null || attribute.isEmpty()) null else id to attribute
+        val id = runCatching { UUID.fromString(object_) }.getOrNull() ?: return null
+        if (id.toString() != object_ && defect != UV_LIST_CURSOR_UUID_LOOSE) return null
+        if (!ATTRIBUTE_ID.matches(attribute) && defect != UV_LIST_CURSOR_ATTRIBUTE_UNCHECKED) return null
+        return id to attribute
     }
 
     private fun slotOrder(): Comparator<UndeterminedSlot> {
-        val objects = if (defect == UV_LIST_SIGNED_ORDER) Comparator.naturalOrder() else unsignedUuidOrder
+        val objects = when (defect) {
+            UV_LIST_SIGNED_ORDER -> Comparator.naturalOrder()
+            UV_LIST_SIGNED_LOW_BITS -> Comparator(::compareWithSignedLowBits)
+            else -> unsignedUuidOrder
+        }
         val attributes = Comparator<String> { l, r ->
-            if (defect == UV_LIST_ATTRIBUTE_ORDER_DESCENDING) r.compareTo(l) else l.compareTo(r)
+            when (defect) {
+                UV_LIST_ATTRIBUTE_ORDER_DESCENDING -> r.compareTo(l)
+                UV_LIST_ATTRIBUTE_ORDER_IGNORES_CASE -> l.compareTo(r, ignoreCase = true)
+                else -> l.compareTo(r)
+            }
         }
         return Comparator { l, r ->
             val byObject = objects.compare(l.objectId, r.objectId)
             if (byObject != 0) byObject else attributes.compare(l.attributeId, r.attributeId)
         }
+    }
+
+    private fun compareWithSignedLowBits(left: UUID, right: UUID): Int {
+        val high = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)
+        return if (high == 0) left.leastSignificantBits.compareTo(right.leastSignificantBits) else high
     }
 
     private fun limitRange(): IntRange {

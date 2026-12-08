@@ -376,11 +376,17 @@ enum class DrivingDefect {
     /** `list` ordnet die Kennungen mit Vorzeichen. */
     UV_LIST_SIGNED_ORDER,
 
+    /** Bei gleicher oberer UUID-Hälfte vergleicht die Liste die untere Hälfte mit Vorzeichen. */
+    UV_LIST_SIGNED_LOW_BITS,
+
     /** `list` nennt die Einträge in der Reihenfolge ihrer Anlage. */
     UV_LIST_UNSORTED,
 
     /** `list` ordnet die Attribute eines Objekts absteigend. */
     UV_LIST_ATTRIBUTE_ORDER_DESCENDING,
+
+    /** Die Liste sortiert Attributkennungen ohne Unterschied der Groß- und Kleinschreibung. */
+    UV_LIST_ATTRIBUTE_ORDER_IGNORES_CASE,
 
     /** Der Eintrag des Cursors steht auch in der folgenden Seite. */
     UV_LIST_CURSOR_INCLUSIVE,
@@ -390,6 +396,15 @@ enum class DrivingDefect {
 
     /** Ein Cursor in anderer Form wird als Anfang gelesen. */
     UV_LIST_CURSOR_FORM_UNCHECKED,
+
+    /** Der Cursor nimmt alle von Java lesbaren UUID-Schreibweisen an. */
+    UV_LIST_CURSOR_UUID_LOOSE,
+
+    /** Die Attributkennung des Cursors wird nicht geprüft. */
+    UV_LIST_CURSOR_ATTRIBUTE_UNCHECKED,
+
+    /** Ein Aufruf ohne Mandanten gelangt an den Bestand des Mandanten A. */
+    UV_CONTEXT_TENANT_DEFAULTS,
 
     /** `list` nennt alle Einträge in einer Seite. */
     UV_LIST_IGNORES_LIMIT,
@@ -553,6 +568,9 @@ enum class DrivingDefect {
     /** `confirm` genügt `calculated.value.read`. */
     UV_CONFIRM_READ_PERMISSION_ONLY,
 
+    /** Die Bestätigung verlangt zusätzlich die Aktion calculated.value.read. */
+    UV_CONFIRM_REQUIRES_READ,
+
     /** `confirm` übergeht die Leseerlaubnis der Policy. */
     UV_CONFIRM_POLICY_IGNORED,
 
@@ -591,6 +609,9 @@ enum class DrivingDefect {
     /** Eine Operation arbeitet vor `READY`. */
     RT_READY_UNCHECKED,
 
+    /** Die Mandantenprüfung meldet ihren eigenen Fehler vor der Initialisierungsprüfung. */
+    RT_TENANT_BEFORE_READY,
+
     /** Ohne `tenantId` im Kontext gilt die der Eingabe. */
     RT_TENANT_FROM_REQUEST,
 
@@ -621,6 +642,12 @@ enum class DrivingDefect {
     /** Der Trace nennt keine `effects`. */
     RT_EFFECTS_DROPPED,
 
+    /** Der Trace sortiert die zutreffenden Regelkennungen lexikografisch. */
+    RT_TRACE_MATCHED_RULES_SORTED,
+
+    /** Der Trace sortiert die Wirkungen nach Regelkennung. */
+    RT_TRACE_EFFECTS_SORTED,
+
     /** Eine Wirkung nennt weder Entscheidung noch Erklärung noch Aktion. */
     RT_EFFECT_FIELDS_DROPPED,
 
@@ -645,6 +672,9 @@ enum class DrivingDefect {
     /** Ein nie aktiver Stand wird ausgewertet. */
     RT_STAND_UNKNOWN_ACCEPTED,
 
+    /** Eine formungültige Versionskennung gelangt in die Suche der Paketstände. */
+    RT_STAND_FORM_UNCHECKED,
+
     /** `validate` prüft die `schemaVersion` nicht. */
     RT_VALIDATE_SCHEMA_VERSION_UNCHECKED,
 
@@ -654,6 +684,15 @@ enum class DrivingDefect {
     /** Ohne `schemaVersion` ist `UNSUPPORTED_CONTRACT_VERSION`. */
     RT_SCHEMA_VERSION_NULL_REFUSED,
 
+    /** Die Schemaversion wird geprüft, bevor der Aufrufer berechtigt ist. */
+    RT_SCHEMA_BEFORE_ACCESS,
+
+    /** Die Existenz des Objekts wird vor dem Recht geprüft. */
+    RT_EXISTENCE_BEFORE_ACCESS,
+
+    /** Bei bestehendem Recht wird die Existenz vor der Schemaversion geprüft. */
+    RT_EXISTENCE_BEFORE_SCHEMA,
+
     /** `change` ohne `simulate` wird angenommen. */
     RT_CHANGE_WITHOUT_SIMULATE_ACCEPTED,
 
@@ -662,6 +701,9 @@ enum class DrivingDefect {
 
     /** Die Simulation nennt keine Abweisungen. */
     RT_SIMULATE_REJECTIONS_DROPPED,
+
+    /** Die Auswertung nennt Abweisungen auch ohne Simulation. */
+    RT_REJECTIONS_WITHOUT_SIMULATION,
 
     /** Die Simulation nennt keine betroffenen Objekte. */
     RT_SIMULATE_AFFECTED_EMPTY,
@@ -707,6 +749,9 @@ enum class DrivingDefect {
 
     /** `validate` schreibt. */
     RT_VALIDATE_WRITES,
+
+    /** Das Validierungsergebnis nennt eine Entscheidung. */
+    RT_VALIDATE_RETURNS_DECISIONS,
 
     /** `evaluate` prüft `object.read` nicht. */
     RT_EVALUATE_ACCESS_UNCHECKED,
@@ -818,6 +863,9 @@ enum class DrivingDefect {
 
     /** `addressUse` `OTHER` wird angenommen. */
     RT_FIND_OTHER_ADDRESS_ACCEPTED,
+
+    /** Die Indexprüfung meldet vor der Adressverwendung ihren eigenen Fehler. */
+    RT_FIND_INDEX_BEFORE_ADDRESS,
 
     /** Die Eingabe wird vor der Berechtigung geprüft. */
     RT_FIND_ACCESS_AFTER_INPUT,

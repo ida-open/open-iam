@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.AttributeWrite
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BusinessLogicRuntime
+import io.github.pt9912.openiam.blf.api.DecisionRef
 import io.github.pt9912.openiam.blf.api.DecisionTrace
 import io.github.pt9912.openiam.blf.api.DependencyGraph
 import io.github.pt9912.openiam.blf.api.DependencyRequest
@@ -42,6 +43,7 @@ private const val SCHEMA_READ = "schema.read"
 private const val TYPE_READ = "type.read"
 private const val DEFAULT_LIMIT = 100
 private const val MAX_LIMIT = 1000
+private val STAND_VERSION = Regex("[A-Za-z0-9._-]{1,64}")
 
 /**
  * `BusinessLogicRuntime` im Speicher mit der Fixture dahinter (SPEC-025, SPEC-456). Eine Regel hat die Bedingung
@@ -102,12 +104,17 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
 
     /** Der Mandant des Aufrufs; [tolerated] ist die Verletzung, die für diese Operation andere Mandanten annimmt. */
     private fun admit(context: SecurityContext, requested: TenantId, tolerated: DrivingDefect): TenantId {
-        if (!ready && defect != RT_READY_UNCHECKED) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        if (defect != RT_TENANT_BEFORE_READY) requireReady()
         val tenant = context.tenantId
             ?: if (defect == RT_TENANT_FROM_REQUEST) requested.value
             else throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (tenant != requested.value && defect != tolerated) throw BlfException(mismatch(context))
+        if (defect == RT_TENANT_BEFORE_READY) requireReady()
         return TenantId(tenant)
+    }
+
+    private fun requireReady() {
+        if (!ready && defect != RT_READY_UNCHECKED) throw BlfException(ErrorCode.NOT_INITIALIZED)
     }
 
     private fun mismatch(context: SecurityContext) = when {
@@ -130,6 +137,23 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         if ((wrong && defect != unchecked) || (version == null && defect == RT_SCHEMA_VERSION_NULL_REFUSED)) {
             throw BlfException(ErrorCode.UNSUPPORTED_CONTRACT_VERSION)
         }
+    }
+
+    private fun requireStored(tenantId: TenantId, objectId: UUID) =
+        find(tenantId, objectId) ?: throw BlfException(missing())
+
+    private fun beforeAccess(tenantId: TenantId, objectId: UUID?, version: String?, unchecked: DrivingDefect) {
+        when (defect) {
+            RT_SCHEMA_BEFORE_ACCESS -> checkSchemaVersion(version, unchecked)
+            RT_EXISTENCE_BEFORE_ACCESS -> objectId?.let { requireStored(tenantId, it) }
+            else -> Unit
+        }
+    }
+
+    private fun afterAccess(tenantId: TenantId, objectId: UUID?, version: String?, unchecked: DrivingDefect): Stored? {
+        val early = if (defect == RT_EXISTENCE_BEFORE_SCHEMA) objectId?.let { requireStored(tenantId, it) } else null
+        checkSchemaVersion(version, unchecked)
+        return early ?: objectId?.let { requireStored(tenantId, it) }
     }
 
     private fun matches(rule: RuntimeRuleSeed, state: Map<String, TypedValue>) =
@@ -170,12 +194,12 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
     @Synchronized
     override fun evaluate(context: SecurityContext, request: EvaluationRequest): EvaluationResult {
         val tenantId = admit(context, request.tenantId, RT_EVALUATE_TENANT_MISMATCH_ACCEPTED)
+        val unchecked = RT_EVALUATE_SCHEMA_VERSION_UNCHECKED
+        beforeAccess(tenantId, request.objectId, request.schemaVersion, unchecked)
         val denied = !mayRead(context, request.objectId) && defect != RT_EVALUATE_ACCESS_UNCHECKED &&
             !(defect == RT_EVALUATE_SCHEMA_READ_SUFFICES && SCHEMA_READ in context.permissions)
         if (denied) throw BlfException(ErrorCode.ACCESS_DENIED)
-        checkSchemaVersion(request.schemaVersion, RT_EVALUATE_SCHEMA_VERSION_UNCHECKED)
-        val stored = find(tenantId, request.objectId)
-            ?: throw BlfException(missing())
+        val stored = requireNotNull(afterAccess(tenantId, request.objectId, request.schemaVersion, unchecked))
         if (request.change != null && !request.simulate && defect != RT_CHANGE_WITHOUT_SIMULATE_ACCEPTED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
@@ -183,7 +207,13 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         val state = stateOf(stored, request)
         val pack = packagesOf(tenantId)[request.packageId]
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
-        val used = stand(tenantId, pack, request.rulePackageVersion, defect == RT_STAND_IGNORES_VERSION)
+        val requestedVersion = request.rulePackageVersion
+        if (requestedVersion != null && !STAND_VERSION.matches(requestedVersion) &&
+            defect != RT_STAND_FORM_UNCHECKED
+        ) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+        val used = stand(tenantId, pack, requestedVersion, defect == RT_STAND_IGNORES_VERSION)
         return result(request, stored, state, pack, used, tenantId)
     }
 
@@ -213,15 +243,23 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
             selected && matches(rule, state)
         }
         val version = if (defect == RT_TRACE_VERSION_FIRST) pack.versions.first().version else used.version
+        val matchedIds = chosen.map { it.ruleId }.let {
+            if (defect == RT_TRACE_MATCHED_RULES_SORTED) it.sorted() else it
+        }
+        val effects = when (defect) {
+            RT_EFFECTS_DROPPED -> emptyList()
+            RT_TRACE_EFFECTS_SORTED -> chosen.sortedBy { it.ruleId }.map { effect(pack.packageId, it) }
+            else -> chosen.map { effect(pack.packageId, it) }
+        }
         val trace = DecisionTrace(
             UUID.randomUUID(), pack.packageId, version,
             if (defect == RT_TRACE_INPUT_VERSION_ZERO) 0L else stored.version,
-            chosen.map { it.ruleId },
-            if (defect == RT_EFFECTS_DROPPED) emptyList() else chosen.map { effect(pack.packageId, it) },
+            matchedIds,
+            effects,
             if (defect == RT_TRACE_CORRELATION_DROPPED) "" else request.correlationId,
             defect == RT_TRACE_PERSISTED,
         )
-        val rejections = if (request.simulate) {
+        val rejections = if (request.simulate || defect == RT_REJECTIONS_WITHOUT_SIMULATION) {
             rejections(tenantId, state).takeUnless { defect == RT_SIMULATE_REJECTIONS_DROPPED }.orEmpty()
         } else {
             emptyList()
@@ -265,12 +303,10 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
     override fun validate(context: SecurityContext, request: ValidationRequest): ValidationResult {
         val tenantId = admit(context, request.tenantId, RT_VALIDATE_TENANT_MISMATCH_ACCEPTED)
         val existing = request.objectId.takeUnless { defect == RT_VALIDATE_IGNORES_OBJECT }
+        val unchecked = RT_VALIDATE_SCHEMA_VERSION_UNCHECKED
+        beforeAccess(tenantId, existing, request.schemaVersion, unchecked)
         requireValidationRight(context, existing)
-        checkSchemaVersion(request.schemaVersion, RT_VALIDATE_SCHEMA_VERSION_UNCHECKED)
-        val base = existing?.let {
-            find(tenantId, it)?.properties
-                ?: throw BlfException(missing())
-        }.orEmpty()
+        val base = afterAccess(tenantId, existing, request.schemaVersion, unchecked)?.properties.orEmpty()
         val violations = violations(tenantId, request, existing)
         val state = base.toMutableMap()
         request.properties.forEach { (key, value) -> if (value == null) state.remove(key) else state[key] = value }
@@ -278,7 +314,12 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         val rejections = if (defect == RT_VALIDATE_IGNORES_RULES) emptyList() else rejections(tenantId, state, earlier)
         if (defect == RT_VALIDATE_WRITES) write(tenantId)
         val valid = violations.isEmpty() && (rejections.isEmpty() || defect == RT_VALIDATE_REJECTIONS_KEEP_VALID)
-        return ValidationResult(valid, violations, rejections, emptyList())
+        val decisions = if (defect == RT_VALIDATE_RETURNS_DECISIONS) {
+            listOf(DecisionRef(UUID.randomUUID(), "contract-package", "2"))
+        } else {
+            emptyList()
+        }
+        return ValidationResult(valid, violations, rejections, decisions)
     }
 
     private fun requireValidationRight(context: SecurityContext, objectId: UUID?) {
@@ -402,7 +443,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         return page(context, rest, size)
     }
 
-    /** Die Prüfreihenfolge: Berechtigung für Typ und Attribut, dann Index und Eingabe (SPEC-238 Nr. 3 c)). */
+    /** Die Prüfreihenfolge: Rechte für Typ und Attribut, Adressverwendung, Index und übrige Eingaben (SPEC-238 Nr. 3 c)). */
     private fun requireQueryAllowed(context: SecurityContext, query: AttributeQuery) {
         if (defect == RT_FIND_ACCESS_AFTER_INPUT) checkInput(query)
         if (defect == RT_FIND_INDEX_BEFORE_TYPE_READ && query.attributeId in attributes) checkIndex(query)
@@ -425,7 +466,8 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
     }
 
     private fun checkInput(query: AttributeQuery) {
-        val steps = listOf(::checkLimit, ::checkCursor, ::checkValueType, ::checkAddress)
+        if (defect != RT_FIND_INDEX_BEFORE_ADDRESS) checkAddress(query)
+        val steps = listOf(::checkLimit, ::checkCursor, ::checkValueType)
         val first = when (defect) {
             RT_FIND_INDEX_AFTER_LIMIT -> ::checkLimit
             RT_FIND_INDEX_AFTER_CURSOR -> ::checkCursor
@@ -434,6 +476,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         }
         first?.invoke(query)
         checkIndex(query)
+        if (defect == RT_FIND_INDEX_BEFORE_ADDRESS) checkAddress(query)
         steps.forEach { it(query) }
     }
 

@@ -90,8 +90,9 @@ object UndeterminedValueScenarios {
     private const val DEFAULT_LIMIT = 100
     private const val SEEN = "ohne die Bedingung nach SPEC-348 Nr. 2, die Person eines Urhebers und einen gebundenen " +
         "Urheber (FOUR_EYES_VIOLATION), OWN_ADVANTAGE_REJECTED, die Audit-Ereignisse der Abweisungen, die Folgen " +
-        "(Nr. 5), Restore (Nr. 6), die kanonische Eingabe von previewDigest und die Fehler des Ports, " +
-        "die Nr. 1 bis Nr. 4 nicht nennen"
+        "(Nr. 5), Restore (Nr. 6), die kanonische Eingabe von previewDigest und die Initialisierung, " +
+        "weitere Mandantenzustände, " +
+        "getrennte Policy-Entscheide für Objekt und Attribut und den Principal im produktiven Bestätigungs-Audit"
     private val digestForm = Regex("[0-9a-f]{64}")
     private val low = UUID(0L, 1L)
     private val mid = UUID(0L, 2L)
@@ -150,8 +151,10 @@ object UndeterminedValueScenarios {
 
     /** `list` aufsteigend nach `objectId` (vorzeichenlos), dann `attributeId`; `nextCursor`, wenn einer folgt. */
     private fun listsAscendingInPages(subject: UndeterminedValueSubject) = with(subject) {
-        val order = listOf(slot(low), slot(low, "b"), slot(mid), slot(high))
-        listOf(slot(high), slot(mid), slot(low, "b"), slot(low)).forEach { fixture.seed(A, seed(1, it)) }
+        val highLowBits = UUID(0L, Long.MIN_VALUE)
+        val order = listOf(slot(low), slot(low, "aB"), slot(low, "aa"), slot(low, "b"), slot(mid),
+            slot(highLowBits), slot(high))
+        order.reversed().forEach { fixture.seed(A, seed(1, it)) }
         fixture.seed(B, seed(2, slot(low)))
         val context = all(A, order)
         val whole = pages(context, null).single()
@@ -165,19 +168,18 @@ object UndeterminedValueScenarios {
             "ein Eintrag von list nennt typeId oder since nicht"
         }
         val split = pages(context, 2)
-        oracle(split.map { it.slots() } == listOf(order.take(2), order.drop(2))) {
-            "list mit limit 2 bildet nicht zwei Seiten"
-        }
-        oracle(split.first().nextCursor == "$low/b" && split.last().nextCursor == null) {
-            "nextCursor ist ${split.first().nextCursor} statt <objectId>/<attributeId> des letzten Eintrags"
+        oracle(split.map { it.slots() } == order.chunked(2)) { "list mit limit 2 verschiebt die Seitenfolge" }
+        val cursors = listOf("$low/aB", "$low/b", "$highLowBits/a", null)
+        oracle(split.map { it.nextCursor } == cursors) {
+            "nextCursor ist ${split.map { it.nextCursor }} statt $cursors"
         }
         oracle(pages(context, order.size).map { it.slots() } == listOf(order)) {
             "list mit limit gleich der Zahl der Einträge bildet nicht genau eine Seite ohne nextCursor"
         }
-        oracle(pages(context, 1).map { it.items.size } == listOf(1, 1, 1, 1)) {
-            "list mit limit 1 bildet nicht vier Seiten"
+        oracle(pages(context, 1).map { it.slots() } == order.chunked(1)) {
+            "list mit limit 1 verschiebt die Einzelfolge"
         }
-        oracle(pages(context, 10, start = "$low/b").single().slots() == order.drop(2)) {
+        oracle(pages(context, 10, start = "$low/aB").single().slots() == order.drop(2)) {
             "list ab dem Cursor nennt den Eintrag des Cursors oder lässt einen folgenden aus"
         }
         oracle(pages(context, 2).none { it.restrictedToReadable }) {
@@ -200,9 +202,20 @@ object UndeterminedValueScenarios {
         oracle(pages(context, null).map { it.items.size } == listOf(DEFAULT_LIMIT, 1)) {
             "list ohne limit bildet nicht die Seiten zu 100 und 1 Eintrag (Voreinstellung 100, SPEC-288)"
         }
-        for (cursor in listOf("garbage", "$low", "not-a-uuid/a", "/a")) {
+        val longest = "aB".repeat(20)
+        val invalidCursors = listOf(
+            "garbage", "$low", "not-a-uuid/a", "/a", "$low/", "$low/a/b",
+            "0-0-0-0-1/a", "$low/Ab", "$low/a-b", "$low/${longest}a",
+        )
+        for (cursor in invalidCursors) {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "list mit cursor '$cursor'") {
                 port.list(context, cursor, 10)
+            }
+        }
+        for (attribute in listOf("aB", longest)) {
+            val after = port.list(context, "$low/$attribute", 1)
+            oracle(after.slots() == listOf(slot(mid)) && after.nextCursor == "$mid/a") {
+                "list mit Cursor hinter '$low/$attribute' nennt nicht den nächsten Eintrag"
             }
         }
     }
@@ -219,6 +232,9 @@ object UndeterminedValueScenarios {
             A, "mixed", readOn = setOf(first, second, third), confirmOn = emptySet(),
             policyReads = setOf(first, second, fourth, sameObject),
         )
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "list mit Leserecht ohne Mandanten") {
+            port.list(mixed.copy(tenantId = null), null, 10)
+        }
         val whole = pages(mixed, 10).single()
         oracle(whole.slots() == listOf(first, second) && whole.restrictedToReadable) {
             "list nennt ${whole.slots()} (restrictedToReadable ${whole.restrictedToReadable}) statt die beiden lesbaren"
@@ -229,6 +245,11 @@ object UndeterminedValueScenarios {
         }
         oracle(byOne.first().nextCursor == "$low/a" && byOne.last().nextCursor == null) {
             "nextCursor steht nicht allein, wenn ein weiterer lesbarer Eintrag folgt: ${byOne.map { it.nextCursor }}"
+        }
+        val early = fixture.principal(A, "early", setOf(first), emptySet(), setOf(first))
+        val lastReadable = port.list(early, null, 1)
+        oracle(lastReadable.slots() == listOf(first) && lastReadable.nextCursor == null) {
+            "list nennt einen Cursor hinter dem letzten lesbaren Eintrag"
         }
         val later = fixture.principal(A, "later", setOf(second), emptySet(), setOf(second))
         val laterPages = pages(later, 1)
@@ -326,6 +347,9 @@ object UndeterminedValueScenarios {
             expectCode(ErrorCode.ACCESS_DENIED, "preview $what") { port.preview(context, low, "a") }
         }
         val rights = all(A, listOf(place, unknown, slot(low, "c")))
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "preview mit Leserecht ohne Mandanten") {
+            port.preview(rights.copy(tenantId = null), low, "a")
+        }
         val missing = "preview ohne Vermerk"
         expectCode(ErrorCode.UNDETERMINED_CONFIRMATION_INVALID, missing) { port.preview(rights, mid, "a") }
         expectCode(ErrorCode.UNDETERMINED_CONFIRMATION_INVALID, "$missing, Attribut ohne Vermerk") {

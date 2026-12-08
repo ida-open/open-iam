@@ -215,7 +215,7 @@ internal object RuntimeReadScenarios {
         oracle(fixture.writes(A) == writes) { "findByAttribute schreibt" }
     }
 
-    /** `NOTE` hat keinen Index: `QUERY_ATTRIBUTE_NOT_INDEXED` nach der Berechtigung und vor der Eingabe. */
+    /** `NOTE` hat keinen Index. Die Prüfung folgt Leserecht und Adressverwendung. */
     private fun RuntimeSubject.checksTheIndexRule(context: SecurityContext, blind: SecurityContext) {
         val schema = fixture.schemaVersion()
         val notIndexed = ErrorCode.QUERY_ATTRIBUTE_NOT_INDEXED
@@ -224,8 +224,15 @@ internal object RuntimeReadScenarios {
             value: TypedValue = text("bulk"),
             limit: Int? = null,
             cursor: String? = null,
-        ) = port.findByAttribute(caller, query(value, schema, RuntimeWorld.NOTE, limit, cursor))
+            addressUse: AddressUse = AddressUse.NONE,
+        ) = port.findByAttribute(caller, query(value, schema, RuntimeWorld.NOTE, limit, cursor, addressUse))
         expectCode(notIndexed, "findByAttribute über ein Attribut ohne Index") { byNote(context) }
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "findByAttribute mit OTHER und ohne Index") {
+            byNote(context, addressUse = AddressUse.OTHER)
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "findByAttribute mit OTHER und ohne Index oder Typ-Leserecht") {
+            byNote(blind, addressUse = AddressUse.OTHER)
+        }
         expectCode(notIndexed, "findByAttribute ohne Index mit limit 0") { byNote(context, limit = 0) }
         expectCode(notIndexed, "findByAttribute ohne Index mit limit ${MAX_LIMIT + 1}") {
             byNote(context, limit = MAX_LIMIT + 1)

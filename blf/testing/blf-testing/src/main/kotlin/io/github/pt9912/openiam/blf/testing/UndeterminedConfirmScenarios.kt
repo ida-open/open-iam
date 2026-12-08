@@ -77,8 +77,17 @@ internal object UndeterminedConfirmScenarios {
         fixture.seed(A, seed(1, first))
         fixture.seed(A, seed(2, second))
         val context = all(A, listOf(first, second))
-        val digest = digestOf(first)
-        port.confirm(context, low, "a", digest, "cmd-1")
+        val reader = fixture.principal(A, "preview-reader", setOf(first), emptySet(), setOf(first))
+        val digest = port.preview(reader, low, "a").previewDigest
+        val confirmer = fixture.principal(A, context.principalId, emptySet(), setOf(first), setOf(first))
+        expectCode(ErrorCode.ACCESS_DENIED, "preview für den Principal mit Bestätigungsaktion") {
+            port.preview(confirmer, low, "a")
+        }
+        val inaccessible = port.list(confirmer, null, null)
+        oracle(inaccessible.items.isEmpty() && inaccessible.nextCursor == null) {
+            "list zeigt dem bestätigenden Principal einen Eintrag ohne calculated.value.read"
+        }
+        port.confirm(confirmer, low, "a", digest, "cmd-1")
         oracle(!fixture.hasMark(A, first) && fixture.valueOf(A, first) == TypedValue.Text("v1")) {
             "confirm schreibt den Wert nicht oder entfernt den Vermerk nicht"
         }
@@ -153,6 +162,10 @@ internal object UndeterminedConfirmScenarios {
         val digest = digestOf(kept)
         val full = all(A, listOf(kept, unknown))
         val nobody = fixture.principal(A, "p1", emptySet(), emptySet(), emptySet())
+        expectCode(ErrorCode.TENANT_CONTEXT_MISSING, "confirm mit Bestätigungsrecht ohne Mandanten") {
+            port.confirm(full.copy(tenantId = null), low, "a", digest, "cmd-no-tenant")
+        }
+        intact("confirm ohne Mandanten", kept)
         val denied = mapOf(
             "ohne Rechte" to nobody,
             "mit allein calculated.value.read" to fixture.principal(A, "p2", setOf(kept), emptySet(), setOf(kept)),
