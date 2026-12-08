@@ -9,7 +9,9 @@ sealed interface Expr {
     data class Literal(val type: AttributeType, val value: TypedValue) : Expr
 
     /** `attr` mit `source = resource` ohne `path`: ein Attribut des ausgewerteten Objekts, [ID] seine Kennung. */
-    data class Attr(val name: String, val source: String = "resource") : Expr {
+    data class Attr(val name: String, val source: String) : Expr {
+        constructor(name: String) : this(name, "resource")
+
         companion object {
             const val ID = "\$id"
         }
@@ -255,7 +257,9 @@ object RulePackageReader {
     private fun expr(
         json: JsonValue, path: String, policyOperations: Map<String, IntRange>? = null, level: Int = 1,
     ): Expr {
-        if (level > MAX_EXPRESSION_DEPTH) throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
+        if (policyOperations != null && level > MAX_EXPRESSION_DEPTH) {
+            throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
+        }
         val operations = policyOperations ?: OPERATIONS
         val fields = obj(json, path)
         return when (val op = str(fields, "op", path)) {
