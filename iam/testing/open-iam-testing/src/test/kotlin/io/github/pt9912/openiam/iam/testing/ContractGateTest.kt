@@ -74,7 +74,7 @@ class ContractGateTest {
             "recertification" to (1..6).map { "REC-SC-%02d".format(it) },
             "target-mapping" to (1..9).map { "MAP-SC-%02d".format(it) },
             "target-adoption" to (1..11).map { "ADP-SC-%02d".format(it) },
-            "provisioning-order" to (1..16).map { "POR-SC-%02d".format(it) },
+            "provisioning-order" to (1..16).filterNot { it in 2..3 }.map { "POR-SC-%02d".format(it) },
         ).flatMap { (port, ids) -> ids.map { port to it } }
         assertEquals(expected, partial)
         assertTrue(report.toJson().contains("\"teil\":\"Namen in anderer Schreibweise nicht geprüft"), report.toJson())

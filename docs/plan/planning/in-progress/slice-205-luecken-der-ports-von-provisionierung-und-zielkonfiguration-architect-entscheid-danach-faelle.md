@@ -140,11 +140,11 @@ Frage 9 entscheidet erst die Lesart des Architects; der Planner schlägt keine v
 
 - Die Festlegung selbst — sie ist eine Änderung der Spezifikation und gehört dem Architect; dieser Slice ändert keine
   Stelle der Spezifikation und startet erst, wenn sie auf `main` liegt.
-- Die Szenarien, die `slice-195` gebaut hat — sie bleiben; dieser Slice trägt nur, was dort mangels Festlegung als
-  Teil-Vermerk steht, und den Fall der Berechtigung vor Existenz bei `decide` und `resumeDerivation`.
-- Die Szenarien von `resumeTarget`, `releasableTargets` und `confirmAccountRelease` — `slice-204`; die Szenarien von
-  `InventoryPort` — der Folge-Slice von `slice-204` (§4 der Welle), der den eigenen Aufbau für Konten und
-  Bestandsaufnahme-Läufe trägt; die Lücken, die dessen Lauf findet, stehen in seinem §7.
+- Neue Abläufe außerhalb der geklärten Fragen. Der Slice schärft die bestehenden Szenarien aus `slice-195` und
+  `slice-204` zu den Fragen 1, 3 bis 9 und 11 bis 22 sowie zur Berechtigung vor Existenz bei `decide` und
+  `resumeDerivation`.
+- Die Szenarien von `InventoryPort` trägt der Folge-Slice von `slice-204` (§4 der Welle) mit eigenem Aufbau für Konten
+  und Bestandsaufnahme-Läufe. Dessen §7 hält die dabei gefundenen Lücken.
 - Fehlercodes, die `ErrorCode` nicht führt, und die Umsetzung der Ports in `open-iam-provisioning` — `wave-005-iam`;
   ein Fall nennt nur Codes, die `ErrorCode` führt (Frage 6 entscheidet, ob die Fälle bei der Abweisung ohne Code
   bleiben).
@@ -210,8 +210,21 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Teil-Vermerke und Zeile von `make contract-test`, soweit die Bindung sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Welche Datei ein Entscheid berührt, ergänzt der Implementer nach der Festlegung; fällt eine Lücke ohne Wirkung am Port
-aus, steht sie als Teil-Vermerk.
+Die Festlegung liegt auf `main` in `f1ad3bd4`, für `openChange` in `81563eb3`.
+Die Vertragsfälle bleiben in `open-iam-testing`.
+
+| Sicht oder Übergang | Fälle und Gegenproben |
+|---|---|
+| Abbildung und Erstübernahme | `MAP-SC`/`ADP-SC` belegen offene Änderung, Start- und Endversion, Selbstablehnung und Berechtigung vor `limit` vor Ziel. `ADP-SC-10` beobachtet den Verfall auch bei bereits ausgeschalteter Erstübernahme. Der vorhandene Aufbau trägt beide Ports. |
+| Aufträge | `POR-SC-02` bis `-09` belegen Berechtigung am gemeinsamen Quelltyp, begrenzte Rechte, geordnete Ergebnisse, Version und die aktive Identität bei leerer Menge. Der Aufbau für unterscheidbare Typen gehört allein zu `ProvisioningOrderPort`. |
+| Kontofreigaben | `POR-SC-11` bis `-16` belegen Byteordnung, wirksame Freigabe, Duplikate, geordnete Wiederholung und beschränkte Rechte. Ein optionaler Zusatz hält die beobachtbare Projektion von `ActorRecord` und unveränderten Daten. |
+
+Die Typfälle brauchen ihr Aufbaumittel. Fehlt es, ist der Fall nicht ausführbar. Das Zusatzinterface zur Beobachtung
+lässt die Aufrufe des bisherigen `ReleaseRecord` bestehen und benennt die ausgelassene Beobachtung im Teil-Vermerk.
+Die Gegenproben prüfen die betroffene Zusage bei sonst gültigem Aufbau. Die Kataloge halten die erwartete Fallmenge.
+Die im Kopf genannten Anforderungen werden so am Driving Port geprüft. Die Grenzen für Zielaufrufe,
+Produktionsaudit, Quarantäne der Neuableitung und Fehlercodes stehen in §1. Die zusätzlichen Szenarien aus
+Frage 10 folgen im vorgesehenen Folge-Slice.
 
 ## 4. Trigger
 

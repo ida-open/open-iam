@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.testing.ContractError
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.iam.api.OrderDecision
 import io.github.pt9912.openiam.iam.api.OrderFilter
@@ -9,6 +10,7 @@ import io.github.pt9912.openiam.iam.api.ProvisioningOrderState.QUARANTINED
 import io.github.pt9912.openiam.iam.api.ProvisioningOrderView
 import java.util.UUID
 
+internal const val ORDER_OBJECT_READ = "object.read"
 internal const val ORDER_READ = "provisioning.order.read"
 internal const val ORDER_DECIDE = "provisioning.order.decide"
 
@@ -31,7 +33,10 @@ internal class OrderRun(subject: ProvisioningOrderSubject) {
     val caller = cast.other
     val subject = cast.proposer.identityId
 
-    fun reading() = caller.context(ORDER_READ)
+    fun reading() = caller.context(ORDER_READ, ORDER_OBJECT_READ)
+
+    fun typeFixture(): ProvisioningOrderTypeFixture = fixture as? ProvisioningOrderTypeFixture
+        ?: throw ContractError("Der Vertragsfall benötigt ProvisioningOrderTypeFixture für unterscheidbare Quelltypen")
 
     fun deciding() = caller.context(ORDER_DECIDE)
 
