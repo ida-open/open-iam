@@ -36,9 +36,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der Signaturstand der Ports liegt auf `main`, und `make contract-test` prüft gegen die geschlossene Liste aus
 `SPEC-279` Nr. 1: Ein Driven Port ohne `portId` oder ohne Fall und eine `portId` ohne Port enden mit Exit `2`
-(`SPEC-299` Nr. 1 b)); die Beispiel-Adapter `OWN-ADAPTER-01`, `-02`, `-04` und `-06` laufen in den Testkit-Tasks. `-05` prüft den fehlenden Katalog. Der Slice
-schließt M2 mit `make contract-test` grün gegen Testdoubles. Die Anwenderdokumentation führt je Port Art, Modul und
-Vertrag (`SPEC-299` Nr. 4). Die sechs Modulverträge aus `slice-191` sind im Signaturstand erfasst. Ihr
+(`SPEC-299` Nr. 1 b)); die Beispiel-Adapter `OWN-ADAPTER-01`, `-02`, `-04` und `-06` laufen in den Testkit-Tasks.
+`-05` prüft den fehlenden Katalog. Der Slice schließt M2 mit `make contract-test` grün gegen Testdoubles.
+Die Anwenderdokumentation führt je Port Art, Modul und Vertrag (`SPEC-299` Nr. 4). Die sechs Modulverträge aus `slice-191` sind im Signaturstand erfasst. Ihr
 Vertragsverzeichnis erhält denselben Vollständigkeitsabgleich anhand seiner eigenen Kennungen.
 
 **Festlegung vor dem Bau:** `SPEC-532` legt Ort, Textform, Ableitung und Prüfung des Signaturstands fest (§4).
@@ -50,8 +50,8 @@ dieser Slice hält den Textstand der Ports und führt die isolierten Verbraucher
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- `make api-compatibility-check` und der ABI-Vergleich gegen ein Release — `wave-008-release`; der Signaturstand hier
-  ist die Bezugsgröße, nicht das Gate.
+- `make api-compatibility-check` und der ABI-Vergleich gegen ein Release — `wave-008-release`. Die Bezugsgröße ist je
+  Artefakt die letzte freigegebene Version nach `SPEC-079`.
 - `OWN-ADAPTER-03` und die Probe eines nur intern erreichbaren `SecretProvider` aus `OWN-ADAPTER-05` prüft
   `make api-compatibility-check` in `wave-008-release`.
 - Adapter und Testumgebungen — `wave-003-persistenz`, `wave-006-adapter`.
@@ -104,8 +104,10 @@ Aussagen-Berührung steht hier gar nicht.
   Quellen und Werkzeugfehler haben die drei Ausgänge aus `SPEC-532`.
 - Driven-Sollkennungen nach `SPEC-279` und `SPEC-299` unabhängig vom Testkit führen. Modulverträge und ihre
   Pflichtfälle stammen aus `SPEC-388` Nr. 1 f) und `SPEC-304` Nr. 1. Die Laufberichte führen die Registry vor
-  verlustbehafteter Verdichtung. Der Leser prüft Struktur nach Laufstatus und Herkunft. Die Proben entfernen
-  je einen Katalog und prüfen Doppelung, fremde Kennung, falsche Linie und falsches Verzeichnis gezielt.
+  verlustbehafteter Verdichtung. Der Leser prüft Struktur nach Laufstatus und Herkunft. Für `OWN-ADAPTER-05`
+  entfernt die Leserprobe jeden der 29 Driven Ports der geschlossenen Liste einzeln aus den gültigen Ist-Katalog-Daten.
+  Eine Änderung der Runner-Registrierung belegt den Laufpfad zusätzlich. Weitere Proben prüfen Doppelung, fremde
+  Kennung, falsche Linie und falsches Verzeichnis gezielt.
 - Die Prüfpublikation liefert die aktuellen JARs und Maven-POMs in einen privaten Baum. Getrennte Verbraucher
   verwenden ihn mit bestehenden Werkzeugpins. Ihre Positiv- und Negativläufe sind Teil der zugehörigen
   Testkit-Tasks. Bestehende Belege bleiben an dieselbe Eingabemenge gebunden. `OWN-ADAPTER-06` gehört auch zu
