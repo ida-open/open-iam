@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.testing.ContractReport
-import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,13 +10,14 @@ import org.junit.jupiter.api.Test
  * Quelle des Berichts dieses Moduls von `make contract-test` (SPEC-081, SPEC-299 Nr. 2): Die Fälle jedes Ports laufen
  * gegen das vertragskonforme Testdouble. Nennt die Umgebungsvariable OPENIAM_CONTRACT_BERICHT ein Verzeichnis,
  * schreibt der Test `open-iam-testing/contract-test.json` und `open-iam-testing/contract-test.xml` darunter;
- * `contract-test.sh` führt die Berichte der Module zusammen und verlangt Fälle in der Summe, nicht je Modul. Der Lauf
+ * `contract-test.sh` prüft das Katalogverzeichnis und führt die Berichte der Module zusammen. Der Lauf
  * von `make test` setzt die Variable auf einen Ordner des Arbeitsverzeichnisses des Test-Tasks, und
  * `tools/repo/stempel.sh` legt den Bericht neben dem Stempel ab (ADR-0094).
  */
 class ContractGateTest {
     private companion object {
-        val report: ContractReport by lazy { MemoryContracts.runAll() }
+        val catalogs by lazy { MemoryContracts.catalogs() }
+        val report by lazy { ContractReport(catalogs.flatMap { it.report.cases }) }
 
         /** Die Fixture-Kennungen je Port, die dieses Testkit führt (SPEC-501 Nr. 11, SPEC-500, SPEC-304 Nr. 1,
         * SPEC-450 Nr. 10). */
@@ -44,7 +44,7 @@ class ContractGateTest {
 
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
-        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it).resolve("open-iam-testing"), report) }
+        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { writeCatalogs(Path.of(it).resolve("open-iam-testing"), catalogs) }
         report.assertPassed()
     }
 
@@ -89,11 +89,5 @@ class ContractGateTest {
         val keys = Regex("<testcase classname=\"([^\"]*)\" name=\"([^\"]*)\"").findAll(xml).map { it.value }.toList()
         assertEquals(report.cases.size, keys.size)
         assertEquals(keys.size, keys.toSet().size, "doppelte testcase-Kombination")
-    }
-
-    private fun write(directory: Path, report: ContractReport) {
-        Files.createDirectories(directory)
-        Files.writeString(directory.resolve("contract-test.json"), report.toJson())
-        Files.writeString(directory.resolve("contract-test.xml"), report.toJUnitXml())
     }
 }

@@ -1,0 +1,7 @@
+# SPEC-388 Nr. 1 f) und SPEC-304 Nr. 1: Linie, portId, Vertrag, Pflichtfälle
+blf-testing	rights-change-guard	RightsChangeGuard	ISO-01
+blf-testing	policy-model-compiler	PolicyModelCompiler	ISO-01
+blf-testing	calculated-value-preview	CalculatedValuePreview	ISO-01 CVP-CT-01
+blf-testing	effective-role-source	EffectiveRoleSource	ISO-01
+blf-testing	planned-relation-source	PlannedRelationSource	ISO-01
+blf-testing	responsibility-source	ResponsibilitySource	ISO-01

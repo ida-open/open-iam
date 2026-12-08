@@ -8,7 +8,7 @@ internal object ObjectPortMemoryContracts {
     const val ADAPTER = MemoryContracts.ADAPTER
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
-    val ports: Map<String, (ObjectPortDefect?) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (ObjectPortDefect?) -> ContractReport>> = listOf(
         ObjectCommandScenarios.PORT_ID to { defect ->
             ObjectCommandScenarios.run(ADAPTER) { memoryObjectPorts(defect) }
         },
@@ -17,7 +17,7 @@ internal object ObjectPortMemoryContracts {
         },
     )
 
-    fun runAll(): ContractReport = ports.values.map { it(null) }.reduce(ContractReport::plus)
+    val ports = portEntries.toMap()
 
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Objekt-Ports führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(

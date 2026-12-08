@@ -12,7 +12,7 @@ internal object PolicyMemoryContracts {
     const val ADAPTER = "memory"
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
-    val ports: Map<String, (PolicyDefect?) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (PolicyDefect?) -> ContractReport>> = listOf(
         PolicyContract.PORT_ID to { defect ->
             PolicyContract.run(ADAPTER) { MemoryPolicySystem(defect).policy() }
         },
@@ -27,8 +27,10 @@ internal object PolicyMemoryContracts {
         },
     )
 
+    val ports = portEntries.toMap()
+
     /** Technische portId und ausführbarer Fallkatalog im Verzeichnis der Modulverträge (SPEC-388 Nr. 1 f)). */
-    val modules = registerModules(
+    val moduleEntries: List<Pair<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport>> = listOf(
         RightsChangeGuardContract.PORT_ID to { defect, scopeFault ->
             RightsChangeGuardContract.run(ADAPTER) { MemoryPolicySystem(defect, scopeFault).rightsGuard() }
         },
@@ -49,6 +51,8 @@ internal object PolicyMemoryContracts {
         },
     )
 
+    val modules by lazy { registerModules(*moduleEntries.toTypedArray()) }
+
     fun registerModules(
         vararg entries: Pair<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport>,
     ): Map<String, (PolicyDefect?, ModuleScopeFault?) -> ContractReport> = buildMap {
@@ -58,8 +62,6 @@ internal object PolicyMemoryContracts {
         }
     }
 
-    val all: Map<String, (PolicyDefect?) -> ContractReport> =
+    val all: Map<String, (PolicyDefect?) -> ContractReport> by lazy {
         ports + modules.mapValues { (_, run) -> { defect: PolicyDefect? -> run(defect, null) } }
-
-    fun runAll(): ContractReport = all.values.map { it(null) }.reduce(ContractReport::plus)
-}
+    }}

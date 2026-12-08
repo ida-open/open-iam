@@ -10,7 +10,7 @@ internal object EntryMemoryContracts {
     const val ADAPTER = MemoryContracts.ADAPTER
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
-    val ports: Map<String, (EntryDefect?) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (EntryDefect?) -> ContractReport>> = listOf(
         BackgroundWorkScenarios.PORT_ID to { defect ->
             val owned = if (defect == EntryDefect.WORK_ISSUER_UNOWNED_INSTALLATION) {
                 MemoryBackgroundWork.KERNEL_WORK - MemoryBackgroundWork.SECURITY_WORK
@@ -31,7 +31,7 @@ internal object EntryMemoryContracts {
         },
     )
 
-    fun runAll(): ContractReport = ports.values.map { it(null) }.reduce(ContractReport::plus)
+    val ports = portEntries.toMap()
 
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Einstiegs-Ports des Kerns führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(

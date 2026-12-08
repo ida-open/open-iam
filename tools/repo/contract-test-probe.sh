@@ -6,11 +6,12 @@
 # build/reports/contract-test/<modul>/, herkunft und laufstatus daneben und stempel/<Kennung>. Ein Fall prueft den Exit des
 # Skripts UND einen Satz seiner Ausgabe, damit er nicht aus dem falschen Grund gruen ist, und wo er eine Zahl nennt, die
 # Zahl der testcase im zusammengefuehrten JUnit XML. Die Faelle decken beide Module mit Fall, ein Modul ohne Fall (je
-# Modul), beide ohne Fall, ein Modul rot (je Modul), einen Fall mit art ERROR neben einem roten Modul, einen Bericht mit
+# Modul), ein Modul rot (je Modul), einen Fall mit art ERROR neben einem roten Modul, einen Bericht mit
 # unbekanntem Status und ohne Kopf, den fehlenden Bericht je Modul (JSON oder XML fehlt), einen Bericht ohne herkunft,
 # jede Entscheidung (gelaufen, stichprobe, uebernommen, nicht-stempelbar), das Ergebnis einer Einheit neben einem Bericht
 # PASS, einen Hash der Zeile ungleich dem Stempel, einen fehlenden Stempel, eine fehlende und eine ungueltige Zeile von
 # herkunft. Ohne erfolgreichen laufstatus sind auch vorhandene PASS-Berichte kein aktueller Summennachweis.
+# Der Katalogabgleich liest je fehlenden Driven Port sowie Fehler der Linie, Kennung, Fallfolge und des Verzeichnisses.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Die gestellten Dateien ersetzen den Lauf von make test; ob stempel.sh den Bericht ablegt, uebernimmt und in
 # der Stichprobe vergleicht und ob die Test-Tasks ihn schreiben, belegt allein make test.
@@ -24,8 +25,31 @@ faelle=0
 trap 'rc=$?; rm -rf "$tmp"; [ "$rc" -eq 0 ] && exit 0; [ "$rc" -eq 1 ] && [ "$fehler" -gt 0 ] && exit 1
 	echo "contract-test-probe: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
 
-mkdir -p "$tmp/tools/repo"
+mkdir -p "$tmp/tools/repo/ports"
 cp "$wurzel/tools/repo/contract-test.sh" "$tmp/tools/repo/contract-test.sh"
+cp "$wurzel/tools/repo/ports/"{driven.tsv,module.tsv,katalogpruefung.awk} "$tmp/tools/repo/ports/"
+soll="$tmp/tools/repo/ports"
+
+# Je Driven Port steht ein gestellter Fall, je Modulvertrag die Pflichtfälle.
+basis() {
+	awk -F '\t' -v linie="$1" -v ausgabe="$2" '
+		/^#/ || $1 != linie { next }
+		{
+			katalog = NF == 4 ? "module" : "driven"
+			n = split(NF == 4 ? $4 : "PROBE-01", ids, " ")
+			faelle = ""
+			for (i = 1; i <= n; i++) {
+				faelle = faelle (i == 1 ? "" : " ") $2 "/" ids[i] "/probe"
+				if (ausgabe == "befunde") {
+					printf "{\"ruleId\":\"%s\",\"portId\":\"%s\",\"modul\":\"probe\",\"ergebnis\":\"PASS\"},\n", ids[i], $2
+				}
+			}
+			if (ausgabe == "kataloge") {
+				printf "{\"katalog\":\"%s\",\"portId\":\"%s\",\"faelle\":\"%s\"},\n", katalog, $2, faelle
+			}
+		}
+	' "$soll/driven.tsv" "$soll/module.tsv"
+}
 
 hash_blf="$(printf 'a%.0s' {1..64})"
 hash_iam="$(printf 'b%.0s' {1..64})"
@@ -33,13 +57,31 @@ hash_fremd="$(printf 'c%.0s' {1..64})"
 
 # schreibe <modul> <Bericht>: JSON und XML des Moduls mit einem testcase je Befund.
 schreibe() {
-	local ziel="$tmp/build/reports/contract-test/$1"
+	local ziel="$tmp/build/reports/contract-test/$1" basis="" befunde zusatz="" lokal=""
 	[ -n "$2" ] || return 0
 	mkdir -p "$ziel"
-	printf '%s\n' "$2" >"$ziel/contract-test.json"
+	if [ "${OHNE_KATALOG:-}" != "$1" ]; then
+		basis="$(basis "$1" befunde)"
+		zusatz="$(basis "$1" kataloge)"
+	fi
+	befunde="$(grep '^{"ruleId"' <<<"$2" || true)"
+	if [ -n "$befunde" ]; then
+		lokal="$(awk -F '"' '{printf "%s%s/%s/%s", (NR > 1 ? " " : ""), $8, $4, $12}' <<<"$befunde")"
+		zusatz="$zusatz${zusatz:+$'\n'}{\"katalog\":\"driving\",\"portId\":\"$1\",\"faelle\":\"$lokal\"},"
+	fi
+	if [ -n "$basis" ]; then
+		befunde="$basis${befunde:+$'\n'}$befunde"
+	fi
+	{
+		head -1 <<<"$2"
+		sed '$s/,$//' <<<"$befunde"
+		printf '],"kataloge":[\n'
+		sed '$s/,$//' <<<"$zusatz"
+		printf ']}\n'
+	} >"$ziel/contract-test.json"
 	{
 		echo '<testsuite name="contract-test">'
-		grep '^{"ruleId"' <<<"$2" |
+		grep '^{"ruleId"' <<<"$befunde" |
 			sed -e 's/^{"ruleId":"\([^"]*\)".*"art":"ERROR".*/  <testcase name="\1"><error message="x"\/><\/testcase>/' \
 				-e 's/^{"ruleId":"\([^"]*\)".*"ergebnis":"FAIL".*/  <testcase name="\1"><failure message="x"\/><\/testcase>/' \
 				-e 's/^{"ruleId":"\([^"]*\)".*/  <testcase name="\1"\/>/' || true
@@ -54,11 +96,11 @@ kopf() {
 	for b in "$@"; do befunde="$befunde${befunde:+,$'\n'}$b"; done
 	printf '{"gate":"contract-test","status":"%s","befunde":[\n%s\n]}' "$status" "$befunde"
 }
-pass='{"ruleId":"X-01","ergebnis":"PASS"}'
-pass2='{"ruleId":"Y-01","ergebnis":"PASS"}'
-fail='{"ruleId":"X-02","ergebnis":"FAIL"}'
-fail2='{"ruleId":"Y-02","ergebnis":"FAIL"}'
-nicht='{"ruleId":"Y-03","ergebnis":"FAIL","art":"ERROR"}'
+pass='{"ruleId":"X-01","portId":"blf-testing","modul":"probe","ergebnis":"PASS"}'
+pass2='{"ruleId":"Y-01","portId":"open-iam-testing","modul":"probe","ergebnis":"PASS"}'
+fail='{"ruleId":"X-02","portId":"blf-testing","modul":"probe","ergebnis":"FAIL"}'
+fail2='{"ruleId":"Y-02","portId":"open-iam-testing","modul":"probe","ergebnis":"FAIL"}'
+nicht='{"ruleId":"Y-03","portId":"open-iam-testing","modul":"probe","ergebnis":"FAIL","art":"ERROR"}'
 
 # fall <Name> <erwarteter Exit> <Satz der Ausgabe> <Bericht blf-testing oder leer> <Bericht open-iam-testing oder leer>
 # [<tests>/<failures>/<errors> des zusammengefuehrten XML]. Die Umgebung des Falls bestimmt, was stempel.sh
@@ -102,6 +144,11 @@ fall() {
 		printf 'format 1\neinheit test-%s-jdk21\nhash %s\nergebnis PASS\n' "${m%%:*}" "${m##*:}" \
 			>"$tmp/stempel/test-${m%%:*}-jdk21"
 	done
+	if [ -n "${KATALOG_PROBE:-}" ]; then
+		local datei="$tmp/build/reports/contract-test/${KATALOG_LINIE:-blf-testing}/contract-test.json"
+		sed "$KATALOG_PROBE" "$datei" >"$tmp/geaendert"
+		mv "$tmp/geaendert" "$datei"
+	fi
 	ausgabe="$(bash "$tmp/tools/repo/contract-test.sh" 2>&1)" || rc=$?
 	xml="$tmp/build/reports/contract-test/contract-test.xml"
 	if [ "$rc" -ne "$erwartet" ]; then
@@ -111,9 +158,11 @@ fall() {
 		echo "contract-test-probe: $name: Ausgabe ohne \"$satz\": $ausgabe" >&2
 		fehler=$((fehler + 1))
 	elif [ -n "$zahl" ]; then
-		kopf="tests=\"${zahl%%/*}\" failures=\"$(cut -d/ -f2 <<<"$zahl")\" errors=\"${zahl##*/}\""
+		local anzahl
+		anzahl=$(( $(basis blf-testing befunde | wc -l) + $(basis open-iam-testing befunde | wc -l) + ${zahl%%/*} ))
+		kopf="tests=\"$anzahl\" failures=\"$(cut -d/ -f2 <<<"$zahl")\" errors=\"${zahl##*/}\""
 		if ! grep -qF -- "<testsuite name=\"contract-test\" $kopf>" "$xml" ||
-			[ "$(grep -c '<testcase' "$xml" || true)" != "${zahl%%/*}" ]; then
+			[ "$(grep -c '<testcase' "$xml" || true)" != "$anzahl" ]; then
 			echo "contract-test-probe: $name: XML ohne $kopf oder mit anderer Zahl testcase: $(head -2 "$xml")" >&2
 			fehler=$((fehler + 1))
 		fi
@@ -132,16 +181,16 @@ E_BLF="stichprobe PASS" E_IAM="uebernommen PASS" fall "Stichprobe neben uebernom
 	"blf-testing stichprobe; open-iam-testing uebernommen" "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")" 2/0/0
 E_BLF="nicht-stempelbar PASS" OHNE_STEMPEL=blf-testing fall "nicht stempelbar ohne Stempel" 0 \
 	"blf-testing nicht-stempelbar" "$(kopf PASS "$pass")" "$(kopf PASS "$pass2")" 2/0/0
-fall "open-iam-testing ohne Fall" 0 "Status PASS" "$(kopf PASS "$pass")" "$(kopf ERROR)" 1/0/0
-fall "blf-testing ohne Fall" 0 "Status PASS" "$(kopf ERROR)" "$(kopf PASS "$pass2")" 1/0/0
-fall "beide Module ohne Fall" 2 "Status ERROR ist weder PASS noch FAIL" "$(kopf ERROR)" "$(kopf ERROR)" 0/0/0
+OHNE_KATALOG=open-iam-testing fall "open-iam-testing ohne Fall" 2 "identity-source fehlt" "$(kopf PASS "$pass")" "$(kopf ERROR)"
+OHNE_KATALOG=blf-testing fall "blf-testing ohne Fall" 2 "secret fehlt" "$(kopf ERROR)" "$(kopf PASS "$pass2")"
 E_IAM="gelaufen FAIL" fall "Bericht PASS, Ergebnis der Einheit FAIL" 1 "ein Test des Testkits ist rot" \
 	"$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
 E_BLF="gelaufen FAIL" fall "blf-testing rot" 1 '"ruleId":"X-02"' "$(kopf FAIL "$pass" "$fail")" "$(kopf PASS "$pass2")" 3/1/0
 E_IAM="stichprobe FAIL" fall "open-iam-testing rot in der Stichprobe" 1 '"ruleId":"Y-02"' "$(kopf PASS "$pass")" \
 	"$(kopf FAIL "$pass2" "$fail2")" 3/1/0
 fall "open-iam-testing rot, Ergebnis der Einheit PASS" 1 '"ruleId":"Y-02"' "$(kopf PASS "$pass")" "$(kopf FAIL "$fail2")" 2/1/0
-E_BLF="gelaufen FAIL" fall "Modul rot neben Modul ohne Fall" 1 '"ruleId":"X-02"' "$(kopf FAIL "$fail")" "$(kopf ERROR)" 1/1/0
+E_BLF="gelaufen FAIL" OHNE_KATALOG=open-iam-testing fall "Modul rot neben Modul ohne Fall" 2 \
+	"identity-source fehlt" "$(kopf FAIL "$fail")" "$(kopf ERROR)"
 E_BLF="gelaufen FAIL" E_IAM="gelaufen ERROR" fall "Modul rot, anderes mit nicht beobachtbarem Fall" 2 \
 	"Status ERROR ist weder PASS noch FAIL" "$(kopf FAIL "$pass" "$fail")" "$(kopf ERROR "$nicht")" 3/1/1
 fall "Status unbekannt" 2 "Status XYZ ist weder PASS noch FAIL" "$(kopf PASS "$pass")" "$(kopf XYZ "$pass2")"
@@ -178,6 +227,37 @@ LAUFSTATUS=2 fall "ungültiger laufstatus" 2 "laufstatus ist ungueltig" "$(kopf 
 ENTZUG_OFFEN=1 ALT="$(kopf PASS "$pass")" ALTXML='<testsuite/>' \
 	fall "offener Belegentzug mit vorhandenem PASS" 2 "offener Belegentzug" \
 	"$(kopf PASS "$pass")" "$(kopf PASS "$pass2")"
+
+valid_blf="$(kopf PASS "$pass")"
+valid_iam="$(kopf PASS "$pass2")"
+while IFS=$'\t' read -r linie id name; do
+	[[ $linie != \#* ]] || continue
+	KATALOG_LINIE="$linie" KATALOG_PROBE="/^{\"katalog\":\"driven\",\"portId\":\"$id\"/d" \
+		fall "OWN-ADAPTER-05 $name" 2 "$id fehlt ($name)" "$valid_blf" "$valid_iam"
+done <"$soll/driven.tsv"
+
+KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/s|"faelle":"[^"]*"|"faelle":""|' \
+	fall "Driven-Katalog ohne Fall" 2 "secret ohne Fall" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/s/"secret"/"fremd"/' \
+	fall "fremde Driven-Kennung" 2 "fremd hat keine Kennung" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/p' \
+	fall "doppelter Driven-Katalog" 2 "secret ist doppelt registriert" "$valid_blf" "$valid_iam"
+KATALOG_LINIE=open-iam-testing KATALOG_PROBE='/^{"katalog":"driven","portId":"identity-source",/s/identity-source/secret/g' \
+	fall "Driven-Katalog in falscher Linie" 2 "secret gehört nach blf-testing/driven" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"module","portId":"rights-change-guard",/d' \
+	fall "fehlender Modulvertrag" 2 "rights-change-guard fehlt" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"module","portId":"rights-change-guard",/p' \
+	fall "doppelter Modulvertrag" 2 "rights-change-guard ist doppelt registriert" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"module","portId":"rights-change-guard",/s/"rights-change-guard"/"fremd"/' \
+	fall "fremder Modulvertrag" 2 "fremd hat keine Kennung" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"module","portId":"calculated-value-preview",/s| calculated-value-preview/CVP-CT-01/probe||' \
+	fall "fehlender Pflichtfall" 2 "calculated-value-preview ohne Pflichtfall CVP-CT-01" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"module","portId":"calculated-value-preview",/s|CVP-CT-01/probe|& calculated-value-preview/CVP-CT-01/probe|' \
+	fall "doppelter Pflichtfall" 2 "calculated-value-preview führt Pflichtfall CVP-CT-01 mehrfach" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"module","portId":"rights-change-guard",/s/"module"/"driven"/' \
+	fall "Modulvertrag im Driven-Verzeichnis" 2 "rights-change-guard gehört nach blf-testing/module" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/s|secret/PROBE-01|clock/PROBE-01|' \
+	fall "Fall eines anderen Runners" 2 "secret führt den Fall PROBE-01 eines anderen Ports clock" "$valid_blf" "$valid_iam"
 
 echo "contract-test-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

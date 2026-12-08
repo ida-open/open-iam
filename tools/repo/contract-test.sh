@@ -10,16 +10,16 @@
 # stempel/<Kennung>, und fuehrt die Berichte zu build/reports/contract-test/contract-test.json (gate, status,
 # befunde[] mit ruleId, portId, modul, ergebnis, art, teil, exceptionId) und contract-test.xml zusammen. `status`
 # folgt aus der Summe der Befunde, nicht aus dem Kopf eines Moduls: ERROR bei einem Befund mit art ERROR oder ohne
-# jeden Befund, sonst FAIL bei einem Befund mit ergebnis FAIL, sonst PASS. Ein Modul ohne Fall ist darum kein Fehler,
-# solange das andere Faelle traegt. Ein Test des Testkits, der einen Fall unter eingespielter Verletzung nicht rot
-# sieht, ist ein Befund.
+# jeden Befund, sonst FAIL bei einem Befund mit ergebnis FAIL, sonst PASS. Die Katalogprüfung vor dem Summenbericht
+# vergleicht Driven-Ports und Modulverträge mit den geschlossenen Soll-Registern (SPEC-299). Ein Test des Testkits,
+# der einen Fall unter eingespielter Verletzung nicht rot sieht, ist ein Befund.
 # Ein aktueller laufstatus 1 ergibt Exit 1 ohne Summenbericht. Ein offener Belegentzug oder ein fehlender oder
 # ungueltiger Status ergibt Exit 2.
 # Exit 0: laufstatus 0, Bericht PASS und das Ergebnis jeder Einheit PASS. Exit 1: ein Fall FAIL, oder eine Einheit nicht PASS bei
 # Bericht PASS. Exit 2: der Bericht oder die Zeile in herkunft eines Moduls fehlt, ein Hash passt nicht zum Stempel
 # (bei einem Ergebnis nicht PASS einer Einheit gilt Exit 1), ein Bericht traegt keinen Status PASS, FAIL oder ERROR,
-# oder der zusammengefuehrte Status ist ERROR (kein Fall lief, ein Fall war nicht beobachtbar — Frist oder nicht
-# erreichbare Infrastruktur). Der schlechtere Zweig bestimmt den Exit.
+# der Abgleich der Kataloge scheitert oder der zusammengefuehrte Status ist ERROR (kein Fall lief, ein Fall war nicht
+# beobachtbar — Frist oder nicht erreichbare Infrastruktur). Der schlechtere Zweig bestimmt den Exit.
 # Probe der Zweige: tools/repo/contract-test-probe.sh (make contract-test-probe).
 # Kopplung: die Liste `module` unten, Berichtspfad und Zeilenform von herkunft in tools/repo/stempel.sh (Funktion
 # abschluss), je Modul ein ContractGateTest unter src/test, und die Ordnungskante `contract-test: | test` in repo.mk.
@@ -96,6 +96,9 @@ done
 
 # Ein fehlgeschlagener Einheitsnachweis bleibt rot, auch wenn zu einer PASS-Zeile der passende Stempel fehlt.
 [ "$hashfehler" -eq 0 ] || [ "$rc" -ne 0 ] || exit 2
+ports="$root/tools/repo/ports"
+awk -f "$ports/katalogpruefung.awk" "$ports/driven.tsv" "$ports/module.tsv" \
+	"$bericht/blf-testing/contract-test.json" "$bericht/open-iam-testing/contract-test.json" || exit 2
 befunde="$(for m in "${module[@]}"; do sed -n '/^{"ruleId"/{s/,$//;p}' "$bericht/$m/contract-test.json"; done)"
 if [ -z "$befunde" ] || grep -q '"art":"ERROR"' <<<"$befunde"; then
 	status=ERROR

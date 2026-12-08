@@ -251,9 +251,23 @@ internal object MemoryContracts {
             InventorySubject(MemoryInventoryPort(world, defect, page), world)
         }
 
-    fun runAll(): ContractReport = listOf(
-        references(), source(), driving(), target(), roleCatalog(), roleAssignment(), accessOffer(), accessGrant(),
-        deputy(), sodException(), accessReport(), accessRequest(), recertification(), targetMapping(), targetAdoption(),
-        provisioningOrder(), inventory(),
-    ).reduce(ContractReport::plus)
+    fun catalogs(): List<GateCatalog> = listOf(
+        GateCatalog("driven", TargetReferencesContract.PORT_ID, references()),
+        GateCatalog("driven", IdentitySourceContract.PORT_ID, source()),
+        GateCatalog("driving", DrivingAdapterContract.PORT_ID, driving()),
+        GateCatalog("driven", ProvisioningTargetContract.PORT_ID, target()),
+        GateCatalog("driving", RoleCatalogContract.PORT_ID, roleCatalog()),
+        GateCatalog("driving", RoleAssignmentContract.PORT_ID, roleAssignment()),
+        GateCatalog("driving", AccessOfferContract.PORT_ID, accessOffer()),
+        GateCatalog("driving", AccessGrantContract.PORT_ID, accessGrant()),
+        GateCatalog("driving", DeputyContract.PORT_ID, deputy()),
+        GateCatalog("driving", SodExceptionContract.PORT_ID, sodException()),
+        GateCatalog("driving", AccessReportContract.PORT_ID, accessReport()),
+        GateCatalog("driving", AccessRequestContract.PORT_ID, accessRequest()),
+        GateCatalog("driving", RecertificationContract.PORT_ID, recertification()),
+        GateCatalog("driving", TargetMappingContract.PORT_ID, targetMapping()),
+        GateCatalog("driving", TargetAdoptionContract.PORT_ID, targetAdoption()),
+        GateCatalog("driving", ProvisioningOrderContract.PORT_ID, provisioningOrder()),
+        GateCatalog("driving", InventoryContract.PORT_ID, inventory()),
+    )
 }

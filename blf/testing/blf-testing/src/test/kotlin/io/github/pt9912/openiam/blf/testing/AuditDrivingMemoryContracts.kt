@@ -10,7 +10,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryIssuerRejection
 internal object AuditDrivingMemoryContracts {
     private const val ADAPTER = MemoryContracts.ADAPTER
 
-    val ports: Map<String, (AuditDrivingDefect?) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (AuditDrivingDefect?) -> ContractReport>> = listOf(
         AuditQueryContract.PORT_ID to { defect ->
             AuditQueryContract.run(ADAPTER) { MemoryAuditQuery(defect).let { AuditQuerySubject(it, it) } }
         },
@@ -28,7 +28,7 @@ internal object AuditDrivingMemoryContracts {
         },
     )
 
-    fun runAll(): ContractReport = ports.values.map { it(null) }.reduce(ContractReport::plus)
+    val ports = portEntries.toMap()
 
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         AuditQueryContract.PORT_ID to listOf("AUQ-SC-01", "AUQ-SC-02", "AUQ-SC-03"),

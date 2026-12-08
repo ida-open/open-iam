@@ -8,7 +8,6 @@ import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
-import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -24,18 +23,33 @@ import org.junit.jupiter.api.Test
  */
 class ContractGateTest {
     private companion object {
-        val report: ContractReport by lazy {
-            (
-                (MemoryContracts.ports + MemoryEngineContracts.ports).values.map { it(null, ContractTiming()) } +
-                    PseudonymContracts.ports.values.map { it(null, ContractTiming()) }
-                ).reduce(ContractReport::plus) +
-                PolicyMemoryContracts.runAll() +
-                EntryMemoryContracts.runAll() +
-                DrivingMemoryContracts.runAll() +
-                PolicyQueryMemoryContracts.runAll() +
-                ObjectPortMemoryContracts.runAll() +
-                AuditMemoryContracts.runAll() + AuditDrivingMemoryContracts.runAll()
+        private val pseudoDriving = setOf(ReidentificationScenarios.PORT_ID, PseudonymizationRunScenarios.PORT_ID)
+
+        val catalogs by lazy {
+            val (pseudoDrivingEntries, pseudoDrivenEntries) = PseudonymContracts.portEntries.partition { (id, _) ->
+                id in pseudoDriving
+            }
+            catalogs("driven", MemoryContracts.portEntries) { it(null, ContractTiming()) } +
+                catalogs("driven", MemoryEngineContracts.portEntries) { it(null, ContractTiming()) } +
+                catalogs("driven", pseudoDrivenEntries) { it(null, ContractTiming()) } +
+                catalogs("driving", pseudoDrivingEntries) { it(null, ContractTiming()) } +
+                catalogs("driven", PolicyMemoryContracts.portEntries) { it(null) } +
+                catalogs("module", PolicyMemoryContracts.moduleEntries) { it(null, null) } +
+                catalogs("driving", EntryMemoryContracts.portEntries) { it(null) } +
+                catalogs("driving", DrivingMemoryContracts.portEntries) { it(null) } +
+                GateCatalog("driving", PolicyQueryScenarios.PORT_ID, PolicyQueryMemoryContracts.run(null)) +
+                catalogs("driving", ObjectPortMemoryContracts.portEntries) { it(null) } +
+                catalogs("driven", AuditMemoryContracts.portEntries) { it(null) } +
+                catalogs("driving", AuditDrivingMemoryContracts.portEntries) { it(null) }
         }
+
+        val report by lazy { ContractReport(catalogs.flatMap { it.report.cases }) }
+
+        private fun <T> catalogs(
+            directory: String,
+            entries: List<Pair<String, T>>,
+            run: (T) -> ContractReport,
+        ): List<GateCatalog> = entries.map { (id, runner) -> GateCatalog(directory, id, run(runner)) }
 
         val expectedModuleFixtures = linkedMapOf(
             "rights-change-guard" to listOf("ISO-01"),
@@ -87,7 +101,7 @@ class ContractGateTest {
 
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {
-        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { write(Path.of(it).resolve("blf-testing"), report) }
+        System.getenv("OPENIAM_CONTRACT_BERICHT")?.let { writeCatalogs(Path.of(it).resolve("blf-testing"), catalogs) }
         report.assertPassed()
     }
 
@@ -204,11 +218,4 @@ class ContractGateTest {
                     check(matches) { "Die Kettenkennung des Ereignisses weicht vom Geltungsraum ab" }
                 }
             }
-    }
-
-    private fun write(directory: Path, report: ContractReport) {
-        Files.createDirectories(directory)
-        Files.writeString(directory.resolve("contract-test.json"), report.toJson())
-        Files.writeString(directory.resolve("contract-test.xml"), report.toJUnitXml())
-    }
-}
+    }}

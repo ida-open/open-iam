@@ -23,7 +23,7 @@ internal object PseudonymContracts {
     }
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
-    val ports: Map<String, (PseudonymDefect?, ContractTiming) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (PseudonymDefect?, ContractTiming) -> ContractReport>> = listOf(
         PseudonymKeyContract.PORT_ID to { defect, _ ->
             PseudonymKeyContract.run(ADAPTER) { MemoryPseudonymKeys(defect).let { PseudonymKeySubject(it, it) } }
         },
@@ -50,6 +50,8 @@ internal object PseudonymContracts {
             }
         },
     )
+
+    val ports = portEntries.toMap()
 
     /**
      * Der Lauf von [portId] mit der Verletzung [defect] aus einem der drei Kataloge: `PseudonymDefect` in jedem Port,

@@ -11,7 +11,7 @@ internal object DrivingMemoryContracts {
     const val ADAPTER = MemoryContracts.ADAPTER
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
-    val ports: Map<String, (DrivingDefect?) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (DrivingDefect?) -> ContractReport>> = listOf(
         RuntimeScenarios.PORT_ID to { defect ->
             RuntimeScenarios.run(ADAPTER) { MemoryRuntime(defect).let { RuntimeSubject(it, it) } }
         },
@@ -30,7 +30,7 @@ internal object DrivingMemoryContracts {
         },
     )
 
-    fun runAll(): ContractReport = ports.values.map { it(null) }.reduce(ContractReport::plus)
+    val ports = portEntries.toMap()
 
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Driving Ports ohne Träger führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(

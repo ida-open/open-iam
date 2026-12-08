@@ -15,12 +15,13 @@ internal object MemoryEngineContracts {
     const val ADAPTER = "memory"
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble mit der Verletzung. */
-    val ports: Map<String, Entry> = ports(duplicates = false)
+    val portEntries = entries(duplicates = false)
+    val ports = portEntries.toMap()
 
     /** Dieselben Einstiege gegen Testdoubles, die jeden Aufruf und jede Zustellung doppelt ausführen (Nr. 3, Nr. 5). */
-    val duplicatingPorts: Map<String, Entry> = ports(duplicates = true)
+    val duplicatingPorts: Map<String, Entry> = entries(duplicates = true).toMap()
 
-    private fun ports(duplicates: Boolean): Map<String, Entry> = linkedMapOf(
+    private fun entries(duplicates: Boolean): List<Pair<String, Entry>> = listOf(
         ProcessExecutionContract.PORT_ID to { defect, timing ->
             ProcessExecutionContract.run(ADAPTER) { steps ->
                 val engine = MemoryProcessEngine(steps, defect, duplicates)

@@ -8,13 +8,13 @@ internal object AuditMemoryContracts {
     private const val ADAPTER = MemoryContracts.ADAPTER
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
-    val ports: Map<String, (AuditDefect?) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (AuditDefect?) -> ContractReport>> = listOf(
         AuditKeyContract.PORT_ID to { defect ->
             AuditKeyContract.run(ADAPTER) { MemoryAuditKeys(defect).let { AuditKeySubject(it, it) } }
         },
     )
 
-    fun runAll(): ContractReport = ports.values.map { it(null) }.reduce(ContractReport::plus)
+    val ports = portEntries.toMap()
 
     /** Die Fixture-Kennungen je Port, die dieses Testkit für die Ports von Audit-Prüfpunkten führt. */
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(

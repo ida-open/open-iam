@@ -14,7 +14,7 @@ internal object MemoryContracts {
     private fun persistence(defect: Defect?, timing: ContractTiming) = MemoryPersistence(defect, timing)
 
     /** `portId` und der Einstieg des Ports gegen das Testdouble. */
-    val ports: Map<String, (Defect?, ContractTiming) -> ContractReport> = linkedMapOf(
+    val portEntries: List<Pair<String, (Defect?, ContractTiming) -> ContractReport>> = listOf(
         UnitOfWorkContract.PORT_ID to { defect, timing ->
             UnitOfWorkContract.run(ADAPTER) { persistence(defect, timing).unitOfWork() }
         },
@@ -55,4 +55,6 @@ internal object MemoryContracts {
             ClockContract.run(ADAPTER) { MemoryPersistence(defect).clock() }
         },
     )
+
+    val ports = portEntries.toMap()
 }
