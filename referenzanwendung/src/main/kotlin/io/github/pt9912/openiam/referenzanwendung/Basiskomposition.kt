@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.BindingKind
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.Clock
@@ -12,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
+import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.RelationStore
@@ -19,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -49,10 +52,12 @@ import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
+import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.iam.access.AssignmentGate
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
@@ -114,9 +119,11 @@ class Basiskomposition(
     val persistence: PersistenceSettings = PersistenceSettings(),
     lease: (() -> Connection) -> () -> Connection = { it },
     commandRetentionDays: Int = DefaultCommandLedger.DEFAULT_RETENTION_DAYS,
+    sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
+    targetRemoval: TargetRemovalParticipant? = null,
 ) : AutoCloseable {
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
-    val targetBindings: List<ProvisioningTargetBinding> = binden(targets, secrets)
+    private val configuredTargets = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -130,13 +137,20 @@ class Basiskomposition(
         initialized: () -> Boolean,
     ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
-    private val records = PostgresRecordStore()
+    private val records = PostgresRecordStore(javaClass.classLoader, listOf("blf-security"))
     private val objectStore = PostgresObjectStore()
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
+    /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
+    val operatorBindings = AdoptOperatorBindings(unitOfWork, records, tenants, counters, audit, clock,
+        sourceProfiles, targetRemoval)
+    val targetBindings: List<ProvisioningTargetBinding> = configuredTargets.map { configured ->
+        val target = configured.copy(access = configured.access.copy(secretRefs = emptyList()))
+        target.copy(target = BetreibergebundenesZiel(configured.target, target.ref(), operatorBindings))
+    }
     private val processAudit = ProcessStepAudit(audit)
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, listOf(IDENTITY), AssignmentGate.DECLARATIONS, clock, installationId,
@@ -258,9 +272,8 @@ class Basiskomposition(
          * `reports-app` und die Gruppe `/berichte`. Die Zugangsdaten nennt die Bindung als Referenz [secret]; den Wert
          * liefert der `SecretProvider` der Komposition, mit dem [binden] den [KeycloakTarget] baut. Vertrauensanker,
          * Zeitgrenzen und Rückrufprüfung gehen an den Connector; das Schreibbudget der Provisionierung übernimmt
-         * [timeouts]. Die Voreinstellung von [secret] und die feste `targetId`
-         * gelten nur für Fälle mit einem Mandanten je Installation: In einer Installation ist dieselbe Referenz in zwei
-         * Mandanten (SPEC-357 Nr. 2 a)) und eine doppelte `targetId` (SPEC-453 Nr. 2) ungültig; keine Prüfung hält es.
+         * [timeouts]. Die Komposition prüft den Zugang vor der Verwendung anhand der angenommenen Betreiberbindung.
+         * Ziele mehrerer Mandanten verwenden getrennte installationsweit eindeutige [targetId].
          */
         fun keycloak(
             tenantId: TenantId,
@@ -269,9 +282,25 @@ class Basiskomposition(
             timeouts: TargetTimeouts = TargetTimeouts(),
             secret: SecretRef = KEYCLOAK_SECRET,
             revocation: RevocationCheck = RevocationCheck.REQUIRE,
+            targetId: String = KEYCLOAK_TARGET_ID,
+            bindingId: String = targetId,
         ) = ZielKonfiguration(listOf(secret)) { secrets ->
-            keycloakBinding(tenantId, endpoint, secret, KeycloakTarget(secrets, trustAnchors, timeouts, revocation))
+            keycloakBinding(tenantId, endpoint, secret, targetId, bindingId,
+                KeycloakTarget(secrets, trustAnchors, timeouts, revocation))
         }
+
+        /** Betreiberangaben zum Referenzziel für die explizite Übernahme. */
+        fun keycloakOperatorBinding(
+            tenantId: TenantId,
+            endpoint: Endpoint,
+            secret: SecretRef = KEYCLOAK_SECRET,
+            targetId: String = KEYCLOAK_TARGET_ID,
+            bindingId: String = targetId,
+        ): OperatorBinding = OperatorBinding(
+            tenantId, bindingId, BindingKind.TARGET, "keycloak", targetId = targetId,
+            endpoints = listOf(io.github.pt9912.openiam.blf.api.Endpoint(endpoint.scheme, endpoint.host, endpoint.port)),
+            secretRefs = listOf(secret),
+        )
 
         /**
          * Bindet die Konfigurationen [targets] an den Provider [secrets]. Nennt eine Konfiguration eine Referenz und
@@ -279,7 +308,11 @@ class Basiskomposition(
          */
         fun binden(targets: List<ZielKonfiguration>, secrets: SecretProvider?): List<ProvisioningTargetBinding> {
             targets.forEach { requireProvider(it, secrets) }
-            return targets.map { it.bind(secrets ?: NO_SECRETS) }
+            val configured = targets.map { it.bind(secrets ?: NO_SECRETS) }
+            if (configured.map { it.targetId }.toSet().size != configured.size) {
+                throw BlfException(ErrorCode.CONNECTOR_CONFIGURATION_INVALID, "Doppelte Zielkennung")
+            }
+            return configured
         }
 
         private fun requireProvider(target: ZielKonfiguration, secrets: SecretProvider?) {
@@ -297,10 +330,16 @@ class Basiskomposition(
 
         private val NO_SECRETS = SecretProvider { error("kein SecretProvider angebunden") }
 
-        private fun keycloakBinding(tenantId: TenantId, endpoint: Endpoint, secret: SecretRef, target: KeycloakTarget) =
-            ProvisioningTargetBinding(
+        private fun keycloakBinding(
+            tenantId: TenantId,
+            endpoint: Endpoint,
+            secret: SecretRef,
+            targetId: String,
+            bindingId: String,
+            target: KeycloakTarget,
+        ) = ProvisioningTargetBinding(
                 tenantId = tenantId,
-                targetId = "keycloak-ziel",
+                targetId = targetId,
                 mappingVersion = 1,
                 mapping = TargetMapping(
                     scope = mapOf("realm" to listOf("openiam-ziel")),
@@ -323,13 +362,14 @@ class Basiskomposition(
                         TargetGrant("GROUP", "/berichte"),
                     ),
                 ),
-                access = TargetAccess("keycloak-ziel", listOf(endpoint), listOf(secret)),
+                access = TargetAccess(bindingId, listOf(endpoint), listOf(secret)),
                 target = target,
                 timeouts = target.timeouts,
             )
 
         /** Referenz der Zugangsdaten des Ziels `keycloak`; den Wert liefert der `SecretProvider` der Anwendung. */
         val KEYCLOAK_SECRET = SecretRef("referenzanwendung", "keycloak-ziel")
+        private const val KEYCLOAK_TARGET_ID = "keycloak-ziel"
 
         /** Grundbestand des Durchstichs; der Schemaaufbau ergänzt Adapter- und Modultabellen vor dem Start. */
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()

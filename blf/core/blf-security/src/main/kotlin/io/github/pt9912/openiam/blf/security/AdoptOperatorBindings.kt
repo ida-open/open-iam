@@ -1,0 +1,245 @@
+package io.github.pt9912.openiam.blf.security
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditBindingChange
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BindingKind
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationParticipant
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.OperatorBindingPort
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RestoreNotice
+import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.withLock
+import kotlin.concurrent.write
+
+/** Übernimmt den vollständigen Stand des Betreibers gemäß SPEC-357. */
+class AdoptOperatorBindings(
+    private val unitOfWork: UnitOfWork,
+    records: RecordStore,
+    private val tenants: TenantRegistry,
+    private val counters: CounterStore,
+    private val audit: AuditWriter,
+    private val clock: Clock,
+    sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
+    private val targetRemoval: TargetRemovalParticipant? = null,
+    private val targetPath: Boolean = true,
+    private val maxAttempts: Int = DEFAULT_MAX_ATTEMPTS,
+) : OperatorBindingPort, InitializationParticipant {
+    private val store = OperatorBindingRecords(records)
+    private val validation = OperatorBindingValidation(sourceProfiles)
+    private val ready = ConcurrentHashMap.newKeySet<TenantId>()
+    private val tenantAdoptions = ConcurrentHashMap<TenantId, ReentrantLock>()
+    private val restoreGate = ReentrantReadWriteLock()
+    private val log = System.getLogger(AdoptOperatorBindings::class.java.name)
+
+    init {
+        require(maxAttempts > 0) { "Das Konfliktbudget muss positiv sein" }
+    }
+
+    override fun apply(
+        tenantId: TenantId,
+        bindings: List<OperatorBinding>,
+        removedBindingIds: List<String>,
+        changedBy: Actor?,
+    ) {
+        restoreGate.read {
+            tenantAdoptions.computeIfAbsent(tenantId) { ReentrantLock() }.withLock {
+                applyLocked(tenantId, bindings, removedBindingIds, changedBy)
+            }
+        }
+    }
+
+    private fun applyLocked(
+        tenantId: TenantId,
+        bindings: List<OperatorBinding>,
+        removedBindingIds: List<String>,
+        changedBy: Actor?,
+    ) {
+        val removed = removedBindingIds.toSet()
+        val actor = changedBy ?: SYSTEM_ACTOR
+        val correlation = UUID.randomUUID().toString()
+        val adoption = Adoption(tenantId, bindings.associateBy { it.bindingId }, removed, actor, changedBy, correlation)
+        try {
+            validation.check(tenantId, bindings, removed)
+            retryConflicts { adopt(adoption) }
+        } catch (_: AcceptedNoChange) {
+            // Die im No-op angelegte Versionszeile ist zurückgerollt.
+        } catch (_: InvalidOperatorBinding) {
+            reject(adoption)
+        } catch (_: RuntimeException) {
+            unavailable(tenantId)
+        }
+        ready.add(tenantId)
+        warnDeclarations(bindings)
+    }
+
+    /** Liefert den letzten persistent übernommenen Vollstand, auch vor der lokalen Freigabe. */
+    fun adopted(tenantId: TenantId): List<OperatorBinding> = inTenant(tenantId) {
+        store.stand(it, tenantId, LockMode.SHARED).bindings.values.toList()
+    }
+
+    /** Der Zugang setzt eine erfolgreiche lokale Übergabe und den aktuellen Stand des Ziels voraus. */
+    fun activeTarget(tenantId: TenantId, targetId: String, bindingId: String, adapterType: String): OperatorBinding? =
+        restoreGate.read {
+            if (tenantId !in ready) return@read null
+            val binding = inTenant(tenantId) { store.stand(it, tenantId, LockMode.SHARED).bindings[bindingId] }
+            binding?.takeIf {
+                tenantId in ready && it.kind == BindingKind.TARGET && it.targetId == targetId && it.adapterType == adapterType
+            }
+        }
+
+    /** Freigabe für den Löschlauf, dessen Transaktion auch die zugehörigen Mandantendatensätze entfernt. */
+    fun releaseClaims(tx: Transaction, tenantId: TenantId, limit: Int): Int = store.releaseClaims(tx, tenantId, limit)
+
+    override fun applyRestore(restore: RestoreNotice) {
+        restoreGate.write {
+            ready.clear()
+            retryConflicts {
+                unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    for (tenant in tenants.list(tx, null)) store.resetStand(tx, tenant.tenantId)
+                    store.resetClaims(tx)
+                }
+            }
+        }
+    }
+
+    private fun adopt(adoption: Adoption) {
+        val tenantId = adoption.tenantId
+        val plan = inTenant(tenantId) { tx ->
+            val stand = store.stand(tx, tenantId, LockMode.SHARED)
+            val changes = adoption.changes(stand)
+            Plan(stand.version, changes.mode(changes.removals(tx, tenantId, targetRemoval, targetPath)))
+        }
+        inTenant(tenantId) { tx -> adopt(tx, adoption, plan) }
+    }
+
+    private fun adopt(tx: Transaction, adoption: Adoption, plan: Plan) {
+        val tenantId = adoption.tenantId
+        counters.lock(tx, tenantId, CounterKey.Rights, plan.mode)
+        val initialized = store.initialize(tx, tenantId)
+        val stand = store.stand(tx, tenantId, LockMode.EXCLUSIVE)
+        if (stand.version != plan.version) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        val changes = adoption.changes(stand)
+        val removals = changes.removals(tx, tenantId, targetRemoval, targetPath)
+        if (changes.mode(removals) != plan.mode) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        if (!changes.effective(removals)) {
+            if (initialized) throw AcceptedNoChange()
+            return
+        }
+        store.claims(tx, tenantId, claimKeys(stand.bindings.values), claimKeys(adoption.bindings.values))
+        store.change(tx, tenantId, stand, adoption.bindings)
+        notifyRemoval(tx, adoption, removals)
+        audit.append(tx, tx.scope, listOf(event(adoption, changes.audit(removals))))
+    }
+
+    private fun OperatorBindingChanges.mode(removals: List<OperatorBindingChanges.Removal>) =
+        if (advancesRights(removals)) CounterMode.ADVANCE else CounterMode.SHARED
+
+    private fun notifyRemoval(tx: Transaction, adoption: Adoption, removals: List<OperatorBindingChanges.Removal>) {
+        if (removals.isEmpty()) return
+        val actors = listOfNotNull(adoption.changedBy?.let { ActorRecord(it.issuer, it.principalId) }).toSet()
+        val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), actors)
+        for (targetId in removals.map { it.targetId }.distinct().sorted()) {
+            checkNotNull(targetRemoval).removed(tx, adoption.tenantId, targetId, causes)
+        }
+    }
+
+    private fun warnDeclarations(bindings: List<OperatorBinding>) {
+        for (binding in bindings) {
+            val declaration = binding.singleHolder ?: continue
+            log.log(System.Logger.Level.WARNING, "singleHolder targetId={0} objectClass={1}",
+                binding.targetId, declaration.objectClass)
+        }
+    }
+
+    private fun reject(adoption: Adoption): Nothing {
+        try {
+            retryConflicts {
+                inTenant(adoption.tenantId) { tx ->
+                    counters.lock(tx, adoption.tenantId, CounterKey.Rights, CounterMode.SHARED)
+                    audit.append(tx, tx.scope, listOf(event(adoption)))
+                }
+            }
+        } catch (_: RuntimeException) {
+            unavailable(adoption.tenantId)
+        }
+        throw BlfException(ErrorCode.OPERATOR_BINDING_INVALID)
+    }
+
+    private fun event(adoption: Adoption, change: AuditBindingChange? = null) = AuditEventDraft(
+        tenantId = adoption.tenantId,
+        auditId = UUID.randomUUID(),
+        actor = adoption.actor,
+        action = "OPERATOR_BINDING_CHANGE",
+        objectRef = ObjectRef("OPERATOR_BINDING", null, adoption.tenantId.value, null),
+        occurredAt = clock.now(),
+        correlationId = adoption.correlation,
+        outcome = if (change == null) "REJECTED" else "EXECUTED",
+        reasonCode = if (change == null) ErrorCode.OPERATOR_BINDING_INVALID.name else null,
+        bindingChange = change,
+    )
+
+    private fun unavailable(tenantId: TenantId): Nothing {
+        ready.remove(tenantId)
+        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+    }
+
+    private fun <T> inTenant(tenantId: TenantId, work: (Transaction) -> T): T =
+        unitOfWork.execute(TransactionScope.Tenant(tenantId), work)
+
+    private fun <T> retryConflicts(work: () -> T): T {
+        var attempt = 1
+        while (true) {
+            try {
+                return work()
+            } catch (failure: TransactionFailed) {
+                if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) throw failure
+                attempt++
+            }
+        }
+    }
+
+    private data class Adoption(
+        val tenantId: TenantId,
+        val bindings: Map<String, OperatorBinding>,
+        val removed: Set<String>,
+        val actor: Actor,
+        val changedBy: Actor?,
+        val correlation: String,
+    ) {
+        fun changes(stand: OperatorBindingRecords.Stand) = OperatorBindingChanges(stand.bindings, bindings, removed)
+    }
+
+    private data class Plan(val version: Long, val mode: CounterMode)
+
+    private class AcceptedNoChange : RuntimeException()
+
+    private companion object {
+        const val DEFAULT_MAX_ATTEMPTS = 3
+        val SYSTEM_ACTOR = Actor("system", "operator-binding")
+    }
+}

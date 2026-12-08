@@ -601,6 +601,14 @@ Betreiberbindung des Ziels.
    (Kubernetes); weitere nennt seine Betreiberanleitung.
 4. Übergeben Sie nach der Initialisierung die [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
 
+Für das Keycloak-Ziel der Referenzanwendung gibt `Basiskomposition.keycloak` der Komposition `targetId`, `bindingId`
+und Gegenstelle. Initialisieren Sie Schema und Mandanten. Rufen Sie danach `operatorBindings.apply` mit dem
+vollständigen Betreiberstand des Mandanten auf. `Basiskomposition.keycloakOperatorBinding` bildet dessen Angaben für
+Keycloak einschließlich `SecretRef`. Für mehrere Mandanten wählen Sie je Ziel eine eigene `targetId` und eine eigene
+Referenz. Die Voreinstellung kann genau einem Mandanten zugeordnet werden und wirkt erst nach angenommener Übergabe.
+Nach einem Restore übergeben Sie den Stand erneut. Scheitert die Übernahme technisch, wartet die Instanz mit
+Zielaufrufen des Mandanten bis zur nächsten erfolgreichen Übergabe.
+
 **Die Liste nennt jedes Ziel, für das ein Mandant eine wirksame Abbildung hat.** Wollen Sie ein Ziel streichen,
 [entfernen Sie es zuvor](ziele-und-quellen.md#ein-ziel-entfernen). Alle Instanzen mit `open-iam-provisioning` führen
 dieselbe Liste.

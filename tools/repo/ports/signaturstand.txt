@@ -668,6 +668,10 @@ data class OperatorBinding( val tenantId: TenantId, val bindingId: String, val k
 interface OperatorBindingPort {
 fun apply( tenantId: TenantId, bindings: List<OperatorBinding>, removedBindingIds: List<String>, changedBy: Actor? = null, )
 }
+interface TargetRemovalParticipant {
+fun targetsNaming(tx: Transaction, tenantId: TenantId, bindingId: String): List<String>
+fun removed(tx: Transaction, tenantId: TenantId, targetId: String, causes: CauseSet)
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PermittedTenants.kt
 package io.github.pt9912.openiam.blf.api
 sealed interface PermittedTenants {

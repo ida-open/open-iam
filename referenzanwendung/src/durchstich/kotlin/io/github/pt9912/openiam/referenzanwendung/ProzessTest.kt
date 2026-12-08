@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -60,12 +61,19 @@ class ProzessTest {
     private val unused = SecretProvider { _ -> error("nicht aufgerufen") }
 
     private val mandanten = Mandanten(24)
+    private val endpoint = Endpoint("https", "ziel.invalid", 443)
+
+    private fun targetId(tenant: TenantId) = "keycloak-${tenant.value}"
+
+    private fun secretRef(tenant: TenantId) = SecretRef("referenzanwendung", targetId(tenant))
 
     private fun app(participant: DesiredStateParticipant? = null) = Basiskomposition(
         connections,
         clock = clock,
         secrets = unused,
-        targets = mandanten.all.map { Basiskomposition.keycloak(it, Endpoint("https", "ziel.invalid", 443)) },
+        targets = mandanten.all.map {
+            Basiskomposition.keycloak(it, endpoint, secret = secretRef(it), targetId = targetId(it))
+        },
         assignmentParticipant = participant,
         allowlist = freigabe.allowlist,
     )
@@ -93,6 +101,8 @@ class ProzessTest {
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
+        val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))
+        app.operatorBindings.apply(tenant, listOf(binding), emptyList())
         connections().use { c ->
             c.prepareStatement(
                 "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, approval_required, permissions) " +

@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -87,14 +88,6 @@ class KeycloakDurchstichTest {
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
 
-    /** Datei des Laufs mit `clientId` und `clientSecret`, vom Skript des Laufs abgelegt (SPEC-187 Nr. 13 e)). */
-    private val secrets = DateiSecretProvider(
-        mapOf(
-            Basiskomposition.KEYCLOAK_SECRET to
-                SecretFile(Path.of(property("openiam.keycloak.secretFile")), SecretKind.CLIENT_CREDENTIALS),
-        ),
-    )
-
     /** Zeitgrenze je Aufruf 5 s, damit der angehaltene Container nicht 30 s bindet; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
     private val mandanten = Mandanten(24)
@@ -102,12 +95,24 @@ class KeycloakDurchstichTest {
     /** Mandanten, deren Ziel der zweite Realm der Instanz ist: sein User Profile deklariert `openiam_owner` nicht. */
     private val ohneKennzeichen = Mandanten(2)
     private val endpoint = Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port)
-    private val targets = mandanten.all.map { Basiskomposition.keycloak(it, endpoint, anchors, timeouts) } +
-        ohneKennzeichen.all.map {
-            Basiskomposition.keycloak(it, endpoint, anchors, timeouts).mit { binding ->
-                binding.copy(mapping = binding.mapping.copy(scope = mapOf("realm" to listOf(REALM_OHNE_KENNZEICHEN))))
-            }
+    /** Die Fixtures adressieren dasselbe kurzlebige Test-Secret über getrennte Betreiberreferenzen. */
+    private val secrets = DateiSecretProvider((mandanten.all + ohneKennzeichen.all).associate { tenant ->
+        secretRef(tenant) to SecretFile(Path.of(property("openiam.keycloak.secretFile")), SecretKind.CLIENT_CREDENTIALS)
+    })
+    private val targets = mandanten.all.map { keycloak(it) } + ohneKennzeichen.all.map { tenant ->
+        keycloak(tenant).mit { binding ->
+            binding.copy(mapping = binding.mapping.copy(scope = mapOf("realm" to listOf(REALM_OHNE_KENNZEICHEN))))
         }
+    }
+
+    private fun keycloak(tenant: TenantId) = Basiskomposition.keycloak(
+        tenant, endpoint, anchors, timeouts, secret = secretRef(tenant), targetId = targetId(tenant),
+    )
+
+    private fun targetId(tenant: TenantId) = "keycloak-${tenant.value}"
+
+    private fun secretRef(tenant: TenantId) = SecretRef("referenzanwendung", targetId(tenant))
+
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
     private val role = UUID.randomUUID()
@@ -147,6 +152,10 @@ class KeycloakDurchstichTest {
         val tenant = if (bound) tenants.next() else tenants.unbound()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+        if (bound) {
+            val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))
+            app.operatorBindings.apply(tenant, listOf(binding), emptyList())
         }
         connections().use { c ->
             listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
@@ -421,7 +430,7 @@ class KeycloakDurchstichTest {
         val accounts = query("SELECT external_id, state, target_id FROM obj_account WHERE tenant_id = ?", scene.tenant.value) {
             listOf(it.getString(1), it.getString(2), it.getString(3))
         }
-        assertEquals(listOf(listOf(id, "ACTIVE", "keycloak-ziel")), accounts)
+        assertEquals(listOf(listOf(id, "ACTIVE", targetId(scene.tenant))), accounts)
         assertEquals(
             listOf(1),
             query("SELECT count(*) FROM rel_account_of WHERE tenant_id = ? AND target_id = ?", scene.tenant.value, scene.identity) { it.getInt(1) },
@@ -443,12 +452,13 @@ class KeycloakDurchstichTest {
         connections().use { c ->
             c.prepareStatement(
                 "INSERT INTO iam_account_creation (tenant_id, target_id, object_id, marker, created_at) " +
-                    "VALUES (?, 'keycloak-ziel', ?, ?, ?)",
+                    "VALUES (?, ?, ?, ?, ?)",
             ).use {
                 it.setString(1, scene.tenant.value)
-                it.setString(2, scene.identity.toString())
-                it.setString(3, marker)
-                it.setObject(4, Instant.EPOCH.atOffset(ZoneOffset.UTC))
+                it.setString(2, targetId(scene.tenant))
+                it.setString(3, scene.identity.toString())
+                it.setString(4, marker)
+                it.setObject(5, Instant.EPOCH.atOffset(ZoneOffset.UTC))
                 it.executeUpdate()
             }
         }

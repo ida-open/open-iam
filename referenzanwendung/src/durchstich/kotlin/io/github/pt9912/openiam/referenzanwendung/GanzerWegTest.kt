@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectCreation
-import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -12,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
@@ -119,6 +117,8 @@ class GanzerWegTest {
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
+        val endpoint = Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port)
+        app.operatorBindings.apply(tenant, listOf(Basiskomposition.keycloakOperatorBinding(tenant, endpoint)), emptyList())
         connections().use { c ->
             c.prepareStatement(
                 "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, approval_required, permissions) " +
@@ -258,21 +258,17 @@ class GanzerWegTest {
      * bzw. `END` mit `endReason`), `governance` nennt genau Identität, Rolle und Zuweisung.
      */
     private fun chain(identity: UUID) {
-        val rows = query(
-            "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
-                "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
-                "previous_hash, event_hash, sequence, governance, drift FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
-            tenant.value,
-        ) {
-            val version = it.getLong(8).takeUnless { _ -> it.wasNull() }
-            val draft = AuditEventDraft(
-                tenant, it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)), it.getString(4),
-                ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), Instant.parse(it.getString(9)),
-                it.getString(10), it.getString(11), it.getString(12), it.getString(13), it.getString(14), AuditJson.readGovernance(it.getString(18)),
-                AuditJson.readDrift(it.getString(19)),
-            )
-            ChainRow(draft, it.getString(15), it.getString(16), it.getLong(17))
+        val scope = TransactionScope.Tenant(tenant)
+        val sequences = query("SELECT audit_id, sequence FROM blf_audit WHERE tenant_id = ?", tenant.value) {
+            it.getObject(1, UUID::class.java) to it.getLong(2)
+        }.toMap()
+        val rows = app.unitOfWork.execute(scope) { tx ->
+            app.auditChain.records(tx, scope, null, 100).map { record ->
+                val event = record.event
+                ChainRow(event.draft, event.previousHash, event.eventHash, sequences.getValue(event.draft.auditId))
+            }
         }
+        assertEquals(sequences.size, rows.size)
         rows.forEachIndexed { index, row ->
             assertEquals(index + 1L, row.sequence, "Sequenz")
             assertEquals(if (index == 0) Sha256.hex(tenant.value) else rows[index - 1].hash, row.previous, "Anschluss bei ${row.sequence}")

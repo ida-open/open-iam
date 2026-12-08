@@ -44,3 +44,10 @@ interface OperatorBindingPort {
         changedBy: Actor? = null,
     )
 }
+
+/** Zielentfernung in der Transaktion der Betreiberübergabe (SPEC-357 Nr. 2 und 4, SPEC-440 Nr. 6). */
+interface TargetRemovalParticipant {
+    fun targetsNaming(tx: Transaction, tenantId: TenantId, bindingId: String): List<String>
+
+    fun removed(tx: Transaction, tenantId: TenantId, targetId: String, causes: CauseSet)
+}
