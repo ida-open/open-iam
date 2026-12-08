@@ -43,7 +43,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-053](done/slice-053-commandledger-verletzungen-und-schemaressource.md) | CommandLedger, RecordViolation und Schemaressourcen | SPEC-443, SPEC-446 |
 | [slice-059](done/slice-059-werte-und-typen-der-datenhaltung.md) | Werte und Typen der Datenhaltung | SPEC-042, SPEC-446, SPEC-454, SPEC-470 |
 | [slice-160](done/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md) | Autorisierungsschritt | SPEC-382, SPEC-383 |
-| [slice-249](in-progress/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) | Belegung von Zugangsdaten und Orten je Mandant | SPEC-357 Nr. 2 a) |
+| [slice-249](done/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) | Belegung von Zugangsdaten und Orten je Mandant | SPEC-357 Nr. 2 a) |
 | [slice-251](done/slice-251-schemadatei-aus-registrierten-typen-ableiten.md) | Schemadatei aus registrierten Typen | SPEC-256, SPEC-470 |
 | [slice-252](done/slice-252-audit-ketten-in-postgresql-schreiben.md) | Audit-Ketten in PostgreSQL schreiben | `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441` |
 | [slice-253](done/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
