@@ -1,0 +1,160 @@
+# Slice slice-273: AuditVerifier und kanonische Governance-Werte
+
+**Lifecycle:** Das Verzeichnis bezeichnet den Zustand. Ein Wechsel erfolgt durch reines `git mv`
+(Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine).
+
+**Welle:** `wave-004-kern` gemäß [Roadmap](../in-progress/roadmap.md), zur Eröffnung aufzunehmen.
+
+**Bezug:**
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
+·
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) ·
+[CO-004 Teil 4b](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md).
+
+**Berührte Spec-Stellen:** SPEC-121 Nr. 4 · SPEC-123 Manipulationserkennung a) · SPEC-207 ·
+SPEC-222 Nr. 2, 4 und 6 · SPEC-314 Nr. 4 b) und c) · SPEC-352 · SPEC-441 Nr. 7 · SPEC-458 · SPEC-482.
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Architect/Planner). **Datum:** 2026-12-08.
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Der Betreiber kann gespeicherte Mandanten- und Installationsketten offline mit dem produktiven
+`AuditVerifier` prüfen. Der Prüfpfad bildet die kanonischen Bytes einschließlich leerer Governance-Strukturen
+aus den von PostgreSQL zurückgelesenen Ereignissen neu.
+
+Der Slice schließt den dokumentierten Rest von CO-004 nach produktiver Verifikation. Der Betreiber kann
+die Prüfoperation periodisch aufrufen. Der separate Prüfpunkt-Worker erzeugt und signiert Prüfpunkte nach
+SPEC-222 Nr. 2/3 und SPEC-482 Nr. 3. Aufbewahrung und Restore bleiben eigene Anwendungsfälle. Deren geplanter
+Nach-Commit- bzw. Initialisierungsaufruf kann denselben Verifier nutzen. Dieser Slice prüft bereits vorhandene
+Prüfpunkte und ausgewiesene Restore-Lücken. Die Aufbewahrungs-, Signaturerzeugungs- und Restorepfade
+bekommen eigene Träger, sobald die entsprechende W004-Arbeit geschnitten wird.
+
+## 2. Definition of Done
+
+- [ ] SPEC-123 und SPEC-314 Nr. 4 c) führen die Lesart leerer optionaler Governance-Felder in der Hashprojektion.
+      Eine gemeinsame Projektion verarbeitet sie im bestehenden Writer und in der Prüfung. Fest gespeicherte
+      Altwerte und unabhängige Byte-/Hashvektoren belegen die Kompatibilität, die W003-Rückleseform bleibt belegt.
+- [ ] `blf-security` implementiert beide `AuditVerifier`-Operationen mit Konsistenz über Kopf, Prüfpunkte und
+      Archiv-/Online-Seiten. Bekannte Kettenzustände, Separierung der Schlüssel, Hash-/Sequenz-/Signaturbefunde
+      und `OK`/`FINDINGS`/`NOT_EXECUTED` entsprechen SPEC-222 Nr. 4 und SPEC-482. Eine spezifizierte
+      Checkpoint-Byteform und unabhängige Vektoren beider Signaturverfahren binden die Prüfung an den späteren
+      Signer.
+- [ ] Die Referenz bindet den produktiven Verifier und einen für den Betreiber aufrufbaren Prüfweg an die
+      PostgreSQL-Datenhaltung und einen geladenen öffentlichen Schlüsselbestand. Der Slice legt das in
+      SPEC-482 vorgesehene Make-Target samt Sensorbeschreibung an. Ein echter PostgreSQL-Lauf enthält
+      AVR-SC-01–03 und die zusätzlichen Prüfvektoren aus §3. Ein gemeinsamer Betreiberlauf prüft alle
+      Mandanten und die Installationskette und ordnet jedem Befund seinen Scope sowie den Exit-Code zu.
+- [ ] `make gates` und der produktive PostgreSQL-Lauf sind auf dem festen Kandidaten belegt.
+- [ ] Unabhängiger Review und Verifikation sind belegt. Doku nennt den abgesicherten, periodischen Betreiberaufruf.
+- [ ] Closure-Notiz, Steering-Loop-Eintrag, Registersichtung und Risikoausgänge liegen vor.
+- [ ] Die Wellen-Closure prüft Anker-, Folge-Slice- und Register-Paarung.
+
+## 3. Plan (vor Code)
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| SPEC-123/314, `AuditJson`, `ChainedAuditWriter` | präzisieren | Hashprojektion unabhängig prüfen und W003-Hashes stabil halten. |
+| `blf-security` sowie bei Bedarf Lesebindung der Persistenz | ergänzen | Audit-Rollenzone aus 271, `AuditChainStore`, `AuditKeyProvider.keys`, vorhandene Tenant-/Installationsbindung. |
+| Referenzkomposition, `blf-testing`, Produktionsdurchstich, `repo.mk` und Sensorzeile | ergänzen | Betreiberweg und Portorakel auf realem PostgreSQL statt auf dem vorhandenen Testdouble. |
+
+**Kanonisierung.** `AuditJson.eventContent` und `ChainedAuditWriter.eventHash` sind vorhandene Einstiegspunkte.
+`storedGovernanceText` speichert die fachlichen Rohfelder verlustfrei. In der Hashprojektion fehlen leere
+optionale Objektfelder und Listen samt Schlüssel, auch verschachtelt in `before` und `after`. Erforderliche
+Listen bleiben erhalten. Nichtleere Listen behalten Reihenfolge und Anzahl ihrer Elemente. Die
+Spezifikationslesart grenzt die vollständigen Definitionsfelder nach SPEC-314 Nr. 4 c) gegen diese Hashform ab.
+Unterscheide ein leeres Listenfeld in einem Stufenobjekt von einem leeren Listen-/Objektelement. Der aktuelle
+`element()`-Pfad ersetzt eine leere Liste als Element durch `{}`. Vor Änderung anhand des Feldvertrags und
+bereits schreibbarer Formen klären, was ein gültiges Governance-Ereignis darstellen kann. Bereits gespeicherte
+gültige Ketten benötigen eine eindeutige kompatible Prüfform. Keine nachträgliche Änderung gespeicherter
+Hashes, keine stillen Mehrfachversuche mit alternativen Hashformen. `requireAppendable` prüft bereits die I-JSON-
+Domäne für neue Ereignisse. Eine allgemeine Umstellung des von anderen Modulen genutzten `CanonicalJson`
+gehört nur mit eigenem Scope in die Planung. Das Nachlesen von Altständen folgt dem tatsächlich belegten
+Schreibprofil.
+
+**Prüfpfad.** Nutze `AuditChainStore.records` für die Reihenfolge mit Cursor und `checkpoints` für die
+Prüfpunkte. Bestimme das geprüfte Lesebild pro Kette, bevor aufeinander bezogene Kopf-, Prüfpunkt- und
+Record-Informationen ausgewertet werden. Das derzeitige PostgreSQL-UnitOfWork ist `READ COMMITTED`;
+eine Transaktion allein macht mehrere Abfragen nicht zu einem konsistenten Lesebild. Belege dazu einen
+isolierten Snapshot oder eine gleichwertige Lesebindung, auch bei parallelem Append und Retention.
+`lockHead` eignet sich nicht als schreibfreier Verifier-Einstieg, weil er einen fehlenden Kopf anlegt.
+Der produktive Pfad ruft keine Signaturerzeugung, fragt keine Policy und verändert weder Ereignisse noch
+Prüfpunkte. Die Prüfgrenzen und die Verifikation aller relevanten Signaturen, Sequenzen sowie Köpfe folgen
+SPEC-222 Nr. 4 b)–h). Schlüssel stammen ausschließlich aus `keys(scope)`. Eine geladene Liste ohne die
+konkrete `keyId` ergibt Manipulation, ein nicht verfügbarer Bestand ergibt `NOT_EXECUTED`. ECDSA-P-256-DER
+und Ed25519 prüfen die festgelegten Bytes und den lokalen Schlüsselbestand. Ein nicht geladener Bestand
+oder ein Datenhaltungsfehler der eigentlichen Prüfung erzeugt keinen erfundenen Kettenbefund.
+Eine fehlende Initialisierung bzw. ein nie angelegter Mandant bleibt ein Fehler aus dem Portvertrag.
+Ein anwendungsseitiger Eingang dokumentiert den Schutz des Betreiberaufrufs. Die Make-Probe benutzt
+den gleichen Prüfpfad.
+
+**Erste gezielte Orakel.**
+
+- Unabhängige positive und negative Signaturvektoren für Ed25519 und ECDSA-P-256-DER halten
+  die einmal festgelegte Checkpoint-Byteform fest, einschließlich Scope, `tenantId`, optionalem `gap`
+  und Zeitpräzision. Anwendung und späterer Signer teilen diese Form. Die Signaturerzeugung bleibt
+  ein separater Lieferpunkt.
+
+- Feste Governance-Vektoren mit fehlendem und leerem optionalem Feld, rekursiv leerem Objekt, leeren Listen
+  als Objektfeld in einer Genehmigungsstufe und nichtleeren Positionswerten. Erwartete kanonische UTF-8-Bytes und
+  Hash stammen aus einer unabhängig erstellten Vorlage. Die direkt gelesene Speicherform erhält die leeren
+  Feldwerte. Ein semantisch tragender Wertwechsel gibt `HASH_MISMATCH`; Weglassen äquivalenter leerer
+  optionaler Felder führt in der Hashprojektion zu demselben Ergebnis.
+- PostgreSQL-Probe mit intakter Archiv-/Online-Kette über eine Seitengrenze, getrennten Mandanten und
+  Installationskette, gültigen gespeicherten Prüfpunkten, korrekter Schutzgrenze sowie einem gelöschten
+  Mandanten mit erhaltener Kette. Die kleinste rote Mutation ändert einen archivierten Inhalt oder die
+  Vorgängerkante. Die Prüfoperation muss den Fehler aus den gelesenen Daten erkennen. Probe mit gleichzeitigem
+  Append bzw. Wechsel zwischen Archiv und Online hält ein konsistentes Lesebild.
+- AVR-SC-02 und -03 auf PostgreSQL. Falscher, aber korrekt signierter Kopf, fremder Schlüssel mit derselben
+  Kennung, bekannter jüngerer und fehlender Prüfpunkt sowie nicht geladene Schlüssel unterscheiden. Eine gültig
+  signierte ausgewiesene Restore-Lücke erzeugt `RESTORE_GAP` als `NOTICE`, eine nicht ausgewiesene Lücke
+  weiterhin Manipulation. `CHECKPOINT_OVERDUE` und `KEY_COMPROMISED_WINDOW` halten Code, NOTICE,
+  validierten Schlüssel und genaue Zeit- bzw. Sequenzfenster fest. Ein gemeinsamer Betreiberlauf
+  über alle Mandanten und die Installationskette ordnet die Befunde den verursachenden Scopes zu
+  und zeigt Exit 0 bei OK oder ausschließlich NOTICE, 1 bei Manipulation und 2 bei nicht ausführbarer Prüfung.
+  Keine Ereignisinhalte im Ergebnis oder Log.
+
+## 4. Trigger
+
+**Start** (`next` → `in-progress`): W004 ist eröffnet, W003 geschlossen. Die Speicherbelege aus 265
+und der Audit-Rollenpfad aus 271 sind verfügbar. Die Spec-Lesart der Governance-Feldtypen und die
+Signer-/Verifier-Byteform wurden anhand der kanonischen Quellen und Produktionsaltwerte geprüft.
+
+- `in-progress` → `next`: Die kompatible Prüfform erfordert eine Migration produktiver Altketten oder
+  der Einstieg benötigt erst einen eigenen Operator-Konfigurationsschnitt.
+- `in-progress` → `open`: Eine nicht geklärte Hashform oder ein notwendiger Adapter-Leseschnitt blockiert
+  den belastbaren produktiven Nachweis.
+
+## 5. Closure-Trigger
+
+Der tatsächlich gebundene Verifier rekonstruiert kanonische Inhalte aus gespeichertem Audit, weist intakte
+Ketten und Manipulation an denselben Pfaden nach und ist für den Betreiber aufrufbar. Die Verifikation
+enthält den Abschlussbeleg für CO-004 Teil 4b. Danach Prüfdatum und Geschichte aktualisieren und den
+vollständig aufgelösten Carveout per Lifecycle-Move nach `done/` verschieben.
+
+## 6. Risiken und offene Punkte
+
+- Ein nachgeschärfter Hashpfad erklärt gültige Altstände fälschlich als manipuliert. Festen Altbestand
+  unabhängig vom heutigen Writer prüfen und die Kompatibilitätsentscheidung protokollieren.
+- Eine Prüfung sieht wechselnde Zustände aus mehreren SQL-Lesebildern. Konkurrenzprobe belegt den
+  konsistenten Snapshot und dass der Operatorpfad keine neuen Kettenköpfe anlegt.
+- Der Betreiberpfad wird mit Schlüssel-Testdoubles belegt, ohne die tatsächliche Lesegrenze zu erreichen.
+  Ein realer öffentlicher Test-Schlüsselbestand aus Betreiber-Eingabe und echte Krypto-Prüfung belegen
+  die Bindung. Testschlüssel materialisieren reine Prüfdaten.
+
+## 7. Closure-Notiz
+
+Vor Lifecycle-Move mit den beobachteten Nachweisen, Steuerungslernen, Registersichtung und den
+Ausgängen der Risiken füllen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Audit-Sicherheitslogik, Audit-Datenhaltung und ihr Einschaltpunkt
+bilden einen vorhandenen fachlichen Pfad mit unabhängigem Nachweis. Das Repo führt den Defaultbereich `ALL`.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/tragende-stelle-ohne-fall` sowie Beleganbindung
+an den gemeinsamen Prüfstand vor Start gegen §2/§3 lesen.
+
+Alle berührten Sub-Areas sind Greenfield.

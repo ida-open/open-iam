@@ -11,7 +11,9 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 
 **Folge-Slice:**
 [slice-265](../planning/done/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
-belegt die PostgreSQL-Speicherform. Die Einbindung des Verifiers und die Governance-Lesart liegen in `wave-004-kern`.
+belegt die PostgreSQL-Speicherform.
+[slice-273](../planning/open/slice-273-audit-verifier-und-kanonische-governance.md) trägt die Einbindung
+des Verifiers und die Governance-Hashform in `wave-004-kern`.
 
 **Beleg für die aufgelösten Teile 1 bis 3:**
 [slice-053](../planning/done/slice-053-commandledger-verletzungen-und-schemaressource.md)
