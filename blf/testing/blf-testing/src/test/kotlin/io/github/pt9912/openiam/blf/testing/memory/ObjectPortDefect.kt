@@ -381,6 +381,9 @@ enum class ObjectPortDefect {
     /** Das Ergebnis der Objektlöschung nennt die entfernten Relationen. */
     CMD_DELETE_NAMES_REMOVED_RELATIONS,
 
+    /** Die Objektlöschung verlangt beim automatischen Entfernen einer Relation Leserecht am Ziel. */
+    CMD_DELETE_ASKS_TARGET_READ,
+
     /** `list` prüft die Form der Typkennung nicht. */
     QRY_LIST_TYPE_FORM_UNCHECKED,
 

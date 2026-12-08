@@ -238,7 +238,7 @@ object RelationStoreContract {
     /**
      * `ISO-01`: Lesen nach Kennung und Auflisten unter A: `find`, `between`, `bySource` und `byTarget` nennen allein
      * Relationen von A, auch bei gleicher Kennung und gleichen Enden in B; Seiten mit `after` aufsteigend nach der
-     * vorzeichenlosen Kennung, einmal je Relation, ohne Anzahl, Cursor oder Reihenfolge von B.
+     * vorzeichenlosen Kennung, auch an einer unbelegten Startposition. Die Antwort hängt nicht von B ab.
      */
     private fun readsStayInTheTenant(subject: RelationStoreSubject) = with(subject) {
         seed(A, 12L, 22L)
@@ -315,6 +315,10 @@ object RelationStoreContract {
             }
             oracle(fetch(null, 2) == expected.take(2)) { "$name mit limit 2 weicht ab" }
             oracle(fetch(ids[1], 2) == expected.subList(2, 4)) { "$name mit after liefert nicht die Einträge dahinter" }
+            val between = contractId(ids[3].leastSignificantBits + 1)
+            oracle(fetch(between, LIMIT) == expected.takeLast(1)) {
+                "$name nach einer unbelegten Kennung nennt nicht die nächste vorhandene Relation"
+            }
             oracle(fetch(ids.last(), LIMIT).isEmpty()) { "$name hinter der letzten Relation ist nicht leer" }
         }
     }

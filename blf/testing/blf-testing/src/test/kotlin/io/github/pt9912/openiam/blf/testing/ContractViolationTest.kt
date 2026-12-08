@@ -122,6 +122,7 @@ class ContractViolationTest {
         v("relation-store", Defect.BETWEEN_IGNORES_SOURCE, "ISO-01"),
         v("relation-store", Defect.BY_TARGET_IGNORES_AFTER, "ISO-01"),
         v("relation-store", Defect.BY_SOURCE_IGNORES_AFTER, "ISO-01"),
+        v("relation-store", Defect.RELATION_AFTER_NEEDS_ENTRY, "ISO-01"),
         v("relation-store", Defect.ERASE_IGNORES_LIMIT, "ISO-03"),
         v("relation-store", Defect.ERASE_COUNT_IS_LIMIT, "PERS-CT-01", "ISO-03"),
         v("outbox-store", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-18"),

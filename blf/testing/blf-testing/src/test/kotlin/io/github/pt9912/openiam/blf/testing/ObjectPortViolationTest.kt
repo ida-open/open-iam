@@ -37,6 +37,7 @@ class ObjectPortViolationTest {
         cmd(ObjectPortDefect.CMD_MISSING_RELATION_DISCLOSED_WITHOUT_TYPE_READ, 5, 9),
         cmd(ObjectPortDefect.CMD_REMOVE_TARGET_UNCHECKED, 5, 9),
         cmd(ObjectPortDefect.CMD_DELETE_NAMES_REMOVED_RELATIONS, 7),
+        cmd(ObjectPortDefect.CMD_DELETE_ASKS_TARGET_READ, 7),
         qry(ObjectPortDefect.QRY_LIST_TYPE_FORM_UNCHECKED, 4),
         qry(ObjectPortDefect.QRY_LIST_UNKNOWN_TYPE_BEFORE_PERMISSION, 4),
         qry(ObjectPortDefect.QRY_LIST_PAGE_BEFORE_PERMISSION, 4),

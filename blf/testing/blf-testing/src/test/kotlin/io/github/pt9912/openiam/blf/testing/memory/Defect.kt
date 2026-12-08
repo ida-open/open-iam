@@ -189,6 +189,7 @@ enum class Defect {
 
     /** `bySource` beachtet `after` nicht. */
     BY_SOURCE_IGNORES_AFTER,
+    RELATION_AFTER_NEEDS_ENTRY,
 
     /** Ein gespeicherter Wert weicht von dem ab, der geschrieben wurde. */
     CHANGES_VALUE,

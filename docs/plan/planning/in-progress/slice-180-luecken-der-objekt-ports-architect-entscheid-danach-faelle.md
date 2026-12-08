@@ -141,8 +141,9 @@ Aussagen-Berührung steht hier gar nicht.
 - **G-7:** Bestehende Kennungen im Testkit stimmen mit der auf `main` veröffentlichten Zuordnung überein.
 - **G-8 · PERS-CT-04:** Je ein Fall hält ein Objekt mit ausgehender Relation fest und weist eine Relation ohne
   Quelle ab. Gegenproben lassen genau das jeweils geprüfte Ende unberücksichtigt.
-- **G-9 · OQP-SC-02, OQP-SC-06, PERS-CT-20 und ISO-01:** Bestehende Proben der streng exklusiven
-  Startposition laufen weiter. Der Katalog behält die Gegenprobe zur Existenzpflicht bei.
+- **G-9 · OQP-SC-02, OQP-SC-06, PERS-CT-20 und ISO-01:** Die Objekt-Port-Fälle und der Objektspeicher
+  behalten ihre Proben zur unbelegten Startposition. `ISO-01` des Relationsspeichers ergänzt diese Position für
+  `bySource` und `byTarget` zwischen der vorletzten und letzten Relationskennung samt Gegenprobe.
 
 Die Negative- und Boundary-Kriterien der verknüpften Anforderungen sind hier durch Berechtigungsisolation,
 Versionskonflikte, Kardinalität, Referenzen, Seitenbildung und die Gegenproben der öffentlichen Kataloge vertreten.

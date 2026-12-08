@@ -469,6 +469,9 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
         inclusive: Defect,
         ignoresLimit: Defect,
     ): List<RelationInstance> {
+        if (defect == Defect.RELATION_AFTER_NEEDS_ENTRY && after != null && relations.none { it.relationId == after }) {
+            return emptyList()
+        }
         val order = if (defect == signed) bySignedId else byId
         val behind = relations.sortedWith(order).filter {
             after == null || defect == ignoresAfter || order.compare(it, it.copy(relationId = after)).let { compared ->

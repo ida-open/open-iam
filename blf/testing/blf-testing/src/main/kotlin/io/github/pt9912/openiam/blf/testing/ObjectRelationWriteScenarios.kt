@@ -79,9 +79,11 @@ internal object ObjectRelationWriteScenarios {
         val source = create(context, "s").objectId
         val target = create(context, "t").objectId
         link(context, source, target)
-        val deleter = fixture.principal(A, "deleter", ObjectRights(readTypes = setOf(ITEM), delete = setOf(ITEM)))
+        val deleter = fixture.principal(
+            A, "deleter", ObjectRights(readObjects = setOf(source), delete = setOf(ITEM)),
+        )
         oracle(deleteOf(deleter, source).version == 2L && relationsTo(context, target).isEmpty()) {
-            "delete eines Objekts mit ausgehender Relation verlangt relation.delete oder lässt sie stehen"
+            "delete entfernt die ausgehende Relation mit dem Löschrecht am Objekt und ohne Leserecht am Ziel"
         }
     }
 
