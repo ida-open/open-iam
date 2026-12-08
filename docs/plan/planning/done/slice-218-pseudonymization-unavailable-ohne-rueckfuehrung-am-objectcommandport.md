@@ -207,8 +207,8 @@ dasteht.
 
 **Lücken der Spezifikation, die der Lauf fand (Frage an den Architect):** `G-218-1` bis `G-218-4` stehen mit
 Begründung und Vorschlagstexten in Ziel, DoD und „Berührte Spec-Stellen“ von
-[`slice-169`](../in-progress/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md) (Träger,
-Stand der Closure); hier steht allein die Kennung:
+[`slice-169`](../in-progress/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
+(Träger, Stand der Closure); hier steht allein die Kennung:
 
 - `G-218-1` (Lesart `L-218-1`): welche Mutation welchen Schlüsselzweck braucht. Nur die erste Hälfte ist offen (ein
   `DETERMINISTIC`-Wert ohne aktiven `VAULT`-Schlüssel); die Wiederverwendung eines Tokens ohne aktiven `VAULT`-Schlüssel
