@@ -127,6 +127,7 @@ Broker-Verbrauchern. `FLC-SC-08` prüft den Bericht bei einer Erklärung ohne Br
 `BLR-SC` prüft den Vorrang für Initialisierung, Recht, Schemaversion, Existenz und Adressverwendung. Die Fälle
 vergleichen Regelkennungen und Wirkungen in Paketfolge, unterscheiden die Form von Versionskennungen und
 beobachten leere Entscheidungen bei der Validierung und leere Abweisungen bei Auswertung ohne Simulation.
+`RuntimeTypeReadFixture` unterscheidet objektbezogenes Lesen und `ALL_OF_TYPE` bei Existenzaussagen.
 `BLR-SC-07` prüft Pfad und Code zweier Schema-Befunde. `UVP-SC` prüft den Cursor aus UUID und Attributkennung,
 die Sortierung lesbarer Einträge und getrennte Aktionen für Vorschau und Bestätigung. `UVP-SC-04` prüft die
 Textform des Vorschau-Digests. Die produktive Anbindung in `wave-004-kern` beobachtet auch den Audit-Akteur,

@@ -94,5 +94,11 @@ interface RuntimeFixture {
     fun writes(tenantId: TenantId): Long
 }
 
+/** Optionaler Aufbau für die uneingeschränkte Typentscheidung über nicht vorhandene Kennungen (SPEC-126). */
+interface RuntimeTypeReadFixture : RuntimeFixture {
+    /** Ein Principal mit uneingeschränktem `object.read` für [RuntimeWorld.TYPE] (`ALL_OF_TYPE`). */
+    fun principalReadingAllObjects(tenantId: TenantId, principalId: String): SecurityContext
+}
+
 /** Aufbau der Szenarien von `BusinessLogicRuntime`: der Driving Port und die Fixture dahinter. */
 class RuntimeSubject(val port: BusinessLogicRuntime, val fixture: RuntimeFixture)

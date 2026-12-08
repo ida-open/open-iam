@@ -100,7 +100,7 @@ internal object UndeterminedConfirmScenarios {
         expectCode(ErrorCode.UNDETERMINED_CONFIRMATION_INVALID, "preview nach der Bestätigung") {
             port.preview(context, low, "a")
         }
-        port.confirm(context, low, "a", digest, "cmd-1")
+        port.confirm(confirmer, low, "a", digest, "cmd-1")
         oracle(fixture.confirmations(A).size == 1 && fixture.valueOf(A, first) == TypedValue.Text("v1")) {
             "die Wiederholung derselben commandId wirkt ein zweites Mal"
         }

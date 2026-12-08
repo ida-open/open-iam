@@ -30,7 +30,7 @@ import io.github.pt9912.openiam.blf.api.ValidationResult
 import io.github.pt9912.openiam.blf.testing.RuntimePackageSeed
 import io.github.pt9912.openiam.blf.testing.RuleCondition
 import io.github.pt9912.openiam.blf.testing.RuntimeRuleSeed
-import io.github.pt9912.openiam.blf.testing.RuntimeFixture
+import io.github.pt9912.openiam.blf.testing.RuntimeTypeReadFixture
 import io.github.pt9912.openiam.blf.testing.RuntimeWorld
 import io.github.pt9912.openiam.blf.testing.RuntimeVersionSeed
 import java.time.Instant
@@ -38,6 +38,7 @@ import java.util.UUID
 
 private const val SCHEMA = "contract-schema-1"
 private const val READ = "object.read"
+private const val READ_ALL = "object.read:all"
 private const val CREATE = "object.create"
 private const val SCHEMA_READ = "schema.read"
 private const val TYPE_READ = "type.read"
@@ -50,7 +51,7 @@ private val STAND_VERSION = Regex("[A-Za-z0-9._-]{1,64}")
  * [RuleCondition]; die Rechte eines Principals trägt sein Sicherheitskontext als `object.read:<id>`, `object.create`,
  * `schema.read` und `type.read`.
  */
-class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, RuntimeFixture {
+class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, RuntimeTypeReadFixture {
     private class Stored(
         val tenantId: TenantId,
         val id: UUID,
@@ -95,6 +96,12 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         Instant.EPOCH, "corr",
     )
 
+    override fun principalReadingAllObjects(tenantId: TenantId, principalId: String): SecurityContext {
+        val reader = principal(tenantId, principalId, emptySet(), mayCreate = false,
+            mayReadSchema = false, mayReadType = true)
+        return reader.copy(permissions = reader.permissions + READ_ALL)
+    }
+
     @Synchronized
     override fun writes(tenantId: TenantId): Long = writes[tenantId] ?: 0L
 
@@ -127,6 +134,10 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         if (defect == RT_OBJECT_MISSING_AS_DENIED) ErrorCode.ACCESS_DENIED else ErrorCode.OBJECT_NOT_FOUND
 
     private fun mayRead(context: SecurityContext, id: UUID) = "$READ:$id" in context.permissions
+
+    private fun mayReadObject(tenantId: TenantId, context: SecurityContext, id: UUID): Boolean =
+        READ_ALL in context.permissions ||
+            (mayRead(context, id) && (find(tenantId, id) != null || defect == RT_OBJECT_SCOPE_DISCLOSES_MISSING))
 
     private fun find(tenantId: TenantId, id: UUID): Stored? = objects.firstOrNull {
         it.id == id && (it.tenantId == tenantId || defect == RT_OBJECT_OF_OTHER_TENANT_VISIBLE)
@@ -196,7 +207,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         val tenantId = admit(context, request.tenantId, RT_EVALUATE_TENANT_MISMATCH_ACCEPTED)
         val unchecked = RT_EVALUATE_SCHEMA_VERSION_UNCHECKED
         beforeAccess(tenantId, request.objectId, request.schemaVersion, unchecked)
-        val denied = !mayRead(context, request.objectId) && defect != RT_EVALUATE_ACCESS_UNCHECKED &&
+        val denied = !mayReadObject(tenantId, context, request.objectId) && defect != RT_EVALUATE_ACCESS_UNCHECKED &&
             !(defect == RT_EVALUATE_SCHEMA_READ_SUFFICES && SCHEMA_READ in context.permissions)
         if (denied) throw BlfException(ErrorCode.ACCESS_DENIED)
         val stored = requireNotNull(afterAccess(tenantId, request.objectId, request.schemaVersion, unchecked))
@@ -205,16 +216,24 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         }
         if (request.simulate && defect == RT_SIMULATE_WRITES) write(tenantId)
         val state = stateOf(stored, request)
+        val (pack, used) = evaluatedStand(tenantId, request)
+        return result(request, stored, state, pack, used, tenantId)
+    }
+
+    private fun evaluatedStand(tenantId: TenantId, request: EvaluationRequest):
+        Pair<RuntimePackageSeed, RuntimeVersionSeed> {
+        val version = request.rulePackageVersion
+        if (defect != RT_PACKAGE_LOOKUP_BEFORE_STAND_FORM) requireStandForm(version)
         val pack = packagesOf(tenantId)[request.packageId]
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
-        val requestedVersion = request.rulePackageVersion
-        if (requestedVersion != null && !STAND_VERSION.matches(requestedVersion) &&
-            defect != RT_STAND_FORM_UNCHECKED
-        ) {
+        if (defect == RT_PACKAGE_LOOKUP_BEFORE_STAND_FORM) requireStandForm(version)
+        return pack to stand(tenantId, pack, version, defect == RT_STAND_IGNORES_VERSION)
+    }
+
+    private fun requireStandForm(version: String?) {
+        if (version != null && !STAND_VERSION.matches(version) && defect != RT_STAND_FORM_UNCHECKED) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         }
-        val used = stand(tenantId, pack, requestedVersion, defect == RT_STAND_IGNORES_VERSION)
-        return result(request, stored, state, pack, used, tenantId)
     }
 
     private fun stateOf(stored: Stored, request: EvaluationRequest): Map<String, TypedValue> {
@@ -315,7 +334,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         val existing = request.objectId.takeUnless { defect == RT_VALIDATE_IGNORES_OBJECT }
         val unchecked = RT_VALIDATE_SCHEMA_VERSION_UNCHECKED
         beforeAccess(tenantId, existing, request.schemaVersion, unchecked)
-        requireValidationRight(context, existing)
+        requireValidationRight(tenantId, context, existing)
         val base = afterAccess(tenantId, existing, request.schemaVersion, unchecked)?.properties.orEmpty()
         val violations = violations(tenantId, request, existing)
         val state = base.toMutableMap()
@@ -332,9 +351,9 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         return ValidationResult(valid, violations, rejections, decisions)
     }
 
-    private fun requireValidationRight(context: SecurityContext, objectId: UUID?) {
+    private fun requireValidationRight(tenantId: TenantId, context: SecurityContext, objectId: UUID?) {
         val allowed = if (objectId != null) {
-            defect == RT_VALIDATE_READ_UNCHECKED || mayRead(context, objectId) ||
+            defect == RT_VALIDATE_READ_UNCHECKED || mayReadObject(tenantId, context, objectId) ||
                 (defect == RT_VALIDATE_CREATE_SUFFICES_FOR_OBJECT && CREATE in context.permissions)
         } else {
             defect == RT_VALIDATE_CREATE_UNCHECKED || CREATE in context.permissions

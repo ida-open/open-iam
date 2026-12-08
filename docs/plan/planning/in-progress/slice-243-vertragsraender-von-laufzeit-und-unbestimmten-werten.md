@@ -103,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `BLR-SC-01/02` | Vier Operationen mit passendem, fehlendem und abweichendem Mandanten, vor `READY` und kontrolliert danach | Mandantenprüfung vor Initialisierungsprüfung, fehlende Initialisierungsprüfung |
 | `BLR-SC-03/04` | Die Paketliste führt `d1` vor `a1`. Beide Listen behalten die Paketfolge; der frühere Stand hat ein eigenes Orakel. | Regelkennungen oder Wirkungen sortiert; formungültige Kennung wie nie aktivierte behandelt |
-| `BLR-SC-05/08` | Dieselben Aufrufe mit Recht, Schemaversion und Existenz einzeln sowie überlappend | Versionsprüfung vor Berechtigung; Existenzaussage vor Berechtigung oder Schemaversion |
+| `BLR-SC-05/08` | Vorhandene und fehlende Kennungen bei objektgebundener und uneingeschränkter Leseberechtigung, mit richtiger oder unpassender Schemaversion | Versionsprüfung vor Berechtigung; Existenzaussage vor Berechtigung oder Schemaversion; Auskunft bei bloß objektgebundener Erlaubnis |
 | `BLR-SC-06/07` | Gespeichertes Objekt mit zutreffender Abweisungsregel einmal ohne und einmal mit Simulation; `validate` bei zutreffender Entscheidungsregel und in den übrigen Validierungspfaden | Abweisungen bei Auswertung ohne Simulation, Entscheidungen in `validate` |
 | `BLR-SC-12` | `NOTE` ist lesbar und hat keinen Index; `OTHER` und fehlendes Leserecht werden einzeln und kombiniert gestellt | Indexprüfung vor `addressUse` |
 | `UVP-SC-01/02` | UUID mit Vorzeichenbit in beiden Hälften, Attributnamen in UTF-8-Folge über Seitengrenzen; zulässige und fehlerhafte Cursorteile | Vorzeichenvergleich; Case-Folding; Java-Kurzform der UUID und ungeprüfte Attributform |
@@ -112,6 +112,10 @@ Aussagen-Berührung steht hier gar nicht.
 `OWN-ADAPTER-02` übernimmt für `slice-147` das Orakel von `BLR-SC-06`: Ein Adapter gibt bei der Auswertung ohne
 Simulation die Abweisungen des gespeicherten `FLAG=true` zurück. Die Ergebnisabweichung färbt genau `BLR-SC-06`.
 Das isolierte Beispielprojekt und sein Beleg bleiben Lieferpunkte von `slice-147`.
+
+`RuntimeTypeReadFixture` kann für `BLR-SC-08` die uneingeschränkte Typentscheidung stellen. Der bisherige Aufbau
+prüft die Abweisungen bei objektbezogener Erlaubnis und meldet die unbeobachtete `ALL_OF_TYPE`-Variante als
+Teil-Vermerk. Die Risikoausgänge zu Existenzaussage und JDK-Gegenproben folgen in §7.
 
 Die UVP-Fixture stellt den fehlenden Mandanten und die getrennten Aktionen sichtbar. `READY`, weitere
 Mandantenzustände, einzeln beobachtbare Policy-Entscheide für Objekt und Attribut sowie der Audit-Akteur aus

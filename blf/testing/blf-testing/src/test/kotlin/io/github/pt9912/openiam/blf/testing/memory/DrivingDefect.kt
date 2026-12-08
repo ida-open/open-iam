@@ -535,6 +535,9 @@ enum class DrivingDefect {
     /** Die Wiederholung einer `commandId` ohne Vermerk ist abgewiesen. */
     UV_CONFIRM_REPEAT_REFUSED,
 
+    /** Die Wiederholung der Bestätigung verlangt zusätzlich die Aktion calculated.value.read. */
+    UV_CONFIRM_REPLAY_REQUIRES_READ,
+
     /** Die Wiederholung einer `commandId` erfasst ein zweites Ereignis. */
     UV_CONFIRM_REPEAT_RECORDS_AGAIN,
 
@@ -675,6 +678,9 @@ enum class DrivingDefect {
     /** Eine formungültige Versionskennung gelangt in die Suche der Paketstände. */
     RT_STAND_FORM_UNCHECKED,
 
+    /** Die Suche nach dem Paket geht der Prüfung der Versionskennung voraus. */
+    RT_PACKAGE_LOOKUP_BEFORE_STAND_FORM,
+
     /** `validate` prüft die `schemaVersion` nicht. */
     RT_VALIDATE_SCHEMA_VERSION_UNCHECKED,
 
@@ -773,6 +779,9 @@ enum class DrivingDefect {
 
     /** Ein nicht vorhandenes Objekt ist `ACCESS_DENIED`. */
     RT_OBJECT_MISSING_AS_DENIED,
+
+    /** Die objektbezogene Erlaubnis gibt die Abwesenheit des Objekts preis. */
+    RT_OBJECT_SCOPE_DISCLOSES_MISSING,
 
     /** Ein Objekt eines anderen Mandanten wird gefunden. */
     RT_OBJECT_OF_OTHER_TENANT_VISIBLE,

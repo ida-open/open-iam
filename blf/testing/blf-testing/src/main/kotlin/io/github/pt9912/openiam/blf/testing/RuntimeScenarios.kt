@@ -54,12 +54,16 @@ object RuntimeScenarios {
         ContractCase("BLR-SC-05", SEEN, ::checksTheSchemaVersion),
         ContractCase("BLR-SC-06", SEEN, ::simulates),
         ContractCase("BLR-SC-07", SEEN, ::validates),
-        ContractCase("BLR-SC-08", SEEN, ::checksPermissionAndExistence),
+        ContractCase("BLR-SC-08", ::lookupCoverage, ::checksPermissionAndExistence),
         ContractCase("BLR-SC-09", SEEN, RuntimeReadScenarios::analyzesDependencies),
         ContractCase("BLR-SC-10", SEEN, RuntimeReadScenarios::writesNothing),
         ContractCase("BLR-SC-11", SEEN, RuntimeReadScenarios::selectsByEquality),
         ContractCase("BLR-SC-12", SEEN, RuntimeReadScenarios::checksTheQuery),
     )
+
+    private fun lookupCoverage(subject: RuntimeSubject): String =
+        if (subject.fixture is RuntimeTypeReadFixture) SEEN
+        else "$SEEN; ohne Existenzaussagen mit ALL_OF_TYPE und den Vorrang der Schemaversion in diesem Aufbau"
 
     private val decide = Effect(PACKAGE, "d1", EffectKind.DECIDE, decision = "ALLOW", explanation = "because")
     private val request = Effect(PACKAGE, "a1", EffectKind.REQUEST_ACTION, action = "NOTIFY")
@@ -179,6 +183,14 @@ object RuntimeScenarios {
             expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "evaluate mit formungültigem Stand '$version'") {
                 port.evaluate(context, evaluation(version = version))
             }
+        }
+        val absentPackage = evaluation(version = "a/b", schemaVersion = fixture.schemaVersion())
+            .copy(packageId = "absent-package")
+        expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "evaluate mit formungültigem Stand eines unbekannten Pakets") {
+            port.evaluate(context, absentPackage)
+        }
+        expectCode(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "evaluate mit gültiger Kennung eines unbekannten Pakets") {
+            port.evaluate(context, absentPackage.copy(rulePackageVersion = "1"))
         }
     }
 
@@ -322,39 +334,46 @@ object RuntimeScenarios {
         oracle(port.analyzeDependencies(schema, dependencies()).rules.isNotEmpty()) {
             "analyzeDependencies mit schema.read ist abgewiesen"
         }
-        val context = full()
-        checksLookupOrder(nobody, context)
-        val missing = ErrorCode.OBJECT_NOT_FOUND
-        expectCode(missing, "evaluate eines unbekannten Objekts") { port.evaluate(context, evaluation(id(9))) }
-        expectCode(missing, "validate eines unbekannten Objekts") { port.validate(context, validation(id(9))) }
-        expectCode(missing, "evaluate eines Objekts eines anderen Mandanten") {
-            port.evaluate(context, evaluation(second))
+        val scoped = fixture.principal(A, "scoped-reader", setOf(first, second, id(9)))
+        oracle(port.evaluate(scoped, evaluation()).trace.inputObjectVersion == 3L) {
+            "evaluate weist objektbezogene Leseberechtigung am vorhandenen Objekt ab"
         }
-        expectCode(missing, "validate eines Objekts eines anderen Mandanten") {
-            port.validate(context, validation(second))
+        oracle(port.validate(scoped, validation(first)).valid) {
+            "validate weist objektbezogene Leseberechtigung am vorhandenen Objekt ab"
         }
+        checksLookupOrder(nobody, scoped)
     }
 
-    private fun RuntimeSubject.checksLookupOrder(blind: SecurityContext, reader: SecurityContext) {
+    private fun RuntimeSubject.checksLookupOrder(blind: SecurityContext, scoped: SecurityContext) {
         val missing = id(9)
         val schema = fixture.schemaVersion()
         val wrongVersion = "$schema-other"
         val writes = fixture.writes(A)
+        val denied = ErrorCode.ACCESS_DENIED
         val controls = listOf(
-            Lookup(blind, first, wrongVersion, ErrorCode.ACCESS_DENIED),
-            Lookup(blind, missing, schema, ErrorCode.ACCESS_DENIED),
-            Lookup(reader, missing, wrongVersion, ErrorCode.UNSUPPORTED_CONTRACT_VERSION),
-            Lookup(reader, missing, schema, ErrorCode.OBJECT_NOT_FOUND),
+            Lookup(blind, first, wrongVersion, denied),
+            Lookup(blind, missing, schema, denied),
+            Lookup(scoped, missing, schema, denied),
+            Lookup(scoped, second, schema, denied),
         )
-        for ((caller, id, version, expected) in controls) {
-            expectCode(expected, "validate mit ${caller.principalId}, Objekt $id und schemaVersion $version") {
-                port.validate(caller, validation(id, schemaVersion = version))
-            }
-            expectCode(expected, "evaluate mit ${caller.principalId}, Objekt $id und schemaVersion $version") {
-                port.evaluate(caller, evaluation(id, schemaVersion = version))
-            }
+        controls.forEach { expectLookup(it) }
+        val typeReader = (fixture as? RuntimeTypeReadFixture)?.principalReadingAllObjects(A, "type-reader")
+        if (typeReader != null) {
+            expectLookup(Lookup(typeReader, missing, wrongVersion, ErrorCode.UNSUPPORTED_CONTRACT_VERSION))
+            expectLookup(Lookup(typeReader, missing, schema, ErrorCode.OBJECT_NOT_FOUND))
+            expectLookup(Lookup(typeReader, second, schema, ErrorCode.OBJECT_NOT_FOUND))
         }
         oracle(fixture.writes(A) == writes) { "eine abgewiesene Anfrage schreibt" }
+    }
+
+    private fun RuntimeSubject.expectLookup(control: Lookup) {
+        val (caller, id, version, expected) = control
+        expectCode(expected, "validate mit ${caller.principalId}, Objekt $id und schemaVersion $version") {
+            port.validate(caller, validation(id, schemaVersion = version))
+        }
+        expectCode(expected, "evaluate mit ${caller.principalId}, Objekt $id und schemaVersion $version") {
+            port.evaluate(caller, evaluation(id, schemaVersion = version))
+        }
     }
 
     private data class Lookup(

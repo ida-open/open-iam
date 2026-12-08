@@ -283,16 +283,18 @@ Zielläufe nach Schreibfehlern sowie konkurrierende Übernahmen prüft die Anbin
 
 Die Szenarien `BLR-SC` stellen gleichzeitig mögliche Fehler getrennt und überlappend her. `NOT_INITIALIZED`
 geht dem Mandantenfehler voraus; bei der Auswertung und Validierung folgen dem Recht die Schemaversion und
-die Existenzprüfung. Die Gleichheitsauswahl prüft `OTHER` nach dem Recht und vor dem Index. Die Auswertung nennt
-Regelkennungen und Wirkungen in Paketfolge, unterscheidet eine formungültige Kennung von einem nie aktivierten
+die Existenzprüfung. Eine nur objektbezogene Erlaubnis verrät keine fehlende Kennung. Mit der optionalen
+`RuntimeTypeReadFixture` stellt der Test `ALL_OF_TYPE` und beobachtet `OBJECT_NOT_FOUND` sowie den Vorrang der
+Schemaversion bei nicht vorhandener Kennung. Die Gleichheitsauswahl prüft `OTHER` nach Recht und vor Index.
+Die Auswertung nennt Regelkennungen und Wirkungen in Paketfolge, unterscheidet eine formungültige Kennung von einem nie aktivierten
 Stand und liefert Abweisungen bei Simulation. Die Validierung liefert leere `decisions`. Gibt ein eigener Adapter
 beim Auswerten eines gespeicherten Zustands ohne Simulation Abweisungen zurück, schlägt genau `BLR-SC-06` fehl.
 Dieses Orakel trägt `OWN-ADAPTER-02` im isolierten Beispielprojekt.
 
 `UVP-SC` vergleicht UUIDs vorzeichenlos und Attributkennungen nach ihren UTF-8-Bytes. Der Cursor folgt allein aus
 einem gelieferten Eintrag mit lesbarem Nachfolger. Beide Cursorteile werden geprüft; die Tests unterscheiden
-`calculated.value.read` und `calculated.value.confirm` mit der zusätzlichen Policy-Lesbarkeit. Die produktive
-Anbindung in [`wave-004-kern`](../plan/planning/in-progress/roadmap.md#nächste-wellen) trägt die Initialisierung,
+`calculated.value.read` und `calculated.value.confirm` mit der zusätzlichen Policy-Lesbarkeit. Derselbe Principal
+bestätigt und wiederholt mit der Bestätigungsaktion. Die produktive Anbindung in [`wave-004-kern`](../plan/planning/in-progress/roadmap.md#nächste-wellen) trägt die Initialisierung,
 weitere Mandantenzustände, getrennte Policy-Entscheide für Objekt und Attribut und den bestätigenden Principal im
 `CALCULATION_CONFIRMATION`-Audit. Die Fixture liest Attribut und Regelstand.
 

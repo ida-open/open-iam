@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.testing.memory.MemoryReidentification
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRuntime
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
@@ -151,6 +152,17 @@ class ContractGateTest {
             assertTrue(limitation !in withObservations.partial.orEmpty())
             assertTrue(limitation in withoutObservations.partial.orEmpty())
         }
+    }
+
+    @Test
+    fun `Laufzeit prüft die Existenzaussagen auch im bisherigen Aufbau`() {
+        val report = RuntimeScenarios.run("base-runtime") {
+            val adapter = MemoryRuntime(null)
+            RuntimeSubject(adapter, object : RuntimeFixture by adapter {})
+        }
+        val lookup = report.cases.single { it.fixtureId == "BLR-SC-08" }
+        assertEquals(Verdict.PASS, lookup.verdict, lookup.detail)
+        assertTrue("ohne Existenzaussagen mit ALL_OF_TYPE" in lookup.partial.orEmpty(), lookup.partial)
     }
 
     @Test

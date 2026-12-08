@@ -314,7 +314,7 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
         val key = listOf(tenantPart, issuerPart, principal, commandId)
         val done = commands[key]
         if (done != null && repeats(done, objectId, attributeId, previewDigest)) {
-            if (!confirmable(context, slot)) throw BlfException(ErrorCode.ACCESS_DENIED)
+            requireReplayRight(context, slot)
             if (defect == UV_CONFIRM_REPEAT_REFUSED) {
                 throw BlfException(ErrorCode.UNDETERMINED_CONFIRMATION_INVALID)
             }
@@ -329,6 +329,11 @@ class MemoryUndeterminedValues(private val defect: DrivingDefect?) : Undetermine
         if (defect != UV_CONFIRM_KEEPS_MARK) marks.remove(tenantId to slot)
         record(tenantId, slot, context, mark)
         commands[key] = Done(objectId, attributeId, previewDigest)
+    }
+
+    private fun requireReplayRight(context: SecurityContext, slot: UndeterminedSlot) {
+        val missingRead = defect == UV_CONFIRM_REPLAY_REQUIRES_READ && !granted(context, READ, slot, false)
+        if (!confirmable(context, slot) || missingRead) throw BlfException(ErrorCode.ACCESS_DENIED)
     }
 
     private fun shared() = defect == UV_CONFIRM_COMMAND_SHARED_ACROSS_PRINCIPALS
