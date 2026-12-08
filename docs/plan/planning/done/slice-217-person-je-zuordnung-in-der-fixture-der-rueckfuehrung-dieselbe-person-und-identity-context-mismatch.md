@@ -145,7 +145,7 @@ des Freigebenden gilt zum Zeitpunkt der Freigabe.
 herstellbar; jeder hat einen Träger:
 
 - **G-217-1, Lesart (Architect), Träger** (Punkt 5)
-  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
+  [`slice-216`](../next/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
   **:** Die Rangfolge von `SPEC-346` Nr. 3 b) gegen c) und d):
   nennt der Kontext eine fremde Identität und trägt die Zeile eine nicht geführte oder nicht aktive, folgt aus der
   Listenfolge `IDENTITY_CONTEXT_MISMATCH`, die Spezifikation sagt es nicht ausdrücklich. Kein Fall. Vorschlagstext für
@@ -159,7 +159,7 @@ herstellbar; jeder hat einen Träger:
   `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`. Der Prüfauftrag steht in der DoD von `slice-168` (Zeile zu
   `assign`), nicht nur in dessen §1.
 - **G-217-3, Fall fehlt, Träger** (`slice-216`, Punkt 7)
-  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)**:** Dass
+  [`slice-216`](../next/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)**:** Dass
   `requestedBy` und `approvedBy` ohne eingebundene Identitätsverwaltung nur Aussteller und `principalId` tragen
   (`SPEC-239` Nr. 3 c) letzter Satz, `SPEC-348` Nr. 4), hält das Double, aber weder Fall noch Verletzung prüfen es:
   Die Mutation, die den Stand auch ohne Einbindung mit Identität und Person füllt, blieb in der Verifikation grün
@@ -169,7 +169,7 @@ herstellbar; jeder hat einen Träger:
   `tenantId`) nimmt das Double eine genannte Identität an, `SPEC-346` Nr. 3 e) nennt dort `IDENTITY_CONTEXT_MISMATCH`
   (V-F-4). Lockerer, nicht enger: kein Orakel verlangt etwas, das die Spezifikation nicht sagt; es fehlt der Fall.
 - **Selbst-`REJECT`, auch durch dieselbe Person:** liegt bei
-  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
+  [`slice-216`](../next/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md)
   (`G-167-3`, Punkt 6); das Double wendet den Vergleich
   der Personen wie den der Principals auf `APPROVE` und `REJECT` an (strenger als `SPEC-484` Nr. 1), kein Fall prüft
   `REJECT` durch dieselbe Person. Vorschlag für `slice-216`: entscheidet der Architect `REJECT` frei, fällt der
@@ -237,7 +237,7 @@ dasteht.
   Zeile für Zeile und fuhr sechs Mutationen.
 - `MemoryReidentification.kt` hat 585 von 600 Zeilen; `slice-168` und `slice-216` ändern denselben Double —
   **Ausgang:** weiter offen; Träger `slice-168` und
-  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md): Der
+  [`slice-216`](../next/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md): Der
   Schnitt der Datei geht dem Einbau der nächsten Verletzungsreihe voraus (§3).
 
 ## 7. Closure-Notiz
@@ -298,7 +298,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (keine Zeile über 120 Zeichen),
   `BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` (`G-217-2` bereits in §3 zitiert, kein neues Auftreten).
 - **Folge-Slices:** Keiner angelegt. Die Träger liegen in `open/`:
-  [`slice-216`](../open/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md) (Punkte
+  [`slice-216`](../next/slice-216-luecken-von-rueckfuehrung-und-laeufen-architect-entscheid-danach-faelle.md) (Punkte
   5 bis 8: `G-217-1`, Selbst-`REJECT` durch dieselbe Person, `G-217-3`, `G-217-4`) und
   [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) (Fixture-Pflicht mit
   Person, Prüfauftrag `G-217-2` in der DoD). Beide Köpfe, Ziele, Trigger und DoD sind nachgezogen; kein Slice ist
