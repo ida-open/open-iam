@@ -188,10 +188,13 @@ class PseudonymViolationTest {
         ),
         v(
             "reidentification", PseudonymDefect.REID_DECIDE_WITHOUT_PERMISSION,
-            "PSEUDO-E2E-006.2", "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.18",
-            "PSEUDO-E2E-006.23",
+            "PSEUDO-E2E-006.2", "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.15", "PSEUDO-E2E-006.17",
+            "PSEUDO-E2E-006.18", "PSEUDO-E2E-006.23",
         ),
-        v("reidentification", PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION, "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.18"),
+        v(
+            "reidentification", PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION,
+            "PSEUDO-E2E-006.5", "PSEUDO-E2E-006.17", "PSEUDO-E2E-006.18",
+        ),
         v("reidentification", PseudonymDefect.REID_APPROVE_AFTER_REJECT, "PSEUDO-E2E-006.7", "PSEUDO-E2E-006.15"),
         v("reidentification", PseudonymDefect.REID_REJECT_AFTER_APPROVE, "PSEUDO-E2E-006.7"),
         v("reidentification", PseudonymDefect.REID_STABLE_REIDENTIFIED, "PSEUDO-E2E-006.6"),
@@ -210,7 +213,7 @@ class PseudonymViolationTest {
         v("pseudonymization-run", PseudonymDefect.RUN_LOOKUP_BEFORE_PERMISSION, "PSEUDO-E2E-009.3"),
         v(
             "pseudonymization-run", PseudonymDefect.RUN_RESUME_WITH_READ_PERMISSION,
-            "PSEUDO-E2E-009.3", "PSEUDO-E2E-009.9",
+            "PSEUDO-E2E-009.3", "PSEUDO-E2E-009.8", "PSEUDO-E2E-009.9",
         ),
         v(
             "pseudonymization-run", PseudonymDefect.RUN_RESUME_ANY_STATE,
