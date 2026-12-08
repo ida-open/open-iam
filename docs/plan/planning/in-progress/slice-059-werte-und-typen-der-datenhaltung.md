@@ -130,6 +130,16 @@ Zeitstempel an der vorgesehenen Ausgabegrenze auf Millisekunden. Korrelationsken
 gemäß Schema-`text` mit `max_length: 128`. Der Datenspeicher akzeptiert bereits vergebene Kennungen unabhängig
 vom aktuellen Konfigurationsmodus. Der Eingangsvertrag aus SPEC-042 h) bleibt an der Driving-Grenze.
 
+Der Ist-Stand hat Zeilensperren, die für einen fehlenden Schlüssel keine Wirkung haben. Der RecordStore
+verwendet für Leser und Schreiber zuerst denselben transaktionsgebundenen Schlüssel. Eine gesperrte Suche
+vergleicht ihre Seitenschlüssel nach der Wartezeit erneut. Ein Savepoint gibt die seit der Auswahl erworbenen
+Sperren frei, wenn sich die Seite geändert hat. Wiederholte Änderungen enden im Konfliktbudget der Operation.
+
+Die zusätzlichen Werte sind Varianten von `RecordValue`, das den vorhandenen Typ für Port-Aufrufer erweitert.
+Die Objekt- und Policy-Pfade behalten ihre fachlichen Typgrenzen. Die Spaltenmetadaten des Adapters prüfen
+Bindungen aller RecordStore-Zugänge vor dem Schreiben oder Vergleichen. Die SQL-Proben decken den Wegfall der
+Schlüsselsperre, einen ungebundenen Werttyp und den Abbruch einer ungültigen Bestandskonvertierung ab.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
