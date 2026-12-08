@@ -829,7 +829,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    Vorhandensein des Mandantenkontexts, Form der Anfrage (`SCHEMA_VALIDATION_FAILED`). Dann in einer `UnitOfWork`:
    - a) Rechtezähler im Modus, den `ObjectWriter.prepare` bestimmt (SPEC-386 Nr. 6),
    - b) Mandantensatz mit Zustand und Identität des Principals (SPEC-382 Nr. 2 a) bis c)),
-   - c) `commandId` (SPEC-443); eine Wiederholung endet hier,
+   - c) `commandId` (SPEC-443): Die Operation sperrt die Kennung und prüft, ob eine gültige Aufzeichnung besteht.
+     Eine Wiederholung endet hier nach SPEC-443 Nr. 3 und 4. Für einen neuen Aufruf bildet sie den MAC eines
+     genannten pseudonymisierten Werts für den Befehlsinhalt erst in j),
    - d) die übrigen Sperren in der Reihenfolge nach SPEC-386 Nr. 6, darunter `MutationParticipant.lock` (SPEC-341
      Nr. 1 c)) und `RightsChangeGuard.open` (SPEC-388 Nr. 1 a)) vor dem ersten Lesen von Objekten und Relationen,
    - e) alle Fragen an den Autorisierungsschritt (SPEC-382 Nr. 2 d) bis f)), je Relation nach Existenz und Lesbarkeit
@@ -838,7 +840,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - g) Existenz und erwartete Version,
    - h) Schema am Klartext, Kardinalität und beim Löschen eingehende Referenzen (SPEC-125 c)),
    - i) `MutationGuard` (SPEC-366 Nr. 1 a), SPEC-424 Nr. 2),
-   - j) Pseudonymisierung, Eindeutigkeit, synchrone Regeln (SPEC-235 Nr. 4),
+   - j) bei einem neuen Aufruf der MAC für den Befehlsinhalt nach SPEC-443 Nr. 3, soweit erforderlich, sowie
+     Pseudonymisierung, Eindeutigkeit und synchrone Regeln (SPEC-235 Nr. 4),
    - k) berechnete Werte und Prüfungen auf eigene Vorteile, für die Rechte über `RightsChangeGuard.check`
      mit dem Handle aus d) und der inzwischen bestimmten Änderung (SPEC-388 Nr. 1 a) bis d),
      SPEC-386 Nr. 4 f), SPEC-404),
@@ -1440,9 +1443,11 @@ Technische Ausführung von
    ihrem Namen; Listen in der übergebenen Reihenfolge; ein zu entfernender Wert `null`, ein nicht genanntes Feld fehlt.
    Der Wert eines pseudonymisierten Attributs geht als MAC ein: `PseudonymKeyProvider.mac` mit dem aktiven
    `MAC`-Schlüssel über `LP("open-iam/command/v1") ‖ LP(tenantId) ‖ LP(typeId) ‖ LP(attributeId) ‖ LP(klartext)`
-   (SPEC-237 Nr. 2); die `keyId` steht an der Aufzeichnung und wird zum Vergleich verwendet. Ist der Schlüssel nicht
-   nutzbar, ist das `PSEUDONYMIZATION_UNAVAILABLE`. Dieselbe Kennung mit anderem Inhalt ist `COMMAND_ID_CONFLICT`, ohne
-   Wirkung und ohne das frühere Ergebnis.
+   (SPEC-237 Nr. 2). Bei einem neuen Aufruf am Objekt- oder Relations-Schreibport bildet der Anwendungsfall diesen MAC
+   erst nach Berechtigung, Version und Schema (SPEC-440 Nr. 5 j)). Die `keyId` steht an der Aufzeichnung. Für den
+   Vergleich mit einer bestehenden Aufzeichnung gilt deren `keyId` in der Reihenfolge nach Nr. 4. Ist der jeweils
+   benötigte Schlüssel nicht nutzbar, ist das `PSEUDONYMIZATION_UNAVAILABLE`. Dieselbe Kennung mit anderem Inhalt ist
+   `COMMAND_ID_CONFLICT`, ohne Wirkung und ohne das frühere Ergebnis.
 4. **Wiederholung:** in dieser Reihenfolge: Mandantenzustand und Identität (SPEC-382 Nr. 2 a) bis c)), Vergleich des
    Inhalts, dann die Berechtigung: die erlaubten Fragen des ersten Aufrufs, mit dem Stand der Wiederholung, und bei
    einer entscheidenden Handlung die Bedingung nach SPEC-348 Nr. 2. Aufgezeichnet werden die Fragen, die beim ersten
@@ -19751,6 +19756,19 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    `PSEUDONYMIZATION_UNAVAILABLE`; die Mutation scheitert vollständig (SPEC-235 Nr. 4). Der Provider und der
    Tresor-Adapter bestehen die Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle. Bei der Prüfung
    des von `activeKeyId` genannten Schlüssels stammt `retiredAt` aus derselben Provider-Sicht wie `activeKeyId`.
+   Für neue Objektmutationen wählen die folgenden Regeln die benötigten Schlüssel:
+   - a) Setzt die Mutation einen pseudonymisierten Wert, braucht sie den aktiven `MAC`-Schlüssel für dessen
+     Befehlsinhalt (SPEC-443 Nr. 3). Für Formen und Suchschlüssel benötigt sie die lesbaren `MAC`-Schlüssel
+     nach Nr. 3 a), einschließlich der als gebraucht erfassten und noch nicht vernichteten nach Nr. 4.
+   - b) Eine Mutation, die einen `TOKENIZED`-Wert neu siegelt oder einen Tresoreintrag dafür wiederverwendet, braucht
+     den aktiven `VAULT`-Schlüssel nach Nr. 7. Bei Wiederverwendung ist der bisherige Siegelschlüssel für ein
+     erneutes Siegeln nach Nr. 7 c) nicht erforderlich. Ein fehlender anderer `VAULT`-Schlüssel hält die Mutation
+     nicht an. Für das Öffnen bei einer Rückführung oder in einem Schlüssellauf gilt der dort benötigte Schlüssel
+     (SPEC-237 Nr. 5, SPEC-239, SPEC-241 Nr. 2).
+   - c) Führt eine Mutation einen pseudonymisierten Wert ohne erneute Klartextangabe unverändert fort oder
+     entfernt ihn, braucht sie für diesen Wert weder den aktiven `MAC`- noch den aktiven `VAULT`-Schlüssel.
+     Die erforderlichen Tresoroperationen bleiben Teil derselben Transaktion. Ihr Ausfall führt zu
+     `PSEUDONYMIZATION_UNAVAILABLE`.
 6. **Konfiguration:** Ein Wert von `REIDENTIFICATION_GRANT_TTL` außerhalb von 1 Minute bis 24 Stunden oder von
    `PSEUDONYM_KEY_CHECK_INTERVAL` außerhalb von 1 s bis 300 s (SPEC-495) wird bei der Konfigurationsprüfung mit
    `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen, und die bisherige Konfiguration bleibt wirksam.
@@ -19780,9 +19798,9 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      Zeile schon geteilt hält, etwa bei zwei Attributen einer Mutation, erhält sie erneut ohne Warten auf den Abgleich
      (SPEC-446 Nr. 3 d)). Die Zeile steht in der Sperrreihenfolge hinter den Objektzeilen (SPEC-386 Nr. 6); der
      Abgleich nimmt nach ihr keine Sperre dieser Reihenfolge außer dem Kettenkopf.
-8. **Signaturen von Tresor und Schlüsselsatz** (`blf-api`; Kotlin und Java, SPEC-104). „Ausnahme“ heißt hier jede
-   Ausnahme ohne festen Typ: Das Framework liest weder Typ noch Meldung und behandelt sie nach Nr. 5
-   (`PSEUDONYMIZATION_UNAVAILABLE`); die Meldung trägt weder Klartext noch Schlüsselmaterial.
+8. **Signaturen von Tresor und Schlüsselsatz** (`blf-api`; Kotlin und Java, SPEC-104). Wo kein Ausnahmetyp
+   festgelegt ist, liest das Framework weder Typ noch Meldung und behandelt den Ausfall nach Nr. 5
+   (`PSEUDONYMIZATION_UNAVAILABLE`). Die Meldung trägt weder Klartext noch Schlüsselmaterial.
 
    ```text
    AttributeContext { tenantId, typeId, attributeId }
@@ -19800,8 +19818,13 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
 
    - a) **Typen:** `token` ist der Text, den die Form `T1.<base64url(token)>` trägt (SPEC-237 Nr. 4; base64url ohne
      Füllzeichen), `mac` und `sealed` sind Bytes, `refCount` ist eine ganze Zahl, `keyId` ein Text nach Nr. 3.
-   - b) `find` und `get` liefern den Eintrag oder `null`; ein unbekannter Eintrag ist keine Ausnahme.
-   - c) `insert` legt den Eintrag mit seinem `refCount` an. Trifft er `(context, token)` oder einen Suchschlüssel
+   - b) Jede Tresoroperation prüft den Geltungsraum nach SPEC-441 Nr. 2 g). Bei einem `AttributeContext`, auch in
+     `VaultEntry`, stimmt dessen `tenantId` in jedem Geltungsraum mit der des Aufrufs überein. Ein Widerspruch ergibt
+     vor Zugriff auf die Datenhaltung `ScopeViolation`; die Ausnahme nennt keine Mandantenkennung, Daten oder
+     Schlüsselkennung. Mit gültigem Geltungsraum liefern `find` und `get` den Eintrag oder für einen unbekannten
+     Eintrag `null`.
+   - c) `insert` legt den Eintrag mit seinem `refCount` an. Ein `refCount` kleiner als 1 ergibt
+     `IllegalArgumentException` vor Zugriff auf die Datenhaltung. Trifft er `(context, token)` oder einen Suchschlüssel
      `(context, keyId, mac)` eines vorhandenen Eintrags, wirft er `StoreViolation` mit `UNIQUENESS_VIOLATED`
      (SPEC-441 Nr. 4 c)), `typeId` und `attributeId` des Kontexts; nichts wird angelegt, der vorhandene Eintrag bleibt.
      Das Framework verfährt danach nach SPEC-237 Nr. 4.
@@ -19813,13 +19836,19 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    - f) `reseal` ersetzt `sealKeyId`, `sealed` und alle `lookups` des Eintrags; `context`, `token` und `refCount`
      bleiben. Verletzt ein neuer Suchschlüssel die Eindeutigkeit, ist es `StoreViolation` wie bei `insert`, und der
      Eintrag bleibt unverändert.
-   - g) `eraseTenant` entfernt höchstens `limit` Einträge des Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr
-     besteht (SPEC-441 Nr. 4 d)).
+   - g) `eraseTenant` verlangt `limit` größer als 0. Bei 0 und negativen Werten wirft es `IllegalArgumentException`
+     vor Zugriff auf die Datenhaltung. Bei gültigem `limit` entfernt es höchstens diese Zahl Einträge des
+     Mandanten und nennt ihre Zahl; 0 heißt, dass keiner mehr besteht (SPEC-441 Nr. 4 d)).
    - h) **Schlüsselsatz:** `activeKeyId(tenantId, purpose)` liefert einen `keyId` und `keyState(tenantId, keyId)` einen
-     `PseudonymKeyState`, nie `null`. `activeKeyId` ist eine Ausnahme, wenn für den Zweck kein Schlüssel aktiv ist
-     (Nr. 3). `keyState` ist eine Ausnahme für einen Schlüssel, den der Mandant nie hatte, auch für den eines anderen
-     Mandanten (wie `mac`, `seal` und `open`); für einen vernichteten liefert es den Zustand mit `destroyedAt`.
-   - i) **Fälle:** `PKP-CT-05` (Nr. 1 c)) und `VLT-CT-06` (SPEC-500) prüfen b) bis h).
+     `PseudonymKeyState`, nie `null`. `activeKeyId` wirft, wenn die lokale Verwahrung für Mandant und Zweck
+     keinen aktiven Schlüssel oder mehrere zugleich als aktiv bestimmte Schlüssel führt. Der Provider wählt bei
+     widersprüchlicher Aktivierung keinen der Schlüssel. Je eine in sich konsistente Wahl unterschiedlicher
+     aktiver `MAC`-Schlüssel auf verschiedenen Instanzen ist nach Nr. 3 d) zulässig. `keyState` ist eine Ausnahme
+     für einen Schlüssel, den der Mandant nie hatte, auch für den eines anderen Mandanten (wie `mac`, `seal` und
+     `open`); für einen vernichteten liefert es den Zustand mit `destroyedAt`.
+   - i) **Fälle:** `PKP-CT-05` (Nr. 1 c)) und `VLT-CT-06` (SPEC-500) prüfen die beobachtbaren Formen aus b) bis h).
+     Die Tresor-Varianten von `ISO-01`, `ISO-02`, `ISO-03` und `ISO-06` (SPEC-304) prüfen b) mit abweichendem
+     Kontext. Die Auswahl der aktiven Schlüssel hinter der Verwahrung ist keine Aufrufoperation des Ports.
 
 ### SPEC-237 — Verfahren: stabiles und rückführbares Pseudonym
 1. **Normalisierung:** Ein Klartext wird in Unicode-Normalform NFC und als UTF-8 verarbeitet; es gibt kein Kürzen von
@@ -21444,7 +21473,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `VLT-CT-03` | `addRef`, dann `release` bis `refCount` 0 | der Eintrag ist entfernt, vorher vorhanden |
 | `VLT-CT-04` | `reseal` mit neuer Siegelung und neuen Suchschlüsseln | `find` allein unter den neuen |
 | `VLT-CT-05` | Abbruch der Transaktion des Aufrufers nach `insert`; `eraseTenant` von A | kein Eintrag; A leer, B unverändert |
-| `VLT-CT-06` | `find` und `get` für einen unbekannten Eintrag; `addRef` und `reseal` dafür; `release` dafür; `reseal` auf einen Suchschlüssel eines anderen Eintrags; `eraseTenant` mit `limit` kleiner als die Zahl der Einträge, wiederholt (SPEC-236 Nr. 8) | `null`; Ausnahme ohne Änderung; Erfolg ohne Wirkung; `StoreViolation` `UNIQUENESS_VIOLATED`, der Eintrag unverändert; je Aufruf höchstens `limit` entfernt und die Zahl genannt, zuletzt 0 |
+| `VLT-CT-06` | `find` und `get` für einen unbekannten Eintrag; `addRef` und `reseal` dafür; `release` dafür; `reseal` auf einen Suchschlüssel eines anderen Eintrags; `eraseTenant` mit `limit` kleiner als die Zahl der Einträge, wiederholt; `insert` mit `refCount` 0 und −1, `eraseTenant` mit `limit` 0 und −1 (SPEC-236 Nr. 8) | `null`; Ausnahme ohne Änderung; Erfolg ohne Wirkung; `StoreViolation` `UNIQUENESS_VIOLATED`, der Eintrag unverändert; je Aufruf höchstens `limit` entfernt und die Zahl genannt, zuletzt 0; `IllegalArgumentException` für jede ungültige Zahl ohne Änderung |
 | `SRC-CT-01` | zweimal gleicher Inhalt, dann geänderter | `columns` und Datensätze vollständig; `position` je Datensatz 1 bis n ohne Lücke und Doppel (SPEC-358 Nr. 1); `digest` gleich, dann verschieden |
 | `SRC-CT-02` | leere Quelle | null Datensätze, kein Fehler; ausgenommen `successfactors`, wo eine leere Grundmenge `SOURCE_UNAVAILABLE` ist (SPEC-506 Nr. 3) |
 | `SRC-CT-03` | Quelle nicht erreichbar; Inhalt unlesbar; über einer Grenze (SPEC-358 Nr. 5); Abbruch während des Lesens | `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, beim Abbruch während des Lesens `SOURCE_UNAVAILABLE`; nie ein Teilinhalt als vollständig |
