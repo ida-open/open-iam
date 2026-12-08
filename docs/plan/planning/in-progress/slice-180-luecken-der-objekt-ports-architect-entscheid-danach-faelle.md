@@ -83,22 +83,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Double, Szenarien und KDoc der Objekt-Ports entsprechen der Festlegung zu den Lücken der Liste in §1; jede Form,
+- [x] Double, Szenarien und KDoc der Objekt-Ports entsprechen der Festlegung zu den Lücken der Liste in §1; jede Form,
       die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung der Stelle im Bericht).
-- [ ] Je Festlegung, die am Port sichtbar ist, ein Fall, grün gegen ein vertragskonformes Testdouble und rot gegen
+- [x] Je Festlegung, die am Port sichtbar ist, ein Fall, grün gegen ein vertragskonformes Testdouble und rot gegen
       eines mit Verletzung (Kataloge `ObjectPortDefect` und der Speicher); darunter G-8 an `object-store` und
       `relation-store` (ausgehende Relation, fehlende Quelle) und G-9 (`cursor`). Eine Festlegung, die der Architect
       hinter den Port legt, steht mit dieser Angabe in §7.
-- [ ] `make gates` grün; Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für
+- [x] `make gates` grün; Doku-Update (`docs/user/eigenen-adapter-schreiben.md`), soweit die Festlegung die Form für
       Adapter-Autoren ändert.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -196,10 +196,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Festlegung ändert die Signatur einer Operation oder eines Typs, nachdem `slice-147` den Signaturstand abgelegt
-  hat — **Ausgang:** bei Closure.
+  hat — **Ausgang:** entfallen. Die Signaturen bleiben stabil, und der Signaturstand folgt in `slice-147`.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
-- Der Slice wächst über drei Liefer-Punkte, weil die Lücken mehrere Ports treffen — **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten und behoben. Der kombinierte Zielfall und der Mutant des fremden Quelltexts sind belegt.
+- Der Slice wächst über drei Liefer-Punkte, weil die Lücken mehrere Ports treffen — **Ausgang:** entfallen. Die
+  Fallgruppen und der Speicherfall bleiben innerhalb des geplanten Schnitts.
 
 ## 7. Closure-Notiz
 
@@ -215,12 +216,26 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Objekt- und Relationsfälle belegen Fehlerform, Zielprüfung und Seitenbildung. Ein
+  lesbares Ende
+  macht ein nicht lesbares Gegenende nicht sichtbar. Unlesbare Relationen begründen weder Seitenplätze noch Cursor.
+  Die Speicherfälle prüfen beide Richtungen mit einem unbelegten Einstieg, die Löschfälle auch den Bestand ohne
+  ausgehende Relationen.
+- **Was ging anders als geplant:** Der Review ergänzte den kombinierten Fall für unlesbares Ziel und fehlendes
+  Löschrecht. Der
+  Fehlervergleich normalisiert ausschließlich die angefragte Kennung. Im ersten JVM-Lauf zeigte der Quellmutant auch
+  die neue Rückwärtsseite. Seine erwartete Fallmenge enthält diese Seite.
+- **Nachweis:** `make gates` und die drei Durchstich-Targets endeten auf `6bb85616` mit Exit 0.
+  [Code-Review](../../../reviews/2026-12-08-slice-180-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-180-code-review-r2.md) ·
+  [Katalognachschau](../../../reviews/2026-12-08-slice-180-slice-216-katalog-nachschau.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-180-verifikation.md).
+- **Steering-Loop-Eintrag:** Der Fall prüft die Meldung über fremde und unbekannte Objekte bei gleicher Anfrageaussage.
+  Ein Echo der angefragten Kennung und eine Aussage aus einem gefundenen, fremden Datensatz lassen sich getrennt prüfen.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` führt den Beleg dieses Slice.
+- **Folge-Slices:** Die produktive ausgeführte Regelentscheidung und die Prüfung am konkreten Relationstripel trägt
+  `wave-004-kern`. `slice-181` und der jeweilige produktive Policy-Aufbau liefern diese Nachweise.
+- **Risiken aus §6:** Die Ausgänge stehen bei den einzelnen Risiken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
