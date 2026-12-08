@@ -242,6 +242,10 @@ KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/s/"secret"/"fremd"/' \
 	fall "fremde Driven-Kennung" 2 "fremd hat keine Kennung" "$valid_blf" "$valid_iam"
 KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/p' \
 	fall "doppelter Driven-Katalog" 2 "secret ist doppelt registriert" "$valid_blf" "$valid_iam"
+KATALOG_PROBE=$'/^{"katalog":"driven","portId":"secret",/s|secret/PROBE-01/probe|& secret/PROBE-01/zweiter|\n/^{"ruleId":"PROBE-01","portId":"secret",/{p;s/"probe"/"zweiter"/;}' \
+	fall "dieselbe Fixture mit zwei Adapterkennungen" 2 "secret führt Fixture PROBE-01 mehrfach" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"driving","portId":"blf-testing",/p' \
+	fall "doppelter Driving-Katalog" 2 "blf-testing ist doppelt registriert" "$valid_blf" "$valid_iam"
 KATALOG_LINIE=open-iam-testing KATALOG_PROBE='/^{"katalog":"driven","portId":"identity-source",/s/identity-source/secret/g' \
 	fall "Driven-Katalog in falscher Linie" 2 "secret gehört nach blf-testing/driven" "$valid_blf" "$valid_iam"
 KATALOG_PROBE='/^{"katalog":"module","portId":"rights-change-guard",/d' \

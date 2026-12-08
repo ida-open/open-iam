@@ -31,10 +31,12 @@ function sollEintrag(verzeichnis,    i, n, pflicht) {
 function istEintrag(linie, verzeichnis, id, faelle,    n, i, teile, identitaet, fall, label) {
     label = linie "/" verzeichnis " " id
     if (!kennung(id)) fehler("ungültige portId in " label)
+    if (++registriert[linie, verzeichnis, id] > 1) fehler(label " ist doppelt registriert")
+    eintrag++
     if (id in sollLinie) {
         if (sollLinie[id] != linie || sollVerzeichnis[id] != verzeichnis) {
             fehler(label " gehört nach " sollLinie[id] "/" sollVerzeichnis[id] " (" sollName[id] ")")
-        } else if (++istKatalog[id] > 1) fehler(label " ist doppelt registriert (" sollName[id] ")")
+        } else istKatalog[id]++
     } else if (verzeichnis != "driving") fehler(label " hat keine Kennung im Soll")
     n = split(faelle, teile, " ")
     if (n == 0) fehler(label " ohne Fall" (id in sollName ? " (" sollName[id] ")" : ""))
@@ -45,6 +47,7 @@ function istEintrag(linie, verzeichnis, id, faelle,    n, i, teile, identitaet, 
             continue
         }
         fall = identitaet[2]
+        if (++fixtureImEintrag[eintrag, fall] > 1) fehler(label " führt Fixture " fall " mehrfach")
         if (identitaet[1] != id) fehler(label " führt den Fall " fall " eines anderen Ports " identitaet[1])
         if (++zugeordnet[linie, teile[i]] > 1) fehler(label " führt den Fall " fall " mehrfach")
         if (verzeichnis == "module") {
