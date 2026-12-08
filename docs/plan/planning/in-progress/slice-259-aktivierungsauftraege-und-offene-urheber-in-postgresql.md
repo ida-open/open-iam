@@ -61,6 +61,9 @@ Alte fällige Aufträge behalten ihre Zeitpunkte; neue Aufträge und Vermerke ha
 Urheber, Eingaben und Ausgangswerte bleiben als kanonischer JSON-Text nach SPEC-470 erhalten, auch mit
 JSON-Escapes für U+0000. Alte JSONB-Urheber liest der Adapter aus ihrer Textdarstellung und rekonstruiert die
 Eingabeform des unveränderten CauseSet-Codecs. UUID-Listen für den Datenbankabschluss liegen als JSONB vor.
+Ein pseudonymisierter Ausgangswert trägt ausschließlich die Form in einem eigenen JSON-Feld. Damit bleibt
+sie von einem gleichlautenden Text unterscheidbar. Ein unbestimmter Wert ist kein letzter bestimmter Wert.
+Der Durchstich belegt die beiden Formen und die Abweisung vor einem dauerhaften Schreiben.
 
 ## 4. Trigger
 
