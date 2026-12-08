@@ -32,6 +32,8 @@ tables:
       payload: { required: true, type: json }
       previous_hash: { required: true, type: text }
       reason_code: { type: text }
+      rule_package_id: { type: text }
+      rule_package_version: { type: text }
       sequence: { required: true, type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
     indices:
