@@ -38,7 +38,8 @@ Diese Pläne tragen je ihren eigenen Prüfgegenstand.
 
 - [ ] `OperatorBindingPort.apply` hält in der produktiven Übernahmetransaktion die Belegungen nach `SPEC-357` Nr. 2 a).
       Die Schlüsselbildung folgt den drei vorgegebenen kanonischen JSON-Arrays und SHA-256.
-      `referenceSecretRefs` zählen als `SecretRef`. Ein fremder Inhaber ergibt `OPERATOR_BINDING_INVALID` und
+      Der Claim-Pfad arbeitet ohne Mandantenkennung nach `SPEC-446` Nr. 3 a). `referenceSecretRefs` zählen als
+      `SecretRef`. Ein fremder Inhaber ergibt `OPERATOR_BINDING_INVALID` und
       `OPERATOR_BINDING_CHANGE` mit `REJECTED` im Aufrufmandanten. Der angenommene Stand, seine Version und die
       Belegungen bleiben erhalten. Fehler und Ereignis geben den anderen Mandanten nicht preis.
 - [ ] Die vorhandenen Vertragsfälle sind an der produktiven Übernahme mit PostgreSQL belegt. Der Nachweis erfasst jede
@@ -60,6 +61,7 @@ Diese Pläne tragen je ihren eigenen Prüfgegenstand.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-security`, Umsetzung von `OperatorBindingPort.apply` | update | Neu belegte Schlüssel mit `insertIfAbsent` übernehmen, entfallene in derselben Transaktion entfernen, Rollback prüfen. |
+| `blf-api` (`RecordStore`) und `blf-persistence-postgresql` (`PostgresRecordStore`) | anpassen | Die von der Belegung benötigten Claim-Operationen auf `blf_installation_binding_claim` verwenden nach `SPEC-446` Nr. 3 a) keine Mandantenkennung und keine Spalte `tenant_id`. |
 | `blf-security`-Schemaressource und ihre Einbindung in die PostgreSQL-Komposition | ergänzen | `blf_installation_binding_claim` mit `claim_key` und Index `holder` nach `SPEC-446` Nr. 5 deklarieren. Die Ressource in den produktiven Schemaaufbau einbinden. |
 | `OperatorBindingScenarios.kt` und produktive Testbindung | wiederverwenden / gezielt ergänzen | `SPEC-357` Nr. 2 a) gegen den realen Speicher belegen. Vorhandene Fälle für Werte, Ersatz und Rollback verwenden, Konkurrenz und Lifecycle-Anschlüsse abdecken. |
 | `Basiskomposition.kt` und `BasiskompositionTest.kt` | update | Gemeinsamen Fallback `KEYCLOAK_SECRET` auflösen oder vor Nutzung nach denselben Belegungsregeln begrenzen. Betroffene Referenzwege zusammen mit dem Einstieg prüfen. |
