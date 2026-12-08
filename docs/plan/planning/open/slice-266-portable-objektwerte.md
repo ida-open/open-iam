@@ -99,7 +99,8 @@ Slice 257 prüft dieselbe Auflösung in PostgreSQL für Live-Wert, Historie und 
   leere Liste gegenüber Entfernen, falsche Listenart und fremden Enum-Namen mit unverändertem Stand.
   Der vorherige Befehlsinhalt ergibt dieselbe Digest-Bytefolge. Zwei Zeitpunkte im selben UTC-Mikrosekundenintervall
   ergeben beim identischen Befehl denselben Digest und denselben Rücklesewert. Eine weitere Mikrosekunde ändert
-  den Digest.
+  den Digest. Eine identische Wiederholung mit `[a,b]` liefert das vorherige Ergebnis. Die Liste `[b,a]` mit
+  derselben Command-ID ergibt `COMMAND_ID_CONFLICT` und lässt das Objekt unverändert.
 - Das Fallpaar für `ValidationRequest.properties` (SPEC-456) übergibt gültige und typfremde Objektwerte an
   dieselbe reine Snapshot-Prüfung wie `ObjectComponent`. Der bestehende Laufzeit-Port wird als Signatur geprüft.
   Die produktive Bindung von `BusinessLogicRuntime.validate` trägt `wave-004-kern`. Der Adapter-Vertragstest für
