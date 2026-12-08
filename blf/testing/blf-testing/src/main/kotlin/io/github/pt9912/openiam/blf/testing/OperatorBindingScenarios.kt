@@ -120,12 +120,14 @@ object OperatorBindingScenarios {
         removed: List<String> = emptyList(),
         bindings: List<OperatorBinding>,
     ) {
-        val before = Triple(fixture.adopted(tenantId), executed(tenantId).size, rejected(tenantId))
+        val adoptedBefore = fixture.adopted(tenantId).sortedBy { it.bindingId }
+        val before = Triple(adoptedBefore, executed(tenantId).size, rejected(tenantId))
         val failure = runCatching { apply(tenantId, bindings, removed) }.exceptionOrNull()
         oracle(failure is BlfException && failure.code == ErrorCode.OPERATOR_BINDING_INVALID) {
             "apply mit $what endet mit $failure statt OPERATOR_BINDING_INVALID"
         }
-        oracle(Triple(fixture.adopted(tenantId), executed(tenantId).size, rejected(tenantId) - 1) == before) {
+        val adoptedAfter = fixture.adopted(tenantId).sortedBy { it.bindingId }
+        oracle(Triple(adoptedAfter, executed(tenantId).size, rejected(tenantId) - 1) == before) {
             "apply mit $what ändert den Stand, erfasst ein EXECUTED oder erfasst kein REJECTED"
         }
         val message = failure?.message.orEmpty()
