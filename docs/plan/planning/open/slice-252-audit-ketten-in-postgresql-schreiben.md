@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-252).
 
 **Autor:** Codex. **Datum:** 2026-12-08.
 
@@ -48,6 +48,14 @@ Die Zähleraggregation und der Worker haben ihre Träger in Wave 004 und Wave 00
 |---|---|---|
 | `blf-security` und `blf-model` | update | Kettenwurzel, Append-Pfad und kanonische Audit-Kodierung |
 | `blf-persistence-postgresql` und Datenbankfälle | update | Kettenkopf, Ereignis, Rollback und lesbare Felder am realen Adapter |
+| Gemeinsame Komposition und `durchstich.sql` | update | Installation-ID binden und bestehende Audit-Kette additiv anschließen |
+| `harness/README.md` | update | Sensor-Bindung für den Audit-Schreibpfad auf dem abgeleiteten Schema und im Durchstich |
+
+Die Komposition bindet dieselbe Installation-ID an Schreiber und Speicher. Der Installationskopf ist eindeutig.
+Seine initiale Bindung, das neue Glied und der Kettenkopf gehören zur Transaktion. Der Geltungsraum wird vor JDBC
+geprüft. `reasonCode`, die Regelpaketfelder, `governance` und `drift` bleiben kanonisch. `policyChange` kommt als
+Feldgruppe für den nachfolgenden Lesepfad hinzu. Die vorhandenen Ereignisse behalten gespeicherte Werte und Hashes.
+Der Durchstich schreibt auf dem abgeleiteten Grundschema und hängt in der vorhandenen Referenzkomposition an.
 
 ## 4. Trigger
 
