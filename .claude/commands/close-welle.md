@@ -52,15 +52,20 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    `done` im Sinn dieses Schritts, und die Welle schließt nicht, außer der Operator nimmt ihn ausdrücklich aus; die
    Ausnahme steht dann in der Closure-Notiz. Ein Slice, dessen Gegenstand ein anderer übernimmt, braucht keinen
    Bericht, trägt aber die Zeile `**Gegenstand:**` in §7 (Modul 5).
-3. **Schritt 2 — Trigger-Audit der Welle.** Drei Artefaktklassen tragen einen Trigger, alle drei
+3. **Schritt 2 — Trigger-Audit der Welle.** Vier Artefaktklassen tragen einen Trigger, alle vier
    werden geprüft: **Carveout** (Modul 7) → aufgelöst · verlängert (mit Folge-Slice) · permanent ·
    **bootstrap-aware Gate** (Modul 13) → Stufe hochschalten, oder Carveout eröffnen, wenn die neue
    Schwelle rot ist · **Entscheidung/ADR** (Modul 4) → Re-Evaluierungs-Trigger bestätigen oder
-   Folge-Entscheidung mit `supersedes`. Die Welle darf *mit* dokumentiertem Carveout schließen —
+   Folge-Entscheidung mit `supersedes` · **Hard Rule** (Modul 13) → Auflösungs-Trigger prüfen und die fällige
+   Regel durch den auslösenden Slice aus `AGENTS.md` entfernen, oder *permanent* bestätigen.
+   Die Welle darf *mit* dokumentiertem Carveout schließen —
    **nie** mit einem stillen roten Gate, einer stehengebliebenen Reifestufe oder einer Entscheidung,
-   deren Re-Evaluierungs-Bedingung längst eintrat. Keine fälligen Trigger → je Klasse eine belegte
-   „0 offen"-Feststellung, kein Auslassen. **Ein Trigger ohne Wächter ist eine Absichtserklärung mit
+   deren Re-Evaluierungs-Bedingung vor drei Wellen eintrat, oder einer weiterhin geltenden Hard Rule mit
+   eingetretenem Auflösungs-Trigger. Keine fälligen Trigger → je Klasse eine belegte „0 offen"-Feststellung.
+   **Ein Trigger ohne Wächter ist eine Absichtserklärung mit
    Verfallsdatum.**
+   Der Carveout-Audit-Slice nach Modul 7 schließt vor dem Wellen-Move. Er prüft alle aktiven Carveouts,
+   hält deren Prüfdatum und den Statusausgang fest und trägt seinen Audit-Block in die Results-Notiz ein.
 4. **Schritt 3 — Closure-Notiz `done/<wave-id>-results.md` schreiben** (per `cp` aus dem vendored
    `wave-results.template.md`, dann füllen). Hält fest, *was gelernt wurde*: geliefert · was
    funktionierte · was anders lief · **Steering-Loop-Einträge** (geschärfte Regel / neuer Sensor /
