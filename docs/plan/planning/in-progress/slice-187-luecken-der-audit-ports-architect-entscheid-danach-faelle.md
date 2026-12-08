@@ -18,7 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-458` · `SPEC-207` · `SPEC-222` · `SPEC-482` · `SPEC-441` · `SPEC-304` · `SPEC-299`
+**Berührte Spec-Stellen:** `SPEC-458` · `SPEC-207` · `SPEC-222` · `SPEC-482` · `SPEC-304` · `SPEC-299` ·
+`SPEC-301` · `SPEC-341` · `SPEC-241` · `SPEC-366` · `SPEC-408`
 
 **Verantwortlich:** Codex (Zweig `slice-187`)
 
@@ -126,6 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main`, `src/test` | update | KDoc des Schlüsselbestands und der Prüfung, Typ und Prüfungen der Audit-Gruppen |
+| `blf/core/blf-security/src/test` | update | fachlich gültige Testdaten für die bestehende Writer-Vorprüfung |
 | `blf/testing/blf-testing/src/main`, `src/test` | update | Schlüsselfälle, Restore-Reihenfolge, NOTICE-Orakel, Speicherdoubles und Verletzungskataloge |
 | `docs/developer/bauen-und-testen.md`, `harness/README.md` | update | Vertragsabdeckung und Grenzen der Prüfungen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
@@ -134,8 +136,9 @@ Aussagen-Berührung steht hier gar nicht.
 DER-kodierte X.509-SPKI-Schlüssel für beide Verfahren neu ein und verifiziert ECDSA ausschließlich als DER;
 Verletzungen liefern sonst gültiges `r‖s`, eine falsche Schlüsselkodierung und eine unterscheidbare Abweisung.
 `AKP-CT-04` und `ISO-01` bleiben an die vorhandenen Zustands- und Isolationsproben gebunden.
-`FLC-SC` vergleicht die Reihenfolge der Restore-Berichte und unterscheidet isolierte `NOTICE`, `MANIPULATION`
-und `NOT_EXECUTED`. Die Schlüssel- und Prüffamilien behalten ihre Port-Typen und ergänzen Vertragsorakel.
+`FLC-SC-08` vergleicht die Reihenfolge der Restore-Berichte. `AVR-SC-02` beobachtet isoliertes `NOTICE` und
+`MANIPULATION`, `AVR-SC-03` beobachtet `NOT_EXECUTED`. Die Schlüssel- und Prüffamilien behalten ihre Port-Typen
+und ergänzen Vertragsorakel.
 Die fünf Driving-Port-Kennungen stehen in der Spezifikation und werden schon von `slice-185` ausgeführt.
 
 **Audit-Feldgruppen.** Für die Installationsabweisung, Organisation, Pseudonymisierung, Quellen, Bestandsaufnahme
@@ -149,7 +152,7 @@ Die Auswertung von Gate-Exit `0`/`1`/`2` gehört zur ausführbaren Prüfoperatio
 **Bezug und Grenzen.** Die Schlüsselfälle decken die beobachtbare Isolation beider Mandanten und der Installation ab.
 Signaturform, Berichtsgrenzen und Umfang der Feldgruppen sind an den öffentlichen Typen beobachtbar.
 Produktionsprüfung, Prüfpunkterzeugung und kanonische Kodierung bleiben in den in §1 genannten Produktions-Slices.
-Gelesen wurden `SPEC-123`, `SPEC-207`, `SPEC-239`, `SPEC-340`, `SPEC-352`, `SPEC-359`, `SPEC-360`,
+Gelesen wurden `SPEC-123`, `SPEC-207`, `SPEC-239`, `SPEC-340`, `SPEC-441`, `SPEC-352`, `SPEC-359`, `SPEC-360`,
 `SPEC-364`, `SPEC-365`, `SPEC-428`, `SPEC-481`, `SPEC-482` und `SPEC-483`.
 
 **G-8, G-9 und G-11 festgelegt.** `SPEC-458` und `SPEC-304` führen die Schlüsselzustände und den Isolationsfall.
@@ -240,3 +243,8 @@ jede Lücke trägt diesen Slice als Datei; `BEO-ALL/uebergebener-befund-ohne-tra
 bleibt innerhalb der Festlegung.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+
+Die Formregeln für Audit-Gruppen und die Fixture-Bindung sind am Bestand ablesbar. Die Port-Modelle stehen vor
+Abnahme der Signaturbasis. Verwechselbare Mandanten, semantisch ungültige Gruppen und falsch positive Orakel
+sind die Evidenzrisiken. Die Fälle ergänzen die API- und Mutations-Sensoren. Produktionszusagen haben ihren Träger
+beim jeweiligen Schreiber oder der Prüfoperation.
