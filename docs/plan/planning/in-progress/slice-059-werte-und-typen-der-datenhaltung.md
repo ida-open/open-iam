@@ -194,10 +194,10 @@ dasteht.
   [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
   benennen diese Speicherform ausdrücklich. Die Bestandsprobe prüft Typ, Dokument und Rücklesen über den Codec
   für Prozessinstanz und Provisionierungsauftrag. **Ausgang:** entfallen durch Abgleich der Feldregeln.
-- `desired` und `verification` tragen freie Zeichenfolgen aus der Zielzuordnung. Die Raw- und Rücklesefälle prüfen
-  vollständig erhaltene Strings aus Alt- und Neubestand. Der Abgleich der physischen Typangaben in
+- `desired` und `verification` tragen freie Zeichenfolgen aus der Zielzuordnung. Die SQL- und Rücklesefälle prüfen
+  vollständig erhaltene Strings aus Alt- und Neubestand.
   [SPEC-451](../../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 7
-  steht aus. **Ausgang:** bei Closure.
+  nennt für diese Dokumente `text`. **Ausgang:** entfallen durch Abgleich der Feldregel.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
