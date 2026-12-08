@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md).
 
-**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-441`.
+**Berührte Spec-Stellen:** `SPEC-123` · `SPEC-222` · `SPEC-352` · `SPEC-354` · `SPEC-441` · `SPEC-480`.
 
 **Verantwortlich:** Codex (Zweig slice-252).
 
@@ -31,14 +31,20 @@ Kettenprüfung benötigten Felder aus PostgreSQL.
 
 Der Leseweg mit Cursor, Prüfpunkten und Archivpräfix gehört zu
 [slice-253](../open/slice-253-auditkette-und-ausstellerschluessel-lesen.md).
-Die Zähleraggregation und der Worker haben ihre Träger in Wave 004 und Wave 005.
+Die Zähleraggregation und der Worker haben ihre Träger in Wave 004 und Wave 005. Initialisierung und OIDC-Erzeuger
+der Richtlinienereignisse bleiben bei ihren eigenen Slices. Diese Lieferung trägt `policyChange` für vorbereitete
+Ereignisse an beiden Ketten; andere bislang unkodierte optionale Gruppen bleiben bei ihren Erzeugern.
 
 ## 2. Definition of Done
 
 - [ ] Mandanten und die Installation schreiben in getrennte Ketten. Die Installationswurzel folgt SPEC-352.
-      Ein Abbruch lässt im PostgreSQL-Nachweis weder Ereignis noch neuen Kettenkopf zurück.
+      Ein Abbruch lässt im PostgreSQL-Nachweis weder Ereignis noch neuen Kettenkopf zurück. Eine abweichende
+      Installation-ID scheitert unter der gespeicherten Wurzel vor `seal`; ein Gegenfall prüft die einzige Kopfzeile.
+      Zwei gleichzeitige Appends sperren den vorhandenen Installationskopf; der zweite wartet im Kopf-SELECT.
 - [ ] Der PostgreSQL-Test liest `governance`, `drift`, `occurred_at` und die verwendeten optionalen Feldgruppen
-      verlustfrei aus dem produktiven Append-Pfad. Zwei Schreibvorgänge belegen die Kettenverkettung.
+      verlustfrei aus dem produktiven Append-Pfad. Zwei Schreibvorgänge je Kette belegen die Kettenverkettung.
+      Ein feststehender RFC-8785-Altvektor belegt das Fortsetzen ohne Neusiegelung. Die eigene Legacy-Datenbank
+      zeigt die fehlenden Spalten vor dem Upgrade und ihren Zustand danach.
 - [ ] `make gates` und die für den Code-Slice vorgesehenen Durchstiche sind grün.
 - [ ] Review und Verifikation sind belegt. Die Closure hält Lerneintrag, Risiken und Beobachtungen fest.
 
@@ -47,7 +53,8 @@ Die Zähleraggregation und der Worker haben ihre Träger in Wave 004 und Wave 00
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-security` und `blf-model` | update | Kettenwurzel, Append-Pfad und kanonische Audit-Kodierung |
-| `blf-persistence-postgresql` und Datenbankfälle | update | Kettenkopf, Ereignis, Rollback und lesbare Felder am realen Adapter |
+| `blf-persistence-postgresql`, Grundschema und Datenbankfälle | update | Kettenkopf, Ereignis, Rollback und Rohwerte |
+| Produktionsnahe Gegenproben | neu | Falsche Installation-ID und Geltungsräume, entfallene Kopf-Fortschreibung und Kopfsperre |
 | Gemeinsame Komposition und `durchstich.sql` | update | Installation-ID binden und bestehende Audit-Kette additiv anschließen |
 | `harness/README.md` | update | Sensor-Bindung für den Audit-Schreibpfad auf dem abgeleiteten Schema und im Durchstich |
 
@@ -55,7 +62,24 @@ Die Komposition bindet dieselbe Installation-ID an Schreiber und Speicher. Der I
 Seine initiale Bindung, das neue Glied und der Kettenkopf gehören zur Transaktion. Der Geltungsraum wird vor JDBC
 geprüft. `reasonCode`, die Regelpaketfelder, `governance` und `drift` bleiben kanonisch. `policyChange` kommt als
 Feldgruppe für den nachfolgenden Lesepfad hinzu. Die vorhandenen Ereignisse behalten gespeicherte Werte und Hashes.
-Der Durchstich schreibt auf dem abgeleiteten Grundschema und hängt in der vorhandenen Referenzkomposition an.
+Der Speicherkopf der Installation hat einen einzigen zulässigen Primärschlüssel und trägt Installation-ID und Wurzel.
+Ein Ereignisfeld hat genau einen Speicherort: Spalten der Mandantentabelle sind maßgeblich; die Installations-Payload
+ergänzt ihre Spalten. JSON- und Zeitpunktparameter bedienen Textspalten des Referenzschemas und typisierte Spalten
+des Grundschemas. Der Durchstich prüft beide Schemata. Wirkungen bei der Installation-Konfigurationsinitialisierung
+bleiben beim Initialisierungs-Slice.
+
+Die Lesart zu SPEC-123 a) (1), (3) und (4) begrenzt neue Audit-Entwürfe auf interoperable, exakte I-JSON-Zahlen
+zwischen `-9007199254740991` und `9007199254740991` sowie gültige Unicode-Texte für Schlüssel und Werte.
+Der Schreiber prüft das ganze Paket vor dem ersten Append. Ein ungültiger Entwurf bricht die Transaktion ab.
+Die validierten Zahlen behalten ihren fachlichen Wert und die identischen kanonischen Bytes. Der Lesepfad nutzt für
+gespeicherte Altwerte weiterhin die vorhandene exakte Kodierung. Für diesen Unterschied an der Eingangsgrenze braucht
+die Kette kein Formatfeld, da die kanonischen Bytes und gespeicherten Hashes aller Altstände erhalten bleiben.
+
+Eingebettete Audit-Gruppen liegen als kanonischer JSON-Text in PostgreSQL-`TEXT` (SPEC-470). Damit bleibt
+auch das in JSON maskierte gültige U+0000 erhalten. Der Lesepfad nutzt die Textdarstellung gespeicherter
+JSONB-Altwerte weiterhin. Direkt gespeicherte Kennungen verwenden ihre fachliche Form. Freie Werte von
+`actor.principalId` aus SPEC-480 und einzelne aufrufabhängige Referenzkennungen haben noch keine allgemeine
+Abbildung für U+0000 in PostgreSQL-Textspalten.
 
 ## 4. Trigger
 
@@ -72,8 +96,9 @@ Die Closure-Notiz führt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Ein erfolgreicher Append ohne neu gespeicherten Kettenkopf bleibt bei reinen Lese-Tests unentdeckt. Der Nachweis
-  schreibt zwei Glieder und prüft beide Ketten getrennt. **Ausgang:** bei Closure.
+- Ein erfolgreicher Append ohne einen gesperrten und fortgeschriebenen Kettenkopf bleibt bei reinen Lese-Tests
+  unentdeckt. Der Nachweis beobachtet den wartenden Kopf-SELECT in PostgreSQL und prüft seine Reihenfolge über die
+  Hash-Verkettung. Gegenproben entziehen die Kopfsperre und die Kopf-Fortschreibung. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
