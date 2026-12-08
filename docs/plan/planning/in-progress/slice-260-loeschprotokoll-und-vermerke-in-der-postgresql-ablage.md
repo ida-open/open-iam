@@ -33,7 +33,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Datenhaltung. Die Datenbankfälle prüfen Idempotenz, Byteordnung über Seitengrenzen und den erneuten Zugriff
 auf festgeschriebene Löschprotokolleinträge und Vermerke nach Neustart der Ablageinstanz.
 
-[slice-168](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) prüft den physischen Zustand
+[slice-168](../open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) prüft den physischen Zustand
 `EXPIRED` von `ReidentificationGrant` in der primären PostgreSQL-Datenhaltung für `PSEUDO-E2E-006.24`.
 Der Nachweis bindet [SPEC-239 Nr. 3 g) und 4](../../../../spec/specification.md#spec-239--rückführung) und
 [SPEC-441 Nr. 6](../../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler).
