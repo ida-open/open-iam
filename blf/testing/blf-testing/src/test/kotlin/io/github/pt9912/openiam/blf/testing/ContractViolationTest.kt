@@ -253,7 +253,7 @@ class ContractViolationTest {
         v("outbox-store", Defect.OUTBOX_SENT_KEEPS_HEADERS, "PERS-CT-05"),
         v("outbox-store", Defect.OUTBOX_SENT_KEEPS_TRACE_CONTEXT, "PERS-CT-05"),
         v("recalculation-store", Defect.ACTIVATION_KEY_WITHOUT_PACKAGE, "PERS-CT-12"),
-        v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_CHANGE, "PERS-CT-25"),
+        v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_CHANGE, "PERS-CT-25", "ISO-06"),
         v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_OBJECT, "PERS-CT-25"),
         v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_ATTRIBUTE, "PERS-CT-25"),
         v("recalculation-store", Defect.OPEN_CAUSE_KEY_WITHOUT_RELATION, "PERS-CT-25"),
