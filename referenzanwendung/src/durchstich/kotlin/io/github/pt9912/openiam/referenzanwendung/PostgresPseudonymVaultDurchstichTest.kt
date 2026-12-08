@@ -37,15 +37,12 @@ import org.junit.jupiter.api.io.TempDir
 /** Das abgeleitete Tresorschema trägt die Portfälle sowie Rechte und Commit an den echten PostgreSQL-Logins. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresPseudonymVaultDurchstichTest {
-    @TempDir
-    lateinit var work: Path
-
     private lateinit var url: String
     private lateinit var app: Basiskomposition
     private val objects = PostgresObjectStore()
 
     @BeforeAll
-    fun install() {
+    fun install(@TempDir work: Path) {
         val schema = PostgresSchema.deriveExtension(
             javaClass.classLoader, emptyList(), setOf("blf_vault_entry", "blf_vault_lookup"),
         )
