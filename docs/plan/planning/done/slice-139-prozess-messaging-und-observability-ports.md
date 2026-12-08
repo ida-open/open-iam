@@ -325,9 +325,8 @@ Maschine `open-iam-w1`, kein zweiter Mensch und keine zweite Maschine.
   vom Vertrag (einen Adapter mit doppeltem Aufruf und doppelter Zustellung, einen mit Abonnement je Ziel) und, dass nach
   dem Lauf kein Faden bleibt; `EngineContractViolationTest` hält je eingespielte Verletzung die rote Menge und prüft,
   dass
-  jeder Fall und jeder Wert des Enums gedeckt ist — liegt in
-  `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/EngineContractsTest.kt` (Tests zu
-  doppeltem Aufruf, Abonnement je Ziel und Fäden). **Gelernt:** Ein Fall, der Aufrufe genau zählt oder einen Ausschluss
+  jeder Fall und jeder Wert des Enums gedeckt ist — liegt in `harness/README.md §Sensor-Belege` bei den Engine-Fällen.
+  **Gelernt:** Ein Fall, der Aufrufe genau zählt oder einen Ausschluss
   verlangt, wo die Spezifikation „mindestens einmal“ oder „darf“ sagt, wird strenger als die Zusage und färbt einen
   Adapter nach Vertrag rot (F-8, V-2); das fängt allein ein Double, das die erlaubte Abweichung ausführt, nicht das, das
   den Normalfall ausführt. Je „mindestens“-, „darf“- und „zulässig“-Satz der Spezifikation eines Ports gehört ein Double

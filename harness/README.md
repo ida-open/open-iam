@@ -193,6 +193,17 @@ schreibt, kommt durch. Seine Fälle fährt `make pre-push-probe`, kein Gate.
 `ai-harness-init` bei jedem Lauf neu schreibt; was das Repo über eines dieser Targets entscheidet, steht in dieser
 Zeile.
 
+### Sensor-Belege
+
+- Der
+  [Rollenfall](../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/KeycloakDurchstichTest.kt)
+  in `make durchstich-keycloak` prüft die tatsächlichen Rollen des Service-Accounts · seit slice-058.
+- Die BLF-Testeinheiten führen die
+  [Engine-Fälle](../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/EngineContractsTest.kt)
+  und die Sollmenge der gezielt
+  [eingespielten Verletzungen](../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/EngineContractViolationTest.kt)
+  · seit slice-139.
+
 ## Traceability rules
 
 - Commits **müssen** mindestens eine `LH-*`-, `ADR-*`-, `MR-*`- oder `slice-*`-Kennung nennen und **dürfen**

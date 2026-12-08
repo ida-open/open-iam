@@ -228,7 +228,7 @@ sie nicht gelesen. Gebaut hat w3 (Implementer), reviewt w1
   der Pflichteinrichtung` fährt mit `make durchstich-keycloak` und hält die wirksame Rollenmenge gegen `SPEC-095` b)
   (Pflichtlauf
   nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), kein Gate in `make gates`).
-  liegt in `KeycloakDurchstichTest.kt` (`referenzanwendung/src/durchstich/`, Fall zu den Rollen).
+  liegt in `harness/README.md §Sensor-Belege` beim Rollenfall von `KeycloakDurchstichTest.kt`.
   **Geschärfte Regel für den nächsten Lauf (gezählt, nicht
   verkörpert):** Ein Slice, der den Trigger eines Carveouts auflöst, nennt in §1 und §3 jeden Wert, den Trigger und
   Geltungs-Konfiguration nennen (hier `view-clients` neben `manage-users`), und führt den Carveout als Zeile der
