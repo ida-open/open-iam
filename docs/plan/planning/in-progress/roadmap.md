@@ -90,6 +90,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Welle | Abschluss | Closure-Notiz |
 |---|---|---|
+| wave-002-ports | 2026-12-08 | [Closure-Notiz](../done/wave-002-ports-results.md) |
 | wave-001-geruest-und-gates | 2026-12-02 | [Closure-Notiz](../done/wave-001-geruest-und-gates-results.md) |
 | wave-009-spec-review | 2026-11-30 | [Closure-Notiz](../done/wave-009-spec-review-results.md) |
 | wave-010-durchstich | 2026-12-02 | [Closure-Notiz](../done/wave-010-durchstich-results.md) |
