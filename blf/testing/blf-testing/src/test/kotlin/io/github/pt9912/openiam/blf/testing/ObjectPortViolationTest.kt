@@ -153,7 +153,7 @@ class ObjectPortViolationTest {
         qry(ObjectPortDefect.QRY_RELATION_HIDDEN_READABLE, 5, 6),
         qry(ObjectPortDefect.QRY_RELATION_MISSING_DENIED, 5),
         qry(ObjectPortDefect.QRY_RELATION_MISSING_UNPRIVILEGED_NOT_FOUND, 5),
-        qry(ObjectPortDefect.QRY_RELATION_SOURCE_UNREADABLE_ACCEPTED, 5),
+        qry(ObjectPortDefect.QRY_RELATION_SOURCE_UNREADABLE_ACCEPTED, 5, 6),
         qry(ObjectPortDefect.QRY_RELATION_TARGET_UNREADABLE_ACCEPTED, 5, 6),
         qry(ObjectPortDefect.QRY_RELATION_OTHER_END_UNREADABLE_SHOWN, 6),
         qry(ObjectPortDefect.QRY_RELATIONS_BOTH_ENDS_ACCEPTED, 6),
