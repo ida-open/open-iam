@@ -207,7 +207,7 @@ dasteht.
 
 **Lücken der Spezifikation, die der Lauf fand (Frage an den Architect):** `G-218-1` bis `G-218-4` stehen mit
 Begründung und Vorschlagstexten in Ziel, DoD und „Berührte Spec-Stellen“ von
-[`slice-169`](../next/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md) (Träger,
+[`slice-169`](../in-progress/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md) (Träger,
 Stand der Closure); hier steht allein die Kennung:
 
 - `G-218-1` (Lesart `L-218-1`): welche Mutation welchen Schlüsselzweck braucht. Nur die erste Hälfte ist offen (ein
@@ -279,7 +279,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-225](../open/slice-225-weitere-ursachen-von-pseudonymization-unavailable-am-objectcommandport.md)
   (Ausfall von Provider und Tresor, Siegelzeile, zurückgerollte Siegelung, zweimal doppelter Suchschlüssel,
   Wiederholung mit vernichtetem `MAC`-Schlüssel; Start nach `slice-218` und der Antwort zu `slice-169`).
-  [slice-169](../next/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
+  [slice-169](../in-progress/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md)
   trägt jetzt `G-218-1` bis `G-218-4` in Ziel, DoD, „Berührte Spec-Stellen“, Plan, Trigger und Risiken, mit den
   Vorschlagstexten; die Roadmap trägt die Umplanung im Drift-Log. Kein Slice ist verschoben.
 - **Risiken aus §6:** je ein Ausgang, siehe dort (entfallen · entfallen).
