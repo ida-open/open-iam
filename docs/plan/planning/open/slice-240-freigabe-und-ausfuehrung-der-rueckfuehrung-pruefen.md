@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md);
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-239` Nr. 3–4 · `SPEC-236` Nr. 5 · `SPEC-348` Nr. 4–5 · `SPEC-484` Nr. 1
+**Berührte Spec-Stellen:** `SPEC-239` Nr. 3–4 · `SPEC-236` Nr. 5 · `SPEC-348` Nr. 1, 4–5 und 8 · `SPEC-383` ·
+`SPEC-484` Nr. 1
 
 **Verantwortlich:** —
 
@@ -39,8 +40,10 @@ Stand der Handelnden ohne angebundene Identitätsverwaltung.
 
 **Übernimmt:** `G-167-3` und `G-167-4` sowie die zugehörigen Punkte 6 und 7 aus `slice-216` §1.
 
-- `G-167-3`: Der Architect verankert die Behandlung von `REJECT` durch den Anfordernden bzw. dieselbe Person nach
-  `SPEC-239` und `SPEC-484`. Das Double und seine Orakel folgen der festgelegten Form für `APPROVE` und `REJECT`.
+- `G-167-3`: Nach `SPEC-484` Nr. 1 darf ein berechtigter Anfordernder seine offene Rückführungsanfrage vor Ablauf
+  der Frist mit `REJECT` ablehnen. Bei eingebundener Identitätsverwaltung darf dies auch ein berechtigter Principal
+  derselben Person.
+  Die Gegenproben halten dieselben Aufrufer bei `APPROVE` gegen die Vier-Augen-Regel aus `SPEC-239` Nr. 3 c).
 - `G-167-4`: `SPEC-239` Nr. 4 b) bindet den Provider- und Tresoraufruf nach die Berechtigungs- und Zustandsprüfung.
   Ein gültiges Grant mit injiziertem Ausfall und ein ungültiges Grant bei demselben Ausfall zeigen beide Wege.
 - `G-217-3`: `requestedBy` und `approvedBy` führen ohne Identitätsverwaltung allein Aussteller und `principalId`.

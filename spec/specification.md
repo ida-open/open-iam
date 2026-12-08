@@ -3941,7 +3941,7 @@ für eine nicht vorhandene Kennung `ALL_OF_TYPE`, als Vorbedingung einer Auswahl
 | `provisioning.adoption.approve` (`E`, Identitäten eingebunden) | solche Änderung freigeben, ablehnen, lesen, Neuableitung wiederaufnehmen (nicht `E`) (SPEC-408) | `T` |
 | `provisioning.reference.read`, `provisioning.reference.remove` | Verweise auf ehemalige Konten finden bzw. entfernen (SPEC-501) | `T` |
 | `inventory.assign` (`E`) | Konto zuordnen (SPEC-364) | `O` Identität |
-| `pseudonym.reidentify.request`, `pseudonym.reidentify.approve` (`E`, Identitäten eingebunden), `pseudonym.reidentify.target` | Rückführung (SPEC-239) | `O` |
+| `pseudonym.reidentify.request`, `pseudonym.reidentify.approve` (`E` bei `APPROVE` und eingebundener Identitätsverwaltung), `pseudonym.reidentify.target` | Rückführung (SPEC-239, SPEC-484 Nr. 1) | `O` |
 | `pseudonym.query` | Gleichheitsauswahl über ein pseudonymisiertes Attribut (SPEC-238 Nr. 3 e)), auch durch einen vorgegebenen Wert an `validate` und `evaluate` (SPEC-456 Nr. 6 c)) | `O` als `ALL_OF_TYPE` mit `attributeId` |
 | `pseudonymization.run.read` | Läufe der Pseudonymisierung lesen (SPEC-252) | `T` |
 | `pseudonymization.run.resume` | Lauf der Pseudonymisierung aus der Quarantäne wiederaufnehmen (SPEC-484) | `T` |
@@ -20216,9 +20216,11 @@ Klartext zu.
 
 1. **Rückführung:** Datensatz, Zustände, Prüfreihenfolge und Audit stehen in SPEC-239. `request` und `execute` verlangen
    `pseudonym.reidentify.request` und je Attribut das Lesen (SPEC-239 Nr. 1), `decide` verlangt
-   `pseudonym.reidentify.approve`; `APPROVE` folgt SPEC-239 Nr. 3 c), `REJECT` verlangt neben der Berechtigung den
-   Zustand `REQUESTED` vor `expiresAt`. `read` erlaubt den Anfordernden mit seiner Berechtigung und wer freigeben darf.
-   Eine unbekannte `grantId` ist `ACCESS_DENIED`.
+   `pseudonym.reidentify.approve`; `APPROVE` folgt SPEC-239 Nr. 3 c). `REJECT` verlangt neben der Berechtigung den
+   Zustand `REQUESTED` vor `expiresAt`. Ablehnen darf auch der anfordernde Principal oder, bei eingebundener
+   Identitätsverwaltung, ein Principal derselben Person. Die Bedingung für entscheidende Handlungen und die
+   Vier-Augen-Regel gelten hier für `APPROVE` (SPEC-348 Nr. 1 und 8). `read` erlaubt den Anfordernden mit seiner
+   Berechtigung und wer freigeben darf. Eine unbekannte `grantId` ist `ACCESS_DENIED`.
 2. **`execute`:** ohne `commandId`: Der Klartext wird nie aufgezeichnet, und eine Wiederholung ist
    `REIDENTIFICATION_GRANT_INVALID` (SPEC-239 Nr. 3 d)). Eine verlorene Antwort braucht eine neue Anforderung.
 3. **Läufe:** `list` (aufsteigend nach `runId` als vorzeichenlose Folge der 16 Bytes, ebenso die Textform in
