@@ -154,8 +154,9 @@ class PostgresOutboxStore : OutboxStore {
     ): Int {
         require(limit > 0) { "limit muss positiv sein" }
         return connection.prepareStatement(
-            "DELETE FROM blf_outbox WHERE (tenant_id, event_id) IN (" +
-                "SELECT tenant_id, event_id FROM blf_outbox WHERE tenant_id = ? $selection LIMIT ? FOR UPDATE)",
+            "WITH batch AS MATERIALIZED (" +
+                "SELECT tenant_id, event_id FROM blf_outbox WHERE tenant_id = ? $selection LIMIT ? FOR UPDATE" +
+                ") DELETE FROM blf_outbox WHERE (tenant_id, event_id) IN (SELECT tenant_id, event_id FROM batch)",
         ).use { statement ->
             statement.setString(1, tenantId.value)
             bind(statement)
