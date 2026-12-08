@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import java.net.URL
 import java.nio.ByteBuffer
 
+internal const val INSTALLATION_TABLE_PREFIX = "blf_installation_"
+
 /** Kanonische Schemadatei und ihr Digest nach SPEC-256 Nr. 6. */
 class PostgresSchemaFile internal constructor(private val bytes: ByteArray) {
     val persistenceSchemaDigest: String = "sha256:${Sha256.hex(bytes)}"
@@ -25,11 +27,32 @@ object PostgresSchema {
         classLoader: ClassLoader,
         resourceArtifacts: Collection<String>,
     ): PostgresSchemaFile {
+        val tables = baseTables().toMutableMap()
+        tables.addAllTables(SnapshotSchemaTables.derive(snapshots))
+        tables.addAllTables(moduleTables(classLoader, resourceArtifacts))
+        SchemaTableValidation.validate(tables)
+        return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
+    }
+
+    /** Die Installationsnamen aus Modulressourcen; Tabellen des Adaptergrundschemas sind reserviert. */
+    internal fun installationModuleTables(classLoader: ClassLoader, resourceArtifacts: Collection<String>): Set<String> {
+        val modules = moduleTables(classLoader, resourceArtifacts)
+        val collisions = modules.keys.intersect(baseTables().keys)
+        require(collisions.isEmpty()) { "Modulressource deklariert Tabellen des Grundschemas: ${collisions.sorted()}" }
+        val installation = modules.filterKeys { it.startsWith(INSTALLATION_TABLE_PREFIX) }
+        require(installation.values.none { "tenant_id" in it.columns }) { "Installationstabelle führt tenant_id" }
+        return installation.keys
+    }
+
+    private fun baseTables(): Map<String, SchemaTable> {
         val base = checkNotNull(PostgresSchema::class.java.getResource("/META-INF/open-iam/postgresql-base.yaml")) {
             "Grundschema des PostgreSQL-Adapters fehlt"
         }
-        val tables = read(base).toMutableMap()
-        tables.addAllTables(SnapshotSchemaTables.derive(snapshots))
+        return read(base)
+    }
+
+    private fun moduleTables(classLoader: ClassLoader, resourceArtifacts: Collection<String>): Map<String, SchemaTable> {
+        val tables = mutableMapOf<String, SchemaTable>()
         for (artifact in resourceArtifacts.sorted()) {
             require(artifactName.matches(artifact)) { "Ungültiger Artefaktname einer Schemaressource: $artifact" }
             val resource = "META-INF/open-iam/schema/$artifact.yaml"
@@ -43,8 +66,7 @@ object PostgresSchema {
             }
             tables.addAllTables(moduleTables)
         }
-        SchemaTableValidation.validate(tables)
-        return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
+        return tables
     }
 
     private fun read(url: URL): Map<String, SchemaTable> {

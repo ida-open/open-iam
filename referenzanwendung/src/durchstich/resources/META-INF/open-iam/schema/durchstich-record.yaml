@@ -1,0 +1,11 @@
+name: open-iam
+schema_format: '1.0'
+tables:
+  blf_installation_durchstich_record:
+    columns:
+      id: { required: true, type: text }
+      note: { type: text }
+    indices:
+    - { columns: [note], name: durchstich_installation_note }
+    primary_key: [id]
+version: '1.0.0'

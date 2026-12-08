@@ -28,7 +28,7 @@ internal object SchemaTableValidation {
                     "blf_tenant braucht tenant_id als Primärschlüssel"
                 }
             }
-            name.startsWith(INSTALLATION) -> require(TENANT !in table.columns) { "$name gehört der Installation" }
+            name.startsWith(INSTALLATION_TABLE_PREFIX) -> require(TENANT !in table.columns) { "$name gehört der Installation" }
             else -> {
                 require(prefixes.any(name::startsWith)) { "Unbekannter Tabellenpräfix in $name" }
                 require(table.columns[TENANT] == tenantColumn && table.primaryKey.first() == TENANT) {
@@ -75,14 +75,13 @@ internal object SchemaTableValidation {
     private fun SchemaTable.hasColumns(names: List<String>): Boolean =
         names.isNotEmpty() && names.distinct().size == names.size && columns.keys.containsAll(names)
 
-    private fun String.isScoped(): Boolean = this != "blf_tenant" && !startsWith(INSTALLATION)
+    private fun String.isScoped(): Boolean = this != "blf_tenant" && !startsWith(INSTALLATION_TABLE_PREFIX)
 
     private fun checkName(name: String) {
         require(identifier.matches(name) && name !in reserved) { "Ungültiger Schemaname: $name" }
     }
 
     private const val TENANT = "tenant_id"
-    private const val INSTALLATION = "blf_installation_"
     private val tenantColumn = SchemaColumn(SchemaColumnType.TEXT, required = true, maxLength = 64)
     private val identifier = Regex("[a-z][a-z0-9_]{0,62}")
     private val reserved = setOf("y", "n", "yes", "no", "true", "false", "on", "off", "null")

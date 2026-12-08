@@ -606,7 +606,7 @@ class PostgresAuditLog : AuditLog {
  *
  * Grenze: Tabellen und Schlüssel aus der Datenbank statt aus den Schemaressourcen der Module (SPEC-446 Nr. 2);
  * `eraseTenant` kennt die deklarierten Tabellen nicht und wirft nach der Prüfung des Geltungsraums
- * `UnsupportedOperationException`. Tabellen mit Präfix `blf_installation_` verwenden keine Mandantenspalte.
+ * `UnsupportedOperationException`. Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an.
  * `get` mit Sperre auf einen Schlüssel ohne Datensatz sperrt in PostgreSQL nichts (`SELECT … FOR
  * UPDATE` trifft keine Zeile), das Port-KDoc von `get` sagt es zu; Constraint und Spalte einer Verletzung liest er aus
  * den Feldern der Servermeldung des Treibers (per Reflexion), kein Test fährt einen Server mit anderer Sprache; fehlt
@@ -614,7 +614,14 @@ class PostgresAuditLog : AuditLog {
  * roh); Werte außer `TEXT`, `BIGINTEGER` und `BOOLEAN` führt `TypedValue` nicht; nach einer [RecordViolation]
  * verweigert PostgreSQL jede weitere Abfrage der Transaktion, der Speicher fügt dem nichts hinzu.
  */
-class PostgresRecordStore : RecordStore {
+class PostgresRecordStore private constructor(private val installationTables: Set<String>) : RecordStore {
+    /** Speicher für die vorhandenen Mandantentabellen. */
+    constructor() : this(emptySet())
+
+    /** Die Schemaressourcen der gebundenen Module geben die operablen Installationstabellen vor. */
+    constructor(classLoader: ClassLoader, resourceArtifacts: Collection<String>) :
+        this(PostgresSchema.installationModuleTables(classLoader, resourceArtifacts))
+
     private val keys = ConcurrentHashMap<String, List<String>>()
     private val primaryKeys = ConcurrentHashMap<String, String>()
 
@@ -637,7 +644,8 @@ class PostgresRecordStore : RecordStore {
     }
 
     private fun connectionFor(tx: Transaction, tenantId: TenantId?, table: String): Connection {
-        if (table.startsWith(INSTALLATION_PREFIX) != (tenantId == null)) throw ScopeViolation()
+        if (table.startsWith(INSTALLATION_TABLE_PREFIX) != (tenantId == null)) throw ScopeViolation()
+        if (tenantId == null && table !in installationTables) throw ScopeViolation()
         return tx.jdbc(tenantId)
     }
 
@@ -658,7 +666,7 @@ class PostgresRecordStore : RecordStore {
     }
 
     private fun recordColumns(table: String, columns: List<String>): List<String> {
-        if (table.startsWith(INSTALLATION_PREFIX)) {
+        if (table.startsWith(INSTALLATION_TABLE_PREFIX)) {
             require(columns.isNotEmpty() && "tenant_id" !in columns) { "Ungültiger Schlüssel der Installation" }
             return columns.map(::identifier)
         }
@@ -954,7 +962,6 @@ class PostgresRecordStore : RecordStore {
     }
 
     private companion object {
-        const val INSTALLATION_PREFIX = "blf_installation_"
         const val UNIQUE_VIOLATION_STATE = "23505"
         const val FOREIGN_KEY_VIOLATION_STATE = "23503"
         const val CHECK_VIOLATION_STATE = "23514"

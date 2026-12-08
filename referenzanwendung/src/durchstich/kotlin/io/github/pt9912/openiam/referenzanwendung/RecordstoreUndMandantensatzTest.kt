@@ -44,7 +44,7 @@ class RecordstoreUndMandantensatzTest {
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val app = Basiskomposition(connections)
-    private val records = PostgresRecordStore()
+    private val records = PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record"))
     private val parent = "durchstich_record_parent"
     private val child = "durchstich_record_child"
     private val installation = "blf_installation_durchstich_record"

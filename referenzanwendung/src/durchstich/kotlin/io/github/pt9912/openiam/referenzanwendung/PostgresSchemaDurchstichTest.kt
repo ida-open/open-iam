@@ -1,12 +1,17 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.Unique
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -35,10 +40,28 @@ class PostgresSchemaDurchstichTest {
             checkTenantKeys(connection)
             checkIndex(connection)
         }
+        checkInstallationTables(probeUrl)
+    }
+
+    private fun checkInstallationTables(jdbcUrl: String) {
+        val installation = "blf_installation_durchstich_record"
+        val adapterTable = "blf_installation_audit_event"
+        DriverManager.getConnection(jdbcUrl).use { connection ->
+            assertEquals(listOf("0"), connection.values("SELECT count(*) FROM $adapterTable"))
+        }
+        val configured = PostgresRecordStore(javaClass.classLoader, listOf("durchstich-record"))
+        val unconfigured = PostgresRecordStore()
+        val unitOfWork = PostgresUnitOfWork { DriverManager.getConnection(jdbcUrl) }
+        val query = RecordQuery(limit = 1)
+        unitOfWork.execute(TransactionScope.Installation) { tx ->
+            assertEquals(0L, configured.count(tx, null, installation, query))
+            assertThrows(ScopeViolation::class.java) { configured.count(tx, null, adapterTable, query) }
+            assertThrows(ScopeViolation::class.java) { unconfigured.count(tx, null, installation, query) }
+        }
     }
 
     private fun schemaFromRegisteredTypes() = PostgresSchema.derive(
-        TypeRegistry.register(listOf(ProbeModule())).snapshots, javaClass.classLoader, emptyList(),
+        TypeRegistry.register(listOf(ProbeModule())).snapshots, javaClass.classLoader, listOf("durchstich-record"),
     )
 
     private fun checkTenantKeys(connection: Connection) {

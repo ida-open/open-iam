@@ -91,6 +91,20 @@ class PostgresSchemaTest {
         assertThrows(IllegalArgumentException::class.java) { derive(emptyList(), "missing") }
     }
 
+    @Test
+    fun `Modulressource kann die Audit-Tabelle des Grundschemas nicht beanspruchen`() {
+        val collision = module.replace("iam_test_record", "blf_installation_audit_event")
+            .replace("[tenant_id, id]", "[id]")
+            .lineSequence().filterNot { it.trimStart().startsWith("tenant_id:") }.joinToString("\n")
+        resource("collision", collision)
+        URLClassLoader(arrayOf(root.toUri().toURL()), null).use { loader ->
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                PostgresRecordStore(loader, listOf("collision"))
+            }
+            assertTrue(failure.message.orEmpty().contains("Grundschema"))
+        }
+    }
+
     private fun resource(artifact: String, input: String) {
         val path = root.resolve("META-INF/open-iam/schema/$artifact.yaml")
         Files.createDirectories(path.parent)
