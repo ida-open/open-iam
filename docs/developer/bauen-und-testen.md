@@ -271,7 +271,8 @@ Aufbau her. Damit prüft `ALW-SC-09` den Vorrang des Konfigurationsfehlers und d
 
 Die Szenarien `OBP-SC` prüfen gleiche Bindungen je `bindingId` bei vertauschter Listenreihenfolge, die Form der
 CSV- und Netzquellen einschließlich der HTTPS-Form von SuccessFactors. Nennt eine Kennung mehrere wirksame Ziele,
-werden alle entfernt und das Audit führt die Kennung einmal. Beim Fehlschreiber bleiben vorhandene
+werden alle entfernt. Die Menge entfernter Kennungen des Audit-Ereignisses enthält genau diese Kennung.
+Beim Fehlschreiber bleiben vorhandene
 Belegungen erhalten und die beantragten Belegungen frei. `OperatorBindingSourceFixture` registriert zusätzlich
 eigene lokale und netzgebundene Quellenprofile für `OBP-SC-04`. Die Identität eines unter einer reservierten Kennung
 registrierten Adapters ist über `apply` nicht sichtbar (SPEC-358 Nr. 1).

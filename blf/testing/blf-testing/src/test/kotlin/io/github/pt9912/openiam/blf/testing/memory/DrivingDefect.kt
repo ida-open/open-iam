@@ -248,6 +248,9 @@ enum class DrivingDefect {
     /** Die Location einer SuccessFactors-Quelle wird unabhängig von ihrer Form angenommen. */
     OB_SUCCESSFACTORS_LOCATION_UNCHECKED,
 
+    /** In der Location einer SuccessFactors-Quelle ist ein Doppelpunkt ohne Port zulässig. */
+    OB_SUCCESSFACTORS_EMPTY_PORT_ACCEPTED,
+
     /** Eine Netzquelle darf ohne Endpunkt gebunden werden. */
     OB_NETWORK_WITHOUT_ENDPOINT_ACCEPTED,
 

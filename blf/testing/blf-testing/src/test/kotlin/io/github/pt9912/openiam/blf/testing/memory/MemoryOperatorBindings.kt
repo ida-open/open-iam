@@ -229,9 +229,10 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
             return false
         }
         val host = uri.host ?: return false
-        return uri.scheme == "https" && host == host.lowercase() && uri.port == -1 &&
-            uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null &&
-            uri.rawPath.matches(Regex("/[^/]+"))
+        val validAuthority = uri.rawAuthority == host ||
+            (defect == OB_SUCCESSFACTORS_EMPTY_PORT_ACCEPTED && uri.rawAuthority == "$host:")
+        return uri.scheme == "https" && host == host.lowercase() && validAuthority &&
+            uri.rawQuery == null && uri.rawFragment == null && uri.rawPath.matches(Regex("/[^/]+"))
     }
 
     private fun isAbsolute(location: String): Boolean = try {
