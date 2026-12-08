@@ -46,11 +46,15 @@ deren Stand.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `PostgresTenantRegistry` | update | Mandantensatz mit UTC-Zeitpunkten, Sperrhistorie und Liste zerstörter Schlüssel |
+| `postgresql-base.yaml` | update | Exakte ISO-UTC-Zeitpunkte im Mandantensatz |
 | PostgreSQL-Fälle | update | Portvertrag, Zeitgrenze, konkurrierende und wiederholte Sperranfrage |
 | `harness/README.md` | update | Neue Bindung des Datenbank-Durchstichs |
 
 Der Test installiert das abgeleitete Grundschema in einer leeren Datenbank. Die produktive Referenzanwendung
-verwendet bis zum Kompositions-Slice auch die vorhandene Text- und Array-Form des Mandantensatzes.
+verwendet bis zum Kompositions-Slice auch die vorhandene Array-Form für die Schlüsselkennungen.
+`since`, `deletionDueAt` und `erasureStartedAt` stehen als ISO-UTC-Text im Grundschema. Alle Nanosekunden
+bleiben erhalten. Die Fälligkeit vergleicht der Anwendungsfall anhand des gelesenen `Instant` mit der Uhr.
+Der Datenbankfall belegt den Zeitpunkt kurz vor `deletionDueAt` und den Stand nach einem Versionswechsel.
 
 ## 4. Trigger
 
