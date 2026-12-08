@@ -290,7 +290,7 @@ class ProcessKernelTest {
     @Test
     fun `ein Ereignis eines anderen Typs und eines anderen Objekttyps legen keine Instanz an`() {
         val otherEvent = Events.entry("RecertificationEscalated.v1", UUID.randomUUID(), mapOf("campaignId" to "x"), "c", now)
-        val otherType = Events.objectChanged(UUID.randomUUID(), "role", "CREATED", "c", now)
+        val otherType = Events.objectChanged(UUID.randomUUID(), "device", "CREATED", "c", now)
 
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
             kernel.start(tx, tenant, otherEvent)
