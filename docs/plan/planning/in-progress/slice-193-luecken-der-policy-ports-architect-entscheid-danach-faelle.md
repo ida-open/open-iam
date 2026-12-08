@@ -87,25 +87,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Signaturen und KDoc von `CursorKeyProvider`, `PolicyDecision` und der Sicht der Policy entsprechen der Festlegung
+- [x] Signaturen und KDoc von `CursorKeyProvider`, `PolicyDecision` und der Sicht der Policy entsprechen der Festlegung
   zu G-163-1 bis G-163-3; jede Form, die davon abweicht, ist nachgezogen, jede, die übereinstimmt, ist belegt (Kennung
   der Stelle im Bericht).
   `ISO-01` prüft `current(WITHOUT_KEYS)` fachlich. Eine gewöhnliche Ausnahme ist zulässig, ein `Error` ergibt
   `FAIL` und hat eine Verletzung im Katalog.
-- [ ] `CKP-CT`, `POL-CT` und `PDS-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
+- [x] `CKP-CT`, `POL-CT` und `PDS-CT` führen je Festlegung, die am Port sichtbar ist, einen Fall, grün gegen ein
       vertragskonformes Testdouble und rot gegen eines mit Verletzung (Katalog `PolicyDefect`), darunter der Fall zum
       Lesen der Sicht bei Ausfall (G-163-2); `ISO-01` prüft für `DENY` die festgelegte Form statt allein `outcome`. Eine
       Festlegung, die der Architect hinter den Port legt, steht mit dieser Angabe in §7.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -180,12 +180,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Signaturstand abgelegt hat —
-  **Ausgang:** bei Closure.
-- Die Entscheidung zu G-163-3 fällt mit der von `slice-182` zu `PolicyQueryPort` zusammen oder widerspricht ihr —
-  **Ausgang:** bei Closure.
-- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+- Die Festlegung ändert die Signatur einer Operation, nachdem `slice-147` den Stand abgelegt hat — **Ausgang:**
+  entfallen. Die Ports behalten ihre Signaturen und der Textstand entsteht nach diesem Slice.
+- Die Entscheidung zu G-163-3 widerspricht `slice-182` — **Ausgang:** entfallen. Die allgemeine Policy-Zusage
+  aus `SPEC-382` gilt für `DENY`; `SPEC-387` führt die eigenen Lesefälle der autorisierten Abfrage.
+- Eine Sicherung hält ohne rote Gegenprobe — **Ausgang:** eingetreten und behoben. `ISO-01` unterscheidet den
+  gleichlautend fremden Modellstand. Der Ausfall des produktiven Signierschlüssels bleibt bei `wave-004-kern`.
 
 ## 7. Closure-Notiz
 
@@ -201,12 +201,26 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** `CKP-CT`, `POL-CT` und `PDS-CT` unterscheiden fehlenden Schlüssel, Fehler im
+  offenen Lesestand und Mandantengrenze. `ISO-01` vergleicht die vollständigen `DENY`-Antworten, mit gesteuerten
+  verschiedenen Modellständen auch deren Herkunft. Gegenmutanten färben die betroffenen Vertragsfälle.
+- **Was ging anders als geplant:** Der Erstreview fand die Einstufung einer fachlichen Cursor-Abweisung und die
+  fehlende Beobachtung eines gleichlautend fremden Modellstands. Die Nachschau bestätigt beide Korrekturen.
+  Der erste JVM-Lauf zeigte, dass der Test-Cache beim Mandantenmutanten eine Lesestörung verdeckte. Die
+  gezielte Korrektur lässt den Lesefehler auch für einen bereits bekannten Schlüssel wirken. Aufbauten ohne
+  Modellsteuerung erhalten weiterhin einen Teil-Vermerk.
+- **Nachweis:** `make gates` und die drei Durchstich-Targets endeten am integrierten Stand `bc100689` mit Exit 0.
+  [Erstreview](../../../reviews/2026-12-08-slice-193-code-review.md) ·
+  [Nachschau](../../../reviews/2026-12-08-slice-193-code-review-r2.md) ·
+  [Prüfung der Katalogkorrektur](../../../reviews/2026-12-08-slice-193-code-review-r3.md) ·
+  [Verifikation](../../../reviews/2026-12-08-slice-193-verifikation.md).
+- **Steering-Loop-Eintrag:** Wertgleichheit zweier verdeckter Antworten belegt die Isolation erst mit einem
+  je Geltungsraum unterscheidbaren, vom Orakel beobachteten Ursprung des Metadatums.
+- **Beobachtungs-Register:** `BEO-ALL/pflichtfall-widerspricht-der-zusage` führt einen neuen Beleg.
+- **Folge-Slices:** `wave-004-kern` prüft den fehlenden Signierschlüssel für einen benötigten Folgecursor beim Bau
+  der produktiven Abfrage mit Cursor-Kodierung. `slice-160` trägt die Fehlergrenze am Autorisierungsschritt.
+- **Risiken aus §6:** Die Fälle prüfen die Portgrenzen und die dort sichtbaren Gegenproben. Der produktive
+  Signierpfad hat den genannten Träger und Auslöser.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
