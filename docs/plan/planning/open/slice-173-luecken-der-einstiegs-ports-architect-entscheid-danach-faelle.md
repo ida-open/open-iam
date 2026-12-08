@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-428` · `SPEC-486` · `SPEC-357` · `SPEC-403` · `SPEC-456` · `SPEC-299` ·
-`SPEC-301`
+`SPEC-301` · `SPEC-489`
 
 **Verantwortlich:** —
 
@@ -38,34 +38,35 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Lücken, die `slice-140` bei den Einstiegs-Ports benannt statt gebaut hat, stehen in der
 Spezifikation fest, und Typen, Doubles und Fälle von `BusinessLogicRuntime`, `FrameworkLifecycle`,
 `OperatorBindingPort`, `UndeterminedValuePort` und `BackgroundWorkPort` folgen ihr, soweit die
-Festlegung am Port sichtbar ist. Gewählt sind heute die Formen in Klammern; der Architect bestätigt oder legt anders
-fest:
+Festlegung am Port sichtbar ist. Die Typen der Driving Ports bleiben erhalten. Die Festlegungen tragen:
 
-- **G-3** `RestoreNotice.lastKnownSequences`: Elementform (`Map<String, Long>`, Schlüssel `tenantId`).
-- **G-4** `InitializationReport`: Elementtypen von `unreachable[]` (`List<String>`, Namen der Ports), `value` und
-  `defaultValue` von `tlsDeviations` und `scope` (`String`), `pendingArchiveEntries` (`Long`), `Endpoint.port` (`Int`)
-  und `ShutdownReport.unfinished` (`Int`).
-- **G-5** `InitializationFailed.code`: die übrigen Codes `…_CONFIGURATION_INVALID` nennt `SPEC-428` Nr. 3 a)
-  offen. `OIDC_CONFIGURATION_INVALID` ist durch SPEC-480 Nr. 1 b) und SPEC-120 bestimmt und gehört zum
-  Teilnehmerfall in `slice-172`.
-- **G-6** `OperatorBinding`: Elementtypen von `technicalAccounts[]` und `workloadIdentity` (`String`), Verhältnis von
-  `apply(tenantId, …)` zu `OperatorBinding.tenantId` (Abweisung bei Abweichung ohne Code), Elementform von `secretRefs`
-  (`SecretRef`).
-- **G-7** Kennungen der Szenarien der Driving Ports (`SPEC-102`, `SPEC-299` Nr. 2 b)): gewählt `background-work` und
-  `BGW-SC-nn`, `recalculation-job` und `RJP-SC-nn`, `framework-lifecycle` und `FLC-SC-nn`; Vorschlag: Zeilen in
-  `SPEC-299` Nr. 6.
-- **G-9** `UndeterminedPreview`: Kodierung von `previewDigest` (`String`), `blockVersion` (`Long`), Lesart von `value`
-  (nullbar; fehlt `value`, ist das Attribut nicht gesetzt).
-- **G-10** `ValidationResult.schemaViolations[].code`: Menge der Codes (`String`).
-- **G-12** `WorkResult.more` im gesperrten Mandanten: `SPEC-486` Nr. 1 nennt allein `processed` 0; `BGW-SC-04` prüft
-  `more` dort nicht.
-- **G-13** Form von `RestoreNotice.restoreId` (`SPEC-428` Nr. 6): Die Spezifikation nennt keinen Code für eine ungültige
-  Angabe; der Typ weist sie mit `IllegalArgumentException` ab.
-- **G-14** Art der Ausnahme bei `INITIALIZATION_STATE_INVALID` (`SPEC-428` Nr. 5): gewählt `BlfException` ohne Änderung
-  von `state`, nicht `InitializationFailed`; kein Fall prüft die Art (Verifikation V-6 von `slice-140`).
-- **V-4** `PSEUDONYMIZATION_RUN` im gesperrten Mandanten: `SPEC-486` nennt für die Arbeit zwei Einheiten, die Läufe
-  (ruhen) und den fälligen Abgleich des Schlüsselbestands (läuft, `SPEC-301` Nr. 6 a)); `BGW-SC-04` verlangt das Ruhen
-  der ganzen Arbeit. Frage: Welche Einheit trägt `makeDue(PSEUDONYMIZATION_RUN)`?
+- **G-3** `RestoreNotice.lastKnownSequences: Map<String, Long>` verwendet die textuelle `tenantId` als Schlüssel.
+  Für die Installationskette gilt allein `installationSequence` (SPEC-428 Nr. 6).
+- **G-4** `InitializationReport` verwendet `Long` für `pendingArchiveEntries`, Portnamen als `List<String>` für
+  `unreachable` und `String` für `scope`, `value` und `defaultValue` in TLS-Abweichungen. Die Berichtvarianten und
+  fehlenden Angaben folgen SPEC-428 Nr. 1. `ShutdownReport.unfinished` und `Endpoint.port` sind `Int` (SPEC-428 Nr. 7,
+  SPEC-357 Nr. 1).
+- **G-5** `InitializationFailed` meldet den Bootstrap-Code des Fachabschnitts bzw. aus „Defaults und Konstanten“ und den
+  Parameter (SPEC-428 Nr. 3 a), SPEC-129). Der Teilnehmerfall für `OIDC_CONFIGURATION_INVALID` gehört zu
+  `slice-172`.
+- **G-6** `OperatorBinding` verwendet `List<String>` für `technicalAccounts`, optionalen `String` für
+  `workloadIdentity` und `List<SecretRef>` für `secretRefs`. Bei abweichender `tenantId` bleibt der Stand erhalten,
+  der Port meldet `OPERATOR_BINDING_INVALID` und erfasst die Abweisung ohne die andere Kennung (SPEC-357 Nr. 2).
+- **G-7** Die Nachweise in SPEC-486, SPEC-489 und SPEC-428 führen die bestehenden Szenariokennungen
+  `background-work` und `BGW-SC-nn`, `recalculation-job` und `RJP-SC-nn` sowie `framework-lifecycle` und `FLC-SC-nn`.
+- **G-9** `UndeterminedPreview.previewDigest` ist ein SHA-256-Digest als Text aus 64 kleingeschriebenen
+  Hexadezimalzeichen, `blockVersion` ist `Long`. `value` fehlt, wenn die Regel das Attribut nicht setzt (SPEC-403).
+- **G-10** `schemaViolations[].code` bleibt `String`. Der Fall prüft `UNKNOWN_ATTRIBUTE`, `TYPE_MISMATCH` und
+  jeweils den Attributpfad (SPEC-456 Nr. 2 a)).
+- **G-12** `WorkResult.more` zeigt nach der Bearbeitung weitere fällige und bearbeitbare Einheiten an.
+  `BGW-SC-04` prüft `WorkResult(0, false)` bei fälliger Arbeit, die vollständig ruht (SPEC-486 Nr. 1).
+- **G-13** Eine syntaktisch ungültige `restoreId` wirft beim Erzeugen von `RestoreNotice` die
+  `IllegalArgumentException` (SPEC-428 Nr. 6). Der Fall prüft die Wertkonstruktion.
+- **G-14** `initialize` wirft bei `INITIALIZATION_STATE_INVALID` eine `BlfException` außerhalb des Typs
+  `InitializationFailed`; der Zustand bleibt erhalten (SPEC-428 Nr. 5).
+- **V-4** `makeDue(PSEUDONYMIZATION_RUN)` bereitet Läufe vor. Eine zusätzliche Fixture-Schnittstelle bereitet den
+  fälligen Abgleich des Schlüsselbestands unabhängig vor und beobachtet ihn. `BGW-SC-04` prüft beide Einheiten
+  in `SUSPENDED` und in `DELETION_PENDING` ohne `erasureStartedAt` (SPEC-486 Nr. 4 a), SPEC-236 Nr. 4 a)).
 
 Nicht hier: **G-1** (`InitializationParticipant`) — `slice-172`; **G-2** (`ChainVerification` im Bericht) —
 `slice-136`; **G-8** (`DISCARDED` in der Port-Sicht) trägt
@@ -123,8 +124,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/eigenen-adapter-schreiben.md` | update | öffentlicher Vertrag für Adapter-Autoren, soweit die Form sich ändert |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Zeilen, sobald die Festlegung steht: Welche der Lücken eine Signatur ändert und welche
-allein ein Verhalten festlegt, sagt erst sie.
+Die zusätzliche Fixture-Schnittstelle für den Schlüsselabgleich lässt bestehende Fixture-Implementierungen
+weiter zu. Die übrigen Arbeiten ergänzen Verhalten, KDoc und Fälle in den bestehenden Einstiegen.
 
 ## 4. Trigger
 

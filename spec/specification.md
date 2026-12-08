@@ -619,7 +619,9 @@ RecalculationJobPage   { items[] RecalculationJobView, nextCursor?, restrictedTo
    `COMMAND_ID_CONFLICT`, `SCHEMA_VALIDATION_FAILED`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`,
    `PERSISTENCE_UNAVAILABLE`.
 5. **Rückstand:** Die Zahl der Aufträge in `QUARANTINED` führt die Metrik nach SPEC-490.
-6. **Nachweis:** E2E-038 und E2E-050 (SPEC-085), SEC-93, SEC-94 und SEC-100 (SPEC-057).
+6. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId`
+   `recalculation-job` und Kennungen der Form `RJP-SC-nn`. Dazu E2E-038 und E2E-050 (SPEC-085), SEC-93, SEC-94 und
+   SEC-100 (SPEC-057).
 
 ### SPEC-005 — Prozessdefinition
 `ProcessDefinition { id, trigger, steps, retryPolicy, timeoutPolicy }` mit geschlossener Menge erlaubter Step-Typen
@@ -1686,7 +1688,7 @@ Technische Ausführung von
 ValidationRequest { tenantId, correlationId, typeId, objectId?, schemaVersion?,
                     properties: Map<attributeId, TypedValue?>, addRelations[] { relationTypeId, targetId },
                     removeRelations[] { relationTypeId, relationId } }
-ValidationResult  { valid, schemaViolations[] { path, code },
+ValidationResult  { valid, schemaViolations[] { path, code: String },
                     rejections[] { packageId, rulePackageVersion, ruleId, code },
                     decisions[] { decisionId, packageId, rulePackageVersion } }
 EvaluationRequest { tenantId, correlationId, packageId, rulePackageVersion?, ruleId?, schemaVersion?, typeId,
@@ -1710,6 +1712,10 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
    Relationen und die Validierungen aller aktiven Stände (SPEC-461 Nr. 3), nicht die Eindeutigkeit. Für einen
    Vergleich pseudonymisierter Werte bildet sie Gleichheitsformen ohne Tresoreintrag. Berechtigung: mit `objectId`
    `object.read`, sonst `object.create` mit `NEW`; je Ziel gilt SPEC-126. Dazu Nr. 6.
+   - a) **Schema-Befunde:** Für ein unbekanntes Attribut lautet der Code `UNKNOWN_ATTRIBUTE`, für einen Wert
+     unzulässigen Typs `TYPE_MISMATCH`; `path` nennt bei beiden `properties.<attributeId>`. Die Codes sind
+     Textkennungen der einzelnen Schema-Befunde. Weitere Befunde übernimmt die Laufzeit mit dem Code aus der
+     Schemaprüfung. Aufruf-Fehler folgen Nr. 4.
 3. **`evaluate`:** Berechtigung `object.read` am Objekt (SPEC-383), dazu Nr. 6. Ohne `rulePackageVersion` gilt der
    aktive Stand des Pakets; eine genannte ist der aktive oder ein früher aktivierter, sonst `RULE_SNAPSHOT_UNAVAILABLE`.
    Ohne `ruleId` werden alle Regeln `DECIDE` und `REQUEST_ACTION` des Stands zum Typ ausgewertet.
@@ -4965,7 +4971,8 @@ so.
    }
    UndeterminedPage { items[] { typeId, objectId, attributeId, since }, nextCursor?, restrictedToReadable }
    UndeterminedPreview {
-     objectId, attributeId, value, ruleStand { packageId, version, digest }, blockVersion, previewDigest
+     objectId, attributeId, value?: TypedValue, ruleStand { packageId, version, digest },
+     blockVersion: Long, previewDigest: String
    }
    ```
 
@@ -4980,8 +4987,10 @@ so.
      es nicht. Weder Seite noch Cursor verraten einen Eintrag, der nicht darin steht. Ein `cursor` in anderer Form und
      ein `limit` außerhalb von SPEC-288 sind `SCHEMA_VALIDATION_FAILED`.
 3. **Vorschau:** der Wert, den die Regel des aktiven Stands aus den aktuellen Eingaben ergibt, ohne zu schreiben.
-   `previewDigest` ist SHA-256 über den kanonischen Wert, `ruleStand`, die Versionen aller gelesenen Objekte und
-   Relationen und `blockVersion`. Der Wert steht allein in der Antwort, nie in Log, Trace, Audit oder Ereignis;
+   Fehlt `value`, setzt die Regel das Attribut nicht (SPEC-461 Nr. 2). `previewDigest` ist SHA-256 über den
+   kanonischen Wert, `ruleStand`, die Versionen aller gelesenen Objekte und Relationen und `blockVersion`.
+   Die Textform hat 64 kleingeschriebene Hexadezimalzeichen. `confirm` übernimmt sie unverändert aus der Vorschau.
+   Der Wert steht allein in der Antwort, nie in Log, Trace, Audit oder Ereignis;
    Eingaben zeigt die Vorschau nicht. Ein berechnetes Attribut ist nie pseudonymisiert (SPEC-253). Gibt es zu Objekt
    und Attribut keinen Vermerk, ist die Vorschau `UNDETERMINED_CONFIRMATION_INVALID`, nach der Prüfung von Berechtigung
    und Lesbarkeit (Nr. 2).
@@ -10672,19 +10681,21 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     }
     InitializationRequest { restore?: RestoreNotice, deliveryReturn?: DeliveryReturn,
                             brokerConsumers?: BrokerConsumers }
-    RestoreNotice         { restoreId, restoredAt, lastKnownSequences, installationSequence? }
+    RestoreNotice         { restoreId, restoredAt, lastKnownSequences: Map<String, Long>, installationSequence?: Long }
     DeliveryReturn        { justification }
     BrokerConsumers       { consumerIds[] }
-    InitializationReport  { archive: ENABLED { reenabled } | DISABLED { justification }, pendingArchiveEntries,
+    InitializationReport  { archive: ENABLED { reenabled } | DISABLED { justification }, pendingArchiveEntries: Long,
                             brokerDurability?: REQUIRED | DEVIATION { justification },
                             deliveryReturn?: RETURNED { justification } | NONE_RECORDED,
                             brokerConsumers?: consumerIds[],
-                            unreachable[], restoreId?, auditVerification[]?: ChainVerification,
-                            tlsDeviations[] { parameter, scope, value, defaultValue, justification },
+                            unreachable[]: String, restoreId?, auditVerification[]?: ChainVerification,
+                            tlsDeviations[] { parameter: String, scope: String, value: String, defaultValue: String,
+                                              justification: String },
                             pendingTenantDeletions[]: tenantId,
-                            tokenKeyDeviations[] { issuer, value, defaultValue, justification } }
+                            tokenKeyDeviations[] { issuer: String, value: Int, defaultValue: Int, justification: String }
+                          }
     InitializationFailed  { code, port?, parameter?, target?, tenantId? }
-    ShutdownReport        { unfinished }
+    ShutdownReport        { unfinished: Int }
     InitializationParticipant {
       requiredPorts(): Set<String>
       validateConfiguration(): Unit
@@ -10740,7 +10751,11 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     Löschung nach dem Löschprotokoll sperrt und die noch nicht `DELETED` sind (SPEC-301 Nr. 7), `tokenKeyDeviations` die
     abweichenden Mindestlängen der Token-Schlüssel (SPEC-480 Nr. 6 b)), `deliveryReturn` die Rückkehr zur Zustellung im
     Prozess (SPEC-492 Nr. 7 e)), `brokerConsumers` die erklärten Verbraucher neben dem Broker (SPEC-492 Nr. 8); beide
-    fehlen ohne die Angabe.
+    fehlen ohne die Angabe. `unreachable` nennt die Namen der Ports nach Nr. 3 c). Der Bericht führt genau eine
+    Variante für `archive` (SPEC-411 Nr. 10), bei gebundenem Messaging-Adapter genau eine Variante für
+    `brokerDurability` (SPEC-429 Nr. 13) und mit beantragter Rückkehr genau eine Variante für `deliveryReturn`
+    (SPEC-492 Nr. 7 e)). Ohne Messaging-Adapter fehlt `brokerDurability`. Mit `RestoreNotice` stehen `restoreId`
+    und `auditVerification` im Bericht, sonst fehlen beide.
 2. **Davor und danach:** Solange `state` nicht `READY` ist, weist jede Operation jedes Driving Ports außer
    `FrameworkLifecycle` mit `NOT_INITIALIZED` ab.
     - a) Das ist die erste Prüfung, vor Mandantenkontext, Policy und jedem Zugriff auf die Datenhaltung: keine
@@ -10755,10 +10770,17 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     - a) **Modulversionen, Ports und Konfiguration,** ohne Zugriff auf die Datenhaltung: zuerst die Modulversionen
       (Nr. 10), dann der Transaktionsadapter
       (`TRANSACTION_ADAPTER_NOT_CONFIGURED`), dann jeder verlangte Port und Vertrag (`PORT_NOT_CONFIGURED` mit seinem
-      Namen) und jeder Konfigurationswert (der jeweilige `…_CONFIGURATION_INVALID` mit dem Parameter), darunter die
-      Abschaltung der Ablage (SPEC-411 Nr. 10), die Abweichung der Dauerhaftigkeit im Broker (SPEC-429 Nr. 13 a)) und
-      die Angabe der Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)) und die Erklärung der Verbraucher neben dem
-      Broker (SPEC-492 Nr. 8 a)).
+      Namen) und danach die Konfigurationswerte. Für einen Konfigurationsfehler führt `InitializationFailed` den
+      Code der Einstellung aus dem Fachabschnitt bzw. aus „Defaults und Konstanten“ und ihren Bezeichner in
+      `parameter`. SPEC-129 führt die Bootstrap-Codes. Für die Ablage gilt `ARCHIVE_CONFIGURATION_INVALID`
+      (SPEC-411 Nr. 10), für Broker-Dauerhaftigkeit und die Rückkehr zur Zustellung im Prozess
+      `MESSAGING_CONFIGURATION_INVALID` in den so benannten Fällen (SPEC-429 Nr. 13 a), SPEC-492 Nr. 7 e)).
+      Eine ungültige Erklärung der Verbraucher neben dem Broker ergibt `EVENT_CONFIGURATION_INVALID`
+      (SPEC-492 Nr. 8 a)). Eine ungültige Zielkonfiguration hat `CONNECTOR_CONFIGURATION_INVALID`; die nicht
+      gebundene Implementierung ist `PORT_NOT_CONFIGURED` (SPEC-453 Nr. 2). Die Prüfung gegen Abbildungen nennt
+      die Angaben nach SPEC-453 Nr. 3 c). Für Ausstellerangaben gilt `OIDC_CONFIGURATION_INVALID`
+      (SPEC-480 Nr. 1 b) und Nr. 6 a)), für die Installationskennung `INSTALLATION_CONFIGURATION_INVALID`
+      (SPEC-354, auch SPEC-429 Nr. 5 f) und SPEC-492 Nr. 7 e)).
     - b) **Typen:** Registrierung nach SPEC-255 Nr. 4, danach die verlangten Typartefakte (SPEC-253 Nr. 11).
     - c) **Verbindungen:** Datenhaltung und Ablage (SPEC-411 Nr. 7) müssen erreichbar sein, sonst `PORT_UNAVAILABLE`
       bzw. `ARCHIVE_UNAVAILABLE`; eine nicht absicherbare Verbindung ist `TRANSPORT_NOT_SECURED`. Danach prüft
@@ -10808,11 +10830,17 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    Prozess nicht.
 5. **Wiederholung und Nebenläufigkeit:** Nach einem Fehler darf dieselbe Komposition `initialize` erneut aufrufen; alle
    Schritte laufen erneut. Nach `READY` liefert derselbe Aufruf den ersten Bericht ohne Wirkung. Ein Aufruf während
-   `INITIALIZING`, nach `CLOSED` oder nach `READY` mit anderer Anfrage ist `INITIALIZATION_STATE_INVALID`. Mehrere
+   `INITIALIZING`, nach `CLOSED` oder nach `READY` mit anderer Anfrage wirft `BlfException` mit
+   `INITIALIZATION_STATE_INVALID`. Der Zustand bleibt dabei erhalten, und der Aufruf führt keinen Schritt der
+   Initialisierung aus. `InitializationFailed` meldet allein einen gescheiterten Schritt nach Nr. 4. Mehrere
    Instanzen initialisieren gleichzeitig; ihre Schreibschritte gelingen je Datensatz genau einmal.
 6. **Restore-Angabe:** Dass die Datenhaltung zurückgesetzt wurde, nennt der Betreiber; die Komposition reicht
-   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Je Mandant und für die Installation
-   wirken die Schritte nach Nr. 3 d) je `restoreId` einmal; jede Instanz erhält dieselbe Angabe und wird erst `READY`,
+   `RestoreNotice` durch. `restoreId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]`. Der Konstruktor weist einen
+   anderen Text mit `IllegalArgumentException` ab, bevor der Port aufgerufen wird. `lastKnownSequences` ordnet der
+   textuellen `tenantId` die letzte bekannte `sequence` der Kette des Mandanten zu. Ein fehlender Eintrag entspricht
+   der fehlenden Angabe nach SPEC-222 Nr. 5. Für die Installationskette steht die Angabe allein in
+   `installationSequence` (SPEC-352 Nr. 4). Je Mandant und für die Installation wirken die Schritte nach Nr. 3 d)
+   je `restoreId` einmal. Jede Instanz erhält dieselbe Angabe und wird erst `READY`,
    wenn sie für jeden Mandanten gewirkt haben. Ohne die Angabe wendet die Initialisierung die Ablage dennoch an, erfasst
    aber keine Lücke des Audits und verwirft weder Öffnungen noch Anforderungen, Läufe, Bindungen und vorgelegte
    Kampagnenstarts, sperrt keinen automatischen Entzug und schiebt keine zeitgesteuerten Übergänge auf (SPEC-226 Nr. 6);
@@ -10829,7 +10857,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    Erneut initialisiert wird allein eine neue Komposition.
 8. **Aufteilung auf Prozesse:** Jeder Prozess initialisiert seine Komposition und wendet an, was seine registrierten
    Typen und Module verlangen. Er wartet nicht darauf, was allein ein anderer Prozess mit weiteren Modulen anwendet.
-9. **Nachweis:** E2E-028, E2E-029, E2E-051 und E2E-052 (SPEC-085), `START-E2E-003` und `START-E2E-004` (SPEC-307),
+9. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId`
+   `framework-lifecycle` und Kennungen der Form `FLC-SC-nn`. Dazu E2E-028, E2E-029, E2E-051 und E2E-052 (SPEC-085),
+   `START-E2E-003` und `START-E2E-004` (SPEC-307),
    `SEC-70` und `SEC-101` (SPEC-057).
 10. **Modulversionen:** Das Framework liest die Versionsangaben (SPEC-062), die der Class Loader seines Moduls
     `blf-engine` sieht. Unverträglich ist:
@@ -10876,8 +10906,12 @@ WorkResult     { processed: Int, more: Boolean }
 | `ISSUER_REJECTION_SUMMARY` | `blf-security` | fälliges Sammelereignis der Abweisungen je Aussteller (SPEC-352 Nr. 7 g)) | `INSTALLATION` |
 
 1. **Wirkung:** `runDue` führt allein aus, was nach dem Abschnitt der Arbeit fällig ist, höchstens eine Gruppe in dessen
-   Größe; `processed` zählt die bearbeiteten Einheiten, `more` ist wahr, wenn weitere fällig sind. Ohne Fälliges und wo
-   die Arbeit im gesperrten Mandanten ruht, ist `processed` 0. Gleichzeitige Aufrufe wirken über Lease und
+   Größe. `processed` zählt die bearbeiteten Einheiten, `more` ist wahr, wenn für diese Arbeit im Geltungsraum des
+   Aufrufs weitere Einheiten fällig und bearbeitbar sind. Ruht jede fällige Einheit, ist das Ergebnis
+   `WorkResult(0, false)`. Bei `PSEUDONYMIZATION_RUN` gelten die Voraussetzungen für Läufe (SPEC-241, SPEC-301 Nr. 6 a))
+   und für den fälligen Abgleich des Schlüsselbestands (SPEC-236 Nr. 4 a)) je Einheit. Ein fälliger Abgleich zählt als
+   eine Einheit. Im gesperrten Mandanten sowie in `DELETION_PENDING` vor `erasureStartedAt` bleibt er bearbeitbar,
+   auch wenn die Läufe ruhen. Gleichzeitige Aufrufe wirken über Lease und
    Compare-and-Set je Einheit einmal. `RECALCULATION_CATCHUP`, `EVENT_PROCESSING`, `EVENT_DELIVERY`, `PROCESS_STEP`,
    `PROCESS_WAKE`, `PROCESS_CLEANUP` und `ISSUER_REJECTION_SUMMARY` (die Einheit ist eine fällige Zeile des Zählers
    eines Ausstellers) bilden Gruppen von höchstens `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420) Einheiten; bei
@@ -10886,7 +10920,7 @@ WorkResult     { processed: Int, more: Boolean }
      Mandanten brauchen und der Port keine nennt. Die Umsetzung liest die Mandanten selbst (`TenantRegistry.list`,
      SPEC-441 Nr. 3), ohne die in `DELETED`, und führt in aufsteigender Reihenfolge der Kennung je Mandant höchstens
      eine Gruppe in eigenen Transaktionen dieses Mandanten aus. `processed` ist die Summe, `more` wahr, wenn bei einem
-     Mandanten weitere fällig sind.
+     Mandanten weitere fällige Einheiten bearbeitbar sind.
    - b) Scheitert ein Mandant mit `PERSISTENCE_UNAVAILABLE`, bearbeitet der Aufruf die übrigen und endet danach mit
      diesem Code.
 2. **Kontext:** Der Port nimmt keinen Sicherheitskontext und fragt keine Policy (SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d));
@@ -10894,9 +10928,17 @@ WorkResult     { processed: Int, more: Boolean }
 3. **Fehler:** `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `SCHEMA_VALIDATION_FAILED` (die Umsetzung führt `work` oder `scope`
    nicht), `PERSISTENCE_UNAVAILABLE`. Ein gesperrter Mandant ist kein Fehler; `TENANT_SUSPENDED` liefert der Port
    nicht.
-4. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) je Umsetzung: kein Fälliges, eine Gruppe mit
-   Rest, zwei gleichzeitige Aufrufe, gesperrter Mandant, fremde Arbeit, `ALL_TENANTS` mit mehreren Mandanten, darunter
-   ein gesperrter und ein gelöschter, ohne Vermischen ihrer Daten.
+4. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId` `background-work` und
+   Kennungen der Form `BGW-SC-nn`. Je Umsetzung prüfen sie: kein Fälliges, eine Gruppe mit Rest, zwei gleichzeitige
+   Aufrufe, gesperrter Mandant, fremde Arbeit, `ALL_TENANTS` mit mehreren Mandanten, darunter ein gesperrter und ein
+   gelöschter, ohne Vermischen ihrer Daten.
+   - a) Die Fixture bereitet mit `makeDue(PSEUDONYMIZATION_RUN, tenantId, count)` genau `count` fällige Läufe vor.
+     Den fälligen Abgleich kann eine zusätzliche Fixture-Schnittstelle getrennt vorbereiten und seine Bearbeitung
+     beobachten. Alle Wirkung löst der Fall mit `runDue` aus. `BGW-SC-04` prüft ruhende Läufe und
+     `WorkResult(0, false)`. Für einen separat vorbereiteten Abgleich prüft der Fall bei zugleich fälligen Läufen in
+     `SUSPENDED` und `DELETION_PENDING` ohne `erasureStartedAt` das Ergebnis `WorkResult(1, false)`, den
+     bearbeiteten Abgleich und unveränderte Läufe.
+     Fehlt die zusätzliche Fixture bei einer Umsetzung dieser Arbeit, führt der Bericht diesen Teil als `teil`.
 
 ### SPEC-531 — Driving Port der Hintergrundarbeit der IAM-Module
 Technische Ausführung von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) für die Worker
@@ -18302,8 +18344,9 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    ```text
    OperatorBinding {
      tenantId, bindingId, kind: SOURCE | TARGET, adapterType, targetId?, location?,
-     endpoints[] { scheme, host, port }, secretRefs[], workloadIdentity?, technicalAccounts[],
-     referenceSecretRefs[]?,                                           // SPEC-501
+     endpoints[] { scheme: String, host: String, port: Int }, secretRefs[]: SecretRef,
+     workloadIdentity?: String, technicalAccounts[]: String,
+     referenceSecretRefs[]?: SecretRef,                                           // SPEC-501
      singleHolder? { objectClass, justification },                     // Nr. 7
      settings?: Map<String, List<String>>                              // Leser: Nr. 2 und Nr. 5
    }
@@ -18316,7 +18359,10 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    wer übergeben darf, prüft das Framework nicht. Den Auslöser so abzusichern, dass nur der Betreiber ihn erreicht, ist
    eine Pflicht, die die Anwenderdokumentation nennt (SPEC-101). Kein Principal, keine Konfiguration eines Mandanten,
    kein Regelpaket und keine Objektdaten ändern eine Bindung.
-2. **Prüfung bei der Übergabe:** `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant eindeutig.
+2. **Prüfung bei der Übergabe:** Jede `OperatorBinding.tenantId` gleicht dem `tenantId` des Aufrufs. Eine Abweichung
+   weist die gesamte Übergabe mit `OPERATOR_BINDING_INVALID` ab; der Fehler und das Ereignis des Aufrufmandanten
+   nennen die andere Kennung nicht. `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant
+   eindeutig. `secretRefs` und `referenceSecretRefs` tragen je `SecretRef` die Angaben `scope` und `name` (SPEC-095 f)).
    Eine Quellbindung nennt `location` (CSV-Adapter: absoluter Dateipfad; SuccessFactors: SPEC-506 Nr. 1), eine Quelle
    über das Netz außerdem `endpoints` und `secretRefs`, die wie bei Zielen gelten (Nr. 5); `settings` einer Quellbindung
    liest allein der Adapter; die einer Zielbindung übernimmt `blf-security` unverändert (Nr. 5) und liest aus ihnen
