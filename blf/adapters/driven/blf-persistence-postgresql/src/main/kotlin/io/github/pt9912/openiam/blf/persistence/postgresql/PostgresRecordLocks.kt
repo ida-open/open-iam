@@ -2,9 +2,9 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.sql.Connection
@@ -15,7 +15,7 @@ internal class RecordLocks(
     private val tenantId: TenantId?,
     private val table: String,
 ) {
-    fun acquire(key: List<TypedValue>, mode: LockMode) {
+    fun acquire(key: List<RecordValue>, mode: LockMode) {
         if (mode == LockMode.NONE) return
         val identity = CanonicalJson.write(
             listOf("open-iam/record/v1", table, tenantId?.value, key.map(::recordLockValue)),
@@ -47,7 +47,7 @@ internal class RecordLocks(
         throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
     }
 
-    private fun key(record: Record, columns: List<String>): List<TypedValue> =
+    private fun key(record: Record, columns: List<String>): List<RecordValue> =
         columns.map { requireNotNull(record.fields[it]) { "Fehlender Primärschlüsselwert" } }
 
     private companion object {

@@ -202,8 +202,7 @@ class KeycloakDurchstichTest {
                                     "created_at", "next_run_at", "visible_until", "lease_until" ->
                                         rows.getObject(name, java.time.OffsetDateTime::class.java)?.toInstant()
                                             ?.let { RecordValue.DateTime(it) }
-                                    "desired", "subject_person_ids", "verification" ->
-                                        rows.getString(name)?.let { RecordValue.Json(it) }
+                                    "subject_person_ids" -> rows.getString(name)?.let { RecordValue.Json(it) }
                                     else -> when (val value = rows.getObject(name)) {
                                         null -> null
                                         is String -> TypedValue.Text(value)

@@ -1,6 +1,5 @@
 package beispiel
 
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.ModelStand
@@ -159,7 +158,7 @@ private class BeispielPolicy(
         }
         return when (value) {
             null -> false
-            is UndeterminedValue, is PseudonymizedValue, is RecordValue -> rule.effect == Effect.PROHIBITION
+            is UndeterminedValue, is PseudonymizedValue -> rule.effect == Effect.PROHIBITION
             else -> true
         }
     }

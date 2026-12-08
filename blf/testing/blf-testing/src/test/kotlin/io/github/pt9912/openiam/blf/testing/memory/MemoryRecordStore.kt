@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
@@ -36,10 +37,10 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         if (tenantId != null) checkScope(defect, tenantId)
     }
 
-    private fun fold(value: TypedValue, caseless: Boolean = defect == Defect.CASE_INSENSITIVE): TypedValue =
+    private fun fold(value: RecordValue, caseless: Boolean = defect == Defect.CASE_INSENSITIVE): RecordValue =
         if (caseless && value is TypedValue.Text) TypedValue.Text(value.value.lowercase()) else value
 
-    private fun key(tenantId: TenantId?, table: String, id: TypedValue, caseless: Boolean = false) =
+    private fun key(tenantId: TenantId?, table: String, id: RecordValue, caseless: Boolean = false) =
         Key("record", tenantId?.value, table to fold(id, caseless || defect == Defect.CASE_INSENSITIVE))
 
     private fun rows(tx: Transaction, tenantId: TenantId?, table: String, ignoreTenant: Boolean) =
@@ -55,13 +56,13 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         else -> throw IllegalArgumentException("Index nicht deklariert")
     }
 
-    private fun idOf(id: List<TypedValue>) = id.single()
+    private fun idOf(id: List<RecordValue>) = id.single()
 
     override fun get(
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         lock: LockMode,
     ): Record? {
         val name = tableOf(table, tenantId)
@@ -91,7 +92,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         val ignoreTenant = defect == Defect.UNIQUE_ACROSS_TENANTS
         val wanted = fold(id, caseless || defect == Defect.CASE_INSENSITIVE)
         val taken = rows(tx, tenantId, table, ignoreTenant).keys.any {
-            fold((it.id as Pair<*, *>).second as TypedValue, caseless || defect == Defect.CASE_INSENSITIVE) == wanted
+            fold((it.id as Pair<*, *>).second as RecordValue, caseless || defect == Defect.CASE_INSENSITIVE) == wanted
         }
         if (taken) return occupied(tx, tenantId, table, record, stored, ifAbsent)
         checkRequired(table, record, defect == Defect.RECORD_REQUIRED_NOT_ENFORCED_ON_INSERT)
@@ -178,7 +179,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         expected: Record,
         changes: Record,
     ): Boolean {
@@ -210,7 +211,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         expected: Record,
     ): Boolean {
         tx.checkRecordScope(tenantId)
@@ -281,7 +282,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
             }
     }
 
-    private fun same(stored: TypedValue?, wanted: TypedValue?) = when {
+    private fun same(stored: RecordValue?, wanted: RecordValue?) = when {
         stored == null || wanted == null -> stored == wanted
         else -> fold(stored) == fold(wanted)
     }
@@ -301,7 +302,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         return aboveFrom(value, from) && belowTo(value, to)
     }
 
-    private fun aboveFrom(value: TypedValue, from: Bound?): Boolean {
+    private fun aboveFrom(value: RecordValue, from: Bound?): Boolean {
         if (from == null) return true
         val inclusive = when (defect) {
             Defect.RECORD_FROM_ALWAYS_INCLUSIVE -> true
@@ -311,7 +312,7 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         return compare(value, from.value).let { it > 0 || (inclusive && it == 0) }
     }
 
-    private fun belowTo(value: TypedValue, to: Bound?): Boolean {
+    private fun belowTo(value: RecordValue, to: Bound?): Boolean {
         if (to == null) return true
         val inclusive = when (defect) {
             Defect.RECORD_TO_ALWAYS_INCLUSIVE -> true
@@ -321,14 +322,14 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         return compare(value, to.value).let { it < 0 || (inclusive && it == 0) }
     }
 
-    private fun compare(left: TypedValue, right: TypedValue): Int = when {
+    private fun compare(left: RecordValue, right: RecordValue): Int = when {
         left is TypedValue.Integer && right is TypedValue.Integer -> left.value.compareTo(right.value)
         left is TypedValue.Text && right is TypedValue.Text -> left.value.compareTo(right.value)
         else -> error("Werte verschiedener Art: $left, $right")
     }
 
     /** Aufsteigende Ordnung der Spalten, fehlende Werte zuletzt (SPEC-446 Nr. 3 f)). */
-    private fun ascending(columns: List<String>) = Comparator<List<TypedValue?>> { left, right ->
+    private fun ascending(columns: List<String>) = Comparator<List<RecordValue?>> { left, right ->
         columns.indices.firstNotNullOfOrNull { index ->
             val a = left[index]
             val b = right[index]
@@ -342,10 +343,10 @@ class MemoryRecordStore(private val defect: Defect?, private val tables: RecordC
         } ?: 0
     }
 
-    private fun position(record: Record, columns: List<String>): List<TypedValue?> = columns.map { record.fields[it] }
+    private fun position(record: Record, columns: List<String>): List<RecordValue?> = columns.map { record.fields[it] }
 
     /** Die Ordnung der Abfrage: aufsteigend oder, bei `descending`, umgekehrt. */
-    private fun effective(columns: List<String>, descending: Boolean): Comparator<List<TypedValue?>> {
+    private fun effective(columns: List<String>, descending: Boolean): Comparator<List<RecordValue?>> {
         val up = ascending(columns)
         return when {
             !descending || defect == Defect.RECORD_DESCENDING_IGNORED -> up

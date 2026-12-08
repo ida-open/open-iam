@@ -17,7 +17,7 @@ tables:
       command_id: { required: true, type: text }
       correlation_id: { max_length: 128, required: true, type: text }
       created_at: { required: true, timezone: true, type: datetime }
-      desired: { required: true, type: json }
+      desired: { required: true, type: text }
       desired_version: { required: true, type: biginteger }
       external_id: { type: text }
       last_error_code: { type: text }
@@ -35,7 +35,7 @@ tables:
       subject_type_id: { required: true, type: text }
       target_id: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
-      verification: { type: json }
+      verification: { type: text }
       version: { required: true, type: biginteger }
       visible_until: { timezone: true, type: datetime }
     indices:

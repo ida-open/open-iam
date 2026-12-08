@@ -431,7 +431,7 @@ class ProcessKernel(
     }
 
     /** Schreibt [changes] per Compare-and-Set auf die `leaseVersion` von [current]. */
-    private fun write(tx: Transaction, current: ProcessInstance, changes: Map<String, TypedValue?>): Boolean =
+    private fun write(tx: Transaction, current: ProcessInstance, changes: Map<String, RecordValue?>): Boolean =
         records.update(
             tx,
             current.tenantId,

@@ -472,7 +472,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         lock: LockMode,
     ): Record? {
         val connection = connectionFor(tx, tenantId, table)
@@ -518,7 +518,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         return columns.drop(1).map(::identifier)
     }
 
-    private fun checkKey(connection: Connection, table: String, names: List<String>, key: List<TypedValue>) {
+    private fun checkKey(connection: Connection, table: String, names: List<String>, key: List<RecordValue>) {
         require(key.size == names.size) { "Schlüssel passt nicht zur Tabelle" }
         val fields = columnTypes(connection, table)
         names.zip(key).forEach { (name, value) -> fields.getValue(name).check(value) }
@@ -575,7 +575,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         expected: Record,
         changes: Record,
     ): Boolean {
@@ -605,7 +605,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         expected: Record,
     ): Boolean {
         val connection = connectionFor(tx, tenantId, table)
@@ -658,7 +658,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
         return RecordPage(records, cursor.takeIf { more })
     }
 
-    private fun bindAll(statement: PreparedStatement, first: Int, tenantId: TenantId?, values: List<TypedValue>): Int {
+    private fun bindAll(statement: PreparedStatement, first: Int, tenantId: TenantId?, values: List<RecordValue>): Int {
         var index = bindTenant(statement, first, tenantId)
         values.forEach { value -> statement.bindRecord(index++, value) }
         return index
@@ -698,7 +698,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     }
 
     /** Ein Teil einer `WHERE`-Bedingung mit den Werten, die er bindet, in der Reihenfolge der Platzhalter. */
-    private class Condition(val sql: String, val values: List<TypedValue>)
+    private class Condition(val sql: String, val values: List<RecordValue>)
 
     /** Die Spalten des Index der Abfrage, ohne Angabe die des Primärschlüssels, ohne `tenant_id`. */
     private fun queryColumns(connection: Connection, table: String, query: RecordQuery): List<String> {
@@ -714,7 +714,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     /** `equals` auf die ersten Spalten, `from` und `to` auf die nächste; ein fehlender Wert liegt außerhalb. */
     private fun filter(columns: List<String>, query: RecordQuery): Condition {
         val parts = ArrayList<String>()
-        val values = ArrayList<TypedValue>()
+        val values = ArrayList<RecordValue>()
         query.equals.forEachIndexed { index, value ->
             if (value == null) {
                 parts += "${columns[index]} IS NULL"
@@ -745,7 +745,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
     }
 
     private fun after(order: List<String>, cursor: RecordCursor, descending: Boolean): Condition {
-        val values = ArrayList<TypedValue>()
+        val values = ArrayList<RecordValue>()
         val alternatives = order.indices.mapNotNull { index ->
             val value = cursor.position[index]
             if (value == null && !descending) return@mapNotNull null
@@ -1044,7 +1044,7 @@ internal fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) 
         is TypedValue.Text -> statement.setString(index, value.value)
         is TypedValue.Bool -> statement.setBoolean(index, value.value)
         is TypedValue.Integer -> statement.setLong(index, value.value)
-        is UndeterminedValue, is PseudonymizedValue, is RecordValue -> throw IllegalArgumentException(
+        is UndeterminedValue, is PseudonymizedValue -> throw IllegalArgumentException(
             "${value::class.simpleName} hat in den Spalten dieses Wegs keine Speicherform",
         )
     }

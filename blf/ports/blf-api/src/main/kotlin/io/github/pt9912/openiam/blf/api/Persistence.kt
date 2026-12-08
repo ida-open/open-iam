@@ -289,10 +289,10 @@ interface OutboxStore {
 }
 
 /** Datensatz eines Moduls: Spaltenname auf Wert (SPEC-446 Nr. 3). */
-data class Record(val fields: Map<String, TypedValue?>)
+data class Record(val fields: Map<String, RecordValue?>)
 
-/** Zusätzliche native Wertarten des RecordStore (SPEC-446 Nr. 3, SPEC-470 Nr. 4). */
-sealed interface RecordValue : TypedValue {
+/** RecordStore-Werte verwenden skalare [TypedValue]-Varianten und native Persistenzformen (SPEC-446 Nr. 3). */
+sealed interface RecordValue {
     data class Decimal(val value: BigDecimal) : RecordValue
 
     data class Date(val value: LocalDate) : RecordValue
@@ -321,7 +321,7 @@ class RecordViolation(val table: String, val constraint: String) : RuntimeExcept
  */
 interface RecordStore {
     /** Mit `lock` ungleich `NONE` sperrt `get` den Schlüssel bis zum Ende der Transaktion, auch ohne Datensatz. */
-    fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record?
+    fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record?
 
     fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record)
 
@@ -336,13 +336,13 @@ interface RecordStore {
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         expected: Record,
         changes: Record,
     ): Boolean
 
     /** Entfernt den Datensatz unter denselben Bedingungen wie [update]; sonst `false` ohne Wirkung. */
-    fun delete(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record): Boolean
+    fun delete(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record): Boolean
 
     /**
      * Abfrage über den Index der Abfrage, ohne Angabe über den Primärschlüssel (SPEC-446 Nr. 3 f)): `equals` für die
@@ -366,14 +366,14 @@ interface RecordStore {
  * Grenze einer Abfrage für die Spalte nach den Werten aus `equals` (SPEC-446 Nr. 3 f)); `from` ist die untere, `to`
  * die obere Grenze des Werts, ein Datensatz ohne Wert in der Spalte liegt außerhalb.
  */
-data class Bound(val value: TypedValue, val inclusive: Boolean)
+data class Bound(val value: RecordValue, val inclusive: Boolean)
 
 /**
  * Stelle, hinter der die nächste Seite einer Abfrage beginnt: die Werte der Ordnungsspalten des letzten gelieferten
  * Datensatzes in der Reihenfolge der Ordnung, ein fehlender Wert als `null`. Sie gilt für die Abfrage, die sie
  * lieferte.
  */
-data class RecordCursor(val position: List<TypedValue?>)
+data class RecordCursor(val position: List<RecordValue?>)
 
 /**
  * Abfrage (SPEC-446 Nr. 3 f)): ohne [index] gilt der Primärschlüssel; [descending] kehrt die Ordnung um, [after] ist
@@ -381,7 +381,7 @@ data class RecordCursor(val position: List<TypedValue?>)
  */
 data class RecordQuery(
     val index: String? = null,
-    val equals: List<TypedValue?> = emptyList(),
+    val equals: List<RecordValue?> = emptyList(),
     val from: Bound? = null,
     val to: Bound? = null,
     val descending: Boolean = false,

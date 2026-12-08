@@ -153,8 +153,10 @@ Der gemeinsame Record-Obertyp `RecordValue` trägt `TypedValue` und die fünf na
 Geschwister. Die erschöpfenden Fallunterscheidungen für Objekt- und Policy-Werte bleiben vollständig. Aufrufer
 können ihre `List<TypedValue>` weiter als Schlüssel nutzen. Eigene `RecordStore`-Implementierungen wechseln
 beim Schlüssel, Feld, Indexvergleich und Cursor auf `RecordValue` und behandeln die deklarierten Wertformen.
-Die Spaltenmetadaten prüfen Bindungen aller RecordStore-Zugänge vor dem Schreiben oder Vergleichen. Die SQL-Proben decken den Wegfall der
-Schlüsselsperre, einen ungebundenen Werttyp und den Abbruch einer ungültigen Bestandskonvertierung ab.
+Die Spaltenmetadaten prüfen Bindungen aller RecordStore-Zugänge vor dem Schreiben oder Vergleichen. Die SQL-Proben
+prüfen Schlüsselsperren, den Wechsel der ersten Indexseite unter Konkurrenz, falsche Werttypen und den Abbruch einer
+ungültigen Bestandskonvertierung. Der Katalogvergleich prüft die fünf vollständigen Tabellen vom Ausgangsschema
+gegen den tatsächlich von d-migrate ergänzten Referenzaufbau.
 
 ## 4. Trigger
 

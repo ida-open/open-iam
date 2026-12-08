@@ -123,14 +123,14 @@ class ProcessKernelTest {
 
     /** Allein `blf_process_instance` mit Schlüssel `instance_id` und dem Index der fälligen Instanzen. */
     private val records = object : RecordStore {
-        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record? =
+        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? =
             rows[(key.single() as RecordValue.Uuid).value.toString()]
 
         override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
             rows[(record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()] = record
         }
 
-        override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+        override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record, changes: Record): Boolean {
             val id = (key.single() as RecordValue.Uuid).value.toString()
             val row = rows[id] ?: return false
             if (expected.fields.any { (column, value) -> row.fields[column] != value }) return false
@@ -146,7 +146,7 @@ class ProcessKernelTest {
             tx: Transaction,
             tenantId: TenantId?,
             table: String,
-            key: List<TypedValue>,
+            key: List<RecordValue>,
             expected: Record,
         ): Boolean = throw UnsupportedOperationException()
 

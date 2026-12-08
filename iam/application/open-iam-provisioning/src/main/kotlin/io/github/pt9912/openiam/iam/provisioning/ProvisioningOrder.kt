@@ -106,8 +106,8 @@ data class TargetPair(
 
 /**
  * Tabellen und Datensätze des Moduls (SPEC-451 Nr. 7). Spalten tragen den Namen ihres Felds in `snake_case`;
- * Zeitspalten tragen UTC-Zeitpunkte. `desired`, `verification` und `subject_person_ids` tragen JSON-Werte.
- * `causes` hält das kanonische Dokument einschließlich maskierter Steuerzeichen.
+ * Zeitspalten tragen UTC-Zeitpunkte. `subject_person_ids` trägt einen JSON-Wert. `causes`, `desired` und
+ * `verification` halten die kanonischen Dokumente einschließlich maskierter Steuerzeichen.
  */
 object ProvisioningRecords {
     const val ORDER_TABLE = "iam_provisioning_order"
@@ -135,13 +135,13 @@ object ProvisioningRecords {
             "subject_person_ids" to RecordValue.Json(CanonicalJson.write(order.subjectPersonIds)),
             "desired_version" to TypedValue.Integer(order.desiredVersion),
             "mapping_version" to TypedValue.Integer(order.mappingVersion),
-            "desired" to RecordValue.Json(TargetObjectJson.write(order.desired)),
+            "desired" to text(TargetObjectJson.write(order.desired)),
             "causes" to text(CauseSetCodec.write(order.causes)),
         ) + mutable(order),
     )
 
     /** Die Spalten, die sich nach der Entstehung ändern. */
-    fun mutable(order: ProvisioningOrder): Map<String, TypedValue?> = linkedMapOf(
+    fun mutable(order: ProvisioningOrder): Map<String, RecordValue?> = linkedMapOf(
         "state" to text(order.state.name),
         "attempts" to TypedValue.Integer(order.attempts.toLong()),
         "read_retries" to TypedValue.Integer(order.readRetries.toLong()),
@@ -153,7 +153,7 @@ object ProvisioningRecords {
         "external_id" to order.externalId?.let(::text),
         "last_error_code" to order.lastErrorCode?.let(::text),
         "last_reason_code" to order.lastReasonCode?.let(::text),
-        "verification" to order.verification?.let { RecordValue.Json(verificationJson(it)) },
+        "verification" to order.verification?.let { text(verificationJson(it)) },
         "correlation_id" to text(order.correlationId),
         "created_at" to RecordValue.DateTime(order.createdAt),
         "version" to TypedValue.Integer(order.version),
@@ -173,7 +173,7 @@ object ProvisioningRecords {
                 .map { it as String },
             desiredVersion = f.long("desired_version"),
             mappingVersion = f.long("mapping_version"),
-            desired = TargetObjectJson.read((f["desired"] as RecordValue.Json).value),
+            desired = TargetObjectJson.read(f.text("desired")),
             causes = CauseSetCodec.read(f.text("causes")),
             state = OrderState.valueOf(f.text("state")),
             attempts = f.long("attempts").toInt(),
@@ -186,7 +186,7 @@ object ProvisioningRecords {
             externalId = f.textOrNull("external_id"),
             lastErrorCode = f.textOrNull("last_error_code"),
             lastReasonCode = f.textOrNull("last_reason_code"),
-            verification = (f["verification"] as? RecordValue.Json)?.value?.let(::verification),
+            verification = f.textOrNull("verification")?.let(::verification),
             correlationId = f.text("correlation_id"),
             createdAt = f.instant("created_at"),
             version = f.long("version"),
@@ -245,15 +245,15 @@ object ProvisioningRecords {
     private fun text(value: String) = TypedValue.Text(value)
 
 
-    private fun Map<String, TypedValue?>.text(name: String) = (this[name] as TypedValue.Text).value
+    private fun Map<String, RecordValue?>.text(name: String) = (this[name] as TypedValue.Text).value
 
-    private fun Map<String, TypedValue?>.textOrNull(name: String) = (this[name] as TypedValue.Text?)?.value
+    private fun Map<String, RecordValue?>.textOrNull(name: String) = (this[name] as TypedValue.Text?)?.value
 
-    private fun Map<String, TypedValue?>.long(name: String) = (this[name] as TypedValue.Integer).value
+    private fun Map<String, RecordValue?>.long(name: String) = (this[name] as TypedValue.Integer).value
 
-    private fun Map<String, TypedValue?>.instant(name: String) = (this[name] as RecordValue.DateTime).value
+    private fun Map<String, RecordValue?>.instant(name: String) = (this[name] as RecordValue.DateTime).value
 
-    private fun Map<String, TypedValue?>.instantOrNull(name: String) = (this[name] as? RecordValue.DateTime)?.value
+    private fun Map<String, RecordValue?>.instantOrNull(name: String) = (this[name] as? RecordValue.DateTime)?.value
 }
 
 /** Zielvorgabe als kanonisches JSON; dieselbe Vorgabe ergibt denselben Text. */
@@ -291,7 +291,7 @@ object TargetObjectJson {
         is TypedValue.Text -> mapOf("text" to value.value)
         is TypedValue.Bool -> mapOf("bool" to value.value)
         is TypedValue.Integer -> mapOf("integer" to value.value)
-        is UndeterminedValue, is PseudonymizedValue, is RecordValue ->
+        is UndeterminedValue, is PseudonymizedValue ->
             throw IllegalArgumentException("${value::class.simpleName} ist kein Vergleichswert eines Auftrags")
     }
 

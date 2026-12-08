@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -60,7 +61,7 @@ class AssignmentGateTest {
     private var now = Instant.parse("2026-12-03T10:00:00.123456Z")
     private var identityExists = true
     private var approvalRequired = false
-    private val assignments = mutableListOf<MutableMap<String, TypedValue?>>()
+    private val assignments = mutableListOf<MutableMap<String, RecordValue?>>()
     private val events = mutableListOf<AuditEventDraft>()
     private val appended = mutableListOf<Pair<TenantId, EventDraft>>()
     private var counter = 0L
@@ -120,7 +121,7 @@ class AssignmentGateTest {
                 typeId: String,
                 attributeId: String,
                 match: ValueMatch,
-                values: List<TypedValue>,
+                values: List<RecordValue>,
                 after: UUID?,
                 limit: Int,
             ) = error("nicht erwartet")
@@ -191,7 +192,7 @@ class AssignmentGateTest {
                 tx: Transaction,
                 tenantId: TenantId?,
                 table: String,
-                key: List<TypedValue>,
+                key: List<RecordValue>,
                 lock: LockMode,
             ): Record? = error("nicht erwartet")
 
@@ -203,7 +204,7 @@ class AssignmentGateTest {
                 tx: Transaction,
                 tenantId: TenantId?,
                 table: String,
-                key: List<TypedValue>,
+                key: List<RecordValue>,
                 expected: Record,
                 changes: Record,
             ): Boolean {
@@ -220,7 +221,7 @@ class AssignmentGateTest {
                 tx: Transaction,
                 tenantId: TenantId?,
                 table: String,
-                key: List<TypedValue>,
+                key: List<RecordValue>,
                 expected: Record,
             ): Boolean = throw UnsupportedOperationException()
 

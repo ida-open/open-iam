@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -188,11 +189,62 @@ class PostgresRecordValuesDurchstichTest {
         }
     }
 
-    private fun lockedRead(tx: Transaction, tenant: TenantId, key: List<TypedValue>, find: Boolean, mode: LockMode) =
+    @Test
+    fun `gesperrte Indexseite prüft nach dem Warten die Reihenfolge und gibt den alten Schlüssel frei`() {
+        val tenant = TenantId("page_changed")
+        val stale = rank("stale", 1)
+        val current = rank("current", 2)
+        val moved = rank("stale", 3)
+        inTenant(tenant) { tx ->
+            store.insert(tx, tenant, RANKS, stale)
+            store.insert(tx, tenant, RANKS, current)
+        }
+        val readerPid = CompletableFuture<Int>()
+        val readerHasPage = CompletableFuture<RecordPage>()
+        val release = CountDownLatch(1)
+        val query = RecordQuery("blf_record_rank_order", limit = 1, lock = LockMode.EXCLUSIVE)
+        Executors.newFixedThreadPool(2).use { executor ->
+            try {
+                val reader = inTenant(tenant) { tx ->
+                    assertEquals(stale, store.get(tx, tenant, RANKS, listOf(text("stale")), LockMode.EXCLUSIVE))
+                    val task = executor.submit {
+                        worker(readerPid).execute(TransactionScope.Tenant(tenant)) { waiting ->
+                            readerHasPage.complete(store.find(waiting, tenant, RANKS, query))
+                            assertTrue(release.await(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                        }
+                    }
+                    awaitWait(readerPid)
+                    assertTrue(store.update(tx, tenant, RANKS, listOf(text("stale")), stale,
+                        Record(mapOf("rank" to moved.fields.getValue("rank")))))
+                    task
+                }
+                assertEquals(listOf(current), readerHasPage.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).records)
+                val nextWaiterPid = CompletableFuture<Int>()
+                val next = executor.submit<Record?> {
+                    worker(nextWaiterPid).execute(TransactionScope.Tenant(tenant)) { waiting ->
+                        store.get(waiting, tenant, RANKS, listOf(text("current")), LockMode.SHARED)
+                    }
+                }
+                awaitWait(nextWaiterPid)
+                assertEquals(moved, independent().execute(TransactionScope.Tenant(tenant)) { tx ->
+                    store.get(tx, tenant, RANKS, listOf(text("stale")), LockMode.EXCLUSIVE)
+                })
+                release.countDown()
+                reader.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                assertEquals(current, next.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            } finally {
+                release.countDown()
+            }
+        }
+    }
+
+    private fun rank(id: String, rank: Long) = Record(mapOf("id" to text(id), "rank" to TypedValue.Integer(rank)))
+
+    private fun lockedRead(tx: Transaction, tenant: TenantId, key: List<RecordValue>, find: Boolean, mode: LockMode) =
         if (find) store.find(tx, tenant, KEYS, RecordQuery(null, key, limit = 1, lock = mode)).records.single()
         else store.get(tx, tenant, KEYS, key, mode)
 
-    private fun inIndependent(tenant: TenantId, table: String, key: List<TypedValue>) {
+    private fun inIndependent(tenant: TenantId, table: String, key: List<RecordValue>) {
         assertNull(independent().execute(TransactionScope.Tenant(tenant)) { tx ->
             store.get(tx, tenant, table, key, LockMode.EXCLUSIVE)
         })
@@ -255,6 +307,7 @@ class PostgresRecordValuesDurchstichTest {
         const val OTHER_KEYS = "blf_record_other_key_probe"
         const val CORRELATIONS = "blf_record_correlation_probe"
         const val UUIDS = "blf_record_uuid_probe"
+        const val RANKS = "blf_record_rank_probe"
         val TABLES = """
             CREATE TABLE $VALUES (
                 tenant_id text NOT NULL, order_id uuid NOT NULL, label text NOT NULL, amount numeric(18,3) NOT NULL,
@@ -268,6 +321,8 @@ class PostgresRecordValuesDurchstichTest {
                 PRIMARY KEY (tenant_id, correlation_id));
             CREATE UNIQUE INDEX blf_record_correlation_marker ON $CORRELATIONS (tenant_id, marker);
             CREATE TABLE $UUIDS (tenant_id text, record_id uuid, PRIMARY KEY (tenant_id, record_id));
+            CREATE TABLE $RANKS (tenant_id text, id text, rank bigint NOT NULL, PRIMARY KEY (tenant_id, id));
+            CREATE INDEX blf_record_rank_order ON $RANKS (tenant_id, rank);
         """.trimIndent()
     }
 }

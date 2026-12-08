@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -13,7 +14,6 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
@@ -83,9 +83,9 @@ class RecordIdentityDirectoryTest {
 
     /** Datensätze einer Tabelle nach `identity_id`; mehr braucht der Vertrag nicht. */
     private class SingleTable : RecordStore {
-        val rows = mutableMapOf<List<TypedValue>, Record>()
+        val rows = mutableMapOf<List<RecordValue>, Record>()
 
-        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record? {
+        override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? {
             require(table == IdentityLifecycleRecorder.TABLE)
             return rows[key]
         }
@@ -94,7 +94,7 @@ class RecordIdentityDirectoryTest {
             rows[listOf(record.fields.getValue("identity_id")!!)] = record
         }
 
-        override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record) =
+        override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record, changes: Record) =
             throw UnsupportedOperationException()
 
         override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean =
@@ -104,7 +104,7 @@ class RecordIdentityDirectoryTest {
             tx: Transaction,
             tenantId: TenantId?,
             table: String,
-            key: List<TypedValue>,
+            key: List<RecordValue>,
             expected: Record,
         ): Boolean = throw UnsupportedOperationException()
 

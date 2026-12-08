@@ -139,7 +139,7 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         ProvisioningRecords.CREATION_TABLE to listOf("target_id", "object_id"),
     )
     private val indexes = mapOf(ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"))
-    private var rows = mutableMapOf<Triple<TenantId, String, List<TypedValue>>, Record>()
+    private var rows = mutableMapOf<Triple<TenantId, String, List<RecordValue>>, Record>()
 
     override fun snapshot(): () -> Unit {
         val copy = rows.toMap()
@@ -148,7 +148,7 @@ class MemoryRecordStore : RecordStore, Snapshottable {
 
     fun all(tenantId: TenantId, table: String): List<Record> = rows.filterKeys { it.first == tenantId && it.second == table }.values.toList()
 
-    override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode): Record? =
+    override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? =
         rows[Triple(requireNotNull(tenantId), table, key)]
 
     override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
@@ -160,7 +160,7 @@ class MemoryRecordStore : RecordStore, Snapshottable {
     /** Jedes `update`, dessen Änderung diese Funktion mit einer Ausnahme beantwortet, scheitert damit. */
     var failUpdateWhen: (Record) -> RuntimeException? = { null }
 
-    override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+    override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record, changes: Record): Boolean {
         failUpdateWhen(changes)?.let { throw it }
         val id = Triple(requireNotNull(tenantId), table, key)
         val current = rows[id] ?: return false
@@ -176,7 +176,7 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         expected: Record,
     ): Boolean = throw UnsupportedOperationException()
 
@@ -195,7 +195,7 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         return RecordPage(hits.take(query.limit))
     }
 
-    private fun compare(a: TypedValue?, b: TypedValue): Int = when (a) {
+    private fun compare(a: RecordValue?, b: RecordValue): Int = when (a) {
         is TypedValue.Integer -> a.value.compareTo((b as TypedValue.Integer).value)
         is RecordValue.DateTime -> a.value.compareTo((b as RecordValue.DateTime).value)
         is TypedValue.Text -> a.value.compareTo((b as TypedValue.Text).value)
@@ -354,7 +354,7 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         typeId: String,
         attributeId: String,
         match: ValueMatch,
-        values: List<TypedValue>,
+        values: List<RecordValue>,
         after: UUID?,
         limit: Int,
     ) = throw UnsupportedOperationException()

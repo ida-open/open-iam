@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.DecisionRef
@@ -82,8 +81,7 @@ internal class ObjectCommandContent(
         is TypedValue.Text -> value.value
         is TypedValue.Bool -> value.value
         is TypedValue.Integer -> value.value
-        is PseudonymizedValue, UndeterminedValue, is RecordValue ->
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        is PseudonymizedValue, UndeterminedValue -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         null -> null
     }
 

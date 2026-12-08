@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -15,11 +17,13 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.provisioning.OrderState
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
+import io.github.pt9912.openiam.iam.provisioning.Verification
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
@@ -174,6 +178,45 @@ class ProvisionierungsspeicherTest {
             ).records
         }
         assertEquals(listOf(TypedValue.Text("a")), due.map { it.fields["correlation_id"] })
+    }
+
+    @Test
+    fun `Sollzustand und Verifikation erhalten freie Zieltexte einschließlich U+0000`() {
+        val tenant = tenant()
+        val now = Instant.ofEpochMilli(1_234)
+        val grant = TargetGrant("realm-role", "reports\u0000reader", "group\u0000id")
+        val initial = order(tenant, now, "free-target-values")
+        val pending = initial.copy(desired = initial.desired.copy(assignments = listOf(grant)))
+        val verification = Verification(now, "connector\u0000object", listOf(grant), TargetObjectState.ACTIVE)
+        val completed = pending.copy(state = OrderState.VERIFIED, verification = verification, version = 2L)
+        val encoded = ProvisioningRecords.record(pending)
+        val changes = ProvisioningRecords.record(completed)
+        val key = ProvisioningRecords.orderKey(pending.orderId)
+        tx(tenant) { tx -> records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, encoded) }
+        tx(tenant) { tx ->
+            val loaded = records.get(tx, tenant, ProvisioningRecords.ORDER_TABLE, key, LockMode.EXCLUSIVE)!!
+            assertEquals(pending.desired, ProvisioningRecords.order(tenant, loaded).desired)
+            assertTrue(records.update(tx, tenant, ProvisioningRecords.ORDER_TABLE, key, loaded,
+                Record(ProvisioningRecords.mutable(completed))))
+        }
+        val reread = tx(tenant) { tx -> records.get(tx, tenant, ProvisioningRecords.ORDER_TABLE, key, LockMode.NONE)!! }
+        assertEquals(completed, ProvisioningRecords.order(tenant, reread))
+        connections().use { connection ->
+            connection.prepareStatement(
+                "SELECT desired, verification FROM iam_provisioning_order WHERE tenant_id = ? AND order_id = ?",
+            ).use { statement ->
+                statement.setString(1, tenant.value)
+                statement.setString(2, pending.orderId.toString())
+                statement.executeQuery().use { rows ->
+                    assertTrue(rows.next())
+                    listOf("desired", "verification").forEach { column ->
+                        assertEquals("text", rows.metaData.getColumnTypeName(rows.findColumn(column)))
+                        assertEquals((changes.fields.getValue(column) as TypedValue.Text).value, rows.getString(column))
+                        assertTrue(rows.getString(column).contains("\\u0000"))
+                    }
+                }
+            }
+        }
     }
 
     /** Fälliger Auftrag unter derselben Kennung in jedem Mandanten; `correlationId` unterscheidet sie. */

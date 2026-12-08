@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.ModelStand
@@ -300,7 +299,7 @@ class MemoryPolicy(private val store: MemoryDeterminations, private val defect: 
         if (resource.kind != ResourceKind.OBJECT || objectId == null) return Condition.ABSENT
         return when (read(view, resource.typeId.orEmpty(), objectId)?.properties?.get(attributeId)) {
             null -> Condition.ABSENT
-            UndeterminedValue, is PseudonymizedValue, is RecordValue -> Condition.UNKNOWN
+            UndeterminedValue, is PseudonymizedValue -> Condition.UNKNOWN
             else -> Condition.KNOWN
         }
     }

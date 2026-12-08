@@ -17,7 +17,7 @@ import java.util.UUID
 
 /** Physische Spaltenform, gegen die jede RecordStore-Bindung geprüft wird. */
 internal class RecordColumn(private val type: String, private val precision: Int, private val scale: Int) {
-    fun check(value: TypedValue?) {
+    fun check(value: RecordValue?) {
         if (value == null) return
         require(type == valueKind(value)) { "Werttyp passt nicht zur Spalte" }
         if (value is RecordValue.Decimal && precision > 0) {
@@ -26,7 +26,7 @@ internal class RecordColumn(private val type: String, private val precision: Int
         }
     }
 
-    fun read(rows: ResultSet, index: Int): TypedValue? = when (type) {
+    fun read(rows: ResultSet, index: Int): RecordValue? = when (type) {
         TEXT -> rows.getString(index)?.let { TypedValue.Text(it) }
         BOOLEAN -> rows.getBoolean(index).let { if (rows.wasNull()) null else TypedValue.Bool(it) }
         INTEGER -> rows.getLong(index).let { if (rows.wasNull()) null else TypedValue.Integer(it) }
@@ -67,7 +67,7 @@ internal class RecordColumn(private val type: String, private val precision: Int
             else -> name
         }
 
-        fun valueKind(value: TypedValue): String = when (value) {
+        fun valueKind(value: RecordValue): String = when (value) {
             is TypedValue.Text -> TEXT
             is TypedValue.Bool -> BOOLEAN
             is TypedValue.Integer -> INTEGER
@@ -81,14 +81,15 @@ internal class RecordColumn(private val type: String, private val precision: Int
     }
 }
 
-internal fun PreparedStatement.bindRecord(index: Int, value: TypedValue?) {
+internal fun PreparedStatement.bindRecord(index: Int, value: RecordValue?) {
     when (value) {
         is RecordValue.Decimal -> setBigDecimal(index, value.value)
         is RecordValue.Date -> setObject(index, value.value)
         is RecordValue.DateTime -> setObject(index, value.value.truncatedTo(ChronoUnit.MICROS).atOffset(ZoneOffset.UTC))
         is RecordValue.Uuid -> setObject(index, value.value)
         is RecordValue.Json -> setObject(index, canonicalRecordJson(value.value), java.sql.Types.OTHER)
-        else -> bind(this, index, value)
+        is TypedValue -> bind(this, index, value)
+        null -> bind(this, index, null)
     }
 }
 
@@ -115,7 +116,7 @@ private fun canonicalNumber(value: BigDecimal): String {
 private const val MAX_JSON_INTEGRAL_DIGITS = 131_072
 private const val MAX_JSON_FRACTIONAL_DIGITS = 16_383
 
-internal fun recordLockValue(value: TypedValue): List<String> = listOf(RecordColumn.valueKind(value), when (value) {
+internal fun recordLockValue(value: RecordValue): List<String> = listOf(RecordColumn.valueKind(value), when (value) {
     is TypedValue.Text -> value.value
     is TypedValue.Bool -> value.value.toString()
     is TypedValue.Integer -> value.value.toString()

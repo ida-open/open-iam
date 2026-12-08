@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -33,7 +34,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
@@ -48,11 +48,11 @@ import org.junit.jupiter.api.assertThrows
 
 /** Datensätze im Speicher je Mandant und Tabelle; eine Transaktion wird gemeinsam sichtbar oder gar nicht. */
 internal class MemoryRecords(private val keys: Map<String, List<String>>) : RecordStore {
-    var rows = mapOf<Pair<TenantId, String>, Map<List<TypedValue>, Record>>()
+    var rows = mapOf<Pair<TenantId, String>, Map<List<RecordValue>, Record>>()
 
     private fun keyOf(table: String, record: Record) = keys.getValue(table).map { record.fields.getValue(it)!! }
 
-    override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, lock: LockMode) =
+    override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
         rows[requireNotNull(tenantId) to table]?.get(key)
 
     override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
@@ -61,7 +61,7 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
         rows = rows + ((requireNotNull(tenantId) to table) to current + (keyOf(table, record) to record))
     }
 
-    override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+    override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record, changes: Record): Boolean {
         val current = rows[requireNotNull(tenantId) to table].orEmpty()
         val stored = current[key] ?: return false
         if (expected.fields.any { (column, value) -> stored.fields[column] != value }) return false
@@ -79,7 +79,7 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
         tx: Transaction,
         tenantId: TenantId?,
         table: String,
-        key: List<TypedValue>,
+        key: List<RecordValue>,
         expected: Record,
     ): Boolean = throw UnsupportedOperationException()
 

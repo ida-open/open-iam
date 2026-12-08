@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -331,7 +330,6 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
 
     private fun formText(value: TypedValue): String? = when (value) {
         is TypedValue.Text -> value.value
-        is RecordValue -> null
         is PseudonymizedValue -> if (defect == Defect.FORM_TABLE_IGNORES_PSEUDONYMIZED) null else value.form
         else -> null
     }
