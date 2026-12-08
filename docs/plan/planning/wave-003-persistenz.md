@@ -49,7 +49,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-253](open/slice-253-auditkette-und-ausstellerschluessel-lesen.md) | Auditkette und Ausstellerschlüssel lesen | `SPEC-222` · `SPEC-441` · `SPEC-480` |
 | [slice-254](in-progress/slice-254-recordstore-fuer-die-installation.md) | RecordStore für die Installation | SPEC-446, SPEC-532 |
 | [slice-255](in-progress/slice-255-rechte-und-paketzaehler-in-postgresql.md) | Rechte- und Paketzähler in PostgreSQL | SPEC-386, SPEC-441 |
-| [slice-256](open/slice-256-commandstore-in-postgresql.md) | CommandStore in PostgreSQL | SPEC-441, SPEC-443 |
+| [slice-256](in-progress/slice-256-commandstore-in-postgresql.md) | CommandStore in PostgreSQL | SPEC-441, SPEC-443 |
 | [slice-257](open/slice-257-objekt-und-relationsspeicher-am-abgeleiteten-schema.md) | Objekt- und Relationsspeicher am abgeleiteten Schema | SPEC-253 Nr. 10 d) · SPEC-256 · SPEC-441 Nr. 4 und Nr. 9 |
 | [slice-258](open/slice-258-outbox-in-postgresql-vollstaendig.md) | Outbox im produktiven PostgreSQL-Adapter vervollständigen | SPEC-402 Nr. 3 · SPEC-441 Nr. 5 und Nr. 9 |
 | [slice-259](open/slice-259-aktivierungsauftraege-und-offene-urheber-in-postgresql.md) | Aktivierungsaufträge, offene Urheber und Vermerke in PostgreSQL | SPEC-386 Nr. 8 und Nr. 9 · SPEC-441 Nr. 6 · SPEC-489 |
