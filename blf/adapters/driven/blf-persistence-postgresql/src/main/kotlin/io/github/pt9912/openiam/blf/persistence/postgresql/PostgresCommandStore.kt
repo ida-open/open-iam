@@ -95,8 +95,7 @@ class PostgresCommandStore : CommandStore {
         filter: String,
         bind: (PreparedStatement) -> Unit,
     ): Int {
-        require(limit >= 0) { "limit darf nicht negativ sein" }
-        if (limit == 0) return 0
+        require(limit > 0) { "limit muss positiv sein" }
         return connection.prepareStatement(
             "DELETE FROM blf_command WHERE (tenant_id, caller, operation, command_id) IN (" +
                 "SELECT tenant_id, caller, operation, command_id FROM blf_command WHERE tenant_id = ? $filter " +
