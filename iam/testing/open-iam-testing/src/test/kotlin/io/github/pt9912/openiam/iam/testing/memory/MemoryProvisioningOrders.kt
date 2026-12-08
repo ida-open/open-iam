@@ -147,6 +147,10 @@ class MemoryOrderWorld(
         return objects.any { (id, type) -> type == sourceTypeId && permission(c, action, id) }
     }
 
+    fun bothListRightsAtOneObject(c: SecurityContext): Boolean = sources.keys.any {
+        permission(c, ORDER_READ, it) && permission(c, ORDER_OBJECT_READ, it)
+    }
+
     fun readable(c: SecurityContext, e: OrderEntry) = e.readable &&
         permission(c, ORDER_READ, e.subjectId) && permission(c, ORDER_OBJECT_READ, e.subjectId)
 
@@ -169,6 +173,7 @@ class MemoryOrderWorld(
 enum class OrderDefect {
     ORDER_STARTS_AT_ZERO,
     TYPE_PERMISSION_NEEDS_ORDER,
+    LIST_REQUIRES_SHARED_OBJECT,
     READ_UNCHECKED,
     READ_DECIDE_PERMISSION_ACCEPTED,
     READ_FOREIGN_TENANT,
@@ -334,6 +339,7 @@ class MemoryProvisioningOrders(
         val readableTypes = types.filter { world.typePermission(c, ORDER_OBJECT_READ, it) }
         val allowed = when {
             on(OrderDefect.LIST_REQUIRES_TYPE_WIDE_READ) -> READ in c.permissions && ORDER_OBJECT_READ in c.permissions
+            on(OrderDefect.LIST_REQUIRES_SHARED_OBJECT) -> world.bothListRightsAtOneObject(c)
             on(OrderDefect.LIST_IGNORES_SHARED_TYPE) -> orderTypes.isNotEmpty() && readableTypes.isNotEmpty()
             else -> orderTypes.any { it in readableTypes }
         }

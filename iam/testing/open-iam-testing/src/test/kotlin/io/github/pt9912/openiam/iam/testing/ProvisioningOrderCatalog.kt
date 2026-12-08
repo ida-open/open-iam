@@ -18,6 +18,7 @@ internal object ProvisioningOrderCatalog {
     val defects: Map<OrderDefect, Set<String>> = rows(
         OrderDefect.ORDER_STARTS_AT_ZERO to listOf(1, 4),
         OrderDefect.TYPE_PERMISSION_NEEDS_ORDER to listOf(2, 8),
+        OrderDefect.LIST_REQUIRES_SHARED_OBJECT to listOf(2),
         OrderDefect.READ_UNCHECKED to listOf(1),
         OrderDefect.READ_DECIDE_PERMISSION_ACCEPTED to listOf(1),
         OrderDefect.READ_FOREIGN_TENANT to listOf(1),
