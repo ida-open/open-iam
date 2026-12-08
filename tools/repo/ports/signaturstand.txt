@@ -1,0 +1,1939 @@
+format 1
+modul blf-api
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AccessSources.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+sealed interface RoleAssignmentCandidate {
+data class Assignment( val assignmentId: String, val roleId: String, val permissions: Set<String>, val validFrom: Instant, val validTo: Instant?, ) : RoleAssignmentCandidate
+data class OpenAssignRequest( val requestId: String, val roleId: String, val permissions: Set<String>, val validFrom: Instant?, val validTo: Instant?, ) : RoleAssignmentCandidate
+}
+interface EffectiveRoleSource {
+fun effective(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): List<RoleGrant>
+fun unended(tx: Transaction, tenantId: TenantId, identityId: UUID): List<RoleAssignmentCandidate>
+}
+interface PlannedRelationSource {
+fun planned(tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?): List<RelationRef>
+}
+data class Responsible(val identityId: UUID, val dormant: Boolean)
+data class OwnersOfRole(val count: Long, val owners: List<Responsible>)
+data class ResponsibleRole(val roleId: String, val dormant: Boolean)
+data class RolesOfIdentity(val count: Long, val roles: List<ResponsibleRole>)
+interface ResponsibilitySource {
+fun ownersOf(tx: Transaction, tenantId: TenantId, roleId: String): OwnersOfRole
+fun rolesOf(tx: Transaction, tenantId: TenantId, identityId: UUID): RolesOfIdentity
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt
+package io.github.pt9912.openiam.blf.api
+data class AllowlistState(val version: Long, val changed: Boolean)
+interface AllowlistPort {
+fun apply(scope: TransactionScope, entries: List<AllowlistEntry>, changedBy: Actor? = null): AllowlistState
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Archives.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class ArchivePage<E>(val entries: List<E>, val nextCursor: String?)
+data class DeletionEntry(val tenantId: TenantId, val objectId: UUID?, val deletedAt: Instant)
+enum class MarkCategory { SOURCE_BLOCK, SOURCE_HOLDBACK, ACCOUNT_EXEMPTION }
+enum class MarkOp { SET, CLEAR }
+data class MarkEntry( val tenantId: TenantId, val category: MarkCategory, val markId: String, val op: MarkOp, val payload: String?, val recordedAt: Instant, )
+interface DeletionLogArchive {
+fun append(entry: DeletionEntry)
+fun list(tenantId: TenantId, since: Instant, cursor: String?, limit: Int): ArchivePage<DeletionEntry>
+}
+interface DurableMarkArchive {
+fun append(entry: MarkEntry)
+fun list(tenantId: TenantId, category: MarkCategory, cursor: String?, limit: Int): ArchivePage<MarkEntry>
+fun purge(tenantId: TenantId)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Audit.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class Actor(val issuer: String, val principalId: String)
+data class ObjectRef(val kind: String, val typeId: String?, val id: String, val version: Long?)
+data class Approver(val issuer: String, val principalId: String, val identityId: String)
+data class Governance( val transition: String, val fromState: String? = null, val toState: String? = null, val identityId: String? = null, val roleId: String? = null, val requestId: String? = null, val bundleId: String? = null, val assignmentId: String? = null, val packageId: String? = null, val sodRuleId: String? = null, val campaignId: String? = null, val offerId: String? = null, val targetId: String? = null, val grantId: String? = null, val stage: Long? = null, val representedIdentityId: String? = null, val deputyIdentityId: String? = null, val deputyshipId: String? = null, val validFrom: Instant? = null, val validTo: Instant? = null, val endReason: String? = null, val failureReason: String? = null, val blockCause: String? = null, val approver: Approver? = null, val before: Map<String, Any>? = null, val after: Map<String, Any>? = null, ) {
+init {}
+}
+data class Drift( val targetId: String, val finding: String, val count: Long? = null, val identityId: String? = null, val accountRef: String? = null, val found: Boolean? = null, val foundAccountRef: String? = null, )
+data class AuditEventDraft( val tenantId: TenantId?, val auditId: UUID, val actor: Actor, val action: String, val objectRef: ObjectRef, val occurredAt: Instant, val correlationId: String, val outcome: String, val reasonCode: String? = null, val rulePackageId: String? = null, val rulePackageVersion: String? = null, val governance: Governance? = null, val drift: Drift? = null, val installationId: String? = null, val lifecycle: LifecycleChange? = null, val policyChange: PolicyChange? = null, val tenantChange: TenantChange? = null, val evaluations: List<AuditEvaluation>? = null, val decisionId: UUID? = null, val allowlistChange: AllowlistChange? = null, val ruleApproval: RuleApprovalChange? = null, val archiveChange: AuditDecisionJustification? = null, val messagingChange: AuditDecisionJustification? = null, val chainMaintenance: AuditChainMaintenance? = null, val rejectionSummary: IssuerRejectionSummary? = null, val confirmation: CalculationConfirmation? = null, val organisation: AuditOrganisationChange? = null, val zoneChange: AuditZoneChange? = null, val principalLink: AuditPrincipalLink? = null, val principalOpening: AuditPrincipalOpening? = null, val reidentification: AuditReidentification? = null, val pseudonymizationRun: AuditPseudonymizationRun? = null, val rightsChange: AuditRightsChange? = null, val referenceRemoval: AuditReferenceRemoval? = null, val source: AuditSourceChange? = null, val sourceRun: AuditSourceRun? = null, val inventory: AuditInventory? = null, val targetSetting: AuditTargetSetting? = null, val targetChange: AuditTargetChange? = null, val bindingChange: AuditBindingChange? = null, val accountRelease: AuditAccountRelease? = null, ) {
+init {}
+constructor( tenantId: TenantId, auditId: UUID, actor: Actor, action: String, objectRef: ObjectRef, occurredAt: Instant, correlationId: String, outcome: String, reasonCode: String?, rulePackageId: String?, rulePackageVersion: String?, governance: Governance?, drift: Drift?, ) : this( tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome, reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId = null, )
+constructor( tenantId: TenantId?, auditId: UUID, actor: Actor, action: String, objectRef: ObjectRef, occurredAt: Instant, correlationId: String, outcome: String, reasonCode: String? = null, rulePackageId: String? = null, rulePackageVersion: String? = null, governance: Governance? = null, drift: Drift? = null, installationId: String? = null, lifecycle: LifecycleChange? = null, policyChange: PolicyChange? = null, tenantChange: TenantChange? = null, ) : this( tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome, reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId, lifecycle, policyChange, tenantChange, evaluations = null, )
+constructor( tenantId: TenantId?, auditId: UUID, actor: Actor, action: String, objectRef: ObjectRef, occurredAt: Instant, correlationId: String, outcome: String, reasonCode: String? = null, rulePackageId: String? = null, rulePackageVersion: String? = null, governance: Governance? = null, drift: Drift? = null, installationId: String? = null, lifecycle: LifecycleChange? = null, policyChange: PolicyChange? = null, tenantChange: TenantChange? = null, evaluations: List<AuditEvaluation>? = null, decisionId: UUID? = null, allowlistChange: AllowlistChange? = null, ruleApproval: RuleApprovalChange? = null, archiveChange: AuditDecisionJustification? = null, messagingChange: AuditDecisionJustification? = null, chainMaintenance: AuditChainMaintenance? = null, rejectionSummary: IssuerRejectionSummary? = null, confirmation: CalculationConfirmation? = null, ) : this( tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome, reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId, lifecycle, policyChange, tenantChange, evaluations, decisionId, allowlistChange, ruleApproval, archiveChange, messagingChange, chainMaintenance, rejectionSummary, confirmation, organisation = null, )
+constructor( tenantId: TenantId?, auditId: UUID, actor: Actor, action: String, objectRef: ObjectRef, occurredAt: Instant, correlationId: String, outcome: String, reasonCode: String? = null, rulePackageId: String? = null, rulePackageVersion: String? = null, governance: Governance? = null, drift: Drift? = null, installationId: String? = null, lifecycle: LifecycleChange? = null, policyChange: PolicyChange? = null, tenantChange: TenantChange? = null, evaluations: List<AuditEvaluation>? = null, decisionId: UUID? = null, allowlistChange: AllowlistChange? = null, ruleApproval: RuleApprovalChange? = null, archiveChange: AuditDecisionJustification? = null, messagingChange: AuditDecisionJustification? = null, chainMaintenance: AuditChainMaintenance? = null, rejectionSummary: IssuerRejectionSummary? = null, confirmation: CalculationConfirmation? = null, organisation: AuditOrganisationChange? = null, zoneChange: AuditZoneChange? = null, principalLink: AuditPrincipalLink? = null, principalOpening: AuditPrincipalOpening? = null, reidentification: AuditReidentification? = null, pseudonymizationRun: AuditPseudonymizationRun? = null, rightsChange: AuditRightsChange? = null, referenceRemoval: AuditReferenceRemoval? = null, ) : this( tenantId, auditId, actor, action, objectRef, occurredAt, correlationId, outcome, reasonCode, rulePackageId, rulePackageVersion, governance, drift, installationId, lifecycle, policyChange, tenantChange, evaluations, decisionId, allowlistChange, ruleApproval, archiveChange, messagingChange, chainMaintenance, rejectionSummary, confirmation, organisation, zoneChange, principalLink, principalOpening, reidentification, pseudonymizationRun, rightsChange, referenceRemoval, source = null, )
+}
+data class AuditEvent(val draft: AuditEventDraft, val previousHash: String, val eventHash: String)
+data class AuditHead(val auditId: UUID?, val eventHash: String?)
+data class AuditRecord(val event: AuditEvent, val appendedAt: Instant)
+interface AuditLog {
+fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord
+}
+data class AuditGap(val fromSequence: Long, val toSequence: Long, val from: Instant, val to: Instant)
+data class AuditCheckpoint( val tenantId: TenantId?, val sequence: Long, val headAuditId: UUID, val headHash: String, val anchorHash: String, val signedAt: Instant, val keyId: String, val gap: AuditGap?, val signature: String, )
+interface AuditChainStore {
+fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
+fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord>
+fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint>
+fun saveCheckpoint(tx: Transaction, scope: TransactionScope, checkpoint: AuditCheckpoint)
+fun removeCheckpoints(tx: Transaction, scope: TransactionScope)
+fun archive(tx: Transaction, scope: TransactionScope, throughAuditId: UUID)
+fun remove(tx: Transaction, scope: TransactionScope, throughAuditId: UUID)
+}
+class AuditCursorNotFound : IllegalArgumentException("Die Audit-Kette führt den Cursor nicht")
+interface AuditWriter {
+fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditChanges.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.LocalDate
+enum class AuditLifecycleTransition {
+CREATE, DEACTIVATE, CHANGE_REASON, SET_RETURN_DATE, SET_ENTRY_DATE, SET_EXIT_DATE, SET_REJOIN_DATE, REACTIVATE,
+RETURN_DUE, ENTRY_DUE, EXIT_DUE, REJOIN_DUE, DELETE_DUE,
+}
+enum class AuditLifecycleState { PLANNED, ACTIVE, DISABLED, DELETED }
+enum class AuditLifecycleReason { LEFT, TEMPORARY_ABSENCE, SECURITY_HOLD }
+enum class AuditLifecycleTrigger {
+PRINCIPAL, SYSTEM_RETURN_DUE, SYSTEM_ENTRY_DUE, SYSTEM_EXIT_DUE, SYSTEM_REJOIN_DUE, SYSTEM_DELETE_DUE,
+}
+data class LifecycleChange( val transition: AuditLifecycleTransition, val toState: AuditLifecycleState, val trigger: AuditLifecycleTrigger, val fromState: AuditLifecycleState? = null, val fromReason: AuditLifecycleReason? = null, val toReason: AuditLifecycleReason? = null, val returnDate: LocalDate? = null, val entryDate: LocalDate? = null, val exitDate: LocalDate? = null, val rejoinDate: LocalDate? = null, val deleteSkippedTargets: List<String>? = null, val sourceId: String? = null, ) {
+init {}
+}
+enum class PolicyChangeParameter {
+TRANSPORT_TLS_RSA_MIN_BITS, TRANSPORT_TLS_CERT_PKCS1, TRANSPORT_TLS_REVOCATION_CHECK, TOKEN_RSA_MIN_BITS,
+}
+sealed interface PolicyChangeValue {
+data class RsaMinBits(val value: Int) : PolicyChangeValue {
+init {}
+}
+enum class CertificatePkcs1 : PolicyChangeValue { ALLOW, DENY }
+enum class RevocationCheck : PolicyChangeValue { REQUIRE, OFF }
+}
+data class PolicyChange( val parameter: PolicyChangeParameter, val scope: String, val previousValue: PolicyChangeValue, val newValue: PolicyChangeValue, val justification: String, ) {
+init {}
+}
+enum class TenantChangeTransition { CREATE, SUSPEND, RESUME, REQUEST_DELETION, CANCEL_DELETION, DELETE_DUE }
+data class TenantChange( val transition: TenantChangeTransition, val toState: TenantState, val fromState: TenantState? = null, )
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditCoreChanges.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class AuditEvaluation( val packageId: String, val rulePackageVersion: String, val decisionId: UUID? = null, val matchedRuleIds: List<String>, )
+data class AllowlistChange( val addedKeyIds: List<String>, val removedKeyIds: List<String>, val changedKeyIds: List<String>, )
+enum class RuleApprovalTransition { RECEIVED, ACTIVATED, LOADED }
+data class AuditApprovalSigner(val issuer: String, val principalId: String, val keyId: String)
+data class RuleApprovalChange( val transition: RuleApprovalTransition, val version: String, val digest: String, val author: AuditApprovalSigner? = null, val approver: AuditApprovalSigner? = null, ) {
+init {}
+}
+data class AuditDecisionJustification(val justification: String) {
+init {}
+}
+data class AuditRetentionRange(val count: Long, val from: Instant, val to: Instant) {
+init {}
+}
+data class AuditChainMaintenance( val transferred: AuditRetentionRange? = null, val removed: AuditRetentionRange? = null, val lastRemovedHash: String? = null, val restoreId: String? = null, val gap: AuditGap? = null, val headAuditId: UUID? = null, ) {
+init {}
+}
+data class IssuerRejectionSummary(val count: Long, val from: Instant, val to: Instant) {
+init {}
+}
+data class CalculationConfirmation(val attributeId: String)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditIdentityChanges.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+enum class AuditDormantLinkKind { RELATION, ROLE_OWNER, ROLE_APPROVER, OFFER_APPROVER, REVIEWER }
+data class AuditOrganisationChange( val transition: String, val identityId: UUID? = null, val unitId: UUID? = null, val parentUnitId: UUID? = null, val previousParentUnitId: UUID? = null, val managerId: UUID? = null, val previousManagerId: UUID? = null, val responsibleId: UUID? = null, val previousResponsibleId: UUID? = null, val linkKind: AuditDormantLinkKind? = null, val relationTypeId: String? = null, val linkSourceId: UUID? = null, val linkTargetId: UUID? = null, val sourceId: UUID? = null, val linkRef: String? = null, ) {
+@Deprecated("Frühere Audit-Feldform", level = DeprecationLevel.HIDDEN) constructor( transition: String, identityId: UUID? = null, unitId: UUID? = null, parentUnitId: UUID? = null, previousParentUnitId: UUID? = null, managerId: UUID? = null, previousManagerId: UUID? = null, responsibleId: UUID? = null, previousResponsibleId: UUID? = null, linkKind: AuditDormantLinkKind? = null, relationTypeId: String? = null, linkSourceId: UUID? = null, linkTargetId: UUID? = null, sourceId: UUID? = null, ) : this(transition, identityId, unitId, parentUnitId, previousParentUnitId, managerId, previousManagerId, responsibleId, previousResponsibleId, linkKind, relationTypeId, linkSourceId, linkTargetId, sourceId, null)
+}
+data class AuditZoneChange(val from: ZoneId, val to: ZoneId) {
+init {}
+}
+enum class AuditPrincipalLinkTransition {
+REQUESTED, LINKED, RELINKED, UNLINKED, DETACHED, REJECTED, WITHDRAWN, EXPIRED, LAPSED,
+}
+sealed interface AuditPrincipalLink {
+data class Change( val transition: AuditPrincipalLinkTransition, val linkId: UUID? = null, val requestId: UUID? = null, val issuer: String? = null, val principalId: String? = null, val identityId: UUID? = null, val previousIdentityId: UUID? = null, val reopened: Boolean? = null, val openingUntil: Instant? = null, ) : AuditPrincipalLink {
+init {}
+}
+data class ContextRejected(val identityId: UUID? = null) : AuditPrincipalLink
+}
+enum class AuditPrincipalOpeningTransition { OPENED, CLOSED }
+data class AuditPrincipalOpening( val transition: AuditPrincipalOpeningTransition, val openingId: String, val until: Instant, )
+enum class AuditReidentificationPhase { REQUESTED, APPROVED, REJECTED, EXECUTED, TARGET_APPLY, MIGRATION }
+enum class AuditReidentificationPurpose {
+DATA_SUBJECT_REQUEST, SECURITY_INCIDENT, LEGAL_OBLIGATION, OPERATIONAL_SUPPORT, TARGET_APPLY, MIGRATION,
+}
+data class AuditReidentification( val phase: AuditReidentificationPhase, val purpose: AuditReidentificationPurpose, val attributeIds: List<String>, val grantId: UUID? = null, val objectCount: Long? = null, ) {
+init {}
+}
+data class AuditPseudonymizationRun(val runId: UUID, val processed: Long, val total: Long) {
+init {}
+}
+data class AuditRightsChange(val attributeIds: List<String>, val relationTypeIds: List<String>)
+enum class AuditReferenceRemovalPhase { STARTED, COMPLETED }
+enum class AuditReferenceRemovalOutcome { REMOVED, NOT_FOUND, KEPT }
+data class AuditReferenceRemovalEntry( val entryRef: String, val valueRef: String, val attribute: String? = null, val outcome: AuditReferenceRemovalOutcome? = null, )
+data class AuditReferenceRemoval( val targetId: String, val count: Long, val includeHeld: Boolean, val phase: AuditReferenceRemovalPhase? = null, val keyId: String? = null, val accountRef: String? = null, val references: List<AuditReferenceRemovalEntry>? = null, ) {
+init {}
+}
+hasRef("PRINCIPAL_CHANGE_REQUEST", change.requestId?.toString()) ||
+(outcome == "REJECTED" && change.linkId == null && change.requestId == null && hasRef("TENANT", tenantId?.value))
+.toSet() + "RECALCULATION_ATTEMPTS_EXHAUSTED"
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditKeys.kt
+package io.github.pt9912.openiam.blf.api
+import java.security.PublicKey
+import java.time.Instant
+enum class AuditKeyAlgorithm { ED25519, ECDSA_P256 }
+data class AuditSigningKey( val tenantId: TenantId?, val keyId: String, val algorithm: AuditKeyAlgorithm, val publicKey: PublicKey, val validFrom: Instant, val validUntil: Instant? = null, val revokedAt: Instant? = null, val compromisedFrom: Instant? = null, )
+interface AuditKeyProvider {
+fun keys(scope: TransactionScope): List<AuditSigningKey>
+fun sign(scope: TransactionScope, keyId: String, data: ByteArray): ByteArray
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditOrganisationFields.kt
+package io.github.pt9912.openiam.blf.api
+import kotlin.reflect.KProperty1
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditQuery.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+data class AuditEntry(val event: AuditEvent, val restricted: Boolean)
+data class AuditPage(val items: List<AuditEntry>, val nextCursor: UUID?)
+interface AuditQueryPort {
+fun list(context: SecurityContext, cursor: UUID?, limit: Int?): AuditPage
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditSourceAndTargetChanges.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+data class AuditSourceChange(val sourceId: UUID, val runId: UUID, val releasedBy: Actor? = null)
+enum class AuditSourceRunState { RUNNING, HELD, APPLYING, APPLIED, PROBED, FAILED, EXPIRED, SUPERSEDED }
+enum class AuditSourceHoldReasonCode { FIRST_RUN, EMPTY_SOURCE, LOSS_THRESHOLD, CHANGE_THRESHOLD }
+data class AuditSourceHoldReason( val reason: AuditSourceHoldReasonCode, val affected: Long, val base: Long, val percent: Int, val minimum: Int, ) {
+init {}
+}
+data class AuditSourceRun( val transition: String, val state: AuditSourceRunState, val holdReasons: List<AuditSourceHoldReason>? = null, val counts: Map<String, Long>? = null, ) {
+init {}
+}
+class AuditAccountSearchValue(bytes: ByteArray) {
+init {}
+fun toByteArray(): ByteArray = value.copyOf()
+override fun equals(other: Any?): Boolean = other is AuditAccountSearchValue && value.contentEquals(other.value)
+override fun hashCode(): Int = value.contentHashCode()
+}
+data class AuditInventory( val transition: String, val targetId: String, val identityId: UUID? = null, val exemptionId: UUID? = null, val accountRef: AuditAccountSearchValue? = null, ) {
+init {}
+}
+data class AuditTargetSetting(val enabled: Boolean)
+data class AuditReleasedField(val sourceTypeId: String, val field: String)
+data class AuditTargetChange( val transition: String, val changeId: UUID? = null, val derivationId: UUID? = null, val subjectId: UUID? = null, val state: String? = null, val releasedFields: List<AuditReleasedField>? = null, ) {
+init {}
+}
+enum class AuditSingleHolderTransition { DECLARED, CHANGED, WITHDRAWN }
+data class AuditSingleHolderChange( val bindingId: String, val targetId: String, val objectClass: String, val change: AuditSingleHolderTransition, val justification: String? = null, ) {
+init {}
+}
+data class AuditBindingChange( val added: List<String>, val removed: List<String>, val changed: List<String>, val singleHolder: List<AuditSingleHolderChange> = emptyList(), ) {
+init {}
+}
+data class AuditAccountRelease(val targetIds: List<String>)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditVerification.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+enum class VerificationResult { OK, FINDINGS, NOT_EXECUTED }
+enum class FindingSeverity { MANIPULATION, NOTICE }
+enum class FindingCode(val severity: FindingSeverity) {
+HASH_MISMATCH(FindingSeverity.MANIPULATION),
+CHAIN_BROKEN(FindingSeverity.MANIPULATION),
+CHECKPOINT_HEAD_MISMATCH(FindingSeverity.MANIPULATION),
+CHECKPOINT_SIGNATURE_INVALID(FindingSeverity.MANIPULATION),
+CHECKPOINT_KEY_UNKNOWN(FindingSeverity.MANIPULATION),
+CHECKPOINT_SEQUENCE_GAP(FindingSeverity.MANIPULATION),
+CHECKPOINT_NEWEST_MISSING(FindingSeverity.MANIPULATION),
+RESTORE_GAP(FindingSeverity.NOTICE),
+CHECKPOINT_OVERDUE(FindingSeverity.NOTICE),
+KEY_COMPROMISED_WINDOW(FindingSeverity.NOTICE),
+}
+data class Finding( val code: FindingCode, val sequence: Long? = null, val auditId: UUID? = null, val windowFrom: Instant? = null, val windowTo: Instant? = null, ) {
+val severity: FindingSeverity get() = code.severity
+}
+data class ChainVerification( val tenantId: TenantId?, val result: VerificationResult, val checkedFromAuditId: UUID? = null, val checkedToAuditId: UUID? = null, val unprotectedFromAuditId: UUID? = null, val findings: List<Finding> = emptyList(), ) {
+init {}
+}
+enum class RetentionFinding { CHECKPOINT_SIGNING_UNAVAILABLE }
+data class RetentionReport( val archived: Long, val removed: Long, val finding: RetentionFinding? = null, val verification: ChainVerification? = null, )
+interface AuditVerifier {
+fun verifyChain(tenantId: TenantId, lastKnownSequence: Long?): ChainVerification
+fun verifyInstallationChain(lastKnownSequence: Long?): ChainVerification
+}
+interface AuditRetention {
+fun run(tenantId: TenantId): RetentionReport
+fun runInstallation(): RetentionReport
+}
+interface AuditRecovery {
+fun recordRestore(tenantId: TenantId, restoreId: String, lastKnownSequence: Long?)
+fun recordInstallationRestore(restoreId: String, lastKnownSequence: Long?)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+enum class ResourceKind { OBJECT, NEW, ALL_OF_TYPE, ANY_OF_TYPE, RECORD, TENANT }
+enum class RecordKind { ASSIGNMENT, ACCESS_REQUEST, CAMPAIGN }
+data class ProposedRelation(val relationTypeId: String, val targetId: UUID)
+data class Reviewer(val identityId: String, val dormant: Boolean)
+data class RecordLinks( val beneficiary: String? = null, val requestedRole: String? = null, val requestedTarget: String? = null, val reviewers: List<Reviewer> = emptyList(), )
+data class Resource( val kind: ResourceKind, val typeId: String?, val objectId: UUID? = null, val proposed: Map<String, TypedValue>? = null, val proposedProtected: Set<String>? = null, val proposedRelations: List<ProposedRelation>? = null, val attributeId: String? = null, val explicit: Boolean = false, val relationTypeId: String? = null, val targetId: UUID? = null, val recordKind: RecordKind? = null, val recordId: String? = null, val fields: Map<String, String>? = null, val links: RecordLinks? = null, ) {
+init {}
+}
+data class Principal(val issuer: String, val principalId: String, val principalType: String?)
+enum class IdentityKind { PERSON, SERVICE }
+data class CallerIdentity(val identityId: String, val kind: IdentityKind, val active: Boolean)
+data class RoleGrant(val roleId: String, val assignmentId: String, val permissions: Set<String>)
+data class PolicyProcess(val packageId: String, val definitionId: String)
+data class Subject( val principal: Principal?, val systemRoles: Set<SystemRole>, val identity: CallerIdentity? = null, val roles: List<RoleGrant> = emptyList(), val process: PolicyProcess? = null, )
+data class Call(val time: Instant, val permissions: Set<String>, val correlationId: String)
+data class AssumedRelation(val kind: Kind, val campaignId: String, val identityId: String) {
+enum class Kind { REVIEWER }
+}
+data class PolicyRequest( val tenantId: TenantId, val action: String, val subject: Subject, val call: Call?, val resource: Resource, val assumed: List<AssumedRelation>? = null, )
+data class InstallationPolicyRequest(val action: String, val principal: Principal, val call: Call)
+data class ModelStand(val packageId: String, val version: String, val sequence: Long)
+data class RejectedStand(val packageId: String, val version: String, val digest: String)
+data class PolicyDecision( val outcome: Outcome, val code: ErrorCode? = null, val model: ModelStand? = null, val rejectedStand: RejectedStand? = null, ) {
+enum class Outcome { ALLOW, DENY, HIDE, FAILED }
+}
+interface PolicyPort {
+fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision
+fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision>
+fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest): PolicyDecision
+fun deleteTenant(tenantId: TenantId)
+}
+data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, )
+data class Question(val action: String, val resource: Resource)
+interface AuthorizationStep {
+fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller
+fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision>
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CalculatedValuePreview.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+data class PreviewSelection( val affectedAttributes: Set<CalculatedAttributeRef>, val pendingCandidates: Set<CalculatedObjectAttributeRef>, val remainingEffort: Long, )
+data class CalculatedAttributeRef(val typeId: String, val attributeId: String)
+data class CalculatedObjectAttributeRef(val typeId: String, val objectId: UUID, val attributeId: String)
+sealed interface PreviewResult {
+data class Values(val entries: List<PreviewedValue>, val effort: Long) : PreviewResult
+data object MissingInput : PreviewResult
+data object LimitExceeded : PreviewResult
+}
+data class PreviewedValue( val ref: CalculatedObjectAttributeRef, val all: PreviewValues, val withoutDormant: PreviewValues, val pending: Boolean, )
+data class PreviewValues(val before: TypedValue?, val after: TypedValue?)
+interface CalculatedValuePreview {
+fun preview( tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection, ): PreviewResult
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Catalog.kt
+package io.github.pt9912.openiam.blf.api
+enum class AttributeType { TEXT, BOOLEAN, INTEGER, UUID }
+data class AttributeDeclaration( val attributeId: String, val type: AttributeType, val required: Boolean, val calculated: Boolean = false, ) {
+init {}
+}
+data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
+fun interface CatalogView {
+fun snapshot(typeId: String): SchemaSnapshot?
+fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> = emptyList()
+fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? = null
+}
+data class RuleStandContent(val stand: RuleStand, val canonical: String)
+data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)
+fun interface MutationParticipant {
+fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CauseSetCodec.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+object CauseSetCodec {
+const val MAX_DEPTH = 4
+fun write(causes: CauseSet): String {}
+fun read(text: String): CauseSet = try {
+val top = known(Reader(text).document() as Map<*, *>, "origins", "actors", "unknown")
+CauseSet.of( distinct((top["origins"] as List<*>).map { CauseOrigin.valueOf(it as String) }), distinct((top["actors"] as List<*>).map { actor(it as Map<*, *>) }), top["unknown"] as Boolean? ?: false, )
+} catch (failure: BlfException) {
+throw failure
+} catch (failure: RuntimeException) {
+throw BlfException(ErrorCode.CAUSES_MISSING, "kein gültiges CauseSet")
+}
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Causes.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+enum class CauseOrigin {
+COMMAND,
+APPROVAL,
+REQUEST_EXECUTION,
+DESIRED_STATE,
+PROVISIONING,
+DRIFT,
+RECALCULATION,
+ORDER_DECISION,
+REIDENTIFICATION,
+RECERTIFICATION,
+INVENTORY,
+SOURCE_RUN,
+SCHEDULE,
+DELETION,
+RESTRICTION,
+PROCESS,
+PROCESS_ABORT,
+CONFIRMATION,
+ACTIVATION,
+TENANT,
+OPERATION,
+}
+sealed interface OnlyBy {
+data class OwnAssignment(val requestId: String) : OnlyBy
+data class Activation(val packageId: String) : OnlyBy
+data class TargetChange(val changeId: String) : OnlyBy
+}
+data class ExemptAt(val identityId: UUID, val sourceId: UUID, val relationTypeId: String, val targetId: UUID)
+data class ActorRecord( val issuer: String, val principalId: String, val identityId: UUID? = null, val personId: UUID? = null, val onlyBy: OnlyBy? = null, val checked: Boolean = false, val exemptAt: ExemptAt? = null, )
+class CauseSet private constructor(val origins: Set<CauseOrigin>, val actors: Set<ActorRecord>, val unknown: Boolean) {
+companion object {
+fun of(origins: Set<CauseOrigin>, actors: Set<ActorRecord>, unknown: Boolean = false): CauseSet {}
+}
+override fun equals(other: Any?): Boolean = other is CauseSet && other.origins == origins && other.actors == actors && other.unknown == unknown
+override fun hashCode(): Int = listOf(origins, actors, unknown).hashCode()
+override fun toString(): String = "CauseSet(origins=$origins, actors=$actors, unknown=$unknown)"
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Context.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+class TenantId(val value: String) {
+init {}
+override fun equals(other: Any?): Boolean = other is TenantId && other.value == value
+override fun hashCode(): Int = value.hashCode()
+override fun toString(): String = value
+companion object {
+@JvmStatic fun isValid(value: String): Boolean = PATTERN.matches(value)
+}
+}
+data class SecurityContext( val principalId: String, val principalType: String, val issuer: String, val tenantId: String?, val identityId: String?, val permissions: Set<String>, val authenticatedAt: Instant, val correlationId: String, )
+fun interface Clock {
+fun now(): Instant
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Errors.kt
+package io.github.pt9912.openiam.blf.api
+enum class ErrorCode {
+TENANT_CONTEXT_MISSING,
+TENANT_UNKNOWN,
+TENANT_SUSPENDED,
+ACCESS_DENIED,
+POLICY_UNAVAILABLE,
+POLICY_LIMIT_EXCEEDED,
+SCHEMA_VALIDATION_FAILED,
+TYPE_REGISTRATION_INVALID,
+NOT_INITIALIZED,
+IDENTITY_CONTEXT_MISSING,
+COMMAND_ID_CONFLICT,
+REIDENTIFICATION_DENIED,
+REIDENTIFICATION_GRANT_INVALID,
+REIDENTIFICATION_NOT_POSSIBLE,
+PSEUDONYMIZATION_UNAVAILABLE,
+PSEUDONYMIZATION_RUN_STATE_INVALID,
+OBJECT_NOT_FOUND,
+OBJECT_VERSION_CONFLICT,
+PERSISTENCE_UNAVAILABLE,
+RULE_PACKAGE_REJECTED,
+RULE_CYCLE_DETECTED,
+RULE_PACKAGE_SUPERSEDED,
+RULE_PACKAGE_INTEGRITY_FAILED,
+RULE_PACKAGE_NOT_APPROVED,
+RULE_PACKAGE_SCOPE_MISMATCH,
+RULE_SNAPSHOT_UNAVAILABLE,
+EVALUATION_ERROR,
+PROCESS_DEFINITION_INVALID,
+MESSAGING_CONFIGURATION_INVALID,
+PORT_NOT_CONFIGURED,
+CAUSES_MISSING,
+REFERENCE_STATE_CHANGED,
+REFERENCE_NAME_IN_USE,
+CONNECTOR_CONFIGURATION_INVALID,
+PRINCIPAL_KEY_UNAVAILABLE,
+ALLOWLIST_INVALID,
+INSTALLATION_CONFIGURATION_INVALID,
+OPERATOR_BINDING_INVALID,
+RECALCULATION_JOB_STATE_INVALID,
+UNDETERMINED_CONFIRMATION_INVALID,
+UNDETERMINED_VALUE_CHANGED,
+FOUR_EYES_VIOLATION,
+OWN_ADVANTAGE_REJECTED,
+UNSUPPORTED_CONTRACT_VERSION,
+INITIALIZATION_STATE_INVALID,
+TRANSACTION_ADAPTER_NOT_CONFIGURED,
+PORT_UNAVAILABLE,
+ARCHIVE_UNAVAILABLE,
+TRANSPORT_NOT_SECURED,
+SOURCE_UNAVAILABLE,
+SOURCE_FORMAT_INVALID,
+SOURCE_LIMIT_EXCEEDED,
+SOURCE_COLUMN_MISSING,
+TENANT_ID_INVALID,
+TENANT_TRANSITION_INVALID,
+RESPONSIBLE_INVALID,
+MANAGER_INVALID,
+LIFECYCLE_TRANSITION_INVALID,
+LIFECYCLE_REASON_INVALID,
+PRINCIPAL_LINK_INVALID,
+PRINCIPAL_OPENING_INVALID,
+SOURCE_CONFIGURATION_INVALID,
+POLICY_RELATION_TARGET_MISSING,
+OBJECT_REFERENCED,
+RELATION_INVALID,
+TENANT_CONTEXT_AMBIGUOUS,
+QUERY_ATTRIBUTE_NOT_INDEXED,
+PSEUDONYM_QUERY_UNSUPPORTED,
+IDENTITY_CONTEXT_MISMATCH,
+OIDC_CONFIGURATION_INVALID,
+ARCHIVE_CONFIGURATION_INVALID,
+EVENT_CONFIGURATION_INVALID,
+}
+open class BlfException(val code: ErrorCode, message: String = code.name) : RuntimeException(message)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Events.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+class EventDraft( val eventId: UUID, val type: String, val aggregateId: UUID, val aggregateVersion: Long, val occurredAt: Instant, val correlationId: String, val key: String, val payload: Map<String, Any>, val causes: CauseSet, )
+fun interface EventWriter {
+fun append(tx: Transaction, tenantId: TenantId, event: EventDraft)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/IdentityMembershipChange.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+data class IdentityMembershipChange( val identities: List<IdentityPersonChange>, val principalLinks: List<PrincipalIdentityChange>, )
+data class IdentityPersonChange(val identityId: UUID, val beforePersonId: UUID?, val afterPersonId: UUID?)
+data class PrincipalIdentityChange(val principal: Actor, val beforeIdentityId: UUID?, val afterIdentityId: UUID?)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/IssuerPorts.kt
+package io.github.pt9912.openiam.blf.api
+interface IssuerRejectionPort {
+fun record(issuer: String, principalId: String, tenantId: TenantId?, correlationId: String)
+}
+interface IssuerKeyRecordPort {
+fun isRecorded(tenantId: TenantId, issuer: String, minBits: Int): Boolean
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Lifecycle.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Duration
+import java.time.Instant
+enum class LifecycleState { CREATED, INITIALIZING, READY, SHUTTING_DOWN, CLOSED }
+data class RestoreNotice( val restoreId: String, val restoredAt: Instant, val lastKnownSequences: Map<String, Long>, val installationSequence: Long? = null, ) {
+init {}
+}
+data class DeliveryReturn(val justification: String)
+data class BrokerConsumers(val consumerIds: List<String>)
+data class InitializationRequest( val restore: RestoreNotice? = null, val deliveryReturn: DeliveryReturn? = null, val brokerConsumers: BrokerConsumers? = null, )
+sealed interface ArchiveReport {
+data class Enabled(val reenabled: Boolean) : ArchiveReport
+data class Disabled(val justification: String) : ArchiveReport
+}
+sealed interface DurabilityReport {
+data object Required : DurabilityReport
+data class Deviation(val justification: String) : DurabilityReport
+}
+sealed interface DeliveryReturnReport {
+data class Returned(val justification: String) : DeliveryReturnReport
+data object NoneRecorded : DeliveryReturnReport
+}
+data class TlsDeviation( val parameter: String, val scope: String, val value: String, val defaultValue: String, val justification: String, )
+data class TokenKeyDeviation(val issuer: String, val value: Int, val defaultValue: Int, val justification: String)
+data class InitializationReport( val archive: ArchiveReport, val pendingArchiveEntries: Long, val brokerDurability: DurabilityReport? = null, val deliveryReturn: DeliveryReturnReport? = null, val brokerConsumers: List<String>? = null, val unreachable: List<String> = emptyList(), val restoreId: String? = null, val auditVerification: List<ChainVerification>? = null, val tlsDeviations: List<TlsDeviation> = emptyList(), val pendingTenantDeletions: List<TenantId> = emptyList(), val tokenKeyDeviations: List<TokenKeyDeviation> = emptyList(), )
+data class ShutdownReport(val unfinished: Int)
+class InitializationFailed( code: ErrorCode, val port: String? = null, val parameter: String? = null, val target: String? = null, val tenantId: TenantId? = null, ) : BlfException(code)
+interface FrameworkLifecycle {
+fun initialize(request: InitializationRequest): InitializationReport
+fun shutdown(timeout: Duration? = null): ShutdownReport
+fun state(): LifecycleState
+}
+data class IssuerKeyPolicy( val issuer: String, val minBits: Int, val justification: String?, val tenants: PermittedTenants, )
+interface InitializationParticipant {
+fun requiredPorts(): Set<String> = emptySet()
+fun validateConfiguration() = Unit
+fun checkStoredConfiguration() = Unit
+fun applyRestore(restore: RestoreNotice) = Unit
+fun recordInstallationSettings() = Unit
+fun applyArchivedMarks(tenantId: TenantId) = Unit
+fun issuerKeyPolicies(): List<IssuerKeyPolicy> = emptyList()
+fun issuerKeyPoliciesRecorded() = Unit
+fun startWorkers() = Unit
+fun stopWorkers() = Unit
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/LookupKeys.kt
+package io.github.pt9912.openiam.blf.api
+enum class LookupPurpose { PRINCIPAL_LINK, SOURCE_CORRELATION, ACCOUNT_EXEMPTION }
+interface LookupKeyProvider {
+fun activeKeyId(tenantId: TenantId, purpose: LookupPurpose): String
+fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String>
+fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Messaging.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+enum class BrokerVerdict { VERIFIED, UNREACHABLE }
+enum class Durability { REQUIRED, DEVIATION }
+data class SubscriptionRequest(val name: String, val types: List<String>)
+data class BrokerVerification(val subscriptions: List<SubscriptionRequest>, val durability: Durability)
+class OutboundMessage( val messageId: UUID, val tenantId: TenantId, val type: String, val key: String, val headers: Map<String, String>, val body: ByteArray, )
+class InboundMessage(val type: String, val headers: Map<String, String>, val body: ByteArray)
+enum class IntakeResult { ACKNOWLEDGE, RETRY }
+interface MessagePublisher {
+fun verify(request: BrokerVerification): BrokerVerdict
+fun publish(message: OutboundMessage)
+}
+fun interface MessageIntakePort {
+fun receive(subscription: String, message: InboundMessage): IntakeResult
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Objects.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+sealed interface TypedValue {
+data class Text(val value: String) : TypedValue
+data class Bool(val value: Boolean) : TypedValue
+data class Integer(val value: Long) : TypedValue
+}
+data class ObjectInstance( val tenantId: TenantId, val id: UUID, val typeId: String, val schemaVersion: String, val version: Long, val properties: Map<String, TypedValue>, )
+data class ObjectCreation( val commandId: String, val typeId: String, val properties: Map<String, TypedValue>, val schemaVersion: String? = null, val relations: List<RelationAddition> = emptyList(), )
+data class RelationToRemove(val relationTypeId: String, val relationId: UUID, val expectedVersion: Long)
+data class ObjectUpdate( val commandId: String, val typeId: String, val objectId: UUID, val expectedVersion: Long, val properties: Map<String, TypedValue?>, val schemaVersion: String? = null, val addRelations: List<RelationAddition> = emptyList(), val removeRelations: List<RelationToRemove> = emptyList(), )
+data class ObjectDeletion(val commandId: String, val typeId: String, val objectId: UUID, val expectedVersion: Long)
+data class RelationCreation(val commandId: String, val relationTypeId: String, val sourceId: UUID, val targetId: UUID)
+data class RelationDeletion( val commandId: String, val relationTypeId: String, val relationId: UUID, val expectedVersion: Long, )
+data class WrittenRelation(val relationTypeId: String, val relationId: UUID, val targetId: UUID)
+data class ObjectWriteResult( val objectId: UUID, val version: Long, val schemaVersion: String, val relations: List<WrittenRelation>, val decisions: List<DecisionRef>, )
+data class RelationWriteResult(val relationId: UUID, val version: Long)
+data class RelationQuery( val relationTypeId: String, val sourceId: UUID? = null, val targetId: UUID? = null, val cursor: String? = null, val limit: Int? = null, )
+data class RelationPage(val items: List<RelationInstance>, val nextCursor: String? = null)
+interface ObjectCommandPort {
+fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult
+fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult
+fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult
+fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult
+fun deleteRelation(context: SecurityContext, command: RelationDeletion): RelationWriteResult
+}
+interface ObjectQueryPort {
+fun get(context: SecurityContext, typeId: String, objectId: UUID): ObjectInstance
+fun list(context: SecurityContext, typeId: String, cursor: String?, limit: Int?): ObjectPage
+fun getRelation(context: SecurityContext, relationTypeId: String, relationId: UUID): RelationInstance
+fun listRelations(context: SecurityContext, query: RelationQuery): RelationPage
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Observability.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+data class TraceContext(val traceparent: String, val tracestate: String? = null)
+data class SpanStart( val name: String, val parent: TraceContext? = null, val attributes: Map<String, String> = emptyMap(), )
+interface Span {
+fun context(): TraceContext?
+fun end(result: String)
+}
+data class Sample(val value: Double, val attributes: Map<String, String> = emptyMap())
+fun interface Registration {
+fun unregister()
+}
+enum class LogLevel { DEBUG, INFO, WARN, ERROR }
+data class LogEntry( val level: LogLevel, val timestamp: Instant, val message: String, val fields: Map<String, String> = emptyMap(), )
+interface ObservabilityPort {
+fun startSpan(span: SpanStart): Span
+fun count(name: String, delta: Long, attributes: Map<String, String> = emptyMap())
+fun record(name: String, value: Double, attributes: Map<String, String> = emptyMap())
+fun gauge(name: String, read: () -> List<Sample>): Registration
+fun log(entry: LogEntry)
+fun currentTraceContext(): TraceContext?
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/OperatorBindings.kt
+package io.github.pt9912.openiam.blf.api
+enum class BindingKind { SOURCE, TARGET }
+data class Endpoint(val scheme: String, val host: String, val port: Int)
+data class SingleHolder(val objectClass: String, val justification: String)
+data class OperatorBinding( val tenantId: TenantId, val bindingId: String, val kind: BindingKind, val adapterType: String, val targetId: String? = null, val location: String? = null, val endpoints: List<Endpoint> = emptyList(), val secretRefs: List<SecretRef> = emptyList(), val workloadIdentity: String? = null, val technicalAccounts: List<String> = emptyList(), val referenceSecretRefs: List<SecretRef>? = null, val singleHolder: SingleHolder? = null, val settings: Map<String, List<String>>? = null, )
+interface OperatorBindingPort {
+fun apply( tenantId: TenantId, bindings: List<OperatorBinding>, removedBindingIds: List<String>, changedBy: Actor? = null, )
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PermittedTenants.kt
+package io.github.pt9912.openiam.blf.api
+sealed interface PermittedTenants {
+data object All : PermittedTenants
+data class Only(val tenantIds: Set<TenantId>) : PermittedTenants
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+sealed interface TransactionScope {
+data class Tenant(val tenantId: TenantId) : TransactionScope
+data object Installation : TransactionScope
+}
+interface Transaction {
+val scope: TransactionScope
+}
+class TransactionFailed(val kind: Kind, cause: Throwable? = null) : RuntimeException(kind.name, cause) {
+enum class Kind { CONFLICT, UNAVAILABLE, OUTCOME_UNKNOWN }
+}
+interface UnitOfWork {
+fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T
+}
+enum class LockMode { NONE, SHARED, EXCLUSIVE }
+enum class TenantState { ACTIVE, SUSPENDED, DELETION_PENDING, DELETED }
+data class TenantLock(val from: Instant, val until: Instant? = null)
+data class Tenant( val tenantId: TenantId, val state: TenantState, val version: Long, val since: Instant, val locks: List<TenantLock> = emptyList(), val deletionDueAt: Instant? = null, val erasureStartedAt: Instant? = null, val keyDestructionPending: Boolean? = null, val recordedDestroyedKeys: List<String>? = null, )
+class ScopeViolation : IllegalArgumentException("der Mandant passt nicht zum Geltungsraum")
+enum class StoreViolationCode { UNIQUENESS_VIOLATED, OBJECT_REFERENCED, RELATION_INVALID }
+class StoreViolation( val code: StoreViolationCode, val typeId: String? = null, val attributeId: String? = null, val relationTypeId: String? = null, ) : RuntimeException(code.name)
+interface TenantRegistry {
+fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant?
+fun insert(tx: Transaction, tenant: Tenant)
+fun update(tx: Transaction, tenant: Tenant, expectedVersion: Long): Boolean
+fun list(tx: Transaction, state: TenantState?): List<Tenant>
+}
+data class ObjectEntry(val id: UUID, val version: Long)
+data class EqualityForm(val keyId: String, val form: String)
+enum class ValueMatch { COLUMN, FORM_TABLE }
+interface ObjectStoreReads {
+fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String?
+fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance?
+fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): List<ObjectInstance>
+fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry>
+fun pageByValue( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, match: ValueMatch, values: List<TypedValue>, after: UUID?, limit: Int, ): List<ObjectEntry>
+}
+interface ObjectStoreWrites {
+fun insert( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), )
+fun update( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), ): Boolean
+fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long): Boolean
+fun removeForms( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, keyId: String, limit: Int, ): Int
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+interface ObjectStoreDeletions {
+fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
+fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
+fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
+}
+interface ObjectStore : ObjectStoreReads, ObjectStoreWrites, ObjectStoreDeletions
+class OutboxEntry( val eventId: UUID, val aggregateId: UUID, val occurredAt: Instant, val type: String, val key: String, val headers: Map<String, String>, val traceContext: TraceContext?, val body: ByteArray, val messageDigest: String, val causes: CauseSet, val handledAt: Instant? = null, )
+data class OutboxPosition(val occurredAt: Instant, val eventId: UUID)
+data class OutboxTrace( val eventId: UUID, val occurredAt: Instant, val causes: CauseSet?, val sentAt: Instant?, val messageDigest: String?, )
+interface OutboxStore {
+fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
+fun unsent(tx: Transaction, tenantId: TenantId, after: OutboxPosition?, limit: Int): List<OutboxEntry>
+fun unhandled(tx: Transaction, tenantId: TenantId, limit: Int): List<OutboxEntry>
+fun markHandled(tx: Transaction, tenantId: TenantId, eventId: UUID, handledAt: Instant): Boolean
+fun markSent(tx: Transaction, tenantId: TenantId, eventId: UUID, sentAt: Instant): Boolean
+fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace?
+fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: Int): Int
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+data class Record(val fields: Map<String, TypedValue?>)
+class RecordViolation(val table: String, val constraint: String) : RuntimeException("$table: $constraint")
+interface RecordStore {
+fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record?
+fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record)
+fun insertIfAbsent(tx: Transaction, tenantId: TenantId, table: String, record: Record): Boolean
+fun update( tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record, ): Boolean
+fun delete(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record): Boolean
+fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage
+fun count(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): Long
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+data class Bound(val value: TypedValue, val inclusive: Boolean)
+data class RecordCursor(val position: List<TypedValue?>)
+data class RecordQuery( val index: String? = null, val equals: List<TypedValue?> = emptyList(), val from: Bound? = null, val to: Bound? = null, val descending: Boolean = false, val after: RecordCursor? = null, val limit: Int, val lock: LockMode = LockMode.NONE, )
+data class RecordPage(val records: List<Record>, val next: RecordCursor? = null)
+data class RelationInstance( val tenantId: TenantId, val relationId: UUID, val relationTypeId: String, val sourceId: UUID, val targetId: UUID, val version: Long, )
+interface RelationStore {
+fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID): RelationInstance?
+fun between( tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID, ): RelationInstance?
+fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
+fun delete( tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long, ): Boolean
+fun bySource( tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int, ): List<RelationInstance>
+fun byTarget( tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int, ): List<RelationInstance>
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+data class RuleVersion(val packageId: String, val version: String)
+enum class RecalculationStatus { PENDING, IN_PROGRESS, COMPLETED, QUARANTINED, DISCARDED }
+data class RecalculationJob( val tenantId: TenantId, val jobId: UUID, val objectId: UUID, val typeId: String, val ruleVersion: RuleVersion, val causeId: UUID, val causeVersion: Long, val causes: CauseSet, val status: RecalculationStatus, val attempts: Int, val nextRunAt: Instant, val leaseVersion: Long, val leaseUntil: Instant?, )
+data class ActivationJob( val tenantId: TenantId, val packageId: String, val sequence: Long, val typeId: String, val causes: CauseSet, val cursor: UUID?, val completed: Boolean, val version: Long, )
+data class OpenInputCause( val tenantId: TenantId, val changeId: UUID, val objectId: UUID, val attributeId: String?, val relationTypeId: String?, val targetId: UUID?, val causeId: UUID, val causeVersion: Long, val eventId: UUID?, val causes: CauseSet, val jobs: List<UUID>?, )
+data class RecalculationBlockInput( val objectId: UUID, val attributeId: String?, val relationTypeId: String?, val targetId: UUID?, val rewritten: Boolean, )
+data class RecalculationBlock( val tenantId: TenantId, val objectId: UUID, val attributeId: String, val baseline: TypedValue?, val inputs: List<RecalculationBlockInput>, val causes: CauseSet, val since: Instant, val version: Long, )
+interface RecalculationStoreJobs {
+fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob?
+fun findByCause( tx: Transaction, tenantId: TenantId, objectId: UUID, ruleVersion: RuleVersion, causeId: UUID, causeVersion: Long, forUpdate: Boolean, ): RecalculationJob?
+fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob)
+fun update(tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long): Boolean
+fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob>
+fun countPending(tx: Transaction, tenantId: TenantId): Map<RuleVersion, Long>
+fun countQuarantined(tx: Transaction, tenantId: TenantId): Map<RuleVersion, Long>
+fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob>
+fun list( tx: Transaction, tenantId: TenantId, status: RecalculationStatus?, objectId: UUID?, after: UUID?, limit: Int, ): List<RecalculationJob>
+fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID)
+}
+interface RecalculationStoreInputs {
+fun insertActivation(tx: Transaction, tenantId: TenantId, activation: ActivationJob)
+fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob>
+fun updateActivation(tx: Transaction, tenantId: TenantId, activation: ActivationJob, expectedVersion: Long): Boolean
+fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause)
+fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause>
+fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID)
+fun attachJobs(tx: Transaction, tenantId: TenantId, changeId: UUID, jobIds: List<UUID>)
+fun unattachedCauses(tx: Transaction, tenantId: TenantId, after: OpenInputCause?, limit: Int): List<OpenInputCause>
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+interface RecalculationStoreBlocks {
+fun findBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String): RecalculationBlock?
+fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock>
+fun putBlock(tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?): Boolean
+fun removeBlock( tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String, expectedVersion: Long, ): Boolean
+fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int): List<RecalculationBlock>
+}
+interface RecalculationStore : RecalculationStoreJobs, RecalculationStoreInputs, RecalculationStoreBlocks
+sealed interface CounterKey {
+data object Rights : CounterKey
+data class Package(val packageId: String) : CounterKey
+}
+enum class CounterMode { READ, SHARED, EXCLUSIVE, ADVANCE }
+interface CounterStore {
+fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long? = null): Long
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+sealed interface CommandCaller {
+data class Principal(val issuer: String, val principalId: String) : CommandCaller
+data class Process(val instanceId: UUID) : CommandCaller
+data class SourceRun(val runId: UUID) : CommandCaller
+}
+data class CommandKey( val tenantId: TenantId, val caller: CommandCaller, val operation: String, val commandId: String, )
+data class CommandRecord( val key: CommandKey, val createdAt: Instant, val digest: String?, val macKeyId: String?, val questions: List<Question>, val result: String, val subjects: List<UUID>, )
+interface CommandStore {
+fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey): CommandRecord?
+fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord)
+fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID)
+fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller)
+fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PlannedChange.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class PlannedChange( val objects: List<PlannedObjectChange>, val relations: List<PlannedRelationChange>, )
+data class PlannedObjectChange(val before: ObjectInstance?, val after: ObjectInstance?)
+data class PlannedRelationChange(val relation: RelationRef, val before: RelationState?, val after: RelationState?)
+data class RelationState(val dormant: Boolean)
+data class RightsChange( val at: Instant, val context: RightsCheckContext, val planned: PlannedChange, val roles: List<PlannedRoleChange>, val assignments: List<PlannedAssignmentChange>, val records: List<PlannedRecordChange>, val identityMembership: IdentityMembershipChange, val excludedRequestId: String?, val accessException: RightsAccessException?, )
+enum class RightsCheckContext {
+COMMAND,
+PROCESSING,
+RECALCULATION_WRITE,
+PROCESS_REQUEST_DECISION,
+CONFIRM_UNDETERMINED,
+}
+data class PlannedRoleChange(val roleId: String, val before: RoleState?, val after: RoleState?)
+data class RoleState(val permissions: Set<String>, val owners: List<Responsible>)
+data class PlannedAssignmentChange(val assignmentId: String, val before: AssignmentState?, val after: AssignmentState?)
+data class AssignmentState( val identityId: UUID, val roleId: String, val validFrom: Instant, val validTo: Instant?, val ended: Boolean, )
+data class PlannedRecordChange( val kind: RecordKind, val recordId: String, val before: RecordState?, val after: RecordState?, )
+data class RecordState(val fields: Map<String, String>, val links: RecordLinks)
+data class RightsAccessException(val beneficiaryId: UUID, val relation: RelationRef, val exemptPersonIds: Set<UUID>)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyData.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+enum class RelationEnd { SOURCE, TARGET }
+data class ViewRelation(val relation: RelationInstance, val dormant: Boolean)
+interface PolicyReadView {
+val scope: TransactionScope
+val transaction: Transaction
+fun find(typeId: String, objectId: UUID): ObjectInstance?
+fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance>
+fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long
+fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int): List<ViewRelation>
+}
+data class RelationRef(val relationTypeId: String, val sourceId: UUID, val targetId: UUID)
+fun interface RestrictedRelationSource {
+fun restricted(tx: Transaction, tenantId: TenantId, relations: List<RelationRef>): List<Boolean>
+}
+fun interface PolicyDataSource {
+fun view(tx: Transaction, scope: TransactionScope, restricted: RestrictedRelationSource?): PolicyReadView
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyModelCompiler.kt
+package io.github.pt9912.openiam.blf.api
+interface PolicyModelCompiler {
+fun check(tx: Transaction, scope: TransactionScope, packageRef: PackageRef): ModelCheckReport?
+fun checkCandidate( tx: Transaction, scope: TransactionScope, packageRef: PackageRef, canonicalContent: String, ): ModelCheckReport
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyQuery.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+data class PackageRef(val packageId: String, val version: String, val digest: String)
+sealed interface QuerySubject {
+data object Self : QuerySubject
+data class Identity(val identityId: String) : QuerySubject
+}
+data class QueryRequest(val subject: QuerySubject, val action: String, val resource: Resource)
+enum class QueryOutcome { ALLOW, POSSIBLE, DENY, HIDE }
+data class QueryDecision( val outcome: QueryOutcome, val code: ErrorCode? = null, val complete: Boolean, val unconsidered: List<String> = emptyList(), val model: PackageRef? = null, )
+enum class RuleEffect { ALLOWANCE, PROHIBITION }
+enum class PathDirection { FORWARD, REVERSE }
+data class PathStep(val relationId: String, val direction: PathDirection, val fromId: UUID, val toId: UUID)
+data class MatchedRule( val ruleId: String? = null, val effect: RuleEffect, val roleId: String? = null, val assignmentId: String? = null, val permission: String? = null, val path: List<PathStep>? = null, val undisclosed: Boolean = false, )
+enum class IdentityStatus { NOT_ACTIVE }
+enum class ExplanationReason { NO_PERMIT }
+data class PolicyLimits(val depth: Int, val effort: Int)
+data class Explanation( val decision: QueryDecision, val identityStatus: IdentityStatus? = null, val reason: ExplanationReason? = null, val matched: List<MatchedRule> = emptyList(), val limits: PolicyLimits, )
+data class QueryObject(val typeId: String, val objectId: UUID)
+data class ObjectResult( val items: List<UUID>, val nextCursor: String?, val restrictedToReadable: Boolean, val complete: Boolean, val unconsidered: List<String>, val model: PackageRef?, )
+data class IdentityResult( val items: List<String>, val nextCursor: String?, val restrictedToReadable: Boolean, val complete: Boolean, val unconsidered: List<String>, val model: PackageRef?, )
+enum class TestExpectation { ALLOW, DENY, HIDE }
+enum class TestOutcome { ALLOW, DENY, HIDE, FAILED }
+data class ModelContentError(val code: ErrorCode, val ruleId: String?, val fieldPath: String?)
+data class ModelTestResult( val caseId: String, val expected: TestExpectation, val actual: TestOutcome, val passed: Boolean, )
+data class RightsRelevant( val attributeIds: List<String>, val relationTypeIds: List<String>, val permissions: List<String>, )
+data class ModelCheckReport( val contentErrors: List<ModelContentError>, val testResults: List<ModelTestResult>, val rightsRelevant: RightsRelevant, )
+sealed interface SimulationActor {
+data class Subject(val subject: QuerySubject) : SimulationActor
+data class Process(val process: PolicyProcess) : SimulationActor
+}
+data class SimulationRequest(val actor: SimulationActor, val action: String, val resource: Resource)
+data class SimulationResult(val draft: QueryDecision, val active: QueryDecision?, val differs: Boolean)
+interface PolicyQueryPort {
+fun check(context: SecurityContext, requests: List<QueryRequest>): List<QueryDecision>
+fun explain(context: SecurityContext, request: QueryRequest): Explanation
+fun objects( context: SecurityContext, subject: QuerySubject, action: String, typeId: String, attributeId: String?, relationTypeId: String?, targetId: UUID?, cursor: String?, limit: Int?, ): ObjectResult
+fun identities( context: SecurityContext, action: String, resource: QueryObject, attributeId: String?, relationTypeId: String?, targetId: UUID?, cursor: String?, limit: Int?, ): IdentityResult
+fun checkModel(context: SecurityContext, packageRef: PackageRef): ModelCheckReport
+fun simulate( context: SecurityContext, packageRef: PackageRef, requests: List<SimulationRequest>, ): List<SimulationResult>
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyValues.kt
+package io.github.pt9912.openiam.blf.api
+data object UndeterminedValue : TypedValue
+data class PseudonymizedValue(val form: String) : TypedValue
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Process.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+fun interface ProcessStarter {
+fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
+}
+data class StepRef( val packageId: String, val version: String, val digest: String, val definitionId: String, val stepId: String, )
+data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, TypedValue>)
+fun interface StepEvaluation {
+fun evaluate( tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>, correlationId: String, ): StepInputs
+}
+data class FieldDeclaration(val name: String, val type: AttributeType, val required: Boolean)
+data class CommandDeclaration(val commandType: String, val fields: List<FieldDeclaration>)
+data class ProcessDeclarations(val commands: List<CommandDeclaration>) {
+fun command(commandType: String): CommandDeclaration? = commands.firstOrNull { it.commandType == commandType }
+companion object {
+fun of(handlers: List<ProcessCommandHandler>): ProcessDeclarations = ProcessDeclarations(handlers.map { CommandDeclaration(it.commandType, it.fields) }).also { declarations ->
+require(declarations.commands.map { it.commandType }.toSet().size == handlers.size) {
+"je Befehlsart höchstens ein Handler"
+}
+}
+}
+}
+data class ProcessRef(val packageId: String, val definitionId: String, val definitionVersion: String)
+data class ProcessCommandContext( val tenantId: TenantId, val process: ProcessRef, val instanceId: UUID, val stepId: String, val commandId: String, val decisionId: UUID?, val causes: CauseSet, val correlationId: String, )
+data class CommandResult(val outcome: Outcome, val resourceId: UUID? = null) {
+enum class Outcome { APPLIED, NO_EFFECT }
+}
+interface ProcessCommandHandler {
+val commandType: String
+val fields: List<FieldDeclaration>
+fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>): CommandResult
+}
+class CommandRejected(val reasonCode: String, val event: AuditEventDraft? = null) : RuntimeException(reasonCode)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessExecution.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Duration
+import java.util.UUID
+data class ProcessExecutionRef(val tenantId: TenantId, val instanceId: UUID, val correlationId: String)
+enum class ProcessNext { CONTINUE, WAIT, DONE }
+data class ProcessAdvance(val next: ProcessNext, val delay: Duration? = null) {
+init {}
+}
+interface ProcessExecution {
+fun wake(execution: ProcessExecutionRef)
+fun cancel(execution: ProcessExecutionRef)
+}
+fun interface ProcessStepPort {
+fun advance(execution: ProcessExecutionRef): ProcessAdvance
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessQuery.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+enum class ProcessStatus { RUNNING, COMPLETED, FAILED, ABORTED }
+data class ProcessInstanceFilter( val status: ProcessStatus? = null, val definitionId: String? = null, val correlationId: String? = null, )
+data class ProcessInstanceView( val instanceId: UUID, val packageId: String, val definitionId: String, val definitionVersion: String, val status: ProcessStatus, val currentStep: String, val correlationId: String, val subjectId: UUID?, val stepAttempts: Int, val nextRunAt: Instant?, val waitUntil: Instant?, )
+data class ProcessInstancePage(val items: List<ProcessInstanceView>, val nextCursor: String?)
+interface ProcessInstanceQueryPort {
+fun get(context: SecurityContext, instanceId: UUID): ProcessInstanceView
+fun list( context: SecurityContext, filter: ProcessInstanceFilter, cursor: String? = null, limit: Int? = null, ): ProcessInstancePage
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymKeys.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+enum class KeyPurpose { MAC, VAULT }
+data class PseudonymKeyState( val keyId: String, val purpose: KeyPurpose, val bits: Int, val validFrom: Instant, val retiredAt: Instant? = null, val revokedAt: Instant? = null, val compromisedFrom: Instant? = null, val destroyedAt: Instant? = null, )
+enum class KeyDestruction { DESTROYED, PENDING }
+interface PseudonymKeyProvider {
+fun keys(tenantId: TenantId): List<PseudonymKeyState>
+fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String
+fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState
+fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray
+fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray): ByteArray
+fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray): ByteArray
+fun randomBytes(n: Int): ByteArray
+fun destroyKeys(tenantId: TenantId): KeyDestruction
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymVault.kt
+package io.github.pt9912.openiam.blf.api
+data class AttributeContext(val tenantId: TenantId, val typeId: String, val attributeId: String)
+class VaultLookup(val keyId: String, val mac: ByteArray)
+class VaultEntry( val context: AttributeContext, val token: String, val lookups: List<VaultLookup>, val sealKeyId: String, val sealed: ByteArray, val refCount: Long, )
+interface PseudonymVault {
+fun find(tx: Transaction, tenantId: TenantId, context: AttributeContext, keyId: String, mac: ByteArray): VaultEntry?
+fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry?
+fun insert(tx: Transaction, tenantId: TenantId, entry: VaultEntry)
+fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String)
+fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String)
+fun reseal( tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String, sealKeyId: String, sealed: ByteArray, lookups: List<VaultLookup>, )
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/RecalculationJobs.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class RecalculationJobFilter(val status: RecalculationStatus? = null, val objectId: UUID? = null)
+data class RecalculationJobView( val jobId: UUID, val objectId: UUID, val ruleVersion: RuleVersion, val status: RecalculationStatus, val attempts: Int, val nextRunAt: Instant? = null, )
+data class RecalculationJobPage( val items: List<RecalculationJobView>, val nextCursor: String?, val restrictedToReadable: Boolean, )
+interface RecalculationJobPort {
+fun list( context: SecurityContext, filter: RecalculationJobFilter, cursor: String?, limit: Int?, ): RecalculationJobPage
+fun resume(context: SecurityContext, jobId: UUID, commandId: String)
+fun discard(context: SecurityContext, jobId: UUID, commandId: String)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Reidentification.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class ClearValue(val value: String) {
+override fun toString(): String = "ClearValue"
+}
+enum class ReidentificationPurpose { DATA_SUBJECT_REQUEST, SECURITY_INCIDENT, LEGAL_OBLIGATION, OPERATIONAL_SUPPORT }
+enum class GrantStatus { REQUESTED, APPROVED, REJECTED, USED, EXPIRED }
+enum class GrantDecision { APPROVE, REJECT }
+data class GrantObject(val typeId: String, val id: UUID)
+data class ReidentificationGrant( val tenantId: TenantId, val grantId: UUID, val objectRef: GrantObject, val attributeIds: List<String>, val purpose: ReidentificationPurpose, val requestedBy: ActorRecord, val approvedBy: ActorRecord?, val status: GrantStatus, val requestedAt: Instant, val approvedAt: Instant?, val expiresAt: Instant?, val usedAt: Instant?, )
+data class ReidentifiedValues(val values: Map<String, ClearValue>)
+interface ReidentificationPort {
+fun request( context: SecurityContext, typeId: String, objectId: UUID, attributeIds: List<String>, purpose: ReidentificationPurpose, commandId: String, ): UUID
+fun read(context: SecurityContext, grantId: UUID): ReidentificationGrant
+fun decide(context: SecurityContext, grantId: UUID, decision: GrantDecision, commandId: String)
+fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues
+}
+enum class PseudonymizationRunKind { REKEY_VAULT, PURGE_KEY_FORMS }
+enum class PseudonymizationRunStatus { PENDING, RUNNING, COMPLETED, QUARANTINED }
+data class PseudonymizationRunView( val runId: UUID, val kind: PseudonymizationRunKind, val typeId: String, val attributeId: String, val sealKeyId: String?, val status: PseudonymizationRunStatus, val processed: Long, val total: Long, val startedAt: Instant, )
+data class PseudonymizationRunPage(val items: List<PseudonymizationRunView>, val nextCursor: String?)
+interface PseudonymizationRunPort {
+fun list(context: SecurityContext, cursor: String?, limit: Int?): PseudonymizationRunPage
+fun read(context: SecurityContext, runId: UUID): PseudonymizationRunView
+fun resume(context: SecurityContext, runId: UUID, commandId: String)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/RightsChangeGuard.kt
+package io.github.pt9912.openiam.blf.api
+interface RightsChangeHandle
+sealed interface RightsCheck {
+data class Allow(val evaluatedActorIndexes: Set<Int>) : RightsCheck
+data class Reject(val code: ErrorCode) : RightsCheck
+}
+interface RightsChangeGuard {
+fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle
+fun check( tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>, ): RightsCheck
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Rules.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+data class SubmitResult(val stand: RuleStand)
+data class PackageSignature(val keyId: String, val signedAt: String, val signature: String)
+data class PackageApproval( val installationId: String, val scope: TransactionScope, val packageId: String, val version: String, val digest: String, val approvalPolicyVersion: String, val author: PackageSignature?, val approver: PackageSignature?, )
+enum class KeyAlgorithm { ED25519, ECDSA_P256 }
+data class AllowlistEntry( val keyId: String, val algorithm: KeyAlgorithm, val publicKey: String, val principal: Actor?, val validFrom: Instant, val validUntil: Instant, val revokedAt: Instant? = null, )
+interface RuleCatalogPort {
+fun submit(context: SecurityContext, packageFile: ByteArray, approval: PackageApproval): SubmitResult
+fun activate(context: SecurityContext, packageId: String, version: String, digest: String): RuleStand
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Runtime.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+data class RelationAddition(val relationTypeId: String, val targetId: UUID)
+data class RelationRemoval(val relationTypeId: String, val relationId: UUID)
+data class ValidationRequest( val tenantId: TenantId, val correlationId: String, val typeId: String, val objectId: UUID?, val schemaVersion: String?, val properties: Map<String, TypedValue?>, val addRelations: List<RelationAddition>, val removeRelations: List<RelationRemoval>, ) {
+override fun toString(): String = "ValidationRequest(typeId=$typeId, objectId=$objectId, correlationId=$correlationId)"
+}
+data class SchemaViolation(val path: String, val code: String)
+data class RuleRejection(val packageId: String, val rulePackageVersion: String, val ruleId: String, val code: String)
+data class DecisionRef(val decisionId: UUID, val packageId: String, val rulePackageVersion: String)
+data class ValidationResult( val valid: Boolean, val schemaViolations: List<SchemaViolation>, val rejections: List<RuleRejection>, val decisions: List<DecisionRef>, )
+enum class EffectKind { SET_CALCULATED_ATTRIBUTE, REJECT, DECIDE, REQUEST_ACTION }
+data class Effect( val packageId: String, val ruleId: String, val kind: EffectKind, val attributeId: String? = null, val code: String? = null, val decision: String? = null, val explanation: String? = null, val action: String? = null, )
+data class DecisionTrace( val decisionId: UUID, val packageId: String, val rulePackageVersion: String, val inputObjectVersion: Long, val matchedRuleIds: List<String>, val effects: List<Effect>, val correlationId: String, val persisted: Boolean, )
+data class ProposedChange( val properties: Map<String, TypedValue?>, val addRelations: List<RelationAddition>, val removeRelations: List<RelationRemoval>, ) {
+override fun toString(): String = "ProposedChange(properties=${properties.keys})"
+}
+data class EvaluationRequest( val tenantId: TenantId, val correlationId: String, val packageId: String, val rulePackageVersion: String?, val ruleId: String?, val schemaVersion: String?, val typeId: String, val objectId: UUID, val simulate: Boolean = false, val change: ProposedChange? = null, )
+data class AffectedObject(val typeId: String, val objectId: UUID)
+data class EvaluationResult( val trace: DecisionTrace, val affectedObjects: List<AffectedObject>, val restrictedToReadable: Boolean, val rejections: List<RuleRejection>, )
+data class DependencyRequest( val tenantId: TenantId, val correlationId: String, val packageId: String? = null, val rulePackageVersion: String? = null, )
+data class AttributeRead(val typeId: String, val attributeId: String, val path: List<String>)
+data class AttributeWrite(val typeId: String, val attributeId: String)
+data class RuleDependencies( val packageId: String, val rulePackageVersion: String, val ruleId: String, val reads: List<AttributeRead>, val writes: AttributeWrite? = null, )
+data class DependencyGraph(val rules: List<RuleDependencies>)
+enum class AddressUse { NONE, VALUE, OTHER }
+data class AttributeQuery( val tenantId: TenantId, val typeId: String, val attributeId: String, val value: TypedValue, val addressUse: AddressUse, val cursor: String?, val limit: Int?, val schemaVersion: String, val correlationId: String, ) {
+override fun toString(): String = "AttributeQuery(typeId=$typeId, attributeId=$attributeId, addressUse=$addressUse, correlationId=$correlationId)"
+}
+data class ObjectPageItem(val id: UUID, val version: Long)
+data class ObjectPage(val items: List<ObjectPageItem>, val nextCursor: String? = null)
+interface BusinessLogicRuntime {
+fun validate(context: SecurityContext, request: ValidationRequest): ValidationResult
+fun evaluate(context: SecurityContext, request: EvaluationRequest): EvaluationResult
+fun analyzeDependencies(context: SecurityContext, request: DependencyRequest): DependencyGraph
+fun findByAttribute(context: SecurityContext, query: AttributeQuery): ObjectPage
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Schema.kt
+package io.github.pt9912.openiam.blf.api
+enum class DataType { TEXT, INTEGER, DECIMAL, BOOLEAN, DATE, DATETIME, UUID, ENUM, LIST }
+enum class Pseudonymization { NONE, DETERMINISTIC, TOKENIZED }
+data class RangeDefinition(val min: String, val max: String)
+data class SizeDefinition(val min: Int?, val max: Int?)
+data class DecimalDefinition(val precision: Int, val scale: Int)
+data class PropertyDefinition( val attributeId: String, val dataType: DataType, val elementType: DataType? = null, val required: Boolean = false, val range: RangeDefinition? = null, val size: SizeDefinition? = null, val decimal: DecimalDefinition? = null, val enumValues: List<String>? = null, val unique: Boolean = false, val indexed: Boolean = false, val calculated: Boolean = false, val pseudonymization: Pseudonymization = Pseudonymization.NONE, )
+data class RelationDefinition(val relationId: String, val targetTypeId: String, val min: Int, val max: Int?)
+data class SchemaSnapshot( val typeId: String, val version: String, val propertyDefinitions: List<PropertyDefinition>, val relationDefinitions: List<RelationDefinition>, ) {
+constructor(typeId: String, attributes: Map<String, AttributeDeclaration>) : this( typeId, "", attributes.values.map { PropertyDefinition( it.attributeId, DataType.valueOf(it.type.name), required = it.required, calculated = it.calculated, ) }, emptyList(), )
+val attributes: Map<String, AttributeDeclaration> = java.util.Collections.unmodifiableMap( propertyDefinitions.mapNotNull { property -> AttributeType.entries.firstOrNull { it.name == property.dataType.name }?.let { AttributeDeclaration(property.attributeId, it, property.required, property.calculated) } }.associateBy { it.attributeId }, )
+}
+interface SchemaQueryPort {
+fun listTypes(context: SecurityContext): List<SchemaSnapshot>
+fun getType(context: SecurityContext, typeId: String): SchemaSnapshot?
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Secrets.kt
+package io.github.pt9912.openiam.blf.api
+import java.security.PrivateKey
+import java.security.cert.X509Certificate
+data class SecretRef(val scope: String, val name: String)
+sealed interface SecretValue {
+class Password(val password: String) : SecretValue {
+override fun toString(): String = "Password"
+}
+class BearerToken(val token: String) : SecretValue {
+override fun toString(): String = "BearerToken"
+}
+class ClientCredentials(val clientId: String, val clientSecret: String) : SecretValue {
+override fun toString(): String = "ClientCredentials"
+}
+class KeyAndCertificateChain( val privateKey: PrivateKey, val certificateChain: List<X509Certificate>, ) : SecretValue {
+override fun toString(): String = "KeyAndCertificateChain(certificates=${certificateChain.size})"
+}
+}
+fun interface SecretProvider {
+fun resolve(ref: SecretRef): SecretValue
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/SystemAccess.kt
+package io.github.pt9912.openiam.blf.api
+enum class SystemRole(val roleId: String) {
+SECURITY_OFFICER("security-officer"),
+}
+fun interface SystemRoleProvider {
+fun roles(tenantId: TenantId, issuer: String, principalId: String): Set<SystemRole>
+}
+class CursorKey(val keyId: String, val key: ByteArray) {
+override fun toString(): String = "CursorKey(keyId=$keyId)"
+}
+interface CursorKeyProvider {
+fun current(tenantId: TenantId): CursorKey
+fun byId(tenantId: TenantId, keyId: String): CursorKey?
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Types.kt
+package io.github.pt9912.openiam.blf.api
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.CLASS) annotation class ObjectType(val id: String)
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Attribute(val id: String)
+const val RELATION_UNBOUNDED: Int = Int.MAX_VALUE
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.CLASS) @Repeatable annotation class Relation( val id: String, val target: String, val min: Int = 0, val max: Int = RELATION_UNBOUNDED, val managed: Boolean = false, val removedWithTarget: Boolean = false, val readableViaObjectPorts: Boolean = true, )
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.CLASS) annotation class Managed
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.CLASS) annotation class ParticipantRequired
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Required
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Range(val min: String, val max: String)
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Size(val min: Int = 0, val max: Int = Int.MAX_VALUE)
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Decimal(val precision: Int, val scale: Int)
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Unique
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Indexed
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Calculated
+enum class PseudonymizationMode { DETERMINISTIC, TOKENIZED }
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.FIELD) annotation class Pseudonymized(val value: PseudonymizationMode)
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.CLASS) annotation class Extensible
+@Retention(AnnotationRetention.RUNTIME) @Target(AnnotationTarget.CLASS) annotation class ExtendsType(val typeId: String)
+interface TypeModuleProvider {
+val types: List<Class<*>>
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/UndeterminedValues.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class UndeterminedEntry(val typeId: String, val objectId: UUID, val attributeId: String, val since: Instant)
+data class UndeterminedPage( val items: List<UndeterminedEntry>, val nextCursor: String?, val restrictedToReadable: Boolean, )
+data class EvaluatedStand(val packageId: String, val version: String, val digest: String)
+data class UndeterminedPreview( val objectId: UUID, val attributeId: String, val value: TypedValue?, val ruleStand: EvaluatedStand, val blockVersion: Long, val previewDigest: String, ) {
+override fun toString(): String = "UndeterminedPreview(objectId=$objectId, attributeId=$attributeId)"
+}
+interface UndeterminedValuePort {
+fun list(context: SecurityContext, cursor: String?, limit: Int?): UndeterminedPage
+fun preview(context: SecurityContext, objectId: UUID, attributeId: String): UndeterminedPreview
+fun confirm(context: SecurityContext, objectId: UUID, attributeId: String, previewDigest: String, commandId: String)
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Work.kt
+package io.github.pt9912.openiam.blf.api
+enum class BackgroundWork {
+RECALCULATION,
+RECALCULATION_CATCHUP,
+RULE_ACTIVATION,
+CLEANUP,
+EVENT_PROCESSING,
+EVENT_DELIVERY,
+PROCESS_STEP,
+PROCESS_WAKE,
+PROCESS_ABORT,
+PROCESS_CLEANUP,
+AUDIT_CHECKPOINT,
+PSEUDONYMIZATION_RUN,
+ISSUER_REJECTION_SUMMARY,
+}
+sealed interface WorkScope {
+data class Tenant(val tenantId: TenantId) : WorkScope
+data object AllTenants : WorkScope
+data object Installation : WorkScope
+}
+data class WorkResult(val processed: Int, val more: Boolean)
+fun interface BackgroundWorkPort {
+fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult
+}
+modul open-iam-api
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessBundles.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import java.time.Instant
+import java.util.UUID
+data class BundleItem( val roleId: UUID?, val offerId: UUID?, val targetId: UUID?, val validFrom: Instant?, val validTo: Instant?, )
+data class AccessBundle(val identityId: UUID, val justification: String, val items: List<BundleItem>)
+data class BundleItemErrors(val index: Int, val errors: List<ErrorCode>)
+data class BundlePreview(val admissible: Boolean, val items: List<BundleItemErrors>)
+data class BundleRequestRef(val index: Int, val requestId: UUID)
+data class BundleSubmission(val bundleId: UUID, val requests: List<BundleRequestRef>)
+data class BundleRequestState(val requestId: UUID, val state: AccessRequestState)
+data class BundleWithdrawal(val withdrawn: List<UUID>, val unchanged: List<BundleRequestState>)
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessCatalog.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.util.UUID
+enum class CatalogEntryKind { ROLE, OFFER }
+data class CatalogFilter(val attributeId: String, val value: TypedValue)
+data class CatalogStage(val kind: ApprovalStageKind, val approvals: Int)
+data class CatalogEntry( val id: UUID, val kind: CatalogEntryKind, val name: String?, val description: String?, val extensions: Map<String, TypedValue>, val maxDays: Int?, val stages: List<CatalogStage>?, val held: Boolean?, val open: Boolean?, )
+data class CatalogTarget(val targetId: UUID, val display: String?, val held: Boolean, val open: Boolean)
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessContracts.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import java.util.UUID
+interface DormancyRecorder {
+fun record( tx: Transaction, tenantId: TenantId, identityId: UUID, kind: DormantLinkKind, ref: String, principal: Actor, )
+fun remove(tx: Transaction, tenantId: TenantId, kind: DormantLinkKind, ref: String)
+}
+fun interface AssignmentRevision {
+fun advance(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>)
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessGrants.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.util.UUID
+interface AccessGrantPort {
+fun revoke(context: SecurityContext, grantId: UUID, expectedVersion: Long, commandId: String)
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessOffers.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.util.UUID
+data class AccessOfferDefinition( val name: String, val description: String, val relationTypeId: String, val approvalRequired: Boolean, val approvalStages: List<ApprovalStage>, val identityKinds: List<IdentityKind>, val maxAccessDays: Int?, val responsibleRelationTypeId: String?, val displayAttributeId: String?, val extensions: Map<String, TypedValue>, )
+data class AccessOfferDefinitionInput( val name: String, val description: String, val relationTypeId: String, val approvalRequired: Boolean?, val approvalStages: List<ApprovalStage>?, val identityKinds: List<IdentityKind>?, val maxAccessDays: Int?, val responsibleRelationTypeId: String?, val displayAttributeId: String?, val extensions: Map<String, TypedValue>, )
+data class AccessOfferView(val offerId: UUID, val definition: AccessOfferDefinition, val version: Long)
+data class AccessOfferChangeView( val changeId: UUID, val offerId: UUID, val kind: ChangeKind, val baseVersion: Long?, val proposed: AccessOfferDefinition?, val requestedBy: ActorRecord, val requestedAt: Instant, val state: CatalogChangeState, val decidedBy: ActorRecord?, val decidedAt: Instant?, val version: Long, )
+interface AccessOfferPort {
+fun propose( context: SecurityContext, offerId: UUID?, kind: ChangeKind, proposed: AccessOfferDefinitionInput?, expectedVersion: Long?, commandId: String, ): AccessOfferChangeView
+fun decide( context: SecurityContext, changeId: UUID, decision: ApprovalDecision, expectedVersion: Long, commandId: String, ): AccessOfferChangeView
+fun withdraw( context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String, ): AccessOfferChangeView
+fun get(context: SecurityContext, offerId: UUID): AccessOfferView
+fun list(context: SecurityContext, cursor: String?, limit: Int?): IamPage<AccessOfferView>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessReports.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.util.UUID
+enum class ReportEntryKind { ROLE, ACCESS }
+enum class ReportOriginKind { DIRECT, RULE, REQUEST, PREEXISTING }
+data class ResponsibleView(val identityId: UUID?, val effective: Boolean)
+data class RepresentedIdentity(val identityId: UUID)
+data class ReportApprover(val issuer: String, val principalId: String, val represented: RepresentedIdentity?)
+data class ReportOrigin( val kind: ReportOriginKind, val principal: Actor?, val requestId: UUID?, val approvers: List<ReportApprover>?, val rulePackageVersion: String?, val decisionId: String?, )
+data class ReportException(val exceptionId: UUID, val packageId: String, val sodRuleId: String, val validUntil: Instant)
+data class LastRecertification( val campaignId: UUID, val status: RecertificationItemStatus, val decidedBy: ActorRecord?, val decidedAt: Instant?, val represented: RepresentedIdentity?, )
+data class AccessReportEntry( val identityId: UUID, val identityKind: IdentityKind, val responsible: ResponsibleView?, val identityAttributes: Map<String, TypedValue>, val kind: ReportEntryKind, val roleId: UUID?, val roleName: String?, val offerId: UUID?, val offerName: String?, val targetId: UUID?, val relationTypeId: String?, val assignmentId: UUID, val state: AssignmentState, val validFrom: Instant?, val validTo: Instant?, val origin: ReportOrigin, val exceptions: List<ReportException>, val lastRecertification: LastRecertification?, val version: Long?, )
+data class AccessReportFilter(val identityId: UUID?, val roleId: UUID?, val offerId: UUID?)
+data class AccessReport( val tenantId: TenantId, val generatedAt: Instant, val filter: AccessReportFilter, val entries: List<AccessReportEntry>, )
+interface AccessReportPort {
+fun byIdentity(context: SecurityContext, identityId: UUID, cursor: String?, limit: Int?): IamPage<AccessReportEntry>
+fun byRole(context: SecurityContext, roleId: UUID, cursor: String?, limit: Int?): IamPage<AccessReportEntry>
+fun byOffer(context: SecurityContext, offerId: UUID, cursor: String?, limit: Int?): IamPage<AccessReportEntry>
+fun export(context: SecurityContext, filter: AccessReportFilter): AccessReport
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/AccessRequests.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class AccessRequestKind { ASSIGN, REVOKE }
+enum class AccessRequestState { REQUESTED, APPROVED, REJECTED, WITHDRAWN, EXPIRED, EXECUTED, FAILED }
+enum class ApprovalCapacity { OWNER, MANAGER, NAMED }
+enum class AccessRequestFailure {
+IDENTITY_NOT_ASSIGNABLE,
+SOD_CONFLICT,
+ROLE_CHANGED,
+VALIDITY_EXPIRED,
+ASSIGNMENT_STATE_CHANGED,
+OWN_ADVANTAGE_REJECTED,
+TARGET_UNAVAILABLE,
+OFFER_CHANGED,
+}
+data class Representation(val identityId: UUID, val personId: UUID, val issuer: String?, val principalId: String?)
+data class AccessApproval( val issuer: String, val principalId: String, val identityId: UUID, val personId: UUID, val capacities: List<ApprovalCapacity>, val stage: Int, val sequence: Int, val decidedAt: Instant, val represented: Representation?, val deputyshipId: UUID?, val appointedBy: ActorRecord?, )
+data class AccessRejection( val issuer: String, val principalId: String, val identityId: UUID, val personId: UUID, val reason: String, val stage: Int, val decidedAt: Instant, val represented: Representation?, val deputyshipId: UUID?, val appointedBy: ActorRecord?, )
+data class AccessRequestSubmission( val kind: AccessRequestKind, val identityId: UUID, val roleId: UUID?, val offerId: UUID?, val targetId: UUID?, val justification: String, val validFrom: Instant?, val validTo: Instant?, )
+data class AccessRequestView( val requestId: UUID, val kind: AccessRequestKind, val requester: ActorRecord, val identityId: UUID, val beneficiaryPersonId: UUID, val roleId: UUID?, val offerId: UUID?, val targetId: UUID?, val grantId: UUID?, val bundleId: UUID?, val justification: String?, val validFrom: Instant?, val validTo: Instant?, val state: AccessRequestState, val requestedAt: Instant, val dueAt: Instant, val approvals: List<AccessApproval>, val rejection: AccessRejection?, val failureReason: AccessRequestFailure?, val executedAt: Instant?, val assignmentId: UUID?, val version: Long, )
+interface AccessRequestPort {
+fun submit(context: SecurityContext, request: AccessRequestSubmission, commandId: String): AccessRequestView
+fun decide( context: SecurityContext, requestId: UUID, decision: ApprovalDecision, reason: String?, representedIdentityId: UUID?, expectedVersion: Long, commandId: String, ): AccessRequestView
+fun withdraw(context: SecurityContext, requestId: UUID, expectedVersion: Long, commandId: String): AccessRequestView
+fun get(context: SecurityContext, requestId: UUID): AccessRequestView
+fun list(context: SecurityContext, bundleId: UUID?, cursor: String?, limit: Int?): IamPage<AccessRequestView>
+fun catalog( context: SecurityContext, identityId: UUID, search: String?, filters: List<CatalogFilter>?, cursor: String?, limit: Int?, ): IamPage<CatalogEntry>
+fun catalogTargets( context: SecurityContext, identityId: UUID, offerId: UUID, search: String?, cursor: String?, limit: Int?, ): IamPage<CatalogTarget>
+fun previewBundle(context: SecurityContext, bundle: AccessBundle): BundlePreview
+fun submitBundle(context: SecurityContext, bundle: AccessBundle, commandId: String): BundleSubmission
+fun withdrawBundle(context: SecurityContext, bundleId: UUID, commandId: String): BundleWithdrawal
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Deputyships.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class DeputyshipState { ACTIVE, EXPIRED, ENDED }
+enum class DeputyshipEndReason { TERMINATED, LIFECYCLE, MANAGER_CHANGED }
+enum class DeputyshipAppointedAs { SELF, MANAGER }
+data class DeputyshipView( val deputyshipId: UUID, val representedIdentityId: UUID, val deputyIdentityId: UUID, val validFrom: Instant, val validTo: Instant, val appointedBy: ActorRecord, val appointedAt: Instant, val appointedAs: DeputyshipAppointedAs, val state: DeputyshipState, val endReason: DeputyshipEndReason?, val endedBy: ActorRecord?, val endedAt: Instant?, val version: Long, )
+interface DeputyPort {
+fun appoint( context: SecurityContext, representedIdentityId: UUID, deputyIdentityId: UUID, validFrom: Instant?, validTo: Instant, commandId: String, ): DeputyshipView
+fun end(context: SecurityContext, deputyshipId: UUID, expectedVersion: Long, commandId: String): DeputyshipView
+fun get(context: SecurityContext, deputyshipId: UUID): DeputyshipView
+fun list(context: SecurityContext, identityId: UUID, cursor: String?, limit: Int?): IamPage<DeputyshipView>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Dormancy.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class DormantLinkKind { RELATION, ROLE_OWNER, ROLE_APPROVER, OFFER_APPROVER, REVIEWER }
+data class DormancyEntryView( val entryId: UUID, val identityId: UUID, val kind: DormantLinkKind, val relationTypeId: String?, val sourceId: UUID?, val targetId: UUID?, val ref: String?, val since: Instant, val version: Long, val relationExists: Boolean, )
+data class DormancyConfirmation(val entryId: UUID, val expectedVersion: Long)
+interface DormancyPort {
+fun list(context: SecurityContext, identityId: UUID, cursor: String?, limit: Int?): IamPage<DormancyEntryView>
+fun confirm(context: SecurityContext, identityId: UUID, entries: List<DormancyConfirmation>, commandId: String)
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/FieldFlow.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+data class FieldKey(val system: String, val field: String, val selector: Map<String, String> = emptyMap()) {
+fun sameAs(other: FieldKey): Boolean = system.equals(other.system, ignoreCase = true) &&
+field.equals(other.field, ignoreCase = true) &&
+selector.none { (name, value) -> other.selector[name]?.let { it != value } ?: false }
+}
+interface FieldFlowDirectory {
+fun readKeys(tx: Transaction, tenantId: TenantId): List<FieldKey>
+fun writtenKeys(tx: Transaction, tenantId: TenantId): List<FieldKey>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/GovernanceCommon.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.Actor
+enum class ApprovalDecision { APPROVE, REJECT }
+enum class ChangeKind { CREATE, UPDATE, DELETE }
+enum class CatalogChangeState { PENDING, APPLIED, REJECTED, WITHDRAWN }
+enum class AssignmentState { SCHEDULED, ACTIVE, ENDED }
+enum class ApprovalStageKind { MANAGER, OWNERS, NAMED }
+data class ApprovalStage(val kind: ApprovalStageKind, val approvals: Int, val approvers: List<Actor>?)
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IamPage.kt
+package io.github.pt9912.openiam.iam.api
+data class IamPage<T>(val items: List<T>, val nextCursor: String?)
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Identities.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+enum class IdentityKind { PERSON, SERVICE }
+data class IdentityCreation( val commandId: String, val kind: IdentityKind = IdentityKind.PERSON, val properties: Map<String, TypedValue> = emptyMap(), val entryDate: LocalDate? = null, val exitDate: LocalDate? = null, val responsibleId: UUID? = null, val unitId: UUID? = null, val managerId: UUID? = null, )
+data class IdentityWriteResult(val identityId: UUID, val version: Long)
+enum class ServiceIdentityFilter { ALL, WITHOUT_RESPONSIBLE }
+data class ServiceIdentityView( val identityId: UUID, val responsibleId: UUID?, val effective: Boolean, val lostAt: Instant?, )
+data class ResponsibilityLoss( val lossId: UUID, val serviceIdentityId: UUID, val responsibleId: UUID, val occurredAt: Instant, )
+interface IdentityPort {
+fun create(context: SecurityContext, creation: IdentityCreation): IdentityWriteResult
+fun assignResponsible( context: SecurityContext, serviceId: UUID, responsibleId: UUID, expectedVersion: Long, commandId: String, ): IdentityWriteResult
+fun serviceIdentities( context: SecurityContext, filter: ServiceIdentityFilter, cursor: String?, limit: Int?, ): IamPage<ServiceIdentityView>
+fun responsibilityLosses( context: SecurityContext, since: Instant?, cursor: String?, limit: Int?, ): IamPage<ResponsibilityLoss>
+fun exitDue(context: SecurityContext, cursor: String?, limit: Int?): IamPage<UUID>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentityDirectory.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import java.util.UUID
+enum class DirectoryState { PLANNED, ACTIVE, DISABLED, DELETED }
+enum class DirectoryReason { LEFT, TEMPORARY_ABSENCE, SECURITY_HOLD }
+data class DirectoryLifecycle(val state: DirectoryState, val reason: DirectoryReason?)
+interface IdentityDirectory {
+fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID): DirectoryLifecycle?
+fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentityLifecyclePort.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+object LifecycleTransitions {
+const val DEACTIVATE = "DEACTIVATE"
+const val CHANGE_REASON = "CHANGE_REASON"
+const val SET_RETURN_DATE = "SET_RETURN_DATE"
+const val SET_ENTRY_DATE = "SET_ENTRY_DATE"
+const val SET_EXIT_DATE = "SET_EXIT_DATE"
+const val SET_REJOIN_DATE = "SET_REJOIN_DATE"
+const val REACTIVATE = "REACTIVATE"
+}
+data class LifecycleCommand( val transition: String, val commandId: String, val expectedVersion: Long, val reason: String? = null, val returnDate: LocalDate? = null, val date: LocalDate? = null, )
+data class IdentityLifecycleView( val kind: IdentityKind, val state: DirectoryState, val reason: DirectoryReason?, val returnDate: LocalDate?, val entryDate: LocalDate?, val exitDate: LocalDate?, val rejoinDate: LocalDate?, val exitDue: Boolean, val since: Instant, val deletionDueAt: Instant?, val version: Long, )
+interface IdentityLifecyclePort {
+fun execute(context: SecurityContext, identityId: UUID, command: LifecycleCommand): IdentityLifecycleView
+fun get(context: SecurityContext, identityId: UUID): IdentityLifecycleView
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentityParticipants.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import java.util.UUID
+interface IdentityLifecycleParticipant {
+fun firstActivation(tx: Transaction, tenantId: TenantId, identityId: UUID)
+fun exit(tx: Transaction, tenantId: TenantId, identityId: UUID)
+fun securityHold(tx: Transaction, tenantId: TenantId, identityId: UUID)
+fun managerChanged( tx: Transaction, tenantId: TenantId, identityId: UUID, previousManagerId: UUID?, managerId: UUID?, )
+fun responsibleNamed( tx: Transaction, tenantId: TenantId, serviceId: UUID, responsibleId: UUID, actors: List<ActorRecord>, )
+fun principalLinked(tx: Transaction, tenantId: TenantId, identityId: UUID, issuer: String, principalId: String)
+}
+fun interface IdentityRemovalParticipant {
+fun removeIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID)
+}
+interface DurableMarkLedger {
+fun record(tx: Transaction, tenantId: TenantId, entry: MarkEntry)
+fun closed(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String): Boolean
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentitySource.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.TenantId
+import java.time.LocalDate
+data class SourceRequest(val columns: List<String>, val exitDateColumn: String?, val runDate: LocalDate)
+data class SourceRecord(val position: Long, val fields: Map<String, String>, val defect: Boolean)
+interface SourceSnapshot {
+val digest: String
+val columns: List<String>
+fun records(): Sequence<SourceRecord>
+}
+interface IdentitySource {
+val adapterType: String
+fun fieldKeys(columns: List<String>): List<FieldKey>
+fun open(tenantId: TenantId, binding: OperatorBinding, request: SourceRequest): SourceSnapshot
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Inventory.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.util.UUID
+enum class InventoryRunState { RUNNING, COMPLETED, FAILED }
+enum class InventoryClassification { MANAGED, TECHNICAL, EXEMPT, ORPHANED, AMBIGUOUS, NOT_ASSIGNABLE, ASSIGNABLE }
+data class InventoryRunView( val runId: UUID, val targetId: String, val mappingVersion: Long, val state: InventoryRunState, val requestedBy: ActorRecord, val startedAt: Instant, val endedAt: Instant?, val failureReason: String?, val causes: CauseSet, val version: Long, )
+data class InventoryAttribute(val name: String, val value: TypedValue?, val masked: Boolean)
+data class InventoryEntryView( val entryNo: Long, val externalId: String, val name: String?, val classification: InventoryClassification, val identityIds: List<UUID>, val memberships: List<TargetGrant>, val attributes: List<InventoryAttribute>, val exemptionId: UUID?, val serviceAccount: Boolean, val administrativeRights: Boolean, )
+data class InventoryReport(val runId: UUID, val entries: IamPage<InventoryEntryView>)
+data class AssignmentEntry(val externalId: String, val identityId: UUID)
+data class AssignmentChange( val kind: DifferenceKind, val name: String, val old: List<TypedValue>?, val new: List<TypedValue>?, val hidden: Boolean, )
+data class AssignmentPreviewEntry(val externalId: String, val identityId: UUID, val changes: List<AssignmentChange>)
+data class AssignmentPreview(val entries: List<AssignmentPreviewEntry>, val previewDigest: String)
+enum class ExemptionState { ACTIVE, ENDED }
+data class AccountExemptionView( val exemptionId: UUID, val targetId: String, val externalId: String?, val justification: String?, val until: Instant?, val state: ExemptionState, val exemptedBy: ActorRecord, val causes: CauseSet, val version: Long, )
+interface InventoryPort {
+fun request(context: SecurityContext, targetId: String, commandId: String): InventoryRunView
+fun report(context: SecurityContext, targetId: String, cursor: String?, limit: Int?): InventoryReport
+fun previewAssignment(context: SecurityContext, targetId: String, entries: List<AssignmentEntry>): AssignmentPreview
+fun assign( context: SecurityContext, targetId: String, entries: List<AssignmentEntry>, previewDigest: String, commandId: String, )
+fun exempt( context: SecurityContext, targetId: String, externalId: String, justification: String, until: Instant?, commandId: String, )
+fun liftExemption(context: SecurityContext, exemptionId: UUID, expectedVersion: Long, commandId: String)
+fun exemptions( context: SecurityContext, targetId: String, cursor: String?, limit: Int?, ): IamPage<AccountExemptionView>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/MatchAttributes.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+data class MatchAttributeRef(val typeId: String, val attributeId: String)
+data class MatchProtection(val attributes: Set<MatchAttributeRef>, val relationTypeIds: Set<String>)
+fun interface MatchAttributeDirectory {
+fun protection(tx: Transaction, tenantId: TenantId): MatchProtection
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Organisation.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.util.UUID
+data class OrganisationView( val unitId: UUID?, val managerId: UUID?, val managerEffective: Boolean, val organisationVersion: Long, )
+data class UnitView(val unitId: UUID, val name: String, val parentId: UUID?, val version: Long)
+data class UnitWriteResult(val unitId: UUID, val version: Long)
+data class OrganisationWriteResult(val identityId: UUID, val organisationVersion: Long)
+interface OrganisationPort {
+fun createUnit(context: SecurityContext, commandId: String, name: String, parentId: UUID?): UnitWriteResult
+fun renameUnit( context: SecurityContext, commandId: String, unitId: UUID, name: String, expectedVersion: Long, ): UnitWriteResult
+fun moveUnit( context: SecurityContext, commandId: String, unitId: UUID, parentId: UUID?, expectedVersion: Long, ): UnitWriteResult
+fun deleteUnit(context: SecurityContext, commandId: String, unitId: UUID, expectedVersion: Long)
+fun setUnit( context: SecurityContext, commandId: String, identityId: UUID, unitId: UUID?, expectedOrganisationVersion: Long, ): OrganisationWriteResult
+fun setManager( context: SecurityContext, commandId: String, identityId: UUID, managerId: UUID?, expectedOrganisationVersion: Long, ): OrganisationWriteResult
+fun get(context: SecurityContext, identityId: UUID): OrganisationView
+fun units(context: SecurityContext, cursor: String?, limit: Int?): IamPage<UnitView>
+fun identitiesWithoutManager(context: SecurityContext, cursor: String?, limit: Int?): IamPage<UUID>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/PrincipalBootstrap.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.TenantId
+import java.time.Instant
+enum class PrincipalOpeningState { OPEN, CLOSED }
+data class PrincipalOpening( val tenantId: TenantId, val openingId: String, val until: Instant, val state: PrincipalOpeningState, val openedAt: Instant, val closedAt: Instant?, )
+interface PrincipalBootstrapPort {
+fun open(tenantId: TenantId, openingId: String, until: Instant): PrincipalOpening
+fun close(tenantId: TenantId)
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/PrincipalLinks.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class PrincipalLinkOp { LINK, RELINK, UNLINK }
+data class PrincipalLinkEntry( val op: PrincipalLinkOp, val issuer: String? = null, val principalId: String? = null, val linkId: UUID? = null, val identityId: UUID? = null, val expectedVersion: Long? = null, )
+data class PrincipalLinkView( val linkId: UUID, val issuer: String?, val principalId: String?, val identityId: UUID, val identityExists: Boolean, val version: Long, )
+data class PrincipalLinkWriteResult(val linkId: UUID, val version: Long?)
+enum class PrincipalChangeState { OPEN, APPLIED, REJECTED, WITHDRAWN, EXPIRED, LAPSED }
+data class AffectedIdentity(val identityId: UUID, val personId: UUID)
+data class PrincipalChangeEntryView(val entry: PrincipalLinkEntry, val affected: List<AffectedIdentity>)
+data class PrincipalChangeRequestView( val requestId: UUID, val entries: List<PrincipalChangeEntryView>, val requestedBy: ActorRecord, val requestedAt: Instant, val dueAt: Instant, val state: PrincipalChangeState, val decidedBy: ActorRecord?, val version: Long, )
+interface PrincipalLinkPort {
+fun change(context: SecurityContext, commandId: String, entry: PrincipalLinkEntry): PrincipalLinkWriteResult
+fun requestChange( context: SecurityContext, commandId: String, entries: List<PrincipalLinkEntry>, ): PrincipalChangeRequestView
+fun approveChange( context: SecurityContext, commandId: String, requestId: UUID, expectedVersion: Long, ): PrincipalChangeRequestView
+fun rejectChange( context: SecurityContext, commandId: String, requestId: UUID, expectedVersion: Long, ): PrincipalChangeRequestView
+fun withdrawChange( context: SecurityContext, commandId: String, requestId: UUID, expectedVersion: Long, ): PrincipalChangeRequestView
+fun get(context: SecurityContext, linkId: UUID): PrincipalLinkView
+fun list(context: SecurityContext, identityId: UUID?, cursor: String?, limit: Int?): IamPage<PrincipalLinkView>
+fun listRequests( context: SecurityContext, state: PrincipalChangeState?, cursor: String?, limit: Int?, ): IamPage<PrincipalChangeRequestView>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Provisioning.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
+import java.time.Duration
+import java.util.UUID
+data class TargetGrant(val kind: String, val name: String, val qualifier: String? = null)
+data class TargetMapping( val schemaVersion: Int = 1, val scope: Map<String, List<String>>, val objects: List<ObjectMapping>, val entitlements: List<EntitlementGrants>, val positiveList: List<TargetGrant>, val allowDelete: Boolean = false, )
+data class ObjectMapping( val sourceTypeId: String, val objectClass: String, val accountRule: AccountRule, val correlation: Correlation, val ownershipMarker: String? = null, )
+data class AccountRule(val mode: Mode) {
+enum class Mode { ALL, ENTITLED }
+}
+data class Correlation(val target: String, val sourceAttributeId: String)
+data class EntitlementGrants(val entitlement: String, val grants: List<TargetGrant>)
+data class Endpoint(val scheme: String, val host: String, val port: Int)
+data class TargetAccess( val bindingId: String, val endpoints: List<Endpoint>, val secretRefs: List<SecretRef>, val settings: Map<String, List<String>> = emptyMap(), )
+data class TargetTimeouts( val connect: Duration = Duration.ofSeconds(5), val request: Duration = Duration.ofSeconds(30), ) {
+init {}
+val writeBudget: Duration get() = connect.plus(request)
+}
+data class TargetRef( val tenantId: TenantId, val targetId: String, val mappingVersion: Long, val mapping: TargetMapping, val access: TargetAccess, )
+enum class TargetObjectState { ACTIVE, DISABLED, DELETED }
+data class CreationProof(val marker: String)
+data class TargetObject( val subjectId: UUID, val objectClass: String, val matchValue: TypedValue?, val externalId: String? = null, val state: TargetObjectState? = null, val assignments: List<TargetGrant>? = null, val creation: List<CreationProof> = emptyList(), )
+enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
+enum class DifferenceKind { ATTRIBUTE, ASSIGN, REVOKE, ACTIVATE, DEACTIVATE, DELETE }
+data class Difference( val kind: DifferenceKind, val name: String, val grant: TargetGrant? = null, val old: List<TypedValue>? = null, val new: List<TypedValue>? = null, )
+data class ObservedObject( val externalId: String, val matchValue: TypedValue?, val foundBy: FoundBy, val state: TargetObjectState?, val assignments: List<TargetGrant>, val differences: List<Difference>, val marker: String? = null, val stableId: String? = null, )
+data class ConnectorFailure( val errorClass: ErrorClass, val reasonCode: String? = null, val retryAfter: Duration? = null, ) {
+enum class ErrorClass { RETRYABLE, OUTCOME_UNKNOWN, PERMANENT, AMBIGUOUS }
+}
+data class TargetState(val matches: List<ObservedObject>, val failure: ConnectorFailure? = null)
+data class ProvisioningCommand( val commandId: String, val correlationId: String, val target: TargetRef, val obj: TargetObject, )
+interface ApplySession {
+fun beforeWrite(): WriteDecision
+fun recordDelivered(externalId: String)
+fun recordCreation(proof: CreationProof)
+}
+enum class WriteDecision { PROCEED, STOP }
+data class RejectedRevocation( val kind: DifferenceKind, val name: String, val reasonCode: String, val grant: TargetGrant? = null, )
+data class ProvisioningResult( val outcome: Outcome, val externalId: String? = null, val failure: ConnectorFailure? = null, val rejectedRevocations: List<RejectedRevocation>? = null, ) {
+enum class Outcome { ACCEPTED, ALREADY_PRESENT, STOPPED, FAILED }
+}
+interface ProvisioningTarget {
+val targetType: String
+fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = a == b
+fun readState(target: TargetRef, obj: TargetObject): TargetState
+fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult
+}
+fun interface DesiredStateParticipant {
+fun changed(tx: Transaction, tenantId: TenantId, identityIds: List<UUID>, causes: CauseSet, correlationId: String)
+}
+enum class IamBackgroundWork {
+LIFECYCLE_DUE,
+TENANT_ERASURE,
+PRINCIPAL_LINK_EXPIRY,
+SOURCE_RUN,
+SOURCE_HOLD_EXPIRY,
+SOURCE_REPORT_CLEANUP,
+ASSIGNMENT_DUE,
+ROLE_RECALCULATION,
+GOVERNANCE_DUE,
+REQUEST_EXECUTION,
+PROVISIONING_ORDER,
+TARGET_DERIVATION,
+INVENTORY_RUN,
+DRIFT_CHECK,
+EXEMPTION_EXPIRY,
+}
+fun interface IamBackgroundWorkPort {
+fun runDue(work: IamBackgroundWork, scope: WorkScope): WorkResult
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class ProvisioningOrderState {
+PENDING,
+IN_PROGRESS,
+RETRYABLE,
+RECONCILING,
+VERIFIED,
+QUARANTINED,
+DISCARDED,
+}
+enum class OrderDecision { RESUME, DISCARD, RENEW }
+data class OrderFilter(val targetId: String?, val state: ProvisioningOrderState?, val subjectId: UUID?)
+data class ProvisioningOrderView( val orderId: UUID, val targetId: String, val subjectTypeId: String, val subjectId: UUID, val state: ProvisioningOrderState, val attempts: Int, val readRetries: Int, val nextRunAt: Instant?, val lastErrorCode: ErrorCode?, val lastReasonCode: String?, val outcomeUnknown: Boolean, val superseded: Boolean, val createdAt: Instant, val version: Long, )
+data class ProvisioningOrderPage( val items: List<ProvisioningOrderView>, val nextCursor: String?, val restrictedToReadable: Boolean, )
+enum class ResumeOutcome { RESUMED, REJECTED }
+data class ResumeItem(val orderId: UUID, val result: ResumeOutcome, val code: ErrorCode?)
+data class ResumeResult(val items: List<ResumeItem>, val restrictedToReadable: Boolean)
+enum class ReleaseBasis { REMOVED, NEVER_MANAGED }
+data class ReleasableTarget(val targetId: String, val basis: ReleaseBasis)
+data class ReleasableTargets(val targets: List<ReleasableTarget>)
+interface ProvisioningOrderPort {
+fun read(context: SecurityContext, orderId: UUID): ProvisioningOrderView
+fun list(context: SecurityContext, filter: OrderFilter, cursor: String?, limit: Int?): ProvisioningOrderPage
+fun decide( context: SecurityContext, orderId: UUID, decision: OrderDecision, expectedVersion: Long, commandId: String, )
+fun resumeTarget(context: SecurityContext, targetId: String, commandId: String): ResumeResult
+fun releasableTargets(context: SecurityContext, identityId: UUID): ReleasableTargets
+fun confirmAccountRelease(context: SecurityContext, identityId: UUID, targetIds: List<String>, commandId: String)
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Recertification.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.util.UUID
+enum class CampaignState { DRAFT, PENDING, RUNNING, ESCALATED, CLOSED }
+enum class RecertificationItemStatus { OPEN, CONFIRMED, REVOKED, OVERDUE, LAPSED }
+enum class RecertificationDecision { CONFIRM, REVOKE }
+enum class AutoRevokeBlockCause { TENANT_LOCK, RESTORE }
+data class AutoRevokeBlock(val cause: AutoRevokeBlockCause, val at: Instant)
+data class CampaignDefinition( val roleIds: List<UUID>?, val offerIds: List<UUID>?, val identityIds: List<UUID>?, val reviewers: List<Actor>, val deadline: Instant, val autoRevoke: Boolean, )
+data class CampaignView( val campaignId: UUID, val roleIds: List<UUID>?, val offerIds: List<UUID>?, val identityIds: List<UUID>?, val reviewers: List<Actor>, val deadline: Instant, val autoRevoke: Boolean, val createdBy: ActorRecord, val startedBy: ActorRecord?, val approvedBy: ActorRecord?, val state: CampaignState, val startedAt: Instant?, val closedAt: Instant?, val autoRevokeBlocked: AutoRevokeBlock?, val version: Long, )
+data class CampaignItem( val campaignId: UUID, val assignmentId: UUID, val identityId: UUID, val subjectPersonId: UUID, val roleId: UUID?, val offerId: UUID?, val targetId: UUID?, val status: RecertificationItemStatus, val overdueAt: Instant?, val decidedBy: ActorRecord?, val decidedAt: Instant?, val represented: Representation?, val deputyshipId: UUID?, val appointedBy: ActorRecord?, val version: Long, )
+data class CampaignReportItem( val assignmentId: UUID, val identityId: UUID, val roleId: UUID?, val offerId: UUID?, val targetId: UUID?, val status: RecertificationItemStatus, val overdueAt: Instant?, val decidedBy: ActorRecord?, val decidedAt: Instant?, val represented: RepresentedIdentity?, val version: Long, val identityKind: IdentityKind, val responsible: ResponsibleView?, val identityAttributes: Map<String, TypedValue>, )
+data class CampaignReport( val campaignId: UUID, val state: CampaignState, val autoRevokeBlocked: AutoRevokeBlock?, val items: IamPage<CampaignReportItem>, )
+data class StartPreviewItem( val assignmentId: UUID, val identityId: UUID, val roleId: UUID?, val offerId: UUID?, val targetId: UUID?, )
+data class CampaignStartPreview( val campaignId: UUID, val version: Long, val autoRevokeBlocked: AutoRevokeBlock?, val items: List<StartPreviewItem>, val nextCursor: String?, val restrictedToReadable: Boolean, val reviewerMissing: Boolean?, val previewDigest: String, )
+interface RecertificationPort {
+fun create(context: SecurityContext, definition: CampaignDefinition, commandId: String): CampaignView
+fun start(context: SecurityContext, campaignId: UUID, expectedVersion: Long, commandId: String): CampaignView
+fun previewStart(context: SecurityContext, campaignId: UUID, cursor: String?, limit: Int?): CampaignStartPreview
+fun decideStart( context: SecurityContext, campaignId: UUID, decision: ApprovalDecision, previewDigest: String?, expectedVersion: Long, commandId: String, ): CampaignView
+fun withdrawStart( context: SecurityContext, campaignId: UUID, expectedVersion: Long, commandId: String, ): CampaignView
+fun decide( context: SecurityContext, campaignId: UUID, assignmentId: UUID, decision: RecertificationDecision, representedIdentityId: UUID?, expectedVersion: Long, commandId: String, ): CampaignItem
+fun get(context: SecurityContext, campaignId: UUID): CampaignView
+fun report(context: SecurityContext, campaignId: UUID, cursor: String?, limit: Int?): CampaignReport
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/RightsContracts.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import java.util.UUID
+interface MultiUserTargetPermissions {
+fun permissions(tx: Transaction, tenantId: TenantId, identityId: UUID?): Set<String>
+fun serviceAccountIdentities(tx: Transaction, tenantId: TenantId, permissions: Set<String>): Set<UUID>
+}
+fun interface UnapprovedAssignments {
+fun exists(tx: Transaction, tenantId: TenantId, permissions: Set<String>, identityIds: Set<UUID>?): Boolean
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/RoleAssignments.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class AssignmentEndReason { REVOKED, EXPIRED, LIFECYCLE, RECERTIFICATION }
+enum class AssignmentOriginKind { DIRECT, RULE, REQUEST }
+data class AssignmentOrigin( val kind: AssignmentOriginKind, val principal: Actor?, val requestId: UUID?, val packageId: String?, val definitionId: String?, val rulePackageVersion: String?, val decisionId: String?, val causes: CauseSet, val exceptionIds: List<UUID>, )
+data class RoleAssignmentView( val assignmentId: UUID, val identityId: UUID, val roleId: UUID, val validFrom: Instant, val validTo: Instant?, val state: AssignmentState, val endReason: AssignmentEndReason?, val origin: AssignmentOrigin, val version: Long, )
+interface RoleAssignmentPort {
+fun assign( context: SecurityContext, identityId: UUID, roleId: UUID, validFrom: Instant?, validTo: Instant?, commandId: String, ): RoleAssignmentView
+fun revoke( context: SecurityContext, identityId: UUID, assignmentId: UUID, expectedVersion: Long, commandId: String, ): RoleAssignmentView
+fun assignments( context: SecurityContext, identityId: UUID, cursor: String?, limit: Int?, ): IamPage<RoleAssignmentView>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/RoleCatalog.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.util.UUID
+data class RoleDefinition( val name: String, val description: String, val permissions: List<String>, val owners: List<Actor>, val approvalRequired: Boolean, val approvalStages: List<ApprovalStage>, val identityKinds: List<IdentityKind>, val maxAssignmentDays: Int?, val extensions: Map<String, TypedValue>, )
+data class RoleDefinitionInput( val name: String, val description: String, val permissions: List<String>, val owners: List<Actor>, val approvalRequired: Boolean?, val approvalStages: List<ApprovalStage>?, val identityKinds: List<IdentityKind>?, val maxAssignmentDays: Int?, val extensions: Map<String, TypedValue>, )
+data class RoleView(val roleId: UUID, val definition: RoleDefinition, val version: Long)
+data class RoleChangeView( val changeId: UUID, val roleId: UUID, val kind: ChangeKind, val baseVersion: Long?, val proposed: RoleDefinition?, val requestedBy: ActorRecord, val requestedAt: Instant, val state: CatalogChangeState, val decidedBy: ActorRecord?, val decidedAt: Instant?, val version: Long, )
+interface RoleCatalogPort {
+fun propose( context: SecurityContext, roleId: UUID?, kind: ChangeKind, proposed: RoleDefinitionInput?, expectedVersion: Long?, commandId: String, ): RoleChangeView
+fun decide( context: SecurityContext, changeId: UUID, decision: ApprovalDecision, expectedVersion: Long, commandId: String, ): RoleChangeView
+fun withdraw(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String): RoleChangeView
+fun change(context: SecurityContext, changeId: UUID): RoleChangeView
+fun get(context: SecurityContext, roleId: UUID): RoleView
+fun list(context: SecurityContext, cursor: String?, limit: Int?): IamPage<RoleView>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/SodExceptions.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class SodExceptionState { ACTIVE, EXPIRED, ENDED }
+data class SodExceptionView( val exceptionId: UUID, val identityId: UUID, val personId: UUID, val identityIds: List<UUID>, val packageId: String, val sodRuleId: String, val justification: String?, val grantedBy: ActorRecord, val grantedAt: Instant, val validUntil: Instant, val state: SodExceptionState, val version: Long, )
+enum class SodConflictCause { RULE_ACTIVATION, EXCEPTION_EXPIRED }
+data class SodConflictException(val exceptionId: UUID, val state: SodExceptionState, val validUntil: Instant)
+data class SodConflictView( val identityId: UUID, val identityIds: List<UUID>, val packageId: String, val sodRuleId: String, val roleIds: List<UUID>, val cause: SodConflictCause, val causeRef: String, val detectedAt: Instant, val causes: CauseSet, val exceptions: List<SodConflictException>, )
+interface SodExceptionPort {
+fun approve( context: SecurityContext, identityId: UUID, packageId: String, sodRuleId: String, justification: String, validUntil: Instant, commandId: String, ): SodExceptionView
+fun conflicts(context: SecurityContext, cursor: String?, limit: Int?): IamPage<SodConflictView>
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/SourcePort.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+data class SourceColumn(val column: String, val attributeId: String, val led: Boolean)
+enum class SourceUnitBy { UNIT_ID, NAME }
+data class SourceUnitMapping(val column: String, val by: SourceUnitBy)
+data class SourceManagerMapping(val column: String, val attributeId: String)
+data class SourceSchedule(val everyHours: Int, val startAt: Instant)
+enum class SourceDisappearance { REPORT, LEAVE }
+data class SourceConfigurationContent( val bindingId: String, val columns: List<SourceColumn>, val correlationAttributeId: String, val entryDateColumn: String? = null, val exitDateColumn: String? = null, val unit: SourceUnitMapping? = null, val manager: SourceManagerMapping? = null, val onDisappearance: SourceDisappearance? = null, val lossPercent: Int? = null, val changePercent: Int? = null, val minimumCount: Int? = null, val windowHours: Int? = null, val holdPeriodHours: Int? = null, val schedule: SourceSchedule? = null, )
+enum class SourceState { ACTIVE, REMOVED }
+data class SourceView(val sourceId: UUID, val state: SourceState, val effectiveVersion: Long?, val version: Long)
+enum class SourceChangeState { PENDING, APPROVED, REJECTED, WITHDRAWN, LAPSED }
+data class SourceChangeView( val changeId: UUID, val sourceId: UUID, val content: SourceConfigurationContent, val contentDigest: String, val proposedBy: ActorRecord, val state: SourceChangeState, val decidedBy: ActorRecord?, val version: Long, )
+enum class SourceRunKind { REQUESTED, SCHEDULED, PROBE }
+enum class SourceRunState { RUNNING, HELD, APPLYING, APPLIED, PROBED, FAILED, EXPIRED, SUPERSEDED }
+enum class SourceEndReason { HOLD_PERIOD, DATA_DELETED, SOURCE_REMOVED, RESTORE }
+enum class SourceHoldReasonCode { FIRST_RUN, EMPTY_SOURCE, LOSS_THRESHOLD, CHANGE_THRESHOLD }
+data class SourceHoldReason( val reason: SourceHoldReasonCode, val affected: Long, val base: Long, val percent: Int, val minimum: Int, val windowStart: Instant?, )
+data class SourceRunView( val runId: UUID, val sourceId: UUID, val kind: SourceRunKind, val state: SourceRunState, val configVersion: Long, val requestedBy: ActorRecord?, val releasedBy: ActorRecord?, val startedAt: Instant, val runDate: LocalDate, val heldAt: Instant?, val dueAt: Instant?, val endedAt: Instant?, val holdReasons: List<SourceHoldReason>, val endReason: SourceEndReason?, val failureCode: ErrorCode?, val version: Long, )
+enum class SourceReportResult { CREATED, CHANGED, UNCHANGED, REJECTED, MISSING, EXITED, EXIT_PENDING }
+enum class SourceRejectReason {
+INVALID,
+CORRELATION_MISSING,
+DUPLICATE,
+AMBIGUOUS,
+BLOCKED,
+IDENTITY_KIND,
+OTHER_SOURCE,
+UNIT_REFERENCE,
+MANAGER_REFERENCE,
+CONFLICT,
+}
+enum class SourceReportFlag { LINKED, HELD_BACK, DATE_NOT_APPLIED, STILL_DELIVERED, EXIT_APPLIED }
+data class SourceReportEntry( val position: Long?, val identityId: UUID?, val result: SourceReportResult?, val reason: SourceRejectReason?, val blockId: UUID?, val names: List<String>, val flags: List<SourceReportFlag>, )
+data class SourceReportView( val runId: UUID, val sourceId: UUID, val kind: SourceRunKind, val state: SourceRunState, val configVersion: Long, val startedAt: Instant, val endedAt: Instant?, val failureCode: ErrorCode?, val holdReasons: List<SourceHoldReason>, val windowHours: Int, val counts: Map<String, Long>, val entries: IamPage<SourceReportEntry>, )
+data class HeldValue( val position: Long, val identityId: UUID?, val name: String, val old: TypedValue?, val new: TypedValue?, )
+enum class SourceBlockKind { UNLINKED, DELETED }
+data class SourceBlockView( val blockId: UUID, val kind: SourceBlockKind, val sourceId: UUID, val identityId: UUID, val createdAt: Instant, )
+interface SourcePortConfiguration {
+fun propose( context: SecurityContext, commandId: String, sourceId: UUID?, content: SourceConfigurationContent, ): SourceChangeView
+fun change(context: SecurityContext, changeId: UUID): SourceChangeView
+fun approve( context: SecurityContext, changeId: UUID, contentDigest: String, expectedVersion: Long, commandId: String, ): SourceChangeView
+fun reject( context: SecurityContext, changeId: UUID, contentDigest: String, expectedVersion: Long, commandId: String, ): SourceChangeView
+fun withdraw(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String): SourceChangeView
+fun remove(context: SecurityContext, sourceId: UUID, expectedVersion: Long, commandId: String): SourceView
+fun sources(context: SecurityContext, cursor: String?, limit: Int?): IamPage<SourceView>
+}
+interface SourcePortRuns {
+fun requestRun(context: SecurityContext, sourceId: UUID, commandId: String): SourceRunView
+fun probe(context: SecurityContext, sourceId: UUID, commandId: String): SourceRunView
+fun runs(context: SecurityContext, sourceId: UUID, cursor: String?, limit: Int?): IamPage<SourceRunView>
+fun report(context: SecurityContext, runId: UUID, cursor: String?, limit: Int?): SourceReportView
+fun heldValues(context: SecurityContext, runId: UUID, cursor: String?, limit: Int?): IamPage<HeldValue>
+fun release(context: SecurityContext, runId: UUID, expectedVersion: Long, commandId: String): SourceRunView
+}
+interface SourcePortLinks {
+fun unlink( context: SecurityContext, sourceId: UUID, identityId: UUID, expectedVersion: Long, commandId: String, ): SourceBlockView
+fun liftBlock(context: SecurityContext, blockId: UUID, commandId: String)
+fun blocks(context: SecurityContext, cursor: String?, limit: Int?): IamPage<SourceBlockView>
+}
+interface SourcePort : SourcePortConfiguration, SourcePortRuns, SourcePortLinks
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/TargetConfiguration.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import java.time.Instant
+import java.util.UUID
+enum class TargetChangeKind { MAPPING, AUTO_ADOPT }
+enum class TargetChangeState { PENDING, APPLIED, REJECTED, WITHDRAWN, EXPIRED }
+enum class TargetChangeExpiry { TARGET_REMOVED, RESTORE, DISABLE }
+data class ReleasedField(val sourceTypeId: String, val field: String, val added: Boolean)
+data class TargetChangeView( val changeId: UUID, val targetId: String, val kind: TargetChangeKind, val baseVersion: Long, val mapping: TargetMapping?, val releasedFields: List<ReleasedField>, val requestedBy: ActorRecord, val requestedAt: Instant, val state: TargetChangeState, val decidedBy: ActorRecord?, val decidedAt: Instant?, val expiredBy: TargetChangeExpiry?, val version: Long, )
+data class TargetMappingView(val mappingVersion: Long, val mapping: TargetMapping?)
+data class TargetAdoptionView(val version: Long, val enabled: Boolean)
+enum class TargetDerivationState { RUNNING, COMPLETED, INCOMPLETE, SUPERSEDED }
+enum class TargetDerivationFailureState { PENDING, QUARANTINED }
+data class TargetDerivationFailureView( val subjectId: UUID, val state: TargetDerivationFailureState, val attempts: Int, val lastErrorCode: ErrorCode?, )
+data class TargetDerivationView( val derivationId: UUID, val changeId: UUID, val kind: TargetChangeKind, val version: Long, val state: TargetDerivationState, val failedCount: Long, val failures: List<TargetDerivationFailureView>, val restrictedToReadable: Boolean, val nextCursor: String?, )
+interface TargetMappingPort {
+fun read(context: SecurityContext, targetId: String): TargetMappingView
+fun openChange(context: SecurityContext, targetId: String): TargetChangeView?
+fun readDerivation( context: SecurityContext, targetId: String, cursor: String?, limit: Int?, ): TargetDerivationView?
+fun proposeMapping( context: SecurityContext, targetId: String, mapping: TargetMapping, expectedVersion: Long, commandId: String, ): UUID
+fun approve(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String)
+fun reject(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String)
+fun withdraw(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String)
+fun resumeDerivation(context: SecurityContext, derivationId: UUID, commandId: String)
+}
+interface TargetAdoptionPort {
+fun read(context: SecurityContext, targetId: String): TargetAdoptionView
+fun openChange(context: SecurityContext, targetId: String): TargetChangeView?
+fun readDerivation( context: SecurityContext, targetId: String, cursor: String?, limit: Int?, ): TargetDerivationView?
+fun proposeAutomaticAdoption( context: SecurityContext, targetId: String, expectedVersion: Long, commandId: String, ): UUID
+fun disableAutomaticAdoption(context: SecurityContext, targetId: String, commandId: String)
+fun approve(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String)
+fun reject(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String)
+fun withdraw(context: SecurityContext, changeId: UUID, expectedVersion: Long, commandId: String)
+fun resumeDerivation(context: SecurityContext, derivationId: UUID, commandId: String)
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/TargetReferences.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.SecurityContext
+data class ReferenceQuery( val formerDn: String? = null, val formerNames: List<String> = emptyList(), val searchBaseDns: List<String> = emptyList(), val dnAttributes: List<String> = emptyList(), val nameAttributes: List<String> = emptyList(), val accountBaseDns: List<String> = emptyList(), val accountNameAttribute: String? = null, )
+data class Reference(val entryDn: String, val attribute: String, val value: String)
+data class ReferenceHolder(val dn: String, val value: String)
+data class ReferenceFindings( val references: List<Reference>, val holders: List<ReferenceHolder>, val findingsDigest: String, val failure: ConnectorFailure? = null, )
+enum class ReferenceOutcome { REMOVED, NOT_FOUND, KEPT }
+data class ReferenceResult(val outcome: ReferenceOutcome, val failure: ConnectorFailure? = null)
+data class ReferenceRemovalEntry( val reference: Reference, val outcome: ReferenceOutcome, val reasonCode: String? = null, )
+data class ReferenceRemovalResult(val results: List<ReferenceRemovalEntry>)
+fun interface ReferenceSession {
+fun lockShared(objectKeys: List<String>): WriteDecision
+}
+interface TargetReferencePort {
+fun find(context: SecurityContext, targetId: String, query: ReferenceQuery): ReferenceFindings
+fun remove( context: SecurityContext, targetId: String, query: ReferenceQuery, references: List<Reference>, findingsDigest: String, includeHeld: Boolean, ): ReferenceRemovalResult
+}
+interface TargetReferences {
+val targetType: String
+fun find(access: TargetAccess, query: ReferenceQuery): ReferenceFindings
+fun remove(access: TargetAccess, reference: Reference, session: ReferenceSession): ReferenceResult
+fun within(dn: String, base: String): Boolean
+}
+datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/TenantAdministration.kt
+package io.github.pt9912.openiam.iam.api
+import io.github.pt9912.openiam.blf.api.PermittedTenants
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantState
+import java.time.Instant
+object TenantTransitions {
+const val CREATE = "CREATE"
+const val SUSPEND = "SUSPEND"
+const val RESUME = "RESUME"
+const val REQUEST_DELETION = "REQUEST_DELETION"
+const val CANCEL_DELETION = "CANCEL_DELETION"
+}
+data class TenantView( val tenantId: String, val state: TenantState, val since: Instant, val deletionDueAt: Instant?, val erasureStartedAt: Instant?, val version: Long, )
+interface TenantAdministrationPort {
+fun transition(context: SecurityContext, tenantId: String, transition: String): TenantView
+fun suspendOwn(context: SecurityContext)
+fun get(context: SecurityContext, tenantId: String): TenantView
+fun list( context: SecurityContext, permitted: PermittedTenants, cursor: String?, limit: Int?, ): IamPage<TenantView>
+}

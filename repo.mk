@@ -118,6 +118,17 @@ stempel-probe: ## Faelle der Berichts-Zweige von stempel.sh (Uebernahme, Stichpr
 
 GATE_CHECKS += stempel-probe
 
+# Der textuelle Prüfstand der Port-Module (SPEC-532).
+.PHONY: port-signaturen-check port-signaturen-schreiben
+
+port-signaturen-check: ## Normalisierten Kotlin-Quelltext der Port-Module mit Signaturstand vergleichen — in gates
+	@bash tools/repo/ports/port-signaturen.sh check
+
+port-signaturen-schreiben: ## Signaturstand der Port-Module aus dem Quelltext erzeugen — KEIN Gate
+	@bash tools/repo/ports/port-signaturen.sh schreiben
+
+GATE_CHECKS += port-signaturen-check
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.
