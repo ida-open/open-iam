@@ -35,7 +35,10 @@ object PostgresSchema {
     }
 
     /** Die Installationsnamen aus Modulressourcen; Tabellen des Adaptergrundschemas sind reserviert. */
-    internal fun installationModuleTables(classLoader: ClassLoader, resourceArtifacts: Collection<String>): Set<String> {
+    internal fun installationModuleTables(
+        classLoader: ClassLoader,
+        resourceArtifacts: Collection<String>,
+    ): Set<String> {
         val modules = moduleTables(classLoader, resourceArtifacts)
         val collisions = modules.keys.intersect(baseTables().keys)
         require(collisions.isEmpty()) { "Modulressource deklariert Tabellen des Grundschemas: ${collisions.sorted()}" }
@@ -51,7 +54,10 @@ object PostgresSchema {
         return read(base)
     }
 
-    private fun moduleTables(classLoader: ClassLoader, resourceArtifacts: Collection<String>): Map<String, SchemaTable> {
+    private fun moduleTables(
+        classLoader: ClassLoader,
+        resourceArtifacts: Collection<String>,
+    ): Map<String, SchemaTable> {
         val tables = mutableMapOf<String, SchemaTable>()
         for (artifact in resourceArtifacts.sorted()) {
             require(artifactName.matches(artifact)) { "Ungültiger Artefaktname einer Schemaressource: $artifact" }

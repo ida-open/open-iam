@@ -604,9 +604,9 @@ class PostgresAuditLog : AuditLog {
  * `NULLS LAST` aufsteigend und mit `NULLS FIRST` absteigend; `next` steht, wenn nach dem letzten Datensatz der Seite
  * ein weiterer folgt.
  *
- * Grenze: Tabellen und Schlüssel aus der Datenbank statt aus den Schemaressourcen der Module (SPEC-446 Nr. 2);
- * `eraseTenant` kennt die deklarierten Tabellen nicht und wirft nach der Prüfung des Geltungsraums
- * `UnsupportedOperationException`. Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an.
+ * Der Installationspfad nimmt allein Tabellen der gebundenen Modulressourcen an. Der Mandantenpfad liest Tabellen
+ * und Schlüssel aus dem Datenbankkatalog. `eraseTenant` wirft nach der Prüfung des Geltungsraums
+ * `UnsupportedOperationException`.
  * `get` mit Sperre auf einen Schlüssel ohne Datensatz sperrt in PostgreSQL nichts (`SELECT … FOR
  * UPDATE` trifft keine Zeile), das Port-KDoc von `get` sagt es zu; Constraint und Spalte einer Verletzung liest er aus
  * den Feldern der Servermeldung des Treibers (per Reflexion), kein Test fährt einen Server mit anderer Sprache; fehlt

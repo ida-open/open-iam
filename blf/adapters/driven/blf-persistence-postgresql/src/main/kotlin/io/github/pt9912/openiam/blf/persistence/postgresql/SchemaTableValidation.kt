@@ -28,7 +28,9 @@ internal object SchemaTableValidation {
                     "blf_tenant braucht tenant_id als Primärschlüssel"
                 }
             }
-            name.startsWith(INSTALLATION_TABLE_PREFIX) -> require(TENANT !in table.columns) { "$name gehört der Installation" }
+            name.startsWith(INSTALLATION_TABLE_PREFIX) -> {
+                require(TENANT !in table.columns) { "$name gehört der Installation" }
+            }
             else -> {
                 require(prefixes.any(name::startsWith)) { "Unbekannter Tabellenpräfix in $name" }
                 require(table.columns[TENANT] == tenantColumn && table.primaryKey.first() == TENANT) {
