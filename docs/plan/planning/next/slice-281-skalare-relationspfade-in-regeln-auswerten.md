@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-186 · SPEC-460 · SPEC-461
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-281`).
 
 **Autor:** Codex. **Datum:** 2026-12-09.
 
@@ -102,7 +102,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein gemeinsamer Paketleser könnte Pfade an einem Verbraucher zulassen, dessen Kontext keinen Relationsleser
-  übergibt. Die Relationsauflösung zählt Tiefe, Schritte und Eingabeumfang nach `SPEC-186`.
+  übergibt. Slice 244 arbeitet in eigener Arbeitskopie an den Auslösern. Beim Integrieren sind die
+  jeweiligen Änderungen in Paketleser und Regelprüfung gemeinsam zu halten. Die Relationsauflösung zählt Tiefe, Schritte und Eingabeumfang nach `SPEC-186`.
 - Die Zyklusprüfung folgt dem Endtyp und Attribut auch für Kanten mit nichtleerem Pfad.
 
 ## 7. Closure-Notiz
