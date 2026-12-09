@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
@@ -10,6 +11,7 @@ import java.sql.Connection
 import java.sql.DatabaseMetaData
 import java.sql.PreparedStatement
 import java.sql.SQLException
+import java.sql.Savepoint
 import java.sql.Statement
 import java.util.concurrent.TimeUnit
 
@@ -51,27 +53,46 @@ internal class PostgresPolicyBudget(private val connection: Connection, timeoutM
 
     fun <T> read(work: () -> T): T {
         val savepoint = connection.setSavepoint()
+        var reading = false
         try {
             previous = configuredTimeout()
             configured = previous
             beforeRead()
+            reading = true
             val result = work()
+            reading = false
             restoreTimeout()
             connection.releaseSavepoint(savepoint)
             return result
         } catch (failure: Exception) {
-            try {
-                connection.rollback(savepoint)
-                connection.releaseSavepoint(savepoint)
-            } catch (recovery: SQLException) {
-                failure.addSuppressed(recovery)
-                throw failure
-            }
-            if (failure is SQLException && failure.sqlState == "57014") {
+            recover(savepoint, failure)
+            if (failure is SQLException && isPolicyReadFailure(failure, reading)) {
                 throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             }
             throw failure
         }
+    }
+
+    private fun recover(savepoint: Savepoint, failure: Exception) {
+        try {
+            connection.rollback(savepoint)
+            connection.releaseSavepoint(savepoint)
+        } catch (recovery: SQLException) {
+            if (failure is SQLException) {
+                failure.addSuppressed(recovery)
+                throw failure
+            }
+            recovery.addSuppressed(failure)
+            throw PostgresUnitOfWork.classify(recovery)
+        }
+    }
+
+    /** Abbruchsignale der Verbindung und Transaktion bleiben beim Transaktionsträger. */
+    private fun isPolicyReadFailure(failure: SQLException, reading: Boolean): Boolean {
+        val state = failure.sqlState ?: return false
+        if (state == "57014") return true
+        return reading && state.take(2) !in TRANSACTION_STATES &&
+            PostgresUnitOfWork.classify(failure).kind != TransactionFailed.Kind.CONFLICT
     }
 
     private fun beforeRead() {
@@ -100,7 +121,9 @@ internal class PostgresPolicyBudget(private val connection: Connection, timeoutM
         }
         configured = millis
     }
+
     private companion object {
+        val TRANSACTION_STATES = setOf("08", "25", "2D", "3B", "40", "57")
         val STATEMENT_FACTORIES = setOf("createStatement", "prepareStatement", "prepareCall", "getMetaData")
         val STATEMENT_READS = setOf("getMoreResults", "getMetaData", "getParameterMetaData")
     }

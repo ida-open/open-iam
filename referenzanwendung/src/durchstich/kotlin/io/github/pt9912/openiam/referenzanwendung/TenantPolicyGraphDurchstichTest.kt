@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Lesender PostgreSQL-Teilbeleg zu POL-E2E-001, -004, -006 und -011. */
@@ -89,11 +90,12 @@ class TenantPolicyGraphDurchstichTest {
         val app = active("unreadable")
         assertEquals(Outcome.ALLOW, app.decide().outcome)
         app.withUnreadablePath {
-            val result = runCatching { app.decide() }
-            if (result.isSuccess) {
-                assertEquals(Outcome.FAILED, result.getOrThrow().outcome)
-                assertEquals(ErrorCode.POLICY_UNAVAILABLE, result.getOrThrow().code)
-            } else assertTrue(result.exceptionOrNull() is TransactionFailed)
+            app.readWithCallerTimeout(0) { view, request, _ ->
+                val decision = app.policy.decide(view, request)
+                assertEquals(Outcome.FAILED, decision.outcome)
+                assertEquals(ErrorCode.POLICY_UNAVAILABLE, decision.code)
+                assertNotNull(view.find(DOCUMENT, DOCUMENT_ID))
+            }
         }
         assertEquals(Outcome.ALLOW, app.decide().outcome)
     }
@@ -103,6 +105,21 @@ class TenantPolicyGraphDurchstichTest {
         val app = active("blocked")
         checkBlockedGraph(app, callerMillis = 0, upperMillis = 2_500)
         checkBlockedGraph(app, callerMillis = 250, upperMillis = 900)
+        assertEquals(Outcome.ALLOW, app.decide().outcome)
+    }
+
+    @Test
+    fun `Sperrkonflikt im Graphen behält das Signal des Transaktionsträgers`() {
+        val app = active("conflict")
+        app.whileGraphLocked {
+            val failure = assertThrows<TransactionFailed> {
+                app.readWithCallerTimeout(0) { view, request, connection ->
+                    connection.createStatement().use { it.execute("SET LOCAL lock_timeout = 100") }
+                    app.policy.decide(view, request)
+                }
+            }
+            assertEquals(TransactionFailed.Kind.CONFLICT, failure.kind)
+        }
         assertEquals(Outcome.ALLOW, app.decide().outcome)
     }
 
