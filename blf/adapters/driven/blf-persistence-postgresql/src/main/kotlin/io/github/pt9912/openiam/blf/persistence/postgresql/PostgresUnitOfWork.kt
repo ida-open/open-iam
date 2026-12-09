@@ -132,6 +132,8 @@ internal class JdbcTransaction(
     private val connection: Connection,
     val prelockedRights: Boolean = false,
 ) : Transaction {
+    val writtenObjectVersions = HashSet<WrittenObjectVersion>()
+
     @Volatile
     var closed = false
     private var policyBudget: PostgresPolicyBudget? = null

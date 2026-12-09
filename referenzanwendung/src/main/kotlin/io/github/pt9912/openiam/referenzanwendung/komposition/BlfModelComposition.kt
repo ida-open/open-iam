@@ -128,6 +128,7 @@ class BlfModelComposition(
         initialized = initialized::get,
         deletionVault = pseudonymVault,
         readUnitOfWork = policyReads,
+        versionProvenance = store,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,

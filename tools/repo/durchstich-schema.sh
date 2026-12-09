@@ -17,6 +17,14 @@ docker run --rm --pull never --network none --user "$(id -u):$(id -g)" \
 if [ "$profil" != legacy ]; then
     cp "$work/ergaenzung.sql" "$work/durchstich.sql"
 else
-    cat "$root/referenzanwendung/src/main/resources/schema/durchstich.sql" "$work/ergaenzung.sql" >"$work/durchstich.sql"
+    # Die Legacy-Differenz führt den gemeinsamen Schlüssel und allein die neue Herkunftsspalte.
+    scheme="$root/referenzanwendung/src/main/resources/schema"
+    cp "$scheme/legacy-history-provenance.yaml" "$work/legacy-history-after.yaml"
+    sed '/^      provenance:/d' "$work/legacy-history-after.yaml" >"$work/legacy-history-before.yaml"
+    docker run --rm --pull never --network none --user "$(id -u):$(id -g)" \
+        --mount "type=bind,source=$work,target=/schema" -w /schema "$generator" schema migrate \
+        --source=/schema/legacy-history-after.yaml --target=file:/schema/legacy-history-before.yaml \
+        --dialect=postgresql --target-version=19 --strict --output=/schema/legacy-history.sql >&2
+    cat "$scheme/durchstich.sql" "$work/ergaenzung.sql" "$work/legacy-history.sql" >"$work/durchstich.sql"
 fi
 printf '%s\n' "$generator"

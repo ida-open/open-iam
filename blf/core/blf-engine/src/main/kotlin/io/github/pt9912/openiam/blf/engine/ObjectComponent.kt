@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
@@ -119,6 +120,7 @@ class ObjectComponent(
     private val effectIds: () -> UUID = ids,
     deletionVault: PseudonymVault? = null,
     private val readUnitOfWork: UnitOfWork = unitOfWork,
+    versionProvenance: ObjectVersionProvenanceStore? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
     private val commands = ObjectCommandLedger(
@@ -127,7 +129,9 @@ class ObjectComponent(
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val queries = ObjectListings(objects, catalog, authorization, relations, relationAccess)
     private val relationWriter = ObjectRelationWriter(objects, catalog, authorization, relations, relationAccess, ids)
-    private val writer = EngineObjectWriter(objects, catalog, events, clock, ids, recalculation, effectIds)
+    private val writer = EngineObjectWriter(
+        objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance,
+    )
 
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }

@@ -47,7 +47,7 @@ die() {
 command="${1:-}"
 case "$command" in
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify) ;;
-schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade]" ;;
+schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade]" ;;
 solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
 *) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
 esac

@@ -80,6 +80,15 @@ registry-text-upgrade: ## Gebundenen Registry-Text-Übergang der Referenz instal
 recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema in einer Transaktion installieren
 	@bash tools/repo/recalculation-stand-upgrade.sh
 
+.PHONY: object-version-provenance-upgrade-plan object-version-provenance-upgrade
+export PROVENANCE_UPGRADE_DIR
+object-version-provenance-upgrade-plan: ## Erzeugt und bindet das Katalog-Upgrade der Objektversionsherkunft
+	@bash tools/repo/object-version-provenance-upgrade-plan.sh
+
+object-version-provenance-upgrade: ## Installiert das kataloggebundene Upgrade der Objektversionsherkunft
+	@test -n "$$PROVENANCE_UPGRADE_DIR" || { echo "PROVENANCE_UPGRADE_DIR fehlt" >&2; exit 2; }
+	@bash tools/repo/gradle.sh schema "$$PROVENANCE_UPGRADE_DIR" provenance-upgrade
+
 .PHONY: audit-chain-verify
 audit-chain-verify: ## Audit-Ketten der Mandanten und der Installation prüfen (öffentliche Schlüssel, PostgreSQL)
 	@bash tools/repo/gradle.sh audit-chain-verify
