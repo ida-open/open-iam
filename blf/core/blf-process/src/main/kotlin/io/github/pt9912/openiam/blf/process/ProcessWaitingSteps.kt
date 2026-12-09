@@ -13,11 +13,11 @@ internal object ProcessWaitingSteps {
     fun advance(
         current: ProcessInstance, def: ProcessDefinition, step: Step, now: Instant,
     ): Map<String, RecordValue?> {
+        val deadline = current.waitUntil ?: checkNotNull(waitingDeadline(def, step.stepId, now)).value
         val event = (step as? Step.WaitForEvent)?.let { waiting ->
-            current.awaited.filter { it.matches(waiting) }
+            current.awaited.filter { it.markedAt < deadline && it.matches(waiting) }
                 .minWithOrNull(compareBy({ it.occurredAt }, { it.eventId.toString() }))
         }
-        val deadline = current.waitUntil ?: checkNotNull(waitingDeadline(def, step.stepId, now)).value
         return when {
             event != null -> consume(current, def, step as Step.WaitForEvent, event, now)
             now < deadline -> mapOf("wait_until" to RecordValue.DateTime(deadline),

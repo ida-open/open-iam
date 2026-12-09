@@ -7,9 +7,9 @@ import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Worker der Prozessinstanzen ohne Prozess-Adapter im Prozess der Anwendung (SPEC-454 Nr. 7, SPEC-279 Nr. 2 b)): ein
- * Faden ruft `BackgroundWorkPort.runDue(PROCESS_STEP, ALL_TENANTS)`, bis nichts mehr fällig ist, und wartet dann
- * [idleWait] (mehr als 0). Ein Fehler eines Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
+ * Worker für `PROCESS_STEP` ohne Adapter, `PROCESS_WAKE` mit Adapter und periodisches `PROCESS_CLEANUP`
+ * (SPEC-454, SPEC-486). Er bearbeitet alle Mandanten und wartet bei leerer Arbeit [idleWait].
+ * Den letzten Fehler eines Aufrufs hält [lastFailure].
  */
 class ProcessWorker(
     private val port: BackgroundWorkPort,

@@ -39,6 +39,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.StepRef
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -177,7 +178,6 @@ class ProcessKernel(
     }
 
     private fun markWaiting(tx: Transaction, tenantId: TenantId, input: EventTrigger) {
-        val event = AwaitedEvent.from(input)
         var query = RecordQuery(
             "blf_process_instance_correlation", listOf(text(input.correlationId), text(RUNNING)), limit = claimSize,
         )
@@ -187,7 +187,7 @@ class ProcessKernel(
                 val key = listOf(requireNotNull(record.fields["instance_id"]))
                 val current = records.get(tx, tenantId, TABLE, key, LockMode.EXCLUSIVE)
                     ?.let { instances.decode(tenantId, it) } ?: continue
-                markOne(tx, current, event)
+                markOne(tx, current, AwaitedEvent.from(input, clock.now()))
             }
             query = query.copy(after = page.next)
         } while (query.after != null)
@@ -201,9 +201,11 @@ class ProcessKernel(
         if (remaining.filterIsInstance<Step.WaitForEvent>().none(event::matches)) return
         val changes = mutableMapOf<String, RecordValue?>("awaited" to AwaitedEvent.encode(current.awaited + event))
         val currentStep = remaining.firstOrNull() as? Step.WaitForEvent
-        if (currentStep != null && current.waitUntil != null && event.matches(currentStep)) {
-            changes["next_run_at"] = RecordValue.DateTime(clock.now())
-            changes += dispatchFields(ProcessDispatch.WAKE, clock.now())
+        if (currentStep != null && current.waitUntil != null && event.matches(currentStep) &&
+            event.markedAt < current.waitUntil
+        ) {
+            changes["next_run_at"] = RecordValue.DateTime(event.markedAt)
+            changes += dispatchFields(ProcessDispatch.WAKE, event.markedAt)
         }
         if (!instances.write(tx, current, changes)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
     }
@@ -219,18 +221,29 @@ class ProcessKernel(
                 val listed = persistence {
                     retrying(TransactionScope.Installation) { tx -> tenants.list(tx, state) }
                 }
-                var processed = 0
-                var more = false
-                listed.forEach {
-                    val result = runTenant(work, it.tenantId)
-                    processed += result.processed
-                    more = more || result.more
-                }
-                WorkResult(processed, more)
+                runAcrossTenants(work, listed)
             }
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
         }
+    }
+
+    private fun runAcrossTenants(work: BackgroundWork, listed: List<Tenant>): WorkResult {
+        var processed = 0
+        var more = false
+        var persistenceFailure: BlfException? = null
+        listed.filter { it.state != TenantState.DELETED }.forEach { tenant ->
+            try {
+                val result = runTenant(work, tenant.tenantId)
+                processed += result.processed
+                more = more || result.more
+            } catch (failure: BlfException) {
+                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
+                if (persistenceFailure == null) persistenceFailure = failure
+            }
+        }
+        persistenceFailure?.let { throw it }
+        return WorkResult(processed, more)
     }
 
     private fun runTenant(work: BackgroundWork, tenantId: TenantId): WorkResult = when (work) {
