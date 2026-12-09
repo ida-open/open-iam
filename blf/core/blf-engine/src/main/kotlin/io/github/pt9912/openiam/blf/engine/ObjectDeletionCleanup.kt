@@ -25,7 +25,9 @@ internal class ObjectDeletionCleanup(
             if (version.tenantId != tenantId) throw ScopeViolation()
             check(version.typeId == stored.typeId && version.id == stored.id)
             version.properties.mapNotNull { (attributeId, value) ->
-                (value as? PseudonymizedValue)?.let { form -> token(form.form)?.let { Reference(attributeId, it) } }
+                (value as? PseudonymizedValue)?.let { form -> objectToken(form.form) {
+                    throw AuditableObjectWriteRejection(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+                }?.let { Reference(attributeId, it) } }
             }
         }
         if (references.isNotEmpty()) {
@@ -35,13 +37,6 @@ internal class ObjectDeletionCleanup(
             }
         }
         recalculation?.removeDeletedObjectData(tx, stored)
-    }
-
-    private fun token(form: String): String? = when {
-        form.startsWith("D1.") -> null
-        form.startsWith("T1.") -> form.removePrefix("T1.").takeIf(TOKEN::matches)
-            ?: throw AuditableObjectWriteRejection(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
-        else -> throw AuditableObjectWriteRejection(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
     }
 
     private fun release(tx: Transaction, store: PseudonymVault, context: AttributeContext, token: String) {
@@ -56,7 +51,13 @@ internal class ObjectDeletionCleanup(
 
     private data class Reference(val attributeId: String, val token: String)
 
-    private companion object {
-        val TOKEN = Regex("[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]")
-    }
 }
+
+/** Nur die kanonische T1-Form bezeichnet einen Tresorverweis. D1 trägt keinen Verweis. */
+internal fun objectToken(form: String, onInvalid: () -> Nothing): String? = when {
+    form.startsWith("D1.") -> null
+    form.startsWith("T1.") -> form.removePrefix("T1.").takeIf(TOKEN::matches) ?: onInvalid()
+    else -> onInvalid()
+}
+
+private val TOKEN = Regex("[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]")

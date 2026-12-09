@@ -146,7 +146,7 @@ class ObjectComponent(
         mutations.lockBeforeObjects(tx, tenantId, ordered.map { MutationObjectReference(it.typeId, it.id) })
     }
     private val writer = EngineObjectWriter(
-        objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality,
+        objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality, deletionVault,
     )
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
@@ -672,6 +672,7 @@ class ObjectComponent(
         finish: () -> Unit = {},
     ) {
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
+        writer.addTokenReferences(tx, changed)
         write(
             tx,
             Writer(job.tenantId, RECALCULATION_ACTOR, job.jobId.toString(), job.causes, job.ruleVersion),
