@@ -96,7 +96,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresRecalculationStore` und neutrales Basis-YAML | update | Verbindliche Spalten und Eindeutigkeit je Ursachentyp |
 | `PostgresRecalculationDurchstichTest` und Referenz-Schemaprofile | update | PERS-CT-12, Altzeile und exakter Schemaübergang |
 | `RegistryTextUpgradeDurchstichTest` und historisches Ziel-YAML | update | Eigenständige Objekttext-Fixture |
-| `InitialCalculationProof` und Testdoubles | update | UUID-Urheber nur aus der Änderungsvariante bestimmen |
+| `InitialCalculationProof` und Engine-Doppel | update | UUID-Urheber nur aus der Änderungsvariante bestimmen |
+| `RecalculationStoreContract` und Speicherdoppel | update | Wiederholung und belegte Jobkennung am öffentlichen Port prüfen |
 | Referenzhandbuch, Sensors und generierter Signaturstand | update | Neutrales Auftrags-Upgrade und Portzugang belegen |
 
 - Die Ursache unterscheidet die Änderungs-UUID und die Text-Paketkennung. Der UUID-Konstruktor und die
@@ -131,6 +132,11 @@ liefert jetzt die typisierte Ursache. Im Bestand verwenden die Kotlin-Aufrufer K
 benanntes `copy(causeId = …)`. Die Suche nach Java-Aufrufen, `component6()` und Destrukturierungen von Aufträgen
 ergab keine Aufrufer dieser Position. Der Port-Signaturstand zeigt die Quelländerung gemäß
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
+
+Die Vorprüfung des Port-Doppels hat zwei Lücken gezeigt: eine Wiederholung mit neuer Jobkennung erzeugt eine zweite
+Zeile, eine belegte Kennung überschreibt einen Auftrag. Beide Speicherdoppel übernehmen dieselbe Schlüsselregel.
+`PERS-CT-12` prüft die getrennten Ursachentypen sowie Wiederholung und Kennungskonflikt. Die Testkit-Negativproben
+spielen die beiden Abweichungen einzeln ein.
 
 ## 4. Trigger
 

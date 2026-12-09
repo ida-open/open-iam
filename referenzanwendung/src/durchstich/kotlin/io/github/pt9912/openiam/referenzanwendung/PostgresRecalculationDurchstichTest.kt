@@ -103,7 +103,7 @@ class PostgresRecalculationDurchstichTest {
         db.migrate(up)
         assertEquals(old, db.inTenant(a) { store.find(it, a, old.jobId, false) })
 
-        val activation = activationJob(52, "rules.active")
+        val activation = activationJob(52, "rules.ACTIVE")
         db.inTenant(a) { store.insert(it, a, activation) }
         val error = assertThrows(SQLException::class.java) { db.migrate(down) }
         assertEquals("23502", error.sqlState)

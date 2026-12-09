@@ -212,6 +212,12 @@ enum class Defect {
     /** Die Sperre gilt für alle Mandanten gemeinsam. */
     LOCK_IGNORES_TENANT,
 
+    /** Eine Wiederholung legt eine zweite Zeile für dieselbe Ursache an. */
+    JOB_REPLAY_DUPLICATES,
+
+    /** Eine Einfügung überschreibt einen Auftrag mit derselben Jobkennung und anderer Ursache. */
+    JOB_ID_OVERWRITES_CAUSE,
+
     /** `due` nennt auch Aufträge, deren `nextRunAt` in der Zukunft liegt. */
     DUE_IGNORES_NEXT_RUN,
 

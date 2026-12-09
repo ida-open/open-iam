@@ -613,7 +613,10 @@ interface RecalculationStoreJobs {
         forUpdate: Boolean,
     ): RecalculationJob?
 
-    /** Eine Wiederholung desselben Ursachentupels ändert den Auftrag nicht. Seine Kennung bleibt eindeutig. */
+    /**
+     * Eine Wiederholung desselben Ursachentupels ändert den Auftrag nicht. Eine belegte Jobkennung für ein anderes
+     * Ursachentupel führt zu [TransactionFailed.Kind.CONFLICT].
+     */
     fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob)
 
     /** Schreibt allein bei gespeicherter `leaseVersion` = [expectedLeaseVersion] (SPEC-213), sonst `false`. */

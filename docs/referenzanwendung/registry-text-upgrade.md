@@ -51,8 +51,10 @@ Das Paar für die Registry-Textprobe liegt unter
 Der historische Durchstichtest leitete das Ziel auf Commit `752c1dfb33064bfc2a2cf6fc8332f1f83093e599` ab.
 Die abgelegten Zieldaten haben den SHA-256-Wert `5ff6128e9f8bb60b162d65094be5e1b01114dd64f12483cd36b42a485a4540e0`.
 
-Für die Auftragstabelle werden das neutrale Schema des installierten Stands und die aktuell abgeleitete
-Fassung als eigenes Paar verwendet. Das gepinnte d-migrate erzeugt Vorwärts- und Rückwärtsskript.
+Der Übergang der Auftragstabelle in der typregistrierten Komposition verwendet das neutrale Schema des
+installierten Stands und die aktuell abgeleitete Fassung als eigenes Paar. Das gepinnte d-migrate erzeugt
+Vorwärts- und Rückwärtsskript. Neue Datenbanken des Legacy-Referenzprofils erhalten die Auftragstabelle aus
+ihrer erzeugten Modulergänzung.
 
 ```sh
 d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
