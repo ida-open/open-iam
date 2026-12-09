@@ -95,9 +95,10 @@ vergessen wird.
 | [slice-295](done/slice-295-herkunft-von-objektversionen-bewahren.md) | Herkunft von Objektversionen bewahren | SPEC-256, SPEC-402, SPEC-440, SPEC-441 |
 | [slice-296](open/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
-| [slice-298](in-progress/slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) | Principal und Identity-Objektschutz | SPEC-341, SPEC-346, SPEC-348, SPEC-366 |
+| [slice-298](in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) | Mandantengebundene Principal- und Ruhenssicht | SPEC-340, SPEC-346, SPEC-348 |
 | [slice-299](open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) | Produktive Policy-Leser für Zugriffsdaten | SPEC-314, SPEC-316, SPEC-388 |
 | [slice-300](open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) | Geschützte Prozesszuweisung und Entzug | SPEC-309, SPEC-386, SPEC-401 |
+| [slice-301](open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) | Identity-Objektpfad mit Pflichtbindung | SPEC-341, SPEC-366, SPEC-440 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -233,9 +234,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Slice 281 liefert skalare Pfade für Slice 282. Der lokale Attributpfad kann vorhandene Relationen verwenden.
   Öffentliche Relationsänderungen und der Löschpfad folgen auf Slice 287 und Slice 181.
 - Slice 285 belegt die Mehrfachpfade.
-- Slice 298 liefert Principal- und Ruhenssicht sowie den Schutz des Identity-Objektpfads. Slice 299 verwendet
-  beide Lesesichten für die produktiven Access-Quellen. Zusammen mit der lesenden Policy aus Slice 294 sind
-  sie Voraussetzungen für Slice 291. Slice 300 bindet die Zuweisungsschranke und den Entzug an dessen
+- Slice 298 liefert Principal- und Ruhenssicht. Slice 299 verwendet sie für die produktiven Access-Quellen.
+  Slice 301 bindet die Wächter und Teilnehmer am Identity-Objektpfad. Zusammen mit der lesenden Policy
+  aus Slice 294 sind die drei Slices Voraussetzungen für Slice 291.
+  Slice 300 bindet die Zuweisungsschranke und den Entzug an dessen
   Rechtevergleich. Slice 073 führt anschließend den gemeinsamen Rollenweg in PostgreSQL und Keycloak.
 - Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
   Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
