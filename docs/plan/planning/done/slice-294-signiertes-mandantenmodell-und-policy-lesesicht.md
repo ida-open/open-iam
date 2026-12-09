@@ -62,12 +62,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PolicyModelCompiler` und `PolicyPort` verarbeiten die Objekt- und Relationsregeln des Mandantenmodells
+- [x] `PolicyModelCompiler` und `PolicyPort` verarbeiten die Objekt- und Relationsregeln des Mandantenmodells
       nach SPEC-384 und SPEC-385 mit derselben Auswertung für Modellprüffall und reale Anfrage. Regeln mit `permission`,
       `subject`, Ressourcen- und Zielbedingungen, auflösbaren Richtungen und Wiederholungen verwenden die
       kanonischen Modellformen und Budgets. Ohne aktiven Stand gilt `DENY`. Nicht auswertbarer, aktiver Stand
       bleibt ein Fehler. Modellprüffälle unterscheiden fehlende Quellen, harte Fehler und Verbotsvorrang.
-- [ ] Ein isolierter PostgreSQL-Durchstich liest den signierten aktiven Modellstand über den Katalog und
+- [x] Ein isolierter PostgreSQL-Durchstich liest den signierten aktiven Modellstand über den Katalog und
       entscheidet am produktiven `PolicyPort` anhand realer Objekte, Berechtigungsdaten und Relationswege.
       Der `PolicyDataSource` belegt `PDS-CT` mit Richtung, Zahl, Cursor, ruhender Relation und Geltungsraum.
       Das Modell erlaubt mit passender Berechtigung und durchgehend aktivem Weg. Wird nur die Berechtigung
@@ -76,14 +76,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Eine nicht lesbare Quelle führt zu `FAILED` oder einem Transaktionsfehler gemäß SPEC-382.
       Der Aufruf bleibt lesend. Schreibt eine zweite PostgreSQL-Verbindung zwischen Modell- und Graphabfrage
       fest, bleibt der laufende Aufruf beim alten Stand. Erst der nächste Aufruf sieht das neue Ergebnis.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, soweit ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder Ausgang.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update, soweit ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder Ausgang.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -159,9 +159,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Relation aus einem Nachbarmandanten liefert während des Wegs eine falsche Erlaubnis. Die Probe belegt
-  Mandant, Richtung und Grenze mit mehrfach genutzten Kennungen. **Ausgang:** bei Closure.
+  Mandant, Richtung und Grenze mit mehrfach genutzten Kennungen. **Ausgang:** entfallen.
 - Ein Modell- oder Graphwechsel zwischen Abfragen mischt Entscheidungsstände. Der PostgreSQL-Nachweis hält
-  die Lesestandgrenze und unterscheidet Lesefehler von fachlicher Abwesenheit. **Ausgang:** bei Closure.
+  die Lesestandgrenze und unterscheidet Lesefehler von fachlicher Abwesenheit. **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -177,13 +177,24 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** bei Closure.
-- **Was ging anders als geplant:** bei Closure.
-- **Steering-Loop-Eintrag:** bei Closure.
-- **Beobachtungs-Register (`../observations/`):** bei Closure.
+- **Was hat funktioniert:** Der signierte Modellstand und der Objekt- und Relationsgraph verwenden denselben
+  PostgreSQL-Lesestand. Die Entscheidung bleibt bei Mandant, Richtung und Auswertungsgrenze.
+- **Was ging anders als geplant:** Ein eigener Lese-UnitOfWork sichert die gemeinsame Rechtssperre vor der ersten
+  Snapshot-Abfrage. Ein zurückgesetzter Policy-Savepoint hält die Transaktion nach einem behebbaren Lesefehler nutzbar.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-294-code.md),
+  [Nachschau R4](../../../reviews/2026-12-09-slice-294-code-r2.md),
+  [Nachschau R5](../../../reviews/2026-12-09-slice-294-code-r3.md) und
+  [Nachschau R6](../../../reviews/2026-12-09-slice-294-code-r4.md).
+- **Steering-Loop-Eintrag:** Rechtewechsel am ersten Zählereintrag und eine Wartezeit vor dem Snapshot getrennt
+  prüfen. Für einen unlesbaren Graphen sowohl den Fehlercode als auch eine Folgeabfrage im selben Lesestand prüfen.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-294.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-294-verifikation.md).
 - **Folge-Slices:** [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
   [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
-- **Risiken aus §6:** bei Closure.
+- **Risiken aus §6:**
+  Beide Risiken entfallen durch die beobachteten Mandanten- und Richtungstests sowie den PostgreSQL-Snapshot nach
+  gemeinsamer Rechtssperre. Der unlesbare Graph liefert den erwarteten Fehlercode.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

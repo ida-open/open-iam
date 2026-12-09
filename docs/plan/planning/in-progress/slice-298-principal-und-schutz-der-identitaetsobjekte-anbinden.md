@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-224` · `SPEC-340` · `SPEC-341` Nr. 1 und 9 · `SPEC-346` Nr. 1–3 und 10 ·
 `SPEC-348` Nr. 4–7 · `SPEC-366` Nr. 1 · `SPEC-440` Nr. 5.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-298`).
 
 **Autor:** Codex (Planner, Entwurf). **Datum:** 2026-12-09.
 
@@ -48,9 +48,9 @@ fachlichen Schutz samt Mitschreiben an dieselbe Transaktion.
 - Die für den Rollenweg erforderliche Principal-Auflösung und Zuordnungsbasis folgen SPEC-346. Die
   Antrags-/Freigabeverwaltung von Principal-Zuordnungen und der übrige IAM-Lebenszyklus folgen in W5.
 - Produktive Access-Leser für Rollen, Vormerkungen und Verantwortung trägt
-  [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md).
+  [Slice 299](../open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md).
   Den dynamischen Vorher-/Nachher-Vergleich trägt
-  [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -155,8 +155,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) und
-  [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+- **Folge-Slices:** [Slice 299](../open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) und
+  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

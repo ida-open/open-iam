@@ -45,13 +45,13 @@ Wave 003 liefert die Modellaktivierung für das Messprofil in
 [slice-267](../done/wave-003-persistenz/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
 [slice-268](../done/wave-003-persistenz/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an
 Policy und Worker.
-[Slice 294](../in-progress/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) liefert Modellreader,
+[Slice 294](../done/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) liefert Modellreader,
 Compiler und lesende Policy am PostgreSQL-Bestand.
 [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
-[Slice 298](slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) und
+[Slice 298](../in-progress/slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) und
 [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) liefern Principal, Schutz und
 produktive Access-Quellen. [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
 führt die geschützte Prozesszuweisung und den Entzug aus. Welle 004 nutzt dafür die Referenzinstallation ohne

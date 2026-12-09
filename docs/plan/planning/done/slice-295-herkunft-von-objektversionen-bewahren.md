@@ -48,22 +48,22 @@ des Belegs einschließlich Urhebern, Ereignisbezug und positions- und wegbezogen
 
 ## 2. Definition of Done
 
-- [ ] Der Port unterscheidet Version mit Beleg, Altversion ohne Beleg, fehlende Version und Lesefehler.
+- [x] Der Port unterscheidet Version mit Beleg, Altversion ohne Beleg, fehlende Version und Lesefehler.
       Der Mandantenfilter trennt gleiche Kennungen. Die vorhandene Versionslesung behält ihr Verhalten.
-- [ ] Die produktiven Pfade für Anlage, Änderung und Neuberechnung schreiben Version und Herkunft atomar mit dem
+- [x] Die produktiven Pfade für Anlage, Änderung und Neuberechnung schreiben Version und Herkunft atomar mit dem
       Ereignis. PostgreSQL belegt die Kennung, den fachlichen Zeitpunkt und die Korrelation am selben Ereignis.
       Der Abbruch rollt Version, Beleg und Outbox zurück. `record` weist die Altversion, fehlende Version und
       den zweiten Beleg für dieselbe Version getrennt ab.
-- [ ] Das neutral abgeleitete Upgrade erhält alte Versionen mit SQL-NULL im Herkunftsfeld. Der Beleg bleibt
+- [x] Das neutral abgeleitete Upgrade erhält alte Versionen mit SQL-NULL im Herkunftsfeld. Der Beleg bleibt
       nach Outbox-Bereinigung in einer frischen Transaktion lesbar. Objekt- und Mandantenlöschung löschen ihn
       mit der Historie. Die Probe prüft das `CauseSet` derselben Mutation, den Schutz der gebundenen Urheber
       und die erlaubte historische Form pseudonymisierter Werte nach SPEC-441 Nr. 4 f).
-- [ ] `make gates` grün.
-- [ ] Unabhängiger Review und Verifikation mit Report unter `docs/reviews/`.
-- [ ] Doku-Update, soweit ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder Ausgang.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün.
+- [x] Unabhängiger Review und Verifikation mit Report unter `docs/reviews/`.
+- [x] Doku-Update, soweit ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder Ausgang.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -106,18 +106,28 @@ Lesefehler bleiben unterscheidbar. §7 verankert Review, Verifikation und Lernei
 ## 6. Risiken und offene Punkte
 
 - Die bereinigte Outbox ist die letzte Quelle eines Belegs. Der Durchstich liest die Herkunft nach realer
-  Bereinigung und erneut aus einer frischen Transaktion. **Ausgang:** bei Closure.
+  Bereinigung und erneut aus einer frischen Transaktion. **Ausgang:** entfallen.
 - Die alte Version bleibt lesbar, der Herkunftsmangel wird fälschlich als leere Urhebermenge behandelt.
-  Die Vertragsfälle trennen Altversion, fehlende Version und Lesefehler. **Ausgang:** bei Closure.
+  Die Vertragsfälle trennen Altversion, fehlende Version und Lesefehler. **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** bei Closure.
-- **Was ging anders als geplant:** bei Closure.
-- **Steering-Loop-Eintrag:** bei Closure.
-- **Beobachtungs-Register (`../observations/`):** bei Closure.
+- **Was hat funktioniert:** Der Writer bindet Version, Ereignis und Ursachen atomar. Der gespeicherte Beleg
+  bleibt nach der Outbox-Bereinigung lesbar. Das neutrale Upgrade erhält den historischen Versionsbestand.
+- **Was ging anders als geplant:** Die Upgrade-Prüfung klassifiziert Historien anhand ihres Versionsschlüssels
+  und prüft unter der Sperre die vollständige Tabellenmenge auch bei einem vorhandenen Typ namens `audit_history`.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-295-code.md),
+  [Nachschau R6](../../../reviews/2026-12-09-slice-295-code-r2.md) und
+  [Nachschau R7](../../../reviews/2026-12-09-slice-295-code-r3.md).
+- **Steering-Loop-Eintrag:** Für Betreiber-Upgrades neben dem vollständig erzeugten Plan einen lauffähigen
+  Teilplan am tatsächlichen Vollkatalog prüfen. Die PostgreSQL-Probe liest nach Abweisung dasselbe Altschema.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-295.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-295-verifikation.md).
 - **Folge-Slices:** [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
-- **Risiken aus §6:** bei Closure.
+- **Risiken aus §6:**
+  Beide Risiken entfallen: Die Herkunft bleibt nach Outbox-Bereinigung lesbar. Der Port unterscheidet SQL-NULL im
+  Altstand, eine fehlende Version und einen Lesefehler.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
