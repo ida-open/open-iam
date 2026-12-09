@@ -404,22 +404,26 @@ class RuleActivationPostgresTest {
 
     companion object {
         private const val INSTALLATION = "activation-test"
-        private const val PACKAGE = "rules.activation"
-        private const val FIRST = "activation_first"
-        private const val SECOND = "activation_second"
-        private const val OTHER = "activation_other"
+        internal const val PACKAGE = "rules.activation"
+        internal const val FIRST = "activation_first"
+        internal const val SECOND = "activation_second"
+        internal const val OTHER = "activation_other"
 
-        private fun packageFile(version: String, firstValue: String, withProcess: Boolean, withCalculations: Boolean): ByteArray {
-            fun calculation(type: String, value: String) = """
-                {"ruleId":"$type", "typeId":"$type", "effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+        internal fun packageFile(
+            version: String, firstValue: String, withProcess: Boolean, withCalculations: Boolean,
+            firstRuleId: String = FIRST,
+        ): ByteArray {
+            fun calculation(ruleId: String, type: String, value: String) = """
+                {"ruleId":"$ruleId", "typeId":"$type", "effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
                  "attributeId":"label", "value":{"op":"literal", "type":"TEXT", "value":"$value"}}}
             """.trimIndent()
             val decision = """
                 {"ruleId":"observe", "typeId":"$FIRST", "when":{"op":"literal", "type":"BOOLEAN", "value":true},
                  "effect":{"kind":"DECIDE", "decision":"SEEN", "explanation":"observed"}}
             """.trimIndent()
-            val rules = if (withCalculations) listOf(calculation(FIRST, firstValue), calculation(SECOND, "fixed"), decision)
-                else listOf(decision)
+            val rules = if (withCalculations) {
+                listOf(calculation(firstRuleId, FIRST, firstValue), calculation(SECOND, SECOND, "fixed"), decision)
+            } else listOf(decision)
             val process = if (withProcess) """
                 {"id":"observe_change", "trigger":{"eventType":"ObjectChanged.v2", "typeId":"$FIRST"},
                  "steps":[{"stepId":"observe", "type":"EVALUATE_RULE", "ruleId":"observe"}]}

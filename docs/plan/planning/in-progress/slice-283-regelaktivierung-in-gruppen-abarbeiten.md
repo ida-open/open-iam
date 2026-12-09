@@ -90,6 +90,10 @@ Aussagen-Berührung steht hier gar nicht.
   der zweite die offenen Aufträge neu. In den Bestandsfällen zu Objektänderungen endet die erste Aktivierung
   im leeren Mandanten vor der Objektanlage. Der öffentliche Worker verwendet das Initialisierungsflag seiner
   Komposition. Die Gruppentransaktion sperrt den Rechtezähler geteilt vor dem Mandantensatz.
+- E2E-053 Lauf 2 beendet die erste Test-JVM nach beobachtetem Commit der ersten Gruppe. Eine zweite JVM öffnet
+  dieselbe PostgreSQL-Datenbank mit frischen Verbindungen und startet den öffentlichen periodischen Worker ohne
+  erneute Paketaktivierung. Die Probe belegt Cursor und Teilbestand vor dem Abbruch und die vollständige Anlage
+  pro Typ und Stand nach dem Neustart.
 - Die neutrale Komposition kennt die belegten Principals. Der Plantrigger für `onlyBy` ist die Anbindung einer
   Personenauflösung an `PackageApprovals`. `ReceivedSignature` trägt dann die belegte Identitäts- und Personenbindung
   beim Empfang je Rolle und Schlüssel. Vor Aktivierung vergleicht der Katalog die gespeicherten Bindungen und die

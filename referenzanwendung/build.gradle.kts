@@ -57,6 +57,7 @@ tasks.register<Test>("durchstichTest") {
     val jdbcUrl = providers.gradleProperty("openiam.durchstich.jdbcUrl").orElse("")
     inputs.property("jdbcUrl", jdbcUrl)
     systemProperty("openiam.durchstich.jdbcUrl", jdbcUrl.get())
+    doFirst { systemProperty("openiam.durchstich.childClasspath", classpath.asPath) }
 }
 
 // Kopplung: tools/repo/durchstich-keycloak.sh nennt Adressen, Zertifikat, Geheimnis und das Compose-Projekt, dessen
