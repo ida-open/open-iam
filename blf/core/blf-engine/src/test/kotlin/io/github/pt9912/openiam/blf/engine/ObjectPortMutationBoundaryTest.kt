@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RelationAddition
@@ -163,6 +164,69 @@ class ObjectPortMutationBoundaryTest {
     }
 
     @Test
+    fun `ein gespeicherter Berechnungsvermerk schützt seinen Basiswert ohne offene Arbeit`() {
+        val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
+        val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(admin.issuer, admin.principalId)))
+        val block = RecalculationBlock(tenant, id, "note", TypedValue.Text("baseline"), emptyList(),
+            causes, Instant.EPOCH, 1)
+        state.blocks += block
+        val deletion = ObjectDeletion("delete", "item", id, 1)
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, deletion) }
+        assertEquals(listOf(block), state.blocks)
+        state.blocks.clear()
+        assertEquals(2L, component.delete(admin, deletion).version)
+    }
+
+    @Test
+    fun `eine falsche Relationsversion kommt vor einem falschen Attributwert`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
+        val relation = component.createRelation(admin, RelationCreation("link", "link", source, target))
+        val command = ObjectUpdate("modify", "item", source, 1, mapOf("note" to TypedValue.Integer(7)),
+            removeRelations = listOf(RelationToRemove("link", relation.relationId, 2)))
+        val before = state.snapshot()
+        assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, assertThrows<BlfException> {
+            component.update(admin, command)
+        }.code)
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows<BlfException> {
+            val current = command.copy(removeRelations = listOf(RelationToRemove("link", relation.relationId, 1)))
+            component.update(admin, current)
+        }.code)
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.relations, state.relations)
+        assertEquals(before.commands, state.commands)
+    }
+
+    @Test
+    fun `entgegengesetzte Relationsbefehle sperren beide Enden in derselben Ordnung`() {
+        val first = component.create(admin, ObjectCreation("first", "item", values)).objectId
+        val second = component.create(admin, ObjectCreation("second", "item", values)).objectId
+        val expected = listOf(first, second)
+        fun assertLockOrder(work: () -> Any) {
+            state.objectLocks.clear()
+            work()
+            assertEquals(expected, state.objectLocks.map { it.third }.distinct())
+        }
+
+        assertLockOrder { component.createRelation(admin, RelationCreation("outward", "link", first, second)) }
+        assertLockOrder { component.createRelation(admin, RelationCreation("inward", "link", second, first)) }
+        val relation = state.relations.values.single { it.sourceId == second }
+        assertLockOrder {
+            component.deleteRelation(admin, RelationDeletion("remove", "link", relation.relationId, 1))
+        }
+        assertLockOrder {
+            component.update(admin, ObjectUpdate("embedded", "item", second, 1, emptyMap(),
+                addRelations = listOf(RelationAddition("link", first))))
+        }
+        val replacement = state.relations.values.single { it.sourceId == second }
+        assertLockOrder {
+            component.update(admin, ObjectUpdate("embedded-remove", "item", second, 1, emptyMap(),
+                removeRelations = listOf(RelationToRemove("link", replacement.relationId, 1))))
+        }
+        assertLockOrder { component.delete(admin, ObjectDeletion("delete-source", "item", first, 1)) }
+    }
+
+    @Test
     fun `eine mit dem Ziel zu entfernende Relation speichert die Löschung als eigene Wirkung`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
         val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
@@ -262,6 +326,7 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(before.deletions, state.deletions)
         assertEquals(before.jobs, state.jobs)
         assertEquals(before.openCauses, state.openCauses)
+        assertEquals(before.blocks, state.blocks)
         assertEquals(before.audit.size + 1, state.audit.size)
         val event = state.audit.last()
         assertEquals("REJECTED", event.outcome)

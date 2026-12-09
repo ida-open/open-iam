@@ -69,8 +69,9 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
   `POLICY_UNAVAILABLE` ab (SPEC-388 Nr. 1 und SPEC-386 Nr. 4). Unveränderte Relationen bleiben wiederholbar.
 - Die generische Löschung weist Typen mit Pflichtteilnehmer und Objekte mit offenen Aufträgen oder Urhebern mit
   `POLICY_UNAVAILABLE` ab. Werte im Tresor, auch in älteren Versionen, führen zu `PSEUDONYMIZATION_UNAVAILABLE`.
-  Die Bereinigung der Aufträge, der offenen Urheber, der Tresorreferenzen und werttragenden Befehlsdigests
-  folgt SPEC-125 d) und SPEC-443 Nr. 7. Die Modulfolgen der Identitätslöschung trägt der Lebenszyklus.
+  Berechnungsvermerke mit ihrem Basiswert halten das Objekt ebenfalls im Bestand. Die Bereinigung der Aufträge,
+  Urheber, Vermerke und Tresorreferenzen folgt SPEC-125 d). Die Modulfolgen der Identitätslöschung trägt der
+  Lebenszyklus.
 - Die Fälle gegen PostgreSQL und die Durchstiche über diese Operationen — `wave-003-persistenz` trägt den Adapter,
   `wave-007-kompositionen` die Komposition; hier laufen die Szenarien gegen die Speicher im Speicher.
 - `ObjectStore` und `RelationStore` (`OBJECT_REFERENCED` des Adapters bei jedem Fremdschlüssel) —
@@ -127,9 +128,16 @@ Für unbekannte Relationsarten entscheidet die Berechtigung auf Grundlage des be
 angegebenen Typkennung; erst danach darf das Fehlen der Deklaration sichtbar werden.
 
 Der Schreibpfad nutzt den gemeinsamen Writer für Objektwerte und den Relationsplan in derselben Unit of Work.
-Er prüft die Kardinalität für den Folgestand und sperrt dazu die Quelle. Die Berechtigung wird beim Replay im
-aktuellen Stand geprüft. Die Fälle beobachten Rollback und Abweisungsaudit für verwaltete Objekte und Relationen,
-ein aktives Modell, einen Pflichtteilnehmer, Tresorhistorie sowie offene Aufträge und offene Urheber.
+Er sperrt betroffene Enden nach Typ und Kennung und liest vorbereitete Relationen unter der Sperre erneut.
+Objekt- und Relationsversionen werden vor Klartextschema und Kardinalität geprüft. Die Fälle beobachten Rollback
+und Abweisungsaudit für verwaltete Objekte und Relationen, ein aktives Modell, einen Pflichtteilnehmer,
+Tresorhistorie sowie offene Aufträge, Urheber und Berechnungsvermerke.
+
+Die Löschung entzieht die werttragenden Digests atomar (SPEC-443 Nr. 7). In neuen `create`- und
+`update`-Aufzeichnungen steht das Objekt dafür in `subjects`, wenn mindestens ein Attributwert außer `null`
+übermittelt wurde. Leere und nur aus `null` bestehende Änderungen sowie reine Kennungsbefehle tragen keinen
+Wertbezug. Ältere Aufzeichnungen mit Objekt-Subject gelten mangels unterscheidbarer Eingabedaten konservativ als
+werttragend. Eine erfolgreiche reine Kennungsoperation behält ihr Replay bei erneuter Erlaubnis.
 
 ## 4. Trigger
 

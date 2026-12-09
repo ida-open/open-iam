@@ -39,11 +39,12 @@ class RecalculationScheduler(
         }
     }
 
-    /** Offene Aufträge oder Urheber halten das Objekt bis zur Löschbereinigung im Bestand (SPEC-125 d)). */
+    /** Offene Aufträge, Urheber und Berechnungsvermerke halten das Objekt bis zur Löschbereinigung im Bestand. */
     internal fun deletionNeedsCleanup(tx: Transaction, stored: ObjectInstance): Boolean {
         val subject = listOf(stored.id)
         return jobs.unfinished(tx, stored.tenantId, subject).isNotEmpty() ||
-            jobs.openCauses(tx, stored.tenantId, subject).isNotEmpty()
+            jobs.openCauses(tx, stored.tenantId, subject).isNotEmpty() ||
+            jobs.blocksOf(tx, stored.tenantId, stored.id).isNotEmpty()
     }
 
     fun schedule(

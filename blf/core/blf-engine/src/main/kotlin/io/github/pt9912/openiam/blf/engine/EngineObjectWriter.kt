@@ -78,6 +78,13 @@ class EngineObjectWriter(
         return Handle(this, tx, context, change, snapshot, before)
     }
 
+    /** Versionsprüfung des Objekts vor der gemeinsamen Klartext- und Relationsprüfung (SPEC-440 Nr. 5 g)). */
+    internal fun validateVersion(handle: WriteHandle) {
+        val bound = owned(handle)
+        val change = bound.change
+        if (bound.snapshot != null && change is ObjectWriteChange.Update) currentObject(bound, change)
+    }
+
     /** Führt die Prüfung für den Befehls-MAC vor der eigentlichen Schreibwirkung aus. */
     internal fun validate(handle: WriteHandle) {
         owned(handle).validated
@@ -134,7 +141,7 @@ class EngineObjectWriter(
         val change = handle.change
         val values = when (change) {
             is ObjectWriteChange.Create -> validateCreate(snapshot, change)
-            is ObjectWriteChange.Update -> validateUpdate(snapshot, change, handle.before)
+            is ObjectWriteChange.Update -> validateUpdate(snapshot, change, currentObject(handle, change))
         }
         return Validated(snapshot, values)
     }
@@ -147,11 +154,15 @@ class EngineObjectWriter(
         return change.properties
     }
 
-    private fun validateUpdate(
-        snapshot: SchemaSnapshot, change: ObjectWriteChange.Update, before: ObjectInstance?,
-    ): Map<String, ObjectValue> {
-        val stored = before ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
+    private fun currentObject(handle: Handle, change: ObjectWriteChange.Update): ObjectInstance {
+        val stored = handle.before ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
         if (stored.version != change.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+        return stored
+    }
+
+    private fun validateUpdate(
+        snapshot: SchemaSnapshot, change: ObjectWriteChange.Update, stored: ObjectInstance,
+    ): Map<String, ObjectValue> {
         checkKnown(snapshot, change.properties.keys)
         checkSchemaVersion(snapshot, change.schemaVersion)
         checkCommandValues(change.properties)

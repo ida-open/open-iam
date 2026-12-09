@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationAddition
@@ -135,15 +136,55 @@ internal class ObjectRelationWriter(
     fun byTarget(tx: Transaction, tenantId: TenantId, typeId: String, target: UUID): List<RelationInstance> =
         all { after -> requiredStore().byTarget(tx, tenantId, typeId, target, after, SCAN_SIZE) }
 
+    fun lockUpdateRelations(
+        tx: Transaction, tenantId: TenantId, snapshot: SchemaSnapshot?, command: ObjectUpdate,
+    ): List<Pair<RelationToRemove, RelationInstance?>> {
+        if (command.addRelations.isEmpty() && command.removeRelations.isEmpty()) return emptyList()
+        val observed = command.removeRelations.associateWith { removal ->
+            catalog.relation(removal.relationTypeId)?.let {
+                find(tx, tenantId, removal.relationTypeId, removal.relationId)
+                    ?.takeIf { it.sourceId == command.objectId }
+            }
+        }
+        val source = snapshot?.let { RelationEnd(it.typeId, command.objectId) }
+        lockCommandObjects(tx, tenantId, source, command.addRelations, observed.values.filterNotNull())
+        return command.removeRelations.map { removal ->
+            val current = catalog.relation(removal.relationTypeId)?.let {
+                reread(tx, tenantId, removal.relationTypeId, removal.relationId, observed[removal],
+                    command.objectId)
+            }
+            removal to current
+        }
+    }
+
+    fun lockCommandObjects(
+        tx: Transaction, tenantId: TenantId, source: RelationEnd?,
+        additions: List<RelationAddition>, removals: List<RelationInstance>,
+    ): Map<RelationEnd, ObjectInstance?> {
+        val targets = additions.mapNotNull { target(it.relationTypeId, it.targetId) } +
+            removals.mapNotNull { target(it.relationTypeId, it.targetId) }
+        return lockObjects(tx, tenantId, targets + listOfNotNull(source))
+    }
+
+    /** Nach der Quellsperre zählt die aktuelle Relation. Ein neuer Endpunkt braucht einen neuen Sperrplan. */
+    fun reread(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID,
+        observed: RelationInstance?, source: UUID? = null,
+    ): RelationInstance? {
+        val found = find(tx, tenantId, relationTypeId, relationId)?.takeIf { source == null || it.sourceId == source }
+        if (found != null && found != observed) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        return found
+    }
+
     fun lockObjectRemoval(
-        tx: Transaction, tenantId: TenantId, typeId: String, id: UUID,
+        tx: Transaction, tenantId: TenantId, typeId: String, id: UUID, snapshot: SchemaSnapshot,
     ): ObjectRemovalLocks {
         val self = RelationEnd(typeId, id)
         val additional = incoming(tx, tenantId, self, markedOnly = true).map { (declaration, relation) ->
             RelationEnd(declaration.sourceTypeId, relation.sourceId)
         }
-        val ordered = (additional + self).distinct().sortedWith(compareBy({ it.typeId }, { it.id.toString() }))
-        val locked = ordered.associateWith { end -> objects.find(tx, tenantId, end.typeId, end.id, forUpdate = true) }
+        val outgoing = outgoing(tx, tenantId, snapshot, id).mapNotNull { target(it.relationTypeId, it.targetId) }
+        val locked = lockObjects(tx, tenantId, additional + outgoing + self)
         return ObjectRemovalLocks(locked[self], locked.keys)
     }
 
@@ -153,15 +194,31 @@ internal class ObjectRelationWriter(
         val incoming = incoming(tx, stored.tenantId, RelationEnd(stored.typeId, stored.id))
         for ((declaration, relation) in incoming) {
             if (!removedWithTarget(declaration)) throw BlfException(ErrorCode.OBJECT_REFERENCED)
-            if (RelationEnd(declaration.sourceTypeId, relation.sourceId) !in locks.ends) {
-                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-            }
+            requireLocked(RelationEnd(declaration.sourceTypeId, relation.sourceId), locks)
         }
-        val outgoing = snapshot.relationDefinitions.flatMap { declaration ->
-            bySource(tx, stored.tenantId, declaration.relationId, stored.id)
-        }
+        val outgoing = outgoing(tx, stored.tenantId, snapshot, stored.id)
+        outgoing.forEach { relation -> requireLocked(target(relation.relationTypeId, relation.targetId), locks) }
         return incoming.map { it.second } + outgoing
     }
+
+    private fun target(relationTypeId: String, targetId: UUID): RelationEnd? =
+        catalog.relation(relationTypeId)?.let { RelationEnd(it.definition.targetTypeId, targetId) }
+
+    private fun requireLocked(end: RelationEnd?, locks: ObjectRemovalLocks) {
+        if (end != null && end !in locks.ends) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+    }
+
+    private fun outgoing(
+        tx: Transaction, tenantId: TenantId, snapshot: SchemaSnapshot, id: UUID,
+    ): List<RelationInstance> = snapshot.relationDefinitions.flatMap { declaration ->
+        bySource(tx, tenantId, declaration.relationId, id)
+    }
+
+    private fun lockObjects(tx: Transaction, tenantId: TenantId, ends: List<RelationEnd>):
+        Map<RelationEnd, ObjectInstance?> =
+        ends.distinct().sortedWith(compareBy({ it.typeId }, { it.id.toString() })).associateWith { end ->
+            objects.find(tx, tenantId, end.typeId, end.id, forUpdate = true)
+        }
 
     private fun incoming(
         tx: Transaction, tenantId: TenantId, target: RelationEnd, markedOnly: Boolean = false,

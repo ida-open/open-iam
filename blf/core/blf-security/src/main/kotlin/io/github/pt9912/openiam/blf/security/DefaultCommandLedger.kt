@@ -51,6 +51,9 @@ class DefaultCommandLedger(
         ))
     }
 
+    override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+        store.dropDigests(tx, tenantId, objectId)
+
     override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
         require(caller !is CommandCaller.Principal) { "Der Abschluss gehört einem Systemaufrufer" }
         store.removeByCaller(tx, tenantId, caller)

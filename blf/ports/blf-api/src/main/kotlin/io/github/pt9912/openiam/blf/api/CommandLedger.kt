@@ -16,6 +16,9 @@ interface CommandLedger {
     /** Schreibt das Ergebnis in derselben Transaktion wie die Wirkung. */
     fun record(tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>)
 
+    /** Entfernt die gespeicherten Digests zu den Werten des gelöschten Objekts (SPEC-443 Nr. 7). */
+    fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID)
+
     /** Entfernt im Abschluss-Commit die Aufzeichnungen dieses Systemaufrufers (SPEC-443 Nr. 6 c)). */
     fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller)
 }

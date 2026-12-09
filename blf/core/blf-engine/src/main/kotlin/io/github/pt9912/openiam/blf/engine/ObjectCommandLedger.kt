@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import java.util.UUID
 
@@ -75,6 +76,9 @@ internal class ObjectCommandLedger(
     ) {
         ledger.record(tx, key, digest, CommandReplay(questions, result), subjects)
     }
+
+    fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+        ledger.dropDigests(tx, tenantId, objectId)
 
     /** Die Wiederholung rollt ihre Transaktion zurück und gibt das gespeicherte Ergebnis an den Aufrufer. */
     class Replayed(val result: String) : RuntimeException()

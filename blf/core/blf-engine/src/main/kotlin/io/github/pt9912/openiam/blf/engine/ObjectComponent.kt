@@ -143,6 +143,7 @@ class ObjectComponent(
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
             commands.replay(tx, caller, key, content, protected)
+            relationWriter.lockCommandObjects(tx, tenantId, null, command.relations, emptyList())
             val handle = writer.open(tx, writeContext(caller), changes)
             val resource = Resource(ResourceKind.NEW, command.typeId, proposed = properties - protected,
                 proposedProtected = protected.intersect(properties.keys),
@@ -157,8 +158,8 @@ class ObjectComponent(
                     proposed = null, proposedProtected = null, proposedRelations = null,
                 ))
             }
-            applyWrite(tx, handle, rejection, key, recorded, caller, { digestForWrite(content, protected) }) {
-                embeddedPlan(tx, caller, snapshot, null, command.relations, emptyList(), relationAuth)
+            applyWrite(tx, handle, rejection, key, recorded, caller, content, protected) { removed ->
+                embeddedPlan(tx, caller, snapshot, null, command.relations, removed, relationAuth)
             }
         }
     }
@@ -186,16 +187,11 @@ class ObjectComponent(
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
             commands.replay(tx, caller, key, content, protected)
+            val removals = relationWriter.lockUpdateRelations(tx, tenantId, snapshot, command)
             val handle = writer.open(tx, writeContext(caller), changes)
             val question = Question(OBJECT_UPDATE, resourceOf(command.typeId, handle.before))
             val questions = writeQuestions(question, properties.keys)
             authorization.authorize(tx, caller, questions)
-            val removals = command.removeRelations.map { removal ->
-                val found = if (catalog.relation(removal.relationTypeId) != null) {
-                    relationWriter.find(tx, tenantId, removal.relationTypeId, removal.relationId)
-                } else null
-                removal to found?.takeIf { it.sourceId == command.objectId }
-            }
             val relationAuth = command.addRelations.map { relationWriter.addition(tx, caller, question.resource, it) } +
                 removals.map { (removal, found) ->
                     relationWriter.removal(tx, caller, removal.relationTypeId, question.resource, found)
@@ -203,8 +199,8 @@ class ObjectComponent(
             val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
             checkManaged(snapshot?.typeId, relationAuth, rejection)
             val recorded = questions + relationAuth.flatMap { it.questions }
-            applyWrite(tx, handle, rejection, key, recorded, caller, { digestForWrite(content, protected) }) {
-                embeddedPlan(tx, caller, snapshot, command.objectId, command.addRelations, removals, relationAuth)
+            applyWrite(tx, handle, rejection, key, recorded, caller, content, protected, removals) { removed ->
+                embeddedPlan(tx, caller, snapshot, command.objectId, command.addRelations, removed, relationAuth)
             }
         }
     }
@@ -220,7 +216,7 @@ class ObjectComponent(
 
     private fun embeddedPlan(
         tx: Transaction, caller: Caller, snapshot: SchemaSnapshot?, sourceId: UUID?, additions: List<RelationAddition>,
-        removals: List<Pair<RelationToRemove, RelationInstance?>>, authorizations: List<RelationAuthorization>,
+        removed: List<RelationInstance>, authorizations: List<RelationAuthorization>,
     ): RelationPlan {
         val type = checkNotNull(snapshot)
         for (access in authorizations) {
@@ -228,11 +224,6 @@ class ObjectComponent(
                 ?: throw AuditableObjectWriteRejection(ErrorCode.SCHEMA_VALIDATION_FAILED)
             if (declaration.sourceTypeId != type.typeId) throw BlfException(ErrorCode.RELATION_INVALID)
         }
-        val removed = removals.map { (command, found) ->
-            val relation = found ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
-            checkVersion(relation.version, command.expectedVersion)
-            relation
-        }.distinct()
         val touched = (additions.map { it.relationTypeId } + removed.map { it.relationTypeId }).toSet()
         val definitions = type.relationDefinitions.filter { it.relationId in touched || sourceId == null }
         return relationWriter.plan(tx, caller.tenantId, sourceId, definitions, additions, removed)
@@ -240,13 +231,21 @@ class ObjectComponent(
 
     private fun applyWrite(
         tx: Transaction, handle: WriteHandle, rejection: RejectionTarget, key: CommandKey,
-        questions: List<Question>, caller: Caller, digestForWrite: () -> CommandDigest,
-        planRelations: () -> RelationPlan,
+        questions: List<Question>, caller: Caller, content: ObjectCommandContent, protected: Set<String>,
+        removals: List<Pair<RelationToRemove, RelationInstance?>> = emptyList(),
+        planRelations: (List<RelationInstance>) -> RelationPlan,
     ): ObjectWriteResult = try {
+        writer.validateVersion(handle)
+        val removed = removals.filter { (command, _) -> catalog.relation(command.relationTypeId) != null }
+            .map { (command, found) ->
+                val relation = found ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
+                checkVersion(relation.version, command.expectedVersion)
+                relation
+            }.distinct()
         writer.validate(handle)
-        val plan = planRelations()
+        val plan = planRelations(removed)
         if (plan.changes) checkActiveModel(tx, caller, rejection)
-        val digest = digestForWrite()
+        val digest = digestForWrite(content, protected)
         val (applied, related) = writer.afterObjectWrite(handle) { id ->
             relationWriter.apply(tx, key.tenantId, id, plan)
         }
@@ -256,8 +255,8 @@ class ObjectComponent(
         val result = objectResult.copy(relations = related.requested.map {
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)
         })
-        val subjects = applied.subjects + (related.requested + related.removed).map { it.targetId }
-        commands.record(tx, key, digest, questions, ObjectCommandResultJson.write(result), subjects.distinct())
+        val subjects = if (content.properties.values.any { it != null }) applied.subjects else emptyList()
+        commands.record(tx, key, digest, questions, ObjectCommandResultJson.write(result), subjects)
         if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(key.tenantId), events)
         result
     } catch (rejectionFromWriter: AuditableObjectWriteRejection) {
@@ -350,7 +349,7 @@ class ObjectComponent(
             commands.replay(tx, caller, key, content, emptySet())
             val snapshot = catalog.snapshot(command.typeId)
             val locks = snapshot?.let {
-                relationWriter.lockObjectRemoval(tx, tenantId, command.typeId, command.objectId)
+                relationWriter.lockObjectRemoval(tx, tenantId, command.typeId, command.objectId, it)
             }
             val questions = listOf(Question("object.delete", resourceOf(command.typeId, locks?.stored)))
             authorization.authorize(tx, caller, questions)
@@ -373,11 +372,12 @@ class ObjectComponent(
                 throw BlfException(ErrorCode.OBJECT_REFERENCED)
             }
             objects.recordDeletion(tx, tenantId, DeletionEntry(tenantId, before.id, clock.now()))
+            commands.dropDigests(tx, tenantId, before.id)
             val deletionEvent = writer.effects.deletedObject(tx, before, writeContext(caller))
             val events = relationEvents(tx, caller, removed) + deletionEvent
             val result = objectWriteResult(before).copy(version = before.version + 1)
             commands.record(tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
-                ObjectCommandResultJson.write(result), listOf(before.id))
+                ObjectCommandResultJson.write(result), emptyList())
             audit.append(tx, TransactionScope.Tenant(tenantId), events)
             result
         }
@@ -405,7 +405,9 @@ class ObjectComponent(
             val declaration = catalog.relation(command.relationTypeId)
             val foundType = objects.typeOf(tx, tenantId, command.sourceId)
             val typeId = foundType ?: declaration?.sourceTypeId ?: command.relationTypeId
-            val stored = foundType?.let { objects.find(tx, tenantId, it, command.sourceId, true) }
+            val source = foundType?.let { RelationEnd(it, command.sourceId) }
+            val locked = relationWriter.lockCommandObjects(tx, tenantId, source, listOf(requested), emptyList())
+            val stored = source?.let(locked::get)
             val authorized = relationWriter.addition(tx, caller, resourceOf(typeId, stored), requested)
             val rejection = RejectionTarget(caller, "RELATION_CREATE", command.relationTypeId, null)
             checkManaged(declaration?.sourceTypeId, listOf(authorized), rejection)
@@ -418,7 +420,7 @@ class ObjectComponent(
             val applied = relationWriter.apply(tx, tenantId, stored.id, plan)
             val relation = applied.requested.single()
             val result = RelationWriteResult(relation.relationId, relation.version)
-            finishRelation(tx, caller, key, content, authorized.questions, relation, result, applied)
+            finishRelation(tx, caller, key, content, authorized.questions, result, applied)
         }
     }
 
@@ -437,9 +439,12 @@ class ObjectComponent(
             val observed = declaration?.let {
                 relationWriter.find(tx, tenantId, command.relationTypeId, command.relationId)
             }
-            val source = observed?.let { objects.find(tx, tenantId, typeId, it.sourceId, true) }
-            val stored = source?.let { relationWriter.find(tx, tenantId, command.relationTypeId, command.relationId) }
-            val resource = resourceOf(typeId, source)
+            val source = observed?.let { RelationEnd(typeId, it.sourceId) }
+            val locked = relationWriter.lockCommandObjects(tx, tenantId, source, emptyList(), listOfNotNull(observed))
+            val stored = declaration?.let {
+                relationWriter.reread(tx, tenantId, command.relationTypeId, command.relationId, observed)
+            }
+            val resource = resourceOf(typeId, source?.let(locked::get))
             val authorized = relationWriter.removal(tx, caller, command.relationTypeId, resource, stored)
             val rejection = RejectionTarget(caller, "RELATION_DELETE", command.relationTypeId, command.relationId)
             checkManaged(declaration?.sourceTypeId, listOf(authorized), rejection)
@@ -451,18 +456,18 @@ class ObjectComponent(
             checkActiveModel(tx, caller, rejection)
             val applied = relationWriter.apply(tx, tenantId, relation.sourceId, plan)
             val result = RelationWriteResult(relation.relationId, relation.version + 1)
-            finishRelation(tx, caller, key, content, authorized.questions, relation, result, applied)
+            finishRelation(tx, caller, key, content, authorized.questions, result, applied)
         }
     }
 
     private fun finishRelation(
         tx: Transaction, caller: Caller, key: CommandKey, content: ObjectCommandContent, questions: List<Question>,
-        relation: RelationInstance, result: RelationWriteResult, applied: AppliedRelations,
+        result: RelationWriteResult, applied: AppliedRelations,
     ): RelationWriteResult {
         val events = relationEvents(tx, caller, applied)
         commands.record(
             tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
-            ObjectCommandResultJson.writeRelation(result), listOf(relation.sourceId, relation.targetId).distinct(),
+            ObjectCommandResultJson.writeRelation(result), emptyList(),
         )
         if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(key.tenantId), events)
         return result

@@ -7,10 +7,10 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CommandCaller
-import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandLedger
-import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CommandStore
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -57,6 +58,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import java.time.Instant
 import java.util.UUID
 
@@ -74,11 +76,12 @@ class InMemoryState {
     val writes = mutableListOf<String>()
     val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
     val openCauses = mutableListOf<OpenInputCause>()
-    val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
+    val blocks = mutableListOf<RecalculationBlock>()
+    val commands = mutableMapOf<CommandKey, CommandRecord>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(), relations.toMap(), deletions.toList(), openCauses.toList(),
+        commands.toMap(), relations.toMap(), deletions.toList(), openCauses.toList(), blocks.toList(),
     )
 
     fun restore(saved: Snapshot) {
@@ -104,6 +107,8 @@ class InMemoryState {
         deletions.addAll(saved.deletions)
         openCauses.clear()
         openCauses.addAll(saved.openCauses)
+        blocks.clear()
+        blocks.addAll(saved.blocks)
     }
 
     class Snapshot(
@@ -114,10 +119,11 @@ class InMemoryState {
         val participated: List<Pair<TenantId, ObjectChange>>,
         val writes: List<String>,
         val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
-        val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
+        val commands: Map<CommandKey, CommandRecord>,
         val relations: Map<Pair<TenantId, UUID>, RelationInstance>,
         val deletions: List<DeletionEntry>,
         val openCauses: List<OpenInputCause>,
+        val blocks: List<RecalculationBlock>,
     )
 }
 
@@ -346,6 +352,9 @@ class InMemoryJobs(private val state: InMemoryState) :
     override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
         state.openCauses.filter { it.tenantId == tenantId && it.objectId in objectIds }
 
+    override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock> =
+        state.blocks.filter { it.tenantId == tenantId && it.objectId == objectId }
+
     override fun list(
         tx: Transaction,
         tenantId: TenantId,
@@ -417,23 +426,33 @@ class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
         active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }
 }
 
-internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger {
-    override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?): CommandReplay? =
-        state.commands[key]?.let { (content, replay) ->
-            if (content.digest != checkNotNull(digest)(content.macKeyId)) {
-                throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
-            }
-            replay
-        }
+internal class InMemoryLedger(state: InMemoryState) :
+    CommandLedger by DefaultCommandLedger(InMemoryCommandStore(state), { Instant.EPOCH })
 
-    override fun record(
-        tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
-    ) {
-        state.commands[key] = checkNotNull(content) to replay
+private class InMemoryCommandStore(private val state: InMemoryState) : CommandStore {
+    override fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey): CommandRecord? = state.commands[key]
+
+    override fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord) {
+        state.commands[record.key] = record
         state.writes += "ledger"
     }
 
+    override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) {
+        state.commands.replaceAll { key, record ->
+            if (key.tenantId == tenantId && objectId in record.subjects) {
+                record.copy(digest = null, macKeyId = null)
+            } else record
+        }
+        state.writes += "drop-digests"
+    }
+
     override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) = error("nicht gebraucht")
+
+    override fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int =
+        error("Der Aufbau fährt keine Ablaufbereinigung für Befehlskennungen")
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+        error("Der Aufbau löscht keine Mandanten")
 }
 
 internal object SharedCounter : CounterStore {

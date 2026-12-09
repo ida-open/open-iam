@@ -422,6 +422,7 @@ data class CommandReplay(val questions: List<Question>, val result: String)
 interface CommandLedger {
 fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)? = null): CommandReplay?
 fun record(tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>)
+fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID)
 fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller)
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Context.kt
