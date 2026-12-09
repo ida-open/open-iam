@@ -51,8 +51,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`,
-      `distinct` sind von der Paketannahme bis zur Auswertung bindbar. Falsche Elementtypen und ein
-      skalarer Wert an einer Sammlungsposition werden an der Typprüfung abgewiesen.
+      `distinct` sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste
+      des registrierten Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert
+      an einer Sammlungsposition werden an der Typprüfung abgewiesen.
 - [ ] Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
       Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen.
 - [ ] Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und Policy dasselbe
