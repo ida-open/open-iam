@@ -48,8 +48,8 @@ enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED, RESTING }
  * den vorbereiteten Stand nach den Sperren ab. Ein Konflikt beginnt mit frischer Vorbereitung. Jede Operation
  * versucht ihre Transaktion höchstens [transactionAttempts] mal (SPEC-441 Nr. 2 e)).
  *
- * Die Lease hat die bei Übernahme gesetzte Dauer. Das neutrale Modellprofil prüft den Anlagenachweis, schließt den
- * Auftrag und entfernt sein Token aus offenen Ursachen vor der Sperre des Audit-Kettenkopfs.
+ * Die Lease hat die bei Übernahme gesetzte Dauer. Der Abschluss schreibt Berechnungsstände fest und entfernt
+ * die Auftragskennung aus offenen Ursachen vor der Sperre des Audit-Kettenkopfs.
  */
 class RecalculationRunner(
     private val unitOfWork: UnitOfWork,
@@ -69,7 +69,8 @@ class RecalculationRunner(
     provenanceOutbox: OutboxStore? = null,
     relations: RelationStore? = null,
 ) : BackgroundWorkPort {
-    private val preparation = RecalculationPreparation(stands, rights, writer, objects, relations)
+    private val priority = RecalculationPriority(jobs)
+    private val preparation = RecalculationPreparation(stands, rights, writer, objects, relations, priority)
     private val proof = provenanceOutbox?.let { InitialCalculationProof(jobs, it) }
 
     init {
@@ -200,12 +201,15 @@ class RecalculationRunner(
         counters.lock(tx, tenantId, CounterKey.Rights, prepared?.mode ?: CounterMode.SHARED)
         if (!active(tx, tenantId)) throw InactiveTenant()
         val inputs = prepared?.inputs
-        if (inputs != null && inputs != preparation.current(tx, tenantId)) throw changed()
+        if (inputs != null && inputs != preparation.current(tx, tenantId, verifyRights = inputs.rights != null)) {
+            throw changed()
+        }
         val current = jobs.find(tx, tenantId, job.jobId, forUpdate = true) ?: throw Fenced()
         if (!held(job, current)) throw Fenced()
         if (prepared == null) throw changed()
         val stored = lockBasis(tx, current, prepared)
         if (stored?.version != prepared.objectVersion) throw changed()
+        prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
         if (stored != null && prepared.changed != null) {
             if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
             val auditAttributes = if (proof == null) emptySet() else prepared.relevant
@@ -236,7 +240,7 @@ class RecalculationRunner(
     private fun finish(tx: Transaction, current: RecalculationJob) {
         val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)
         if (!jobs.update(tx, current.tenantId, done, expectedLeaseVersion = current.leaseVersion)) throw Fenced()
-        if (proof != null) jobs.completeJob(tx, current.tenantId, current.jobId)
+        jobs.completeJob(tx, current.tenantId, current.jobId)
     }
 
     private fun held(job: RecalculationJob, current: RecalculationJob): Boolean =

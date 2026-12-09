@@ -272,6 +272,9 @@ class ModelRecalculationPostgresTest {
         for (id in listOf(fenced, auditError, casRejected)) {
             val open = causes(id)
             val job = queued.getValue(id)
+            val markers = app.unitOfWork.execute(scope) {
+                jobs.completedSequences(it, tenant, id, job.ruleVersion.packageId)
+            }
             val result = when (id) {
                 fenced -> app.recalculation.process(job)
                 auditError -> blockedAudit { app.recalculation.process(job) }
@@ -280,6 +283,9 @@ class ModelRecalculationPostgresTest {
             assertEquals(if (id == auditError) JobOutcome.RETRY else JobOutcome.DISCARDED, result)
             assertEquals(1L, version(id))
             assertEquals(open, causes(id))
+            assertEquals(markers, app.unitOfWork.execute(scope) {
+                jobs.completedSequences(it, tenant, id, job.ruleVersion.packageId)
+            })
             assertTrue(audits().none { it.action == "OBJECT_UPDATE" && it.objectRef.id == id.toString() })
         }
         assertEquals(revision, revision())

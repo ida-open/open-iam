@@ -917,7 +917,12 @@ fun putBlock(tx: Transaction, tenantId: TenantId, block: RecalculationBlock, exp
 fun removeBlock( tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String, expectedVersion: Long, ): Boolean
 fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int): List<RecalculationBlock>
 }
-interface RecalculationStore : RecalculationStoreJobs, RecalculationStoreInputs, RecalculationStoreBlocks
+interface RecalculationStoreStands {
+fun completedSequences(tx: Transaction, tenantId: TenantId, objectId: UUID, packageId: String): Map<String, Long>
+fun recordCompletedSequence( tx: Transaction, tenantId: TenantId, objectId: UUID, packageId: String, attributes: Set<String>, sequence: Long, )
+}
+interface RecalculationStore :
+RecalculationStoreJobs, RecalculationStoreInputs, RecalculationStoreBlocks, RecalculationStoreStands
 sealed interface CounterKey {
 data object Rights : CounterKey
 data class Package(val packageId: String) : CounterKey

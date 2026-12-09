@@ -66,11 +66,12 @@ class InMemoryState {
     val participated = mutableListOf<Pair<TenantId, ObjectChange>>()
     val writes = mutableListOf<String>()
     val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
+    val sequences = mutableMapOf<Triple<TenantId, UUID, String>, Map<String, Long>>()
     val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(),
+        commands.toMap(), sequences.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -88,6 +89,8 @@ class InMemoryState {
         writes.addAll(saved.writes)
         jobs.clear()
         jobs.putAll(saved.jobs)
+        sequences.clear()
+        sequences.putAll(saved.sequences)
         commands.clear()
         commands.putAll(saved.commands)
     }
@@ -101,6 +104,7 @@ class InMemoryState {
         val writes: List<String>,
         val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
         val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
+        val sequences: Map<Triple<TenantId, UUID, String>, Map<String, Long>>,
     )
 }
 
@@ -319,7 +323,25 @@ class InMemoryJobs(private val state: InMemoryState) :
         limit: Int,
     ): List<RecalculationJob> = throw UnsupportedOperationException()
 
-    override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) = throw UnsupportedOperationException()
+    override fun completeJob(tx: Transaction, tenantId: TenantId, jobId: UUID) = Unit
+
+    override fun completedSequences(tx: Transaction, tenantId: TenantId, objectId: UUID, packageId: String) =
+        state.sequences[Triple(tenantId, objectId, packageId)].orEmpty()
+
+    override fun recordCompletedSequence(
+        tx: Transaction,
+        tenantId: TenantId,
+        objectId: UUID,
+        packageId: String,
+        attributes: Set<String>,
+        sequence: Long,
+    ) {
+        val existing = completedSequences(tx, tenantId, objectId, packageId)
+        if (attributes.any { existing[it]?.let { previous -> previous > sequence } == true }) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
+        state.sequences[Triple(tenantId, objectId, packageId)] = existing + attributes.associateWith { sequence }
+    }
 }
 
 /** Mandanten mit ihrem Zustand; [beforeFind] läuft vor jedem Lesen eines Mandantensatzes. */

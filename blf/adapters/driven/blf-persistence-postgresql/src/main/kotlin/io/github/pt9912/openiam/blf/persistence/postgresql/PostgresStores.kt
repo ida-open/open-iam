@@ -289,6 +289,7 @@ class PostgresObjectStore : ObjectStore {
             throw failure
         }
         if (removed == 0) return false
+        connection.removeRecalculationStands(tenantId, objectId)
         connection.prepareStatement("DELETE FROM ${table}_history WHERE tenant_id = ? AND id = ?").use {
             it.setString(1, tenantId.value)
             it.setObject(2, objectId)

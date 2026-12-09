@@ -297,6 +297,7 @@ class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
             if (failure.sqlState in references) throw StoreViolation(StoreViolationCode.OBJECT_REFERENCED, layout.typeId)
             throw failure
         }
+        connection.removeRecalculationStands(tenantId, id)
         deleteStored(connection, layout.history, tenantId, id)
     }
 
