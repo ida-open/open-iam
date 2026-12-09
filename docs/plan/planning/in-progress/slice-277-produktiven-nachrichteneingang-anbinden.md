@@ -81,6 +81,31 @@ Fachhandler bindbar ist, gilt der Anschluss allein als Dispatch-Beleg. Für erkl
 Auswahl und Quittung nach SPEC-492 Nr. 8. `receive` liefert vor `READY` und nach dem Aufnahmestopp `RETRY`
 (SPEC-428 Nr. 2 b)).
 
+Die explizite Brokerbindung erzeugt Abonnements nur für vorhandene Kernhandler und die bei der
+Initialisierung erklärten Verbraucher. Der Prozessfilter übernimmt die Grundtypen des Kernwriters und die
+Modul- und Anwendungsdeklarationen für Trigger und Warteschritte nach SPEC-005 Nr. 5. Der Nachrichtenport
+nimmt neue Arbeit nach erfolgreicher Brokerprüfung und dem Lebenszyklussignal in `READY` an. Intake
+und Lebenszyklus verwenden dieselbe Zustandszelle. Ein Zustellversuch nach dem Zustandswechsel zu
+`SHUTTING_DOWN` muss auch vor `stopWorkers` ohne neue Transaktion bleiben. Erreicht der Lebenszyklus
+`CLOSED` bei gehaltenem Commit, führt der anschließende Commit zu `RETRY`. Bei der Wiederholung bleibt
+die festgeschriebene Wirkung einmalig. Vor `CLOSED` darf eine bereits angenommene und erfolgreich
+festgeschriebene Zustellung quittiert werden. Die konkurrierende und wiederholte Ansteuerung derselben
+erfolgreichen Brokerprüfung ruft den Adapter insgesamt einmal auf.
+Die neutrale Testkomposition verwendet dieselbe Bindung und den produktiven Writer.
+
+Kernhandler erhalten Mandant, Ereigniskennung, bestätigte Zeit und Urheber in der Transaktion der
+Trace-Prüfung. Benötigte erste Sperren werden vor der Trace-Abfrage angefordert. Erklärte Verbraucher
+erhalten nach dem bestätigten Prüfcommit eine eigene Hülle mit den Transportfeldern nach SPEC-492 Nr. 2.
+SPEC-492 Nr. 8 g) lässt den Aufruf eigener Driving Ports zu. Der Prüflauf hält außen keine Transaktion
+offen, weil deren Aufrufe sonst an der Grenze für verschachtelte Transaktionen scheitern würden.
+Die Quittung folgt auf alle erfolgreichen Aufrufe. Die fachlichen Kernrollenfolgen behält §1.
+
+Den Digest prüft ein unabhängig berechneter Bytevektor. Die PostgreSQL-Fälle halten zusätzlich falsche
+Header, geänderten Typ und Body, Alt-Digest, die exakte Fristgrenze und fehlende Urheber gegen die
+Abweisungsreihenfolge. Der Commit-Haltepunkt beobachtet die ausstehende Bestätigung, der Rollbackfall
+erhält den bisherigen Bestand. Wiederholung über zwei Abonnements und ein erneut gelieferter Callback
+prüfen die Rollentrennung.
+
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Die Welle ist eröffnet. Dispatch-Grenze und Träger für `recalculation`,

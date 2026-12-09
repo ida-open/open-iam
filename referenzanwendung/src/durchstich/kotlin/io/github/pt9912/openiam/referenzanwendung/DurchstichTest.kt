@@ -293,13 +293,15 @@ class DurchstichTest {
             query("SELECT version FROM obj_identity_history WHERE tenant_id = ? ORDER BY version", tenant) { it.getLong(1) },
         )
 
-        val outbox = query("SELECT type, body, message_digest FROM blf_outbox WHERE tenant_id = ?", tenant) {
-            Triple(it.getString(1), it.getBytes(2), it.getString(3))
+        val outbox = query("SELECT event_id, type, body, message_digest FROM blf_outbox WHERE tenant_id = ?", tenant) {
+            val type = it.getString("type")
+            val expected = independentBrokerDigest(type, tenant, it.getString("event_id"), it.getBytes("body"))
+            Triple(type, expected, it.getString("message_digest"))
         }
         assertEquals(2, outbox.size)
-        outbox.forEach { (type, body, digest) ->
+        outbox.forEach { (type, expected, digest) ->
             assertEquals("ObjectChanged.v2", type)
-            assertEquals(Sha256.hex(body), digest)
+            assertEquals(expected, digest)
         }
 
         val chain = chain(tenant)

@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.model.Sha256
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -69,11 +68,12 @@ class OutboxEventWriterTest {
             """"identityId":"00000000-0000-0000-0000-0000000000a1","state":"ACTIVE","validFrom":"2026-12-03T10:00:00.123Z"},""" +
             """"tenantId":"a","type":"RoleAssignmentChanged.v1"}"""
         assertEquals(expected, String(entry.body, Charsets.UTF_8))
-        assertEquals(Sha256.hex(entry.body), entry.messageDigest)
+        assertEquals("cd31039de49340fcdc235ce934a4bf6bb4f16a2f7cb2cd6a26c43512153e9103", entry.messageDigest)
         assertEquals(
-            listOf("RoleAssignmentChanged.v1", "00000000-0000-0000-0000-0000000000a1", mapOf("tenantId" to "a"), causes),
-            listOf(entry.type, entry.key, entry.headers, entry.causes),
+            listOf("RoleAssignmentChanged.v1", "00000000-0000-0000-0000-0000000000a1", causes),
+            listOf(entry.type, entry.key, entry.causes),
         )
+        assertEquals(mapOf("tenantId" to "a", "messageId" to draft().eventId.toString()), entry.headers)
         assertEquals(Instant.parse("2026-12-03T10:00:00.123456Z"), entry.occurredAt, "die Zeile führt den Zeitpunkt unverkürzt")
     }
 

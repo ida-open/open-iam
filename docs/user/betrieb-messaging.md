@@ -228,6 +228,41 @@ abzuholen und zu bestätigen, und dass keine andere Dienstidentität die Antwort
 | Logeintrag `WARN` mit Ziel und Einstellung, Anwendung bereit | Die nachgeholte Prüfung scheitert und wird wiederholt | Die genannte Einstellung korrigieren |
 | `MESSAGING_CONFIGURATION_INVALID` | Zwei Messaging-Adapter sind gebunden | Nur einen binden |
 
+### Nachrichteneingang im Kern
+
+Eine Brokerkomposition erstellt `BrokerIntakeBinding` in der Konfigurationsphase mit der
+Installationskennung, den Modul- und Anwendungsdeklarationen für Prozessereignisse, der
+Initialisierungsanfrage und den gebundenen Handlern. Sie übergibt die Bindung an
+`BrokerMessageIntake`. Die Komposition meldet diese Instanz beim Adapter als
+`MessageIntakePort` und beim Lebenszyklus als `InitializationParticipant` an.
+Für den aktuellen Zustand verwenden der Lebenszyklus und der Intake dieselbe
+`LifecycleWorkAdmission`. Der Lebenszyklus schreibt dort seine Übergänge und liefert aus
+ihr `FrameworkLifecycle.state()`.
+
+In der Brokerphase ruft die Komposition `verifyBroker(publisher, durability)` mit dem gebundenen
+Adapter und der konfigurierten Dauerhaftigkeit auf. Der Aufruf reicht die Abonnementnamen
+und Typmengen an `MessagePublisher.verify`. Die Rolle `process` erhält die Grundtypen der
+Objekt- und Relationsereignisse sowie die Typen der gebundenen Modul- und Anwendungsdeklarationen
+einschließlich der Typen für wartende Instanzen. Für `process` und `recalculation` entsteht nur
+bei gebundenem Fachhandler ein Abonnement. Nach dem ersten `VERIFIED` liefert eine weitere
+Prüfansteuerung den festgehaltenen Erfolg.
+
+Der Adapter startet den Empfang nach `VERIFIED`. Der Kernport nimmt ihn mit `VERIFIED`,
+`READY` und dem lokalen Startsignal des Lebenszyklus an. Der Übergang nach
+`SHUTTING_DOWN` sperrt weitere Annahmen im selben Zustandswechsel. Bereits angenommene
+Zustellungen laufen innerhalb der Frist des Lebenszyklus weiter. Die dabei noch offenen
+Zustellungen sind über `pendingDeliveries()` beobachtbar. Der Lebenszyklus setzt am Fristende
+`CLOSED` in derselben Zustandszelle. Ein dann noch offener Zustellversuch liefert `RETRY`.
+Ein später bestätigter Datenbank-Commit bleibt bestehen. Bei der Wiederholung schützt die
+Idempotenz des Empfängers vor einer doppelten Wirkung.
+
+Der Port liest Urheber und Zeit aus der Outbox im Mandanten des empfangenen Headers. Er prüft die
+Aufbewahrungsfrist und anschließend den Digest über Typ, die beiden Identifikationsheader und den
+unveränderten Body. Beim Kernhandler gehören Prüfung und Wirkung in dieselbe Transaktion. Erklärte
+Verbraucher erhalten die geprüfte Hülle nach diesem Prüfcommit und dürfen eigene Driving Ports aufrufen.
+Der Adapter quittiert erst nach `ACKNOWLEDGE` des Ports. Bei einer erneuten Zustellung können auch
+bereits erfolgreiche Verbraucher wieder aufgerufen werden.
+
 ## Zur Zustellung im Prozess zurückkehren
 
 **Wann:** Die Installation gilt als Broker nutzend, weil `initialize` eines Prozesses mit Messaging-Adapter erfolgreich
