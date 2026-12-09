@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RelationWriteResult
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -147,6 +148,14 @@ internal object ObjectCommandResultJson {
                 DecisionRef(it.uuid("decisionId"), it["packageId"] as String, it["rulePackageVersion"] as String)
             },
         )
+    }
+
+    fun writeRelation(result: RelationWriteResult): String =
+        CanonicalJson.write(mapOf("relationId" to result.relationId.toString(), "version" to result.version))
+
+    fun readRelation(text: String): RelationWriteResult {
+        val result = JsonReader.read(text) as Map<*, *>
+        return RelationWriteResult(result.uuid("relationId"), (result["version"] as Number).toLong())
     }
 
     private fun Map<*, *>.uuid(key: String) = UUID.fromString(this[key] as String)

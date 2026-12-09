@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.RELATION_UNBOUNDED
 import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
@@ -72,7 +73,7 @@ class TypeRegistry private constructor(snapshots: List<SchemaSnapshot>, val mark
             types.filter { it.base.participantRequired }.map { it.typeId }.toSet(),
             types.flatMap { type ->
                 type.base.relations.map {
-                    val marking = RelationMarking(it.managed, it.removedWithTarget, it.readableViaObjectPorts)
+                    val marking = RelationPortAccess(it.managed, it.removedWithTarget, it.readableViaObjectPorts)
                     (type.typeId to it.id) to marking
                 }
             }.toMap(),

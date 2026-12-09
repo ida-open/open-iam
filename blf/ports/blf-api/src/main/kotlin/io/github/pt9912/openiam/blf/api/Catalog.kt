@@ -21,6 +21,16 @@ data class AttributeDeclaration(
 /** Stand eines Regelpakets im Katalog (SPEC-027, SPEC-041 g) (1)). */
 data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
 
+/** Relationsdeklaration mit dem Typ, der sie veröffentlicht. */
+data class RegisteredRelation(val sourceTypeId: String, val definition: RelationDefinition)
+
+/** Kennzeichnungen neben dem Snapshot nach SPEC-253 Nr. 12 d). */
+data class RelationPortAccess(
+    val managed: Boolean = false,
+    val removedWithTarget: Boolean = false,
+    val readableViaObjectPorts: Boolean = true,
+)
+
 /**
  * Sicht auf den Katalog (SPEC-440 Nr. 6, SPEC-457 Nr. 1; Umsetzung `blf-catalog`): Snapshots der Typen, die aktiven
  * Stände eines Mandanten und die kanonische Form eines entgegengenommenen Stands. Ohne Regelpakete sind beide Listen
@@ -28,6 +38,12 @@ data class RuleStand(val packageId: String, val version: String, val digest: Str
  */
 fun interface CatalogView {
     fun snapshot(typeId: String): SchemaSnapshot?
+
+    /** Deklarationssicht für die Objektports (SPEC-440 Nr. 6). */
+    fun relation(relationTypeId: String): RegisteredRelation? = null
+
+    /** Die Relationsarten, die den Typ als Ziel deklarieren. */
+    fun relationsTo(targetTypeId: String): List<RegisteredRelation> = emptyList()
 
     /** Verifizierter aktiver Modellstand im Lesestand. Eine fehlgeschlagene Prüfung trägt die genaue Referenz. */
     fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = null

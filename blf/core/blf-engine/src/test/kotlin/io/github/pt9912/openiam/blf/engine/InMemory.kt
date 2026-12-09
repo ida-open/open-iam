@@ -45,6 +45,10 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.ObjectEntry
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -59,6 +63,8 @@ import java.util.UUID
 class InMemoryState {
     val tenants = mutableSetOf<TenantId>()
     val objects = mutableMapOf<Triple<TenantId, String, UUID>, ObjectInstance>()
+    val relations = mutableMapOf<Pair<TenantId, UUID>, RelationInstance>()
+    val deletions = mutableListOf<DeletionEntry>()
     val history = mutableListOf<Pair<TenantId, ObjectInstance>>()
     val outbox = mutableListOf<Pair<TenantId, OutboxEntry>>()
     val audit = mutableListOf<AuditEventDraft>()
@@ -69,7 +75,7 @@ class InMemoryState {
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(),
+        commands.toMap(), relations.toMap(), deletions.toList(),
     )
 
     fun restore(saved: Snapshot) {
@@ -89,6 +95,10 @@ class InMemoryState {
         jobs.putAll(saved.jobs)
         commands.clear()
         commands.putAll(saved.commands)
+        relations.clear()
+        relations.putAll(saved.relations)
+        deletions.clear()
+        deletions.addAll(saved.deletions)
     }
 
     class Snapshot(
@@ -100,6 +110,8 @@ class InMemoryState {
         val writes: List<String>,
         val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
         val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
+        val relations: Map<Pair<TenantId, UUID>, RelationInstance>,
+        val deletions: List<DeletionEntry>,
     )
 }
 
@@ -125,10 +137,10 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
     }
 }
 
-/** Objekte im Speicher; Löschen, Seiten, Formen und Löschprotokoll braucht kein Test dieses Moduls. */
+/** Objekte im Speicher; Formtabellen und Archivierung sind ungebunden. */
 class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
-        throw UnsupportedOperationException()
+        state.objects.keys.firstOrNull { it.first == tenantId && it.third == objectId }?.second
 
     override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
         state.objects[Triple(tenantId, typeId, objectId)]
@@ -159,14 +171,28 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         return true
     }
 
-    override fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long) =
-        throw UnsupportedOperationException()
+    override fun delete(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
+    ): Boolean {
+        val key = Triple(tenantId, typeId, objectId)
+        if (state.objects[key]?.version != expectedVersion) return false
+        if (state.relations.values.any { it.tenantId == tenantId && objectId in listOf(it.sourceId, it.targetId) }) {
+            throw StoreViolation(StoreViolationCode.OBJECT_REFERENCED, typeId)
+        }
+        state.objects.remove(key)
+        state.history.removeAll { (tenant, item) -> tenant == tenantId && item.id == objectId && item.typeId == typeId }
+        state.writes += "object"
+        return true
+    }
 
     override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
-        throw UnsupportedOperationException()
+        state.history.filter { (tenant, item) -> tenant == tenantId && item.id == objectId && item.typeId == typeId }
+            .map { it.second }.sortedBy { it.version }
 
     override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int) =
-        throw UnsupportedOperationException()
+        state.objects.values.asSequence().filter { it.tenantId == tenantId && it.typeId == typeId }
+            .filter { after == null || it.id.toString() > after.toString() }.sortedBy { it.id.toString() }
+            .take(limit).map { ObjectEntry(it.id, it.version) }.toList()
 
     override fun pageByValue(
         tx: Transaction,
@@ -188,8 +214,9 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         limit: Int,
     ) = throw UnsupportedOperationException()
 
-    override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
-        throw UnsupportedOperationException()
+    override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
+        if (state.deletions.none { it.tenantId == tenantId && it.objectId == entry.objectId }) state.deletions += entry
+    }
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
         throw UnsupportedOperationException()

@@ -107,13 +107,20 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main` (`ObjectComponent.kt`) | update | Umsetzung der Operationen; `UnsupportedOperationException` und der Vorbehalt der KDoc entfallen |
-| `blf/core/blf-engine/src/test` | neu, update | Szenarien `OCP` und `OQP` gegen die Komponente; Speicher im Speicher als Unterbau |
-| `blf/testing/blf-testing/src/main` | update, soweit nötig | Fixture der Szenarien, falls die Komponente einen Aufbau braucht, den das Double nicht braucht |
+| `blf-api` (`CatalogView`), `blf-catalog` und Referenzkomposition | update | Deklaration und Kennzeichnungen einer Relation aus der Typregistratur lesen und den vorhandenen Relationsspeicher binden |
+| `blf-engine` (`ObjectComponent`, Abfragen, Writer und Relationsmutation) | neu, update | Mandant, Berechtigung und Replay im Aufrufer, Seiten nach sichtbaren Zeilen, Schreiben unter Quellsperre |
+| `blf-engine/src/test` und `blf-testing` | neu, update | OCP/OQP am echten Port, verwaltete Kennzeichnungen vor Versionsprüfung und atomarer Standsvergleich |
+| `harness/README.md` und Testsensor | update | Bindung der Vertragsfälle an die Object-Komponente nennen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Zeilen nach seiner Lesung, **bevor** er Code schreibt (`slice-170` hat den Plan nach dem
-Code geschrieben; Lerneintrag dort, §7).
+Der Lesepfad führt die Typvorbedingung und Endberechtigung vor der Auswertung der Seitenparameter aus. Er liest
+Speicherseiten weiter, bis ein weiterer erlaubter Eintrag folgt oder der Speicher keine weiteren Zeilen liefert.
+Für unbekannte Relationsarten entscheidet die Berechtigung auf Grundlage des bekannten Relationsendes oder der
+angegebenen Typkennung; erst danach darf das Fehlen der Deklaration sichtbar werden.
+
+Der Schreibpfad nutzt den gemeinsamen Writer für Objektwerte und den Relationsplan in derselben Unit of Work.
+Er prüft die Kardinalität für den Folgestand und sperrt dazu die Quelle. Die vorhandene Behandlung
+modellrelevanter Änderungen bleibt bis zur rechtewirksamen Anbindung begrenzt.
 
 ## 4. Trigger
 

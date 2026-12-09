@@ -39,6 +39,10 @@ class RecalculationScheduler(
         }
     }
 
+    /** Löscht der Aufrufer ein Objekt, darf bis zur Bereinigung kein Auftrag dafür offen bleiben. */
+    internal fun deletionNeedsCleanup(tx: Transaction, stored: ObjectInstance): Boolean =
+        jobs.unfinished(tx, stored.tenantId, listOf(stored.id)).isNotEmpty()
+
     fun schedule(
         tx: Transaction,
         tenantId: TenantId,

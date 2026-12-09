@@ -96,16 +96,20 @@ class BlfModelComposition(
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         RecalculationRights(ModelRecalculationRights(stand, attributes), emptyMap())
     }
+    private val relations = PostgresRelationStore(REGISTRY.snapshots)
     val objects = ObjectComponent(
         unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
         emptyList(), clock, recalculation = RecalculationScheduler(
             stands, jobs, clock, trackOpenInputs = true, commandRights = rights,
         ),
         ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
+        relations = relations,
+        relationAccess = REGISTRY.markings::relation,
+        initialized = initialized::get,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
-        relations = PostgresRelationStore(REGISTRY.snapshots),
+        relations = relations,
     )
 
     override fun close() = pool.close()

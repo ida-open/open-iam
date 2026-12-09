@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -47,8 +48,9 @@ class EngineObjectWriter(
     clock: Clock,
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
+    eventIds: () -> UUID = ids,
 ) : ObjectWriter {
-    internal val effects = ObjectWriteEffects(events, clock, ids, recalculation)
+    internal val effects = ObjectWriteEffects(events, clock, eventIds, recalculation)
 
     override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode {
         if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
@@ -229,6 +231,47 @@ internal class ObjectWriteEffects(
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
 ) {
+    fun deletedObject(tx: Transaction, stored: ObjectInstance, write: WriteContext): AuditEventDraft {
+        val version = stored.version + 1
+        val now = clock.now()
+        events.append(tx, stored.tenantId, EventDraft(
+            eventId = ids(), type = ObjectComponent.OBJECT_CHANGED, aggregateId = stored.id, aggregateVersion = version,
+            occurredAt = now, correlationId = write.correlationId, key = stored.id.toString(),
+            payload = mapOf("typeId" to stored.typeId, "change" to "DELETED"), causes = write.causes,
+        ))
+        return draft(write, "OBJECT_DELETE", stored.typeId, stored.id, version, now)
+    }
+
+    fun relation(
+        tx: Transaction, relation: RelationInstance, write: WriteContext, deleted: Boolean,
+    ): AuditEventDraft {
+        val version = if (deleted) relation.version + 1 else relation.version
+        val now = clock.now()
+        events.append(tx, relation.tenantId, EventDraft(
+            eventId = ids(), type = "RelationChanged.v2", aggregateId = relation.relationId, aggregateVersion = version,
+            occurredAt = now, correlationId = write.correlationId, key = relation.sourceId.toString(),
+            payload = mapOf(
+                "relationId" to relation.relationId.toString(), "relationTypeId" to relation.relationTypeId,
+                "sourceId" to relation.sourceId.toString(), "targetId" to relation.targetId.toString(),
+                "version" to version, "change" to if (deleted) "DELETED" else "CREATED",
+            ),
+            causes = write.causes,
+        ))
+        val action = if (deleted) "RELATION_DELETE" else "RELATION_CREATE"
+        return draft(write, action, relation.relationTypeId, relation.relationId, version, now)
+    }
+
+    private fun draft(
+        write: WriteContext, action: String, typeId: String, id: UUID, version: Long, now: java.time.Instant,
+    ): AuditEventDraft {
+        val actor = write.actors.single()
+        return AuditEventDraft(
+            tenantId = write.tenantId, auditId = ids(), actor = Actor(actor.issuer, actor.principalId), action = action,
+            objectRef = ObjectRef("OBJECT", typeId, id.toString(), version), occurredAt = now,
+            correlationId = write.correlationId, outcome = "EXECUTED", evaluations = write.evaluations,
+        )
+    }
+
     fun write(
         tx: Transaction, before: ObjectInstance?, after: ObjectInstance, actor: Actor, correlationId: String,
         causes: CauseSet, ruleVersion: RuleVersion? = null, rightsChange: AuditRightsChange? = null,

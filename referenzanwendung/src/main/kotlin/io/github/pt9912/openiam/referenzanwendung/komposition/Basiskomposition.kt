@@ -209,6 +209,9 @@ class Basiskomposition(
         ledger = ledger,
         counters = counters,
         isManagedType = { typeId -> registry?.markings?.isManaged(typeId) == true },
+        relations = relations,
+        relationAccess = { typeId, relationId -> registry?.markings?.relation(typeId, relationId) },
+        initialized = initialized::get,
     )
 
     val commands: ObjectCommandPort = objects

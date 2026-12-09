@@ -143,6 +143,10 @@ class RulePackageCatalog private constructor(
 
     override fun snapshot(typeId: String): SchemaSnapshot? = types.snapshot(typeId)
 
+    override fun relation(relationTypeId: String) = types.relation(relationTypeId)
+
+    override fun relationsTo(targetTypeId: String) = types.relationsTo(targetTypeId)
+
     override fun submit(context: SecurityContext, packageFile: ByteArray, approval: PackageApproval): SubmitResult {
         val tenantId = checkForm(context)
         return transaction(tenantId) { tx ->
