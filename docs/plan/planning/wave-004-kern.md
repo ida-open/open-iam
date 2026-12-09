@@ -104,6 +104,7 @@ vergessen wird.
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
 | [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
+| [slice-306](open/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -111,7 +112,8 @@ vergessen wird.
   [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
-  R-19 umfasst außerdem die Annahme und Auswertung der übrigen Ausdrücke nach SPEC-186 und SPEC-460.
+  [Slice 306](open/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
+  von der Typprüfung bis zur Laufzeit. R-19 umfasst auch die übrigen Ausdrücke nach SPEC-186 und SPEC-460.
   Die Zuordnung der restlichen Fälle bleibt bei
   [Slice 062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md).
 - [Slice 305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) bindet den typisierten Suchpfad an
