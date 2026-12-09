@@ -128,6 +128,7 @@ class NumericExpressionsDurchstichTest {
 
     private fun comparisons() = apply("and",
         apply("eq", integer("1"), decimal("1.00")),
+        apply("eq", decimal("1.0"), decimal("1.00")),
         apply("ne", integer("1"), decimal("1.01")),
         apply("lt", integer("1"), decimal("1.01")),
         apply("le", decimal("1.0"), decimal("1.00")),
