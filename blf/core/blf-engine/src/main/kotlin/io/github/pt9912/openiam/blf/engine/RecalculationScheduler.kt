@@ -145,12 +145,10 @@ class RecalculationScheduler(
         active: List<LoadedStand>, source: ReadObject, changed: Set<String>?, after: ObjectInstance,
     ): List<String?> {
         if (!trackOpenInputs && !brokerScheduling) return emptyList()
-        val read = active.flatMap { it.graph }.flatMap { it.readPaths }
-            .filter { it.typeId == source.typeId && (changed != null || it.path.isEmpty()) }
+        val graph = active.flatMap { it.graph }
+        val read = graph.flatMap { it.readPaths }.filter { it.typeId == source.typeId }
         val changedInputs = read.map { it.attributeId }.toSet().intersect(changed ?: after.properties.keys)
-        val initialInput = changed == null && active.any { stand ->
-            stand.graph.any { it.writes.typeId == source.typeId }
-        }
+        val initialInput = changed == null && (read.isNotEmpty() || graph.any { it.writes.typeId == source.typeId })
         return if (initialInput) changedInputs.sorted() + listOf(null) else changedInputs.sorted()
     }
 
@@ -160,10 +158,11 @@ class RecalculationScheduler(
         val source = change.source
         val reverse = ReverseRelationReads(tx, change.tenantId, source, stands, relations)
         return active.flatMap { stand ->
-            val roots = if (changed == null) {
-                setOfNotNull(source.takeIf { stand.graph.any { it.writes.typeId == source.typeId } })
+            val affected = affected(stand, source.typeId, changed, reverse)
+            val roots = if (changed == null && stand.graph.any { it.writes.typeId == source.typeId }) {
+                affected + source
             } else {
-                affected(stand, source.typeId, changed, reverse)
+                affected
             }
             roots.mapNotNull { root -> scheduleRoot(tx, change, root, stand.ruleVersion) }
         }
@@ -193,12 +192,12 @@ class RecalculationScheduler(
     }
 
     private fun affected(
-        stand: LoadedStand, endType: String, changed: Set<String>, reverse: ReverseRelationReads,
+        stand: LoadedStand, endType: String, changed: Set<String>?, reverse: ReverseRelationReads,
     ): Set<ReadObject> = buildSet {
         for (rule in stand.graph) {
             val rootType = rule.writes.typeId
             for (read in rule.readPaths) {
-                if (read.typeId == endType && read.attributeId in changed) {
+                if (read.typeId == endType && (changed == null || read.attributeId in changed)) {
                     reverse.roots(rootType, read.path).forEach { add(ReadObject(rootType, it)) }
                 }
             }

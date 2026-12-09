@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
@@ -32,7 +33,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 
 internal class CalculationGraphFixture(
-    database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false,
+    database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false, leafRule: Boolean = false,
 ) : AutoCloseable {
     private val registry = Basiskomposition.registry(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -43,24 +44,25 @@ internal class CalculationGraphFixture(
     val publisher = ProbeBrokerPublisher()
     val app = Basiskomposition(
         { DriverManager.getConnection(url) },
-        grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) },
+        grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
+            listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) },
         registry = registry,
         calculationMessaging = if (broker) CalculationMessaging(publisher, BrokerSignalsProbe()) else null,
     )
     val commands = app.commands
 
     init {
-        prepare(TENANT, repeatedPrefix)
-        prepare(FOREIGN, repeatedPrefix)
+        prepare(TENANT, repeatedPrefix, leafRule)
+        prepare(FOREIGN, repeatedPrefix, leafRule)
     }
 
-    private fun prepare(tenant: TenantId, repeated: Boolean) {
+    private fun prepare(tenant: TenantId, repeated: Boolean, leafRule: Boolean) {
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         val permission = Freigabe()
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), permission.eintraege)
-        val file = rules(repeated)
+        val file = rules(repeated, leafRule)
         val stand = app.rules.submit(caller(tenant = tenant), file, permission.nachweis(tenant, file)).stand
         app.rules.activate(caller(tenant = tenant), stand.packageId, stand.version, stand.digest)
         inTenant(tenant) { tx ->
@@ -98,7 +100,9 @@ internal class CalculationGraphFixture(
 
     fun list(tenant: TenantId = TENANT) = inTenant(tenant) { tx -> jobs.list(tx, tenant, null, null, null, 100) }
 
-    fun inputs(vararg sources: Int) = inTenant(TENANT) { tx -> jobs.openCauses(tx, TENANT, sources.map(::id)) }
+    fun inputs(vararg sources: Int) = inputsOf(sources.map(::id))
+
+    fun inputsOf(sources: List<UUID>) = inTenant(TENANT) { tx -> jobs.openCauses(tx, TENANT, sources) }
 
     fun value(number: Int, attribute: String, tenant: TenantId = TENANT) = inTenant(tenant) { tx ->
         checkNotNull(store.find(tx, tenant, TYPE, id(number), forUpdate = false)).properties[attribute]
@@ -123,24 +127,26 @@ internal class CalculationGraphFixture(
 
     override fun close() = app.close()
 
-    private fun rules(repeated: Boolean): ByteArray {
+    private fun rules(repeated: Boolean, leafRule: Boolean): ByteArray {
         val summaryPath = if (repeated) listOf(PREFIX, PREFIX, TAIL) else listOf(PREFIX, TAIL)
         val assignments = if (repeated) mapOf("summary" to summaryPath) else mapOf(
             "summary" to summaryPath, "copy" to listOf(DUPLICATE, TAIL), "alternate" to listOf(ALTERNATE, TAIL),
         )
-        val rules = assignments.map { (attribute, path) ->
+        val withLeaf = if (leafRule) assignments + ("leaf_value" to listOf(LEAF_LINK)) else assignments
+        val rules = withLeaf.map { (attribute, path) ->
             val jsonPath = path.joinToString(",") { "\"$it\"" }
             """{"ruleId":"$attribute","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
               "attributeId":"$attribute","value":{"op":"attr","source":"resource","name":"name","path":[$jsonPath]}}}"""
         }
-        return """{"formatVersion":"1","packageId":"route","version":"1","schemaRefs":["$TYPE"],
+        val schemas = CanonicalJson.write(if (leafRule) listOf(TYPE, LEAF) else listOf(TYPE))
+        return """{"formatVersion":"1","packageId":"route","version":"1","schemaRefs":$schemas,
           "rules":[${rules.joinToString(",")}]}""".trimIndent().encodeToByteArray()
     }
 
     private data class Link(val number: Int, val type: String, val source: Int, val target: Int)
 
     private object Types : TypeModuleProvider {
-        override val types: List<Class<*>> = listOf(Node::class.java)
+        override val types: List<Class<*>> = listOf(Node::class.java, Leaf::class.java)
     }
 
     @ObjectType(TYPE)
@@ -149,10 +155,14 @@ internal class CalculationGraphFixture(
     @Relation(id = ALTERNATE, target = TYPE, max = 1)
     @Relation(id = TAIL, target = TYPE, max = 1)
     @Relation(id = SPARE, target = TYPE, max = 1)
+    @Relation(id = LEAF_LINK, target = LEAF, max = 1)
     private data class Node(
         val name: String, @Calculated val summary: String?, @Calculated val copy: String?,
-        @Calculated val alternate: String?,
+        @Calculated val alternate: String?, @Calculated val leaf_value: String?,
     )
+
+    @ObjectType(LEAF)
+    private data class Leaf(val name: String?)
 
     companion object {
         const val TYPE = "calculationnode"
@@ -161,6 +171,8 @@ internal class CalculationGraphFixture(
         const val ALTERNATE = "calc_alternate"
         const val TAIL = "calc_tail"
         const val SPARE = "calc_spare"
+        const val LEAF = "calculationleaf"
+        const val LEAF_LINK = "calc_leaf"
         const val SUBSCRIPTION = "blf_referenzanwendung_recalculation"
         val TENANT = TenantId("berechnung")
         val FOREIGN = TenantId("andere_berechnung")

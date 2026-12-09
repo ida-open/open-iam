@@ -141,17 +141,18 @@ class RecalculationTest {
     }
 
     @Test
-    fun `Ein geänderter Pfadendwert erfordert den Relationsleser`() {
+    fun `Anlage und Änderung eines Pfadendes erfordern den Relationsleser`() {
         val local = RecalculationScheduler(managerStand(), jobs, clock)
         val source = ObjectInstance(a, UUID(0, 33), "identity", "", 1, names("Ada", "Lovelace"))
         val updated = source.copy(version = 2, properties = names("Augusta", "Lovelace"))
         val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
         unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            assertEquals(source.id, local.schedule(tx, a, null, source, causes).single().objectId)
-            val failure = assertThrows<BlfException> { local.schedule(tx, a, source, updated, causes) }
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            val creationFailure = assertThrows<BlfException> { local.schedule(tx, a, null, source, causes) }
+            val updateFailure = assertThrows<BlfException> { local.schedule(tx, a, source, updated, causes) }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, creationFailure.code)
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, updateFailure.code)
         }
-        assertEquals(1, jobsOf(a).size)
+        assertEquals(0, jobsOf(a).size)
     }
 
     @Test
