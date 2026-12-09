@@ -87,7 +87,9 @@ Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Obje
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Ein wartender wertfreier Auftrag
 schließt anschließend ohne Rückschreibung ab. Beim Rückschreiben auf ein bestehendes Objekt zählt der Worker
-das beibehaltene Token in derselben Transaktion als weiteren Versionsverweis.
+das beibehaltene Token in derselben Transaktion als weiteren Versionsverweis. Eine nicht verfügbare
+Referenzerhöhung liefert `PSEUDONYMIZATION_UNAVAILABLE`, rollt die angelegte Objektversion zurück und
+erhält die vorherige Referenzzahl.
 Eine PostgreSQL-Sperrprobe hält die spätere von zwei Urheberzeilen.
 Sie beobachtet, dass die Löschung an dieser Zeile wartet und der Workerabschluss am anderen Objekt an der früheren
 Zeile auf die Löschung wartet. Anschließend schließen beide ihre Transaktionen ab.
