@@ -176,7 +176,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Prozesswechsel](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-283.md)
   und [Personenbindung](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-283.md).
 - **Folge-Slices:** Den Vorrang beim Abschließen überlappender Aufträge belegt
-  [Slice 286](../next/slice-286-vorrang-von-berechnungsstaenden-sichern.md). Prozess-Wirkbeginn und Abbrüche übernimmt
+  [Slice 286](../in-progress/slice-286-vorrang-von-berechnungsstaenden-sichern.md). Prozess-Wirkbeginn und Abbrüche übernimmt
   [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

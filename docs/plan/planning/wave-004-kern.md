@@ -83,7 +83,7 @@ vergessen wird.
 | [slice-283](done/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) | Regelaktivierung in Gruppen abarbeiten | SPEC-004, SPEC-041, SPEC-441 |
 | [slice-284](open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) | Neuberechnung aus offenen Urhebern nachholen | SPEC-386, SPEC-402, SPEC-419 |
 | [slice-285](in-progress/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) | Mehrfachpfade und Listen in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
-| [slice-286](next/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
+| [slice-286](in-progress/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
 | [slice-287](done/slice-287-objectwriter-und-autorisierung-trennen.md) | ObjectWriter und Autorisierung trennen | SPEC-386, SPEC-440, SPEC-443 |
 | [slice-288](open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-289](open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
