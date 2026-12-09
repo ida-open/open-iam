@@ -155,6 +155,12 @@ class AuditLesepfadDurchstichTest {
         assertEquals(listOf(old, record), db.chain(scope))
         assertEquals(listOf(false, true), db.idEncodings(scope))
         assertEquals(newHash, ChainedAuditWriter.eventHash(db.chain(scope).last().event.draft, oldHash))
+        val verifierFixture = AuditVerifierPostgresFixture(db.url)
+        verifierFixture.tenant(tenant, io.github.pt9912.openiam.blf.api.TenantState.ACTIVE)
+        val verification = verifierFixture.verifier().verifyChain(tenant, null)
+        assertEquals(io.github.pt9912.openiam.blf.api.VerificationResult.OK, verification.result)
+        assertEquals(oldId, verification.checkedFromAuditId)
+        assertEquals(event.auditId, verification.checkedToAuditId)
         assertCheckpointRoundTrip(db, scope, record)
 
         val added = draft(scope, 201).copy(decisionId = UUID(0, 991))
@@ -344,7 +350,7 @@ class AuditLesepfadDurchstichTest {
             ),
         )
 
-    private class Probe(private val url: String) : IssuerKeyRecordFixture {
+    private class Probe(val url: String) : IssuerKeyRecordFixture {
         val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
         val log = PostgresAuditLog(INSTALLATION)
         val chain = PostgresAuditChainStore(INSTALLATION)

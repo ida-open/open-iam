@@ -5,9 +5,12 @@ import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.AuditVerificationCheckpoint
+import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.sql.ResultSet
 import java.sql.Timestamp
 import java.sql.Types
 import java.time.temporal.ChronoUnit
@@ -18,7 +21,20 @@ class PostgresAuditChainStore(private val installationId: String? = null) : Audi
     override fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead =
         postgresAuditChain(tx, scope, installationId).lockHead().second
 
-    override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> {
+    override fun readHead(tx: Transaction, scope: TransactionScope): AuditHead =
+        postgresAuditChain(tx, scope, installationId).readHead()
+
+    override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> =
+        recordPage(tx, scope, after, limit, ResultSet::readAuditRecord)
+
+    override fun verificationRecords(
+        tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
+    ): List<AuditVerificationRecord> = recordPage(tx, scope, after, limit, ResultSet::readAuditVerificationRecord)
+
+    private fun <T> recordPage(
+        tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
+        decode: (ResultSet, PostgresAuditChain) -> T,
+    ): List<T> {
         val chain = postgresAuditChain(tx, scope, installationId)
         require(limit >= 0) { "Die Seitengröße ist negativ" }
         chain.verifyInstallation()
@@ -52,26 +68,36 @@ class PostgresAuditChainStore(private val installationId: String? = null) : Audi
                 buildList {
                     while (rows.next()) {
                         if (rows.getObject("cursor_sequence") == null) throw AuditCursorNotFound()
-                        if (rows.getObject("audit_id") != null) add(rows.readAuditRecord(chain))
+                        if (rows.getObject("audit_id") != null) add(decode(rows, chain))
                     }
                 }
             }
         }
     }
 
-    override fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint> {
+    override fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint> =
+        checkpointRows(tx, scope, ResultSet::readAuditCheckpoint)
+
+    override fun verificationCheckpoints(tx: Transaction, scope: TransactionScope): List<AuditVerificationCheckpoint> =
+        checkpointRows(tx, scope, ResultSet::readAuditVerificationCheckpoint)
+
+    private fun <T> checkpointRows(
+        tx: Transaction, scope: TransactionScope, decode: (ResultSet, PostgresAuditChain) -> T,
+    ): List<T> {
         val chain = postgresAuditChain(tx, scope, installationId)
-        if (chain.tenantId == null) return readInstallationCheckpoints(chain)
+        if (chain.tenantId == null) return readInstallationCheckpoints(chain, decode)
         return chain.connection.prepareStatement(
             "SELECT * FROM blf_audit_checkpoint WHERE tenant_id = ? ORDER BY sequence",
         ).use {
             chain.bindTenant(it, 1)
-            it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.readAuditCheckpoint(chain)) } }
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(decode(rows, chain)) } }
         }
     }
 
     /** Die Installationsbindung und ihre Prüfpunkte stammen aus demselben SQL-Lesebild. */
-    private fun readInstallationCheckpoints(chain: PostgresAuditChain): List<AuditCheckpoint> =
+    private fun <T> readInstallationCheckpoints(
+        chain: PostgresAuditChain, decode: (ResultSet, PostgresAuditChain) -> T,
+    ): List<T> =
         chain.connection.prepareStatement(
             """
             SELECT head.installation_id AS bound_id, head.root_hash AS bound_root, cp.*
@@ -87,7 +113,7 @@ class PostgresAuditChainStore(private val installationId: String? = null) : Audi
                     while (rows.next()) {
                         val boundId = rows.getString("bound_id") ?: break
                         chain.requireInstallationBinding(boundId, rows.getString("bound_root"))
-                        if (rows.getObject("sequence") != null) add(rows.readAuditCheckpoint(chain))
+                        if (rows.getObject("sequence") != null) add(decode(rows, chain))
                     }
                 }
             }

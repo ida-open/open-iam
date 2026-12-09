@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.AuditVerificationCheckpoint
+import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -17,11 +19,24 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 internal fun ResultSet.readAuditRecord(chain: PostgresAuditChain): AuditRecord = decodeAuditRow {
+    decodeAuditRecord(chain, getObject("audit_id", UUID::class.java))
+}
+
+internal fun ResultSet.readAuditVerificationRecord(chain: PostgresAuditChain): AuditVerificationRecord {
+    val auditId = getObject("audit_id", UUID::class.java)
+    return try {
+        AuditVerificationRecord.Readable(decodeAuditRecord(chain, auditId))
+    } catch (_: RuntimeException) {
+        AuditVerificationRecord.Damaged(auditId)
+    }
+}
+
+private fun ResultSet.decodeAuditRecord(chain: PostgresAuditChain, auditId: UUID): AuditRecord {
     val tenantId = chain.tenantId
     val header = AuditJson.StoredHeader(
         tenantId = tenantId,
         installationId = if (tenantId == null) getString("installation_id") else null,
-        auditId = getObject("audit_id", UUID::class.java),
+        auditId = auditId,
         action = getString("action"),
         occurredAt = readTime("occurred_at", "occurred_at_submillis", 1_000_000),
         correlationId = getString("correlation_id"),
@@ -30,7 +45,7 @@ internal fun ResultSet.readAuditRecord(chain: PostgresAuditChain): AuditRecord =
     val payload = getString("payload")
     val draft = if (tenantId != null) AuditJson.readTenantDraft(header, readTenantBody(), payload)
     else AuditJson.readInstallationDraft(header, payload)
-    AuditRecord(
+    return AuditRecord(
         AuditEvent(draft, getString("previous_hash"), getString("event_hash")),
         readTime("appended_at", "appended_at_submicro", 1_000),
     )
@@ -69,13 +84,25 @@ private fun ResultSet.readTime(column: String, remainderColumn: String, precisio
 }
 
 internal fun ResultSet.readAuditCheckpoint(chain: PostgresAuditChain): AuditCheckpoint = decodeAuditRow {
+    decodeAuditCheckpoint(chain, getLong("sequence"))
+}
+
+internal fun ResultSet.readAuditVerificationCheckpoint(chain: PostgresAuditChain): AuditVerificationCheckpoint {
+    val sequence = getLong("sequence")
+    return try {
+        AuditVerificationCheckpoint.Readable(decodeAuditCheckpoint(chain, sequence))
+    } catch (_: RuntimeException) {
+        AuditVerificationCheckpoint.Damaged(sequence)
+    }
+}
+
+private fun ResultSet.decodeAuditCheckpoint(chain: PostgresAuditChain, sequence: Long): AuditCheckpoint =
     AuditCheckpoint(
-        chain.tenantId, getLong("sequence"), getObject("head_audit_id", UUID::class.java), getString("head_hash"),
+        chain.tenantId, sequence, getObject("head_audit_id", UUID::class.java), getString("head_hash"),
         getString("anchor_hash"), readTime("signed_at", "signed_at_submicro", 1_000), getString("key_id"),
         getString("gap")?.let(::readAuditGap),
         getString("signature"),
     )
-}
 
 internal fun encodeAuditGap(gap: AuditGap): String = CanonicalJson.write(
     mapOf("fromSequence" to gap.fromSequence, "toSequence" to gap.toSequence,

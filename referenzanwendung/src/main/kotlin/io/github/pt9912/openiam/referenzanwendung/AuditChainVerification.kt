@@ -1,0 +1,89 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ChainVerification
+import io.github.pt9912.openiam.blf.api.FindingSeverity
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.VerificationResult
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
+import io.github.pt9912.openiam.referenzanwendung.komposition.AuditVerificationComposition
+import java.nio.file.Path
+import java.sql.Connection
+import java.sql.DriverManager
+import java.time.Duration
+import kotlin.system.exitProcess
+
+/** Ausgabe der Offline-Prüfung mit Geltungsräumen und Befundstellen. */
+object AuditChainVerification {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val status = try {
+            val jdbcUrl = required("OPENIAM_AUDIT_VERIFY_JDBC_URL")
+            val installationId = required("OPENIAM_AUDIT_VERIFY_INSTALLATION_ID")
+            val keys = Path.of(required("OPENIAM_AUDIT_VERIFY_KEYS"))
+            val interval = System.getenv("OPENIAM_AUDIT_VERIFY_SIGNING_INTERVAL")?.let(Duration::parse)
+                ?: StoredAuditVerifier.MAX_SIGNING_INTERVAL
+            run({ DriverManager.getConnection(jdbcUrl) }, installationId, keys, interval, ::println)
+        } catch (_: Exception) {
+            println("{\"result\":\"NOT_EXECUTED\",\"scope\":\"run\"}")
+            2
+        }
+        exitProcess(status)
+    }
+
+    internal fun run(
+        connections: () -> Connection,
+        installationId: String,
+        publicKeys: Path,
+        signingInterval: Duration,
+        print: (String) -> Unit,
+    ): Int {
+        val keys = AuditOperatorKeyFile.load(publicKeys)
+        val composition = AuditVerificationComposition(connections, installationId, keys, signingInterval) { true }
+        val tenants = composition.tenantIds()
+        val reports = tenants.map { tenantId ->
+            val known = keys.lastKnownSequence(TransactionScope.Tenant(tenantId))
+            try {
+                composition.verifier.verifyChain(tenantId, known)
+            } catch (_: BlfException) {
+                ChainVerification(tenantId, VerificationResult.NOT_EXECUTED)
+            }
+        } + verifyInstallation(composition, keys)
+        reports.forEach { print(reportLine(it)) }
+        return when {
+            reports.any { report -> report.findings.any { it.severity == FindingSeverity.MANIPULATION } } -> 1
+            reports.any { it.result == VerificationResult.NOT_EXECUTED } -> 2
+            else -> 0
+        }
+    }
+
+    private fun verifyInstallation(
+        composition: AuditVerificationComposition, keys: AuditOperatorKeyFile,
+    ): ChainVerification = try {
+        composition.verifier.verifyInstallationChain(keys.lastKnownSequence(TransactionScope.Installation))
+    } catch (_: BlfException) {
+        ChainVerification(null, VerificationResult.NOT_EXECUTED)
+    }
+
+    private fun reportLine(report: ChainVerification): String = CanonicalJson.write(buildMap<String, Any> {
+        put("scope", if (report.tenantId == null) "installation" else "tenant")
+        report.tenantId?.let { put("tenantId", it.value) }
+        put("result", report.result.name)
+        report.checkedFromAuditId?.let { put("checkedFromAuditId", it.toString()) }
+        report.checkedToAuditId?.let { put("checkedToAuditId", it.toString()) }
+        report.unprotectedFromAuditId?.let { put("unprotectedFromAuditId", it.toString()) }
+        put("findings", report.findings.map { finding ->
+            buildMap<String, Any> {
+                put("code", finding.code.name)
+                put("severity", finding.severity.name)
+                finding.auditId?.let { put("auditId", it.toString()) }
+                finding.sequence?.let { put("sequence", it) }
+                finding.windowFrom?.let { put("windowFrom", it.toString()) }
+                finding.windowTo?.let { put("windowTo", it.toString()) }
+            }
+        })
+    })
+
+    private fun required(name: String): String = checkNotNull(System.getenv(name)).also { require(it.isNotBlank()) }
+}

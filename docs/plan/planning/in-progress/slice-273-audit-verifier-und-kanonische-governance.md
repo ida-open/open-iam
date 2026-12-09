@@ -80,6 +80,14 @@ Record-Informationen ausgewertet werden. Das derzeitige PostgreSQL-UnitOfWork is
 eine Transaktion allein macht mehrere Abfragen nicht zu einem konsistenten Lesebild. Belege dazu einen
 isolierten Snapshot oder eine gleichwertige Lesebindung, auch bei parallelem Append und Retention.
 `lockHead` eignet sich nicht als schreibfreier Verifier-Einstieg, weil er einen fehlenden Kopf anlegt.
+Die prüfspezifischen Methoden lesen dieselben Zeilen und liefern bei beschädigter Struktur allein die
+Ereigniskennung oder Prüfpunktsequenz. Der Verifier läuft über diese Stelle hinweg und meldet den
+passenden Manipulationscode. Ein SQL-Ausfall liefert `NOT_EXECUTED`. Die normalen Speicherleser
+behalten ihren Fehlervertrag. Der jüngste signierte Prüfpunkt mit passendem Kopf begrenzt das ungeschützte
+Fenster. Die Fälle verändern die Signatur, den signierten Kopfhash und den noch lesbaren Inhalt des jüngeren
+Kopfes. Ein Inhaltsbefund an einem früheren Ereignis lässt einen späteren eigenständig bestätigten Kopf
+wirksam. Bei regulärer Kürzung belegt der jüngste gültig signierte Anker den verbliebenen Anfang auch
+bei einem Befund am zugehörigen Kopf.
 Der produktive Pfad ruft keine Signaturerzeugung, fragt keine Policy und verändert weder Ereignisse noch
 Prüfpunkte. Die Prüfgrenzen und die Verifikation aller relevanten Signaturen, Sequenzen sowie Köpfe folgen
 SPEC-222 Nr. 4 b)–h). Schlüssel stammen ausschließlich aus `keys(scope)`. Eine geladene Liste ohne die
@@ -105,6 +113,8 @@ den gleichen Prüfpfad.
   Die getrennte Scope-Probe belegt die Schlüsselauswahl. Ein gültiger mehrbyteiger Schlüsselname wird
   unverändert kodiert; ein isoliertes Surrogat scheitert vor UTF-8, bei lesbarem Prüfpunkt mit
   `CHECKPOINT_SIGNATURE_INVALID`. Anwendung und späterer Signer teilen diese Byteform.
+  Derselbe feste Korpus läuft durch PostgreSQL und den produktiven Verifier. Eine um eine Nanosekunde
+  veränderte Signaturzeit wird mit der unveränderten ursprünglichen Signatur abgewiesen.
   Die Signaturerzeugung bleibt ein separater Lieferpunkt.
 
 - Feste Governance-Vektoren mit fehlendem und leerem optionalem Feld, rekursiv leerem Objekt, leeren Listen

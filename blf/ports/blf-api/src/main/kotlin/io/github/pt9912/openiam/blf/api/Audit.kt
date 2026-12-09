@@ -413,6 +413,28 @@ data class AuditCheckpoint(
     val signature: String,
 )
 
+/** Ein gelesener Eintrag der Prüfung. Bei beschädigter Struktur bleibt seine Kennung als Cursor verfügbar. */
+sealed interface AuditVerificationRecord {
+    val auditId: UUID
+
+    data class Readable(val record: AuditRecord) : AuditVerificationRecord {
+        override val auditId: UUID get() = record.event.draft.auditId
+    }
+
+    data class Damaged(override val auditId: UUID) : AuditVerificationRecord
+}
+
+/** Ein gelesener Prüfpunkt. Eine beschädigte Struktur trägt allein ihre Sequenz. */
+sealed interface AuditVerificationCheckpoint {
+    val sequence: Long
+
+    data class Readable(val checkpoint: AuditCheckpoint) : AuditVerificationCheckpoint {
+        override val sequence: Long get() = checkpoint.sequence
+    }
+
+    data class Damaged(override val sequence: Long) : AuditVerificationCheckpoint
+}
+
 /**
  * Lesen, Prüfpunkte und Aufbewahrung einer Kette (SPEC-441 Nr. 7); die Ketten des Mandanten und der Installation sind
  * getrennt, jeder [scope] hat Kopf, Prüfpunkte und Archiv für sich. In `TENANT(t)` passt allein `scope` gleich
@@ -421,6 +443,9 @@ data class AuditCheckpoint(
 interface AuditChainStore {
     /** Sperrt den Kettenkopf bis zum Ende der Transaktion und liefert ihn; bei leerer Kette sind die Felder leer. */
     fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
+
+    /** Liest den Kettenkopf ohne Sperre oder Anlage. Bei leerer Kette sind beide Felder leer. */
+    fun readHead(tx: Transaction, scope: TransactionScope): AuditHead
 
     /**
      * Die Ereignisse des Archivs und des Online-Speichers in der Reihenfolge der Kette, höchstens [limit]; mit [after]
@@ -431,6 +456,15 @@ interface AuditChainStore {
 
     /** Die Prüfpunkte der Kette aufsteigend nach `sequence` als Zahl, gleich in welcher Reihenfolge gespeichert. */
     fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint>
+
+    /** Dieselbe Seite wie [records]. Dekodierfehler nach Datenzugriff behalten die Stelle ohne Nutzinhalt. */
+    fun verificationRecords(
+        tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
+    ): List<AuditVerificationRecord> = records(tx, scope, after, limit).map { AuditVerificationRecord.Readable(it) }
+
+    /** Dieselbe Reihenfolge wie [checkpoints]. Eine beschädigte Struktur bleibt an ihrer Sequenz sichtbar. */
+    fun verificationCheckpoints(tx: Transaction, scope: TransactionScope): List<AuditVerificationCheckpoint> =
+        checkpoints(tx, scope).map { AuditVerificationCheckpoint.Readable(it) }
 
     /** `checkpoint.tenantId` passt zum [scope] (in `INSTALLATION` fehlt es), sonst [ScopeViolation]. */
     fun saveCheckpoint(tx: Transaction, scope: TransactionScope, checkpoint: AuditCheckpoint)

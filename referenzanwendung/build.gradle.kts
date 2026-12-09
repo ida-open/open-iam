@@ -36,9 +36,20 @@ tasks.register<JavaExec>("referenzschema") {
     doFirst { args(path.get(), profile.get()) }
 }
 
+tasks.register<Sync>("auditVerifikationKlassenpfad") {
+    into(layout.buildDirectory.dir("audit-chain-verify/lib"))
+    from(tasks.named<Jar>("jar"))
+    from(configurations.runtimeClasspath)
+}
+
 val durchstich: SourceSet = sourceSets.create("durchstich") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
+}
+
+tasks.named<Copy>(durchstich.processResourcesTaskName) {
+    val signatures = "blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv"
+    from(rootProject.layout.projectDirectory.file(signatures))
 }
 
 dependencies.add(durchstich.implementationConfigurationName, project(":blf-testing"))
@@ -49,6 +60,9 @@ configurations[durchstich.implementationConfigurationName].extendsFrom(configura
 configurations[durchstich.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
 
 tasks.register<Test>("durchstichTest") {
+    dependsOn("auditVerifikationKlassenpfad")
+    val auditClasspath = layout.buildDirectory.dir("audit-chain-verify/lib").get().asFile.path + "/*"
+    systemProperty("openiam.audit.verify.classpath", auditClasspath)
     group = "verification"
     description = "Durchstich gegen PostgreSQL; die Adresse nennt -Popeniam.durchstich.jdbcUrl."
     testClassesDirs = durchstich.output.classesDirs

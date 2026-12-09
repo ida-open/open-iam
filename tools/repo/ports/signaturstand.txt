@@ -74,10 +74,27 @@ fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditR
 }
 data class AuditGap(val fromSequence: Long, val toSequence: Long, val from: Instant, val to: Instant)
 data class AuditCheckpoint( val tenantId: TenantId?, val sequence: Long, val headAuditId: UUID, val headHash: String, val anchorHash: String, val signedAt: Instant, val keyId: String, val gap: AuditGap?, val signature: String, )
+sealed interface AuditVerificationRecord {
+val auditId: UUID
+data class Readable(val record: AuditRecord) : AuditVerificationRecord {
+override val auditId: UUID get() = record.event.draft.auditId
+}
+data class Damaged(override val auditId: UUID) : AuditVerificationRecord
+}
+sealed interface AuditVerificationCheckpoint {
+val sequence: Long
+data class Readable(val checkpoint: AuditCheckpoint) : AuditVerificationCheckpoint {
+override val sequence: Long get() = checkpoint.sequence
+}
+data class Damaged(override val sequence: Long) : AuditVerificationCheckpoint
+}
 interface AuditChainStore {
 fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
+fun readHead(tx: Transaction, scope: TransactionScope): AuditHead
 fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord>
 fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint>
+fun verificationRecords( tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int, ): List<AuditVerificationRecord> = records(tx, scope, after, limit).map { AuditVerificationRecord.Readable(it) }
+fun verificationCheckpoints(tx: Transaction, scope: TransactionScope): List<AuditVerificationCheckpoint> = checkpoints(tx, scope).map { AuditVerificationCheckpoint.Readable(it) }
 fun saveCheckpoint(tx: Transaction, scope: TransactionScope, checkpoint: AuditCheckpoint)
 fun removeCheckpoints(tx: Transaction, scope: TransactionScope)
 fun archive(tx: Transaction, scope: TransactionScope, throughAuditId: UUID)
@@ -521,6 +538,7 @@ IDENTITY_CONTEXT_MISMATCH,
 OIDC_CONFIGURATION_INVALID,
 ARCHIVE_CONFIGURATION_INVALID,
 EVENT_CONFIGURATION_INVALID,
+AUDIT_CONFIGURATION_INVALID,
 }
 open class BlfException(val code: ErrorCode, message: String = code.name) : RuntimeException(message)
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Events.kt

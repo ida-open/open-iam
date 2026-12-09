@@ -11,13 +11,19 @@ import java.sql.SQLException
 
 /**
  * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion aus [connections], dem
- * [PostgresConnectionPool] oder einer Quelle der Komposition (SPEC-441 Nr. 2 h)), `READ COMMITTED`, Commit erst nach
- * Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
+ * [PostgresConnectionPool] oder einer Quelle der Komposition (SPEC-441 Nr. 2 h)). Der öffentliche Konstruktor
+ * verwendet `READ COMMITTED`. [readOnlySnapshot] verwendet `REPEATABLE READ READ ONLY`. Der Commit folgt auf
+ * die Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
  * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und
  * Eindeutigkeitsverletzung sind `CONFLICT`, ein Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des
  * Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter.
  */
-class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork {
+class PostgresUnitOfWork private constructor(
+    private val connections: () -> Connection,
+    private val readOnlySnapshot: Boolean,
+) : UnitOfWork {
+    constructor(connections: () -> Connection) : this(connections, false)
+
     private val active = ThreadLocal<JdbcTransaction?>()
 
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T =
@@ -36,6 +42,11 @@ class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork
             try {
                 it.autoCommit = false
                 it.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
+                if (readOnlySnapshot) {
+                    it.createStatement().use { statement ->
+                        statement.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                    }
+                }
                 val result = work(tx)
                 commit(it)
                 return result
@@ -73,6 +84,10 @@ class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork
     }
 
     companion object {
+        /** Das Lesebild steht bis zum Transaktionsende fest. PostgreSQL weist Schreibversuche ab. */
+        fun readOnlySnapshot(connections: () -> Connection): UnitOfWork = PostgresUnitOfWork(connections, true)
+
+
         /**
          * Serialisierungsfehler, Deadlock, Sperrzeitgrenze und Eindeutigkeitsverletzung: Die Verletzung entsteht, wenn
          * zwei Transaktionen denselben Schlüssel anlegen (SPEC-441 Nr. 2 d)).
