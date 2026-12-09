@@ -140,3 +140,7 @@ Die Spezifikation führt die Verträge zu
 [RecordStore](../../spec/specification.md#spec-446--datensätze-und-recordstore),
 [Freigeber-Übernahme](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) und
 [Betreiberbindungen](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).
+
+Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen prüft fehlende und abgelaufene Outbox-Zeilen,
+eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zustellung. Er liest Aufträge, Urheber
+und berechnete Werte aus der produktiven Calculation-Komposition.

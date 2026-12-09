@@ -124,21 +124,51 @@ class RecalculationScheduler(
             .filter { it.changeId == event.eventId && it.jobs == null }
         if (inputs.isEmpty()) return
         if (inputs.any { !mutation.matches(it) }) reject(IntakeRejection.EVENT_MESSAGE_MISMATCH)
-        val causes = CauseSet.of(
-            event.causes.origins + inputs.flatMap { it.causes.origins },
-            event.causes.actors + inputs.flatMap { it.causes.actors },
-            event.causes.unknown || inputs.any { it.causes.unknown },
+        materialize(tx, mutation.change, event.eventId, inputs, event.causes)
+    }
+
+    /** Die Quellsperre und das erneute Lesen teilen die Auftragsgrenze mit dem Broker-Eingang. */
+    internal fun catchUp(
+        tx: Transaction, tenantId: TenantId, input: OpenInputCause, objects: ObjectStoreReads,
+        objectType: (Transaction, TenantId, UUID) -> String?,
+    ): Boolean {
+        val type = input.relationTypeId?.let { stands.relation(it)?.sourceTypeId
+            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Nicht registrierte Relation") }
+            ?: objectType(tx, tenantId, input.objectId)
+        val stored = type?.let { objects.find(tx, tenantId, it, input.objectId, forUpdate = true) }
+        val remaining = jobs.openCauses(tx, tenantId, listOf(input.objectId))
+            .filter { it.changeId == input.changeId && it.jobs == null }
+        if (remaining.isEmpty()) return false
+        if (stored == null) {
+            jobs.attachJobs(tx, tenantId, input.changeId, emptyList())
+            return true
+        }
+        val link = input.relationTypeId?.let { RelationInput(it, checkNotNull(input.targetId)) }
+        val change = CalculationChange(
+            tenantId, input.causeId, input.causeVersion, ReadObject(stored.typeId, input.objectId), input.causes, link,
         )
-        val active = stands.active(tx, event.tenantId)
-        val change = mutation.change.copy(causes = causes)
+        materialize(tx, change, input.changeId, remaining, input.causes)
+        return true
+    }
+
+    private fun materialize(
+        tx: Transaction, change: CalculationChange, changeId: UUID, inputs: List<OpenInputCause>, original: CauseSet,
+    ) {
+        val causes = CauseSet.of(
+            original.origins + inputs.flatMap { it.causes.origins },
+            original.actors + inputs.flatMap { it.causes.actors },
+            original.unknown || inputs.any { it.causes.unknown },
+        )
+        val active = stands.active(tx, change.tenantId)
+        val work = change.copy(causes = causes)
         val scheduled = if (change.relation == null) {
             val attributes = inputs.map { it.attributeId }
             val changed = attributes.filterNotNull().toSet().takeUnless { null in attributes }
-            scheduleObjects(tx, active, change, changed)
+            scheduleObjects(tx, active, work, changed)
         } else {
-            scheduleRelation(tx, active, change)
+            scheduleRelation(tx, active, work)
         }
-        attach(tx, event.tenantId, event.eventId, scheduled)
+        attach(tx, change.tenantId, changeId, scheduled)
     }
 
     private fun objectInputs(
