@@ -37,7 +37,7 @@ Regelpaketstand nach SPEC-041 i) im Audit auf. Das Ereignis führt die Korrelati
 
 **Abgrenzung**
 
-- [Slice 062](../in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md) liefert den gemeinsamen
+- [Slice 062](../done/slice-062-pruefungen-von-kern-und-regelpaket.md) liefert den gemeinsamen
   Ladefehler für bereits angebundene Aufrufpfade. Die Runtime-Leser tragen ihren Auditpfad in den Folge-Slices.
 - Der Slice ändert weder die Prüfung des Freigabenachweises noch die bestehende Form der Wiederholung.
 
