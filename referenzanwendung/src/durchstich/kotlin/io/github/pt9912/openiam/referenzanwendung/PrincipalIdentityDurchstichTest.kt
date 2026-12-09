@@ -72,7 +72,7 @@ class PrincipalIdentityDurchstichTest {
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("principal_identity_probe", Referenzschema.registry(registry), work)
-        val grants = Basiskomposition.GRANTS + listOf("object.create", "object.update", "object.read")
+        val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read", "relation.create")
             .map { Grant("iam-admin", it, "principal_probe") }
         app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry)
     }
