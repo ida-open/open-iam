@@ -56,7 +56,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Anlage, Änderung und nicht verwaltete Relation prüfen die validierten Eingaben am neuen Stand.
       `REJECT` greift bei fehlendem oder wahrem `when`. Der PostgreSQL-Fall belegt die Sortierung nach
       Paket- und Regelkennung, Audit und unveränderte Fachzeilen, Outbox und Ledger. `validate` liefert Schema-
-      und Regelbefunde ohne Fachschreiben und erfasst einen fehlgeschlagenen Paketladevorgang nach SPEC-041 i).
+      und Regelbefunde ohne Fachschreiben. Es prüft die Leserechte an den Regeleingaben vor der Auswertung
+      und erfasst einen fehlgeschlagenen Paketladevorgang nach SPEC-041 i).
 - [ ] Regulärer Relationsentzug, Objektlöschung und Rückschreibung belegen ihre jeweilige Prüfgrenze
       nach SPEC-461 Nr. 3 d) und e). Der gemeinsame Writer prüft ordnungsgemäße Anwendungsaufrufe und
       bewahrt die vorgesehene Ausnahme für die Träger des fachlich ausgenommenen Entzugs.

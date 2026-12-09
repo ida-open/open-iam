@@ -58,8 +58,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       verwendbar. Die Typprüfung weist ungültige Effekte mit Regelkennung und Feldpfad ab. Eine fehlende
       oder falsche Bedingung trifft nicht zu.
 - [ ] Der produktive `evaluate`-Einstieg prüft Berechtigung vor Versions- und Existenzprüfung.
-      Der wertfreie Decision Trace meldet passende Regelkennungen und Wirkungen in Paketreihenfolge.
-      Der Prozessfall bindet das Regelergebnis an die Instanz nach SPEC-462.
+      Die Leserechte an den Regeleingaben gelten vor der Auswertung. Der wertfreie Decision Trace meldet passende
+      Regelkennungen und Wirkungen in Paketreihenfolge. Der Prozessfall bindet das Regelergebnis an die Instanz
+      nach SPEC-462.
 - [ ] Die echte Simulation meldet lesbare betroffene Objekte, Modellgrenze und `persisted = false`.
       PostgreSQL belegt ausbleibende Mutation, Outbox und Aufträge. Ein gescheiterter Paketladeversuch
       erreicht den vorgesehenen Auditpfad.
