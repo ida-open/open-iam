@@ -126,7 +126,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Im PostgreSQL-Schema zwei getrennte lange Principal-Paare und die alternative Kodierung desselben Paars prüfen.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-298.md).
-- **Folge-Slices:** [Slice 299](../next/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) und
+- **Folge-Slices:** [Slice 299](../in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) und
   [Slice 301](../open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md).
 - **Risiken aus §6:** Die PostgreSQL-Warteprobe belegt den getrennten Zustandswechsel am Zuordnungszähler.
   Die Lesefälle unterscheiden fachlich leeren Bestand von fehlender Schlüssel- oder Zeitzonenbindung.

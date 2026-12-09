@@ -52,7 +52,7 @@ bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposit
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
 [Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) und
-[Slice 299](../next/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md)
+[Slice 299](../in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md)
 liefern Principal- und Ruhenssicht sowie produktive
 Access-Quellen. [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
 bindet den geschützten Identity-Objektpfad. [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
