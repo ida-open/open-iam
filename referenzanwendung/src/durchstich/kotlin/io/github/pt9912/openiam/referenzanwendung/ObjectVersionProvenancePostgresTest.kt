@@ -271,7 +271,8 @@ class ObjectVersionProvenancePostgresTest {
         val tenants = PostgresTenantRegistry()
         val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
         val port = ObjectComponent(
-            unit, storeDelegate, OutboxEventWriter(outbox), DefaultAuthorizationStep(tenants, granted, NoPolicyData, { NOW }),
+            unit, storeDelegate, OutboxEventWriter(outbox),
+            DefaultAuthorizationStep(tenants, granted, BlfObjectPolicyData(storeDelegate), { NOW }),
             ChainedAuditWriter(PostgresAuditLog()) { NOW }, CatalogView(registry::snapshot), emptyList(), { NOW },
             ledger = DefaultCommandLedger(PostgresCommandStore(), { NOW }),
             counters = PostgresCounterStore(), versionProvenance = store,
