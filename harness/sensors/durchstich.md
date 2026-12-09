@@ -48,7 +48,7 @@ die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist da
 auch mit einer zweiten äußeren JSON-Kodierung ab.
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall und vorgemerkte Zugriffe aus
-der Access-Ressource. Sie prüft Mandantengrenze, Rolle und Identität in beiden Richtungen, Ruhen nach einem
+der Access-Ressource bis vor Ablauf ihrer Gültigkeit. Sie prüft Mandantengrenze, Rolle und Identität in beiden Richtungen, Ruhen nach einem
 Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle. Der Upgrade-Fall lässt d-migrate die Differenz der
 Access-Modulschemas erzeugen und liest eine Zuweisung aus dem Altbestand weiterhin als unbefristet.
 

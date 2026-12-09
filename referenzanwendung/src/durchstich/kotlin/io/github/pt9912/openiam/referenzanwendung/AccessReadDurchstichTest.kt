@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -63,7 +64,7 @@ class AccessReadDurchstichTest {
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("access_policy_reads", Referenzschema.registry(registry), work)
-        app = Basiskomposition(::connect, registry = registry)
+        app = Basiskomposition(::connect, clock = Clock { now }, registry = registry)
         reads = app.accessReads(keys)
     }
 
@@ -139,10 +140,16 @@ class AccessReadDurchstichTest {
         access(a, relation, "SCHEDULED")
         access(a, relation, "ENDED")
         access(a, relation.copy(targetId = UUID.randomUUID()), "ACTIVE")
+        val expired = relation.copy(targetId = UUID.randomUUID())
+        val atEnd = relation.copy(targetId = UUID.randomUUID())
+        val untilFuture = relation.copy(targetId = UUID.randomUUID())
+        access(a, expired, "SCHEDULED", now.minusSeconds(1))
+        access(a, atEnd, "SCHEDULED", now)
+        access(a, untilFuture, "SCHEDULED", now.plusSeconds(5))
         access(b, other, "SCHEDULED")
         access(b, relation.copy(sourceId = onlyB), "SCHEDULED")
         read(a) { tx ->
-            assertEquals(listOf(relation), reads.planned.planned(tx, a, shared, "antrag-a"))
+            assertEquals(setOf(relation, untilFuture), reads.planned.planned(tx, a, shared, "antrag-a").toSet())
             assertEquals(emptyList<RelationRef>(), reads.planned.planned(tx, a, onlyB, null))
             assertThrows(ScopeViolation::class.java) { reads.planned.planned(tx, b, shared, null) }
         }
@@ -151,8 +158,8 @@ class AccessReadDurchstichTest {
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
         val bound = app.accessReads(keys, governance = true, requests = Requests(relation, other))
         read(a) { tx ->
-            assertEquals(setOf(relation, other), bound.planned.planned(tx, a, shared, null).toSet())
-            assertEquals(listOf(relation), bound.planned.planned(tx, a, shared, "antrag-a"))
+            assertEquals(setOf(relation, other, untilFuture), bound.planned.planned(tx, a, shared, null).toSet())
+            assertEquals(setOf(relation, untilFuture), bound.planned.planned(tx, a, shared, "antrag-a").toSet())
         }
         withoutGrantsTable {
             val failure = assertThrows(TransactionFailed::class.java) {
@@ -296,15 +303,17 @@ class AccessReadDurchstichTest {
         id
     }
 
-    private fun access(tenant: TenantId, relation: RelationRef, state: String) = write(tenant) { tx ->
-        records.insert(tx, tenant, "iam_access_grant", Record(mapOf(
-            "grant_id" to text(UUID.randomUUID()), "offer_id" to text(UUID.randomUUID()),
-            "identity_id" to text(relation.sourceId), "relation_type_id" to text(relation.relationTypeId),
-            "target_id" to text(relation.targetId), "state" to text(state),
-            "valid_from" to RecordValue.DateTime(now.plusSeconds(5)), "origin_kind" to text("DIRECT"),
-            "origin_causes" to text("{}"), "version" to TypedValue.Integer(1),
-        )))
-    }
+    private fun access(tenant: TenantId, relation: RelationRef, state: String, validTo: Instant? = null) =
+        write(tenant) { tx ->
+            records.insert(tx, tenant, "iam_access_grant", Record(mapOf(
+                "grant_id" to text(UUID.randomUUID()), "offer_id" to text(UUID.randomUUID()),
+                "identity_id" to text(relation.sourceId), "relation_type_id" to text(relation.relationTypeId),
+                "target_id" to text(relation.targetId), "state" to text(state),
+                "valid_from" to RecordValue.DateTime(now.minusSeconds(5)),
+                "valid_to" to validTo?.let { RecordValue.DateTime(it) }, "origin_kind" to text("DIRECT"),
+                "origin_causes" to text("{}"), "version" to TypedValue.Integer(1),
+            )))
+        }
 
     private fun link(tenant: TenantId, principal: Actor, identity: UUID): UUID = write(tenant) { tx ->
         val id = UUID.randomUUID()
