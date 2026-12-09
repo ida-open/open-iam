@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -65,7 +66,7 @@ import org.junit.jupiter.api.io.TempDir
 /** Versionsursachen in registrierter und Legacy-Historie, einschließlich Ausfall und Bestandsmigration. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ObjectVersionProvenancePostgresTest {
-    private val registry = Basiskomposition.registry(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
     private val outbox = PostgresOutboxStore()
     private lateinit var url: String

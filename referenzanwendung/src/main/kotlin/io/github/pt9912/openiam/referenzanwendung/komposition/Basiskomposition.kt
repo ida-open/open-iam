@@ -181,6 +181,9 @@ class Basiskomposition(
     private val identityRegistered = registry?.snapshot("identity") != null
 
     init {
+        if (registry?.snapshot("account") != null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
+        }
         if (identityRegistered && identityLookupKeys == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
         }

@@ -206,12 +206,13 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
 
 ## Principal- und Ruhenssicht der Referenzkomposition
 
-`Basiskomposition.identityReads(lookupKeys)` bindet den Lesepfad an die Schlüsselverwahrung
-der betreibenden Anwendung. Übergeben Sie eine Umsetzung von `LookupKeyProvider` mit getrennten
-Schlüsseln je Mandant. Die Komposition gibt den so geschützten Objektleseport sowie die internen
-Principal- und Ruhensleser zurück. Das Profil setzt die Typregistratur der Basiskomposition,
-das abgeleitete Modulschema von `open-iam-identity` und erfasste Mandantenzeitzonen voraus.
-Eine fehlende Typregistratur meldet die Bindung mit `PORT_NOT_CONFIGURED`.
+Die Basiskomposition bindet die Schlüsselverwahrung und das PostgreSQL-Archiv beim Start
+des registrierten Identity-Profils. Übergeben Sie einen `LookupKeyProvider` mit getrennten
+Schlüsseln je Mandant und ein konfiguriertes `PostgresArchive` mit geprüftem Zertifikat und
+Zugang aus dem `SecretProvider`. Eine fehlende Bindung führt zu `PORT_NOT_CONFIGURED`.
+Die Komposition setzt das abgeleitete Modulschema von `open-iam-identity` und erfasste
+Mandantenzeitzonen voraus. `identityReads()` gibt den gebundenen Objektleseport sowie
+die internen Principal- und Ruhensleser zurück.
 
 Der Objektlesepfad löst die aktuelle Zuordnung im Mandanten vor der Policy-Abfrage auf. Eine
 abweichende Angabe der Identität ergibt `IDENTITY_CONTEXT_MISMATCH`. Ein gelöschtes Ziel, eine

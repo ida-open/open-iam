@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -36,7 +37,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Der Objektport legt gefundene Neuberechnungen mit der Änderung fest und der Worker schreibt das Ergebnis. */
 class LocalRelationSchedulingDurchstichTest {
-    private val registry = Basiskomposition.registry(listOf(Types))
+    private val registry = TypeRegistry.register(listOf(Types))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val tenant = TenantId("lokal")

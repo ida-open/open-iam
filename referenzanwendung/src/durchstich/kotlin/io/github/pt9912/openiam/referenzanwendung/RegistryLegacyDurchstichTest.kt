@@ -39,26 +39,29 @@ class RegistryLegacyDurchstichTest {
         val (history, responsible, oldRelation) = seedAndReadLegacy(legacyUrl)
         val newUrl = installDerivedSchema("registry_legacy_output", Referenzschema.registry(registry), work)
         val newStore = PostgresRegisteredObjectStore(registry.snapshots)
-        Basiskomposition({ DriverManager.getConnection(newUrl) }, registry = registry).use { app ->
-            app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, tenantRow()) }
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                newStore.insert(tx, tenant, history.first())
-                assertTrue(newStore.update(tx, tenant, history.last(), 1))
-                newStore.insert(tx, tenant, responsible)
-                app.relations.insert(tx, tenant, oldRelation)
-                assertEquals(history, newStore.versions(tx, tenant, "identity", source))
-                assertEquals(relation, app.relations.find(tx, tenant, relation.relationTypeId, relation.relationId))
-            }
-            val principal = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null,
-                setOf("iam-admin"), Instant.EPOCH, UUID.randomUUID().toString())
-            assertEquals(history.last(), app.queries.get(principal, "identity", source))
-            val updated = app.commands.update(principal, ObjectUpdate("after-migration", "identity", source, 2,
-                mapOf("x_given_name" to TypedValue.Text("dritte Fassung"))))
-            assertEquals(3L, updated.version)
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                val versions = newStore.versions(tx, tenant, "identity", source)
-                assertEquals(history, versions.take(2))
-                assertEquals(TypedValue.Text("dritte Fassung"), versions.last().properties["x_given_name"])
+        ArchivePostgresFixture(work.resolve("legacy-upgrade-archive")).use { archive ->
+            Basiskomposition({ DriverManager.getConnection(newUrl) }, registry = registry,
+                identityLookupKeys = PgLookupKeys(), identityArchive = archive.archive()).use { app ->
+                app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, tenantRow()) }
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    newStore.insert(tx, tenant, history.first())
+                    assertTrue(newStore.update(tx, tenant, history.last(), 1))
+                    newStore.insert(tx, tenant, responsible)
+                    app.relations.insert(tx, tenant, oldRelation)
+                    assertEquals(history, newStore.versions(tx, tenant, "identity", source))
+                    assertEquals(relation, app.relations.find(tx, tenant, relation.relationTypeId, relation.relationId))
+                }
+                val principal = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null,
+                    setOf("iam-admin"), Instant.EPOCH, UUID.randomUUID().toString())
+                assertEquals(history.last(), app.queries.get(principal, "identity", source))
+                val updated = app.commands.update(principal, ObjectUpdate("after-migration", "identity", source, 2,
+                    mapOf("x_given_name" to TypedValue.Text("dritte Fassung"))))
+                assertEquals(3L, updated.version)
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val versions = newStore.versions(tx, tenant, "identity", source)
+                    assertEquals(history, versions.take(2))
+                    assertEquals(TypedValue.Text("dritte Fassung"), versions.last().properties["x_given_name"])
+                }
             }
         }
     }

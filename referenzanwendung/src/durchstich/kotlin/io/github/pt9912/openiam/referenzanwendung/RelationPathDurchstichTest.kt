@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -35,7 +36,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Der Produktionsläufer wertet einen vorhandenen Auftrag in einem abgeleiteten PostgreSQL-Schema aus. */
 class RelationPathDurchstichTest {
-    private val registry = Basiskomposition.registry(listOf(Types))
+    private val registry = TypeRegistry.register(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()

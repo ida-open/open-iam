@@ -51,16 +51,19 @@ class AccessReadUpgradeDurchstichTest {
             connection.commit()
         }
         checkAssignment(workUnit, former)
-        Basiskomposition({ DriverManager.getConnection(url) }, registry = registry).use { app ->
-            val reads = app.accessReads(PgLookupKeys())
-            workUnit.execute(scope) { tx ->
-                val expected = listOf(RoleGrant(role.toString(), assignment.toString(), setOf("p.legacy")))
-                assertEquals(expected, reads.roles.effective(tx, tenant, identity, from))
-                assertEquals(expected, reads.roles.effective(tx, tenant, identity, from.plusSeconds(86_400)))
-                assertEquals(listOf(
-                    RoleAssignmentCandidate.Assignment(assignment.toString(), role.toString(), setOf("p.legacy"), from, null),
-                ), reads.roles.unended(tx, tenant, identity))
-                assertEquals(emptyList<Any>(), reads.planned.planned(tx, tenant, identity, null))
+        ArchivePostgresFixture(work.resolve("access-upgrade-archive")).use { archive ->
+            Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                identityLookupKeys = PgLookupKeys(), identityArchive = archive.archive()).use { app ->
+                val reads = app.accessReads()
+                workUnit.execute(scope) { tx ->
+                    val expected = listOf(RoleGrant(role.toString(), assignment.toString(), setOf("p.legacy")))
+                    assertEquals(expected, reads.roles.effective(tx, tenant, identity, from))
+                    assertEquals(expected, reads.roles.effective(tx, tenant, identity, from.plusSeconds(86_400)))
+                    assertEquals(listOf(
+                        RoleAssignmentCandidate.Assignment(assignment.toString(), role.toString(), setOf("p.legacy"), from, null),
+                    ), reads.roles.unended(tx, tenant, identity))
+                    assertEquals(emptyList<Any>(), reads.planned.planned(tx, tenant, identity, null))
+                }
             }
         }
     }
