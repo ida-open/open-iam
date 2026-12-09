@@ -143,10 +143,10 @@ Der Katalogvergleich erfasst die bestehenden und neu ergänzten Tabellen samt Sp
 
 E2E-046 prüft in der lokalen und der brokergebundenen Referenzkomposition die installierte Korrelationsform
 an neuen Objektbefehlen und die buchstabengenaue Speicherung in Outbox, Audit und Prozessinstanz.
-Nach einem Neustart ohne Tokenform weckt die Komposition die wartende
-Instanz mit derselben Referenz. Der reguläre Brokereingang verarbeitet das zuvor erzeugte Änderungsereignis
-mit Token-Kennung. Bei einer UUID wartet die Instanz nach einer Änderung mit abweichender Schreibung weiter
-und beendet sich erst nach der Änderung mit derselben Zeichenfolge.
+Nach einem Neustart ohne Tokenform wecken beide Referenzprofile die wartende Instanz mit derselben Referenz.
+Das lokale Profil verbraucht den vor dem Neustart gespeicherten Treffer. Das Brokerprofil nimmt das zuvor
+erzeugte Änderungsereignis mit Token-Kennung am regulären Eingang an. Bei einer UUID wartet die Instanz nach
+einer Änderung mit abweichender Schreibung weiter und beendet sich nach der Änderung mit derselben Zeichenfolge.
 
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
