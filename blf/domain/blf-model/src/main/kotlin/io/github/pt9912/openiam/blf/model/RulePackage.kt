@@ -304,13 +304,13 @@ object RulePackageReader {
         }
         known(fields, setOf("op", "source", "name", "path"), path)
         val source = str(fields, "source", path)
-        if (source != "resource" && (!policy || source != "call")) {
+        if (source != "resource" && (!policy || source !in setOf("call", "subject", "target", "principal"))) {
             throw PackageFormatException("$path.source", "unbekannte Quelle im Ausdruckskontext")
         }
         val name = str(fields, "name", path)
         if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
         val relations = fields["path"]?.let { relationPath(it, "$path.path") }.orEmpty()
-        return Expr.Attr(if (source == "call") "$source.$name" else name, relations)
+        return Expr.Attr(if (source == "resource") name else "$source.$name", relations)
     }
 
     private fun relationPath(json: JsonValue, path: String): List<String> {

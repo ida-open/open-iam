@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordViolation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -862,6 +863,24 @@ class PostgresRecordStore private constructor(private val installationTables: Se
 class PostgresRelationStore(snapshots: Collection<SchemaSnapshot>? = null) : RelationStore {
     private val relations: Map<String, RelationDefinition>? =
         snapshots?.flatMap { it.relationDefinitions }?.associateBy { it.relationId }?.toSortedMap()
+
+    internal fun count(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, nodeId: UUID, end: RelationEnd,
+    ): Long {
+        val column = when (end) {
+            RelationEnd.SOURCE -> "source_id"
+            RelationEnd.TARGET -> "target_id"
+        }
+        val sql = "SELECT count(*) FROM ${table(relationTypeId)} WHERE tenant_id = ? AND $column = ?"
+        return tx.jdbc(tenantId).prepareStatement(sql).use { statement ->
+            statement.setString(1, tenantId.value)
+            statement.setObject(2, nodeId)
+            statement.executeQuery().use { rows ->
+                check(rows.next())
+                rows.getLong(1)
+            }
+        }
+    }
 
     override fun find(
         tx: Transaction,

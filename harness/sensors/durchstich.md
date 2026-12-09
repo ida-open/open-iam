@@ -65,6 +65,11 @@ Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer R
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
 Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.
 
+Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
+Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen
+zweiten Commit zwischen Modell- und Graphlesung. Das Produktprofil der IAM-Komposition hat
+seine eigene Freigabe.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.

@@ -1,6 +1,13 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.SystemRole
+import io.github.pt9912.openiam.blf.api.RoleGrant
+import io.github.pt9912.openiam.blf.api.ProposedRelation
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.IdentityKind
+import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyRequest
@@ -19,44 +26,52 @@ import java.util.UUID
 
 internal data class ModelCase(
     val caseId: String,
-    val principal: Principal,
+    val subject: Subject,
     val call: Call?,
     val action: String,
     val resource: Resource,
-    val properties: Map<String, ObjectValue>?,
+    val fixture: ModelCaseState,
     val expected: TestExpectation,
 ) {
-    fun request(tenantId: TenantId) = PolicyRequest(tenantId, action, Subject(principal, emptySet()), call, resource)
+    fun request(tenantId: TenantId) = PolicyRequest(tenantId, action, subject, call, resource)
+
+    fun view(tx: Transaction, tenantId: TenantId): PolicyReadView = fixture.view(tx, tenantId)
 }
 
-internal class ModelCaseReader(private val type: (String, String) -> SchemaSnapshot) {
+internal class ModelCaseReader(
+    private val type: (String, String) -> SchemaSnapshot,
+    private val relations: ModelRelations,
+) {
     fun read(field: ModelField): ModelCase {
         field.only("caseId", "state", "call", "request", "expected")
         val id = field.required("caseId").text()
         if (id.isBlank()) malformed("${field.path}.caseId", "leere Fallkennung")
         val state = field.required("state")
-        val objects = objects(state)
+        state.only("identities", "principals", "objects", "relations", "roles", "records")
+        state.optional("records")?.let {
+            if (it.list().isNotEmpty()) malformed(it.path, "Datensätze im Profil unzulässig")
+        }
+        val identities = identities(state)
+        val objects = objects(state).toMutableMap()
+        for ((key, identity) in identities) {
+            if (objects.put("identity" to key, identity.attributes) != null) malformed(state.path, "doppelte Identität")
+        }
+        val roles = roles(state, identities.keys)
         val request = field.required("request")
-        request.only("principal", "action", "resource", "attributeId")
-        val principal = principal(request.required("principal"), state)
+        request.only("principal", "action", "resource", "attributeId", "relationTypeId", "targetRef")
+        val subject = subject(request.required("principal"), state, identities, roles)
         val resource = resource(request, objects)
         val action = request.required("action")
         checkAction(action, resource)
-        val value = if (resource.kind == ResourceKind.NEW) resource.proposed
-            else objects[resource.typeId to resource.objectId]
         val expected = field.required("expected")
         val outcome = TestExpectation.entries.firstOrNull { it.name == expected.text() }
             ?: malformed(expected.path, "unbekannte erwartete Entscheidung")
-        return ModelCase(id, principal, field.optional("call")?.let { call(it, id) },
-            action.text(), resource, value, outcome)
+        val fixture = ModelCaseState(objects, edges(state, objects))
+        val call = field.optional("call")?.let { call(it, id) }
+        return ModelCase(id, subject, call, action.text(), resource, fixture, outcome)
     }
 
     private fun objects(state: ModelField): Map<Pair<String, UUID>, Map<String, ObjectValue>> {
-        state.only("identities", "principals", "objects", "relations", "roles", "records")
-        for (unsupported in listOf("identities", "relations", "roles", "records")) {
-            val field = state.optional(unsupported) ?: continue
-            if (field.list().isNotEmpty()) malformed(field.path, "Feld im Modellprofil leer")
-        }
         val objects = LinkedHashMap<Pair<String, UUID>, Map<String, ObjectValue>>()
         for (entry in state.optional("objects")?.list().orEmpty()) {
             entry.only("typeId", "objectId", "attributes", "undetermined")
@@ -72,27 +87,85 @@ internal class ModelCaseReader(private val type: (String, String) -> SchemaSnaps
         return objects
     }
 
-    private fun principal(field: ModelField, state: ModelField): Principal {
-        field.only("issuer", "principalId")
-        val issuer = field.required("issuer").text()
-        val principalId = field.required("principalId").text()
-        var principalType: String? = null
-        val seen = HashSet<Pair<String, String>>()
-        for (entry in state.optional("principals")?.list().orEmpty()) {
-            entry.only("issuer", "principalId", "principalType", "systemRoles")
-            if (entry.optional("systemRoles")?.list().orEmpty().isNotEmpty()) {
-                malformed("${entry.path}.systemRoles", "Systemrollen im Profil unzulässig")
-            }
-            val key = entry.required("issuer").text() to entry.required("principalId").text()
-            if (!seen.add(key)) malformed(entry.path, "doppelter Principal")
-            if (key == (issuer to principalId)) principalType = entry.optional("principalType")?.text()
-        }
-        return Principal(issuer, principalId, principalType)
+    private fun identities(state: ModelField): Map<UUID, CaseIdentity> = unique(state.optional("identities")) { entry ->
+        entry.only("identityId", "kind", "active", "attributes")
+        val id = uuid(entry.required("identityId"))
+        val kind = entry.required("kind")
+        val type = IdentityKind.entries.firstOrNull { it.name == kind.text() } ?: malformed(kind.path, "Identitätsart")
+        val active = entry.required("active").boolean()
+        id to CaseIdentity(CallerIdentity(id.toString(), type, active),
+            attributes(entry.required("attributes"), this.type("identity", entry.path)))
     }
+
+    private fun roles(state: ModelField, identities: Set<UUID>): List<CaseRole> =
+        unique(state.optional("roles")) { entry ->
+            entry.only("roleId", "permissions", "owners", "assignedTo")
+            val id = uuid(entry.required("roleId"))
+            val permissionList = entry.required("permissions").list().map(::permissionName)
+            if (permissionList.toSet().size != permissionList.size) malformed(entry.path, "doppelte Berechtigung")
+            entry.optional("owners")?.list()?.forEach { owner ->
+                owner.only("issuer", "principalId", "dormant")
+                owner.required("issuer").text()
+                owner.required("principalId").text()
+                owner.optional("dormant")?.boolean()
+            }
+            val assignedTo = entry.required("assignedTo").list().map { member ->
+                uuid(member).also { if (it !in identities) malformed(member.path, "unbekannte Identität") }
+            }.toSet()
+            id to CaseRole(RoleGrant(id.toString(), id.toString(), permissionList.toSet()), assignedTo)
+        }.values.toList()
+
+    private fun subject(
+        field: ModelField, state: ModelField, identities: Map<UUID, CaseIdentity>, roles: List<CaseRole>,
+    ): Subject {
+        val key = principalKey(field.also { it.only("issuer", "principalId") })
+        val principals = unique(state.optional("principals")) { entry ->
+            entry.only("issuer", "principalId", "principalType", "identityId", "systemRoles")
+            val candidate = principalKey(entry)
+            val identityId = entry.optional("identityId")?.let(::uuid)
+            val identity = identityId?.let { identities[it]?.identity ?: malformed(entry.path, "unbekannte Identität") }
+            val systemRoles = entry.optional("systemRoles")?.list().orEmpty().map { role ->
+                SystemRole.entries.firstOrNull { it.roleId == role.text() }
+                    ?: malformed(role.path, "unbekannte Systemrolle")
+            }.toSet()
+            candidate to Subject(Principal(candidate.first, candidate.second, entry.optional("principalType")?.text()),
+                systemRoles, identity, roles.filter { identityId in it.assignedTo }.map { it.grant })
+        }
+        return principals[key] ?: Subject(Principal(key.first, key.second, null), emptySet())
+    }
+
+    private fun principalKey(field: ModelField) =
+        field.required("issuer").text() to field.required("principalId").text()
+
+    private fun <K, V> unique(field: ModelField?, entry: (ModelField) -> Pair<K, V>): Map<K, V> {
+        val items = LinkedHashMap<K, V>()
+        for (item in field?.list().orEmpty()) {
+            val (key, value) = entry(item)
+            if (items.put(key, value) != null) malformed(item.path, "doppelte Kennung")
+        }
+        return items
+    }
+
+    private fun edges(state: ModelField, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>): List<CaseEdge> =
+        state.optional("relations")?.list().orEmpty().mapIndexed { index, edge ->
+            edge.only("relationTypeId", "sourceId", "targetId", "dormant")
+            val type = edge.required("relationTypeId")
+            val (sourceType, targetType) = relations.declared(type)
+            val source = uuid(edge.required("sourceId"))
+            val target = uuid(edge.required("targetId"))
+            if ((sourceType to source) !in objects || (targetType to target) !in objects) {
+                malformed(edge.path, "unbekanntes Relationsende")
+            }
+            CaseEdge(UUID(0, index + 1L), type.text(), source, target, edge.optional("dormant")?.boolean() ?: false)
+        }.also { edges ->
+            if (edges.map { Triple(it.type, it.source, it.target) }.toSet().size != edges.size) {
+                malformed(state.path, "doppelte Relation")
+            }
+        }
 
     private fun resource(request: ModelField, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>): Resource {
         val field = request.required("resource")
-        field.only("kind", "typeId", "objectId", "proposed")
+        field.only("kind", "typeId", "objectId", "proposed", "proposedRelations")
         val kindField = field.required("kind")
         val kind = ResourceKind.entries.firstOrNull { it.name == kindField.text() && it != ResourceKind.RECORD }
             ?: malformed(kindField.path, "Ressource im Profil unzulässig")
@@ -108,8 +181,36 @@ internal class ModelCaseReader(private val type: (String, String) -> SchemaSnaps
         val attrId = attribute?.let {
             property(snapshot ?: malformed(it.path, "Ressource führt keine Attribute"), it.text(), it.path).attributeId
         }
+        val relation = request.optional("relationTypeId")
+        val target = request.optional("targetRef")
+        if ((relation != null) != (target != null)) {
+            malformed(request.path, "Relation und Ziel werden gemeinsam genannt")
+        }
+        val relationId = relation?.let { relations.outgoing(it, snapshot?.typeId) }
+        val targetId = target?.let(::uuid)
+        if (targetId != null && (relations.targetTypes[relationId] to targetId) !in objects) {
+            malformed(request.path, "unbekanntes Relationsziel")
+        }
+        val proposedRelations = proposedRelations(field, kind, snapshot?.typeId, objects)
         return Resource(kind, snapshot?.typeId, objectId,
-            proposed = proposed?.let { attributes(it, checkNotNull(snapshot)) }, attributeId = attrId)
+            proposed = proposed?.let { attributes(it, checkNotNull(snapshot)) }, proposedRelations = proposedRelations,
+            attributeId = attrId, relationTypeId = relationId, targetId = targetId)
+    }
+
+    private fun proposedRelations(
+        resource: ModelField, kind: ResourceKind, type: String?,
+        objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
+    ): List<ProposedRelation>? = resource.optional("proposedRelations")?.let { field ->
+        if (kind != ResourceKind.NEW) malformed(field.path, "Vorschlag nur bei NEW")
+        field.list().map { entry ->
+            entry.only("relationTypeId", "targetId")
+            val relationId = relations.outgoing(entry.required("relationTypeId"), type)
+            val targetId = uuid(entry.required("targetId"))
+            if ((relations.targetTypes[relationId] to targetId) !in objects) {
+                malformed(entry.path, "unbekanntes Relationsziel")
+            }
+            ProposedRelation(relationId, targetId)
+        }
     }
 
     private fun checkAction(field: ModelField, resource: Resource) {
@@ -117,7 +218,9 @@ internal class ModelCaseReader(private val type: (String, String) -> SchemaSnaps
         val valid = when {
             resource.kind == ResourceKind.TENANT -> action in ModelPackageReader.TENANT_ACTIONS
             resource.attributeId != null -> action in ModelPackageReader.ATTRIBUTE_ACTIONS
-            else -> action in ModelPackageReader.OBJECT_ACTIONS && action !in ModelPackageReader.ATTRIBUTE_ACTIONS
+            resource.relationTypeId != null -> action in ModelPackageReader.RELATION_ACTIONS
+            else -> action in ModelPackageReader.OBJECT_ACTIONS &&
+                action !in ModelPackageReader.ATTRIBUTE_ACTIONS && action !in ModelPackageReader.RELATION_ACTIONS
         }
         if (!valid) malformed(field.path, "Aktion und Ressource passen nicht")
     }
@@ -155,4 +258,7 @@ internal class ModelCaseReader(private val type: (String, String) -> SchemaSnaps
         }
         return id.takeIf { it.toString() == text } ?: malformed(field.path, "nicht kanonische UUID")
     }
+    private data class CaseIdentity(val identity: CallerIdentity, val attributes: Map<String, ObjectValue>)
+
+    private data class CaseRole(val grant: RoleGrant, val assignedTo: Set<UUID>)
 }

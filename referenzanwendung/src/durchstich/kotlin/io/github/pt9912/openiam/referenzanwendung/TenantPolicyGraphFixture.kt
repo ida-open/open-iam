@@ -1,0 +1,212 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.CallerIdentity
+import io.github.pt9912.openiam.blf.api.IdentityKind
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.Resource
+import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
+import io.github.pt9912.openiam.blf.api.RoleGrant
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Subject
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
+import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
+import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.iam.types.access.Role
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+
+internal class TenantPolicyGraphFixture(private val url: String, val tenant: TenantId) {
+    val scope = TransactionScope.Tenant(tenant)
+    val transactions = PostgresUnitOfWork(::connect)
+    private val reader = PostgresUnitOfWork.readOnlySnapshot(::connect)
+    private val records = PostgresRecordStore(javaClass.classLoader, modules)
+    private val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    private val relations = PostgresRelationStore(registry.snapshots)
+    private val tenants = PostgresTenantRegistry()
+    private val data = PostgresPolicyDataSource(registry.snapshots)
+    private val audit = ChainedAuditWriter(PostgresAuditLog(INSTALLATION), INSTALLATION) { now }
+    private val allowlist = TenantAllowlist(transactions, records, tenants, audit, { now }, { true })
+    val policy = TenantModelPolicy({ catalog }, registry::snapshot, ::candidate, registry.snapshots)
+    val catalog: RulePackageCatalog = RulePackageCatalog(transactions, records, DefaultAuthorizationStep(tenants, policy, data) { now },
+        audit, registry.snapshots, null, { now }, INSTALLATION, allowlist, PostgresCounterStore(),
+        modelCompiler = policy, registry = registry)
+    private val principal = Principal("https://idp.example", "operator", "USER")
+
+    fun prepare() {
+        transactions.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now)) }
+        transactions.execute(scope) { tx ->
+            addObject(tx, DOCUMENT, DOCUMENT_ID, mapOf("name" to TypedValue.Text("sichtbar")))
+            addObject(tx, "org_unit", UNIT, mapOf("name" to TypedValue.Text("unten")))
+            addObject(tx, "org_unit", PARENT, mapOf("name" to TypedValue.Text("oben")))
+            addObject(tx, "identity", IDENTITY, mapOf("x_department" to TypedValue.Text("review")))
+            addObject(tx, "role", ROLE, roleProperties())
+            listOf(DOCUMENT_EDGE, PARENT_EDGE, IDENTITY_EDGE, ROLE_EDGE).forEach { (type, id, source, target) ->
+                relations.insert(tx, tenant, RelationInstance(tenant, id, type, source, target, 1))
+            }
+            records.insert(tx, tenant, ASSIGNMENTS, assignment())
+        }
+    }
+
+    fun install() {
+        val keys = Freigabe(INSTALLATION)
+        allowlist.apply(scope, keys.eintraege)
+        val bytes = TenantPolicyGraphModel.bytes()
+        val context = SecurityContext(principal.principalId, "USER", principal.issuer, tenant.value, null,
+            emptySet(), now, UUID.randomUUID().toString())
+        val stand = catalog.submit(context, bytes, keys.nachweis(tenant, bytes)).stand
+        catalog.activate(context, stand.packageId, stand.version, stand.digest)
+    }
+
+    fun decide(
+        action: String = "object.read",
+        resource: Resource = Resource(ResourceKind.OBJECT, DOCUMENT, DOCUMENT_ID),
+        wrap: (PolicyReadView) -> PolicyReadView = { it },
+    ) = reader.execute(scope) { tx ->
+        val subject = Subject(principal, emptySet(), CallerIdentity(IDENTITY.toString(), IdentityKind.PERSON, true),
+            roleGrants(tx))
+        policy.decide(wrap(data.view(tx, scope, restricted)), PolicyRequest(tenant, action, subject, null, resource))
+    }
+
+    fun setPermissions(permissions: List<String>) = transactions.execute(scope) { tx ->
+        val role = checkNotNull(objects.find(tx, tenant, "role", ROLE, false))
+        val updated = role.copy(version = role.version + 1,
+            properties = role.properties + ("permissions" to ObjectValue.TextList(permissions)))
+        check(objects.update(tx, tenant, updated, role.version))
+    }
+
+    fun removeAssignment() = transactions.execute(scope) { tx ->
+        val key = listOf(text(ASSIGNMENT_ID))
+        val current = checkNotNull(records.get(tx, tenant, ASSIGNMENTS, key, LockMode.NONE))
+        check(records.delete(tx, tenant, ASSIGNMENTS, key, current))
+        check(relations.delete(tx, tenant, ROLE_EDGE.type, ROLE_EDGE.id, 1))
+    }
+
+    fun breakPath() = transactions.execute(scope) { tx ->
+        check(relations.delete(tx, tenant, PARENT_EDGE.type, PARENT_EDGE.id, 1))
+    }
+
+    fun markDormant() = transactions.execute(scope) { tx ->
+        relations.insert(tx, tenant, RelationInstance(tenant, MARKER, DORMANT, DOCUMENT_ID, UNIT, 1))
+    }
+
+    fun clearDormant() = transactions.execute(scope) { tx ->
+        check(relations.delete(tx, tenant, DORMANT, MARKER, 1))
+    }
+
+    fun withUnreadablePath(work: () -> Unit) {
+        fun rename(source: String, target: String) = connect().use { c ->
+            c.createStatement().use { it.execute("ALTER TABLE $source RENAME TO $target") }
+        }
+        rename("rel_org_unit_parent", "rel_org_unit_parent_hidden")
+        try {
+            work()
+        } finally {
+            rename("rel_org_unit_parent_hidden", "rel_org_unit_parent")
+        }
+    }
+
+    private val restricted = RestrictedRelationSource { tx, tenantId, refs ->
+        refs.map { ref ->
+            ref.relationTypeId == DOCUMENT_EDGE.type && relations.between(tx, tenantId, DORMANT, ref.sourceId, ref.targetId) != null
+        }
+    }
+
+    private fun roleGrants(tx: Transaction): List<RoleGrant> {
+        val row = records.get(tx, tenant, ASSIGNMENTS, listOf(text(ASSIGNMENT_ID)), LockMode.NONE) ?: return emptyList()
+        if (row.fields["identity_id"] != text(IDENTITY.toString()) || row.fields["state"] != text("ACTIVE")) return emptyList()
+        val storedRole = UUID.fromString((row.fields["role_id"] as TypedValue.Text).value)
+        val validFrom = Instant.parse((row.fields["valid_from"] as TypedValue.Text).value)
+        if (validFrom > now || relations.between(tx, tenant, "role_assignment", storedRole, IDENTITY) == null) return emptyList()
+        val role = checkNotNull(objects.find(tx, tenant, "role", storedRole, false))
+        val permissions = (role.properties.getValue("permissions") as ObjectValue.TextList).values.toSet()
+        return listOf(RoleGrant(storedRole.toString(), ASSIGNMENT_ID, permissions))
+    }
+
+    private fun addObject(tx: Transaction, type: String, id: UUID, properties: Map<String, ObjectValue>) =
+        objects.insert(tx, tenant, ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, properties))
+
+    private fun candidate(tx: Transaction, scope: TransactionScope, ref: PackageRef) =
+        catalog.modelCandidate(tx, scope, ref)
+
+    private fun assignment() = Record(mapOf("assignment_id" to text(ASSIGNMENT_ID), "identity_id" to text(IDENTITY.toString()),
+        "role_id" to text(ROLE.toString()), "valid_from" to text(now.minusSeconds(1).toString()), "state" to text("ACTIVE"),
+        "origin_kind" to text("MANUAL"), "origin_causes" to text(CanonicalJson.write(mapOf("origins" to emptyList<String>()))),
+        "live_key" to text("policy-probe"), "version" to TypedValue.Integer(1)))
+
+    private fun roleProperties(): Map<String, ObjectValue> = mapOf(
+        "name" to text("Leser"), "description" to text("Prüfrolle"), "permissions" to ObjectValue.TextList(listOf(PERMISSION)),
+        "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"owner\"]")), "approvalRequired" to TypedValue.Bool(true),
+        "approvalStages" to ObjectValue.TextList(listOf("OWNERS")), "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+    )
+
+    private fun text(value: String) = TypedValue.Text(value)
+
+    private fun connect() = DriverManager.getConnection(url)
+
+    private data class Edge(val type: String, val id: UUID, val source: UUID, val target: UUID)
+
+    companion object {
+        const val DOCUMENT = "policy_document"
+        const val PERMISSION = "document:read"
+        const val DOCUMENT_LINK = "document_unit"
+        private const val DORMANT = "policy_probe_dormant"
+        private const val INSTALLATION = "policy-probe"
+        private const val ASSIGNMENTS = "iam_role_assignment"
+        private const val ASSIGNMENT_ID = "00000000-0000-0000-0000-000000000022"
+        private val MARKER = UUID(0, 20)
+        val DOCUMENT_ID = UUID(0, 30)
+        val UNIT = UUID(0, 31)
+        val PARENT = UUID(0, 32)
+        val IDENTITY = UUID(0, 33)
+        val ROLE = UUID(0, 34)
+        private val DOCUMENT_EDGE = Edge(DOCUMENT_LINK, UUID(0, 40), DOCUMENT_ID, UNIT)
+        private val PARENT_EDGE = Edge("org_unit_parent", UUID(0, 41), UNIT, PARENT)
+        private val IDENTITY_EDGE = Edge("identity_unit", UUID(0, 42), IDENTITY, PARENT)
+        private val ROLE_EDGE = Edge("role_assignment", UUID(0, 43), ROLE, IDENTITY)
+        private val now = Instant.parse("2099-01-01T00:00:00Z")
+        private val modules = listOf("blf-catalog", "open-iam-access")
+        private val registry = Basiskomposition.registry(listOf(GraphTypes))
+
+        fun schema() = PostgresSchema.derive(registry.snapshots, TenantPolicyGraphFixture::class.java.classLoader, modules)
+    }
+}
+
+private object GraphTypes : TypeModuleProvider {
+    override val types = listOf(Role::class.java, PolicyDocument::class.java)
+}
+
+@ObjectType("policy_document")
+@Relation(id = "document_unit", target = "org_unit", min = 0)
+@Relation(id = "policy_probe_dormant", target = "org_unit", min = 0)
+private data class PolicyDocument(val name: String)
