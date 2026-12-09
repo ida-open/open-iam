@@ -40,20 +40,20 @@ Dieser Slice belegt das Upgrade des bisherigen Registry-Objektbestands.
 
 ## 2. Definition of Done
 
-- [ ] SPEC-254/256/470 und die Registry-Ausgabe führen für gewöhnliches skalares Objekt-`TEXT` den neutralen Typ
+- [x] SPEC-254/256/470 und die Registry-Ausgabe führen für gewöhnliches skalares Objekt-`TEXT` den neutralen Typ
       `json`, die fachliche Gleichheitssuche für `@Indexed`, exakte Eindeutigkeit je Mandant für `@Unique` und den
       neutralen Wertübergang Text → JSON-String. Ausgabe und Übergangsdeklaration folgen der belegten Syntax des
       gepinnten Releases. Andere Textformen und bestehende CHECK-Ableitung sind separat belegbar.
-- [ ] Das neue gepinnte d-migrate erzeugt vollständige PostgreSQL-DDL aus den neutralen Eingaben
+- [x] Das neue gepinnte d-migrate erzeugt vollständige PostgreSQL-DDL aus den neutralen Eingaben
       für frischen Aufbau sowie Upgrade von physischem Registry-`TEXT` und `VARCHAR(n)`. Beide Wege erreichen
       die beabsichtigte Katalogform. Ein absichtlich gestörter Upgrade-Lauf hält alte Typen, Werte und Indizes
       lesbar. Ein nicht zur gebundenen Ausgangsfassung passender Katalog wird vor Änderung abgewiesen.
-- [ ] PostgreSQL-Roundtrip und `COLUMN` verwenden dieselbe kanonische Darstellung. Indexpfad, `@Size`, genaue
+- [x] PostgreSQL-Roundtrip und `COLUMN` verwenden dieselbe kanonische Darstellung. Indexpfad, `@Size`, genaue
       Eindeutigkeit auch bei Hash-Kollision und Konkurrenz sowie Live-/Historiemarker sind nach §3 belegt.
-- [ ] `make gates` und `make durchstich` sind auf dem festen Kandidaten belegt.
-- [ ] Unabhängiger Review und Verifikation sind belegt. Doku und Sensorzeile bilden die wirkliche Bindung ab.
-- [ ] Closure-Notiz, Steering-Loop-Eintrag, Registersichtung und Risikoausgänge liegen vor.
-- [ ] Die Wellen-Closure prüft Anker-, Folge-Slice- und Register-Paarung.
+- [x] `make gates` und `make durchstich` sind auf dem festen Kandidaten belegt.
+- [x] Unabhängiger Review und Verifikation sind belegt. Doku und Sensorzeile bilden die wirkliche Bindung ab.
+- [x] Closure-Notiz, Steering-Loop-Eintrag, Registersichtung und Risikoausgänge liegen vor.
+- [x] Die Wellen-Closure prüft Anker-, Folge-Slice- und Register-Paarung.
 
 ## 3. Plan (vor Code)
 
@@ -140,15 +140,32 @@ unabhängige Prüfung liegen auf dem integrierten Stand vor. Die Wellen-Ergebnis
 
 ## 6. Risiken und offene Punkte
 
-- Verfügbarkeits- oder Semantiklücke upstream. Im Plan die konkrete fehlende Release-Zusage nachweisen.
-- Generierter Katalog und der Adapter-Suchpfad weichen auseinander. Den tatsächlichen Index in der Abfrage prüfen.
-- Altspalten oder Zeilenzustand ändern sich zwischen Auswahl und Ausführung. Prüfstand, Sperre und Rollback
-  der echten Bestandsmigration belegen.
+- Werkzeuggrenze: entfallen. d-migrate 1.18.0 erzeugt die benötigte DDL. Der
+  [Pin-Beleg](../../adr/belege/0034/versionswechsel-1.18.0/README.md) hält Herkunft und Wiederholung fest.
+- Abweichende Suche: entfallen. Die produktive `COLUMN`-Seitengrenze folgt der exakten Gleichheit.
+  Der PostgreSQL-Nachweis hält Kollision, Index und Konkurrenz mit echtem zweiten Schreibzugriff fest.
+- Abweichender physischer Ausgangs- oder Zielstand: abgefangen. Die Referenz prüft den vollständigen
+  betroffenen Katalog unter Sperre. Der absichtlich abgebrochene Lauf erhält die Altindizes und Altwerte.
+- Die Flyway-Komposition und vollständige Parität liegen in Wave 007. Der bestätigte manuelle Rückweg
+  nach einem erfolgreichen Commit gehört zur vorgelagerten Migrationsfreigabe.
 
 ## 7. Closure-Notiz
 
-Vor dem Move mit geprüftem Stand, Steering-Loop, Register, Risikoausgängen und Anschluss der
-vollständigen Kompositionsmigration in W007 füllen.
+Prüfstand `5cc8d3b1b` auf `main`. Der neutrale Gleichheitsindex und die Textüberführung stammen aus dem
+gepinnten d-migrate. Der Registry-Port speichert gewöhnlichen Objekttext samt Nullzeichen und liest alte
+JSON-Strings der Historie. `@Size` zählt Codepunkte. Der PostgreSQL-Lauf übernimmt alte `TEXT`- und
+`VARCHAR`-Zeilen, belegt die Rücknahme vor Commit und weist einen abweichenden physischen Katalog ab.
+Der alte zusammengesetzte Text-B-Baum nimmt den 2676-Byte-Wert an. Der direkte JSONB-B-Baum weist ihn ab.
+Die neue Regel erhält den Wert sowie die Eindeutigkeit bei Kollision und Konkurrenz.
+
+- [Unabhängiger Code-Review](../../../reviews/2026-12-09-slice-270-code.md) und
+  [unabhängige Verifikation](../../../reviews/2026-12-09-slice-270-verifikation.md).
+- Steuerungsausgang für `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert`: Skalare Befehle und Replay
+  weisen isolierte UTF-16-Surrogate vor dem Hash ab. Der Befund steht im Register; das Testorakel unterscheidet
+  einzelne Surrogate, gültige Unicode-Paare, Nullzeichen und wörtlichen Markertext.
+- Der verbindliche Registry-Upgrade-Einstieg und seine Eingaben stehen in der
+  [Referenzdokumentation](../../../referenzanwendung/registry-text-upgrade.md). Wave 007 trägt die
+  vollständige Flyway-Komposition mit Modell- und Testparität.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
