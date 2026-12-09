@@ -13,6 +13,17 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, identity_id]
+  iam_assignment_revision:
+    columns:
+      identity_id: { required: true, type: uuid }
+      revision: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, identity_id]
+  iam_org_revision:
+    columns:
+      revision: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id]
   iam_principal_link:
     columns:
       identity_id: { required: true, type: uuid }

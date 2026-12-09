@@ -78,6 +78,9 @@ data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)
 fun interface MutationParticipant {
     fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
 
+    /** Sperrt modulabhängige Zähler zu den aufgelösten Endpunkten vor deren Objektzeilen. */
+    fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
+
     /** Anlage und Änderung eines Objekts. */
     fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
 

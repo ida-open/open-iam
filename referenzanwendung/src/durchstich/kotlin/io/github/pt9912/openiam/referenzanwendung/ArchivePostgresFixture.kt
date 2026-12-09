@@ -20,9 +20,12 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /** Der separate Dienst und die Test-PKI leben im Durchstichlauf. */
-internal class ArchivePostgresFixture : AutoCloseable {
-    private val directory = Path.of(required("OPENIAM_ARCHIVE_DIR"))
-    private val compose = listOf("docker", "compose", "-p", required("OPENIAM_ARCHIVE_COMPOSE_PROJECT")) +
+internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = null) : AutoCloseable {
+    private val directory = isolatedDirectory ?: Path.of(required("OPENIAM_ARCHIVE_DIR"))
+    private val project = required("OPENIAM_ARCHIVE_COMPOSE_PROJECT").let { name ->
+        if (isolatedDirectory == null) name else "$name-iam-${UUID.randomUUID().toString().take(8)}"
+    }
+    private val compose = listOf("docker", "compose", "-p", project) +
         required("OPENIAM_ARCHIVE_COMPOSE_FILES").split(':').flatMap { listOf("-f", it) }
     private val writerPassword = UUID.randomUUID().toString()
     private val purgerPassword = UUID.randomUUID().toString()
@@ -169,7 +172,7 @@ internal class ArchivePostgresFixture : AutoCloseable {
 
     override fun close() {
         try {
-            stop()
+            if (isolatedDirectory == null) stop() else run("down", "-v", "--remove-orphans")
         } finally {
             pki.close()
         }
@@ -178,7 +181,9 @@ internal class ArchivePostgresFixture : AutoCloseable {
     private fun run(vararg args: String, input: String? = null): String {
         val log = Files.createTempFile(directory, "compose-", ".log")
         try {
-            val process = ProcessBuilder(compose + args).redirectErrorStream(true).redirectOutput(log.toFile()).start()
+            val builder = ProcessBuilder(compose + args).redirectErrorStream(true).redirectOutput(log.toFile())
+            builder.environment()["OPENIAM_ARCHIVE_DIR"] = directory.toString()
+            val process = builder.start()
             process.outputStream.bufferedWriter().use { writer -> input?.let(writer::write) }
             if (!process.waitFor(COMPOSE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 process.destroyForcibly()

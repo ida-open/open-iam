@@ -67,18 +67,29 @@ class PrincipalIdentityDurchstichTest {
     private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes))
     private val records = PostgresRecordStore()
     private lateinit var url: String
+    private lateinit var archive: ArchivePostgresFixture
     private lateinit var app: Basiskomposition
+    private lateinit var withoutLookupKeys: Basiskomposition
 
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("principal_identity_probe", Referenzschema.registry(registry), work)
         val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read", "relation.create")
             .map { Grant("iam-admin", it, "principal_probe") }
-        app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry)
+        archive = ArchivePostgresFixture(work.resolve("identity-archive"))
+        val checkedArchive = archive.archive()
+        app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry,
+            identityLookupKeys = keys, identityArchive = checkedArchive)
+        withoutLookupKeys = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now },
+            registry = registry, identityLookupKeys = PgLookupKeys(), identityArchive = checkedArchive)
     }
 
     @AfterAll
-    fun closeApp() = app.close()
+    fun closeApp() {
+        if (::withoutLookupKeys.isInitialized) withoutLookupKeys.close()
+        if (::app.isInitialized) app.close()
+        if (::archive.isInitialized) archive.close()
+    }
 
     @Test
     fun `Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten`() {
@@ -88,7 +99,7 @@ class PrincipalIdentityDurchstichTest {
         val otherPerson = create(otherTenant)
         seedLink(tenant, principal, person)
         seedLink(otherTenant, principal, otherPerson)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         assertEquals(person, reads.objects.get(context(tenant, person), "identity", person).id)
         tx(tenant) {
             val unknown = Actor(principal.issuer, "unbound")
@@ -122,7 +133,7 @@ class PrincipalIdentityDurchstichTest {
         val tenant = tenant(zone = null)
         val person = create(tenant)
         seedLink(tenant, principal, person)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) {
             reads.objects.get(context(tenant, person), "identity", person)
         }
@@ -131,7 +142,7 @@ class PrincipalIdentityDurchstichTest {
     @Test
     fun `Lesesicht bindet Typregistratur und listet die registrierte Relation`() {
         Basiskomposition({ DriverManager.getConnection(url) }).use { legacy ->
-            rejected(ErrorCode.PORT_NOT_CONFIGURED) { legacy.identityReads(keys) }
+            rejected(ErrorCode.PORT_NOT_CONFIGURED) { legacy.identityReads() }
         }
         val tenant = tenant()
         val person = create(tenant)
@@ -146,7 +157,7 @@ class PrincipalIdentityDurchstichTest {
         val relation = app.commands.createRelation(caller, RelationCreation(
             UUID.randomUUID().toString(), "principal_probe_link", source, target,
         ))
-        val page = app.identityReads(keys).objects.listRelations(caller, RelationQuery(
+        val page = app.identityReads().objects.listRelations(caller, RelationQuery(
             "principal_probe_link", sourceId = source,
         ))
         assertEquals(RelationInstance(tenant, relation.relationId, "principal_probe_link", source, target, 1),
@@ -160,13 +171,13 @@ class PrincipalIdentityDurchstichTest {
         val objectId = create(tenant)
         val detached = UUID.randomUUID()
         seedLink(tenant, principal, detached, former = objectId)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         rejected(ErrorCode.IDENTITY_CONTEXT_MISMATCH) {
             reads.objects.get(context(tenant, objectId), "identity", objectId)
         }
         rejected(ErrorCode.ACCESS_DENIED) { reads.objects.get(context(tenant), "identity", objectId) }
         assertEquals(2, rejectedContexts(tenant))
-        val absentKeys = app.identityReads(PgLookupKeys())
+        val absentKeys = withoutLookupKeys.identityReads()
         rejected(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE) {
             absentKeys.objects.get(context(tenant), "identity", objectId)
         }
@@ -184,7 +195,7 @@ class PrincipalIdentityDurchstichTest {
         val other = Actor(longIssuer, longPrincipal.dropLast(2) + "ändern")
         seedLink(tenant, actor, first, escapedPair = true)
         seedLink(tenant, other, second)
-        val identity = app.identityReads(keys).principals
+        val identity = app.identityReads().principals
         assertEquals(first.toString(), tx(tenant) { identity.resolve(it, tenant, actor, null, now)?.identityId })
         assertEquals(second.toString(), tx(tenant) { identity.resolve(it, tenant, other, null, now)?.identityId })
         val collision = assertThrows(RecordViolation::class.java) {
@@ -206,7 +217,7 @@ class PrincipalIdentityDurchstichTest {
             ))
         }
         val link = seedLink(tenant, principal, service)
-        val readers = app.identityReads(keys)
+        val readers = app.identityReads()
         val prior = ActorRecord(principal.issuer, principal.principalId, service, person)
         val change = IdentityMembershipChange(
             listOf(IdentityPersonChange(service, person, other)),
@@ -244,7 +255,7 @@ class PrincipalIdentityDurchstichTest {
         val link = seedLink(tenant, principal, first)
         val relation = RelationRef("identity_responsible", first, second)
         val reversed = RelationRef("identity_responsible", second, first)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         seedDormancy(tenant, first, relation)
         assertTrue(reassign(tenant, link, second, CountDownLatch(1)))
         tx(tenant) {
@@ -255,7 +266,7 @@ class PrincipalIdentityDurchstichTest {
             assertTrue(reads.dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal))
             assertFalse(reads.dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-b", principal))
             rejected(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE) {
-                val unavailable = app.identityReads(PgLookupKeys()).dormancy
+                val unavailable = withoutLookupKeys.identityReads().dormancy
                 unavailable.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal)
             }
         }

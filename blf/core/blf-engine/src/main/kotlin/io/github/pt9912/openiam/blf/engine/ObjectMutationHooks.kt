@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
@@ -21,6 +22,11 @@ internal class ObjectMutationHooks(
 ) {
     fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
         participants.forEach { it.lock(tx, tenantId, targets) }
+    }
+
+    fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) {
+        if (objects.isEmpty()) return
+        participants.forEach { it.lockBeforeObjects(tx, tenantId, objects) }
     }
 
     fun rejection(tx: Transaction, context: WriteContext, proposed: () -> MutationChange): ErrorCode? {

@@ -37,6 +37,7 @@ import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 import java.nio.file.Path
 import java.sql.Connection
+import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
@@ -52,14 +53,19 @@ import org.junit.jupiter.api.io.TempDir
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AccessSourcesContractDurchstichTest {
     private val open = mutableListOf<AccessContractFixture>()
+    private lateinit var archive: ArchivePostgresFixture
 
     @BeforeAll
     fun schema(@TempDir work: Path) {
         installDerivedSchema(TEMPLATE, Referenzschema.registry(AccessContractFixture.registry), work)
+        archive = ArchivePostgresFixture(work.resolve("access-contract-archive"))
     }
 
     @AfterAll
-    fun closeFixtures() = open.forEach(AccessContractFixture::close)
+    fun closeFixtures() {
+        open.forEach(AccessContractFixture::close)
+        if (::archive.isInitialized) archive.close()
+    }
 
     @Test
     fun `Rollenquelle hält den ISO-01-Katalog in PostgreSQL`() {
@@ -85,7 +91,7 @@ class AccessSourcesContractDurchstichTest {
         }.assertPassed()
     }
 
-    private fun fixture(name: String) = AccessContractFixture(createProbeDatabase("access_iso_$name", TEMPLATE))
+    private fun fixture(name: String) = AccessContractFixture(createProbeDatabase("access_iso_$name", TEMPLATE), archive.archive())
         .also { open += it }
 
     private companion object {
@@ -94,17 +100,18 @@ class AccessSourcesContractDurchstichTest {
 }
 
 /** Daten der Fachmodule in PostgreSQL; Antragsbeiträge entstehen am vorgesehenen Port der Fixture. */
-private class AccessContractFixture(url: String) : RoleAssignments, PlannedAccess, AutoCloseable {
+private class AccessContractFixture(url: String, archive: PostgresArchive) : RoleAssignments, PlannedAccess, AutoCloseable {
     private val time = Instant.parse("2029-01-01T00:00:00Z")
     private val counter = AccessContractCounter()
     val accesses = ModuleContractAccess(counter::read)
     val reads = PostgresUnitOfWork.rightsSnapshot { counter.observe(DriverManager.getConnection(url)) }
-    private val app = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { time }, registry = registry)
+    private val keys = PgLookupKeys()
+    private val app = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { time }, registry = registry,
+        identityLookupKeys = keys, identityArchive = archive)
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-access", "open-iam-identity"))
-    private val keys = PgLookupKeys()
     private val requests = AccessContractRequests()
-    val sources = app.accessReads(keys, governance = true, requests = requests)
+    val sources = app.accessReads(governance = true, requests = requests)
 
     init {
         listOf(ContractTenants.A, ContractTenants.B).forEach { tenant ->

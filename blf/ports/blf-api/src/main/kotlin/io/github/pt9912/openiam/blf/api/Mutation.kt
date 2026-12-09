@@ -1,11 +1,16 @@
 package io.github.pt9912.openiam.blf.api
 
+import java.util.UUID
+
 /** Typen aus der Befehlsform, bevor die Komponenten Objekt- oder Relationszustand lesen (SPEC-440 Nr. 5 d)). */
 data class MutationTargets(
     val objectTypeId: String?,
     val relationTypeIds: Set<String> = emptySet(),
     val deletesObject: Boolean = false,
 )
+
+/** Identität eines Endpunkts aus dem Sperrplan, vor dem Sperren seiner Objektzeile. */
+data class MutationObjectReference(val typeId: String, val objectId: UUID)
 
 /** Objekt- und Relationsänderungen vor der Wirkung oder als ausgeführtes Delta des Schreibers. */
 data class MutationChange(

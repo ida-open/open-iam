@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
@@ -103,6 +104,9 @@ import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
+import io.github.pt9912.openiam.iam.identity.IdentityMutationGuard
+import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
+import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
 import io.github.pt9912.openiam.iam.identity.DormantPosition
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
@@ -170,10 +174,19 @@ class Basiskomposition(
     private val processEventsFromBroker: Boolean = false,
     calculationMessaging: CalculationMessaging? = null,
     private val eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
+    identityLookupKeys: LookupKeyProvider? = null,
+    identityArchive: PostgresArchive? = null,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
+    private val identityRegistered = registry?.snapshot("identity") != null
 
     init {
+        if (identityRegistered && identityLookupKeys == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
+        }
+        if (identityRegistered && identityArchive == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
+        }
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
             throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
@@ -214,7 +227,9 @@ class Basiskomposition(
     private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
-    private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
+    private val identity = if (identityRegistered) identityBindings(checkNotNull(identityLookupKeys)) else null
+    private val authorization: AuthorizationStep = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
+        .let { base -> identity?.let { IdentityReadAuthorization(base, it.principals) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
@@ -242,7 +257,10 @@ class Basiskomposition(
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
-    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, processAudit)
+    val desiredState: DesiredStateParticipant = DesiredStateRecorder(
+        objectStore, relations, records, identity?.directory ?: RecordIdentityDirectory(records, relations),
+        targetBindings, clock, processAudit,
+    )
 
     /**
      * Hängt für alle Module an die Outbox an. Ohne Broker-Prozessrolle beginnt die Prozessverarbeitung im selben
@@ -308,16 +326,20 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val objects = objectPorts(authorization)
-
-    private fun objectPorts(authorization: AuthorizationStep) = ObjectComponent(
+    private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
         events = events,
         authorization = authorization,
         audit = audit,
         catalog = catalog,
-        participants = listOf(IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
+        participants = listOf(identity?.let {
+            IdentityMutationParticipant(
+                it.records, it.directory, it.dormancy, it.assignmentRevision, catalog, typeRegistry.markings::portAccess,
+                clock,
+            )
+        } ?: IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
+        guards = if (identity == null) emptyList() else listOf(IdentityMutationGuard()),
         clock = clock,
         recalculation = scheduler,
         ledger = ledger,
@@ -334,27 +356,21 @@ class Basiskomposition(
     val queries: ObjectQueryPort = objects
     val rules: RuleCatalogPort = catalog
 
-    /** Bindet die Principal- und Ruhenssicht mit Typregistratur und Schlüsselverwahrung des Betreibers. */
-    fun identityReads(lookupKeys: LookupKeyProvider): ReferenceIdentityReads {
-        if (registry?.snapshot("identity") == null) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
-        val (principals, dormancy) = identitySources(lookupKeys)
-        val queries: ObjectQueryPort = objectPorts(IdentityReadAuthorization(authorization, principals))
-        return ReferenceIdentityReads(principals, dormancy, object : ObjectQueryPort by queries {})
+    /** Liest über die beim Start gebundene Principal- und Ruhenssicht des Identity-Profils. */
+    fun identityReads(): ReferenceIdentityReads {
+        val bound = identity ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+        return ReferenceIdentityReads(bound.principals, bound.dormancy, object : ObjectQueryPort by queries {})
     }
 
     /** Bindet die Datenquellen für eine Policy-Komposition mit Access und der registrierten Identität. */
-    fun accessReads(
-        lookupKeys: LookupKeyProvider,
-        governance: Boolean = false,
-        requests: OpenAccessRequests? = null,
-    ): ReferenceAccessReads {
-        if (registry?.snapshot("identity") == null || registry.snapshot("role") == null ||
-            governance != (requests != null)
-        ) {
+    fun accessReads(governance: Boolean = false, requests: OpenAccessRequests? = null): ReferenceAccessReads {
+        val bound = identity ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+        if (registry?.snapshot("role") == null || governance != (requests != null)) {
             throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
         }
         val accessRecords = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-access"))
-        val (principals, dormancy) = identitySources(lookupKeys)
+        val principals = bound.principals
+        val dormancy = bound.dormancy
         val owners = RoleOwnerSource { tx, tenantId, roleId, principal ->
             principals.assignedIdentity(tx, tenantId, principal)?.let { identityId ->
                 Responsible(identityId, dormancy.isDormant(tx, tenantId, DormantPosition.ROLE_OWNER, roleId, principal))
@@ -367,11 +383,22 @@ class Basiskomposition(
         )
     }
 
-    private fun identitySources(lookupKeys: LookupKeyProvider): Pair<RecordPrincipalIdentity, RecordDormancy> {
+    private fun identityBindings(lookupKeys: LookupKeyProvider): IdentityBindings {
         val records = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-identity"))
         val directory = RecordIdentityDirectory(records, relations)
-        return RecordPrincipalIdentity(records, directory, lookupKeys) to RecordDormancy(records, lookupKeys)
+        return IdentityBindings(
+            records, directory, RecordPrincipalIdentity(records, directory, lookupKeys),
+            RecordDormancy(records, lookupKeys), RecordAssignmentRevision(records),
+        )
     }
+
+    private data class IdentityBindings(
+        val records: PostgresRecordStore,
+        val directory: RecordIdentityDirectory,
+        val principals: RecordPrincipalIdentity,
+        val dormancy: RecordDormancy,
+        val assignmentRevision: RecordAssignmentRevision,
+    )
 
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
     val recalculation = RecalculationRunner(

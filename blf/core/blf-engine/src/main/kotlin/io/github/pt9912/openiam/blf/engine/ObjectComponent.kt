@@ -33,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
@@ -135,7 +136,10 @@ class ObjectComponent(
     )
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val queries = ObjectListings(objects, catalog, authorization, relations, relationAccess)
-    private val relationWriter = ObjectRelationWriter(objects, catalog, authorization, relations, relationAccess, ids)
+    private val relationWriter = ObjectRelationWriter(objects, catalog, authorization, relations, relationAccess, ids) {
+        tx, tenantId, ordered ->
+        mutations.lockBeforeObjects(tx, tenantId, ordered.map { MutationObjectReference(it.typeId, it.id) })
+    }
     private val writer = EngineObjectWriter(
         objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance,
     )
