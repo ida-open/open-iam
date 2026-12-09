@@ -60,7 +60,7 @@ Befehl verfügbar. Die Wahl und ihre Sperren verhindern die Zuweisung aus dem Be
   [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
   Dieser Slice erzeugt Positions- und Wegbelege für Prozessschreibungen und verwendet sie bei der Kandidatenwahl.
 - Die eigenständig lieferbare Katalogprüfung der Rückkehrbereiche trägt
-  [Slice 313](../open/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md).
+  [Slice 313](../next/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md).
 
 ## 2. Definition of Done
 
@@ -141,7 +141,7 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Für K-1 und K-2 steht der produktive Schritt- und Warteereignispfad aus
 [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) bereit.
-Die Paketzulassung aus [Slice 313](../open/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md)
+Die Paketzulassung aus [Slice 313](../next/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md)
 und die echten geschützten Rollenbefehle aus
 [Slice 300](../open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) sind eingebunden.
 DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
