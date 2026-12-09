@@ -305,8 +305,119 @@ class TenantAllowlistPostgresTest {
         }
     }
 
+    @Test
+    fun `verschiedene historische Versionen werden einzeln gelesen und fruehe Signaturfehler brechen ab`() {
+        val history = HistoryReads()
+        app(lease = history::wrap).use { application ->
+            val tenant = tenant(application)
+            val file = Basiskomposition.anzeigename()
+            application.allowlistPort.apply(tenant, freigabe.eintraege)
+            val author = freigabe.nachweis(tenant.tenantId, file, freigabe = false)
+            val stand = application.rules.submit(context(tenant), file, author).stand
+            val laterKeys = freigabe.eintraege + ecKey()
+            assertEquals(AllowlistState(2, true), application.allowlistPort.apply(tenant, laterKeys))
+            val approver = freigabe.nachweis(tenant.tenantId, file).copy(author = null)
+            assertEquals(stand, application.rules.submit(context(tenant), file, approver).stand)
+            activate(application, tenant, stand)
+            assertEquals(listOf(1L, 2L), receiptVersions(application, tenant, stand))
+
+            history.count = 0
+            assertEquals(stand, load(application, tenant, stand))
+            assertEquals(2, history.count)
+
+            changeReceipt(application, tenant, stand, "signatures") {
+                it.replaceFirst(
+                    Regex(""""signedAt":"[^"]+""""),
+                    """"signedAt":"2026-12-08T11:00:00.001Z"""",
+                )
+            }
+            history.count = 0
+            history.afterRead = { read -> check(read == 1) { "Spätere historische Liste abgefragt" } }
+            assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { load(application, tenant, stand) }
+            assertEquals(1, history.count)
+        }
+    }
+
+    @Test
+    fun `parallele Loeschung nach dem ersten Historienlesen wird beim naechsten Paketladeaufruf sichtbar`() {
+        val history = HistoryReads()
+        app(lease = history::wrap).use { application ->
+            val tenant = tenant(application)
+            application.allowlistPort.apply(tenant, freigabe.eintraege)
+            val stand = submit(application, tenant, "1.0.0")
+            activate(application, tenant, stand)
+            assertEquals(listOf(1L, 1L), receiptVersions(application, tenant, stand))
+            assertEquals(AllowlistState(2, true), application.allowlistPort.apply(tenant, freigabe.eintraege + ecKey()))
+            assertEquals(stand, load(application, tenant, stand))
+            history.count = 0
+
+            history.afterRead = {
+                history.afterRead = null
+                DriverManager.getConnection(url).use { deletion ->
+                    deletion.prepareStatement("DELETE FROM blf_allowlist WHERE tenant_id = ? AND version = 1").use {
+                        it.setString(1, tenant.tenantId.value)
+                        assertEquals(1, it.executeUpdate())
+                    }
+                }
+            }
+            application.unitOfWork.execute(tenant) { tx ->
+                val catalog = application.rules as CatalogView
+                val loaded = { catalog.standContent(tx, tenant.tenantId, stand.packageId, stand.version)?.stand }
+                assertEquals(stand, loaded())
+                assertEquals(1, history.count)
+                assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { loaded() }
+                assertEquals(2, history.count)
+            }
+        }
+    }
+
+    @Test
+    fun `Digest und falsche Mandantenbindung werden vor der Schluesselhistorie abgewiesen`() {
+        val history = HistoryReads()
+        app(lease = history::wrap).use { application ->
+            val owner = tenant(application)
+            val another = tenant(application)
+            application.allowlistPort.apply(owner, freigabe.eintraege)
+            application.allowlistPort.apply(another, other.eintraege)
+            val stand = submit(application, owner, "1.0.0")
+            activate(application, owner, stand)
+            changeReceipt(application, owner, stand, "signatures") {
+                val binding = it.replace(owner.tenantId.value, another.tenantId.value)
+                binding.replace(""""allowlistVersion":1""", """"allowlistVersion":99""")
+            }
+            changeReceipt(application, owner, stand, "content") { "$it " }
+            history.count = 0
+
+            assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { load(application, owner, stand) }
+            assertEquals(0, history.count)
+            changeReceipt(application, owner, stand, "content") { it.dropLast(1) }
+            assertCode(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH) { load(application, owner, stand) }
+            assertEquals(0, history.count)
+        }
+    }
+
+    private fun changeReceipt(
+        application: Basiskomposition,
+        tenant: TransactionScope.Tenant,
+        stand: RuleStand,
+        column: String,
+        change: (String) -> String,
+    ) {
+        application.unitOfWork.execute(tenant) { tx ->
+            val store = PostgresRecordStore()
+            val key = listOf(stand.packageId, stand.version, stand.digest).map { TypedValue.Text(it) }
+            val table = "blf_rule_package_receipt"
+            val old = checkNotNull(store.get(tx, tenant.tenantId, table, key, LockMode.EXCLUSIVE))
+                .fields.getValue(column) as TypedValue.Text
+            val updated = TypedValue.Text(change(old.value))
+            check(old != updated)
+            check(store.update(tx, tenant.tenantId, table, key, Record(mapOf(column to old)), Record(mapOf(column to updated))))
+        }
+    }
+
     private class HistoryReads {
         var count = 0
+        var afterRead: ((Int) -> Unit)? = null
 
         fun wrap(lease: () -> Connection): () -> Connection = {
             val connection = lease()
@@ -327,7 +438,10 @@ class TenantAllowlistPostgresTest {
                 PreparedStatement::class.java.classLoader, arrayOf(PreparedStatement::class.java)
             ) { _, method, args ->
                 val result = invoke(method, statement, args)
-                if (method.name == "executeQuery") count++
+                if (method.name == "executeQuery") {
+                    count++
+                    afterRead?.invoke(count)
+                }
                 result
             } as PreparedStatement
 
