@@ -12,7 +12,9 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
@@ -49,6 +51,10 @@ import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -138,6 +144,25 @@ class RuleActivationPostgresTest {
             assertTrue(listed().all { it.ruleVersion.version == first.version && it.causeVersion == first.sequence })
         }
 
+    @Test
+    fun `zwei Worker lesen denselben Cursor und schreiben jede Seitengruppe einmal`() = with(Scene("activation-race")) {
+        val first = activate(submit("1"))
+        val raced = racingWorker()
+        Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            val a = threads.submit<WorkResult> { group(raced) }
+            val b = threads.submit<WorkResult> { group(raced) }
+            assertEquals(setOf(WorkResult(groupSize, true), WorkResult(1, true)),
+                setOf(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS)))
+        }
+        assertEquals(firstObjects.take(groupSize).toSet() + secondObject, listed().map { it.objectId }.toSet())
+        val remaining = open().single()
+        assertEquals(firstObjects[groupSize - 1], remaining.cursor)
+        assertEquals(2L, remaining.version)
+        drain(worker())
+        assertEquals(firstObjects.size + 1, listed().size)
+        assertTrue(listed().all { it.causeVersion == first.sequence })
+    }
+
     private inner class Scene(name: String) {
         val tenant = TenantId(name)
         val firstObjects = List(2 * groupSize + 1) { UUID(0, it + 1L) }
@@ -183,6 +208,23 @@ class RuleActivationPostgresTest {
 
         fun worker(jobs: RecalculationStore = store, catalog: RulePackageCatalog = this.catalog) =
             RuleActivationWork(db, tenants, jobs, objects, catalog::activationStand, clock, groupSize)
+
+        fun racingWorker(): RuleActivationWork {
+            val ready = CountDownLatch(2)
+            val reads = AtomicInteger()
+            val racing = object : ObjectStoreReads by objects {
+                override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry> {
+                    val page = objects.page(tx, tenantId, typeId, after, limit)
+                    if (reads.incrementAndGet() <= 2) {
+                        require(typeId == FIRST && after == null)
+                        ready.countDown()
+                        check(ready.await(5, TimeUnit.SECONDS)) { "Die zweite Transaktion erreichte den Startcursor nicht" }
+                    }
+                    return page
+                }
+            }
+            return RuleActivationWork(db, tenants, store, racing, catalog::activationStand, clock, groupSize)
+        }
 
         private fun context() = SecurityContext(
             "operator", "USER", Freigabe.ISSUER, tenant.value, null, emptySet(), clock.now(), UUID.randomUUID().toString(),
