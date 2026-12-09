@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -76,6 +77,8 @@ import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.loadRejection
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.math.BigDecimal
 import java.util.UUID
 
 /**
@@ -587,11 +590,16 @@ class ObjectComponent(
 
     internal fun calculatedChange(stored: ObjectInstance, values: Map<String, ObjectValue?>): ObjectInstance? {
         val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
-        val calculated = snapshot.propertyDefinitions.filter { it.calculated }.map { it.attributeId }.toSet()
-        check(calculated.containsAll(values.keys)) { "allein berechnete Attribute" }
+        val calculated = snapshot.propertyDefinitions.filter { it.calculated }.associateBy { it.attributeId }
+        check(calculated.keys.containsAll(values.keys)) { "allein berechnete Attribute" }
         val merged = stored.properties.toMutableMap()
-        values.forEach { (attributeId, value) ->
-            if (value == null) merged.remove(attributeId) else merged[attributeId] = value
+        for ((attributeId, value) in values) {
+            when {
+                value == null -> merged.remove(attributeId)
+                value is TypedValue.Integer && calculated.getValue(attributeId).dataType == DataType.DECIMAL ->
+                    merged[attributeId] = ObjectValue.Decimal(BigDecimal.valueOf(value.value))
+                else -> merged[attributeId] = value
+            }
         }
         objectValueFindings(snapshot, merged).firstOrNull()?.let { finding ->
             throw BlfException(ErrorCode.EVALUATION_ERROR, "${finding.path}: ${finding.code}")

@@ -66,10 +66,10 @@ internal class RelationExpressionReads(
                 val targetUuids = stands.uuidAttributes(typeId)
                 sources = buildList {
                     for (source in sources) {
-                        prefetch.step()
+                        if (multiple) prefetch.step()
                         touched += ReadObject(source.typeId, source.id)
                         for (edge in edges(source, definition)) {
-                            prefetch.step()
+                            if (multiple) prefetch.step()
                             val target = readTarget(source, definition, edge)
                             touched += ReadObject(target.typeId, target.id)
                             val bytes = ExpressionBudget.sizeOf(target, targetUuids)

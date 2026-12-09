@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.AttributeType
-import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -9,9 +8,9 @@ import java.math.BigDecimal
 
 /** Ausdruck (SPEC-460 Nr. 2) in der Teilmenge, die [RulePackageReader] liest. */
 sealed interface Expr {
-    data class Literal(val type: DataType, val value: ObjectValue) : Expr {
-        constructor(type: AttributeType, value: TypedValue) : this(DataType.valueOf(type.name), value)
-    }
+    data class Literal(val type: AttributeType, val value: TypedValue) : Expr
+
+    data class DecimalLiteral(val value: ObjectValue.Decimal) : Expr
 
     /** `attr` liest am ausgewerteten Objekt oder am Ende des [path]; [ID] bezeichnet die Objektkennung. */
     data class Attr @JvmOverloads constructor(val name: String, val path: List<String> = emptyList()) : Expr {
@@ -323,7 +322,7 @@ object RulePackageReader {
         }
     }
 
-    private fun literal(type: String, value: JsonValue, path: String, allowDecimal: Boolean): Expr.Literal =
+    private fun literal(type: String, value: JsonValue, path: String, allowDecimal: Boolean): Expr =
         when (type) {
             "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, "$path.value")))
             "BOOLEAN" -> Expr.Literal(
@@ -356,11 +355,11 @@ object RulePackageReader {
             }
         }
 
-    private fun decimalLiteral(value: JsonValue, path: String, allowed: Boolean): Expr.Literal {
+    private fun decimalLiteral(value: JsonValue, path: String, allowed: Boolean): Expr.DecimalLiteral {
         if (!allowed) throw PackageFormatException("$path.type", "DECIMAL ist auf diesem Weg nicht unterstützt")
         val text = strValue(value, "$path.value")
         if (!DECIMAL.matches(text)) throw PackageFormatException("$path.value", "kein Dezimaltext")
-        return Expr.Literal(DataType.DECIMAL, ObjectValue.Decimal(BigDecimal(text)))
+        return Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal(text)))
     }
 
     /** Prozessdefinition nach SPEC-462 in der Teilmenge des Wegs; Sprünge nennen einen späteren Schritt oder `END`. */
@@ -505,7 +504,7 @@ object RulePackageReader {
 
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */
     fun depth(expr: Expr): Int = when (expr) {
-        is Expr.Literal -> 1
+        is Expr.Literal, is Expr.DecimalLiteral -> 1
         is Expr.Attr -> 1 + expr.path.size
         is Expr.Call -> 1 + expr.args.maxOf(::depth)
     }

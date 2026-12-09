@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
@@ -52,7 +53,7 @@ class DecimalListEvaluationTest {
         val changed = writer.calculatedChange(root, mapOf("amounts" to evaluate(valid)))
         assertEquals(decimals(valid), changed?.properties?.get("amounts"))
         assertEvaluationError { writer.calculatedChange(root, mapOf("amounts" to evaluate("9".repeat(39)))) }
-        val literal = Expr.Literal(DataType.DECIMAL, ObjectValue.Decimal(BigDecimal("8".repeat(39))))
+        val literal = Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("8".repeat(39))))
         assertEvaluationError { Evaluator.evaluate(literal, root, emptyMap()) }
     }
 
@@ -71,7 +72,7 @@ class DecimalListEvaluationTest {
         )
         val unknown = known.copy(id = UUID(0, 3), properties = mapOf("amount" to UndeterminedValue))
         val image = mapOf(read.path to ResolvedRelationPath(listOf(known, unknown), 8, collectionEnd = ends))
-        val guarded = Expr.Call("if", listOf(Expr.Literal(DataType.BOOLEAN, TypedValue.Bool(true)), read, read))
+        val guarded = Expr.Call("if", listOf(Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true)), read, read))
         val exists = Expr.Call("exists", listOf(read))
 
         for (expr in listOf(read, guarded, exists)) {

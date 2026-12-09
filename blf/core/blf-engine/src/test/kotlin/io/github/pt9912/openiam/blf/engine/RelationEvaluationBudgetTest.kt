@@ -4,11 +4,19 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -65,6 +73,31 @@ class RelationEvaluationBudgetTest {
         assertLimit("maxInputBytes") { Evaluator.evaluate(attr, field, emptyMap(), budget = budget()) }
         assertLimit("maxValueBytes") {
             Evaluator.evaluate(Expr.Literal(AttributeType.TEXT, uuid), source, emptyMap(), budget = budget())
+        }
+    }
+
+    @Test
+    fun `viele skalare Pfade behalten das Vorlesebudget des Max-1-Wegs`() {
+        val state = InMemoryState().apply { tenants += tenant }
+        val objects = InMemoryObjects(state)
+        val snapshot = SchemaSnapshot(source.typeId, "", emptyList(),
+            listOf(RelationDefinition("left", source.typeId, 0, 1), RelationDefinition("right", source.typeId, 0, 1)),
+        )
+        val stands = RuleStands(StubCatalog(listOf(snapshot)), ProcessDeclarations(emptyList()))
+        val relations = object : RelationStore by UnusedRelations {
+            override fun bySource(
+                tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+            ): List<RelationInstance> =
+                listOf(RelationInstance(tenantId, UUID(0, 4), relationTypeId, sourceId, sourceId, 1))
+        }
+        val paths = List(2048) { index ->
+            List(25) { step -> if (index and (1 shl step) == 0) "left" else "right" }
+        }
+        InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
+            objects.insert(tx, tenant, source)
+            val prepared = RelationExpressionReads(tx, stands, objects, relations).resolve(source, paths)
+            assertEquals(paths.size, prepared.size)
+            prepared.values.forEach { assertNull(it.failure) }
         }
     }
 

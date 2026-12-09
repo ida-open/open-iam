@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -49,7 +50,8 @@ object Evaluator {
     private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
         input.budget.step(depth + ((expr as? Expr.Attr)?.path?.size ?: 0))
         val result = when (expr) {
-            is Expr.Literal -> Evaluated(expr.value, expr.type == DataType.UUID)
+            is Expr.Literal -> Evaluated(expr.value, expr.type == AttributeType.UUID)
+            is Expr.DecimalLiteral -> Evaluated(expr.value)
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }

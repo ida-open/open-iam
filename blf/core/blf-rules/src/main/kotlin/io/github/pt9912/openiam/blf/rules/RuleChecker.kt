@@ -77,8 +77,9 @@ object RuleChecker {
                     val type = typeOf(effect.value, snapshot, snapshots, reads) { exprPath, reason ->
                         reject(pkg, rule.ruleId, "$path.effect.value$exprPath", reason)
                     }
-                    if (type != ValueType(target.dataType, target.elementType))
+                    if (!assignable(type, ValueType(target.dataType, target.elementType))) {
                         reject(pkg, rule.ruleId, "$path.effect.value", "Typ passt nicht zum Attribut")
+                    }
                     RuleDependency(
                         pkg.packageId, rule.ruleId, reads.map { AttributeRef(it.typeId, it.attributeId) }.toSet(),
                         AttributeRef(rule.typeId, effect.attributeId), reads,
@@ -96,6 +97,9 @@ object RuleChecker {
         checkTogether(graph)
         return graph
     }
+
+    private fun assignable(actual: ValueType, target: ValueType): Boolean =
+        actual == target || actual.type == DataType.INTEGER && target.type == DataType.DECIMAL
 
     private fun checkProcess(
         pkg: RulePackage,
@@ -197,7 +201,8 @@ object RuleChecker {
             }
 
         return when (expr) {
-            is Expr.Literal -> ValueType(expr.type)
+            is Expr.Literal -> ValueType(DataType.valueOf(expr.type.name))
+            is Expr.DecimalLiteral -> ValueType(DataType.DECIMAL)
             is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail)
         }
@@ -265,7 +270,8 @@ object RuleChecker {
 
     private fun comparisonType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
         val (left, right) = types
-        if (left != right || left.type == DataType.LIST) fail("", "Argumente sind keine Einzelwerte desselben Typs")
+        if (left != right) fail("", "Argumente verschiedenen Typs")
+        if (left.type == DataType.LIST) fail("", "Vergleich verlangt zwei Einzelwerte")
         return boolean
     }
 

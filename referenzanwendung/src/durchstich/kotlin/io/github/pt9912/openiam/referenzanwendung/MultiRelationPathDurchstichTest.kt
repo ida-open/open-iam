@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -45,6 +46,7 @@ class MultiRelationPathDurchstichTest {
     private val tenant = TenantId("listenpfade")
     private val scope = TransactionScope.Tenant(tenant)
     private val freigabe = Freigabe()
+    private val promoted = "promoted" to ObjectValue.Decimal(BigDecimal("7"))
     private val context = SecurityContext(
         "admin-1", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"), Instant.now(),
         id(900).toString(),
@@ -72,8 +74,8 @@ class MultiRelationPathDurchstichTest {
             )
             for (graph in graphs) {
                 val empty = outputs(emptyList(), emptyList(), emptyList())
-                assertVersions(app, graph.empty, listOf(emptyMap(), empty))
-                assertVersions(app, graph.root, listOf(emptyMap(), before))
+                assertVersions(app, graph.empty, listOf(emptyMap(), empty + promoted))
+                assertVersions(app, graph.root, listOf(emptyMap(), before + promoted))
                 changeSharedTarget(app, graph)
                 app.commands.update(context, ObjectUpdate(
                     "refresh-${graph.root}", TYPE, graph.root, 2, mapOf("refresh" to TypedValue.Bool(true)),
@@ -81,7 +83,10 @@ class MultiRelationPathDurchstichTest {
                 ))
             }
             drain(app, graphs.map { it.root }.toSet())
-            graphs.forEach { assertVersions(app, it.root, listOf(emptyMap(), before, before, after)) }
+            graphs.forEach { graph ->
+                val initial = before + promoted
+                assertVersions(app, graph.root, listOf(emptyMap(), initial, initial, after + promoted))
+            }
         }
     }
 
@@ -164,8 +169,10 @@ class MultiRelationPathDurchstichTest {
             """{"ruleId":"$output","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
                 "attributeId":"$output","value":{"op":"if","args":[$refresh,$value,$value]}}}"""
         }
+        val scalarRule = """{"ruleId":"promoted","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"promoted","value":{"op":"attr","source":"resource","name":"integerInput"}}}"""
         val file = """{"formatVersion":"1","packageId":"listenpfad","version":"1",
-            "schemaRefs":["$TYPE"],"rules":[$rules]}""".toByteArray()
+            "schemaRefs":["$TYPE"],"rules":[$rules,$scalarRule]}""".toByteArray()
         val stand = app.rules.submit(context, file, freigabe.nachweis(tenant, file)).stand
         app.rules.activate(context, stand.packageId, stand.version, stand.digest)
         return RuleVersion(stand.packageId, stand.version)
@@ -181,7 +188,8 @@ class MultiRelationPathDurchstichTest {
                 emptyMap(),
             )
             for (root in listOf(graph.root, graph.empty)) {
-                objects.insert(tx, tenant, instance(root, mapOf("refresh" to TypedValue.Bool(false))))
+                val input = mapOf("refresh" to TypedValue.Bool(false), "integerInput" to TypedValue.Integer(7L))
+                objects.insert(tx, tenant, instance(root, input))
                 jobs.insert(tx, tenant, RecalculationJob(
                     tenant, root, root, TYPE, pinned, root, 1,
                     CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
@@ -224,8 +232,8 @@ class MultiRelationPathDurchstichTest {
             val stored = checkNotNull(objects.find(tx, tenant, TYPE, root, forUpdate = false))
             val history = objects.versions(tx, tenant, TYPE, root)
             assertEquals(expected.indices.map { it + 1L }, history.map { it.version })
-            assertEquals(expected, history.map { it.properties - "refresh" })
-            assertEquals(expected.last(), stored.properties - "refresh")
+            assertEquals(expected, history.map { it.properties - "refresh" - "integerInput" })
+            assertEquals(expected.last(), stored.properties - "refresh" - "integerInput")
         }
 
     private fun instance(id: UUID, values: Map<String, ObjectValue>) =
@@ -257,6 +265,8 @@ class MultiRelationPathDurchstichTest {
     @Relation(id = ONE, target = TYPE, max = 1)
     private data class PathNode(
         val refresh: Boolean?,
+        val integerInput: Long?,
+        @Calculated @Decimal(16, 2) val promoted: BigDecimal?,
         val text: String?,
         val number: Long?,
         @Decimal(precision = 45, scale = 4) val amount: BigDecimal?,
