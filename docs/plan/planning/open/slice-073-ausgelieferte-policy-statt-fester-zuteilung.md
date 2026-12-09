@@ -45,10 +45,10 @@ Wave 003 liefert die Modellaktivierung für das Messprofil in
 [slice-267](../done/wave-003-persistenz/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
 [slice-268](../done/wave-003-persistenz/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an
 Policy und Worker.
-Dieser Slice übernimmt diese Grundlage und stellt die vollständige Referenzkomposition mit den weiteren Modellformen
-und dem allgemeinen
-Vorteils- und Autorisierungsweg um. Vor dem Start der Referenzkomposition mit Identity-Typartefakt
-sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
+[Slice 294](slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) liefert Modellreader, Compiler und
+lesende Policy am PostgreSQL-Bestand. [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
+bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
+Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
 Die Vorteilsprüfung für rechtewirksame Relationswerte vereinigt die offenen Urheber aller tatsächlich gelesenen
 Kanten und Endobjekte nach `SPEC-386` Nr. 8 b) und e). Der gemeinsame Durchstich belegt, dass die Policy einen
@@ -69,8 +69,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Policy aus `blf-policy` wertet das aktive Modell nach `SPEC-384` aus und verweigert ohne Modell alles,
-      worüber sie entscheidet; Fall ohne Modell, rot unter Mutation.
+- [ ] Die Referenzkomposition bindet die nach SPEC-384/385 nachgewiesene Policy und die beim Kompositionsstart
+      erforderlichen Verträge. Ohne aktiven Stand verweigert der integrierte Weg, worüber die Policy entscheidet.
+      Der Fall wird bei einem Bruch des eingebundenen Verhaltens rot.
 - [ ] Die Referenzanwendung liefert ein Modell für die Berechtigungen des Wegs und aktiviert es; `GrantPolicy` steht
       in keiner Komposition mehr; `make durchstich` , `make durchstich-keycloak` und `make durchstich-ganzer-weg`
       grün.
@@ -97,7 +98,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-policy` | update | Auswertung des Modells statt fester Zuteilung |
+| `blf-policy` in der Referenzkomposition | update | Den lesenden Kernvertrag aus Slice 294 mit den produktiven Aufrufern verbinden |
 | Basiskomposition, Modell der Referenzanwendung | update | Modell liefern und aktivieren |
 | Tests | update | Fälle mit und ohne Modell |
 
@@ -106,7 +107,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet und führt diesen Slice in ihrer Slice-Liste.
+**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet. Slice 294 und Slice 291 liegen in `done/`.
+Die nach SPEC-341 Nr. 1 erforderlichen Teilnehmer und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
+Referenzkomposition bindbar. Der Träger für den Rollenweg weist die benötigten Relationswirkungen aus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

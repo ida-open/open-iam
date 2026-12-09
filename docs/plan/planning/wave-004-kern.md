@@ -91,6 +91,7 @@ vergessen wird.
 | [slice-291](open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
 | [slice-292](done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md) | Ursachen von Neuberechnungsaufträgen typengetreu speichern | SPEC-004, SPEC-441 |
 | [slice-293](open/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) | Daten gewöhnlicher Objekte beim Löschen bereinigen | SPEC-125, SPEC-240, SPEC-443 |
+| [slice-294](open/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) | Signiertes Mandantenmodell und Policy-Lesesicht | SPEC-384, SPEC-385, SPEC-388 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -226,6 +227,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Slice 281 liefert skalare Pfade für Slice 282. Der lokale Attributpfad kann vorhandene Relationen verwenden.
   Öffentliche Relationsänderungen und der Löschpfad folgen auf Slice 287 und Slice 181.
 - Slice 285 belegt die Mehrfachpfade.
+- Slice 294 liefert die lesende Policy für 291. Slice 291 bindet die Objektmutationen, bevor Slice 073 die
+  Referenzkomposition umstellt und den gemeinsamen Nachweis führt.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
 - Slice 057 liefert den Ereignisstand für Slice 061.

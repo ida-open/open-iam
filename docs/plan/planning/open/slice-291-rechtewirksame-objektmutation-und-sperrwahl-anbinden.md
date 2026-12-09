@@ -39,8 +39,9 @@ abgestimmte Sperr- und Vorteilsprüfung.
 
 **Abgrenzung**
 
-- Den Writer für den bestehenden abgegrenzten Create-/Update-Pfad liefert Slice 287. Den Modellersatz im
-  gemeinsamen Durchstich trägt Slice 073.
+- Den Writer für den bestehenden abgegrenzten Create-/Update-Pfad liefert Slice 287. Die lesende Policy samt
+  PostgreSQL-Sicht liefert [Slice 294](slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md).
+  Den Modellersatz im gemeinsamen Durchstich trägt Slice 073.
 
 ## 2. Definition of Done
 
@@ -82,8 +83,11 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der an Create/Update gebundene ObjectWriter aus Slice 287 liegt in done. Ein
-aktives Modell und die relevanten Policy-Datenquellen sind verfügbar.
+**Start** (`next` → `in-progress`): Slice 287 und Slice 294 liegen in `done/`. Ein aktives Modell ist mit den
+für den Objektpfad erforderlichen Quellen für Akteure, Rollen und vorgemerkte Beziehungen lesbar gebunden
+(SPEC-348 Nr. 7 und SPEC-388 Nr. 1). Für den benutzten IAM-Objekttyp sind die fachlichen Schutzregeln und
+Mitschreiber nach SPEC-341 bzw. SPEC-366 mit Träger benannt und ihre Daten lesbar. Ein identitätsfreies
+Modellprofil allein trägt den Startnachweis nicht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
