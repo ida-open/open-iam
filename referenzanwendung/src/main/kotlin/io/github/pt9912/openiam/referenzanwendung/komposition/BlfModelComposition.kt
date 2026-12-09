@@ -29,6 +29,8 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RuleActivationWork
+import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
@@ -89,8 +91,9 @@ class BlfModelComposition(
     )
     val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, REGISTRY.snapshots, null,
-        clock, installationId, allowlist, counters, modelCompiler = policy,
+        clock, installationId, allowlist, counters, modelCompiler = policy, activationJobs = jobs::insertActivation,
     )
+    val ruleActivation = RuleActivationWork(unitOfWork, tenants, jobs, store, catalog::activationStand, clock)
     private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { tx, tenant ->
         val (stand, attributes) = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
@@ -108,6 +111,9 @@ class BlfModelComposition(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
         relations = relations,
     )
+
+    /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
+    fun worker(): RecalculationWorker = RecalculationWorker(recalculation, activation = ruleActivation)
 
     override fun close() = pool.close()
 

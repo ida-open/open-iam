@@ -35,6 +35,9 @@ Der Auftragsspeicherfall verwendet UUID- und Paketursachen in derselben Tabelle.
 Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für diese Tabelle prüft den Zielkatalog,
 den Erhalt alter UUID-Aufträge und den vollständigen Abbruch eines Rollbacks mit vorhandener Paketursache.
 
+Die Paketaktivierungsprobe beobachtet offene Aufträge je betroffenem Typ, die Materialisierung mehrerer Regelstände,
+das Fortsetzen nach Neustart und den Rollback von Paketaktivierung oder Worker-Gruppe.
+
 Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
 Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.

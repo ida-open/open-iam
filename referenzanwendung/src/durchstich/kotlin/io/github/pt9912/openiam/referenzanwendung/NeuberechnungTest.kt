@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.model.AuditJson
@@ -96,6 +97,12 @@ class NeuberechnungTest {
         principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant, identityId = null,
         permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
     )
+
+    /** Schließt die Aktivierung im leeren Mandanten für Fälle ab, die spätere Objektänderungen beobachten. */
+    private fun finishEmptyActivation(app: Basiskomposition, tenant: String) {
+        val scope = WorkScope.Tenant(TenantId(tenant))
+        assertEquals(WorkResult(0, false), app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope))
+    }
 
     private fun names(given: String, family: String) =
         mapOf("x_given_name" to TypedValue.Text(given), "x_family_name" to TypedValue.Text(family))
@@ -174,6 +181,7 @@ class NeuberechnungTest {
     fun `Paket aktivieren, dann rechnen Anlage und Aenderung eines gelesenen Attributs den Anzeigenamen neu`() {
         val tenant = tenant()
         install(app, tenant)
+        finishEmptyActivation(app, tenant)
         val created = create(app, tenant)
         assertEquals(listOf("PENDING" to 1L), jobs(tenant))
         app.worker(idleWait = Duration.ofMillis(20)).start().use { worker ->
@@ -242,6 +250,7 @@ class NeuberechnungTest {
         val tenant = tenant()
         val replicas = listOf(Basiskomposition(connections, claimSize = 4), Basiskomposition(connections, claimSize = 4))
         install(replicas[0], tenant)
+        finishEmptyActivation(replicas[0], tenant)
         val created = (1..40).map { create(replicas[it % 2], tenant, "Ada$it", "Lovelace", commandId = "anlage-$it") }
         replicas.map { it.worker(idleWait = Duration.ofMillis(10)).start() }.let { workers ->
             try {

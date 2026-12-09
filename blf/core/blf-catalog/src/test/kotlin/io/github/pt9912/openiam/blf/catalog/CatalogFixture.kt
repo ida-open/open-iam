@@ -232,6 +232,7 @@ internal class CatalogFixture {
     fun catalog(installationId: String = INSTALLATION, declarations: ProcessDeclarations? = null) = RulePackageCatalog(
         unitOfWork, records, authorization, writer, listOf(IDENTITY), declarations, { now }, installationId,
         { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() }, counters,
+        activationJobs = { _, _, _ -> },
     )
 
     fun context(vararg permissions: String = arrayOf("rulepackage.submit", "rulepackage.activate")) = SecurityContext(

@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-004 · SPEC-041 · SPEC-441 · SPEC-486 · SPEC-531
+**Berührte Spec-Stellen:** SPEC-004 · SPEC-041 · SPEC-402 · SPEC-441 · SPEC-486 · SPEC-531
 
 **Verantwortlich:** Codex (Zweig `slice-283`).
 
@@ -71,8 +71,24 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketaktivierung, Aktivierungsworker und `RecalculationStore` | update | Materialisierung im Fehler- und Wiederanlauffall |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `RulePackageCatalog`, `PackageApprovals`, Referenzkompositionen | update | Aktivierungsaufträge im Katalog-Commit anlegen |
+| `RuleActivationWork`, `RecalculationWorker` | neu / update | Offene Aufträge gruppenweise fortsetzen |
+| Prüffall des Katalogs, produktiver Durchstich und Sensors | update | Rollback, Neustart und Standbindung beobachten |
+
+- Verglichen werden die eingelesenen Berechnungsregeln des aktivierten Pakets mit denen seines Vorgängers.
+  Neue oder geänderte Regeln liefern ihre Typkennung. Der Katalog schreibt je dieser Typkennungen einen Auftrag
+  vor dem abschließenden Audit und in derselben Mandantentransaktion.
+- Der Worker liest den historischen Stand über den eindeutigen Index der Quittung auf Mandant und Sequenz.
+  Er prüft Paketkennung, Sequenz, Lebenszyklus, Digest und Signaturen. Der Stand kann inzwischen `RETIRED` sein.
+- Die Seite des Typs beginnt hinter dem gespeicherten Cursor. Compare-and-Set auf die Auftragsversion und die
+  Einfügungen gehören zur selben Transaktion. Eine weitere gelesene Kennung entscheidet, ob die letzte Gruppe
+  erreicht ist. Der Worker übernimmt den gespeicherten Urhebersatz und verwendet typisierte Textursachen.
+  Zwei Worker lesen in der Konkurrenzprobe denselben Startcursor. Nach dem verlorenen Compare-and-Set liest
+  der zweite die offenen Aufträge neu. In den Bestandsfällen zu Objektänderungen endet die erste Aktivierung
+  im leeren Mandanten vor der Objektanlage.
+- Die neutrale Komposition kennt die belegten Principals und trägt `onlyBy` erst bei historisch und aktuell
+  belegter Personenbindung. Ein späterer Träger braucht die Bindung in den Freigabequittungen und die Auflösung
+  beim Empfang und bei der Aktivierung. Ohne sie hält der Worker den gespeicherten `CauseSet` unverändert.
 
 ## 4. Trigger
 

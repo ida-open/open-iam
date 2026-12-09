@@ -37,6 +37,7 @@ import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
@@ -171,8 +172,9 @@ class Basiskomposition(
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, registry?.snapshots ?: listOf(IDENTITY),
         AssignmentGate.DECLARATIONS, clock, installationId,
-        tenantAllowlist, counters, legacyKeys = allowlist,
+        tenantAllowlist, counters, legacyKeys = allowlist, activationJobs = jobs::insertActivation,
     )
+    val ruleActivation = RuleActivationWork(unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock)
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
@@ -231,7 +233,7 @@ class Basiskomposition(
     fun worker(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
-    ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait)
+    ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait, ruleActivation)
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)

@@ -70,6 +70,15 @@ Eintrag das Modul der Umsetzung.
   [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f),
   [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a).
 
+### Paketaktivierung in der Referenzkomposition
+
+Beide Referenzkompositionen binden den Aktivierungsauftrag an denselben Speicher wie die Neuberechnungsaufträge.
+Ihr `worker()` bearbeitet `RULE_ACTIVATION` und `RECALCULATION` für die Mandanten. Der Aufrufer startet den Worker
+nach der Initialisierung. Einzelne Aufrufe sind über `ruleActivation.runDue` möglich. Der gespeicherte Cursor
+setzt eine unterbrochene Gruppe am zuletzt festgeschriebenen Objekt fort. Die Materialisierung übernimmt die
+bestätigten Principals der Aktivierung aus dem gespeicherten `CauseSet`. Ein `onlyBy` setzt eine belegte aktuelle
+und historische Personenbindung voraus.
+
 ## Hintergrundarbeit der IAM-Module
 
 `IamBackgroundWorkPort` in `open-iam-api`:
