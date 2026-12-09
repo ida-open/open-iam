@@ -119,7 +119,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-api` (`CatalogView`), `blf-catalog` und Referenzkomposition | update | Deklaration und Kennzeichnungen einer Relation aus der Typregistratur lesen und den vorhandenen Relationsspeicher binden |
 | `blf-engine` (`ObjectComponent`, Abfragen, Writer und Relationsmutation) | neu, update | Mandant, Berechtigung und Replay im Aufrufer, Seiten nach sichtbaren Zeilen, Schreiben unter Quellsperre |
-| `blf-engine/src/test` und `blf-testing` | neu, update | OCP/OQP am echten Port, verwaltete Kennzeichnungen vor Versionsprüfung und atomarer Standsvergleich |
+| `blf-testing/src/test` | neu, update | OCP/OQP und Mutationsorakel am echten Kern mit produktivem Ledger und transaktionalen Speichern im Speicher |
+| `blf-engine/src/test` | update | Unit-Fälle mit lokalem Ledger-Port-Double |
 | `harness/README.md` und Testsensor | update | Bindung der Vertragsfälle an die Object-Komponente nennen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 | PostgreSQL-Befehlsspeicher und Referenz-Durchstiche | update | Schlüsselsperre vor Objektzeile, Digest-Entzug nach Objektzeile, Legacy-Pflichtteilnehmer und Replikatfreigabe |

@@ -1,8 +1,5 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.testing.ObjectCommandScenarios
-import io.github.pt9912.openiam.blf.testing.ObjectQueryScenarios
-import io.github.pt9912.openiam.blf.testing.Verdict
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory

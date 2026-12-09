@@ -7,10 +7,10 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandLedger
-import io.github.pt9912.openiam.blf.api.CommandRecord
-import io.github.pt9912.openiam.blf.api.CommandStore
+import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
@@ -30,7 +30,6 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
-import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -47,11 +46,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
-import io.github.pt9912.openiam.blf.api.ObjectEntry
-import io.github.pt9912.openiam.blf.api.OpenInputCause
-import io.github.pt9912.openiam.blf.api.RelationInstance
-import io.github.pt9912.openiam.blf.api.StoreViolation
-import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -59,7 +53,6 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.RulePackageReader
-import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import java.time.Instant
 import java.util.UUID
 
@@ -67,22 +60,17 @@ import java.util.UUID
 class InMemoryState {
     val tenants = mutableSetOf<TenantId>()
     val objects = mutableMapOf<Triple<TenantId, String, UUID>, ObjectInstance>()
-    val objectLocks = mutableListOf<Triple<TenantId, String, UUID>>()
-    val relations = mutableMapOf<Pair<TenantId, UUID>, RelationInstance>()
-    val deletions = mutableListOf<DeletionEntry>()
     val history = mutableListOf<Pair<TenantId, ObjectInstance>>()
     val outbox = mutableListOf<Pair<TenantId, OutboxEntry>>()
     val audit = mutableListOf<AuditEventDraft>()
     val participated = mutableListOf<Pair<TenantId, ObjectChange>>()
     val writes = mutableListOf<String>()
     val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
-    val openCauses = mutableListOf<OpenInputCause>()
-    val blocks = mutableListOf<RecalculationBlock>()
-    val commands = mutableMapOf<CommandKey, CommandRecord>()
+    val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(), relations.toMap(), deletions.toList(), openCauses.toList(), blocks.toList(),
+        commands.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -102,14 +90,6 @@ class InMemoryState {
         jobs.putAll(saved.jobs)
         commands.clear()
         commands.putAll(saved.commands)
-        relations.clear()
-        relations.putAll(saved.relations)
-        deletions.clear()
-        deletions.addAll(saved.deletions)
-        openCauses.clear()
-        openCauses.addAll(saved.openCauses)
-        blocks.clear()
-        blocks.addAll(saved.blocks)
     }
 
     class Snapshot(
@@ -120,11 +100,7 @@ class InMemoryState {
         val participated: List<Pair<TenantId, ObjectChange>>,
         val writes: List<String>,
         val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
-        val commands: Map<CommandKey, CommandRecord>,
-        val relations: Map<Pair<TenantId, UUID>, RelationInstance>,
-        val deletions: List<DeletionEntry>,
-        val openCauses: List<OpenInputCause>,
-        val blocks: List<RecalculationBlock>,
+        val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
     )
 }
 
@@ -150,18 +126,13 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
     }
 }
 
-/** Objekte im Speicher; Formtabellen und Archivierung sind ungebunden. */
+/** Objekte im Speicher; Löschen, Seiten, Formen und Löschprotokoll braucht kein Test dieses Moduls. */
 class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
-        state.objects.keys.firstOrNull { it.first == tenantId && it.third == objectId }?.second
+        throw UnsupportedOperationException()
 
-    override fun find(
-        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
-    ): ObjectInstance? {
-        val key = Triple(tenantId, typeId, objectId)
-        if (forUpdate && key in state.objects) state.objectLocks += key
-        return state.objects[key]
-    }
+    override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+        state.objects[Triple(tenantId, typeId, objectId)]
 
     override fun insert(
         tx: Transaction,
@@ -189,28 +160,14 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         return true
     }
 
-    override fun delete(
-        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
-    ): Boolean {
-        val key = Triple(tenantId, typeId, objectId)
-        if (state.objects[key]?.version != expectedVersion) return false
-        if (state.relations.values.any { it.tenantId == tenantId && objectId in listOf(it.sourceId, it.targetId) }) {
-            throw StoreViolation(StoreViolationCode.OBJECT_REFERENCED, typeId)
-        }
-        state.objects.remove(key)
-        state.history.removeAll { (tenant, item) -> tenant == tenantId && item.id == objectId && item.typeId == typeId }
-        state.writes += "object"
-        return true
-    }
+    override fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long) =
+        throw UnsupportedOperationException()
 
     override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
-        state.history.filter { (tenant, item) -> tenant == tenantId && item.id == objectId && item.typeId == typeId }
-            .map { it.second }.sortedBy { it.version }
+        throw UnsupportedOperationException()
 
     override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int) =
-        state.objects.values.asSequence().filter { it.tenantId == tenantId && it.typeId == typeId }
-            .filter { after == null || it.id.toString() > after.toString() }.sortedBy { it.id.toString() }
-            .take(limit).map { ObjectEntry(it.id, it.version) }.toList()
+        throw UnsupportedOperationException()
 
     override fun pageByValue(
         tx: Transaction,
@@ -232,9 +189,8 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
         limit: Int,
     ) = throw UnsupportedOperationException()
 
-    override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
-        if (state.deletions.none { it.tenantId == tenantId && it.objectId == entry.objectId }) state.deletions += entry
-    }
+    override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
+        throw UnsupportedOperationException()
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
         throw UnsupportedOperationException()
@@ -352,17 +308,7 @@ class InMemoryJobs(private val state: InMemoryState) :
         throw UnsupportedOperationException()
 
     override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob> =
-        state.jobs.values.filter {
-            it.tenantId == tenantId && it.objectId in objectIds &&
-                it.status in setOf(RecalculationStatus.PENDING, RecalculationStatus.IN_PROGRESS,
-                    RecalculationStatus.QUARANTINED)
-        }
-
-    override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
-        state.openCauses.filter { it.tenantId == tenantId && it.objectId in objectIds }
-
-    override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID): List<RecalculationBlock> =
-        state.blocks.filter { it.tenantId == tenantId && it.objectId == objectId }
+        throw UnsupportedOperationException()
 
     override fun list(
         tx: Transaction,
@@ -435,33 +381,26 @@ class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
         active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }
 }
 
-internal class InMemoryLedger(state: InMemoryState) :
-    CommandLedger by DefaultCommandLedger(InMemoryCommandStore(state), { Instant.EPOCH })
+internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger {
+    override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?): CommandReplay? =
+        state.commands[key]?.let { (content, replay) ->
+            if (content.digest != checkNotNull(digest)(content.macKeyId)) {
+                throw BlfException(ErrorCode.COMMAND_ID_CONFLICT)
+            }
+            replay
+        }
 
-private class InMemoryCommandStore(private val state: InMemoryState) : CommandStore {
-    override fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey): CommandRecord? = state.commands[key]
-
-    override fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord) {
-        state.commands[record.key] = record
+    override fun record(
+        tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
+    ) {
+        state.commands[key] = checkNotNull(content) to replay
         state.writes += "ledger"
     }
 
-    override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) {
-        state.commands.replaceAll { key, record ->
-            if (key.tenantId == tenantId && objectId in record.subjects) {
-                record.copy(digest = null, macKeyId = null)
-            } else record
-        }
-        state.writes += "drop-digests"
-    }
+    override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+        error("Der Ledger-Port des Writer-Tests löscht keine Objekte")
 
     override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) = error("nicht gebraucht")
-
-    override fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int =
-        error("Der Aufbau fährt keine Ablaufbereinigung für Befehlskennungen")
-
-    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
-        error("Der Aufbau löscht keine Mandanten")
 }
 
 internal object SharedCounter : CounterStore {

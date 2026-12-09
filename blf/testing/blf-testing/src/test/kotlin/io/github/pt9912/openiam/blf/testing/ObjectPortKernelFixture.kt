@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -10,6 +10,8 @@ import io.github.pt9912.openiam.blf.api.DeletionDeclarations
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -30,16 +32,26 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
-import io.github.pt9912.openiam.blf.testing.ObjectPortFixture
-import io.github.pt9912.openiam.blf.testing.ObjectPortsSubject
-import io.github.pt9912.openiam.blf.testing.ObjectRights
-import io.github.pt9912.openiam.blf.testing.RelationDeclaration
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
 import java.time.Instant
 import java.util.UUID
 
 /** Die Vertragsfälle bedienen die echten Ports; Zeit, Policy, Registry und Speicher liegen im Testaufbau. */
 internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, CatalogView {
-    val state = InMemoryState()
+    private val database = MemoryDatabase()
+    private val outbox = MemoryOutboxStore(database)
+    val state = ObjectPortKernelState(database, outbox.rows)
     val managedTypes = mutableSetOf<String>()
     val participantRequiredTypes = mutableSetOf<String>()
     val relationFlags = mutableMapOf<String, RelationPortAccess>()
@@ -53,20 +65,31 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
     private var initialized = true
     private val next = ArrayDeque<UUID>()
     private var sequence = 0L
-    val unitOfWork = InMemoryUnitOfWork(state)
-    val audit = InMemoryAudit(state)
-    val storage = InMemoryObjects(state)
-    val relations = InMemoryRelations(state)
+    val unitOfWork = ObjectPortKernelUnitOfWork(database, state.writes)
+    val audit = ObjectPortKernelAudit()
+    val commands = MemoryCommandStore(null)
+    val jobs = MemoryRecalculationStore(null)
+    val storage: ObjectStore = observedObjects(MemoryObjectStore(null))
     val component = ObjectComponent(
-        unitOfWork, storage, OutboxEventWriter(InMemoryOutbox(state)), this, audit, this,
+        unitOfWork, storage, OutboxEventWriter(outbox), this, audit, this,
         emptyList(), { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
-        ledger = InMemoryLedger(state), counters = SharedCounter, isManagedType = managedTypes::contains,
-        relations = relations, relationAccess = { _, id -> relationFlags[id] }, initialized = { initialized },
-        effectIds = UUID::randomUUID,
-        recalculation = RecalculationScheduler(
-            RuleStands(this, ProcessDeclarations(emptyList())), InMemoryJobs(state), { Instant.EPOCH },
-        ),
+        ledger = DefaultCommandLedger(commands, { Instant.EPOCH }), counters = MemoryCounterStore(null),
+        isManagedType = managedTypes::contains,
+        relations = MemoryRelationStore(null), relationAccess = { _, id -> relationFlags[id] },
+        initialized = { initialized }, effectIds = UUID::randomUUID,
+        recalculation = RecalculationScheduler(RuleStands(this, ProcessDeclarations(emptyList())), jobs, { Instant.EPOCH }),
     )
+
+    fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
+        unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+
+    private fun observedObjects(store: ObjectStore): ObjectStore = object : ObjectStore by store {
+        override fun find(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+        ): ObjectInstance? = store.find(tx, tenantId, typeId, objectId, forUpdate).also { stored ->
+            if (forUpdate && stored != null) state.objectLocks += Triple(tenantId, typeId, objectId)
+        }
+    }
 
     fun subject(): ObjectPortsSubject = ObjectPortsSubject(component, component, this)
 
