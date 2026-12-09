@@ -31,12 +31,23 @@ class PostgresArchive(
     private val marks = connection.table("blf_archive_mark")
 
     init {
+        checkConnection()
+    }
+
+    /** Prüft beide Tabellen mit der konfigurierten schreibenden Rolle (SPEC-411 Nr. 7). */
+    fun checkConnection() {
         connection.checkDatabase(listOf(
             deletions to ("tenant_id, entry_key, object_id, deleted_at, deleted_at_submicro, " +
                 "recorded_at, recorded_at_submicro"),
             marks to "tenant_id, category, mark_id, op, payload_digest, payload, recorded_at, recorded_at_submicro",
         ))
     }
+
+    /** Prüft, ob die Ablage für diesen Mandanten ein Löschprotokoll hält. */
+    fun hasArchivedDeletions(tenantId: TenantId): Boolean = connection.read(
+        "SELECT 1 FROM $deletions WHERE tenant_id COLLATE \"C\" = ? LIMIT 1",
+        bind = { it.setString(1, tenantId.value) },
+    ) { true }.isNotEmpty()
 
     override fun append(entry: DeletionEntry) {
         val sql = "INSERT INTO $deletions (tenant_id, entry_key, object_id, " +

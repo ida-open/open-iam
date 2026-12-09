@@ -11,6 +11,9 @@ import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.IdentityPersonChange
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -109,6 +112,42 @@ class PrincipalIdentityDurchstichTest {
         }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingArchive.code)
         assertEquals("DurableMarkArchive", missingArchive.port)
+    }
+
+    @Test
+    fun `vorhandener Archivvermerk wird vor der Freigabe des registrierten Profils gelesen`() {
+        val tenant = tenant()
+        val checked = archive.archive()
+        val payload = CanonicalJson.write(mapOf(
+            "sourceId" to UUID.randomUUID().toString(), "identityId" to UUID.randomUUID().toString(),
+            "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(64),
+        ))
+        checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, UUID.randomUUID().toString(), MarkOp.SET, payload, now))
+        try {
+            val missingRestore = assertThrows(InitializationFailed::class.java) {
+                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                    identityLookupKeys = keys, identityArchive = checked)
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
+            assertEquals("ArchiveRestore", missingRestore.port)
+        } finally {
+            checked.purge(tenant)
+        }
+    }
+
+    @Test
+    fun `bereits gebundene Ablage muss beim Start erreichbar sein`() {
+        val checked = archive.archive()
+        archive.stop()
+        try {
+            val unavailable = assertThrows(InitializationFailed::class.java) {
+                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                    identityLookupKeys = keys, identityArchive = checked)
+            }
+            assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, unavailable.code)
+        } finally {
+            archive.start()
+        }
     }
 
     @Test

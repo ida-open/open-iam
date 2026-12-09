@@ -99,6 +99,8 @@ und Auditkennungen. Der Aufrufer erhält das Objektinterface und den gebundenen 
 Die gespeicherten Ursachen führen den ActorRecord aus der gehaltenen Principal-Zuordnung.
 Die Führung gewöhnlicher Identity-Werte liest die wirksame Quellverknüpfung und ihre Spalten unter
 dem Quellenzähler. Die Prüffälle beobachten Gleichheit, Änderung und Abweisung mit Audit.
+Die aktive Archivbindung liest den Zustand über den konfigurierten Adapter. Ein nicht erreichbares Archiv
+oder eine vorhandene Archivwirkung ohne Restore-Anbindung hält den Start geschlossen.
 Pseudonymisierte Gleichheitsformen und vollständig angewandte Archivbestände bleiben Teil der
 noch ausstehenden Belege für diesen Slice.
 

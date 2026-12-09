@@ -209,6 +209,9 @@ class Basiskomposition(
     private val pool = PostgresConnectionPool(connections, persistence)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants: TenantRegistry = PostgresTenantRegistry()
+    private val identityArchiveStartup = if (identityRegistered) {
+        IdentityArchiveStartup(checkNotNull(identityArchive), unitOfWork, tenants)
+    } else null
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
     val auditChain: AuditChainStore = PostgresAuditChainStore(installationId)
     val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
@@ -450,6 +453,7 @@ class Basiskomposition(
 
     init {
         try {
+            identityArchiveStartup?.check()
             processes.restoreExecutions()
             brokerReception?.start()
             initialized.set(true)

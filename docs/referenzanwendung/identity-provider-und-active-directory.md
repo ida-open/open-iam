@@ -213,6 +213,9 @@ Zugang aus dem `SecretProvider`. Eine fehlende Bindung führt zu `PORT_NOT_CONFI
 Die Komposition setzt das abgeleitete Modulschema von `open-iam-identity` und erfasste
 Mandantenzeitzonen voraus. `identityReads()` gibt den gebundenen Objektleseport sowie
 die internen Principal- und Ruhensleser zurück.
+Beim Start prüft dieselbe Archivbindung für die vorhandenen Mandanten die unabhängige Ablage.
+Enthält sie Löschungen oder Vermerke, verlangt die Initialisierung die fachliche Restore-Anbindung
+und hält den Aufrufzugang bis dahin geschlossen.
 
 Der Objektlesepfad löst die aktuelle Zuordnung im Mandanten vor der Policy-Abfrage auf. Eine
 abweichende Angabe der Identität ergibt `IDENTITY_CONTEXT_MISMATCH`. Ein gelöschtes Ziel, eine

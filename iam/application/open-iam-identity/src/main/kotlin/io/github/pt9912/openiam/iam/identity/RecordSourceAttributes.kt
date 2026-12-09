@@ -18,7 +18,7 @@ internal class RecordSourceAttributes(private val records: RecordStore) {
         val link = records.find(tx, tenantId, "iam_source_link", RecordQuery(
             "iam_source_link_identity", listOf(RecordValue.Uuid(identityId)), limit = 1,
         )).records.singleOrNull() ?: return emptySet()
-        val key = listOf(link.fields.getValue("source_id"))
+        val key = listOf(link.fields["source_id"] as? RecordValue.Uuid ?: unavailable())
         val source = records.get(tx, tenantId, "iam_source", key, LockMode.NONE) ?: unavailable()
         if (source.text("state") != "ACTIVE") unavailable()
         val version = source.fields["effective_version"] as? TypedValue.Integer ?: unavailable()
