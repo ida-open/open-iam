@@ -225,6 +225,7 @@ class Basiskomposition(
         relations = relations,
         relationAccess = typeRegistry.markings::portAccess,
         initialized = initialized::get,
+        deletionVault = pseudonymVault,
     )
 
     val commands: ObjectCommandPort = objects

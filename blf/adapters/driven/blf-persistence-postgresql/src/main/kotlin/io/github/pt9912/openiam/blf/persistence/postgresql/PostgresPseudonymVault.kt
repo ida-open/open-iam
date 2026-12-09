@@ -1,12 +1,15 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
 import java.sql.Connection
@@ -63,11 +66,16 @@ class PostgresPseudonymVault : PseudonymVault {
     }
 
     override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        tx.vaultConnection(tenantId, context).vaultQuery(
-            "SELECT $VAULT_SCHEMA.release_ref(?, ?, ?, ?)",
-            { bindToken(context, token) },
-            {},
-        )
+        try {
+            tx.vaultConnection(tenantId, context).vaultQuery(
+                "SELECT $VAULT_SCHEMA.release_ref(?, ?, ?, ?)",
+                { bindToken(context, token) },
+                {},
+            )
+        } catch (failure: SQLException) {
+            if (PostgresUnitOfWork.classify(failure).kind == TransactionFailed.Kind.CONFLICT) throw failure
+            throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        }
     }
 
     override fun reseal(

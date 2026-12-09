@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import java.util.UUID
 
@@ -40,12 +41,15 @@ class RecalculationScheduler(
         }
     }
 
-    /** Offene Aufträge, Urheber und Berechnungsvermerke halten das Objekt bis zur Löschbereinigung im Bestand. */
-    internal fun deletionNeedsCleanup(tx: Transaction, stored: ObjectInstance): Boolean {
-        val subject = listOf(stored.id)
-        return jobs.unfinished(tx, stored.tenantId, subject).isNotEmpty() ||
-            jobs.openCauses(tx, stored.tenantId, subject).isNotEmpty() ||
-            jobs.blocksOf(tx, stored.tenantId, stored.id).isNotEmpty()
+    /** Löscht die eigenen offenen Urheber und werttragenden Vermerke in der Transaktion der Objektlöschung. */
+    internal fun removeDeletedObjectData(tx: Transaction, stored: ObjectInstance) {
+        val tenantId = stored.tenantId
+        for (block in jobs.blocksOf(tx, tenantId, stored.id).sortedBy { it.attributeId }) {
+            if (!jobs.removeBlock(tx, tenantId, stored.id, block.attributeId, block.version)) {
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
+        }
+        jobs.removeOpenCauses(tx, tenantId, stored.id)
     }
 
     fun schedule(
