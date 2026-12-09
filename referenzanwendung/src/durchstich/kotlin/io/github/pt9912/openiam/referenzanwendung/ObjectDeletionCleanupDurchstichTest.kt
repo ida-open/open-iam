@@ -69,14 +69,7 @@ class ObjectDeletionCleanupDurchstichTest {
     @Test
     fun `Löschen gibt historische Referenzen und wartende Werte atomar frei`(@TempDir work: Path) {
         val url = installDerivedSchema("deletion_cleanup", Referenzschema.registry(registry), work)
-        DriverManager.getConnection(url).use { admin ->
-            admin.createStatement().use { sql ->
-                sql.execute("CREATE ROLE deletion_vault_owner NOLOGIN; CREATE ROLE deletion_app LOGIN")
-                sql.execute(PostgresVaultSetup.sql("deletion_vault_owner", "deletion_app"))
-                sql.execute("GRANT USAGE ON SCHEMA public TO deletion_app")
-                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO deletion_app")
-            }
-        }
+        installVaultRoles(url)
         val failNext = AtomicReference<String>()
         val grants = listOf("object.create", "object.delete", "object.read").map { Grant("write", it, TYPE) } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
@@ -106,21 +99,7 @@ class ObjectDeletionCleanupDurchstichTest {
             assertTrue(oldOutbox.isNotEmpty())
             assertEquals(listOf(3L, 1L), references(app))
 
-            failNext.set("SELECT blf_vault.release_ref(")
-            assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> {
-                app.commands.delete(caller, deletion)
-            }.code)
-            assertNull(failNext.get())
-            val beforeAuditFailure = snapshot(url)
-            assertEquals(before - AUDIT, beforeAuditFailure - AUDIT)
-            assertEquals(before.getValue(AUDIT).size + 1, beforeAuditFailure.getValue(AUDIT).size)
-
-            failNext.set("INSERT INTO blf_audit (")
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
-                app.commands.delete(caller, deletion)
-            }.code)
-            assertNull(failNext.get())
-            assertEquals(beforeAuditFailure, snapshot(url))
+            val auditSizeAfterFailure = assertFailedDeletes(app, deletion, failNext, url, before)
 
             val result = app.commands.delete(caller, deletion)
             assertEquals(5L, result.version)
@@ -136,7 +115,7 @@ class ObjectDeletionCleanupDurchstichTest {
             assertTrue(removed.toString() in after.getValue(DELETIONS).single())
             assertTrue(after.getValue(OUTBOX).containsAll(oldOutbox))
             assertEquals(oldOutbox.size + 1, after.getValue(OUTBOX).size)
-            assertEquals(beforeAuditFailure.getValue(AUDIT).size + 1, after.getValue(AUDIT).size)
+            assertEquals(auditSizeAfterFailure + 1, after.getValue(AUDIT).size)
             after.values.flatten().forEach { assertFalse(NAME in it || CANARY in it || PRIVATE in it) }
             listOf(DELETIONS, OUTBOX, AUDIT, COMMANDS).flatMap(after::getValue).forEach { assertFalse(SHARED in it) }
 
@@ -146,18 +125,58 @@ class ObjectDeletionCleanupDurchstichTest {
                 app.commands.create(caller, create)
             }.code)
 
-            val claim = checkNotNull(app.recalculation.claim(tenant)).single()
-            assertEquals(job.jobId, claim.jobId)
-            val beforeWork = snapshot(url)
-            assertEquals(JobOutcome.COMPLETED, app.recalculation.process(claim))
-            app.unitOfWork.execute(scope) {
-                assertEquals(RecalculationStatus.COMPLETED, jobs.find(it, tenant, job.jobId, false)?.status)
-            }
-            assertEquals(beforeWork - JOBS, snapshot(url) - JOBS)
+            assertWorkerCompletesWithoutRestoringDeletedData(app, url, job.jobId)
 
             assertEquals(3L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 2)).version)
             assertEquals(listOf(null, null), references(app))
         }
+    }
+
+    private fun installVaultRoles(url: String) {
+        DriverManager.getConnection(url).use { admin ->
+            admin.createStatement().use { sql ->
+                sql.execute("CREATE ROLE deletion_vault_owner NOLOGIN; CREATE ROLE deletion_app LOGIN")
+                sql.execute(PostgresVaultSetup.sql("deletion_vault_owner", "deletion_app"))
+                sql.execute("GRANT USAGE ON SCHEMA public TO deletion_app")
+                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO deletion_app")
+            }
+        }
+    }
+
+    private fun assertWorkerCompletesWithoutRestoringDeletedData(app: Basiskomposition, url: String, jobId: UUID) {
+        val claim = checkNotNull(app.recalculation.claim(tenant)).single()
+        assertEquals(jobId, claim.jobId)
+        val beforeWork = snapshot(url)
+        assertEquals(JobOutcome.COMPLETED, app.recalculation.process(claim))
+        app.unitOfWork.execute(scope) {
+            assertEquals(RecalculationStatus.COMPLETED, jobs.find(it, tenant, jobId, false)?.status)
+        }
+        assertEquals(beforeWork - JOBS, snapshot(url) - JOBS)
+    }
+
+    private fun assertFailedDeletes(
+        app: Basiskomposition,
+        deletion: ObjectDeletion,
+        failNext: AtomicReference<String>,
+        url: String,
+        before: Map<String, List<String>>,
+    ): Int {
+        failNext.set("SELECT blf_vault.release_ref(")
+        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> {
+            app.commands.delete(caller, deletion)
+        }.code)
+        assertNull(failNext.get())
+        val beforeAuditFailure = snapshot(url)
+        assertEquals(before - AUDIT, beforeAuditFailure - AUDIT)
+        assertEquals(before.getValue(AUDIT).size + 1, beforeAuditFailure.getValue(AUDIT).size)
+
+        failNext.set("INSERT INTO blf_audit (")
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+            app.commands.delete(caller, deletion)
+        }.code)
+        assertNull(failNext.get())
+        assertEquals(beforeAuditFailure, snapshot(url))
+        return beforeAuditFailure.getValue(AUDIT).size
     }
 
     private fun seed(app: Basiskomposition, removed: UUID, retained: UUID, change: UUID, job: RecalculationJob) =
