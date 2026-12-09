@@ -3,7 +3,7 @@
 **Lifecycle:** Der Zustand folgt dem Verzeichnis und wechselt durch `git mv`
 (Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine).
 
-**Welle:** [wave-003-persistenz](../wave-003-persistenz.md)
+**Welle:** [wave-003-persistenz](wave-003-persistenz.md)
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln),

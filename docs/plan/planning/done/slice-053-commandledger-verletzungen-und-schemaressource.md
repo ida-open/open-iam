@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
+**Welle:** [wave-003-persistenz](wave-003-persistenz.md).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
@@ -59,7 +59,7 @@ Befunde: `slice-039` §7, Liste Nr. 1, und Review F-13; Review von `slice-040` F
   trägt die offene Anbindung des Rechtezählers
   im Neuberechnungslauf. `resume` und `discard` nach SPEC-489 sind eigene Befehle mit `commandId`.
 - Die Adapter der Persistenzports und die Textform von `Tenant.locks` haben eigene Träger in
-  [wave-003-persistenz](../wave-003-persistenz.md). Hier wird der vorhandene `CommandStore` im Ledger verwendet.
+  [wave-003-persistenz](wave-003-persistenz.md). Hier wird der vorhandene `CommandStore` im Ledger verwendet.
 - [slice-059](../done/slice-059-werte-und-typen-der-datenhaltung.md) trägt die durch CO-008 R-7 abgegrenzten
   Schlüsselsperren des `RecordStore` einschließlich fehlender Schlüssel. Die Typumstellung des Wegs liegt
   ebenfalls dort. Die Schemaressourcen übernehmen hier den durch den Produktweg verwendeten Typstand.

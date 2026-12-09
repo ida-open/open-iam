@@ -3,7 +3,7 @@
 **Lifecycle:** Das Verzeichnis zeigt den Zustand dieses Slice. Ein reines `git mv` wechselt ihn.
 Maßgeblich ist das Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** [wave-003-persistenz](../wave-003-persistenz.md).
+**Welle:** [wave-003-persistenz](wave-003-persistenz.md).
 
 **Audit-Kennung:** `slice-CO-AUDIT-wave-003-persistenz`.
 
