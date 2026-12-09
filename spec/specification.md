@@ -3313,7 +3313,7 @@ ProcessInstance {
   subjectId?, causes, status, correlationId, currentStep, results[] { stepId, matched, decisionId, processBasis? },
   awaited[] { eventId, type, change?, occurredAt, causes, consumedBy? }, stepAttempts, nextRunAt, waitUntil?,
   leaseVersion, leaseUntil?, executionPending?: WAKE | CANCEL, traceContext?, version,
-  triggerObjectVersion?, triggerCauses?, pathChanges?, branchReturns[] { branchId, throughObjectVersion },
+  triggerObjectVersion?, triggerCauses?, pathChanges?, branchReturns[] { branchId, fromTarget, throughObjectVersion },
   followUpOf? { instanceId, stepId }
 }
 ```
@@ -3327,8 +3327,8 @@ sie verweist (SPEC-441 Nr. 4 f)). Die Instanz hält keine Attributwerte. Bei `Ob
 die `aggregateVersion` als `triggerObjectVersion` und die ursprünglichen Urheber als `triggerCauses`
 an die Triggerkennung. Für Folgeinstanzen gilt der Bezug
 nach SPEC-401 Nr. 4 f). Diese Grundlage bleibt nach jedem Schritt erhalten. Der Kern hält in `pathChanges` die
-festgeschriebene Anzahl der Wegwechsel, beginnend bei 0. `branchReturns` zeigt je Branch den letzten
-festgeschriebenen Rückwechsel mit der dabei gesperrten Objektversion (SPEC-401 Nr. 4 e)). Beide Felder entstehen
+festgeschriebene Anzahl der Wegwechsel, beginnend bei 0. `branchReturns` hält je Branch das verlassene N-Ziel
+und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-401 Nr. 4 e)). Beide Felder entstehen
 allein im Kern. Bis zum ersten Rückwechsel bleibt `branchReturns` leer. Fehlt bei einer Bestandsinstanz die
 Wegwechselzahl, gilt für bereits gespeicherte Befehlskennungen 0. Fehlende Ereignisgrundlage oder Herkunft folgt
 SPEC-401 Nr. 4 g).
@@ -3710,8 +3710,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    CommandResult { outcome: APPLIED | NO_EFFECT, resourceId? }
    CommandRejected { reasonCode, event? }              // Ausnahme, kein Ergebnis (e))
    ProcessCommandHandler { commandType, fields[] { name, type, required }, execute(context, fields): CommandResult }
-   ProvenanceAwareProcessCommandHandler : ProcessCommandHandler {
-     executeProven(tx, context, fields, fieldProvenance[] ProcessFieldProvenance): CommandResult
+   ProcessCandidateCommandHandler : ProcessCommandHandler {
+     prepare(tx, context, fields, fieldProvenance[] ProcessFieldProvenance): PreparedProcessCommand
+     apply(tx, prepared: PreparedProcessCommand): CommandResult
    }
    ```
 
@@ -3726,11 +3727,14 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      und `END_ASSIGNMENT` über die Zuweisungsschranke, `open-iam-governance` `REQUEST_ASSIGNMENT`. Der Kern kennt von
      IAM nur Namen der Befehlsarten und Feldwerte und hängt von keinem IAM-Modul ab. Nennt eine Definition eine
      Befehlsart ohne angebundenen Handler, ist die Aktivierung `PROCESS_DEFINITION_INVALID`.
-     Schreibt eine Befehlsart unter Nr. 4 Objektversionen, bindet sie den ergänzenden
-     `ProvenanceAwareProcessCommandHandler`. Bei fehlender Bindung ist die Aktivierung dieser Definition
-     `PROCESS_DEFINITION_INVALID`. Der Kern übergibt dem Handler je Feld die geprüften Bezüge aus SPEC-457 und
-     dem festgehaltenen Weg. Der Handler schreibt den Beleg für die tatsächlich geschriebene Version nach
-     SPEC-441 Nr. 4 f). Ein Aufruf ohne Standwahl und Handler ohne Versionsschreibung behalten `execute`.
+     Für eine Befehlsart unter Nr. 4 bindet die Komposition den ergänzenden `ProcessCandidateCommandHandler`.
+     Bei fehlender Bindung ist die Aktivierung dieser Definition `PROCESS_DEFINITION_INVALID`. Der Kern übergibt
+     je Feld die geprüften Bezüge aus SPEC-457 und dem festgehaltenen Weg. Die Vorbereitung führt die fachlichen
+     Prüfungen einschließlich der eigenen Vorteile unter den Sperren des Schritts aus und schreibt nichts.
+     Der vorbereitete Befehl ist an diese Transaktion und die geprüften Eingaben gebunden. Nur für den endgültig
+     gewählten und erfolgreich vorbereiteten Kandidaten ruft der Kern `apply` auf. Der Handler schreibt den
+     Herkunftsbeleg für tatsächlich geschriebene Objektversionen nach SPEC-441 Nr. 4 f) und gibt das
+     vorbereitete `NO_EFFECT` ohne Fachmutation zurück. Ein Aufruf ohne Standwahl behält `execute`.
    - c) `commandId` folgt deterministisch aus `instanceId`, `stepId` und der Ordnungszahl des Befehls im Schritt.
      Bei `APPLY_COMMAND` nach Nr. 4 steht anstelle der Ordnungszahl die festgeschriebene Wegwechselzahl.
      Für 0 bleibt die bisherige Kennung `<instanceId>:<stepId>:0` erhalten. Einer Wiederholung am selben erreichten
@@ -3807,9 +3811,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      noch ausgeführt. Führt der gewählte bekannte Weg zu einem noch nicht erreichten Warte- oder Activity-Schritt,
      wird dort regulär fortgesetzt (SPEC-462).
    - d) **Befehlswirkung:** Bei einem frischen Befehl wird die Prüfung auf eigene Vorteile mit den Urhebern des
-     gewählten Kandidaten vor `NO_EFFECT` ausgeführt. Weist sie N mit `OWN_ADVANTAGE_REJECTED` ab, prüft und
-     verwendet der Schritt O. Kein Zustand, Command-Eintrag, Auftrag, Outbox-Ereignis oder Wirkungs-Audit von N
-     bleibt bestehen. Andere Fehler und die endgültige Abweisung von O folgen Nr. 3 e). Ein aufgezeichnetes
+     gewählten Kandidaten während `prepare` und vor `NO_EFFECT` ausgeführt. Die endgültige Ausführung oder
+     Rückgabe ohne Wirkung folgt mit `apply` nach erfolgreicher Vorbereitung. Weist die Vorbereitung N mit
+     `OWN_ADVANTAGE_REJECTED` ab, verwendet der Schritt O. Führt O zum fälligen Befehl, bereitet er diesen
+     unter denselben Transaktionsgrenzen mit den Urhebern von O vor. Führt O zum Wegwechsel, wirkt e). Der verworfene
+     Versuch schreibt keinen Zustand, Command-Eintrag, Auftrag, Outbox-Eintrag oder Wirkungs-Audit. Andere
+     Fehler und die endgültige Abweisung von O folgen Nr. 3 e). Ein aufgezeichnetes
      Command-Replay folgt Nr. 3 c) und SPEC-443 Nr. 6. Nach der Wahl benötigte weitere Objekte werden nach
      SPEC-386 Nr. 6 gesperrt. Ein dadurch entstandener Deadlock rollt als `CONFLICT` zurück und wird wiederholt.
    - e) **Wegwechsel:** Weicht der gewählte Weg vom gelaufenen ab, hält der Commit das Ziel des ersten
@@ -3817,11 +3824,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      und führt den Zielschritt erst beim nächsten fälligen Aufruf aus. Festgeschriebene Schritte bleiben wirksam.
      Wiederholte Schrittausführungen und Bereinigung lassen ihre für die Versionsherkunft referenzierten
      Entscheidungs- und Wegbelege bis zu deren Entfall lesbar (SPEC-441 Nr. 4 f)). Je Instanz, Branch und
-     belegter relevanter Fremdgrundlage ist ein bestätigter Rückwechsel N→O zulässig. Der Rückwechsel hält die
-     dabei gesperrte Objektversion je Branch fest (SPEC-124). Die erneute Wahl
-     desselben N-Zweigs setzt eine danach zusätzlich festgeschriebene, für den Branch relevante Fremdänderung
-     voraus. Eigenänderungen, für den Branch irrelevante Fremdänderungen, Neuauswertung und Replay heben die
-     Grenze nicht auf. Der Rückwechsel, die Grenze und die Wegwechselzahl werden zusammen festgeschrieben.
+     belegter relevanter Fremdgrundlage ist ein bestätigter Rückwechsel N→O zulässig. Der Rückwechsel hält je
+     Branch das verlassene Ziel und die dabei gesperrte Objektversion fest (SPEC-124). Die erneute Wahl
+     desselben N-Ziels setzt eine danach zusätzlich festgeschriebene, für den Branch relevante Fremdänderung
+     voraus. Die Auswahl der anderen Kandidatengrundlage bei unverändertem Zweigziel verbraucht keinen
+     Rückwechsel. Eigenänderungen, für den Branch irrelevante Fremdänderungen, Neuauswertung und Replay
+     heben die Grenze nicht auf. Der Rückwechsel, die Grenze und die Wegwechselzahl werden zusammen festgeschrieben.
    - f) **Folgeinstanz:** Fällt die Wahl wegen einer betroffenen hinzugekommenen Identität auf O, legt derselbe
      Commit die Folgeinstanz derselben gebundenen Definition an (SPEC-124). Das gilt auch beim bloßen Wegwechsel,
      wenn der N-Befehl entfällt und der O-Weg ohne Befehl endet. Auslöser ist das Ereignis der gesperrten Version.
@@ -3852,7 +3860,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      ausgeschlossen. Nach einem Rückwechsel bleiben Replay, Eigenänderung und für den Branch irrelevante
      Fremdänderung am selben N-Zweig gesperrt. Das Ergebnis bleibt O, auch wenn der fällige Befehl jetzt
      keine hinzugekommene Identität mehr betrifft und sich die Kandidaten weiter unterscheiden.
-     Eine neue relevante Fremdänderung und ein anderer Branch haben ihre jeweils eigene Grenze.
+     Eine neue relevante Fremdänderung und ein anderer Branch haben ihre jeweils eigene Grenze. Bei der
+     Fallback-Probe wäre N ohne die Eigengunstprüfung `NO_EFFECT`. Die Prüfung weist N ab. Der Commit
+     entspricht bei Zählerstand, Tresorreferenzen und Wirkungs-Audit der alleinigen Ausführung von O.
 
 ### SPEC-402 — Urheber: Erzeuger, `causes` und Träger
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g); sie gilt bei jeder Umsetzung der
@@ -6551,7 +6561,10 @@ ProcessDeclarations {                               // von ActivationParticipant
               results: Map<stepId, Boolean>, correlationId): CandidateStepInputs
    }
    CandidateSubject { instance: ObjectInstance, inputObjectVersion, positionVersions: Map<attributeId, version> }
-   CandidateStepInputs { result: StepInputs, ruleReads[] CandidateRead, fieldReads: Map<name, List<CandidateRead>> }
+   CandidateStepInputs {
+     result: StepInputs, ruleDependencies?: CandidateDependencies, fieldDependencies: Map<name, CandidateDependencies>
+   }
+   CandidateDependencies { reads[] CandidateRead, resultSteps[] stepId }
    CandidateRead { typeId, objectId, version, attributeId }
    ```
 
@@ -6559,11 +6572,14 @@ ProcessDeclarations {                               // von ActivationParticipant
      Fehlt eine besondere Positionsversion, gilt `inputObjectVersion`. Bei einem überlagerten Entfernen steht
      dessen Versionsnummer in `positionVersions`. Relationen und ihre Zielobjekte bleiben an der bisherigen
      Lesesicht. Der Port prüft den Mandanten des Kandidaten gegen den Aufruf vor jedem Zugriff.
-   - b) Der gebundene Regelstand, Fehler nach Nr. 2 und Auswertungsgrenzen gelten wie bei Nr. 1. `ruleReads`
-     nennt die ausgewerteten direkten Positionen der Regel, `fieldReads` dieselben je ausgewertetem Befehlsfeld.
-     Die Pfade der Felder folgen Nr. 1. Die Angaben führen auch gelesene fehlende Werte und die Positionen,
-     die den ausgewerteten Ausdruckszweig bestimmt haben. Der Kern bindet dazu die festgehaltenen Regeln und
-     Branch-Besuche nach SPEC-401 und SPEC-441 Nr. 4 f).
+   - b) Der gebundene Regelstand, Fehler nach Nr. 2 und Auswertungsgrenzen gelten wie bei Nr. 1.
+     `ruleDependencies` und `fieldDependencies` nennen je Regel bzw. Befehlsfeld die ausgewerteten direkten
+     Positionen und tatsächlich ausgewerteten `result`-Bezüge (SPEC-462 Nr. 3). Die Pfade der Felder folgen Nr. 1.
+     Für eine tatsächlich ausgewertete Regel oder ein ausgewertetes Feld steht auch eine leere Abhängigkeitsmenge.
+     Die Angaben führen auch gelesene fehlende Werte und die Positionen, die den ausgewerteten Ausdruckszweig
+     bestimmt haben. Der Kern bindet jeden `result`-Bezug an die konkrete gespeicherte Entscheidung des
+     Kandidaten und deren belegte Lesepositionen. Er bindet außerdem die Branch-Besuche nach SPEC-401 und
+     SPEC-441 Nr. 4 f).
    - c) Der Kandidat und seine Attributwerte leben nur im Aufruf. Der Port schreibt weder Zustand noch Audit.
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
      SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten.
@@ -7455,7 +7471,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 | `results`, `awaited`, `traceContext` | `results`, `awaited`, `trace_context` (`json`) | SPEC-462, SPEC-455 |
 | `causes` | `causes` (`text`) | Kanonisches JSON-Dokument des `CauseSet` (SPEC-402, SPEC-470 Nr. 4) |
 | `triggerObjectVersion`, `triggerCauses` | `trigger_object_version`, `trigger_causes` | Feste Ereignisgrundlage nach SPEC-124, Urheber in derselben Form wie `causes` |
-| `pathChanges`, `branchReturns` | `path_changes`, `branch_returns` (`json` für die Liste) | Festgeschriebene Wechselzahl und je Branch die dabei gesperrte Version |
+| `pathChanges`, `branchReturns` | `path_changes`, `branch_returns` (`json` für die Liste) | Wechselzahl und je Branch das verlassene Ziel mit gesperrter Version |
 | `followUpOf` | `follow_up_of` (`json`) | Elterninstanz und Schritt der Folgeanlage. Bei gewöhnlicher Anlage fehlt das Feld. |
 
     Der Kern bildet für `start_key` die kanonische JSON-Textform nach SPEC-463 Nr. 3 aus einem Array.
