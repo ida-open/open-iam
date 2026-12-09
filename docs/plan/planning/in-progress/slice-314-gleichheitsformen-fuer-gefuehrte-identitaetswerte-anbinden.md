@@ -41,7 +41,7 @@ des Mandanten. Der Guard entscheidet über die registrierten Werte und die im se
   Mutationsphase, übrigen Quellschutz und Audit. Die Bindung der Gleichheitsformen steht diesem Slice
   und der Gleichheitsauswahl aus [Slice 305](../open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) zur Verfügung.
 - Vollständige Quellenläufe und ihre legitimen Schreibanlässe gehören nach SPEC-359 Nr. 7 zum IAM-Umfang der Welle 005.
-- Der [erfasste Schlüsselbestand](../open/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) ist
+- Der [erfasste Schlüsselbestand](../next/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) ist
   Bestandteil der produktiven Gleichheitsbindung. Reguläre Schreibvorgänge pseudonymisierter Werte trägt
   [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 

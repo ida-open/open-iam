@@ -38,7 +38,7 @@ konsistente Siegelzeile, die Vergleich, Schreiben und Schlüsselabgleich gemeins
 **Abgrenzung**
 
 - Dieser Slice liefert Bestand, transaktionale Schreibgrenze für die Initialisierung der Siegelzeile und
-  die gebundene Lesesicht. [Slice 280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) trägt
+  die gebundene Lesesicht. [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) trägt
   den periodischen Abgleich, die weiteren Aktualisierungen mit Audit und Laufanlage sowie den Worker.
 - Die Verwahrung und die Bestätigung der Vernichtung erfolgen über den vorhandenen Betreiber-Port.
 
