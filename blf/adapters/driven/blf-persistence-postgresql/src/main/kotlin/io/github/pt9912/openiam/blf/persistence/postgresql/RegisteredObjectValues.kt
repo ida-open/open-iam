@@ -30,12 +30,7 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     } else null
 
     fun physical(value: ObjectValue): RecordValue? = when (value) {
-        is TypedValue.Text -> when (definition.dataType) {
-            DataType.TEXT -> if (definition.usesJsonText) RecordValue.Json(recordJson(jsonText(value.value))) else null
-            DataType.ENUM -> value.takeIf { definition.pseudonymization == Pseudonymization.NONE }
-            DataType.UUID -> UUID.fromString(value.value).takeIf { it.toString() == value.value }?.let { RecordValue.Uuid(it) }
-            else -> null
-        }
+        is TypedValue.Text -> physicalText(value)
         is TypedValue.Integer -> value.takeIf { definition.dataType == DataType.INTEGER }
         is TypedValue.Bool -> value.takeIf { definition.dataType == DataType.BOOLEAN }
         is PseudonymizedValue -> TypedValue.Text(value.form).takeIf { definition.pseudonymization != Pseudonymization.NONE }
@@ -45,6 +40,13 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         is ObjectValue.TextList -> listValue(value.values.map(::jsonText), DataType.TEXT)
         is ObjectValue.IntegerList -> listValue(value.values, DataType.INTEGER)
         UndeterminedValue -> null
+    }
+
+    private fun physicalText(value: TypedValue.Text): RecordValue? = when (definition.dataType) {
+        DataType.TEXT -> if (definition.usesJsonText) RecordValue.Json(recordJson(jsonText(value.value))) else null
+        DataType.ENUM -> value.takeIf { definition.pseudonymization == Pseudonymization.NONE }
+        DataType.UUID -> UUID.fromString(value.value).takeIf { it.toString() == value.value }?.let { RecordValue.Uuid(it) }
+        else -> null
     }
 
     fun searchable(value: ObjectValue): RecordValue? = try {
