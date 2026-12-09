@@ -17,8 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** `SPEC-462` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` · `SPEC-309` ·
-`ARC-004` · `ARC-087`
+**Berührte Spec-Stellen:** `SPEC-462` · `SPEC-457` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` ·
+`SPEC-309` · `ARC-004` · `ARC-087`
 
 **Verantwortlich:** —
 
@@ -100,6 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-process` (`ProcessKernel`) | update | Zwei Kandidaten und Wahl beim Befehl, Sperre, Wegwechsel |
+| `blf-api`, `blf-engine` | ergänzen | Kandidaten-Auswertung mit Positionsbelegen nach SPEC-457 |
 | `blf-engine` und Prozessanbindung | update | Versionsherkunft lesen und Feld- und Wegbelege der Prozessschreibung erzeugen |
 | `open-iam-access` (`AssignmentGate`) | update | Reihenfolge der Sperren nach `SPEC-386` Nr. 6 (heute Instanz vor Objekt, ohne Rechtezähler) |
 | Durchstich-Tests | neu | Fälle aus §2 mit erzwungener Reihenfolge |
