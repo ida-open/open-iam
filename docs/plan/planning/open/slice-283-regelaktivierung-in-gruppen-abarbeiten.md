@@ -80,7 +80,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Kernwelle ist offen. Voraussetzung für den Worker und die Textursache ist
-[slice-292](../in-progress/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md).
+[slice-292](../done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md).
 Der Aktivierungsweg kann die betroffenen Berechnungsregeln typbezogen vergleichen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
