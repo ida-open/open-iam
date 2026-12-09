@@ -14,6 +14,8 @@ import java.util.concurrent.atomic.AtomicReference
 class ProcessWorker(
     private val port: BackgroundWorkPort,
     private val idleWait: Duration = Duration.ofSeconds(1),
+    private val withAdapter: Boolean = false,
+    private val cleanupInterval: Duration = Duration.ofHours(1),
 ) : AutoCloseable {
     private var thread: Thread? = null
 
@@ -24,6 +26,7 @@ class ProcessWorker(
 
     init {
         require(!idleWait.isNegative && !idleWait.isZero) { "idleWait ist mehr als 0" }
+        require(cleanupInterval >= Duration.ofSeconds(1)) { "EVENT_CAUSES_CLEANUP_INTERVAL ist mindestens eine Sekunde" }
     }
 
     @Synchronized
@@ -38,9 +41,15 @@ class ProcessWorker(
     }
 
     private fun loop() {
+        val activity = if (withAdapter) BackgroundWork.PROCESS_WAKE else BackgroundWork.PROCESS_STEP
+        var nextCleanup = System.nanoTime()
         while (!stopped) {
             val more = try {
-                port.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants).more
+                val now = System.nanoTime()
+                if (now - nextCleanup >= 0L && !port.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.AllTenants).more) {
+                    nextCleanup = now + cleanupInterval.toNanos()
+                }
+                port.runDue(activity, WorkScope.AllTenants).more
             } catch (failure: RuntimeException) {
                 lastFailure.set(failure)
                 false
