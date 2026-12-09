@@ -57,7 +57,8 @@ schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeu
 d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
 Der Quellschutzfall prüft Wertgleichheit und wertfreies Audit. Der fachliche Urheber steht in
 Versionsherkunft und Outbox. Die pseudonymisierte Abfrage prüft deterministische Form und Token mit
-beibehaltenem Objektstand, Tresorverweis und Befehls-Replay. Ein beim Provider fehlender erfasster
+beibehaltenem Objektstand, Tresorverweis und Befehls-Replay. Eine gewöhnliche Änderung führt das vorhandene
+Token mit einem zusätzlichen Versionsverweis fort. Ein beim Provider fehlender erfasster
 MAC-Schlüssel beendet den Vergleich wertfrei, auch wenn die gespeicherte Form weiterhin berechenbar ist.
 
 Die Schlüsselbestandsprobe liest erfasste gebrauchte MAC-Schlüssel auch nach erneuter Komposition.

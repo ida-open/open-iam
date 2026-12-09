@@ -66,7 +66,9 @@ class SourcePseudonymEqualityDurchstichTest {
     private val prior = PseudonymizedValue(keys.deterministic(DETERMINISTIC, CLEAR_NFC))
     private val free = PseudonymizedValue(keys.deterministic(FREE, CLEAR_NFC))
     private val tokenized = PseudonymizedValue("T1.$token")
-    private val fields = mapOf(DETERMINISTIC to prior, FREE to free, TOKENIZED to tokenized)
+    private val fields = mapOf(
+        DETERMINISTIC to prior, FREE to free, TOKENIZED to tokenized, PLAIN to TypedValue.Text(PLAIN_ORIGINAL),
+    )
 
     @Test
     fun `geführte gleiche Werte behalten Form, Version und Tresorverweis`(@TempDir work: Path) {
@@ -88,6 +90,7 @@ class SourcePseudonymEqualityDurchstichTest {
                 seed(app)
                 verifySourceWrites(app)
                 verifyUnchangedState(app, url)
+                verifyRetainedReference(app)
             }
         }
     }
@@ -99,6 +102,7 @@ class SourcePseudonymEqualityDurchstichTest {
         assertEquals(1L, change("same-deterministic", DETERMINISTIC, CLEAR_DECOMPOSED).version)
         assertEquals(1L, change("same-deterministic", DETERMINISTIC, CLEAR_NFC).version)
         assertEquals(1L, change("same-token", TOKENIZED, CLEAR_NFC).version)
+        assertEquals(1L, change("same-plain", PLAIN, PLAIN_ORIGINAL).version)
         rejected(ErrorCode.COMMAND_ID_CONFLICT) { change("same-deterministic", DETERMINISTIC, DIFFERENT) }
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("different", DETERMINISTIC, DIFFERENT) }
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("remove", TOKENIZED, null) }
@@ -137,6 +141,19 @@ class SourcePseudonymEqualityDurchstichTest {
                     assertFalse(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name in reasons)
                 }
             }
+        }
+    }
+
+    private fun verifyRetainedReference(app: Basiskomposition) {
+        val update = ObjectUpdate("plain-change", TYPE, identity, 1, mapOf(PLAIN to TypedValue.Text(PLAIN_CHANGED)))
+        assertEquals(2L, app.commands.update(caller, update).version)
+        assertEquals(2L, app.commands.update(caller, update).version)
+        app.unitOfWork.execute(scope) { tx ->
+            val versions = store.versions(tx, tenant, TYPE, identity)
+            assertEquals(listOf(1L, 2L), versions.map { it.version })
+            assertTrue(versions.all { it.properties[TOKENIZED] == tokenized })
+            val entry = app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, TOKENIZED), token)
+            assertEquals(2L, entry?.refCount)
         }
     }
 
@@ -208,6 +225,9 @@ class SourcePseudonymEqualityDurchstichTest {
         const val DETERMINISTIC = "x_managed_deterministic"
         const val TOKENIZED = "x_managed_token"
         const val FREE = "x_free_pseudonym"
+        const val PLAIN = "x_plain"
+        const val PLAIN_ORIGINAL = "Initialzustand"
+        const val PLAIN_CHANGED = "Geänderter Zustand"
         const val CLEAR_NFC = "Å-Wert"
         const val CLEAR_DECOMPOSED = "A\u030a-Wert"
         const val DIFFERENT = "Anderer Wert"
@@ -221,6 +241,7 @@ private data class SourcePseudonymFields(
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val x_managed_deterministic: String?,
     @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_managed_token: String?,
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val x_free_pseudonym: String?,
+    val x_plain: String?,
 )
 
 private object SourcePseudonymTypes : TypeModuleProvider {
