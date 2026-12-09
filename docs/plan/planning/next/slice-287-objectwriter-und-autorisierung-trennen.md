@@ -39,11 +39,11 @@ für ihre Änderungen. Der aufrufende Anwendungsfall führt die Transaktion, ste
 **Ausdrücklich NICHT in diesem Slice**
 
 - `delete`, direkte und eingebettete Relationsänderungen und Objekt- und Relationslisten liefert
-  [slice-181](slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
+  [slice-181](../open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
   Die Schreibfälle ergänzen dort die passenden Wirkungen im Writer. Die Leseoperationen benötigen ihn nicht.
 - Die Umsetzung von Prozessbefehlen und die Nutzung des Writers aus IAM-Modulen folgen in deren Anwendungsfällen.
   Der Writer trägt den internen Vertrag, den sie verwenden. Die Auslieferung der Policy trägt
-  [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - Vorrang beim Neuberechnen und Änderung der Ausgabe von `writeBack` gehören zur Neuberechnung. Ihr bereits
   produktiver Abschluss samt Lease-Fencing bleibt beim bestehenden Aufrufer.
 
