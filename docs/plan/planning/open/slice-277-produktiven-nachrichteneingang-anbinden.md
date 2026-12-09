@@ -33,18 +33,28 @@ Prüfwert und Urhebern und quittiert gegenüber dem Adapter zum spezifizierten Z
 
 **Abgrenzung:** [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) baut
 `MSG-CT-15` mit dem Mittel für eine ausstehende Verarbeitung und
-bindet den Fall an die Kernumsetzung. Brokerprodukte, Broker-Initialisierung und Aufbewahrungsworker
-haben eigene Träger. Der lokale Versand- und Verarbeitungspfad behält seine eigenen Quittungsregeln.
+bindet den Fall an die Kernumsetzung. Dieser Slice liefert den transaktionalen Rollenanschluss für
+`recalculation`. [Slice 288](slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
+verwendet ihn für den fachlichen Calculation-Consumer und belegt die gemeinsame Rückwärtssuche mit `E2E-002`.
+[Slice 278](slice-278-produktive-prozessports-anbinden.md) trägt die
+`ExpectedEvent`-Vormerkung beim Prozesseingang und ihre Wiedervorlage an wartende Instanzen. Slice 289 trägt
+Wirkbeginn und Abbruch bei Aktivierung. Die Rollenbindung quittiert eine fehlende Fachwirkung nicht als Erfolg.
+Brokerprodukte, Broker-Initialisierung und Aufbewahrungsworker haben eigene Träger. Der lokale Versand- und
+Verarbeitungspfad behält seine Quittungsregeln. Kafka bleibt der Adapterwelle nach der Roadmap zugeordnet
+([ADR-0036](../../adr/0036-kafka-als-produkt-des-broker-adapters.md), Status `Proposed`).
 
 ## 2. Definition of Done
 
 - [ ] Der produktive Port ordnet gebundene Abonnements den Rollen zu. Er leitet den Mandanten aus der Nachricht
       ab, liest den `OutboxTrace` in der Mandantentransaktion und prüft Frist und `CauseSet` vor dem Prüfwert.
-- [ ] Eine gültige Nachricht nutzt den gebundenen fachlichen Verbraucher. Ein gezielter Test je Rolle und ein
-      erneuter Empfang derselben `eventId` belegen idempotente Kernwirkungen und den Zustellvertrag für
-      erklärte Verbraucher.
+- [ ] Eine gültige Nachricht erreicht den für das Abonnement gebundenen Handler in der vorgesehenen
+      Transaktionsgrenze. Je Rolle belegt ein Porttest Dispatch und Wiederholung; bei erklärten Verbrauchern
+      belegt er Quittung und erneute Zustellung nach `RETRY`. Die produktive Rollenbindung ist im Handoff angegeben.
+      Der Anschluss für `recalculation` ist mit dem neutralen Testadapter für Slice 288 aufrufbar. Die fachlichen
+      Nachweise für Regelpfade und Prozessvormerkung liegen bei den in §1 benannten Trägern.
 - [ ] Tests am Port belegen Commit vor `ACKNOWLEDGE`, endgültige Abweisung ohne Wirkung und `RETRY` bei
       temporärem Fehler oder Rollback. Der Integritätsfall verändert Prüfwertfelder und prüft die Abweisungsmetrik.
+      Die Übergangsprobe aus §4 zeigt, dass alte Zeilen unverändert bleiben und neue Zeilen verarbeitbar sind.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` mit geprüftem Commit.
 - [ ] Dokumentation angepasst, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
@@ -58,22 +68,42 @@ haben eigene Träger. Der lokale Versand- und Verarbeitungspfad behält seine ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-engine`: Nachrichteneingang und `OutboxEventWriter` | neu / Update | Eingang an `UnitOfWork` und `OutboxStore.trace` binden. Der Schreiber bildet den derzeitigen Prüfwert aus dem Body. Sender und Empfänger brauchen gemeinsam dieselbe längenkodierte Form aus `SPEC-402` Nr. 3 g). |
-| `blf-engine`: `RecalculationScheduler` und Bindung der Teilnehmer | Update | Bestehende fachliche Verarbeitung für Neuberechnung, Prozesse und erklärte Verbraucher nach bestandener Eingangsprüfung anbinden. |
+| `blf-engine`: Rollen-Dispatch und Teilnehmerbindung | neu / Update | Transaktionaler Dispatch nach Eingangsprüfung, fachliche Wirkungen nach §1. |
 | `blf-engine`: Tests am Driving Port | neu | Zustellung, falscher Mandant und veränderter Prüfwert, exakte Fristgrenze, Zustellung vor `sentAt`, Rollenfilter, Doppelzustellung und Commitfehler. |
 
 `OutboxStore.trace` liefert die Metadaten auch nach dem Versand. Die Nachrichtenfelder bleiben für die
 Prüfwertbildung bytegenau. Urheber kommen allein aus der Outbox. Der Rollenpfad verarbeitet die Nachricht
 in der vorgesehenen Transaktionsgrenze. Ein globales `handledAt` kann nicht als gemeinsamer Empfangsmarker
-für mehrere Abonnements dienen. Beim Prozesspfad nutzt die Komposition den vorhandenen `ProcessStarter`
-und die spezifizierte Vormerkung für wartende Instanzen.
+für mehrere Abonnements dienen. `ProcessStarter` kann Instanzen anlegen. Die Rolle `process` benötigt für
+SPEC-462 Nr. 6 zusätzlich den gemeinsamen Eingang für Vormerkung und Instanzanlage unter der
+Korrelationssperre. Der Prozesshandler verwendet `occurredAt` und `causes` aus dem Outbox-Trace. Bis der
+Fachhandler bindbar ist, gilt der Anschluss allein als Dispatch-Beleg. Für erklärte Verbraucher gelten
+Auswahl und Quittung nach SPEC-492 Nr. 8. `receive` liefert vor `READY` und nach dem Aufnahmestopp `RETRY`
+(SPEC-428 Nr. 2 b)).
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`): Die Welle ist eröffnet. Die Implementierungsträger für die vorgesehenen Rollen
-sind anhand von `SPEC-026`, `SPEC-462` Nr. 6 und `SPEC-492` Nr. 8 benannt. Für ausstehende und bereits versandte
-Altzeilen liegt ein Übergangsbeleg vor. `SPEC-402` Nr. 3 g) und h) bindet den Übergang an die unveränderlichen
-Outbox-Zeilen und Nachrichten sowie an die Prüfung über die vier längenkodierten Nachrichtenfelder bei jeder
-Zustellung. Für fachliche Folgen aus abgewiesenen Altzeilen ist der Nachhol- oder Wiederanlaufweg geklärt.
+**Start** (`next` → `in-progress`): Die Welle ist eröffnet. Dispatch-Grenze und Träger für `recalculation`,
+`process` und erklärte Verbraucher sind anhand von SPEC-026, SPEC-462 Nr. 6 und SPEC-492 Nr. 8 festgehalten.
+Für das erste Profil ist der Übergangsbeleg unten vor dem Claim am festgehaltenen Quellstand zu führen.
+Der Planstatus allein ersetzt den Beleg nicht.
+
+- **Erstprofil:** Im vorhandenen PostgreSQL-Durchstich-Aufbau das Schema für `Basiskomposition` neu aus dem
+  gepinnten Grundschema erzeugen. Vor dem ersten Writer und vor Freigabe des Testadapters liefert die Abfrage
+  `SELECT count(*) FROM blf_outbox` auf genau dieser Datenbank `0`. Der Beleg nennt Quellstand und
+  Schemaerzeugung, die frische DB fasst alle Mandanten. Der Testadapter hat in diesem Aufbau keine frühere
+  Zustellung. Ein separater Bestandsaufbau zeigt auf gleichem Schema eine ausstehende Altzeile und eine lokal
+  abgeschlossene Altzeile, jeweils mit altem Body-Prüfwert. Die nachstehende Freigabeprüfung erkennt die
+  ausstehende Zeile; die abgeschlossene bleibt nach SPEC-492 Nr. 7 d) vom Brokerübergang ausgeschlossen.
+  Beide Altzeilen und ihre Prüfwerte bleiben unverändert. Die endgültige Intake-Abweisung einer zugestellten
+  Altzeile und die Verarbeitung der Neuzeile nach SPEC-402 Nr. 3 g) und h) gehören zum Lieferbeleg.
+- **Übernahme einer Installation:** Vor Freigabe alle Altwriter und andere Nachrichtenproduzenten am
+  Umschaltpunkt anhalten. Nach vollständiger lokaler Verarbeitung und bei weiterhin stillstehenden Writern
+  muss `SELECT count(*) FROM blf_outbox WHERE sent_at IS NULL` auf der gemeinsamen Datenbank installationsweit
+  `0` liefern. Falls vorher ein Broker im Einsatz war, ist die Abarbeitung aller betroffenen Abonnements
+  zusätzlich am tatsächlichen Adapter nachzuweisen. Das PostgreSQL-Ergebnis allein erfasst keinen
+  Broker-Rückstand. Bei nicht belegbarer Abarbeitung braucht die Bestandsübernahme einen eigenen fachlichen
+  Wiederanlaufentscheid. SPEC-402 Nr. 3 g) und h) gilt ohne Umschreiben historischer Prüfwerte.
 
 **Rückführungen:**
 
@@ -90,7 +120,8 @@ für `MSG-CT-15` zur Verfügung.
 
 ## 6. Risiken und offene Punkte
 
-- Ein alter Body-Prüfwert weist bereits ausstehende Zustellungen ab. **Ausgang:** bei Closure.
+- Ein alter Body-Prüfwert ergibt bei eingehender Altzustellung `EVENT_MESSAGE_MISMATCH`. Der Übergangsbeleg
+  trägt ausschließlich das nachgewiesene Profil. **Ausgang:** bei Closure.
 - Ein Empfangsvermerk wirkt versehentlich über mehrere Rollen. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

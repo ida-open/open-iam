@@ -34,8 +34,9 @@ Lesen über `ProcessInstanceQueryPort` aus demselben persistenten Prozesszustand
 **Abgrenzung:** Die Prozess-Engine und ihr Adapter bleiben eigener Lieferumfang. `advance` ist der interne
 Rückruf des Prozess-Adapters. Die benannten Szenarien `REG-E2E-018`, `SEC-95`, `E2E-040` und `SEC-93`
 bindet [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) an die Kernports.
-Der Nachrichteneingang hat seinen Träger in
-[slice-277](slice-277-produktiven-nachrichteneingang-anbinden.md).
+Den Rollen-Dispatch zum Prozesseingang trägt
+[slice-277](slice-277-produktiven-nachrichteneingang-anbinden.md). Die gemeinsame Aufnahme und
+Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dieses Slice.
 
 ## 2. Definition of Done
 
@@ -46,7 +47,9 @@ Der Nachrichteneingang hat seinen Träger in
       `get` und `list` lassen Zustand und Audit unverändert.
 - [ ] Der lokale `PROCESS_STEP`-Pfad und `advance` nutzen dieselbe Schrittausführung. Die Komposition mit
       `ProcessExecution` liefert den dauerhaften `PROCESS_WAKE`-Pfad nach Commit und führt lokal keine Schritte aus.
-      Tests beobachten Wiederholung und beide Konfigurationen an der Bindungsgrenze.
+      Die Vormerkung verbindet beide Konfigurationen mit derselben Korrelationssperre. Die Fälle belegen
+      die Ankunft vor Instanzanlage, die passende wartende Instanz, den Fall ohne vorgezogene Instanz
+      sowie Wiederholung und Ablauf.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` mit geprüftem Commit.
 - [ ] Dokumentation angepasst, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
@@ -68,6 +71,12 @@ Der Nachrichteneingang hat seinen Träger in
 `DONE`. Der Startabgleich hält insbesondere Warte- und Branch-Semantik sowie `executionPending`
 gegen die vorhandene Zustands- und Schemasicht. Die Lesesicht gibt nur die Felder aus `SPEC-491` aus.
 `subjectId` folgt einer eigenen Objektleseentscheidung. `get` und `list` verändern den Zustand nicht.
+
+Der gemeinsame Prozesseingang merkt `ExpectedEvent` auch ohne wartende Instanz vor. Der kanonische
+Sperrpfad ordnet Korrelationsschlüssel vor Instanzzeilen und trägt auch die Wiederaufnahme bei späterer
+Instanzanlage. Bereits vorgemerkte Ereignisse lösen keine zweite dauerhafte Wirkung aus. Die Aufbewahrung
+läuft über `PROCESS_CLEANUP` nach SPEC-462 Nr. 6 e). Die Fälle unterscheiden vorgemerkte Ereignisse von
+den Instanzen, deren `nextRunAt` vorgezogen wird, und belegen den `PROCESS_WAKE`-Pfad mit Adapter.
 
 ## 4. Trigger
 
