@@ -43,7 +43,9 @@ internal class RecalculationPreparation(
         val related = RelationExpressionReads(tx, stands, objects, relations)
         val values = stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { it.effect as? Effect.SetCalculated }
             .associate { effect ->
-                effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) { Evaluator.evaluate(effect.value, stored, related::follow) }
+                effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) {
+                    Evaluator.evaluate(effect.value, stored, related::follow)
+                }
             }
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {

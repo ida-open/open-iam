@@ -48,7 +48,10 @@ object Evaluator {
                 }
                 source?.let { readAttribute(expr.name, it, budget) }
             }
-            is Expr.Call -> call(expr.op, expr.args.map { evaluate(it, resource, related, budget, depth + 1) }, expr.args)
+            is Expr.Call -> {
+                val args = expr.args.map { evaluate(it, resource, related, budget, depth + 1) }
+                call(expr.op, args, expr.args)
+            }
         }
         budget.value(result)
         return result

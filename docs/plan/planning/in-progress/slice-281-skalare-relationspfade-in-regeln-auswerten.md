@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
 · [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
-[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
+[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) ·
+[LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler)
 
 **Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 · SPEC-461
 
@@ -33,8 +34,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein berechnetes Attribut kann über einen deklarierten Max-1-Relationspfad ein Attribut des Zielobjekts
-lesen.
+**Ziel:** Ein berechnetes Attribut liest über einen deklarierten Max-1-Relationspfad am Zielobjekt.
+Die Teilmenge führt `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`.
 
 **Abgrenzung**
 

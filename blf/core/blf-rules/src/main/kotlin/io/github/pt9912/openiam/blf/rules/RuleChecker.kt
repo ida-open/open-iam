@@ -162,7 +162,9 @@ object RuleChecker {
         fail: (String, String) -> Nothing,
     ): AttributeType {
         fun args(call: Expr.Call): List<AttributeType> =
-            call.args.mapIndexed { index, arg -> typeOf(arg, snapshot, snapshots, reads) { p, r -> fail(".args[$index]$p", r) } }
+            call.args.mapIndexed { index, arg ->
+                typeOf(arg, snapshot, snapshots, reads) { p, r -> fail(".args[$index]$p", r) }
+            }
 
         return when (expr) {
             is Expr.Literal -> expr.type
@@ -189,7 +191,7 @@ object RuleChecker {
             if (expr.path.isNotEmpty()) reads += AttributeRead(end.typeId, expr.name, expr.path)
             return AttributeType.UUID
         }
-        val declaration = end.attributes[expr.name] ?: fail(".name", "kein unterstütztes Skalarattribut des Typs")
+        val declaration = end.attributes[expr.name] ?: fail("", "kein Attribut des Typs")
         if (expr.path.isNotEmpty() && end.propertyDefinitions.first { it.attributeId == expr.name }.pseudonymization !=
             Pseudonymization.NONE
         ) {
