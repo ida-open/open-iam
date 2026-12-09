@@ -5,6 +5,9 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
@@ -25,7 +28,10 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import java.util.UUID
 
-/** Legt eine Gruppe von Aufgaben aus einem Aktivierungsauftrag an (LH-FA-03.a Nr. 4, SPEC-486). */
+/**
+ * Legt nach Initialisierung eine Gruppe aus einem Aktivierungsauftrag an (LH-FA-03.a Nr. 4, SPEC-486).
+ * Die Transaktion sperrt zuerst den Rechtezähler und dann den Mandantensatz (SPEC-386 Nr. 6).
+ */
 class RuleActivationWork(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
@@ -33,18 +39,26 @@ class RuleActivationWork(
     private val objects: ObjectStoreReads,
     private val standAt: (Transaction, TenantId, String, Long) -> RuleStand?,
     private val clock: Clock,
+    private val counters: CounterStore,
+    private val initialized: () -> Boolean,
     private val groupSize: Int = DEFAULT_GROUP_SIZE,
 ) : BackgroundWorkPort {
     init {
-        require(groupSize in 1 until Int.MAX_VALUE) { "Die Gruppengröße ist positiv und lässt einen Platz für die Vorschau" }
+        require(groupSize in 1 until Int.MAX_VALUE) {
+            "Die Gruppengröße ist positiv und lässt einen Platz für die Vorschau"
+        }
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
-        if (work != BackgroundWork.RULE_ACTIVATION) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        if (work != BackgroundWork.RULE_ACTIVATION) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
+        }
         return when (scope) {
             is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
             WorkScope.AllTenants -> allTenants()
-            WorkScope.Installation -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
+            WorkScope.Installation ->
+                throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
         }
     }
 
@@ -69,6 +83,7 @@ class RuleActivationWork(
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult =
         execute(TransactionScope.Tenant(tenantId)) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
             if (unknownIsError && (tenant == null || tenant.state == TenantState.DELETED)) {
                 throw BlfException(ErrorCode.TENANT_UNKNOWN)
@@ -118,11 +133,12 @@ class RuleActivationWork(
     }
 
     private fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-        repeat(ObjectComponent.TRANSACTION_MAX_ATTEMPTS) { attempt ->
+        val maximum = ObjectComponent.TRANSACTION_MAX_ATTEMPTS
+        repeat(maximum) { attempt ->
             try {
                 return unitOfWork.execute(scope, work)
             } catch (failure: TransactionFailed) {
-                if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt + 1 == ObjectComponent.TRANSACTION_MAX_ATTEMPTS) {
+                if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt + 1 == maximum) {
                     throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
                 }
             }

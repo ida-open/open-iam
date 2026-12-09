@@ -36,7 +36,8 @@ Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für di
 den Erhalt alter UUID-Aufträge und den vollständigen Abbruch eines Rollbacks mit vorhandener Paketursache.
 
 Die Paketaktivierungsprobe beobachtet offene Aufträge je betroffenem Typ, die Materialisierung mehrerer Regelstände,
-das Fortsetzen nach Neustart und den Rollback von Paketaktivierung oder Worker-Gruppe.
+das Fortsetzen nach Neustart und den Rollback von Paketaktivierung oder Worker-Gruppe. Sie prüft außerdem
+Initialisierungsgrenze, Sperrordnung und eine veränderte historische Quittung.
 
 Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach

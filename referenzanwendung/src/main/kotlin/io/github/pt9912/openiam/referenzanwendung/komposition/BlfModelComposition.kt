@@ -93,7 +93,9 @@ class BlfModelComposition(
         unitOfWork, records, authorization, audit, REGISTRY.snapshots, null,
         clock, installationId, allowlist, counters, modelCompiler = policy, activationJobs = jobs::insertActivation,
     )
-    val ruleActivation = RuleActivationWork(unitOfWork, tenants, jobs, store, catalog::activationStand, clock)
+    val ruleActivation = RuleActivationWork(
+        unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,
+    )
     private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { tx, tenant ->
         val (stand, attributes) = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
@@ -115,7 +117,10 @@ class BlfModelComposition(
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
     fun worker(): RecalculationWorker = RecalculationWorker(recalculation, activation = ruleActivation)
 
-    override fun close() = pool.close()
+    override fun close() {
+        initialized.set(false)
+        pool.close()
+    }
 
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
     fun initialize(tenant: Tenant) {

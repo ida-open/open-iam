@@ -174,7 +174,9 @@ class Basiskomposition(
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, activationJobs = jobs::insertActivation,
     )
-    val ruleActivation = RuleActivationWork(unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock)
+    val ruleActivation = RuleActivationWork(
+        unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
+    )
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
