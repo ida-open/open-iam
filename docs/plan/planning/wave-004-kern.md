@@ -109,6 +109,7 @@ vergessen wird.
 | [slice-308](open/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungen in Regelausdrücken | SPEC-186, SPEC-460 |
 | [slice-309](open/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-310](open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
+| [slice-311](open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) | Ladeaudit in Prozess und Aktivierungsarbeit | SPEC-041, SPEC-442 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -127,6 +128,8 @@ vergessen wird.
   `findByAttribute` und trägt dessen produktiven Kennungsfall aus E2E-039.
 - [Slice 310](open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) führt E2E-046
   am produktiven Prozessport und Nachrichteneingang.
+- [Slice 311](open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) trägt den Ladeaudit aus R-20
+  für Prozessschritt und Aktivierungsarbeit.
 
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
   (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und
