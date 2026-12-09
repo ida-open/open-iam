@@ -39,7 +39,7 @@ in produktiven Ausdrücken mit den spezifizierten Typen und Werten ausgewertet.
 
 - Dieser Slice trägt Zahlen, ihre Vergleiche und `toNumber`. Text-, Sammlungs- und Datumsoperationen
   haben eigene Auswertungsfälle. Zeitgrenze und Auswertungsbudget gehören zu
-  [Slice 290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+  [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - `toText` verwendet dieselbe kanonische Wertform in seiner Ausdrucksfamilie. Die Speicherung und
   Rückschreibung behalten die bestehenden Typregeln der registrierten Attribute.
 
