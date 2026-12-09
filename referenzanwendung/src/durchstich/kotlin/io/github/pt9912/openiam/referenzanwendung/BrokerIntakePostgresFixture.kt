@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.LocalEventConsumer
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.MessagePublisher
@@ -30,6 +31,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
+import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
@@ -88,8 +90,9 @@ internal class BrokerIntakePostgresFixture(private val url: String, name: String
         adapter: OutboxStore = outbox,
         work: UnitOfWork = unit,
         verified: Boolean = true,
+        lifecycle: LifecycleWorkAdmission = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) },
     ): BrokerMessageIntake = BrokerMessageIntake(
-        binding(handlers, request, consumers), work, adapter, { now }, observed,
+        binding(handlers, request, consumers), work, adapter, { now }, observed, lifecycle,
     ).also { if (verified) it.verifyBroker(ProbeBrokerPublisher(), Durability.REQUIRED) }
 
     fun markSent(message: InboundMessage) {

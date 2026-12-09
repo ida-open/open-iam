@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BrokerConsumers
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
+import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InboundMessage
@@ -9,16 +10,20 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InitializationRequest
 import io.github.pt9912.openiam.blf.api.InitializationParticipant
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.LocalEventConsumer
 import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
+import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
+import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CAUSES
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CONSUMER
@@ -39,6 +44,7 @@ import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -249,8 +255,9 @@ class BrokerIntakePostgresTest {
         val enteredCommit = CountDownLatch(1)
         val finishCommit = CountDownLatch(1)
         val borrowed = AtomicInteger()
+        val lifecycle = LifecycleWorkAdmission()
         val work = PostgresUnitOfWork {
-            borrowed.incrementAndGet()
+            check(borrowed.incrementAndGet() == 1) { "Keine weitere Transaktion nach dem Aufnahmestopp" }
             val connection = fixture.connection()
             object : Connection by connection {
                 override fun commit() {
@@ -260,12 +267,15 @@ class BrokerIntakePostgresTest {
                 }
             }
         }
-        val port = fixture.port(mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")), work = work)
+        val port = fixture.port(
+            mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")), work = work, lifecycle = lifecycle,
+        )
         val malformed = InboundMessage("missing", emptyMap(), byteArrayOf())
         assertEquals(IntakeResult.RETRY, port.receive(PROCESS, malformed))
         assertEquals(0, borrowed.get())
         assertTrue(fixture.observed.counts.isEmpty())
 
+        lifecycle.transitionTo(LifecycleState.READY)
         port.startWorkers()
         Executors.newSingleThreadExecutor().use { worker ->
             val response = worker.submit<IntakeResult> { port.receive(PROCESS, message) }
@@ -274,6 +284,10 @@ class BrokerIntakePostgresTest {
                 assertFalse(response.isDone)
                 assertEquals(0L, fixture.committed("process"))
                 assertEquals(1, port.pendingDeliveries())
+                lifecycle.transitionTo(LifecycleState.SHUTTING_DOWN)
+                assertEquals(LifecycleState.SHUTTING_DOWN, lifecycle.state())
+                assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+                assertEquals(1, borrowed.get(), "der wirksame Lifecycle-Wechsel geht dem Stoppsignal voraus")
                 port.stopWorkers()
                 port.startWorkers()
                 assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
@@ -338,6 +352,8 @@ class BrokerIntakePostgresTest {
 
         adapter.verdict = BrokerVerdict.VERIFIED
         assertEquals(BrokerVerdict.VERIFIED, port.verifyBroker(adapter, Durability.REQUIRED))
+        assertEquals(BrokerVerdict.VERIFIED, port.verifyBroker(adapter, Durability.REQUIRED))
+        assertEquals(2, adapter.requests.size)
         val verification = adapter.requests.last()
         assertEquals(Durability.REQUIRED, verification.durability)
         assertEquals(
@@ -351,6 +367,47 @@ class BrokerIntakePostgresTest {
         assertEquals(0L, fixture.committed("recalculation"))
         lifecycle.stopWorkers()
         assertEquals(IntakeResult.RETRY, intake.receive(PROCESS, message))
+    }
+
+
+    @Test
+    fun `gleichzeitige Brokerpruefungen teilen den ersten bestaetigten Erfolg`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-verify-race")
+        val port = fixture.port(mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")), verified = false)
+        val inAdapter = CountDownLatch(1)
+        val finish = CountDownLatch(1)
+        val secondStarted = CountDownLatch(1)
+        val attempts = AtomicInteger()
+        val adapter = object : MessagePublisher {
+            override fun verify(request: BrokerVerification): BrokerVerdict {
+                if (attempts.incrementAndGet() == 1) {
+                    inAdapter.countDown()
+                    check(finish.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                }
+                return BrokerVerdict.VERIFIED
+            }
+
+            override fun publish(message: OutboundMessage) = error("Kein ausgehender Versand im Eingangstest")
+        }
+        Executors.newFixedThreadPool(2).use { workers ->
+            val first = workers.submit<BrokerVerdict> { port.verifyBroker(adapter, Durability.REQUIRED) }
+            try {
+                assertTrue(inAdapter.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                val second = workers.submit<BrokerVerdict> {
+                    secondStarted.countDown()
+                    port.verifyBroker(adapter, Durability.REQUIRED)
+                }
+                assertTrue(secondStarted.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                assertThrows<TimeoutException> { second.get(200, TimeUnit.MILLISECONDS) }
+                assertEquals(1, attempts.get())
+                finish.countDown()
+                assertEquals(BrokerVerdict.VERIFIED, first.get(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                assertEquals(BrokerVerdict.VERIFIED, second.get(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                assertEquals(1, attempts.get())
+            } finally {
+                finish.countDown()
+            }
+        }
     }
 
 

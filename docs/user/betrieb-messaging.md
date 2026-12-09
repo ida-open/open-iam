@@ -235,16 +235,23 @@ Installationskennung, den Modul- und Anwendungsdeklarationen für Prozessereigni
 Initialisierungsanfrage und den gebundenen Handlern. Sie übergibt die Bindung an
 `BrokerMessageIntake`. Die Komposition meldet diese Instanz beim Adapter als
 `MessageIntakePort` und beim Lebenszyklus als `InitializationParticipant` an.
+Für den aktuellen Zustand verwenden der Lebenszyklus und der Intake dieselbe
+`LifecycleWorkAdmission`. Der Lebenszyklus schreibt dort seine Übergänge und liefert aus
+ihr `FrameworkLifecycle.state()`.
 
-In der Brokerphase ruft die Komposition `verifyBroker(publisher, durability)` auf. Der
-Aufruf reicht die Abonnementnamen und Typmengen an `MessagePublisher.verify`. Die Rolle
-`process` erhält die Grundtypen der Objekt- und Relationsereignisse sowie die Typen der
-gebundenen Modul- und Anwendungsdeklarationen, einschließlich der Typen für wartende
-Instanzen. Für `process` und `recalculation` entsteht nur bei gebundenem Fachhandler ein
-Abonnement. Der Adapter startet den Empfang nach `VERIFIED`. Der Kernport nimmt ihn erst
-mit `VERIFIED` und dem lokalen Startsignal des Lebenszyklus an. Der Aufnahmestopp sperrt
-weitere Zustellungen. Nach erfolgreicher Prüfung verwendet der Prozess den erhaltenen
-Prüfstand bis zur nächsten Initialisierung.
+In der Brokerphase ruft die Komposition `verifyBroker(publisher, durability)` mit dem gebundenen
+Adapter und der konfigurierten Dauerhaftigkeit auf. Der Aufruf reicht die Abonnementnamen
+und Typmengen an `MessagePublisher.verify`. Die Rolle `process` erhält die Grundtypen der
+Objekt- und Relationsereignisse sowie die Typen der gebundenen Modul- und Anwendungsdeklarationen
+einschließlich der Typen für wartende Instanzen. Für `process` und `recalculation` entsteht nur
+bei gebundenem Fachhandler ein Abonnement. Nach dem ersten `VERIFIED` liefert eine weitere
+Prüfansteuerung den festgehaltenen Erfolg.
+
+Der Adapter startet den Empfang nach `VERIFIED`. Der Kernport nimmt ihn mit `VERIFIED`,
+`READY` und dem lokalen Startsignal des Lebenszyklus an. Der Übergang nach
+`SHUTTING_DOWN` sperrt weitere Annahmen im selben Zustandswechsel. Bereits angenommene
+Zustellungen laufen innerhalb der Frist des Lebenszyklus weiter. Die dabei noch offenen
+Zustellungen sind über `pendingDeliveries()` beobachtbar.
 
 Der Port liest Urheber und Zeit aus der Outbox im Mandanten des empfangenen Headers. Er prüft die
 Aufbewahrungsfrist und anschließend den Digest über Typ, die beiden Identifikationsheader und den

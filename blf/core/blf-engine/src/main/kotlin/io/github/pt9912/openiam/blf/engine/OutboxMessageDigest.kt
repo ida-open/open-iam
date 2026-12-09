@@ -9,7 +9,8 @@ internal object OutboxMessageDigest {
     fun hex(type: String, tenantId: String, messageId: String, body: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256")
         val prefix = ByteBuffer.allocate(Long.SIZE_BYTES)
-        for (part in listOf(type.encodeToByteArray(), tenantId.encodeToByteArray(), messageId.encodeToByteArray(), body)) {
+        val parts = listOf(type.encodeToByteArray(), tenantId.encodeToByteArray(), messageId.encodeToByteArray(), body)
+        for (part in parts) {
             prefix.clear().putLong(part.size.toLong())
             digest.update(prefix.array())
             digest.update(part)

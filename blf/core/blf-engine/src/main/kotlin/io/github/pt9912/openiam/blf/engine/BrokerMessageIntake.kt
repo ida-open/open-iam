@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationParticipant
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
@@ -23,15 +24,19 @@ class BrokerMessageIntake(
     private val outbox: OutboxStore,
     private val clock: Clock,
     observability: ObservabilityPort,
+    lifecycle: LifecycleWorkAdmission,
 ) : MessageIntakePort, InitializationParticipant {
-    private val admission = BrokerIntakeAdmission()
+    private val admission = BrokerIntakeAdmission(lifecycle)
+    private val brokerCheck = Any()
     private val signals = BrokerIntakeSignals(observability, clock)
 
-    /** Prüfung der eigenen Abonnements in der Brokerphase nach SPEC-429 Nr. 9. */
-    fun verifyBroker(publisher: MessagePublisher, durability: Durability): BrokerVerdict =
+    /** Prüfung mit dem gebundenen Adapter und der Dauerhaftigkeit dieser Initialisierung (SPEC-429 Nr. 9). */
+    fun verifyBroker(publisher: MessagePublisher, durability: Durability): BrokerVerdict = synchronized(brokerCheck) {
+        if (admission.isBrokerVerified()) return BrokerVerdict.VERIFIED
         publisher.verify(binding.verification(durability)).also {
             if (it == BrokerVerdict.VERIFIED) admission.brokerVerified()
         }
+    }
 
     override fun startWorkers() = admission.start()
 
@@ -112,36 +117,36 @@ class BrokerMessageIntake(
     private class RetryDelivery : RuntimeException()
 }
 
-/** Lokales Aufnahmesignal der Initialisierung. Ein Stopp bleibt auch bei verspätetem Startsignal wirksam. */
-private class BrokerIntakeAdmission {
-    private enum class State { WAITING, ACCEPTING, STOPPED }
-
-    private val monitor = Any()
-    private var state = State.WAITING
+/** Aufnahme, lokale Signale und der Zustand des FrameworkLifecycle verwenden dieselbe Sperre. */
+private class BrokerIntakeAdmission(private val lifecycle: LifecycleWorkAdmission) {
+    private var started = false
+    private var stopped = false
     private var count = 0
     private var verified = false
 
-    fun start() = synchronized(monitor) {
-        if (state == State.WAITING) state = State.ACCEPTING
+    fun start() = lifecycle.coordinate { state ->
+        if (state == LifecycleState.READY && !stopped) started = true
     }
 
-    fun stop() = synchronized(monitor) {
-        state = State.STOPPED
+    fun stop() = lifecycle.coordinate {
+        stopped = true
     }
 
-    fun brokerVerified() = synchronized(monitor) {
+    fun brokerVerified() = lifecycle.coordinate {
         verified = true
     }
 
-    fun enter(): Boolean = synchronized(monitor) {
-        if (state != State.ACCEPTING || !verified) return false
+    fun isBrokerVerified(): Boolean = lifecycle.coordinate { verified }
+
+    fun enter(): Boolean = lifecycle.coordinate { state ->
+        if (state != LifecycleState.READY || !started || stopped || !verified) return@coordinate false
         count++
         true
     }
 
     fun leave() {
-        synchronized(monitor) { count-- }
+        lifecycle.coordinate { count-- }
     }
 
-    fun pending(): Int = synchronized(monitor) { count }
+    fun pending(): Int = lifecycle.coordinate { count }
 }
