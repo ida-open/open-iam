@@ -21189,7 +21189,7 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
 
 | Kotlin-/Java-Typ | Datentyp | Schemaformat: Typ und Schlüssel |
 |---|---|---|
-| `String` | `TEXT` | `text`; `max_length` nur bei `@Size(max)` an einem nicht pseudonymisierten Attribut, sonst ohne Längenangabe |
+| `String` | `TEXT` | `json` für nicht pseudonymisierten skalaren Objekttext (Nr. 5) |
 | `Long`, `Int`, `Short` (auch Java-Entsprechungen) | `INTEGER` (64 Bit) | `biginteger` |
 | `BigDecimal` | `DECIMAL` | `decimal` mit `precision` und `scale` aus `@Decimal` |
 | `Boolean` | `BOOLEAN` | `boolean` |
@@ -21217,6 +21217,14 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
    der ausgegebenen Schemadatei erzeugt allein der Adapter aus den Typen und seinen eigenen Vorgaben (SPEC-470 Nr. 5).
 4. **Erweiterungsattribute:** Für ein Erweiterungsattribut (SPEC-253 Nr. 8) gelten dieselben Datentypen, Ergänzungen und
    Abbildungen wie bei jedem Attribut; seine Spalte heißt `a_<attributeId>` (also `a_x_<name>`, SPEC-256 Nr. 2).
+5. **Skalarer Objekttext:** Nicht pseudonymisiertes `TEXT` wird in der Objektspalte und im entsprechenden Eintrag
+   der Historie (SPEC-256 Nr. 2) gleich dargestellt. Ein Wert ohne U+0000 ist ein JSON-String. Ein Wert mit
+   U+0000 ist das JSON-Objekt `{ "textParts": [<Textstücke>] }` mit genau diesem Schlüssel. Die Liste enthält
+   die mindestens zwei JSON-Strings zwischen den Nullzeichen einschließlich leerer Stücke am Anfang, zwischen
+   aufeinanderfolgenden Nullzeichen und am Ende. Beim Lesen wird zwischen die Stücke je ein U+0000 gesetzt.
+   Text, dessen Wortlaut einem solchen Objekt gleicht, bleibt ein JSON-String. Vorhandene JSON-Strings der
+   Historie bleiben lesbar. Ein fehlender oder unbestimmter Wert folgt SPEC-256 Nr. 2.
+   `@Size` zählt die Codepunkte des fachlichen Werts (SPEC-460 Nr. 8).
 
 ### SPEC-255 — Snapshot-Ableitung, Version und Vergleich
 1. **Ableitung:** Aus der Deklaration eines Typs entsteht je Typ ein `SchemaSnapshot` (SPEC-002). `propertyDefinitions`
@@ -21317,7 +21325,7 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
 
 ### SPEC-256 — Persistenzschema: Ableitung der Schemadatei
 Der Adapter `blf-persistence-postgresql` leitet aus den Snapshots der registrierten Typen eine Schemadatei im
-Schemaformat `1.0` ab (SPEC-470) und führt nie DDL aus. Die Ableitung ist eine öffentliche Funktion des Adapters; wer
+Schemaformat nach SPEC-470 Nr. 8 ab und führt nie DDL aus. Die Ableitung ist eine öffentliche Funktion des Adapters; wer
 sie aufruft (der Build der Anwendung) und was daraus entsteht, bestimmt die Anwendung. Die Datei liegt als Artefakt
 vor, ihre Verwendung ist Hilfe, kein Zwang.
 1. **Datei:** Kopf nach SPEC-470 Nr. 2 mit `name` `open-iam` und der konstanten `version` `1.0.0` (die Version des
@@ -21344,6 +21352,15 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    Werte (SPEC-340 Nr. 7); deren Attributspalte ist `NULL`, und `state` der Historie trägt die Kennzeichnung. Bei einem
    erweiterten Typ (SPEC-253 Nr. 9) trägt dieselbe Tabelle auch die Spalten der Erweiterungen (`a_x_<name>`) und `state`
    alle Attribute; es gibt keine zweite Tabelle je Erweiterung. Jede Tabelle der Schemadatei hat einen Primärschlüssel.
+   - a) Beim Wechsel einer Objektspalte von `text` mit oder ohne `max_length` auf die Textabbildung nach
+     SPEC-254 Nr. 5 wird jeder vorhandene Wert als JSON-String übernommen. Ein fehlender Spaltenwert bleibt
+     SQL-NULL. Vorhandene Historie braucht keine Umwandlung.
+   - b) Die Anwendung bestimmt den Wechsel vor der Adapterbindung. Der Auftrag bindet die Digests beider
+     Schemadateien (Nr. 6), die erwarteten physischen Ausgangs- und Zielkataloge und die Revision der Migration.
+     Die Anwendung prüft den physischen Ausgangskatalog nach Erhalt exklusiven Zugangs vor der Änderung. Sie
+     prüft den Zielkatalog vor dem Commit im selben Ausführungsrahmen. Ein abweichender Ausgangs- oder
+     Zielkatalog blockiert den Wechsel. Typwechsel und Wechsel der zugehörigen Regeln werden gemeinsam wirksam
+     oder der Ausgangsstand bleibt erhalten.
 3. **Tabellen je Relation:** `rel_<relationId>` mit `tenant_id` (Nr. 11), `relation_id` (`uuid`), `source_id` und
    `target_id` (je `uuid`, Pflicht) und `version` (`biginteger`), Primärschlüssel `[tenant_id, relation_id]`.
    `source_id` und `target_id` verweisen zusammen mit `tenant_id` auf `obj_<Typ>`: zwei zusammengesetzte Fremdschlüssel
@@ -21362,6 +21379,10 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
 4. **Eindeutigkeit und Indizes:** `@Unique` ergibt `indices` mit `unique: true` auf `[tenant_id, <Spalte>]`, `@Indexed`
    einen
    Index ohne `unique` auf denselben Spalten (SPEC-470 Nr. 6); die Eindeutigkeit gilt je Mandant.
+   Für Text nach SPEC-254 Nr. 5 führt der Eintrag zusätzlich `type: equality`. Suche und Eindeutigkeit
+   gelten dem vollständigen Wert. Der Adapter prüft die exakte Wertgleichheit für `COLUMN` vor der
+   Seitengrenze (SPEC-441 Nr. 4). Ein Verstoß gegen die zugeordnete Eindeutigkeitsregel ergibt
+   `UNIQUENESS_VIOLATED` (SPEC-441 Nr. 4 c)).
    Ein pseudonymisiertes Attribut erhält stets einen Index auf `[tenant_id, <Spalte>]`, auch ohne `@Indexed` (mit
    `unique: true` nur bei `@Unique`); die Gleichheitsauswahl nutzt ihn bei `TOKENIZED` (SPEC-238 Nr. 3,
    [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)); bei `DETERMINISTIC` tragen Auswahl und
@@ -21433,8 +21454,8 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
 
 ### SPEC-470 — Schemaformat der Schemadatei
 Technische Ausführung von [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) und
-[LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung). Dieser Abschnitt legt das Schemaformat `1.0`
-vollständig fest. Es gilt für die Schemadatei (SPEC-256) und die Schemadatei des Ablage-Adapters
+[LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung). Dieser Abschnitt legt die Schemaformate
+`1.0` und `1.1` vollständig fest. Sie gelten für die Schemadatei (SPEC-256) und die Schemadatei des Ablage-Adapters
 (SPEC-411 Nr. 4). Die Grundschema-Ressourcen des Adapters und der Module (SPEC-256 Nr. 1, SPEC-446 Nr. 2)
 folgen dem Quellenprofil nach Nr. 9. Das Format ist eines
 dieses Frameworks; kein Dokument außerhalb dieser Spezifikation legt es aus. Was der Abschnitt nicht nennt, gehört nicht
@@ -21446,7 +21467,7 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
 
    | Schlüssel | Wert |
    |---|---|
-   | `schema_format` | Zeichenkette `1.0`, die Version des Formats (Nr. 8) |
+   | `schema_format` | Zeichenkette `1.0` oder `1.1`, die Version des Formats (Nr. 8) |
    | `name` | nichtleere Zeichenkette: `open-iam` in der Datei nach SPEC-256 und in jeder Grundschema-Ressource, `open-iam-archive` in der nach SPEC-411 Nr. 4 |
    | `version` | nichtleere Zeichenkette, in jeder Datei dieses Frameworks `1.0.0`; sie versioniert weder Format noch Inhalt |
    | `tables` | Zuordnung von Tabellenname zu Tabelle (Nr. 3), mindestens eine |
@@ -21489,10 +21510,17 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
      Spalten, auch auf die eines eindeutigen Index, ist ungültig. Der einzige Wert von `on_delete` ist `restrict`: Eine
      Zeile, auf die verwiesen wird, lässt sich nicht löschen.
 6. **Indizes:** Jeder Eintrag in `indices` führt `name`, `columns` (mindestens eine Spalte, in der Reihenfolge des
-   Index) und bei einem eindeutigen Index `unique: true`; sonst fehlt `unique`. Ein Index geht über ganze Spalten in der
-   gewöhnlichen Indexart des Dialekts (PostgreSQL: B-Baum), ohne Ausdruck, Bedingung oder mitgeführte Spalten. Ein
+   Index) und bei einer eindeutigen Regel `unique: true`; sonst fehlt `unique`. Ein Eintrag ohne `type` geht über ganze
+   Spalten in der gewöhnlichen Indexart des Dialekts (PostgreSQL: B-Baum), ohne Ausdruck, Bedingung oder mitgeführte
+   Spalten. Ein
    eindeutiger Index weist zwei Zeilen mit gleichen Werten ab; Zeilen, denen in einer seiner Spalten der Wert fehlt,
    gelten nicht als gleich.
+   - a) In Version `1.1` darf ein Eintrag zusätzlich `type: equality` führen. In diesem Fall nennt
+     `columns` genau zwei verschiedene Spalten in der Reihenfolge Geltungsbereich (`text`), Wert
+     (`json`). Die Gleichheitsregel vergleicht beide Werte vollständig und unterstützt die Gleichheitssuche.
+     `unique: true` erzwingt sie auch bei gleichzeitigen Schreibzugriffen. Eine Zeile mit fehlendem Wert
+     in einer der beiden Spalten nimmt an dieser Regel nicht teil. Indexmethode und Ausdruck bestimmt
+     der Zieltreiber. Ohne `type` gilt die normale Indexform.
 7. **Kanonische Schreibweise:** In ihr gibt das Framework jede Datei aus.
    - a) Zeilenende LF, auch nach der letzten Zeile; keine Leerzeile, kein Kommentar, kein Tabulator, kein Leerzeichen am
      Zeilenende; keine Zeile wird umgebrochen.
@@ -21510,15 +21538,15 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
      doppelten Anführungszeichen, alle anderen Werte ohne; Zahlen sind Dezimalziffern ohne Vorzeichen und führende
      Nullen, Wahrheitswerte `true`.
 
-   Beispiel der Schreibweise (Auszug eines Typbestands, kein vollständiges Ergebnis der Ableitung):
+   Beispiel der Schreibweise in Format `1.1` (Auszug eines Typbestands):
 
    ```yaml
    name: "open-iam"
-   schema_format: "1.0"
+   schema_format: "1.1"
    tables:
      obj_device:
        columns:
-         a_name: { max_length: 64, required: true, type: text }
+         a_name: { required: true, type: json }
          a_state: { type: text }
          id: { required: true, type: uuid }
          schema_version: { required: true, type: text }
@@ -21527,7 +21555,7 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
        constraints:
          - { expression: "a_state IN ('OFF', 'ON')", name: ck_a_state, type: check }
        indices:
-         - { columns: [tenant_id, a_name], name: ux_0123456789abcdef, unique: true }
+         - { columns: [tenant_id, a_name], name: ux_0123456789abcdef, type: equality, unique: true }
        primary_key: [tenant_id, id]
      rel_paired_with:
        columns:
@@ -21546,13 +21574,14 @@ zum Format. Ein Attribut einer Erweiterung (SPEC-253 Nr. 8) ist eine Spalte wie 
    version: "1.0.0"
    ```
 
-8. **Version des Formats:** `schema_format` nennt sie; dieser Abschnitt beschreibt `1.0`. Ein weiterer Schlüssel, Typ
-   oder Wert und eine geänderte Bedeutung ergeben eine neue Version; eine Datei mit einer anderen Version weist das
-   Framework beim Lesen ab. Eine geänderte Ableitung oder Schreibweise ändert den Digest (SPEC-256 Nr. 6), nicht die
-   Version.
+8. **Version des Formats:** `schema_format` nennt sie. Eine kanonisch abgeleitete Datei mit mindestens
+   einem Gleichheitsindex nach Nr. 6 a) verwendet `1.1`; jede andere abgeleitete Datei verwendet `1.0`.
+   Ein weiterer Schlüssel, Typ oder Wert und eine geänderte Bedeutung ergeben eine neue Version.
+   Eine Datei mit unbekannter Version weist das Framework beim Lesen ab. Eine geänderte Ableitung oder
+   Schreibweise ohne Formatänderung ändert den Digest (SPEC-256 Nr. 6).
 9. **Quellenprofil und Prüfung:** Die Grundschema-Ressourcen des Adapters und der Module folgen Nr. 1 bis Nr. 6
-   und Nr. 8. In `constraints` führen sie allein `foreign_key`. Jeder Eintrag `type: check` ist in einer Ressource
-   ungültig. Die Schemaressourcen der Fachmodule gelten für alle Datenbankadapter. Jeder Adapter erzeugt
+   und Nr. 8 in Format `1.0`. In `constraints` führen sie allein `foreign_key`. Ein Eintrag `type: check` ist in
+   einer Ressource ungültig. Die Schemaressourcen der Fachmodule gelten für alle Datenbankadapter. Jeder Adapter erzeugt
    die CHECKs seines Dialekts aus Snapshots (SPEC-256 Nr. 10) und eigenen typisierten Vorgaben
    (SPEC-256 Nr. 1). Er prüft deren Spalten und Typen vor der Ausgabe. Gültige Grundschema-Ressourcen liest er
    unabhängig von ihrer Schreibweise und schreibt das Ergebnis kanonisch. Ist eine Ressource ungültig oder kommt
