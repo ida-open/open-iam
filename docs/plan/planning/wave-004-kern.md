@@ -66,7 +66,7 @@ vergessen wird.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-057](in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Entscheiden auf dem Stand des Ereignisses | SPEC-386, SPEC-402 |
+| [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Entscheiden auf dem Stand des Ereignisses | SPEC-386, SPEC-402 |
 | [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und weitere Auslöser | SPEC-402, SPEC-459 |
 | [slice-062](done/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
@@ -140,7 +140,7 @@ vergessen wird.
 - [Slice 313](in-progress/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) trägt die Prüfung bei
   der Paketzulassung nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
   Die produktive Standwahl liegt bei
-  [Slice 057](in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [Slice 057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 - [Slice 314](in-progress/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
   Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 305.
   [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus

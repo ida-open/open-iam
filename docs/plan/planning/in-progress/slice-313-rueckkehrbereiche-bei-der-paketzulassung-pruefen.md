@@ -40,7 +40,7 @@ Ein in diesem Bereich unzulässiger Ablauf wird vor der Aktivierung abgewiesen.
   Kataloglesesicht und ihren Abhängigkeitsgraph zugänglich; die Behandlung laufender Instanzen folgt
   der akzeptierten ADR und dem Prozesspfad.
 - Die produktive Standwahl und die K-Fälle bleiben in
-  [Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+  [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
   Die neue Katalogprüfung ändert den Vertrag von `StepEvaluation` nicht.
 
 ## 2. Definition of Done
