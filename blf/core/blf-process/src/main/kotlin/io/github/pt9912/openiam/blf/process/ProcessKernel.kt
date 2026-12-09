@@ -144,7 +144,7 @@ class ProcessKernel(
                     val instanceId = UUID.nameUUIDFromBytes("$tenantId|${definition.id}|${event.eventId}".toByteArray())
                     if (records.get(tx, tenantId, TABLE, listOf(RecordValue.Uuid(instanceId)), LockMode.NONE) != null)
                         return@forEach
-                    val first = settle(definition, definition.steps.first().stepId, emptyMap())
+                    val first = settleBranches(definition, definition.steps.first().stepId, emptyMap())
                     val now = clock.now()
                     val fields = mapOf(
                         "instance_id" to RecordValue.Uuid(instanceId),
@@ -159,7 +159,7 @@ class ProcessKernel(
                         "awaited" to AwaitedEvent.encode(
                             awaiting.forNewInstance(tx, tenantId, event, definition.steps),
                         ),
-                        "wait_until" to null,
+                        "wait_until" to waitingDeadline(definition, first, now),
                         "status" to text(if (first == ProcessDefinition.END) COMPLETED else RUNNING),
                         "correlation_id" to text(event.correlationId),
                         "current_step" to text(first),
@@ -185,8 +185,8 @@ class ProcessKernel(
             val page = records.find(tx, tenantId, TABLE, query)
             for (record in page.records) {
                 val key = listOf(requireNotNull(record.fields["instance_id"]))
-                val current = records.get(tx, tenantId, TABLE, key, LockMode.EXCLUSIVE)?.let { instances.decode(tenantId, it) }
-                    ?: continue
+                val current = records.get(tx, tenantId, TABLE, key, LockMode.EXCLUSIVE)
+                    ?.let { instances.decode(tenantId, it) } ?: continue
                 markOne(tx, current, event)
             }
             query = query.copy(after = page.next)
@@ -308,6 +308,7 @@ class ProcessKernel(
             stepAttempts = current.stepAttempts + 1,
             leaseVersion = current.leaseVersion + 1,
             nextRunAt = leaseUntil,
+            leaseUntil = leaseUntil,
         )
         val changes = mapOf(
             "step_attempts" to TypedValue.Integer(taken.stepAttempts),
@@ -366,48 +367,9 @@ class ProcessKernel(
     private fun handleWait(
         tx: Transaction, current: ProcessInstance, def: ProcessDefinition, step: Step, now: Instant,
     ) {
-        val seconds = when (step) {
-            is Step.WaitForEvent -> step.timeoutSeconds
-            is Step.WaitForTimer -> step.durationSeconds
-            else -> error("kein Warteschritt")
-        }
-        val event = (step as? Step.WaitForEvent)?.let { waiting ->
-            current.awaited.filter { it.matches(waiting) }
-                .minWithOrNull(compareBy({ it.occurredAt }, { it.eventId.toString() }))
-        }
-        val deadline = current.waitUntil ?: now.plusSeconds(seconds)
-        val changes = when {
-            event != null -> consume(current, def, step as Step.WaitForEvent, event, now)
-            now < deadline -> mapOf("wait_until" to RecordValue.DateTime(deadline),
-                "next_run_at" to RecordValue.DateTime(deadline))
-            step is Step.WaitForTimer -> transition(current, def, step.next ?: def.following(step), now)
-            else -> mapOf("status" to text(FAILED), "wait_until" to null)
-        }
+        val changes = ProcessWaitingSteps.advance(current, def, step, now)
+        if (changes["status"] in setOf(text(COMPLETED), text(FAILED))) clearCommands(tx, current)
         if (!instances.write(tx, current, changes)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-    }
-
-    private fun consume(
-        current: ProcessInstance, def: ProcessDefinition, step: Step.WaitForEvent, event: AwaitedEvent, now: Instant,
-    ): Map<String, RecordValue?> {
-        val causes = CauseSet.of(current.causes.origins + event.causes.origins,
-            current.causes.actors + event.causes.actors, current.causes.unknown || event.causes.unknown)
-        return transition(current, def, step.next ?: def.following(step), now) + mapOf(
-            "awaited" to AwaitedEvent.encode(current.awaited.map {
-                if (it.eventId == event.eventId) it.copy(consumedBy = step.stepId) else it
-            }),
-            "causes" to text(CauseSetCodec.write(causes)),
-        )
-    }
-
-    private fun transition(
-        current: ProcessInstance, def: ProcessDefinition, next: String, now: Instant,
-    ): Map<String, RecordValue?> {
-        val following = settle(def, next, current.matched())
-        return mapOf(
-            "status" to text(if (following == ProcessDefinition.END) COMPLETED else RUNNING),
-            "current_step" to text(following), "wait_until" to null,
-            "step_attempts" to TypedValue.Integer(0), "next_run_at" to RecordValue.DateTime(now),
-        )
     }
 
     private fun dispatchFields(kind: String, now: Instant): Map<String, RecordValue?> =
@@ -509,7 +471,9 @@ class ProcessKernel(
             }
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> error("Schritt benötigt keine Lease")
         }
-        val following = settle(definition, next, results.associate { it.stepId to it.matched })
+        val following = settleBranches(definition, next, results.associate { it.stepId to it.matched })
+        val now = clock.now()
+        if (current.leaseUntil?.let { now >= it } == true) throw Fenced()
         val changes = mapOf(
             "status" to text(if (following == ProcessDefinition.END) COMPLETED else RUNNING),
             "current_step" to text(following),
@@ -526,8 +490,8 @@ class ProcessKernel(
             ),
             "step_attempts" to TypedValue.Integer(0),
             "lease_until" to null,
-            "wait_until" to null,
-            "next_run_at" to RecordValue.DateTime(clock.now()),
+            "wait_until" to waitingDeadline(definition, following, now),
+            "next_run_at" to RecordValue.DateTime(now),
         )
         if (following == ProcessDefinition.END) clearCommands(tx, current)
         if (!instances.write(tx, current, changes)) throw Fenced()
@@ -600,7 +564,9 @@ class ProcessKernel(
         records.get(tx, claimed.tenantId, TABLE, listOf(RecordValue.Uuid(claimed.instanceId)), LockMode.NONE)
             ?.let { instances.decode(claimed.tenantId, it) }
             ?.takeIf {
-                it.status == RUNNING && it.leaseVersion == claimed.leaseVersion && it.currentStep == claimed.currentStep
+                it.status == RUNNING && it.leaseVersion == claimed.leaseVersion &&
+                    it.currentStep == claimed.currentStep &&
+                    it.leaseUntil?.let { deadline -> clock.now() < deadline } == true
             }
 
     private fun context(instance: ProcessInstance, step: Step) = ProcessCommandContext(
@@ -613,16 +579,6 @@ class ProcessKernel(
         causes = instance.causes,
         correlationId = instance.correlationId,
     )
-
-    /** Folgt `BRANCH`-Schritten ab [from] bis zum ersten anderen Schritt oder `END` (SPEC-462 Nr. 3). */
-    private fun settle(definition: ProcessDefinition, from: String, matched: Map<String, Boolean>): String {
-        var current = from
-        while (current != ProcessDefinition.END) {
-            val step = definition.step(current) as? Step.Branch ?: return current
-            current = if (matched[step.on] == true) step.then else step.otherwise
-        }
-        return current
-    }
 
     private fun definition(tx: Transaction, instance: ProcessInstance): ProcessDefinition =
         definitions(tx, instance.tenantId, instance.packageId, instance.definitionVersion, instance.packageDigest)

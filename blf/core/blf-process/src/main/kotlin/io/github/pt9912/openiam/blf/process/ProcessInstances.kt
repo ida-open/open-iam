@@ -30,6 +30,7 @@ data class ProcessInstance(
     val leaseVersion: Long,
     val nextRunAt: Instant = Instant.EPOCH,
     val waitUntil: Instant? = null,
+    val leaseUntil: Instant? = null,
     val triggerEventId: UUID? = null,
     val triggerOccurredAt: Instant = Instant.EPOCH,
     val awaited: List<AwaitedEvent> = emptyList(),
@@ -48,8 +49,11 @@ internal class ProcessInstances(private val records: RecordStore) {
             current.tenantId,
             ProcessKernel.TABLE,
             listOf(RecordValue.Uuid(current.instanceId)),
-            Record(mapOf("lease_version" to TypedValue.Integer(current.leaseVersion), "status" to TypedValue.Text(current.status),
-                "current_step" to TypedValue.Text(current.currentStep))),
+            Record(mapOf(
+                "lease_version" to TypedValue.Integer(current.leaseVersion),
+                "status" to TypedValue.Text(current.status),
+                "current_step" to TypedValue.Text(current.currentStep),
+            )),
             Record(changes),
         )
 
@@ -78,6 +82,7 @@ internal class ProcessInstances(private val records: RecordStore) {
             currentStep = str("current_step"),
             nextRunAt = (record.fields["next_run_at"] as RecordValue.DateTime).value,
             waitUntil = (record.fields["wait_until"] as? RecordValue.DateTime)?.value,
+            leaseUntil = (record.fields["lease_until"] as? RecordValue.DateTime)?.value,
             triggerEventId = (record.fields["trigger_event_id"] as? RecordValue.Uuid)?.value,
             triggerOccurredAt = (record.fields["trigger_occurred_at"] as RecordValue.DateTime).value,
             awaited = AwaitedEvent.read(record),

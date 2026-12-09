@@ -92,7 +92,8 @@ internal class ProcessDispatch(
                 val now = clock.now()
                 found.records.forEach { row ->
                     if ((row.fields["status"] as TypedValue.Text).value == ProcessKernel.RUNNING) {
-                        records.update(tx, tenantId, ProcessKernel.TABLE, listOf(requireNotNull(row.fields["instance_id"])),
+                        val key = listOf(requireNotNull(row.fields["instance_id"]))
+                        records.update(tx, tenantId, ProcessKernel.TABLE, key,
                             Record(mapOf("status" to TypedValue.Text(ProcessKernel.RUNNING),
                                 "execution_generation" to row.fields["execution_generation"])),
                             Record(pending(WAKE, now)))

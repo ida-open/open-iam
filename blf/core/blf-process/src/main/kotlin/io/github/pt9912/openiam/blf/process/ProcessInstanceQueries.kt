@@ -43,7 +43,8 @@ class ProcessInstanceQueries(
     private val initialized: () -> Boolean,
 ) : ProcessInstanceQueryPort {
     override fun get(context: SecurityContext, instanceId: UUID): ProcessInstanceView = read(context) { tx, caller ->
-        val row = records.get(tx, caller.tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(instanceId)), LockMode.NONE)
+        val key = listOf(RecordValue.Uuid(instanceId))
+        val row = records.get(tx, caller.tenantId, ProcessKernel.TABLE, key, LockMode.NONE)
             ?: throw BlfException(ErrorCode.ACCESS_DENIED)
         view(tx, caller, row)
     }
@@ -77,7 +78,8 @@ class ProcessInstanceQueries(
             for (record in result.records) {
                 if (!matches(record, filter)) continue
                 if (accepted.size == size) {
-                    return ProcessInstancePage(accepted.map { view(tx, caller, it) }, cursor.encode(id(accepted.last())))
+                    val nextCursor = cursor.encode(id(accepted.last()))
+                    return ProcessInstancePage(accepted.map { view(tx, caller, it) }, nextCursor)
                 }
                 accepted += record
             }
@@ -87,7 +89,7 @@ class ProcessInstanceQueries(
     }
 
     private fun matches(record: Record, filter: ProcessInstanceFilter): Boolean =
-        (filter.status == null || field(record, "status") == filter.status.name) &&
+        (filter.status?.let { field(record, "status") == it.name } ?: true) &&
             (filter.definitionId == null || field(record, "definition_id") == filter.definitionId) &&
             (filter.correlationId == null || field(record, "correlation_id") == filter.correlationId)
 
@@ -109,7 +111,8 @@ class ProcessInstanceQueries(
     private fun canRead(tx: Transaction, caller: Caller, id: UUID): Boolean {
         val type = objects.typeOf(tx, caller.tenantId, id) ?: return false
         return try {
-            authorization.authorize(tx, caller, listOf(Question("object.read", Resource(ResourceKind.OBJECT, type, id))))
+            val question = Question("object.read", Resource(ResourceKind.OBJECT, type, id))
+            authorization.authorize(tx, caller, listOf(question))
             true
         } catch (rejected: BlfException) {
             if (rejected.code != ErrorCode.ACCESS_DENIED) throw rejected
@@ -126,7 +129,8 @@ class ProcessInstanceQueries(
             unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val caller = authorization.resolve(tx, context, LockMode.SHARED)
-                authorization.authorize(tx, caller, listOf(Question("process.read", Resource(ResourceKind.TENANT, null))))
+                val question = Question("process.read", Resource(ResourceKind.TENANT, null))
+                authorization.authorize(tx, caller, listOf(question))
                 query(tx, caller)
             }
         } catch (failed: TransactionFailed) {

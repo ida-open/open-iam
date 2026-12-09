@@ -106,7 +106,8 @@ data class AwaitedEvent(
     )
 
     internal companion object {
-        fun from(event: EventTrigger) = AwaitedEvent(event.eventId, event.type, event.change, event.occurredAt, event.causes)
+        fun from(event: EventTrigger) =
+            AwaitedEvent(event.eventId, event.type, event.change, event.occurredAt, event.causes)
 
         fun fromRow(row: Record) = AwaitedEvent(
             (row.fields["event_id"] as RecordValue.Uuid).value,
