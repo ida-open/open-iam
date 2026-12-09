@@ -47,18 +47,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Persistenz und Worker vergleichen und schreiben die Aktivierungsfolge atomar einschließlich unveränderter
+- [x] Persistenz und Worker vergleichen und schreiben die Aktivierungsfolge atomar einschließlich unveränderter
       Werte. Der erfolgreiche Lease-CAS schließt die Aufgabe und ihre offenen Einträge ab.
-- [ ] E2E-053 belegt die Konkurrenzprobe, die ausstehende Berechnung, die entfallene Regel und den fehlenden
+- [x] E2E-053 belegt die Konkurrenzprobe, die ausstehende Berechnung, die entfallene Regel und den fehlenden
       gepinnten Paketstand.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -130,6 +130,8 @@ dasteht.
 
 - Eine gleichwertige Berechnung darf keine Objektversion erzwingen, muss aber den späteren älteren Schreibvorgang
   sperren.
+  **Ausgang: entfallen.** Der neue gleichwertige Auftrag schreibt seine Folge ohne Objektversion oder Ereignis.
+  Der ältere konkurrierende Auftrag endet wirksam abgeschlossen ohne Überschreibung. Die Gegenprobe färbt rot.
 
 ## 7. Closure-Notiz
 
@@ -145,7 +147,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Prüfstand:** `1718e073` bestand Vollgate, PostgreSQL-, Keycloak- und Gesamtweg. `94512f2a` belegt zusätzlich
+  den isolierten Stand von Slice 286. Die unabhängige Gegenprobe färbt die erwarteten drei Fälle rot.
+- **Was hat funktioniert:** Die neuere Aktivierungsfolge bleibt je Attribut festgeschrieben. Ein Gleichwert
+  setzt den Vorrangmarker ohne Objektversion und Ereignis. Ein ausstehender Nachfolger lässt die ältere
+  gültige Teilwirkung zu. Der Lease-CAS hält Reihenfolge, Werte, Audit und offene Einträge zusammen.
+- **Was ging anders als geplant:** Ein vorhandenes Markerschema allein beweist kein sicheres Upgrade.
+  Der Upgrade-Aufruf prüft die offenen Altaufträge und Aktivierungsgruppen auch bei einer Wiederholung.
+  Ein fehlender gepinnter Stand führt beim Worker zur Wiederholung ohne Schreibwirkung.
+- **Steering-Loop-Eintrag:** Der Gleichwert-Fall koppelt Marker und unveränderte Objektversion an die
+  nachfolgende ältere Konkurrenz. Der Upgrade-Fall prüft auch den Aufruf mit bereits vorhandener Tabelle.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-286-code.md) ·
+  [Nachschau](../../../reviews/2026-12-09-slice-286-code-r3.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-286-verifikation.md).
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-286.md).
+- **Folgearbeit:** Die Konkurrenz zwischen Aufträgen und Replikaten im produktiven PostgreSQL-Basispfad ist belegt.
+  Der vollständige Paritätslauf von E2E-053 über beide Kompositionen gehört zum gemeinsamen Meilenstein M4.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
