@@ -105,6 +105,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Zeitversetzte Kantenänderungen dürfen das zugesagte gemeinsame Endergebnis beider Betriebswege nicht verändern.
+- Beim Zusammenfassen bleiben die Urheber der gelesenen Kanten und Endobjekte verfügbar. Der Consumer bindet
+  sie an die offenen Einträge nach `SPEC-386` Nr. 8 b) und e).
 
 ## 7. Closure-Notiz
 

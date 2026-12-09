@@ -110,6 +110,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Paginierung und mehrere Pfade dürfen gemeinsame Treffer nur einmal melden.
+- Rechtewirksame Ergebnisse aus Relationspfaden bleiben bis zur Bindung der Urheberprüfung geschützt. Die Suche
+  hält die tatsächlich gelesenen Endobjekte und Kanten als Eingaben für `SPEC-386` Nr. 8 b) und e) fest.
 
 ## 7. Closure-Notiz
 

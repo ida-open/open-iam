@@ -50,6 +50,10 @@ und dem allgemeinen
 Vorteils- und Autorisierungsweg um. Vor dem Start der Referenzkomposition mit Identity-Typartefakt
 sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
+Die Vorteilsprüfung für rechtewirksame Relationswerte vereinigt die offenen Urheber aller tatsächlich gelesenen
+Kanten und Endobjekte nach `SPEC-386` Nr. 8 b) und e). Der gemeinsame Durchstich belegt, dass die Policy einen
+aus einer Relationsänderung neu berechneten Wert zur Zuweisung und zum Entzug einer Rolle verwendet.
+
 Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 auf.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
