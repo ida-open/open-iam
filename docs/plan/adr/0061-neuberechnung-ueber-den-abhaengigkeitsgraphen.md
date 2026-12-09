@@ -1,6 +1,6 @@
 # ADR-0061: Neuberechnung über den Abhängigkeitsgraphen der Regeln
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-28
 
@@ -36,21 +36,25 @@ Wird eine Ursache zu grob unterschieden, verschluckt die Deduplizierung eine Än
 Wir wählen **Aufgaben je betroffenem Objekt, bestimmt aus dem Abhängigkeitsgraphen der Regeln und rückwärts über die
 Relationen**.
 
-1. **Graph.** Das Framework leitet aus den Regeln ab, welche Attribute eine Regel über welche Pfade liest
-   ([`SPEC-027`](../../../spec/specification.md#spec-027--regelpaket)). Nach einer Änderung folgt es jedem passenden
-   Pfad rückwärts und legt je erreichtem Objekt eine Aufgabe an.
-2. **Ursache.** Eine Aufgabe ist durch Objekt, Regelstand, Kennung der Ursache und deren Version bestimmt. Gleiche
-   Versionsnummern verschiedener Objekte sind verschiedene Ursachen; eine erneut zugestellte Ursache ist dieselbe.
-3. **Beide Wege.** Ohne Messaging-Adapter bestimmt das Framework die Objekte im Commit der Änderung, mit ihm bei der
-   Verarbeitung des Ereignisses; nach allen Aufgaben ist das Ergebnis gleich. Berechnete Werte werden als versionierte
-   Commands zurückgeschrieben.
-4. **Aktivierung.** Eine Aktivierung mit neuen oder geänderten Regeln legt in ihrer Transaktion einen Auftrag an, aus
-   dem ein Worker die Aufgaben in Gruppen erzeugt
-   ([`LH-FA-03.a`](../../../spec/specification.md#lh-fa-03a--recalculation)).
-5. **Nachholen ohne Ereignis.** Die offenen Urheber, die jede Mutation je geänderter Eingabe festhält, führen Ursache
-   und Ereignis. Kann das Ereignis nicht mehr wirken, weil seine Aufbewahrungsfrist abgelaufen ist oder seine Zeile
-   fehlt, legt ein Worker daraus dieselben Aufgaben an
-   ([`LH-FA-03.a`](../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 5).
+1. **Graph.** Der Graph führt das gelesene Attribut und den gerichteten Relationspfad einschließlich der Position
+   jedes Schritts ([`SPEC-027`](../../../spec/specification.md#spec-027--regelpaket)). Bei einer Objektanlage zählen
+   alle Pfade, die ein Objekt dieses Typs lesen. Bei einer Attributänderung zählen die Pfade zum betroffenen Attribut.
+   Das Framework folgt ihnen vom Pfadende rückwärts. Bei einer Relationsänderung beginnt es am betroffenen Schritt.
+   Es legt pro erreichtem Objekt, Regelstand und Ursache eine Aufgabe an.
+2. **Ursache.** Die Kombination aus Kennung und Version unterscheidet zwei Ursachen auch bei gleicher Versionsnummer.
+   Wiederholungen derselben Ursache erzeugen keine weitere Aufgabe. Die Änderung ruhender Relationen verwendet
+   Kennung und Zähler des Ruheeintrags und erzeugt Aufgaben auf beiden Wegen im Commit der Änderung.
+3. **Beide Wege.** Ohne Messaging-Adapter bestimmt das Framework die Objekte im Commit der Änderung und verwendet beim
+   Löschen den vorigen Relationsstand. Mit Messaging-Adapter verwendet es beim verarbeiteten Ereignis die Endpunkte
+   der gelöschten Relation und für die übrigen Schritte die aktuellen Relationen. Beide Wege konvergieren nach
+   Abarbeitung aller Aufgaben. Berechnete Werte werden als versionierte Commands zurückgeschrieben.
+4. **Aktivierung.** Bei neuen oder geänderten Regeln für berechnete Attribute legt die Aktivierung in ihrer Transaktion
+   je betroffenem Typ einen Auftrag mit dem Schlüssel `(packageId, sequence, typeId)` an. Der Worker setzt die
+   Materialisierung in Gruppen nach einem Neustart fort, einschließlich der Aufträge inzwischen abgelöster Stände.
+5. **Nachholen ohne Ereignis.** Der Worker verarbeitet offene Einträge ohne angehängte `jobs`, wenn die Outbox-Zeile
+   fehlt oder ihre Aufbewahrungsfrist abgelaufen ist. Eine vorhandene Zeile ohne `sentAt` bleibt außerhalb der Auswahl.
+   Der Worker bestimmt die betroffenen Objekte wie der Calculation-Consumer, legt die Aufgaben mit den vereinigten
+   Urhebern an und bindet `jobs` in derselben Transaktion an die offenen Einträge.
 
 ## Verglichene Alternativen
 
@@ -79,12 +83,30 @@ Zur Aufbewahrungsfrist der Ereignisse:
 - Negativ: Früher bestehende Relationen führt keine Datenstruktur; allein die Aufgaben der Relationsänderung gleichen
   das aus.
 
-## Fitness Function (falls maschinell prüfbar)
+## Rückschreiben abgelöster Regelstände
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
-|---|---|---|
-| E2E | `E2E-042` (Nachholen nach Ablauf der Frist, [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
-| E2E | `E2E-002` (Neuberechnung, auch über Relationen) und `E2E-005` (Wiederanlauf ohne doppelte Wirkung) ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+`E2E-053` verlangt die vollständige Anlage der Aufgaben beider Aktivierungsstände. Der Auftrag rechnet mit seinem
+gepinnten Stand. Beim Abschluss hat je Attribut der neuere festgeschriebene Berechnungsstand desselben Pakets Vorrang,
+auch bei gleichem Ergebniswert. Solange die neuere Berechnung aussteht und das aktive Paket das Attribut weiter führt,
+gilt der normale Schreibpfad. Für ein entfallenes Attribut unterbleibt das Rückschreiben aus dem alten Stand.
+Ausgelassene Schreibvorgänge erlauben den regulären Abschluss des Auftrags. Die Transaktionsgrenzen und Fehlerpfade
+führt [`SPEC-004`](../../../spec/specification.md#spec-004--recalculation-job).
+
+## Fitness Function
+
+Prüfplan für [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog).
+
+| Fall | Aufbau und erwartetes Ergebnis |
+|---|---|
+| `E2E-002`, beide Kompositionen | X liest über Y von Z. Zwei passende Pfade, eine irrelevante Kante und ein zweiter Mandant trennen Treffer von Gegenfällen. Änderungen an Z1 und Z2 mit gleicher Version erzeugen getrennte Aufgaben. Die Wiederholung derselben Ursache und mehrere Routen erzeugen je Regelstand nur eine Aufgabe. Ein unabhängiger Vollscan der Fixture liefert die Sollmenge. |
+| Objektanlage, beide Kompositionen | Ein neues X ohne gesetzte optionale Eingaben erhält eine Aufgabe für eine Regel mit Null-Schritt-Pfad und Defaultwert. Nach der Verarbeitung steht der berechnete Defaultwert im Objekt. |
+| `E2E-002`, Relationsänderung | Y → Z entfernen und neu anlegen. In einer eigenen Fixture das Ziel einer `identity_manager`-Relation löschen, deren Deklaration das Entfernen zulässt ([`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen)). Den Consumer zusätzlich anhalten und einen anderen Pfadschritt ändern. Die Wege liefern auf stabilen Pfaden die gleiche Menge und nach allen Ereignissen den gleichen Wert. Die Änderung einer ruhenden Relation erzeugt Aufgaben direkt. |
+| `E2E-005`, beide Kompositionen | Nach Übernahme der Aufgabe und vor dem Rückschreiben abbrechen. Nach Lease-Ablauf schreibt die nächste Übernahme einmal wirksam. Separat nach erfolgreichem Rückschreiben und vor Empfangsbestätigung abbrechen. Das Replay lässt genau die bereits persistierte Fachmutation, ihr Audit-Ergebnis und ihren Outbox-Eintrag bestehen. |
+| `E2E-053`, Aktivierung | Zwei betroffene Typen über mehrere Seiten mit einem unbeteiligten Typ laden. Nach der ersten Seite abbrechen, neu starten und eine weitere Version für einen der Typen aktivieren. Aufgaben beider Stände bleiben vollständig und eindeutig. Den neueren Auftrag vor dem alten ausführen und Wert, Regelstand und Status gegen die Spec-Festlegung prüfen. |
+| `E2E-042`, Komposition mit Messaging | Offene Eingaben mit fehlender, abgelaufener und ungesendeter Outbox-Zeile sowie bereits gebundene Eingaben anlegen. Nur fällige Einträge erhalten Aufgaben. Die Neuberechnung entzieht das betroffene Recht. Späte Ereignisse werden mit `CAUSES_MISSING` abgewiesen. |
+
+Die bisherige Skalierungsmessung verwendet bereits angelegte Aufgaben. Sie belegt den gemessenen Ausführungspfad mit
+Rechtezähler und aktivem Modell. Rückwärtssuche, Aktivierungsworker und Nachholen brauchen die obigen Nachweise.
 
 ## Re-Evaluierungs-Trigger
 
@@ -101,3 +123,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-09 | Accepted durch Betreiberentscheidung | [Rückschreiben](#rückschreiben-abgelöster-regelstände) |
