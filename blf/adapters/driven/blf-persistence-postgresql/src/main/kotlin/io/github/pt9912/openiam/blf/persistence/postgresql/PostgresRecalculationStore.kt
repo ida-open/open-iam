@@ -63,7 +63,8 @@ class PostgresRecalculationStore :
                 "rule_package_version, $causeColumn, cause_version, causes, status, attempts, next_run_at, " +
                 "lease_version, lease_until, next_run_at_submicro, lease_until_submicro) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-                "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, $causeColumn, cause_version) " +
+                "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, " +
+                "$causeColumn, cause_version) " +
                 "DO NOTHING",
         ).use {
             it.setString(1, tenantId.value)

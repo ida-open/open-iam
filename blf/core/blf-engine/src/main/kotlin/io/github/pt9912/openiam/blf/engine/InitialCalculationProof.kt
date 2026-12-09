@@ -60,7 +60,8 @@ internal class InitialCalculationProof(private val jobs: RecalculationStore, pri
     }
 
     private fun sameChange(row: OpenInputCause, created: OpenInputCause, job: RecalculationJob): Boolean =
-        row.changeId == created.changeId && row.eventId == created.eventId && RecalculationCause.Change(row.causeId) == job.cause &&
+        row.changeId == created.changeId && row.eventId == created.eventId &&
+            RecalculationCause.Change(row.causeId) == job.cause &&
             row.causeVersion == job.causeVersion && row.causes == job.causes
 
     private fun reject(): Nothing = throw BlfException(ErrorCode.POLICY_UNAVAILABLE)

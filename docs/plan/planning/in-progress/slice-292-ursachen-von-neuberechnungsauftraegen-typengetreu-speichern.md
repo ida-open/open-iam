@@ -136,7 +136,8 @@ ergab keine Aufrufer dieser Position. Der Port-Signaturstand zeigt die Quelländ
 Die Vorprüfung des Port-Doppels hat zwei Lücken gezeigt: eine Wiederholung mit neuer Jobkennung erzeugt eine zweite
 Zeile, eine belegte Kennung überschreibt einen Auftrag. Beide Speicherdoppel übernehmen dieselbe Schlüsselregel.
 `PERS-CT-12` prüft die getrennten Ursachentypen sowie Wiederholung und Kennungskonflikt. Die Testkit-Negativproben
-spielen die beiden Abweichungen einzeln ein.
+spielen die beiden Abweichungen einzeln ein. Die API-Tests weisen leere und anders ungültige Paketkennungen sowie
+Aufträge mit einer vom Regelstand abweichenden Paketkennung direkt beim Erzeugen ab.
 
 ## 4. Trigger
 
