@@ -103,6 +103,8 @@ den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audi
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht.
 Die Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist.
+Der native Datensatz-Vorschritt und die von d-migrate erzeugte Prozessergänzung erhalten den Altbestand.
+Der Katalogvergleich erfasst die bestehenden und neu ergänzten Tabellen samt Spalten, Constraints und Indizes.
 
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
