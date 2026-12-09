@@ -82,7 +82,7 @@ vergessen wird.
 | [slice-282](done/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) | Betroffene Objekte rückwärts bestimmen | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-283](in-progress/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) | Regelaktivierung in Gruppen abarbeiten | SPEC-004, SPEC-041, SPEC-441 |
 | [slice-284](open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) | Neuberechnung aus offenen Urhebern nachholen | SPEC-386, SPEC-402, SPEC-419 |
-| [slice-285](open/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) | Mehrfachpfade und Listen in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
+| [slice-285](next/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) | Mehrfachpfade und Listen in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
 | [slice-286](open/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
 | [slice-287](done/slice-287-objectwriter-und-autorisierung-trennen.md) | ObjectWriter und Autorisierung trennen | SPEC-386, SPEC-440, SPEC-443 |
 | [slice-288](open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
