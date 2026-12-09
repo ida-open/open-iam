@@ -27,9 +27,13 @@ oder ein Regelpaket neue oder geänderte Regeln aktiviert.
 |---|---|
 | `PENDING` | wartet auf einen Worker, auch nach einem Fehler bis zum nächsten Versuch |
 | `IN_PROGRESS` | ein Worker hat den Auftrag übernommen |
-| `COMPLETED` | die Werte sind zurückgeschrieben |
+| `COMPLETED` | der Worker hat die zulässigen Ergebnisse festgeschrieben und den Auftrag aus den offenen Einträgen entfernt |
 | `QUARANTINED` | die Versuche sind erschöpft; der Auftrag wartet auf eine Entscheidung |
 | `DISCARDED` | verworfen, endgültig; der Auftrag rechnet nie |
+
+Der Auftrag verwendet den bei seiner Anlage festgelegten Paketstand. Der Worker lässt ein Attribut aus, wenn die Regel
+im aktiven Paket entfallen ist oder bereits ein höherer Stand desselben Pakets festgeschrieben wurde. Die Bestätigung
+des unveränderten Werts schreibt den Stand fort und erzeugt keine neue Objektversion.
 
 Ein Fehler setzt den Auftrag mit wachsendem Abstand auf `PENDING` zurück. Erreicht er die Höchstzahl der Versuche,
 geht er in `QUARANTINED`. Aus dieser Quarantäne holt ihn nur eine berechtigte, auditierte Entscheidung.

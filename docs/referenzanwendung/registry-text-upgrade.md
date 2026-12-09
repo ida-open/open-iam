@@ -66,3 +66,38 @@ Die Installation verwendet eine Transaktion je Skript. Vor dem Commit muss der n
 einer frischen Installation aus dem Ziel-YAML entsprechen. Das Vorwärtsskript erhält alle UUID-Aufträge.
 Das Rückwärtsskript setzt die UUID-Spalte wieder auf `NOT NULL`. Eine vorhandene Textursache bricht deshalb
 seine Transaktion ab, bevor sie eine Auftragszeile verändern kann. Die Aufträge und der Zielkatalog bleiben erhalten.
+
+## Versionswechsel mit Berechnungsständen
+
+Halten Sie die alte Referenzanwendung einschließlich aller schreibenden Replikate, Worker und angebundenen
+Verbraucher an und sichern Sie die Datenbank im angehaltenen Zustand. Setzen Sie
+`OPENIAM_RECALCULATION_UPGRADE_JDBC_URL` auf die PostgreSQL-Datenbank und führen Sie
+`make recalculation-stand-upgrade` aus. Der Einstieg leitet die neutrale Tabellenergänzung aus dem Adapter ab
+und lässt das gepinnte d-migrate das SQL erzeugen. Der Installer sperrt Auftrags-, Aktivierungs- und
+Quittungstabellen gegen Schreiber. Er prüft den Altbestand und installiert die Ergänzung in derselben
+Transaktion. Nach dem erfolgreichen Commit starten ausschließlich Replikate der neuen Version.
+
+Die neue Tabelle ist anfangs leer. Ein älterer offener Auftrag und ein bereits höher abgeschlossener Auftrag
+für dasselbe Objekt und Paket blockieren die Installation. Das gilt auch für eine noch offene ältere
+Aktivierungsgruppe, deren Cursor das Objekt des neueren Abschlusses noch erreichen kann. Lässt sich die Folge
+eines möglicherweise konkurrierenden Auftrags aus seinem Paketstand nicht eindeutig bestimmen, stoppt die
+Prüfung ebenfalls. Der Installer nennt den Mandanten und die beteiligten Auftragskennungen oder die
+Aktivierungsgruppe. Aufträge, Cursor, offene Urheber und Objektwerte bleiben erhalten.
+
+Ermitteln Sie für die gemeldeten Kennungen die Paketquittungen, die offenen Eingaben und den zuletzt bestätigten
+Wert je Attribut. Der erfolgreiche Auftragsabschluss allein belegt den Stand eines einzelnen Attributs nicht.
+Solange der Konflikt besteht oder die Quellen den Stand nicht klären, bleibt die neue Worker-Version angehalten.
+Fehlt zu einem offenen Auftrag ohne konkurrierenden Abschluss die Paketquittung, folgt er nach dem Upgrade dem
+regulären Fehlerpfad der Neuberechnung.
+
+Bei verloren gegangener Commit-Bestätigung oder bereits vorbereiteter Zieltabelle wiederholen Sie denselben
+Upgrade-Aufruf bei angehaltener Anwendung. Er prüft zuerst den Altbestand unter Sperre. Findet er einen
+Vorrangkonflikt, meldet er ihn auch bei vorhandener Zieltabelle. Liegt die Zieltabelle bereits vor, endet der
+Aufruf anschließend mit einer Startsperre. Ein Katalogvergleich allein klärt den Vorrang im Altbestand nicht.
+
+Halten Sie die Worker bei dieser Meldung weiterhin an. Stellen Sie die Sicherung aus dem angehaltenen Zustand
+vor dem Upgrade in einer getrennten Datenbank wieder her. Lassen Sie die bisherige Datenbank bestehen und
+prüfen Sie, ob seit der Sicherung Schreibvorgänge stattgefunden haben. Klären Sie gegebenenfalls diese Änderungen
+vor der Umschaltung. Setzen Sie die JDBC-Adresse auf die wiederhergestellte Datenbank und führen Sie
+`make recalculation-stand-upgrade` erneut aus. Schalten Sie erst nach Exit 0 auf diese Datenbank um und starten Sie
+die Worker der neuen Version. Bei einem gemeldeten Vorrangkonflikt bleibt die Startsperre bestehen.

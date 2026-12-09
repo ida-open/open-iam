@@ -735,12 +735,31 @@ interface RecalculationStoreBlocks {
     fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int): List<RecalculationBlock>
 }
 
+/** Festgeschriebene Berechnungsstände der Neuberechnung nach SPEC-004 j). */
+interface RecalculationStoreStands {
+    /** Höchste festgeschriebene Aktivierungsfolge je Attribut desselben Pakets am Objekt. */
+    fun completedSequences(tx: Transaction, tenantId: TenantId, objectId: UUID, packageId: String): Map<String, Long>
+
+    /**
+     * Schreibt [sequence] für [attributes] fort. Der Aufrufer hält die Objektsperre bis zum Commit. Ein höherer
+     * gespeicherter Stand führt zu [TransactionFailed.Kind.CONFLICT]; gleiche Folgen sind wiederholbar.
+     */
+    fun recordCompletedSequence(
+        tx: Transaction,
+        tenantId: TenantId,
+        objectId: UUID,
+        packageId: String,
+        attributes: Set<String>,
+        sequence: Long,
+    )
+}
+
 /**
- * Aufträge, offene Urheber und Vermerke der Neuberechnung (SPEC-441 Nr. 6). Die Operationen stehen in drei Rollen,
- * damit keine Schnittstelle mehr Funktionen trägt als `MAX_FUNCTIONS_PER_INTERFACE` (SPEC-181) zulässt (Nr. 10); der
- * Port ist ihre Vereinigung und deklariert keine Funktion selbst.
+ * Aufträge, offene Urheber, Vermerke und Stände der Neuberechnung (SPEC-441 Nr. 6). Der Port vereinigt seine
+ * Teile nach der Schnittstellengrenze (SPEC-181) und deklariert keine Funktion selbst.
  */
-interface RecalculationStore : RecalculationStoreJobs, RecalculationStoreInputs, RecalculationStoreBlocks
+interface RecalculationStore :
+    RecalculationStoreJobs, RecalculationStoreInputs, RecalculationStoreBlocks, RecalculationStoreStands
 
 /** Zähler mit eigener Sperre (SPEC-441 Nr. 3 b)): der Rechtezähler und die Sperre je Regelpaket. */
 sealed interface CounterKey {

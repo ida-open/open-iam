@@ -76,6 +76,10 @@ registry-text-upgrade: ## Gebundenen Registry-Text-Übergang der Referenz instal
 	@test -n "$$REGISTRY_UPGRADE_DIR" || { echo "REGISTRY_UPGRADE_DIR fehlt" >&2; exit 2; }
 	@bash tools/repo/gradle.sh schema "$$REGISTRY_UPGRADE_DIR" registry-upgrade
 
+.PHONY: recalculation-stand-upgrade
+recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema in einer Transaktion installieren
+	@bash tools/repo/recalculation-stand-upgrade.sh
+
 .PHONY: audit-chain-verify
 audit-chain-verify: ## Audit-Ketten der Mandanten und der Installation prüfen (öffentliche Schlüssel, PostgreSQL)
 	@bash tools/repo/gradle.sh audit-chain-verify

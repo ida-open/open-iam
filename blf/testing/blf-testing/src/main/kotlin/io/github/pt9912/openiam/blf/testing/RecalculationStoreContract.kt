@@ -18,7 +18,7 @@ import java.util.UUID
 /**
  * Aufbau der Fälle von `RecalculationStore`: die `UnitOfWork` und der Speicher. Den Zustand stellt jeder Fall über die
  * Operationen des Ports her und liest ihn über `find`, `findByCause`, `due`, `list`, `openCauses`, `openActivations`
- * und `findBlock`; der Aufrufer legt die Mandanten [ContractTenants.A] und [ContractTenants.B] an.
+ * und `findBlock` sowie `completedSequences`; der Aufrufer legt die Mandanten [ContractTenants.A] und [ContractTenants.B] an.
  */
 class RecalculationStoreSubject(
     val unitOfWork: UnitOfWork,
@@ -48,10 +48,11 @@ object RecalculationStoreContract {
         ContractCase("ISO-06", ::workersStayInTheTenant),
     )
 
-    /** `PERS-CT-25`: die Schlüssel und die Ordnung der offenen Einträge und Vermerke, dann `putBlock`. */
+    /** `PERS-CT-25`: Schlüssel, Ordnung, Vermerke und Berechnungsstände. */
     private fun keysAndPutBlock(subject: RecalculationStoreSubject) {
         RecalculationStoreKeyCases.openEntryKeys(subject)
         RecalculationStoreKeyCases.blockKeys(subject)
+        RecalculationStandCases.completedSequences(subject)
     }
 
     private fun RecalculationStoreSubject.find(tenantId: TenantId, id: UUID) =

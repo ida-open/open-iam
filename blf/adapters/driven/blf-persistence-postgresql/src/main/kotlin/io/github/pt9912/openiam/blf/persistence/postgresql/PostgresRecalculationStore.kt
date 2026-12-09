@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
+import io.github.pt9912.openiam.blf.api.RecalculationStoreStands
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -20,7 +21,8 @@ import java.util.UUID
 class PostgresRecalculationStore :
     RecalculationStore,
     RecalculationStoreInputs by PostgresRecalculationInputs(),
-    RecalculationStoreBlocks by PostgresRecalculationBlocks() {
+    RecalculationStoreBlocks by PostgresRecalculationBlocks(),
+    RecalculationStoreStands by PostgresRecalculationStands() {
     override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob? =
         tx.jdbc(tenantId).prepareStatement(
             "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND job_id = ?${lock(forUpdate)}",
