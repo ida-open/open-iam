@@ -1,9 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Calculated
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Decimal
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -12,19 +16,26 @@ import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.process.StepOutcome
+import io.github.pt9912.openiam.iam.access.AssignmentGate
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -111,18 +122,69 @@ class MultiRelationPathDurchstichTest {
                 writeJson(url, id, """
                     UPDATE obj_listenobjekt SET a_amounts = ?::jsonb WHERE tenant_id = ? AND id = ?
                 """.trimIndent(), json)
-                assertThrows<IllegalArgumentException> {
+                val live = assertThrows<IllegalStateException> {
                     app.unitOfWork.execute(scope) { tx -> objects.find(tx, tenant, TYPE, id, forUpdate = false) }
                 }
+                assertEquals("gespeicherter Objektstand passt nicht zum registrierten Typ", live.message)
                 writeJson(url, id, """
                     UPDATE obj_listenobjekt_history SET state = ?::jsonb WHERE tenant_id = ? AND id = ?
                 """.trimIndent(), """{"amounts":$json}""")
-                assertThrows<IllegalArgumentException> {
+                val historical = assertThrows<IllegalStateException> {
                     app.unitOfWork.execute(scope) { tx -> objects.versions(tx, tenant, TYPE, id) }
                 }
+                assertEquals(live.message, historical.message)
             }
         }
     }
+
+    @Test
+    fun `ein unbestimmtes Attribut stoppt DECIDE vor dem Prozesszweig mit Folgebefehl`(@TempDir work: Path) {
+        val url = installDerivedSchema("unbestimmtes_decide", Referenzschema.registry(registry), work)
+        val grants = Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE)
+        lateinit var catalog: CatalogView
+        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
+            workerCatalog = { installed ->
+                catalog = installed
+                installed
+            },
+        ).use { app ->
+            val stand = publish(app, decidePackage())
+            val subjectId = app.commands.create(context, ObjectCreation("dormant", TYPE, emptyMap())).objectId
+            app.unitOfWork.execute(scope) { tx ->
+                val before = checkNotNull(objects.find(tx, tenant, TYPE, subjectId, forUpdate = true))
+                val dormant = before.copy(version = 2, properties = mapOf("eligible" to UndeterminedValue))
+                assertTrue(objects.update(tx, tenant, dormant, before.version))
+            }
+            val ref = StepRef(stand.packageId, stand.version, stand.digest, "dormant", "check")
+            val evaluation = ProcessStepEvaluation(RuleStands(catalog, AssignmentGate.DECLARATIONS), objects)
+            val failure = assertThrows<BlfException> {
+                app.unitOfWork.execute(scope) { tx ->
+                    evaluation.evaluate(tx, tenant, ref, subjectId, emptyMap(), context.correlationId)
+                }
+            }
+            assertEquals(ErrorCode.EVALUATION_BASIS_DORMANT, failure.code)
+            val process = app.processes.claim(tenant).single()
+            assertEquals("check", process.currentStep)
+            assertEquals(StepOutcome.FAILED, app.processes.step(process))
+            assertTrue(app.processes.claim(tenant).isEmpty())
+        }
+    }
+
+    private fun decidePackage(): ByteArray = """
+        {"formatVersion":"1","packageId":"ruhezustand","version":"1","schemaRefs":["$TYPE"],
+          "rules":[{"ruleId":"dormant","typeId":"$TYPE",
+            "when":{"op":"not","args":[{"op":"attr","source":"resource","name":"eligible"}]},
+            "effect":{"kind":"DECIDE","decision":"READY","explanation":"Berechnung bereit"}}],
+          "processes":[{"id":"dormant","trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"CREATED"},
+            "retryPolicy":{"maxAttempts":"1"},"steps":[
+              {"stepId":"check","type":"EVALUATE_RULE","ruleId":"dormant"},
+              {"stepId":"branch","type":"BRANCH","on":"check","then":"END","otherwise":"command"},
+              {"stepId":"command","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
+                "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},
+                "roleId":{"op":"literal","type":"UUID","value":"${Basiskomposition.ROLLE_BERICHTE}"}
+              }}
+            ]}]}
+    """.trimIndent().toByteArray()
 
     private fun assertStoredJson(url: String, id: UUID) = DriverManager.getConnection(url).use { connection ->
         connection.prepareStatement("""
@@ -158,10 +220,6 @@ class MultiRelationPathDurchstichTest {
         }
 
     private fun activate(app: Basiskomposition): RuleVersion {
-        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
-        }
-        app.allowlistPort.apply(scope, freigabe.eintraege)
         val rules = listOf("text" to "texts", "number" to "numbers", "amount" to "amounts").joinToString(",") {
             (attribute, output) ->
             val value = """{"op":"attr","source":"resource","name":"$attribute","path":["$MANY","$ONE"]}"""
@@ -170,12 +228,21 @@ class MultiRelationPathDurchstichTest {
                 "attributeId":"$output","value":{"op":"if","args":[$refresh,$value,$value]}}}"""
         }
         val scalarRule = """{"ruleId":"promoted","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-            "attributeId":"promoted","value":{"op":"attr","source":"resource","name":"integerInput"}}}"""
+            "attributeId":"promoted","value":{"op":"attr","source":"resource","name":"integer_input"}}}"""
         val file = """{"formatVersion":"1","packageId":"listenpfad","version":"1",
             "schemaRefs":["$TYPE"],"rules":[$rules,$scalarRule]}""".toByteArray()
+        val stand = publish(app, file)
+        return RuleVersion(stand.packageId, stand.version)
+    }
+
+    private fun publish(app: Basiskomposition, file: ByteArray): RuleStand {
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+        app.allowlistPort.apply(scope, freigabe.eintraege)
         val stand = app.rules.submit(context, file, freigabe.nachweis(tenant, file)).stand
         app.rules.activate(context, stand.packageId, stand.version, stand.digest)
-        return RuleVersion(stand.packageId, stand.version)
+        return stand
     }
 
     private fun seed(app: Basiskomposition, pinned: RuleVersion, graph: Graph) =
@@ -188,7 +255,7 @@ class MultiRelationPathDurchstichTest {
                 emptyMap(),
             )
             for (root in listOf(graph.root, graph.empty)) {
-                val input = mapOf("refresh" to TypedValue.Bool(false), "integerInput" to TypedValue.Integer(7L))
+                val input = mapOf("refresh" to TypedValue.Bool(false), "integer_input" to TypedValue.Integer(7L))
                 objects.insert(tx, tenant, instance(root, input))
                 jobs.insert(tx, tenant, RecalculationJob(
                     tenant, root, root, TYPE, pinned, root, 1,
@@ -232,8 +299,8 @@ class MultiRelationPathDurchstichTest {
             val stored = checkNotNull(objects.find(tx, tenant, TYPE, root, forUpdate = false))
             val history = objects.versions(tx, tenant, TYPE, root)
             assertEquals(expected.indices.map { it + 1L }, history.map { it.version })
-            assertEquals(expected, history.map { it.properties - "refresh" - "integerInput" })
-            assertEquals(expected.last(), stored.properties - "refresh" - "integerInput")
+            assertEquals(expected, history.map { it.properties - "refresh" - "integer_input" })
+            assertEquals(expected.last(), stored.properties - "refresh" - "integer_input")
         }
 
     private fun instance(id: UUID, values: Map<String, ObjectValue>) =
@@ -265,8 +332,9 @@ class MultiRelationPathDurchstichTest {
     @Relation(id = ONE, target = TYPE, max = 1)
     private data class PathNode(
         val refresh: Boolean?,
-        val integerInput: Long?,
+        val integer_input: Long?,
         @Calculated @Decimal(16, 2) val promoted: BigDecimal?,
+        @Calculated val eligible: Boolean?,
         val text: String?,
         val number: Long?,
         @Decimal(precision = 45, scale = 4) val amount: BigDecimal?,
