@@ -73,7 +73,11 @@ Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer R
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
 Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.
 Der gezielte Schrittaufruf lässt eine andere fällige Instanz unverändert. Im Adapterbetrieb liest ein Wake-Aufruf
-die festgeschriebene Vormerkung aus PostgreSQL. Die Prozesslesesicht prüft Mandant und Objektleserecht, bindet
+die festgeschriebene Vormerkung aus PostgreSQL. Konkurrierende Worker übernehmen dieselbe Generation einmal.
+Ein ausgefallener Aufruf bleibt bis zur Lease-Wiederaufnahme vorgemerkt. Der Fristfall liest vor und nach
+Fristende vorgemerkte Ereignisse über eine neue Prozesskomposition. Die mandantenübergreifende Bereinigung
+erreicht nach einem Speicherfehler den nächsten Mandanten und meldet anschließend den Fehler.
+Die Prozesslesesicht prüft Mandant und Objektleserecht, bindet
 den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht.

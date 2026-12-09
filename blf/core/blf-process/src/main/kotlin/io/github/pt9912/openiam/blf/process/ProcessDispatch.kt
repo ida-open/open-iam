@@ -20,7 +20,10 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/** Führt offene Adapteraufrufe außerhalb der Datenbanktransaktion aus und räumt allein die gelesene Generation ab. */
+/**
+ * Übernimmt fällige Adapteraufrufe per CAS. Die Fälligkeit hält die Lease und die Versuchsnummer schützt die Quittung.
+ * Der idempotente Adapteraufruf läuft nach dem Commit der Übernahme.
+ */
 internal class ProcessDispatch(
     private val unitOfWork: UnitOfWork,
     private val records: RecordStore,
@@ -50,8 +53,28 @@ internal class ProcessDispatch(
             }
             candidates to more
         }
-        calls.forEach { call -> complete(scope, call, invoke(call)) }
-        return WorkResult(calls.size, more)
+        val processed = calls.count { call ->
+            val claimed = claim(scope, call) ?: return@count false
+            complete(scope, claimed, invoke(claimed))
+            true
+        }
+        return WorkResult(processed, more)
+    }
+
+    private fun claim(scope: TransactionScope.Tenant, call: Pending): Pending? = unitOfWork.execute(scope) { tx ->
+        if (tenants.find(tx, call.ref.tenantId, LockMode.SHARED)?.state != TenantState.ACTIVE) {
+            return@execute null
+        }
+        val now = clock.now()
+        if (call.dueAt > now) return@execute null
+        val claimed = call.copy(attempts = call.attempts + 1, dueAt = now.plus(ProcessKernel.STEP_TIMEOUT))
+        val updated = records.update(
+            tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.fence(), Record(mapOf(
+                "execution_attempts" to TypedValue.Integer(claimed.attempts),
+                "execution_retry_at" to RecordValue.DateTime(claimed.dueAt),
+            )),
+        )
+        claimed.takeIf { updated }
     }
 
     private fun invoke(call: Pending): Boolean = try {
@@ -62,20 +85,14 @@ internal class ProcessDispatch(
     }
 
     private fun complete(scope: TransactionScope.Tenant, call: Pending, ok: Boolean) {
-        val expected = Record(mapOf(
-            "execution_generation" to call.generation,
-            "execution_attempts" to TypedValue.Integer(call.attempts),
-        ))
         val changes = if (ok) mapOf(
             "execution_pending" to null, "execution_generation" to null,
             "execution_attempts" to null, "execution_retry_at" to null,
         ) else mapOf(
-            "execution_attempts" to TypedValue.Integer(call.attempts + 1),
-            "execution_retry_at" to RecordValue.DateTime(clock.now().plus(backoff(call.attempts + 1))),
+            "execution_retry_at" to RecordValue.DateTime(clock.now().plus(backoff(call.attempts))),
         )
         unitOfWork.execute(scope) { tx ->
-            records.update(tx, call.ref.tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(call.ref.instanceId)),
-                expected, Record(changes))
+            records.update(tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.fence(), Record(changes))
         }
     }
 
@@ -91,7 +108,9 @@ internal class ProcessDispatch(
                 val found = records.find(tx, tenantId, ProcessKernel.TABLE, query)
                 val now = clock.now()
                 found.records.forEach { row ->
-                    if ((row.fields["status"] as TypedValue.Text).value == ProcessKernel.RUNNING) {
+                    if ((row.fields["status"] as TypedValue.Text).value == ProcessKernel.RUNNING &&
+                        row.fields["execution_pending"] == null
+                    ) {
                         val key = listOf(requireNotNull(row.fields["instance_id"]))
                         records.update(tx, tenantId, ProcessKernel.TABLE, key,
                             Record(mapOf("status" to TypedValue.Text(ProcessKernel.RUNNING),
@@ -110,13 +129,22 @@ internal class ProcessDispatch(
         val kind: String,
         val generation: RecordValue.Uuid,
         val attempts: Long,
+        val dueAt: Instant,
     ) {
+        val key get() = listOf(RecordValue.Uuid(ref.instanceId))
+
+        fun fence() = Record(mapOf(
+            "execution_generation" to generation,
+            "execution_attempts" to TypedValue.Integer(attempts),
+        ))
+
         companion object {
             fun from(tenantId: TenantId, kind: String, row: Record) = Pending(
                 ProcessExecutionRef(tenantId, (row.fields["instance_id"] as RecordValue.Uuid).value,
                     (row.fields["correlation_id"] as TypedValue.Text).value),
                 kind, row.fields["execution_generation"] as RecordValue.Uuid,
                 (row.fields["execution_attempts"] as TypedValue.Integer).value,
+                (row.fields["execution_retry_at"] as RecordValue.DateTime).value,
             )
         }
     }

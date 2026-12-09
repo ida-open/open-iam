@@ -56,7 +56,7 @@ internal class ProcessAwaiting(
             val page = records.find(tx, tenantId, EXPECTED, query)
             for (record in page.records) {
                 if ((record.fields["expires_at"] as RecordValue.DateTime).value <= now) continue
-                val event = AwaitedEvent.fromRow(record)
+                val event = AwaitedEvent.fromRow(record, now)
                 if (event.eventId == trigger.eventId || event.occurredAt < trigger.occurredAt) continue
                 if (relevant.any(event::matches)) accepted += event
             }
@@ -92,6 +92,7 @@ data class AwaitedEvent(
     val occurredAt: Instant,
     val causes: CauseSet,
     val consumedBy: String? = null,
+    internal val markedAt: Instant = occurredAt,
 ) {
     internal fun matches(step: Step.WaitForEvent): Boolean =
         consumedBy == null && type == step.eventType && (step.change == null || change == step.change)
@@ -103,27 +104,31 @@ data class AwaitedEvent(
         "occurredAt" to occurredAt.toString(),
         "causes" to JsonReader.read(CauseSetCodec.write(causes)),
         "consumedBy" to consumedBy,
+        "markedAt" to markedAt.toString(),
     )
 
     internal companion object {
-        fun from(event: EventTrigger) =
-            AwaitedEvent(event.eventId, event.type, event.change, event.occurredAt, event.causes)
+        fun from(event: EventTrigger, markedAt: Instant) =
+            AwaitedEvent(event.eventId, event.type, event.change, event.occurredAt, event.causes, markedAt = markedAt)
 
-        fun fromRow(row: Record) = AwaitedEvent(
+        fun fromRow(row: Record, markedAt: Instant) = AwaitedEvent(
             (row.fields["event_id"] as RecordValue.Uuid).value,
             (row.fields["type"] as TypedValue.Text).value,
             (row.fields["change"] as? TypedValue.Text)?.value,
             (row.fields["occurred_at"] as RecordValue.DateTime).value,
             CauseSetCodec.read((row.fields["causes"] as TypedValue.Text).value),
+            markedAt = markedAt,
         )
 
         fun read(row: Record): List<AwaitedEvent> {
             val json = (row.fields["awaited"] as? RecordValue.Json)?.value ?: return emptyList()
             return (JsonReader.read(json) as List<*>).map { value ->
                 val event = value as Map<*, *>
+                val occurredAt = Instant.parse(event["occurredAt"] as String)
                 AwaitedEvent(UUID.fromString(event["eventId"] as String), event["type"] as String,
-                    event["change"] as String?, Instant.parse(event["occurredAt"] as String),
-                    CauseSetCodec.read(CanonicalJson.write(event["causes"])), event["consumedBy"] as String?)
+                    event["change"] as String?, occurredAt,
+                    CauseSetCodec.read(CanonicalJson.write(event["causes"])), event["consumedBy"] as String?,
+                    (event["markedAt"] as String?)?.let(Instant::parse) ?: occurredAt)
             }
         }
 
