@@ -42,7 +42,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Der bestehende `EventWriter` und die Broker-Anbindung behalten ihre Verträge. Die neue Wirkung beginnt am
   deklarierten Schritt. Andere Auslöser und deren zusätzliche Herkunft bleiben bei Slice 061.
 - Die Registrierung und Ausführung von Activities folgen ihrem eigenen Plan. Die Ablaufverträge aus
-  [Slice 278](../next/slice-278-produktive-prozessports-anbinden.md)
+  [Slice 278](../in-progress/slice-278-produktive-prozessports-anbinden.md)
   und die Deklarationsbindung aus
   [Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   werden wiederverwendet.
@@ -98,7 +98,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle ist eröffnet.
-[Slice 278](../next/slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
+[Slice 278](../in-progress/slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
 [Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
 trägt die verfügbare Ereignisdeklaration am Prozess-Teilnehmer.
 
