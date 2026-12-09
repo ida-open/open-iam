@@ -106,21 +106,7 @@ class ObjectDeletionCleanupDurchstichTest {
             assertTrue(oldOutbox.isNotEmpty())
             assertEquals(listOf(3L, 1L), references(app))
 
-            failNext.set("SELECT blf_vault.release_ref(")
-            assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> {
-                app.commands.delete(caller, deletion)
-            }.code)
-            assertNull(failNext.get())
-            val beforeAuditFailure = snapshot(url)
-            assertEquals(before - AUDIT, beforeAuditFailure - AUDIT)
-            assertEquals(before.getValue(AUDIT).size + 1, beforeAuditFailure.getValue(AUDIT).size)
-
-            failNext.set("INSERT INTO blf_audit (")
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
-                app.commands.delete(caller, deletion)
-            }.code)
-            assertNull(failNext.get())
-            assertEquals(beforeAuditFailure, snapshot(url))
+            val auditSizeAfterFailure = assertFailedDeletes(app, deletion, failNext, url, before)
 
             val result = app.commands.delete(caller, deletion)
             assertEquals(5L, result.version)
@@ -136,7 +122,7 @@ class ObjectDeletionCleanupDurchstichTest {
             assertTrue(removed.toString() in after.getValue(DELETIONS).single())
             assertTrue(after.getValue(OUTBOX).containsAll(oldOutbox))
             assertEquals(oldOutbox.size + 1, after.getValue(OUTBOX).size)
-            assertEquals(beforeAuditFailure.getValue(AUDIT).size + 1, after.getValue(AUDIT).size)
+            assertEquals(auditSizeAfterFailure + 1, after.getValue(AUDIT).size)
             after.values.flatten().forEach { assertFalse(NAME in it || CANARY in it || PRIVATE in it) }
             listOf(DELETIONS, OUTBOX, AUDIT, COMMANDS).flatMap(after::getValue).forEach { assertFalse(SHARED in it) }
 
@@ -158,6 +144,31 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(3L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 2)).version)
             assertEquals(listOf(null, null), references(app))
         }
+    }
+
+    private fun assertFailedDeletes(
+        app: Basiskomposition,
+        deletion: ObjectDeletion,
+        failNext: AtomicReference<String>,
+        url: String,
+        before: Map<String, List<String>>,
+    ): Int {
+        failNext.set("SELECT blf_vault.release_ref(")
+        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> {
+            app.commands.delete(caller, deletion)
+        }.code)
+        assertNull(failNext.get())
+        val beforeAuditFailure = snapshot(url)
+        assertEquals(before - AUDIT, beforeAuditFailure - AUDIT)
+        assertEquals(before.getValue(AUDIT).size + 1, beforeAuditFailure.getValue(AUDIT).size)
+
+        failNext.set("INSERT INTO blf_audit (")
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+            app.commands.delete(caller, deletion)
+        }.code)
+        assertNull(failNext.get())
+        assertEquals(beforeAuditFailure, snapshot(url))
+        return beforeAuditFailure.getValue(AUDIT).size
     }
 
     private fun seed(app: Basiskomposition, removed: UUID, retained: UUID, change: UUID, job: RecalculationJob) =
