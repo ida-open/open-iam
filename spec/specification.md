@@ -511,13 +511,15 @@ gilt, bestimmt seine `propertyDefinition` (SPEC-255 Nr. 1).
 | `DECIMAL` | exakter Dezimalwert (`BigDecimal`) |
 | `DATE` | Kalendertag (`LocalDate`) |
 | `DATETIME` | UTC-Zeitpunkt (`Instant`) |
-| `LIST<TEXT>`, `LIST<INTEGER>` | je eine geordnete Liste von `String` bzw. `Long` |
+| `LIST<TEXT>`, `LIST<INTEGER>`, `LIST<DECIMAL>` | je eine geordnete Liste von `String`, `Long` bzw. `BigDecimal` |
 
 Die bisherigen Objektwertarten von `TypedValue` einschließlich `PseudonymizedValue` und `UndeterminedValue`
 gehören zu `ObjectValue`. `TypedValue` bleibt eine Wertform ohne Listenvariante. Zielfeld-Differenzen
 verwenden weiter eine Liste einzelner Zielwerte nach SPEC-450 Nr. 2 a1). Ein Objektattribut mit leerer
 Liste trägt einen Wert. Ein fehlendes Attribut trägt keinen Wert. Bei `ObjectUpdate` entfernt `null`
-ein Attribut (SPEC-440 Nr. 2 c)). Bei `DATETIME` kürzt das Framework die Eingabe auf Mikrosekunden.
+ein Attribut (SPEC-440 Nr. 2 c)). Dezimallisten sind fachlich gleich, wenn sie gleich lang sind und an jeder Position
+numerisch gleiche Elemente enthalten. Die Position und Anzahl gleicher Werte gehen in den Vergleich ein.
+Bei `DATETIME` kürzt das Framework die Eingabe auf Mikrosekunden.
 Diesen Wert verwendet es für die weitere fachliche Verarbeitung, Gleichheitsvergleiche, Rückgaben,
 die kanonische Digest-Eingabe und den Persistenz-Port (SPEC-443 Nr. 3).
 
@@ -1504,8 +1506,9 @@ Technische Ausführung von
    `YYYY-MM-DD`, Zeitpunkt in UTC nach RFC 3339 mit sechs Nachkommastellen; UUID in Kleinbuchstaben; eine Konstante mit
    ihrem Namen; Listen in der übergebenen Reihenfolge; ein zu entfernender Wert `null`, ein nicht genanntes Feld fehlt.
    Objektbefehle umschließen die neuen portablen Wertarten mit genau einem JSON-Schlüssel je Wertart:
-   `decimal`, `date`, `dateTime`, `textList` bzw. `integerList`. Der Wert dieses Schlüssels folgt den
-   obigen Regeln für Zahl, Datum, Zeitpunkt bzw. Liste; auch leere Listen bleiben dadurch typisiert. Die
+   `decimal`, `date`, `dateTime`, `textList`, `integerList` bzw. `decimalList`. Der Wert dieses Schlüssels folgt den
+   obigen Regeln für Zahl, Datum, Zeitpunkt bzw. Liste; auch leere Listen bleiben dadurch typisiert. `decimalList`
+   führt ein JSON-Array exakter Dezimalzahlen in gegebener Reihenfolge. Jedes Element zählt zum Dezimalbudget. Die
    bisherige Kodierung für Text, Wahrheitswerte, Ganzzahlen und MAC bleibt erhalten. Die Textelemente von `textList`
    bestehen aus Unicode-Skalarwerten. DATE und DATETIME verwenden den UTC-Jahresbereich 0001 bis 9999.
    Ein Wert außerhalb der kanonischen Darstellung führt beim neuen Aufruf zu `SCHEMA_VALIDATION_FAILED`
@@ -6006,8 +6009,8 @@ Technische Ausführung von [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribu
      oder fehlt, sonst eine Sammlung mit einem Element je erreichtem Weg. Die Elemente stehen aufsteigend nach ihrem
      Wert, gleiche Werte nebeneinander: `INTEGER` und `DECIMAL` numerisch, jeder andere Typ nach der Bytefolge der
      kanonischen Textform (Nr. 4, SPEC-443 Nr. 3). Die Ordnung hängt so von keiner Kennung ab, die nicht selbst der Wert
-     ist. Ein erreichtes Objekt ohne den Wert trägt kein
-     Element bei. Nachweis: REG-E2E-016 (SPEC-466).
+     ist. Erreichen unterschiedliche Wege dasselbe Objekt, trägt jeder Weg dessen Wert bei. Ein erreichtes Objekt
+     ohne den Wert trägt kein Element bei. Nachweis: REG-E2E-016 (SPEC-466).
 4. **Typen und Textform:** `value` eines Literals steht in der Textform seines Typs; dieselbe Textform gilt für
    Attributwerte in Prüffällen (SPEC-384 Nr. 4). Die Tabelle nennt die zulässige Eingabe; geschrieben wird ein Wert in
    der kanonischen Form nach SPEC-443 Nr. 3, dieselbe, die in den Inhalts-Digest eines `commandId` eingeht.
@@ -9829,7 +9832,7 @@ Technische Ausführung des Nachweises zu SPEC-456, SPEC-457 und SPEC-460 bis SPE
 | REG-E2E-013 | Änderung eines Principals an einem Objekt, für dessen Typ zwei Pakete Validierungen und eines ein berechnetes Attribut führen: einmal zugelassen, einmal von einer Validierung abgewiesen; ein Befehl eines Prozesses nach `EVALUATE_RULE`; danach ein neuer Stand eines der Pakete und das Audit gelesen | Je Ereignis nennt `evaluations` jeden ausgewerteten Stand mit Version, auch den ohne Treffer, und das Berechtigungsmodell; die Abweisung als `REJECTED` mit `VALIDATION_RULE_REJECTED` und der abweisenden Regel; beim Prozess die `decisionId` der Auswertung; die früheren Ereignisse nennen den früheren Stand; kein Attributwert im Ereignis |
 | REG-E2E-014 | Entzug unter Validierungen auf `identity`, je einmal zutreffend, mit ruhender Beziehung (`EVALUATION_BASIS_DORMANT`) und mit scheiternder Auswertung, bei Identitäten mit Zugriffen aus Anfragen: `DEACTIVATE` mit `LEFT`, `EXIT_DUE`, Fristende, `AccessGrantPort.revoke`, Anfrage `REVOKE`, Entzug und `autoRevoke` einer Kampagne, Lauf einer führenden Quelle mit Austrittsdatum und abgewiesenem Attributwert, einmal an einer verknüpften und einmal an einer unverknüpften Identität; ein berechnetes Attribut aus den entzogenen Beziehungen, das Berechtigungsmodell und Abbildung lesen, unter denselben drei Validierungen, auch mit `UndeterminedValue` und mit einem bestätigten Wert; Gegenprobe: `deleteRelation` und `DELETE_RELATION` eines Prozesses; Übergabe eines Pakets, dessen Validierung ein berechnetes Attribut nennt, am Objekt selbst und über einen Pfad | Jeder Entzug gelingt ohne `VALIDATION_RULE_REJECTED` und ohne Auswertung einer Validierung in `evaluations`; jedes Zurückschreiben und die Bestätigung gelingen, der Auftrag der Neuberechnung ist `COMPLETED`, und Recht und Zuordnung folgen dem neuen Wert; der Lauf setzt allein das Austrittsdatum, `REJECTED` mit `INVALID` und `EXIT_APPLIED`, an der unverknüpften zusätzlich `LINKED`; `deleteRelation` und der Prozessbefehl werden abgewiesen; die Übergabe ist `RULE_PACKAGE_REJECTED` mit `ruleId`, und der aktive Stand bleibt |
 | REG-E2E-015 | Prozess auf „Objekt angelegt“, der auf eine Änderung mit derselben `correlationId` wartet: Zustellung in der Entstehungsfolge und in umgekehrter Folge, die zweite Instanz entsteht erst danach; die Änderung mit demselben `occurredAt` wie das auslösende Ereignis und eine Millisekunde danach (steuerbare Uhr); die Änderung verarbeitet, bevor ein Stand mit dem Warteschritt aktiviert ist, der Auslöser danach; dasselbe erwartete Ereignis doppelt; ein passendes Ereignis derselben `correlationId`, das vor dem auslösenden entstand; gleichzeitige Verarbeitung beider und Anlage während einer wartenden Erhöhung des Rechtezählers (Fehlerinjektion, SPEC-087); Ablauf der Einträge, auch in einem gesperrten Mandanten, ohne Aufruf des Ports durch den Test | In jeder Folge `COMPLETED` mit gleichem Zustand und Audit, das Ereignis genau einmal verbraucht; das frühere zählt in keiner Folge; bei Gleichzeitigkeit geht keines verloren, und es entsteht weder Deadlock noch `PERSISTENCE_UNAVAILABLE`; die abgelaufenen Einträge sind innerhalb von `EVENT_CAUSES_CLEANUP_INTERVAL` entfernt |
-| REG-E2E-016 | Berechnete Listenattribute über eine Relation mit `max` größer 1, je eines mit Texten, mit Ganzzahlen (darunter -2, 9 und 10) und mit Dezimalzahlen; dieselbe Kommandofolge zweimal mit verschieden vergebenen Objektkennungen, die Werte gegen die Kennungsfolge geordnet, mit gleichen Werten | Gleiche Listen; Zahlen numerisch aufsteigend (-2, 9, 10), Texte nach der Bytefolge der Textform, gleiche Werte nebeneinander |
+| REG-E2E-016 | Berechnete Listenattribute über einen Pfad mit mindestens einem Mehrfachschritt, je eines mit Texten, Ganzzahlen und Dezimalzahlen; zwei Wege erreichen dasselbe Objekt. Dieselbe Kommandofolge zweimal mit anders vergebenen Objektkennungen, die Werte gegen die Kennungsfolge geordnet. Gegenfall ohne beitragenden Wert | Gleiche Listen auch nach Rücklesen und Neuberechnung; Zahlen numerisch aufsteigend (z. B. -2, 9, 10), Texte nach der Bytefolge der kanonischen Textform, ein Element je beitragendem Weg. Der Gegenfall liefert die typisierte leere Liste |
 | REG-E2E-017 | `analyzeDependencies` ohne Paket, für ein Paket, für eine frühere und für eine nie aktivierte Version, mit einer Regel über einen Pfad und einer berechnenden; Principal ohne `schema.read`; zweiter Mandant | Je Regel die gelesenen Attribute mit Typ und Pfad und das geschriebene, in fester Reihenfolge; `RULE_SNAPSHOT_UNAVAILABLE`; `ACCESS_DENIED`; keine Regel des anderen Mandanten; nichts geändert |
 | REG-E2E-018 | `advance` für eine Instanz während des Backoffs, während eines laufenden Timers, während der Lease eines anderen Aufrufs und beim Warten auf ein fehlendes Ereignis | Je `WAIT` ohne Wirkung: Schritt, Versuche, Urheber, Outbox und Audit unverändert |
 | REG-E2E-019 | `submit` durch einen Principal im Mandantenkontext ohne `rulepackage.submit`; `activate` eines gültig unterschriebenen Stands durch einen ohne `rulepackage.activate`; gelungene Übergabe ohne Aktivierung | `ACCESS_DENIED` ohne Entgegennahme bzw. ohne Wechsel des aktiven Stands, je ein `RULE_PACKAGE_CHANGE` mit `REJECTED`; die Übergabe erzeugt genau ein `RULE_PACKAGE_CHANGE` mit `transition` `RECEIVED` und dem Ersteller in `author` |
@@ -21250,17 +21253,25 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
 | `Instant` | `DATETIME` (UTC-Zeitpunkt) | `datetime` mit `timezone: true` |
 | `UUID` | `UUID` | `uuid` |
 | `enum class` | `ENUM` | `text` ohne `max_length` und in `constraints` der Tabelle der CHECK `{ name: ck_<spalte>, type: check, expression: "<spalte> IN ('<wert>', …)" }` (SPEC-256 Nr. 10): der Wert der Spalte ist der Name der Konstante, die Werte stehen aufsteigend nach der Bytefolge ihrer Namen in UTF-8; die Reihenfolge der Deklaration führt nur der Snapshot (`enumValues`), und der Anwendungsfall prüft die Werteliste (Nr. 2). Eine andere Reihenfolge der Konstanten ändert die Version des Snapshots (SPEC-255 Nr. 2), nicht die Schemadatei |
-| `List<String>`, `List<Long>` | `LIST` | `json` |
+| `List<String>`, `List<Long>`, `List<BigDecimal>` | `LIST` | `json` |
 | `@Pseudonymized` an einem `String` | `TEXT` (Pseudonym) | `text` ohne `max_length`, auch bei `@Size(max)` (die Spalte trägt nur die Form, deren Länge ihr Format auf höchstens 111 Zeichen begrenzt, SPEC-263); bei `DETERMINISTIC` zusätzlich die Formtabelle (SPEC-256 Nr. 9) |
 
 1. **Zulässige Ergänzungen:** `@Range` an `INTEGER` und `DECIMAL` (Grenzen als Dezimaltext, SPEC-253
-   Nr. 12 b)); `@Size` an `TEXT` und `LIST`; `@Decimal` nur an `DECIMAL` (dort Pflicht);
+   Nr. 12 b)); `@Size` an `TEXT` und `LIST`; `@Decimal` an `DECIMAL` und `LIST<DECIMAL>` (jeweils Pflicht);
    `@Unique` und `@Indexed` an jedem Datentyp außer `LIST`; `@Pseudonymized` nur an `TEXT`; `@Calculated` an jedem
    nullbaren Attribut außer einem pseudonymisierten. Jede andere Kombination wird mit
    `TYPE_REGISTRATION_INVALID` abgewiesen, ebenso `@Decimal` mit `precision` unter 1 oder `scale` außerhalb von 0 bis
    `precision`, `@Size(max)` unter 1 an `TEXT` und `@Size` mit `min` über `max`.
 2. **Prüfung statt Constraint:** Wertebereich, Länge, Kardinalität und die Werteliste eines `ENUM` prüft der
-   Anwendungsfall am Klartext (SPEC-235 Nr. 4); das Persistenzschema leitet dafür keinen eigenen CHECK-Constraint ab
+   Anwendungsfall am Klartext (SPEC-235 Nr. 4). Bei `LIST<DECIMAL>` zählt `@Size` die Elemente; für jedes Element
+   begrenzt `@Decimal` die Nachkommastellen auf `scale` und die Vorkommastellen auf `precision - scale`.
+   Nullen vor der ersten von null verschiedenen Vorkommastelle zählen nicht. Die Nachkommastellen reichen vom
+   Dezimalpunkt bis zur letzten von null verschiedenen Nachkommastelle, einschließlich der Nullen dazwischen.
+   Null benötigt keine Vor- oder Nachkommastelle. Bei `precision = scale` passt damit nur ein Wert mit Betrag
+   kleiner als eins. Es wird nicht gerundet. Für berechnete Werte gilt `EVALUATION_ERROR` ohne Teilmutation wie
+   beim skalaren Dezimalattribut (SPEC-466, REG-E2E-004). Die Ausdrucksauswertung prüft unabhängig von der
+   Zieldeklaration die Grenze von 38 Stellen nach SPEC-460 Nr. 7 a).
+   Das Persistenzschema leitet dafür keinen eigenen CHECK-Constraint ab
    (SPEC-470 Nr. 5). Ausnahme ist `ENUM`: Die Werteliste setzt zusätzlich die Datenbank durch, mit genau einem benannten
    CHECK je Spalte in `constraints` der Tabelle (SPEC-256 Nr. 10).
 3. **Dialekt:** Der Dialekt des Persistenzadapters `blf-persistence-postgresql` ist PostgreSQL; er ist eine feste
@@ -21279,6 +21290,15 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
    Historie bleiben lesbar. Ein fehlender oder unbestimmter Wert folgt SPEC-256 Nr. 2.
    Der Text besteht aus Unicode-Codepunkten. Einzelne UTF-16-Surrogate sind ungültig. `@Size` zählt die
    Codepunkte des fachlichen Werts (SPEC-460 Nr. 8).
+6. **Dezimallisten:** Die Objektspalte und der entsprechende Eintrag der Historie (SPEC-256 Nr. 2) führen ein
+   JSON-Array in Listenreihenfolge. Jedes Element ist eine JSON-Zeichenkette in der Form
+   `BigDecimal.stripTrailingZeros().toString()`, etwa `"-2.5"`, `"0"` oder `"1E+3"`. Beim Lesen parst der Adapter
+   jede Zeichenkette als `BigDecimal` und übernimmt sie an derselben Position, wenn ihre kanonische Darstellung
+   genau der gelesenen Zeichenkette entspricht. Ein Element, das diese Bedingung verletzt, macht die gesamte
+   gespeicherte Liste ungültig. Der Adapter weist sie ohne Teilwert ab. Dazu zählen JSON-Zahlen und `null`
+   sowie `"-2.50"`, `"-0"` und `"1000"`. Die Elementkodierung gilt ausschließlich für `LIST<DECIMAL>` und
+   unterscheidet sich von der Befehlsform (SPEC-443 Nr. 3).
+   `[]` ist eine leere Dezimalliste; fehlende und unbestimmte Werte folgen SPEC-256 Nr. 2.
 
 ### SPEC-255 — Snapshot-Ableitung, Version und Vergleich
 1. **Ableitung:** Aus der Deklaration eines Typs entsteht je Typ ein `SchemaSnapshot` (SPEC-002). `propertyDefinitions`
@@ -21291,9 +21311,10 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
    }
    ```
 
-   `elementType` steht genau bei `dataType` `LIST` und ist `TEXT` (`List<String>`) oder `INTEGER` (`List<Long>`); er
-   geht in die kanonische Form und den Digest ein, und die Typprüfung der Ausdrücke nimmt `T` von `LIST<T>` aus ihm
-   (SPEC-460).
+   `elementType` steht genau bei `dataType` `LIST` und ist `TEXT` (`List<String>`), `INTEGER` (`List<Long>`) oder
+   `DECIMAL` (`List<BigDecimal>`); er geht in die kanonische Form und den Digest ein. Die Typprüfung der Ausdrücke
+   nimmt `T` von `LIST<T>` aus ihm (SPEC-460). `decimal` trägt bei `DECIMAL` und `LIST<DECIMAL>` die `precision`
+   und `scale` der Deklaration. Bei `LIST<DECIMAL>` gelten sie je Element (SPEC-254 Nr. 2).
 
    `relationDefinitions` führen je Relation `{ relationId, targetTypeId, min, max? }`; `max` fehlt bei einer Relation
    ohne Obergrenze (SPEC-253 Nr. 12 a)). `range` führt `{ min, max }` als Dezimaltext, `size` `min` nur über 0 und `max`
@@ -21340,8 +21361,9 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
      Werte eines `ENUM` (neue Version des
      Snapshots, Schemadatei unverändert), das Hinzufügen und das Entfernen von `@Indexed` sowie das Entfernen von
      `@Unique`, dazu der Wechsel von nicht nullbar zu nullbar.
-   - b) *Inkompatibel* sind die Änderung des Datentyps oder des Elementtyps einer Liste, eine neue Relation mit `min`
-     größer 0, ein geänderter Zieltyp einer Relation, jede Änderung von `calculated`, ein neues Pflichtattribut, der
+   - b) *Inkompatibel* sind die Änderung des Datentyps oder des Elementtyps einer Liste (auch bei gleichbleibendem
+     Spaltentyp `json`), eine neue Relation mit `min` größer 0, ein geänderter Zieltyp einer Relation, jede Änderung
+     von `calculated`, ein neues Pflichtattribut, der
      Wechsel von nullbar zu nicht nullbar, ein engerer Wertebereich oder eine kleinere Länge (auch ein neues
      `@Size(max)` an einem Attribut ohne Höchstlänge, und eine größere oder neue Mindestlänge `@Size(min)`), jede andere
      Änderung von `@Decimal`, ein entferntes Attribut, ein entfernter Typ oder eine entfernte Relation, ein entfernter
@@ -22437,3 +22459,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-08 | Betreiberbestätigung B.1–B.10: OID-Vergleich und LDAP-Matching (SPEC-501 Nr. 4 c), B.1 und B.4), Quellposition ab 1 (SPEC-358 Nr. 1, B.2), Begründung für `alle` auch in eigenen Adaptern (SPEC-300 Nr. 2 e), B.3), Existenzaussagen bei `decide` und `assignments` (SPEC-126, SPEC-308 Nr. 2 f), SPEC-423 Nr. 2, SPEC-313 Nr. 1, B.5 und B.6), Prüfreihenfolge der Governance-Listen (SPEC-314 Nr. 8 e), B.7), Policy-Abfragen (SPEC-387 Nr. 11, B.8), Form und Urheberschaft von Änderungsvorschlägen (SPEC-308 Nr. 2 c) und d), SPEC-423 Nr. 2, B.9), `ERROR` bei Laufzeitfehlern in SRP-CT-03 und CKP-CT-03 (SPEC-087, B.10). SPEC-126 und THR-048 benennen die Ausnahme für `decide` mit Freigabeberechtigung. |
 | 2026-12-09 | Hashprojektion der Governance-Fachfelder und Signaturbytes der Audit-Prüfpunkte mit vollständiger Zeit- und Sequenzpräzision (SPEC-123, SPEC-222, SPEC-314) |
 | 2026-12-09 | Der Löschpfad bindet vollständige eingehende Relationsdeklarationen und Typmarkierungen aus der Typregistrierung (SPEC-440 Nr. 6 i), SPEC-125 b), SPEC-253 Nr. 10 d)); betroffene Anforderung: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| 2026-12-09 | Portable Dezimallisten für berechnete Mehrfachpfade, mit Elementgrenzen und neutraler Speicherung (SPEC-001, SPEC-254, SPEC-255, SPEC-443, SPEC-466) |
