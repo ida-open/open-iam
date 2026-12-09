@@ -26,6 +26,16 @@ class NumericEvaluationTest {
     }
 
     @Test
+    fun `explizite Rundungsstellen null und achtzehn liefern Dezimalwerte`() {
+        assertEquals(ObjectValue.Decimal(BigDecimal("3")), evaluate(call("round", decimal("2.50"), integer(0))))
+        assertEquals(ObjectValue.Decimal(BigDecimal("-3")), evaluate(call("round", decimal("-2.50"), integer(0))))
+        val lastPlace = ObjectValue.Decimal(BigDecimal("0.000000000000000001"))
+        assertEquals(lastPlace, evaluate(call("round", decimal("0.0000000000000000005"), integer(18))))
+        assertEquals(ObjectValue.Decimal(lastPlace.value.negate()),
+            evaluate(call("round", decimal("-0.0000000000000000005"), integer(18))))
+    }
+
+    @Test
     fun `Ganzzahlgrenzen und Fehler im ungewählten Zweig bleiben explizite Auswertungsfehler`() {
         val zeroDivisor = call("div", integer(1), integer(0))
         val chosen = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true))
