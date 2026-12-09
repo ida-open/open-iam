@@ -7,6 +7,9 @@ import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.EffectiveRoleSource
+import io.github.pt9912.openiam.blf.api.PlannedRelationSource
+import io.github.pt9912.openiam.blf.api.ResponsibilitySource
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
@@ -23,6 +26,13 @@ class ReferenceIdentityReads internal constructor(
     val principals: PrincipalIdentity,
     val dormancy: RecordDormancy,
     val objects: ObjectQueryPort,
+)
+
+/** Zugriffsdaten im gleichen Mandantenlesestand wie die Policy-Aufrufe. */
+class ReferenceAccessReads internal constructor(
+    val roles: EffectiveRoleSource,
+    val planned: PlannedRelationSource,
+    val responsibilities: ResponsibilitySource,
 )
 
 internal class IdentityReadAuthorization(
