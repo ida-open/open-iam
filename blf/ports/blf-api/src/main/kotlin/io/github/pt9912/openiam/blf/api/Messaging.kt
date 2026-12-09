@@ -45,3 +45,11 @@ interface MessagePublisher {
 fun interface MessageIntakePort {
     fun receive(subscription: String, message: InboundMessage): IntakeResult
 }
+
+/** Angemeldeter Anwendungsverbraucher nach SPEC-492 Nr. 1 und 8. Die Hülle enthält keine Urheber. */
+interface LocalEventConsumer {
+    val consumerId: String
+    val types: Set<String>
+
+    fun receive(message: InboundMessage): IntakeResult
+}

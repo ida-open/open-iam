@@ -73,6 +73,18 @@ Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer R
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
 Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.
 
+Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
+Digestfelder, Frist, alte Prüfwerte, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit.
+Eine Rollenprobe bindet den Adapter über dieselbe Typdeklaration. Sie prüft die gesperrte Aufnahme vor
+erfolgreicher Brokerprüfung und eine einzelne erfolgreiche Adapterprüfung unter Konkurrenz. Der Lauf hält
+nach dem Wechsel nach `SHUTTING_DOWN` vor dem Stoppsignal an und prüft dort den Aufnahmestopp.
+Ein am Commit gehaltener Zustellversuch liefert vor `CLOSED` nach dem Commit `ACKNOWLEDGE`. Ein
+zweiter Fall schließt den Lebenszyklus vor dem Commit, erwartet `RETRY` und stellt die Nachricht an
+eine neue Komposition zu. Der persistente Beleg des Testhandlers belegt die einmalige Wirkung.
+Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neuberechnungsanschlüsse.
+Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
+und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.

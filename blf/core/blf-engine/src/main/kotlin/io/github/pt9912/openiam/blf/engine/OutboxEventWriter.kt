@@ -9,7 +9,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.Sha256
 
 /**
  * Umsetzung von [EventWriter] (SPEC-440 Nr. 6 h)): bildet aus dem [EventDraft] den `DomainEvent` nach SPEC-003 als
@@ -25,10 +24,11 @@ class OutboxEventWriter(
 ) : EventWriter {
     override fun append(tx: Transaction, tenantId: TenantId, event: EventDraft) {
         require(event.aggregateVersion >= 1) { "aggregateVersion ist eine Ganzzahl ab 1 (SPEC-465 Nr. 1)" }
+        val messageId = event.eventId.toString()
         val body = CanonicalJson.bytes(
             mapOf(
                 "tenantId" to tenantId.value,
-                "eventId" to event.eventId.toString(),
+                "eventId" to messageId,
                 "type" to event.type,
                 "aggregateId" to event.aggregateId.toString(),
                 "aggregateVersion" to event.aggregateVersion,
@@ -43,10 +43,10 @@ class OutboxEventWriter(
             occurredAt = event.occurredAt,
             type = event.type,
             key = event.key,
-            headers = mapOf("tenantId" to tenantId.value),
+            headers = mapOf("tenantId" to tenantId.value, "messageId" to messageId),
             traceContext = null,
             body = body,
-            messageDigest = Sha256.hex(body),
+            messageDigest = OutboxMessageDigest.hex(event.type, tenantId.value, messageId, body),
             causes = event.causes,
         )
         outbox.append(tx, tenantId, entry)
