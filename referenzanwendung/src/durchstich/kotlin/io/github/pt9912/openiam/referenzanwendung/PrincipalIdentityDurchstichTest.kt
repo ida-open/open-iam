@@ -384,7 +384,7 @@ private object PrincipalReadTestTypes : TypeModuleProvider {
 }
 
 /** Die Probe hält separate 256-Bit-Schlüssel je Aufbau und Mandant. */
-private class PgLookupKeys : LookupKeyProvider {
+internal class PgLookupKeys : LookupKeyProvider {
     private val secrets = mutableMapOf<TenantId, Map<String, ByteArray>>()
 
     fun register(tenant: TenantId) {
