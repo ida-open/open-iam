@@ -302,6 +302,13 @@ class TenantAllowlistPostgresTest {
                 assertEquals(stand, catalog.standContent(tx, tenant.tenantId, stand.packageId, stand.version)?.stand)
                 assertEquals(2, history.count, "Jeder Aufruf liest seine Historie")
             }
+            for (index in 0..1) {
+                val original = changeReceipt(application, tenant, stand, "signatures") { corruptSignedAt(it, index) }
+                history.count = 0
+                assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { load(application, tenant, stand) }
+                assertEquals(1, history.count)
+                changeReceipt(application, tenant, stand, "signatures") { original }
+            }
         }
     }
 
@@ -325,12 +332,7 @@ class TenantAllowlistPostgresTest {
             assertEquals(stand, load(application, tenant, stand))
             assertEquals(2, history.count)
 
-            changeReceipt(application, tenant, stand, "signatures") {
-                it.replaceFirst(
-                    Regex(""""signedAt":"[^"]+""""),
-                    """"signedAt":"2026-12-08T11:00:00.001Z"""",
-                )
-            }
+            changeReceipt(application, tenant, stand, "signatures") { corruptSignedAt(it, 0) }
             history.count = 0
             history.afterRead = { read -> check(read == 1) { "Spätere historische Liste abgefragt" } }
             assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { load(application, tenant, stand) }
@@ -396,23 +398,27 @@ class TenantAllowlistPostgresTest {
         }
     }
 
+    private fun corruptSignedAt(receipt: String, index: Int): String {
+        val signatureTime = Regex(""""signedAt":"[^"]+"""").findAll(receipt).elementAt(index)
+        return receipt.replaceRange(signatureTime.range, """"signedAt":"2026-12-08T11:00:00.001Z"""")
+    }
+
     private fun changeReceipt(
         application: Basiskomposition,
         tenant: TransactionScope.Tenant,
         stand: RuleStand,
         column: String,
         change: (String) -> String,
-    ) {
-        application.unitOfWork.execute(tenant) { tx ->
-            val store = PostgresRecordStore()
-            val key = listOf(stand.packageId, stand.version, stand.digest).map { TypedValue.Text(it) }
-            val table = "blf_rule_package_receipt"
-            val old = checkNotNull(store.get(tx, tenant.tenantId, table, key, LockMode.EXCLUSIVE))
-                .fields.getValue(column) as TypedValue.Text
-            val updated = TypedValue.Text(change(old.value))
-            check(old != updated)
-            check(store.update(tx, tenant.tenantId, table, key, Record(mapOf(column to old)), Record(mapOf(column to updated))))
-        }
+    ): String = application.unitOfWork.execute(tenant) { tx ->
+        val store = PostgresRecordStore()
+        val key = listOf(stand.packageId, stand.version, stand.digest).map { TypedValue.Text(it) }
+        val table = "blf_rule_package_receipt"
+        val old = checkNotNull(store.get(tx, tenant.tenantId, table, key, LockMode.EXCLUSIVE))
+            .fields.getValue(column) as TypedValue.Text
+        val updated = TypedValue.Text(change(old.value))
+        check(old != updated)
+        check(store.update(tx, tenant.tenantId, table, key, Record(mapOf(column to old)), Record(mapOf(column to updated))))
+        old.value
     }
 
     private class HistoryReads {
