@@ -263,47 +263,55 @@ class ProcessKernel(
             )
             val page = records.find(tx, tenantId, TABLE, due)
             val ordered = page.records.map { instances.decode(tenantId, it) }.sortedBy { it.instanceId.toString() }
-            val candidates = ordered.map { it to definition(tx, it) }
-            val exhausted = candidates.filter { (current, def) -> exhausted(current, def) }.map { it.first }
-            exhausted.forEach { clearCommands(tx, it) }
+            val candidates = ordered.map { planClaim(it, definition(tx, it), now) }
+            candidates.filter { it.terminal }.forEach { clearCommands(tx, it.current) }
             val claimed = mutableListOf<ProcessInstance>()
             var progressed = 0
-            for ((current, def) in candidates) {
-                val taken = claimOne(tx, current, def, now)
+            for (candidate in candidates) {
+                val taken = claimOne(tx, candidate, now)
                 if (taken != null) claimed += taken
-                else if (current !in exhausted) progressed++
+                else if (candidate.waitChanges != null) progressed++
             }
             Due(claimed, progressed, page.next != null)
         }
     }
 
-    private fun exhausted(instance: ProcessInstance, def: ProcessDefinition): Boolean {
-        val step = def.step(instance.currentStep)
-        return step !is Step.WaitForEvent && step !is Step.WaitForTimer &&
-            instance.stepAttempts >= (def.maxAttempts ?: MAX_ATTEMPTS)
+    private data class ClaimPlan(
+        val current: ProcessInstance,
+        val definition: ProcessDefinition,
+        val waitChanges: Map<String, RecordValue?>?,
+        val exhausted: Boolean,
+    ) {
+        val terminal: Boolean get() = exhausted ||
+            waitChanges?.get("status") in setOf(TypedValue.Text(COMPLETED), TypedValue.Text(FAILED))
     }
 
-    private fun claimOne(
-        tx: Transaction, current: ProcessInstance, def: ProcessDefinition, now: Instant,
-    ): ProcessInstance? {
-        val step = def.step(current.currentStep)
-        if (step is Step.WaitForEvent || step is Step.WaitForTimer) {
+    private fun planClaim(current: ProcessInstance, definition: ProcessDefinition, now: Instant): ClaimPlan {
+        val step = definition.step(current.currentStep)
+        val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
+        val changes = if (waiting) ProcessWaitingSteps.advance(current, definition, step, now) else null
+        return ClaimPlan(current, definition, changes, !waiting && current.stepAttempts >=
+            (definition.maxAttempts ?: MAX_ATTEMPTS))
+    }
+
+    private fun claimOne(tx: Transaction, plan: ClaimPlan, now: Instant): ProcessInstance? {
+        val current = plan.current
+        if (plan.waitChanges != null) {
             val locked = records.get(tx, current.tenantId, TABLE,
                 listOf(RecordValue.Uuid(current.instanceId)), LockMode.EXCLUSIVE)
                 ?.let { instances.decode(current.tenantId, it) }
-                ?: return null
-            if (locked.status == RUNNING && locked.currentStep == current.currentStep && locked.nextRunAt <= now) {
-                handleWait(tx, locked, def, step, now)
+            if (locked != current || !instances.write(tx, current, plan.waitChanges)) {
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             }
             return null
         }
-        if (exhausted(current, def)) {
+        if (plan.exhausted) {
             if (!instances.write(tx, current, mapOf("status" to text(FAILED), "lease_until" to null))) {
                 throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             }
             return null
         }
-        val leaseUntil = now.plus(def.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: STEP_TIMEOUT)
+        val leaseUntil = now.plus(plan.definition.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: STEP_TIMEOUT)
         val taken = current.copy(
             stepAttempts = current.stepAttempts + 1,
             leaseVersion = current.leaseVersion + 1,
@@ -332,9 +340,9 @@ class ProcessKernel(
                 if (current.status != RUNNING || current.nextRunAt > now) {
                     return@retrying AdvanceRead(null, status(current, now))
                 }
-                val def = definition(tx, current)
-                if (exhausted(current, def)) clearCommands(tx, current)
-                AdvanceRead(claimOne(tx, current, def, now), null)
+                val plan = planClaim(current, definition(tx, current), now)
+                if (plan.terminal) clearCommands(tx, current)
+                AdvanceRead(claimOne(tx, plan, now), null)
             }
         }
         attempt.response?.let { return it }
@@ -362,14 +370,6 @@ class ProcessKernel(
         val millis = duration.toMillis()
         val rounded = if (duration > Duration.ofMillis(millis)) millis + 1 else millis
         return ProcessAdvance(ProcessNext.WAIT, Duration.ofMillis(rounded))
-    }
-
-    private fun handleWait(
-        tx: Transaction, current: ProcessInstance, def: ProcessDefinition, step: Step, now: Instant,
-    ) {
-        val changes = ProcessWaitingSteps.advance(current, def, step, now)
-        if (changes["status"] in setOf(text(COMPLETED), text(FAILED))) clearCommands(tx, current)
-        if (!instances.write(tx, current, changes)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
     }
 
     private fun dispatchFields(kind: String, now: Instant): Map<String, RecordValue?> =
@@ -407,7 +407,9 @@ class ProcessKernel(
         if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
             StepOutcome.DISCARDED
         } else {
-            fail(claimed, (failure as? CommandRejected)?.event)
+            val rejection = failure as? CommandRejected
+            val code = (failure as? BlfException)?.code?.name ?: rejection?.reasonCode
+            fail(claimed, rejection?.event, countAttempt = code !in POLICY_RETRY_CODES)
         }
     }
 
@@ -536,18 +538,20 @@ class ProcessKernel(
     /**
      * Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört.
      */
-    private fun fail(claimed: ProcessInstance, rejected: AuditEventDraft?): StepOutcome = try {
+    private fun fail(claimed: ProcessInstance, rejected: AuditEventDraft?, countAttempt: Boolean): StepOutcome = try {
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
             counters.lock(tx, claimed.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, claimed.tenantId)) return@retrying StepOutcome.RESTING
             val current = held(tx, claimed) ?: return@retrying StepOutcome.DISCARDED
-            val exhausted = current.stepAttempts >= (definition(tx, current).maxAttempts ?: MAX_ATTEMPTS)
+            val attempts = current.stepAttempts - if (countAttempt) 0 else 1
+            val exhausted = countAttempt && attempts >= (definition(tx, current).maxAttempts ?: MAX_ATTEMPTS)
             val changes = if (exhausted) {
                 mapOf("status" to text(FAILED), "lease_until" to null)
             } else {
                 mapOf(
                     "lease_until" to null,
-                    "next_run_at" to RecordValue.DateTime(clock.now().plus(backoff(current.stepAttempts))),
+                    "step_attempts" to TypedValue.Integer(attempts),
+                    "next_run_at" to RecordValue.DateTime(clock.now().plus(backoff(attempts))),
                 )
             }
             if (exhausted) clearCommands(tx, current)
@@ -659,6 +663,7 @@ class ProcessKernel(
         const val TABLE = "blf_process_instance"
         const val DUE_INDEX = "blf_process_instance_due"
         private val DONE = ProcessAdvance(ProcessNext.DONE)
+        private val POLICY_RETRY_CODES = setOf(ErrorCode.POLICY_UNAVAILABLE.name, ErrorCode.POLICY_LIMIT_EXCEEDED.name)
         const val RUNNING = "RUNNING"
         const val COMPLETED = "COMPLETED"
         const val FAILED = "FAILED"

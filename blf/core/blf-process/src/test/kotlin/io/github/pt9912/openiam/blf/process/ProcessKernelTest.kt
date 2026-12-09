@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandDigest
@@ -102,6 +104,7 @@ class ProcessKernelTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
     private var evaluations = 0
+    private var evaluationFailure: BlfException? = null
     private val correlations = mutableListOf<String>()
     private val listed = mutableListOf<TenantState?>()
 
@@ -260,6 +263,7 @@ class ProcessKernelTest {
         },
         evaluation = StepEvaluation { _, _, ref, _, _, correlationId ->
             evaluations++
+            evaluationFailure?.let { throw it }
             correlations += correlationId
             val values = if (ref.stepId == "apply") mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
                 "roleId" to TypedValue.Text(roleId.toString())) else emptyMap()
@@ -395,6 +399,19 @@ class ProcessKernelTest {
         now = now.plusSeconds(4)
         assertEquals(ProcessNext.DONE, kernel.advance(ref).next)
         assertEquals(TypedValue.Text("FAILED"), rows[ref.instanceId.toString()]?.fields?.get("status"))
+    }
+
+    @Test
+    fun `voruebergehend unlesbare Policy verbraucht keinen Schrittversuch`() {
+        val trigger = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "policy", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, trigger) }
+        val ref = ref("d")
+        evaluationFailure = BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        assertEquals(ProcessNext.WAIT, kernel.advance(ref).next)
+        assertEquals(TypedValue.Integer(0), rows[ref.instanceId.toString()]?.fields?.get("step_attempts"))
+        evaluationFailure = null
+        now = now.plusSeconds(3)
+        assertEquals(ProcessNext.DONE, kernel.advance(ref).next)
     }
 
     private fun ref(definitionId: String): ProcessExecutionRef {
