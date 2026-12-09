@@ -47,7 +47,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` und `make durchstich-ganzer-weg` bestehen auf diesem Stand. Eine Objektänderung über einen
   Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
   Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
-  ihren Entzug.
+  ihren Entzug. E2E-042 belegt zusätzlich den verteilten Nachholweg am aktiven Modell sowie
+  `CAUSES_MISSING` und das Ausbleiben des Prozessstarts bei verspäteter Zustellung.
 - Die aktivierten Regelstände, die Wiederholung der Aufträge und der Lauf ohne auswertbares Ereignis sind
   an den Pflichtfällen der Slice-Pläne belegt.
 - Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.

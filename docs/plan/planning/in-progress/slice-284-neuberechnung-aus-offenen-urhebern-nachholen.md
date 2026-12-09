@@ -43,6 +43,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   [Slice 277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md) bindet den Nachrichteneingang,
   [Slice 288](../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) bindet den
   normalen Calculation-Consumer und die Steuerdaten aus Relationsänderungen.
+- [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt E2E-042 mit produktivem
+  Berechtigungsmodell, verteiltem Nachrichteneingang und Prozesspfad. Hier wird der Nachhol-Worker am
+  bestehenden PostgreSQL-Pfad geprüft.
 
 ## 2. Definition of Done
 
@@ -55,9 +58,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ungesendete Zeilen und gesperrte Mandanten sind Gegenfälle.
 - [ ] Aufträge mit vereinigten Urhebern werden im selben Commit an die offenen Einträge gebunden. Wiederholung und
       verspätete Zustellung bleiben ohne doppelte Fachwirkung.
-- [ ] E2E-042 belegt den Entzug, die Abweisung `CAUSES_MISSING` und das Ausbleiben des Prozessstarts.
-      Der gemeinsame Lauf verwendet den gebundenen Nachrichteneingang, die Relationsänderung und das aktive
-      Berechtigungsmodell. Davor lassen sich Auswahl, Transaktion und Wiederholung ohne Broker belegen.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
