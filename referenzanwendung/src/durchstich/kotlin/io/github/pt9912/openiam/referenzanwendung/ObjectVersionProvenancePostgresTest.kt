@@ -67,9 +67,9 @@ class ObjectVersionProvenancePostgresTest {
     @Test
     fun `Objektport bindet die genaue Ereignisherkunft und behält sie nach Outbox-Bereinigung`() {
         val tenant = TenantId("version-writer")
-        val createdBy = caller(tenant, "create", "author")
-        val updatedBy = caller(tenant, "update", "editor")
-        val rejectedBy = caller(tenant, "abort", "editor")
+        val createdBy = caller(tenant, 1, "author")
+        val updatedBy = caller(tenant, 2, "editor")
+        val rejectedBy = caller(tenant, 3, "editor")
         val fail = AtomicBoolean()
         val grants = listOf("object.create", "object.update", "object.delete").map { Grant("writer", it, TYPE) }
         Basiskomposition(::connection, grants = grants, registry = registry, clock = { NOW },
@@ -259,8 +259,9 @@ class ObjectVersionProvenancePostgresTest {
     private fun unit() = PostgresUnitOfWork(::connection)
     private fun connection() = DriverManager.getConnection(url)
 
-    private fun caller(tenant: TenantId, action: String, principal: String) =
-        SecurityContext(principal, "USER", "https://idp.example", tenant.value, null, setOf("writer"), NOW, action)
+    private fun caller(tenant: TenantId, correlation: Long, principal: String) =
+        SecurityContext(principal, "USER", "https://idp.example", tenant.value, null, setOf("writer"), NOW,
+            UUID(0, correlation).toString())
 
     private fun processProvenance(source: ObjectInstance): ObjectVersionProvenance {
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "line\n\u0000")))
