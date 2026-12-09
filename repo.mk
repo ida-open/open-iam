@@ -76,6 +76,10 @@ registry-text-upgrade: ## Gebundenen Registry-Text-Übergang der Referenz instal
 	@test -n "$$REGISTRY_UPGRADE_DIR" || { echo "REGISTRY_UPGRADE_DIR fehlt" >&2; exit 2; }
 	@bash tools/repo/gradle.sh schema "$$REGISTRY_UPGRADE_DIR" registry-upgrade
 
+.PHONY: audit-chain-verify
+audit-chain-verify: ## Audit-Ketten der Mandanten und der Installation prüfen (öffentliche Schlüssel, PostgreSQL)
+	@bash tools/repo/gradle.sh audit-chain-verify
+
 GATE_CHECKS += compose-pin-check
 
 # Architektur-Gate (SPEC-022, SPEC-076, SPEC-279; ADR-0069). Version und Digest von a-check stehen in a-check.mk.

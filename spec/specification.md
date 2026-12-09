@@ -1320,6 +1320,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    AuditRecord     { event: AuditEvent, appendedAt }
    AuditChainStore {
      lockHead(tx, scope): AuditHead
+     readHead(tx, scope): AuditHead
      records(tx, scope, after?, limit): List<AuditRecord>
      checkpoints(tx, scope): List<AuditCheckpoint>
      saveCheckpoint(tx, scope, checkpoint)
@@ -1336,6 +1337,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    Mindestlänge liest (SPEC-480 Nr. 6 f)). `records` liefert Online-Speicher und Archiv in der Reihenfolge der Kette,
    jedes Ereignis mit allen Feldern, die `seal` übergab, auch den geschachtelten wie `governance` (SPEC-314 Nr. 4 b)),
    sodass die Prüfoperation `eventHash` daraus nachrechnet (SPEC-222 Nr. 4); die Speicherform wählt der Adapter.
+   `readHead` liefert den Kopf ohne Sperre und ohne Anlage. Bei leerer Kette fehlen beide Felder. Für die
+   Prüfoperation stammen Kopf, Prüfpunkte und alle Ereignisse einer Kette aus demselben schreibfreien Lesebild.
    `archive` und `remove` wirken allein auf einen zusammenhängenden Anfang. `removeCheckpoints` ruft allein der Lauf,
    der die ganze Kette eines Mandanten in `DELETED` entfernt (SPEC-123, „Append-only und Aufbewahrung“ e)).
 
@@ -22424,3 +22427,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-07 | Szenarien der Driving Ports zum Lesen, Prüfen und Aufbewahren der Audit-Ketten sowie zur Erfassung von Ausstellerabweisungen und Prüfung erfasster RSA-Mindestbitzahlen (SPEC-481, SPEC-482, SPEC-300 Nr. 2 e), SPEC-480 Nr. 6 f)) |
 | 2026-12-08 | Betreiberbestätigung B.1–B.10: OID-Vergleich und LDAP-Matching (SPEC-501 Nr. 4 c), B.1 und B.4), Quellposition ab 1 (SPEC-358 Nr. 1, B.2), Begründung für `alle` auch in eigenen Adaptern (SPEC-300 Nr. 2 e), B.3), Existenzaussagen bei `decide` und `assignments` (SPEC-126, SPEC-308 Nr. 2 f), SPEC-423 Nr. 2, SPEC-313 Nr. 1, B.5 und B.6), Prüfreihenfolge der Governance-Listen (SPEC-314 Nr. 8 e), B.7), Policy-Abfragen (SPEC-387 Nr. 11, B.8), Form und Urheberschaft von Änderungsvorschlägen (SPEC-308 Nr. 2 c) und d), SPEC-423 Nr. 2, B.9), `ERROR` bei Laufzeitfehlern in SRP-CT-03 und CKP-CT-03 (SPEC-087, B.10). SPEC-126 und THR-048 benennen die Ausnahme für `decide` mit Freigabeberechtigung. |
 | 2026-12-09 | Hashprojektion der Governance-Fachfelder und Signaturbytes der Audit-Prüfpunkte mit vollständiger Zeit- und Sequenzpräzision (SPEC-123, SPEC-222, SPEC-314) |
+| 2026-12-09 | Audit-Prüfung liest Kopf und Bestand aus demselben schreibfreien Lesebild (SPEC-441 Nr. 7) |

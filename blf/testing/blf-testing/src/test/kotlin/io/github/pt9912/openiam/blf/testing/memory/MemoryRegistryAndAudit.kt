@@ -159,6 +159,11 @@ class MemoryAuditChainStore(private val database: MemoryDatabase) : AuditChainSt
     override fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead {
         tx.checkChainScope(defect, scope)
         if (defect != Defect.HEAD_NOT_LOCKED) tx.memory().lock(auditKey(defect, scope), LockMode.EXCLUSIVE)
+        return readHead(tx, scope)
+    }
+
+    override fun readHead(tx: Transaction, scope: TransactionScope): AuditHead {
+        tx.checkChainScope(defect, scope)
         if (defect == Defect.IGNORES_TENANT_READ) {
             val last = chain(tx, scope).lastOrNull()?.event
             return AuditHead(last?.draft?.auditId, last?.eventHash)

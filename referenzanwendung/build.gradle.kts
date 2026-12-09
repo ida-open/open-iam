@@ -36,6 +36,12 @@ tasks.register<JavaExec>("referenzschema") {
     doFirst { args(path.get(), profile.get()) }
 }
 
+tasks.register<Sync>("auditVerifikationKlassenpfad") {
+    into(layout.buildDirectory.dir("audit-chain-verify/lib"))
+    from(tasks.named<Jar>("jar"))
+    from(configurations.runtimeClasspath)
+}
+
 val durchstich: SourceSet = sourceSets.create("durchstich") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output

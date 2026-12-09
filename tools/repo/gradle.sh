@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
-# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|audit-chain-verify
 #         gradle.sh solid <liste> <konfig> <bericht>
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
@@ -18,6 +18,7 @@
 # den Test mit dem Tag ganzer-weg.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
+# `audit-chain-verify` bezieht den Klassenpfad und reicht den Status der Operator-JVM unveraendert weiter.
 # `solid` faehrt den Build des Pruefers von make solid-check unter tools/repo/solid/pruefer (Task pruefen) ueber die
 # Kotlin-Pfade in <liste> mit der Detekt-Konfiguration <konfig> und legt die Berichte in <bericht> ab; Aufrufer ist
 # tools/repo/solid-check.sh. `fetch` und `checksums` behandeln diesen Build mit.
@@ -45,7 +46,7 @@ die() {
 
 command="${1:-}"
 case "$command" in
-test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung) ;;
+test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify) ;;
 schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|registry-upgrade-plan|registry-upgrade]" ;;
 solid) [ $# -eq 4 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht>" ;;
 *) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
@@ -104,7 +105,7 @@ export JAVA_HOME
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
 	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] ||
-	[ "$command" = schema ] || [ "$command" = solid ]; then
+	[ "$command" = schema ] || [ "$command" = solid ] || [ "$command" = audit-chain-verify ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -140,6 +141,7 @@ keycloak | ganzer-weg)
 		"-Popeniam.keycloak.composeProject=$OPENIAM_KEYCLOAK_COMPOSE_PROJECT"
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
+audit-chain-verify) args+=(--offline --dependency-verification strict :referenzanwendung:auditVerifikationKlassenpfad) ;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
 schema) args+=(--offline --dependency-verification strict :referenzanwendung:referenzschema
     "-Popeniam.schema.ausgabe=$2" "-Popeniam.schema.profil=${3:-legacy}") ;;
@@ -162,8 +164,13 @@ esac
 # Artefakte.
 pruefer_args=(-p "$pruefer" --no-daemon --console=plain --dependency-verification strict aufloesen)
 case "$command" in
+audit-chain-verify)
+    "$root/gradlew" "${args[@]}" --quiet || exit 2
+    exec "$JAVA_HOME/bin/java" -cp "$root/referenzanwendung/build/audit-chain-verify/lib/*" \
+        io.github.pt9912.openiam.referenzanwendung.AuditChainVerification
+    ;;
 fetch)
-	"$root/gradlew" "${args[@]}"
+    "$root/gradlew" "${args[@]}"
 	exec "$root/gradlew" "${pruefer_args[@]}"
 	;;
 checksums)

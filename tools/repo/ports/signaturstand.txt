@@ -76,6 +76,7 @@ data class AuditGap(val fromSequence: Long, val toSequence: Long, val from: Inst
 data class AuditCheckpoint( val tenantId: TenantId?, val sequence: Long, val headAuditId: UUID, val headHash: String, val anchorHash: String, val signedAt: Instant, val keyId: String, val gap: AuditGap?, val signature: String, )
 interface AuditChainStore {
 fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
+fun readHead(tx: Transaction, scope: TransactionScope): AuditHead
 fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord>
 fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint>
 fun saveCheckpoint(tx: Transaction, scope: TransactionScope, checkpoint: AuditCheckpoint)

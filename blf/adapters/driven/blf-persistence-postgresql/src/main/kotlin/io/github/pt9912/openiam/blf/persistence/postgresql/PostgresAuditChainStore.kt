@@ -18,6 +18,9 @@ class PostgresAuditChainStore(private val installationId: String? = null) : Audi
     override fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead =
         postgresAuditChain(tx, scope, installationId).lockHead().second
 
+    override fun readHead(tx: Transaction, scope: TransactionScope): AuditHead =
+        postgresAuditChain(tx, scope, installationId).readHead()
+
     override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> {
         val chain = postgresAuditChain(tx, scope, installationId)
         require(limit >= 0) { "Die Seitengröße ist negativ" }
