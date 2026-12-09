@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 und 4 ·
 `SPEC-004` · `SPEC-441` Nr. 6 · `SPEC-463` Nr. 1 a) · `SPEC-470`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-292`).
 
 **Autor:** Codex. **Datum:** 2026-12-09.
 
