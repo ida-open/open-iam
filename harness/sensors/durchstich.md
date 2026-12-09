@@ -99,7 +99,9 @@ zweiten Commit zwischen Modell- und Graphlesung sowie den regulären Objektport.
 Prozess- und Zeitregeln und fehlende Relationsziele belegen Entscheidung und Fehlerpfade.
 Eine wartende Liste sieht den Rechteentzug nach der üblichen exklusiven Sperre auch beim ersten
 Zählereintrag. Die blockierte Graphabfrage und die kalte Modellabfrage nach einer verzögerten
-Metadatenabfrage belegen die Restfrist. Das Produktprofil der IAM-Komposition hat seine eigene
+Metadatenabfrage belegen die Restfrist. Bei einer nicht lesbaren Relation liefert der direkte
+Policy-Port den Fehler und kann in derselben Transaktion lesen. Ein Sperrkonflikt erreicht den
+Transaktionsträger. Das Produktprofil der IAM-Komposition hat seine eigene
 Freigabe.
 
 ## Grenze — was das Grün nicht abdeckt
