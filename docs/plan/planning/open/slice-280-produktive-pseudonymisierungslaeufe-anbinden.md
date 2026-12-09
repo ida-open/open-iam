@@ -106,9 +106,10 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet. Der produktive Schlüsselbestand,
-die erfasste Siegelzeile und der Zugriff auf Tresor und registrierte pseudonymisierte Attribute
-stehen im Plan mit ihren Trägern.
+**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet.
+[Slice 318](../in-progress/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert Schlüsselbestand
+und Siegelzeile. [Slice 317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
+die produktive Speicherung der Formen für die Laufnachweise.
 `BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
 
 **Rückführungen**
