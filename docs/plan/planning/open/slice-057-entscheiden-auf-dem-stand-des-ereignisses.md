@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-462` · `SPEC-457` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` ·
 `SPEC-309` · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-057`).
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
