@@ -203,3 +203,16 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
   sind noch nicht festgelegt.
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
   ([Ziele und Quellen, Active Directory anbinden](../user/ziele-und-quellen.md#active-directory-anbinden)).
+
+## Principal- und Ruhenssicht der Referenzkomposition
+
+`Basiskomposition.identityReads(lookupKeys)` bindet den Lesepfad an die Schlüsselverwahrung
+der betreibenden Anwendung. Übergeben Sie eine Umsetzung von `LookupKeyProvider` mit getrennten
+Schlüsseln je Mandant. Die Komposition gibt den so geschützten Objektleseport sowie die internen
+Principal- und Ruhensleser zurück. Voraussetzung sind das abgeleitete Modulschema von
+`open-iam-identity` und vorhandene Zuordnungen.
+
+Der Objektlesepfad löst die aktuelle Zuordnung im Mandanten vor der Policy-Abfrage auf. Eine
+abweichende Angabe der Identität ergibt `IDENTITY_CONTEXT_MISMATCH`. Ein gelöschtes Ziel, eine
+inaktive Identität oder ein fälliger Austritt ergeben `ACCESS_DENIED`. Bei einem fehlenden
+Suchschlüssel einer anonymisierten Zuordnung oder ruhenden Stellung gilt `PRINCIPAL_KEY_UNAVAILABLE`.

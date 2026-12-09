@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
@@ -82,7 +84,9 @@ import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
+import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
+import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
@@ -92,6 +96,8 @@ import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
@@ -218,7 +224,9 @@ class Basiskomposition(
         eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
     )
 
-    private val objects = ObjectComponent(
+    private val objects = objectPorts(authorization)
+
+    private fun objectPorts(authorization: AuthorizationStep) = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
         events = events,
@@ -241,6 +249,16 @@ class Basiskomposition(
     val commands: ObjectCommandPort = objects
     val queries: ObjectQueryPort = objects
     val rules: RuleCatalogPort = catalog
+
+    /** Bindet die Principal- und Ruhenssicht am Objektlesepfad mit der Schlüsselverwahrung des Betreibers. */
+    fun identityReads(lookupKeys: LookupKeyProvider, initialZone: ZoneId = ZoneOffset.UTC): ReferenceIdentityReads {
+        val identityRecords = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-identity"))
+        val directory = RecordIdentityDirectory(identityRecords, relations, initialZone)
+        val principals = RecordPrincipalIdentity(identityRecords, directory, lookupKeys)
+        val queries: ObjectQueryPort = objectPorts(IdentityReadAuthorization(authorization, principals))
+        return ReferenceIdentityReads(principals, RecordDormancy(identityRecords, lookupKeys),
+            object : ObjectQueryPort by queries {})
+    }
 
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
     val recalculation = RecalculationRunner(

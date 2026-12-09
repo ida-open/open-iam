@@ -1,0 +1,65 @@
+package io.github.pt9912.openiam.referenzanwendung.komposition
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectQueryPort
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.PrincipalIdentity
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.iam.identity.RecordDormancy
+import java.util.UUID
+
+/** An die Betreiberverwahrung gebundener Lesepfad der Identitätskomposition. */
+class ReferenceIdentityReads internal constructor(
+    val principals: PrincipalIdentity,
+    val dormancy: RecordDormancy,
+    val objects: ObjectQueryPort,
+)
+
+internal class IdentityReadAuthorization(
+    private val delegate: AuthorizationStep,
+    private val principals: PrincipalIdentity,
+) : AuthorizationStep by delegate {
+    override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
+        val caller = delegate.resolve(tx, context, lock)
+        val actor = Actor(caller.principal.issuer, caller.principal.principalId)
+        val identity = try {
+            principals.resolve(tx, caller.tenantId, actor, context.identityId, caller.call.time)
+        } catch (rejection: BlfException) {
+            when (rejection.code) {
+                ErrorCode.IDENTITY_CONTEXT_MISMATCH, ErrorCode.ACCESS_DENIED ->
+                    throw contextRejection(caller, actor, context.identityId, rejection.code)
+                else -> throw rejection
+            }
+        }
+        return caller.copy(identity = identity)
+    }
+
+    private fun contextRejection(caller: Caller, actor: Actor, claimed: String?, code: ErrorCode) =
+        AuditedAuthorizationRejection(code, AuditEventDraft(
+            tenantId = caller.tenantId,
+            auditId = UUID.randomUUID(),
+            actor = actor,
+            action = "IDENTITY_CONTEXT_REJECTED",
+            objectRef = ObjectRef("TENANT", null, caller.tenantId.value, null),
+            occurredAt = caller.call.time,
+            correlationId = caller.call.correlationId,
+            outcome = "REJECTED",
+            reasonCode = code.name,
+            principalLink = AuditPrincipalLink.ContextRejected(claimed?.let(::canonicalUuid)),
+        ))
+
+    private fun canonicalUuid(text: String): UUID? = try {
+        UUID.fromString(text).takeIf { it.toString() == text }
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
