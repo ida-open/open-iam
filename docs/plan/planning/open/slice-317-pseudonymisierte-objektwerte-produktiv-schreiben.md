@@ -37,7 +37,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
 
 **Abgrenzung**
 
-- [Slice 314](../in-progress/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) trägt den
+- [Slice 314](../done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) trägt den
   lesenden Vergleich am geführten Wert. Dieser Slice trägt die reguläre Mutation eines schreibbaren Werts.
 - Schlüsselabgleich und Laufsteuerung bleiben in [Slice 280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
   Die Wiederverwendung des bestehenden Lösch-Cleanup führt den versionsbezogenen Freigabepfad fort.

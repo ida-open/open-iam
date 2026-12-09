@@ -90,7 +90,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Typisierte Indexsuche und Gleichheitsformen sind produktiv bindbar.
 Die Runtime-Komposition hat die Sicherheitskontext- und Kennungsprüfung aus Slice 062.
 Die produktive Gleichheitsbildung liefert
-[Slice 314](../in-progress/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md).
+[Slice 314](../done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md).
 
 **Rückführungen**
 

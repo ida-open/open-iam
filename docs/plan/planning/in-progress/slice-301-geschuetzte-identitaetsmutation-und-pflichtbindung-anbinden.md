@@ -41,7 +41,7 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
   Slice 291 trägt die dynamische Sperrwahl und Prüfung der Rechteänderung.
 - Die W4-Referenzinstallation verwendet den Identity-Objektpfad ohne Governance. Schreibwege für `account`
   und seine Zielprüfung bleiben bei der Provisionierung. Bei seiner Registrierung gelten seine Pflichtwächter.
-- [Slice 314](../in-progress/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
+- [Slice 314](../done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
   gemeinsamen Gleichheitsformen für den Schutz pseudonymisierter geführter Werte.
 - Dieser Slice bindet und prüft die aktiven Archivports. Die Wiederanwendung mit vorhandenem Archivbestand
   trägt [Slice 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nach Slice 300.
