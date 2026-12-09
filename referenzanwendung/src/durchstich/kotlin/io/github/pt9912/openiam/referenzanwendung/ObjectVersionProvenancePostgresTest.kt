@@ -34,7 +34,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.referenzanwendung.komposition.Basiskomposition
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
