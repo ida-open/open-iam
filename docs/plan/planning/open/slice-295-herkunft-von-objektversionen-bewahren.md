@@ -56,7 +56,8 @@ des Belegs einschließlich Urhebern, Ereignisbezug und positions- und wegbezogen
       den zweiten Beleg für dieselbe Version getrennt ab.
 - [ ] Das neutral abgeleitete Upgrade erhält alte Versionen mit SQL-NULL im Herkunftsfeld. Der Beleg bleibt
       nach Outbox-Bereinigung in einer frischen Transaktion lesbar. Objekt- und Mandantenlöschung löschen ihn
-      mit der Historie. Die Probe auf einen pseudonymisierten Wert prüft die erlaubte historische Form.
+      mit der Historie. Die Probe prüft das `CauseSet` derselben Mutation, den Schutz der gebundenen Urheber
+      und die erlaubte historische Form pseudonymisierter Werte nach SPEC-441 Nr. 4 f).
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation mit Report unter `docs/reviews/`.
 - [ ] Doku-Update, soweit ein öffentlicher Vertrag berührt ist.
