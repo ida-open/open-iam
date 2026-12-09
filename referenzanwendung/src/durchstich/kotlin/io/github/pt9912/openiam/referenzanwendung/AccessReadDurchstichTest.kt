@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.iam.access.OpenAccessRequests
+import io.github.pt9912.openiam.iam.access.OpenRoleRequest
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
@@ -109,6 +110,14 @@ class AccessReadDurchstichTest {
             assertEquals(emptyList<RoleAssignmentCandidate>(), reads.roles.unended(tx, a, onlyB))
             assertThrows(ScopeViolation::class.java) { reads.roles.effective(tx, b, shared, from) }
             assertThrows(ScopeViolation::class.java) { reads.roles.unended(tx, b, shared) }
+            val sources = app.accessReads(keys, governance = true, requests = Requests(roles = listOf(
+                OpenRoleRequest("antrag-a", first.toString(), null, to),
+                OpenRoleRequest("antrag-ohne-rolle", missing.toString(), null, null),
+            )))
+            assertEquals(
+                listOf(RoleAssignmentCandidate.OpenAssignRequest("antrag-a", first.toString(), setOf("p-a"), null, to)),
+                sources.roles.unended(tx, a, shared).filterIsInstance<RoleAssignmentCandidate.OpenAssignRequest>(),
+            )
         }
         read(b) { tx ->
             assertEquals(listOf(RoleGrant(first.toString(), otherKey, setOf("p-b"))),
@@ -309,13 +318,16 @@ class AccessReadDurchstichTest {
 
     private fun text(value: Any) = TypedValue.Text(value.toString())
 
-    private class Requests(val first: RelationRef, val second: RelationRef) : OpenAccessRequests {
-        override fun roleAssignments(tx: Transaction, tenantId: TenantId, identityId: UUID) =
-            emptyList<RoleAssignmentCandidate.OpenAssignRequest>()
+    private class Requests(
+        val first: RelationRef? = null,
+        val second: RelationRef? = null,
+        val roles: List<OpenRoleRequest> = emptyList(),
+    ) : OpenAccessRequests {
+        override fun roleAssignments(tx: Transaction, tenantId: TenantId, identityId: UUID) = roles
 
         override fun plannedAccess(
             tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?,
-        ) = if (excludedRequestId == "antrag-a") emptyList() else listOf(first, second)
+        ) = if (excludedRequestId == "antrag-a") emptyList() else listOfNotNull(first, second)
     }
 
     private object RoleTypes : TypeModuleProvider {

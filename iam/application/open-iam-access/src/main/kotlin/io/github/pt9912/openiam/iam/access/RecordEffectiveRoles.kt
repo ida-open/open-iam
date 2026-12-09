@@ -33,7 +33,13 @@ class RecordEffectiveRoles(
     override fun unended(tx: Transaction, tenantId: TenantId, identityId: UUID): List<RoleAssignmentCandidate> {
         requireAccessScope(tx, tenantId)
         if (!objects.hasIdentity(tx, tenantId, identityId)) return emptyList()
-        val open = requests?.roleAssignments(tx, tenantId, identityId).orEmpty()
+        val open = requests?.roleAssignments(tx, tenantId, identityId).orEmpty().mapNotNull { request ->
+            permissions(tx, tenantId, request.roleId)?.let {
+                RoleAssignmentCandidate.OpenAssignRequest(
+                    request.requestId, request.roleId, it, request.validFrom, request.validTo,
+                )
+            }
+        }
         val stored = entries(tx, tenantId, identityId).mapNotNull { entry ->
             permissions(tx, tenantId, entry.roleId)?.let { entry.withPermissions(it) }
         }.toList()

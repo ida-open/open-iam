@@ -18,7 +18,7 @@ internal fun requireAccessScope(tx: Transaction, tenantId: TenantId) {
 }
 
 internal fun ObjectStoreReads.hasIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID): Boolean =
-    typeOf(tx, tenantId, identityId) == AssignmentGate.IDENTITY
+    find(tx, tenantId, AssignmentGate.IDENTITY, identityId, forUpdate = false) != null
 
 internal fun ObjectStoreReads.role(tx: Transaction, tenantId: TenantId, roleId: String): ObjectInstance? {
     val id = try {
