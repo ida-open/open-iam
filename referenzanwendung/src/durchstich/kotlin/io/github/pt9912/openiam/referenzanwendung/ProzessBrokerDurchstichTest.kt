@@ -55,19 +55,22 @@ class ProzessBrokerDurchstichTest {
 
     @Test
     fun `Eingang und Prozessbereinigung halten dieselbe Aufbewahrungsfrist`(@TempDir work: Path) {
-        var now = Instant.parse("2026-01-01T00:00:00Z")
+        var now: Instant? = null
         CalculationGraphFixture(
             "prozess_broker_frist", work, broker = true, processEventsFromBroker = true,
-            clock = Clock { now }, retentionDays = 1,
+            clock = Clock { now ?: Instant.now() }, retentionDays = 1,
         ).use { graph ->
+            val receivedAt = Instant.now()
+            now = receivedAt
             graph.change(3, "durch Broker", "frist")
             val row = graph.deliveries(id(3)).single()
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, subscription = PROCESS_SUBSCRIPTION))
             assertTrue(graph.signals.counts.isEmpty())
-            now = now.plus(Duration.ofDays(1)).minusSeconds(1)
+            val expiresAt = receivedAt.plus(Duration.ofDays(1))
+            now = expiresAt.minusSeconds(1)
             assertEquals(0, graph.app.processes.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.Tenant(TENANT)).processed)
 
-            now = now.plusSeconds(1)
+            now = expiresAt
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, sent = false, subscription = PROCESS_SUBSCRIPTION))
             assertEquals("CAUSES_MISSING", graph.signals.counts.single().attributes["code"])
             assertEquals(1, graph.app.processes.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.Tenant(TENANT)).processed)
