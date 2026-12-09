@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
 
-**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 · SPEC-461.
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-384 · SPEC-460 · SPEC-461.
 
 **Verantwortlich:** Codex (Zweig `slice-306`).
 
@@ -80,8 +80,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung | Update | Typ und numerische Semantik der Ausdrücke. |
-| PostgreSQL-Durchstich | Update | Signiertes Paket, numerische Rückschreibung und Fehlergrenzen. |
+| Paketmodell, Regel- und Policy-Prüfung | Update | Gemeinsame numerische Signaturen und gültige Literalformen. |
+| Regel- und Policy-Auswertung | Update | Gemeinsame exakte Rechenoperationen und Zahlenvergleiche. |
+| PostgreSQL-Durchstich | Update | Signiertes Paket, Rückschreibung, produktive Policy und unveränderter Zustand bei Fehlern. |
+
+Ganzzahlen und Dezimalwerte liegen in der Typregistratur und im Objektpfad bereits typisiert vor. Der Rechner und
+das Berechtigungsmodell binden dieselbe numerische Signatur und Auswertung. Der Katalog weist unzulässige Formen
+und Typen am Ausdruckspfad ab. Der Worker prüft die Repräsentation am Zielattribut und schreibt die Wirkung erst
+nach erfolgreicher Auswertung fest. Eine leere numerische Sammlung aus einem registrierten Attribut ist ein Wert,
+deren Minimum und Maximum fehlen. Typisierte Listenliterale bleiben bei der eigenen Ausdrucksfamilie.
+
+Prüfplan für [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler):
+
+- Paketannahme und Policy-Prüfung belegen korrekte Signaturen, verortete Typ- und Formfehler und numerische
+  Gleichheit bei zwei zulässigen Dezimalskalen. Falsche Literalform scheitert vor dem Vergleich. Signierte
+  Policy-Prüffälle belegen die Grenzen des Snapshots für Dezimalwerte und Dezimallisten.
+- Rückschreibung belegt gemischte Typen, leere Sammlung und Vorzeichenrundung. Fehlerfall-Tabellen prüfen
+  Überlauf, Division durch null, ungültige Konvertierung, Zielgenauigkeit und den ungewählten Zweig.
+  Der Worker wiederholt einen fehlgeschlagenen Auftrag ohne Fachschreiben. Der reguläre Schritt-Evaluator
+  meldet den numerischen Fehler an seinem gebundenen Stand als `EVALUATION_ERROR`.
+- Bestehende Gates prüfen wiederholte Zustellungen, Zyklen und allgemeine Auswertungsgrenzen. Die
+  Zeitgrenze und das Auswertungsbudget am Laufzeiteinstieg verbleiben bei
+  [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 ## 4. Trigger
 

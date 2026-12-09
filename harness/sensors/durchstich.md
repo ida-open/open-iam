@@ -45,6 +45,10 @@ sowie die abgewiesene Schreibtransaktion mit unverändertem Befehlsledger und di
 Job-Bezüge. Ein erlaubter No-op und sein Replay erzeugen zusammen einen Ledger-Eintrag. Der Writer-Fall prüft die
 Thread- und Transaktionsbindung des Handles für ein unverändertes Update.
 
+Das Ladeaudit von Prozess und Aktivierungsarbeit prüft gebundenen Paketstand, Korrelationskennung,
+Rollback bei Ausfall der Audit-Datenhaltung und die ausbleibende Fachwirkung beim nächsten Versuch.
+Nach Ende der letzten Prozess-Lease prüft der Fall die gemeinsame Festschreibung von Abweisung und Endzustand.
+
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
 die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die gespeicherte
 Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installationslauf erzeugt
@@ -85,8 +89,19 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
-offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Ein wartender wertfreier Auftrag
-schließt anschließend ohne Rückschreibung ab. Beim Rückschreiben auf ein bestehendes Objekt zählt der Worker
+offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll.
+Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Speicherprobe liest beide JSON-Formen
+und belegt Wertgleichheit für unterschiedliche Dezimal- und Textkodierungen. Einzelne UTF-16-Surrogate
+weist der Speicher beim Lesen und Schreiben zurück. Weitere Fälle belegen die Versionsprüfung,
+die Seitengrenze hinter einem gelöschten Schlüssel und die mandantenbezogene Bereinigung.
+`PortableRecalculationBlocks` liefert alle bestimmten Objektwertformen aus der bestehenden Textspalte.
+SQL-NULL, skalare JSON-Werte und die Pseudonymform behalten ihre Kodierung. Portable Werte tragen einen
+Typ- und Formatmarker. Die bisherigen Leser geben darstellbare Zeilen zurück und weisen portable Zeilen
+außerhalb ihres Wertebereichs ausdrücklich ab. Die Prüfung zur Erstbestimmung und der Objekt-Löschpfad
+lesen über die portable Fähigkeit, wenn der Speicher sie anbietet.
+
+Ein wartender wertfreier Auftrag schließt anschließend ohne Rückschreibung ab. Beim Rückschreiben auf ein
+bestehendes Objekt zählt der Worker
 das beibehaltene Token in derselben Transaktion als weiteren Versionsverweis. Eine nicht verfügbare
 Referenzerhöhung liefert `PSEUDONYMIZATION_UNAVAILABLE`, rollt die angelegte Objektversion zurück und
 erhält die vorherige Referenzzahl.
@@ -163,6 +178,12 @@ eine neue Komposition zu. Der persistente Beleg des Testhandlers belegt die einm
 Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neuberechnungsanschlüsse.
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
+
+Der numerische Durchstich aktiviert signierte Regelpakete und liest die berechneten Objektversionen.
+Er prüft die exakte Auswertung gemischter Ganzzahl- und Dezimalwerte, Rundung, Extremwerte und leere
+numerische Sammlungen. Rechenfehler lassen Objektversionen und Outbox unverändert. Der produktive
+Schritt-Evaluator meldet den Fehlercode am gespeicherten Stand. Ein signierter Policy-Stand prüft
+dieselbe Gleichheit mit Dezimalwerten aus PostgreSQL und die Snapshot-Grenzen seiner Prüffälle.
 
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen

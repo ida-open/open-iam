@@ -13,9 +13,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
-[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+[LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) ·
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
 
-**Berührte Spec-Stellen:** SPEC-041 · SPEC-442 · SPEC-454 · SPEC-457 · SPEC-486.
+**Berührte Spec-Stellen:** SPEC-041 · SPEC-042 · SPEC-043 · SPEC-442 · SPEC-454 · SPEC-457 · SPEC-486.
 
 **Verantwortlich:** Codex (Zweig `slice-311`).
 
@@ -77,8 +79,33 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Prozessschritt, Aktivierungsworker und Katalogleser | Update | Transaktionsübergabe und Abweisungsereignis. |
+| `blf-process`, `blf-engine`, `blf-catalog` und `blf-model` | Update | Transaktionsübergabe, Audit und Diagnose. |
+| `blf-api` und Portsignaturstand | Update | Bereits spezifizierter Auswertungs-Timeout als Fehlercode. |
+| Referenzkompositionen | Update | Derselbe mandantengebundene Audit-Writer für die Aktivierungsarbeit. |
+| Betreiberhandbuch und Harness-Sensor | Update | Verhalten von Laden, Audit und Wiederholung. |
 | PostgreSQL-Durchstich | Update | Abweisung, Korrelationskennung und ausbleibende Fachwirkung. |
+
+**Ist-Abgleich und Prüfplan**
+
+- Die Prozessinstanz führt Paketversion, Digest und Korrelationskennung. Die Prüfung dieses Stands kann beim
+  Einlesen der Definition vor der Übernahme oder in der Schrittauswertung abweisen. Beide Einstiege tragen
+  den typisierten Ladefehler über den Rollback zum Audit. Die bereits übernommene Instanz benutzt ihre
+  bestehende Lease und Wiederholung. Bei erschöpftem Budget prüft die nächste Übernahme aus der abgelaufenen
+  Lease den gebundenen Stand über den lesenden Auswertungsvertrag erneut. Bestätigt dieser die Ladeabweisung, enden
+  Instanz und Audit im selben Commit. Vor der Übernahme meldet `advance` nach dem Audit den ursprünglichen
+  Abweisungscode. Hintergrundarbeit beantwortet einen nicht ausführbaren Vorgang gemäß SPEC-486.
+  Sie zählt einen festgeschriebenen Endzustand aus der Prüfung einmal. Ein Auswertungs-Timeout lässt das
+  zuvor ausgeschöpfte Versuchsbudget bestehen und endet mit `FAILED`.
+- Der Aktivierungsworker liest den über Paket und Sequenz gebundenen Stand vor Cursor und Objektaufträgen.
+  Seine bisherige Fehlerantwort bleibt `PERSISTENCE_UNAVAILABLE`. Der Ladefehler trägt den geprüften Stand und
+  der abgewiesene Lauf schreibt das Audit erst nach dem Rollback. Die UUID-Korrelation des fälligen
+  Systemvorgangs nach SPEC-486 Nr. 2 wird aus dem bestehenden mandantengebundenen Auftragsschlüssel gebildet.
+  Das Aktivierungsereignis behält die Kennung des ursprünglichen Aufrufs. Ein neuer Versuch desselben Auftrags kann
+  eine weitere Abweisung erfassen. Wiederholt der Anwendungsfall die Audit-Transaktion wegen eines Konflikts, bleibt
+  ein Ereignis dieses Versuchs bestehen.
+- PostgreSQL prüft Abweisungsgrund, Stand und unveränderte Kennung, ausbleibende Fachwirkung sowie einen
+  nach dem Audit-Append ausgelösten Datenhaltungsausfall. Der Folgeversuch belegt, dass der Fehler keinen
+  Audit-Eintrag zurücklässt und die nachfolgende Abweisung genau einen schreibt.
 
 ## 4. Trigger
 

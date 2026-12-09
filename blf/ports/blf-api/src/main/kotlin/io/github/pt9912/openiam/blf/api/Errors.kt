@@ -104,6 +104,9 @@ enum class ErrorCode {
 
     /** Eine Entscheidung hängt von einem unbestimmten Attribut ab (SPEC-340 Nr. 7 a)). */
     EVALUATION_BASIS_DORMANT,
+
+    /** Die Laufzeitgrenze der Auswertung ist überschritten (SPEC-043 d)). */
+    EVALUATION_TIMEOUT,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

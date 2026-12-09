@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -26,6 +27,10 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.loadRejection
+import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import java.util.UUID
 
 /**
@@ -41,6 +46,7 @@ class RuleActivationWork(
     private val clock: Clock,
     private val counters: CounterStore,
     private val initialized: () -> Boolean,
+    private val audit: AuditWriter,
     private val groupSize: Int = DEFAULT_GROUP_SIZE,
 ) : BackgroundWorkPort {
     init {
@@ -79,7 +85,7 @@ class RuleActivationWork(
         return WorkResult(processed, more)
     }
 
-    private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult =
+    private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult = try {
         execute(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
@@ -92,6 +98,30 @@ class RuleActivationWork(
             val result = materialize(tx, activation)
             result.copy(more = result.more || open.size > 1)
         }
+    } catch (rejection: ActivationLoadRejected) {
+        auditRejection(rejection.activation, rejection.failure)
+        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE, "Aktivierungsstand unverfügbar")
+    }
+
+    private fun auditRejection(activation: ActivationJob, failure: RejectedRulePackageLoad) {
+        val tenantId = activation.tenantId
+        val scope = TransactionScope.Tenant(tenantId)
+        val key = CanonicalJson.bytes(listOf(
+            "RULE_ACTIVATION", tenantId.value, activation.packageId, activation.sequence, activation.typeId,
+        ))
+        val correlation = UUID.nameUUIDFromBytes(key).toString()
+        val event = failure.rejectedStand.loadRejection(
+            tenantId, correlation, failure.code, clock.now(), UUID.randomUUID(),
+        )
+        try {
+            execute(scope) { tx ->
+                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+                audit.append(tx, scope, listOf(event))
+            }
+        } catch (_: RuntimeException) {
+            loadRejectionAuditUnavailable(failure.code)
+        }
+    }
 
     private fun materialize(tx: Transaction, activation: ActivationJob): WorkResult {
         val tenantId = activation.tenantId
@@ -122,6 +152,8 @@ class RuleActivationWork(
     private fun verifiedStand(tx: Transaction, activation: ActivationJob): RuleStand {
         val stand = try {
             standAt(tx, activation.tenantId, activation.packageId, activation.sequence)
+        } catch (failure: RejectedRulePackageLoad) {
+            throw ActivationLoadRejected(activation, failure)
         } catch (failure: BlfException) {
             if (failure.code !in catalogFailures) throw failure
             throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE, "Aktivierungsstand unverfügbar")
@@ -129,6 +161,9 @@ class RuleActivationWork(
         return stand?.takeIf { it.packageId == activation.packageId && it.sequence == activation.sequence }
             ?: throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE, "Aktivierungsstand unverfügbar")
     }
+
+    private class ActivationLoadRejected(val activation: ActivationJob, val failure: RejectedRulePackageLoad) :
+        RuntimeException()
 
     private fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
         val maximum = ObjectComponent.TRANSACTION_MAX_ATTEMPTS

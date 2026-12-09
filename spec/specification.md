@@ -1382,6 +1382,30 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      angegebenen Attribute unter der Objektsperre fort. Dieselbe Folge ist wiederholbar; eine höhere gespeicherte
      Folge führt zum Konflikt, ohne dass ein Attribut der Operation festgeschrieben wird. Die Objektlöschung
      einschließlich Tilgung nach Nr. 4 d) entfernt den Berechnungsstand im gleichen Commit.
+   - i) **Vermerke mit portablen Ausgangswerten:** `PortableRecalculationBlocks` ergänzt die vier Teile oben, sobald
+     die Komposition Vermerke mit bestimmten `ObjectValue` nach SPEC-386 Nr. 9 a) über den Wertebereich von
+     `TypedValue` hinaus liest oder schreibt. Für Adapter, die ausschließlich die bisherigen `TypedValue`-Vermerke
+     führen und lesen, ist die Erweiterung optional.
+
+     ```text
+     PortableRecalculationBlocks {
+       findPortableBlock(tx, tenantId, objectId, attributeId): PortableRecalculationBlock?
+       portableBlocksOf(tx, tenantId, objectId): List<PortableRecalculationBlock>
+       putPortableBlock(tx, tenantId, block, expectedVersion?): Boolean
+       portableBlocks(tx, tenantId, after: RecalculationBlockKey?, limit): List<PortableRecalculationBlock>
+     }
+     RecalculationBlockKey { tenantId, objectId, attributeId }
+     PortableRecalculationBlock { key: RecalculationBlockKey, baseline?: ObjectValue, inputs, causes, since, version }
+     ```
+
+     Beide Zugänge führen dieselben Vermerke in der Transaktion des Aufrufers nach Nr. 2. Die Schlüsselbindung
+     gilt auch für `key` und `after`. `putPortableBlock` hat dieselbe Compare-and-Set-Semantik wie d).
+     `portableBlocks` folgt der Reihenfolge nach e) und liest hinter der Position von `after`, auch wenn der Vermerk
+     entfernt wurde. `removeBlock` und `eraseTenant` entfernen Vermerke unabhängig von der Wertform nach d) bis f).
+     Der portable Zugang erhält jeden bestimmten Ausgangswert vollständig nach SPEC-001. Ein abwesender
+     Ausgangswert bleibt abwesend. Treffen `findBlock`, `blocksOf` oder `blocks` auf einen Vermerk mit einem
+     Ausgangswert außerhalb von `TypedValue`, endet der Aufruf mit `IllegalStateException`. Der Vermerk wird weder
+     als abwesend noch mit abwesendem Ausgangswert geliefert.
 7. **Audit:**
 
    ```text

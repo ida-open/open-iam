@@ -290,7 +290,7 @@ class Basiskomposition(
         correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
-        unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
+        unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get, audit,
         groupSize = eventCausesCleanupBatchSize,
     )
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)

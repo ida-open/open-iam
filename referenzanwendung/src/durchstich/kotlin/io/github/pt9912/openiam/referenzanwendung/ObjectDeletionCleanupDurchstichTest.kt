@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.Attribute
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Calculated
@@ -12,11 +13,14 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.Pseudonymized
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -27,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.Unique
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
@@ -41,6 +46,7 @@ import java.sql.DriverManager
 import java.sql.PreparedStatement
 import java.sql.SQLException
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -66,6 +72,7 @@ class ObjectDeletionCleanupDurchstichTest {
     private val jobs = PostgresRecalculationStore()
     private val attribute = AttributeContext(tenant, TYPE, "phone")
     private val values = mapOf("name" to TypedValue.Text(NAME))
+    private val calculationDate = ObjectValue.Date(LocalDate.parse("2030-07-14"))
 
     @Test
     fun `Löschen gibt historische Referenzen und wartende Werte atomar frei`(@TempDir work: Path) {
@@ -97,8 +104,8 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(4, before.getValue(HISTORY).count { removed.toString() in it })
             assertEquals(1, before.getValue(FORMS).size)
             assertTrue(before.getValue(BLOCKS).any { CANARY in it })
-            val oldOutbox = before.getValue(OUTBOX)
-            assertTrue(oldOutbox.isNotEmpty())
+            assertTrue(before.getValue(BLOCKS).any { "2030-07-14" in it })
+            assertTrue(before.getValue(OUTBOX).isNotEmpty())
             assertEquals(listOf(3L, 1L), references(app))
 
             val auditSizeAfterFailure = assertFailedDeletes(app, deletion, failNext, url, before)
@@ -107,19 +114,7 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(5L, result.version)
             assertEquals(listOf(1L, null), references(app))
             val after = snapshot(url)
-            assertEquals(before.getValue(OBJECTS).filterNot { removed.toString() in it }, after.getValue(OBJECTS))
-            assertEquals(before.getValue(HISTORY).filterNot { removed.toString() in it }, after.getValue(HISTORY))
-            assertTrue(after.getValue(FORMS).isEmpty())
-            assertTrue(after.getValue(BLOCKS).isEmpty())
-            assertEquals(listOf(before.getValue(CAUSES).single { retained.toString() in it }), after.getValue(CAUSES))
-            assertEquals(before.getValue(JOBS), after.getValue(JOBS))
-            assertEquals(1, after.getValue(DELETIONS).size)
-            assertTrue(removed.toString() in after.getValue(DELETIONS).single())
-            assertTrue(after.getValue(OUTBOX).containsAll(oldOutbox))
-            assertEquals(oldOutbox.size + 1, after.getValue(OUTBOX).size)
-            assertEquals(auditSizeAfterFailure + 1, after.getValue(AUDIT).size)
-            after.values.flatten().forEach { assertFalse(NAME in it || CANARY in it || PRIVATE in it) }
-            listOf(DELETIONS, OUTBOX, AUDIT, COMMANDS).flatMap(after::getValue).forEach { assertFalse(SHARED in it) }
+            assertDeletionState(before, after, removed, retained, auditSizeAfterFailure)
 
             assertEquals(result, app.commands.delete(caller, deletion))
             assertEquals(after, snapshot(url))
@@ -133,6 +128,29 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(4L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 3)).version)
             assertEquals(listOf(null, null), references(app))
         }
+    }
+
+    private fun assertDeletionState(
+        before: Map<String, List<String>>,
+        after: Map<String, List<String>>,
+        removed: UUID,
+        retained: UUID,
+        auditSizeAfterFailure: Int,
+    ) {
+        val oldOutbox = before.getValue(OUTBOX)
+        assertEquals(before.getValue(OBJECTS).filterNot { removed.toString() in it }, after.getValue(OBJECTS))
+        assertEquals(before.getValue(HISTORY).filterNot { removed.toString() in it }, after.getValue(HISTORY))
+        assertTrue(after.getValue(FORMS).isEmpty())
+        assertTrue(after.getValue(BLOCKS).isEmpty())
+        assertEquals(listOf(before.getValue(CAUSES).single { retained.toString() in it }), after.getValue(CAUSES))
+        assertEquals(before.getValue(JOBS), after.getValue(JOBS))
+        assertEquals(1, after.getValue(DELETIONS).size)
+        assertTrue(removed.toString() in after.getValue(DELETIONS).single())
+        assertTrue(after.getValue(OUTBOX).containsAll(oldOutbox))
+        assertEquals(oldOutbox.size + 1, after.getValue(OUTBOX).size)
+        assertEquals(auditSizeAfterFailure + 1, after.getValue(AUDIT).size)
+        after.values.flatten().forEach { assertFalse(NAME in it || CANARY in it || PRIVATE in it) }
+        listOf(DELETIONS, OUTBOX, AUDIT, COMMANDS).flatMap(after::getValue).forEach { assertFalse(SHARED in it) }
     }
 
     private fun installVaultRoles(url: String) {
@@ -205,9 +223,11 @@ class ObjectDeletionCleanupDurchstichTest {
             val phone = "phone" to PseudonymizedValue("T1.$SHARED")
             val email = "D1.mac.${"A".repeat(43)}"
             assertTrue(objects.update(tx, tenant, first.copy(version = 2, properties = values + phone), 1, emptyMap()))
-            assertTrue(objects.update(tx, tenant, first.copy(version = 3, properties = values + phone), 2, emptyMap()))
+            val determined = values + phone + ("calculation_date" to calculationDate)
+            assertTrue(objects.update(tx, tenant, first.copy(version = 3, properties = determined), 2, emptyMap()))
             val current = first.copy(version = 4, properties = values + mapOf(
                 "phone" to PseudonymizedValue("T1.$PRIVATE"), "email" to PseudonymizedValue(email),
+                "calculation_date" to UndeterminedValue,
             ))
             assertTrue(objects.update(tx, tenant, current, 3, mapOf("email" to listOf(EqualityForm("mac", email)))))
             val second = checkNotNull(objects.find(tx, tenant, TYPE, retained, true))
@@ -219,6 +239,10 @@ class ObjectDeletionCleanupDurchstichTest {
             jobs.addOpenCause(tx, tenant, openCause(retained, change, null))
             assertTrue(jobs.putBlock(tx, tenant, RecalculationBlock(
                 tenant, removed, "summary", TypedValue.Text(CANARY), emptyList(), causes, now, 1,
+            ), expectedVersion = null))
+            assertTrue(jobs.putPortableBlock(tx, tenant, PortableRecalculationBlock(
+                RecalculationBlockKey(tenant, removed, "calculation_date"),
+                calculationDate, emptyList(), causes, now, 1,
             ), expectedVersion = null))
         }
 
@@ -291,4 +315,5 @@ private data class DeletionProbe(
     @Pseudonymized(PseudonymizationMode.TOKENIZED) val phone: String?,
     @Unique @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val email: String?,
     @Calculated val summary: String?,
+    @Calculated @Attribute("calculation_date") val calculationDate: LocalDate?,
 )

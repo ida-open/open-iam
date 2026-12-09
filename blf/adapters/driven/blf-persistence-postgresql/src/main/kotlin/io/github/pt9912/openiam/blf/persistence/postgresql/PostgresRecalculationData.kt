@@ -4,9 +4,6 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
-import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import java.sql.PreparedStatement
@@ -44,8 +41,6 @@ private val CAUSE_ESCAPES = mapOf(
     "\\b" to "\\u0008", "\\f" to "\\u000c", "\\n" to "\\u000a", "\\r" to "\\u000d", "\\t" to "\\u0009",
 )
 
-private const val PSEUDONYM_FORM = "pseudonymForm"
-
 internal fun PreparedStatement.bindRecalculationInstant(index: Int, remainderIndex: Int, value: Instant?) {
     setTimestamp(index, value?.truncatedTo(ChronoUnit.MICROS)?.let(Timestamp::from))
     setInt(remainderIndex, recalculationRemainder(value))
@@ -56,29 +51,3 @@ internal fun recalculationRemainder(value: Instant?): Int = (value?.nano ?: 0) %
 /** Bei Bestandszeilen ohne Submikrosekundenrest liefert `getLong` bei SQL-NULL den Wert 0. */
 internal fun ResultSet.recalculationInstant(column: String): Instant? =
     getTimestamp(column)?.toInstant()?.plusNanos(getLong("${column}_submicro"))
-
-internal fun recalculationBaseline(value: TypedValue?): String? = value?.let {
-    CanonicalJson.write(
-        when (it) {
-            is TypedValue.Bool -> it.value
-            is TypedValue.Integer -> it.value
-            is TypedValue.Text -> it.value
-            is PseudonymizedValue -> mapOf(PSEUDONYM_FORM to it.form)
-            UndeterminedValue -> throw IllegalArgumentException("Der Ausgangswert muss bestimmt sein")
-        },
-    )
-}
-
-internal fun readRecalculationBaseline(text: String?): TypedValue? = text?.let {
-    when (val value = JsonReader.read(it)) {
-        is Boolean -> TypedValue.Bool(value)
-        is Long -> TypedValue.Integer(value)
-        is String -> TypedValue.Text(value)
-        is Map<*, *> -> {
-            val form = value[PSEUDONYM_FORM] as? String
-            check(value.size == 1 && form != null) { "Ungültige Form des Ausgangswerts der Neuberechnung" }
-            PseudonymizedValue(form)
-        }
-        else -> error("Unerwarteter Typ für Ausgangswert der Neuberechnung")
-    }
-}

@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -48,8 +49,12 @@ class RecalculationScheduler(
     /** Löscht die eigenen offenen Urheber und werttragenden Vermerke in der Transaktion der Objektlöschung. */
     internal fun removeDeletedObjectData(tx: Transaction, stored: ObjectInstance) {
         val tenantId = stored.tenantId
-        for (block in jobs.blocksOf(tx, tenantId, stored.id).sortedBy { it.attributeId }) {
-            if (!jobs.removeBlock(tx, tenantId, stored.id, block.attributeId, block.version)) {
+        val references = when (val store = jobs as? PortableRecalculationBlocks) {
+            null -> jobs.blocksOf(tx, tenantId, stored.id).map { it.attributeId to it.version }
+            else -> store.portableBlocksOf(tx, tenantId, stored.id).map { it.key.attributeId to it.version }
+        }
+        for ((attributeId, version) in references.sortedBy { it.first }) {
+            if (!jobs.removeBlock(tx, tenantId, stored.id, attributeId, version)) {
                 throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             }
         }

@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
@@ -166,9 +167,10 @@ internal class ModelPackageReader(
         is Expr.Literal -> when (expr.type) {
             AttributeType.TEXT -> ExpressionType.TEXT
             AttributeType.BOOLEAN -> ExpressionType.BOOLEAN
+            AttributeType.INTEGER -> ExpressionType.INTEGER
             else -> malformed(path, "Literaltyp im Profil unzulässig")
         }
-        is Expr.DecimalLiteral -> malformed(path, "Literaltyp im Profil unzulässig")
+        is Expr.DecimalLiteral -> ExpressionType.DECIMAL
         is Expr.DateTimeLiteral -> ExpressionType.DATETIME
         is Expr.Attr -> sourceType(expr, type, target, path)
         is Expr.Call -> callType(expr, type, target, path)
@@ -189,38 +191,58 @@ internal class ModelPackageReader(
             '.' !in expr.name -> type
             else -> null
         } ?: malformed(path, "unbekannte oder nicht eindeutige Attributquelle")
-        val property = property(source, expr.name.substringAfter('.'), path)
+        return attributeType(property(source, expr.name.substringAfter('.'), path), path)
+    }
+
+    private fun attributeType(property: PropertyDefinition, path: String): ExpressionType {
         if (property.pseudonymization != Pseudonymization.NONE) malformed(path, "geschützter Wert im Ausdruck")
-        return when (property.dataType) {
-            DataType.TEXT -> ExpressionType.TEXT
-            DataType.BOOLEAN -> ExpressionType.BOOLEAN
-            DataType.DATETIME -> ExpressionType.DATETIME
-            else -> malformed(path, "Attributtyp im Profil unzulässig")
-        }
+        return ExpressionType.entries.firstOrNull {
+            it.dataType == property.dataType && it.elementType == property.elementType && it != ExpressionType.TEXT_LIST
+        } ?: malformed(path, "Attributtyp im Profil unzulässig")
     }
 
     private fun callType(
         expr: Expr.Call, type: SchemaSnapshot?, target: SchemaSnapshot?, path: String,
     ): ExpressionType {
         val args = expr.args.mapIndexed { i, arg -> expressionType(arg, type, target, "$path.args[$i]") }
-        val valid = when (expr.op) {
-            "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
-            "exists" -> expr.args.single() is Expr.Attr
-            "isNull" -> true
-            "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
-            "eq", "ne" -> args.toSet().size == 1 && ExpressionType.TEXT_LIST !in args
-            "lt", "le", "gt", "ge" -> args.toSet().size == 1 && args.first() in ORDERED_TYPES
-            "coalesce" -> args.toSet().size == 1
-            else -> false
+        if (expr.op in NumericExpressions.arithmetic) {
+            val result = NumericExpressions.resultType(
+                expr, args.map { it.dataType }, args.singleOrNull()?.elementType,
+            ) { suffix, reason -> malformed("$path$suffix", reason) }
+            return ExpressionType.valueOf(result.name)
         }
-        if (!valid) malformed(path, "Argumenttyp passt nicht zur Funktion")
-        return if (expr.op == "coalesce") args.first() else ExpressionType.BOOLEAN
+        if (expr.op == "coalesce") {
+            if (args.toSet().size != 1) malformed(path, "Argumenttyp passt nicht zur Funktion")
+            return args.first()
+        }
+        if (!predicateArguments(expr, args)) malformed(path, "Argumenttyp passt nicht zur Funktion")
+        return ExpressionType.BOOLEAN
+    }
+
+    private fun predicateArguments(expr: Expr.Call, args: List<ExpressionType>): Boolean = when (expr.op) {
+        "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
+        "exists" -> expr.args.single() is Expr.Attr
+        "isNull" -> true
+        "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
+        "eq", "ne" -> comparable(args, ordered = false)
+        in NumericExpressions.ordering -> comparable(args, ordered = true)
+        else -> false
+    }
+
+    private fun comparable(args: List<ExpressionType>, ordered: Boolean): Boolean {
+        if (args.all { NumericExpressions.isNumber(it.dataType) }) return true
+        if (args[0] != args[1]) return false
+        return if (ordered) args[0] in ORDERED_TYPES else args[0].dataType != DataType.LIST
     }
 
     private fun type(id: String, path: String): SchemaSnapshot =
         snapshot(id) ?: malformed(path, "unbekannter Typ")
 
-    private enum class ExpressionType { TEXT, BOOLEAN, TEXT_LIST, DATETIME }
+    private enum class ExpressionType(val dataType: DataType, val elementType: DataType? = null) {
+        TEXT(DataType.TEXT), BOOLEAN(DataType.BOOLEAN), DATETIME(DataType.DATETIME),
+        INTEGER(DataType.INTEGER), DECIMAL(DataType.DECIMAL), TEXT_LIST(DataType.LIST, DataType.TEXT),
+        INTEGER_LIST(DataType.LIST, DataType.INTEGER), DECIMAL_LIST(DataType.LIST, DataType.DECIMAL),
+    }
 
     companion object {
         private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
