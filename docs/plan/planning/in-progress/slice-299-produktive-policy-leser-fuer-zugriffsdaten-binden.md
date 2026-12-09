@@ -12,15 +12,18 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) ·
+[LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) ·
 [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
+[ADR-0028](../../adr/0028-persistenzschema-ableitung-der-schemadatei.md) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-308` Nr. 1 · `SPEC-314` Nr. 1 · `SPEC-315` Nr. 1 · `SPEC-316` · `SPEC-340` Nr. 2–3 ·
-`SPEC-382` Nr. 1 c) · `SPEC-386` Nr. 4 c) · `SPEC-388` Nr. 1 e) · `SPEC-446` Nr. 1–2.
+`SPEC-382` Nr. 1 c) · `SPEC-386` Nr. 4 c) · `SPEC-388` Nr. 1 e) · `SPEC-424` Nr. 1 · `SPEC-446` Nr. 1–2.
 
 **Verantwortlich:** Codex (Zweig `slice-299`).
 
