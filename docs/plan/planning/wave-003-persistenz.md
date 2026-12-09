@@ -63,7 +63,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-267](done/slice-267-signierten-mandantenmodellstand-aktivieren.md) | Signierten Mandantenmodellstand aktivieren | SPEC-041 · SPEC-384 · SPEC-385 |
 | [slice-268](done/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) | Aktives Modell in Neuberechnungs-Messkomposition binden | SPEC-203 Nr. 2 · SPEC-386 |
 | [slice-269](done/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
-| [slice-270](next/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md) | Skalarer Objekttext verlustfrei in PostgreSQL | SPEC-254 · SPEC-256 · SPEC-470 |
+| [slice-270](in-progress/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md) | Skalarer Objekttext verlustfrei in PostgreSQL | SPEC-254 · SPEC-256 · SPEC-470 |
 | [slice-271](done/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) | Explizite Audit-Persistenzports auf ihre Rollen begrenzen | SPEC-082 · SPEC-441 |
 | [slice-272](open/slice-272-carveout-audit-wave-003-persistenz.md) | Carveout-Audit vor Abschluss der Persistenzwelle | Wellen-Closure |
 
@@ -159,7 +159,7 @@ Die folgenden Einträge aus dem [Beobachtungs-Register](observations/README.md) 
 - `slice-269` geht `slice-267` voraus. Der produktive Modellnachweis aus `slice-267` bindet den
   Registry-Objektspeicher aus `slice-257`. `slice-268` folgt auf `slice-267` und `slice-263`.
   `slice-049` startet nach dem produktiven Nachweis der beiden Modellstände in `slice-268`.
-- [slice-270](next/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md)
+- [slice-270](in-progress/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md)
   startet mit einem gepinnten d-migrate-Release für neutrale Gleichheitsregeln und werttreue Typmigration.
 
 ## 6. Out-of-Scope für diese Welle
