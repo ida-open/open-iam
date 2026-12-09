@@ -31,6 +31,8 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RuleActivationWork
+import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
@@ -66,8 +68,13 @@ class BlfModelComposition(
     val persistence: PersistenceSettings = PersistenceSettings(),
     lease: (() -> Connection) -> () -> Connection = { it },
     workerCatalog: (CatalogView) -> CatalogView = { it },
+    eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
+    init {
+        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+    }
+
     private val pool = PostgresConnectionPool(connections, persistence)
     val unitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants = PostgresTenantRegistry()
@@ -93,6 +100,11 @@ class BlfModelComposition(
         unitOfWork, records, authorization, audit, REGISTRY.snapshots, null,
         clock, installationId, allowlist, counters, modelCompiler = policy,
         registry = REGISTRY,
+        activationJobs = jobs::insertActivation,
+    )
+    val ruleActivation = RuleActivationWork(
+        unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,
+        groupSize = eventCausesCleanupBatchSize,
     )
     private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { tx, tenant ->
@@ -114,6 +126,9 @@ class BlfModelComposition(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
         relations = relations,
     )
+
+    /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
+    fun worker(): RecalculationWorker = RecalculationWorker(recalculation, activation = ruleActivation)
 
     override fun close() {
         initialized.set(false)

@@ -37,6 +37,7 @@ import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
@@ -133,8 +134,13 @@ class Basiskomposition(
     sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
     targetRemoval: TargetRemovalParticipant? = null,
     registry: TypeRegistry? = null,
+    eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
 ) : AutoCloseable {
+    init {
+        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+    }
+
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
@@ -173,6 +179,11 @@ class Basiskomposition(
         unitOfWork, records, authorization, audit, registry?.snapshots ?: listOf(IDENTITY),
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
+        activationJobs = jobs::insertActivation,
+    )
+    val ruleActivation = RuleActivationWork(
+        unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
+        groupSize = eventCausesCleanupBatchSize,
     )
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
@@ -194,7 +205,8 @@ class Basiskomposition(
     /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
     val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
-        processAudit, clock, ledger = ledger, counters = counters, eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
+        processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
+        eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
     )
 
     private val objects = ObjectComponent(
@@ -235,7 +247,7 @@ class Basiskomposition(
     fun worker(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
-    ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait)
+    ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait, ruleActivation)
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)

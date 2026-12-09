@@ -67,6 +67,19 @@ class BasiskompositionTest {
     }
 
     @Test
+    fun `eine leere Aktivierungsgruppe wird vor Zielbindung und Datenhaltung abgewiesen`() {
+        val untouchedTarget = ZielKonfiguration(requiresSecrets = false) { error("keine Zielbindung") }
+        val basis = assertThrows<BlfException> {
+            Basiskomposition(untouched, targets = listOf(untouchedTarget), eventCausesCleanupBatchSize = 0)
+        }
+        val model = assertThrows<BlfException> {
+            BlfModelComposition(untouched, "activation-config-test", eventCausesCleanupBatchSize = 0)
+        }
+        assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, basis.code)
+        assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, model.code)
+    }
+
+    @Test
     fun `eine Referenz ohne angebundenen Provider endet den Bau mit PORT_NOT_CONFIGURED vor der Datenhaltung`() {
         val failure = assertThrows<BlfException> {
             Basiskomposition(untouched, targets = listOf(Basiskomposition.keycloak(TenantId("t-1"), endpoint)))

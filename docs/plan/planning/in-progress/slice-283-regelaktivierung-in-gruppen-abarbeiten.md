@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-004 · SPEC-041 · SPEC-441 · SPEC-486 · SPEC-531
+**Berührte Spec-Stellen:** SPEC-004 · SPEC-041 · SPEC-402 · SPEC-441 · SPEC-486 · SPEC-531
 
 **Verantwortlich:** Codex (Zweig `slice-283`).
 
@@ -71,8 +71,35 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketaktivierung, Aktivierungsworker und `RecalculationStore` | update | Materialisierung im Fehler- und Wiederanlauffall |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `RulePackageCatalog`, `PackageApprovals`, Referenzkompositionen | update | Aktivierungsaufträge im Katalog-Commit anlegen |
+| `PackageContentReader` | neu | Digest, Freigabenachweis und Inhalt einer ausgewählten Quittung prüfen |
+| `RuleActivationWork`, `RecalculationWorker` | neu / update | Offene Aufträge gruppenweise fortsetzen |
+| Prüffall des Katalogs, produktiver Durchstich und Sensors | update | Rollback, Neustart und Standbindung beobachten |
+
+- Verglichen werden die eingelesenen Berechnungsregeln des aktivierten Pakets mit denen seines Vorgängers.
+  Neue oder geänderte Regeln liefern ihre Typkennung. Der Katalog schreibt je dieser Typkennungen einen Auftrag
+  vor dem abschließenden Audit und in derselben Mandantentransaktion.
+- Der Worker liest den historischen Stand über den eindeutigen Index der Quittung auf Mandant und Sequenz.
+  Er prüft Paketkennung, Sequenz, Lebenszyklus, Digest und Signaturen. Der Stand kann inzwischen `RETIRED` sein.
+  Ein Gegenfall ändert in der echten historischen Quittung nur die kanonischen Bytes. Der Worker meldet
+  `PERSISTENCE_UNAVAILABLE` und lässt Cursor, Versionen und Neuberechnungsaufträge unverändert.
+- Die Seite des Typs beginnt hinter dem gespeicherten Cursor. Compare-and-Set auf die Auftragsversion und die
+  Einfügungen gehören zur selben Transaktion. Bei einer vollen Gruppe prüft der Worker, ob hinter dem Cursor
+  noch eine Kennung steht. Der Worker übernimmt den gespeicherten Urhebersatz und verwendet typisierte Textursachen.
+  Zwei Worker lesen in der Konkurrenzprobe denselben Startcursor. Nach dem verlorenen Compare-and-Set liest
+  der zweite die offenen Aufträge neu. In den Bestandsfällen zu Objektänderungen endet die erste Aktivierung
+  im leeren Mandanten vor der Objektanlage. Der öffentliche Worker verwendet das Initialisierungsflag seiner
+  Komposition. Die Gruppentransaktion sperrt den Rechtezähler geteilt vor dem Mandantensatz.
+- E2E-053 Lauf 2 beendet die erste Test-JVM nach beobachtetem Commit der ersten Gruppe. Eine zweite JVM öffnet
+  dieselbe PostgreSQL-Datenbank mit frischen Verbindungen und startet den öffentlichen periodischen Worker ohne
+  erneute Paketaktivierung. Die Probe belegt Cursor und Teilbestand vor dem Abbruch und die vollständige Anlage
+  pro Typ und Stand nach dem Neustart. Beide JVMs erhalten dieselbe kleine Größe für
+  `EVENT_CAUSES_CLEANUP_BATCH_SIZE`. Eine absolute Frist beendet ein Kind auch bei hängendem Datenbankzugriff.
+- Die neutrale Komposition kennt die belegten Principals. Der Plantrigger für `onlyBy` ist die Anbindung einer
+  Personenauflösung an `PackageApprovals`. `ReceivedSignature` trägt dann die belegte Identitäts- und Personenbindung
+  beim Empfang je Rolle und Schlüssel. Vor Aktivierung vergleicht der Katalog die gespeicherten Bindungen und die
+  aktuelle Auflösung nach SPEC-041 c). `CAU-E2E-19` und `GOV-E2E-021` belegen Zuweisung und Vier-Augen-Regel.
+  Bis zu dieser Anbindung arbeitet der Worker mit dem persistierten Urhebersatz und lässt `onlyBy` leer.
 
 ## 4. Trigger
 

@@ -45,6 +45,10 @@ Die Fälle prüfen Altwerte, feste Signaturvektoren nach PostgreSQL-Rücklesen, 
 das ungeschützte Fenster bei verändertem Kopf und einen Archivwechsel. Die Betreiber-JVM belegt ihre
 Statuscodes bei reiner Fristüberschreitung, beschädigter Datenstruktur und SQL-Ausfall.
 
+Die Paketaktivierungsprobe beobachtet offene Aufträge je betroffenem Typ, die Materialisierung mehrerer Regelstände,
+das Fortsetzen im neuen JVM-Prozess nach erzwungenem Prozessabbruch und den Rollback von Paketaktivierung oder Gruppe.
+Sie prüft außerdem Initialisierungsgrenze, Sperrordnung und eine veränderte historische Quittung.
+
 Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
 Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.
