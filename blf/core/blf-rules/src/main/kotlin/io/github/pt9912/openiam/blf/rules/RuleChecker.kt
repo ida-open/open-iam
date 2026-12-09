@@ -43,7 +43,7 @@ object RuleChecker {
     fun check(
         pkg: RulePackage,
         snapshots: (String) -> SchemaSnapshot?,
-        declarations: ProcessDeclarations,
+        declarations: ProcessDeclarations?,
     ): List<RuleDependency> {
         val graph = pkg.rules.mapIndexedNotNull { index, rule ->
             val path = "$.rules[$index]"
@@ -76,8 +76,10 @@ object RuleChecker {
         }
         pkg.schemaRefs.firstOrNull { snapshots(it) == null }
             ?.let { reject(pkg, null, "$.schemaRefs", "kein registrierter Typ $it") }
-        pkg.processes.forEachIndexed { index, process ->
-            checkProcess(pkg, process, "$.processes[$index]", snapshots, declarations)
+        if (declarations != null) {
+            pkg.processes.forEachIndexed { index, process ->
+                checkProcess(pkg, process, "$.processes[$index]", snapshots, declarations)
+            }
         }
         checkTogether(graph)
         return graph

@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5 a).
 
-**Berührte Spec-Stellen:** `SPEC-005` Nr. 1–3 und 5 · `SPEC-457` Nr. 3 · `SPEC-462` Nr. 2 · `SPEC-465` Nr. 4
+**Berührte Spec-Stellen:** `SPEC-005` Nr. 1–3 und 5 · `SPEC-440` Nr. 6 g) · `SPEC-457` Nr. 3
+· `SPEC-462` Nr. 2 · `SPEC-465` Nr. 4
 (`RoleAssignmentChanged.v1`).
 
 **Verantwortlich:** Codex (Zweig `slice-244`).
@@ -87,7 +88,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-api` · `ProcessDeclarations` und `AssignmentGate.DECLARATIONS` | update | Ereignisverfügbarkeit aus der expliziten produktiven Modulbindung (`SPEC-457`). |
 | `blf-api`, `open-iam-access`, Basiskomposition und `blf-process` | update | Dieselbe Ereignismenge erreicht Katalog und Prozesskern aus der Bindung des Erzeugermoduls (`SPEC-457`). |
-| `blf-model` · `RulePackageReader` und `blf-rules` · `RuleChecker` | update | Fester Typ und erlaubte Filter beim Paketlesen, verfügbare Ereignistypen und Typen der Regeln bei der Prüfung. |
+| `blf-model`, `blf-rules` und `blf-catalog` | update | Struktur des Auslösers, typgeprüfter Prozess mit gebundenem Kern und Aktivierungsgrenze ohne Prozesskern. |
 | `RulePackageReaderTest`, `RuleCheckerTest`, `RulePackageCatalogTest` und `ProzessTest` | update | Reader, Checker, öffentliche Abweisung und lokaler Start gegen PostgreSQL. |
 | `harness/README.md` und Sensor `durchstich` | update | Der PostgreSQL-Durchstich führt den Startfall und seine Gegenproben. |
 
@@ -97,7 +98,9 @@ mit verlangter `typeId` erhalten. Der Checker bindet das Ereignis an die Deklara
 Die Komposition übergibt den Stand der Deklarationen an Katalog, Regelauswertung und Prozesskern.
 
 Die Paketfälle prüfen den festen Typ mit und ohne Angabe, den fremden Typ, die beiden unzulässigen Filter
-und den fehlenden Erzeuger. Die PostgreSQL-Fälle laden ein signiertes Paket und lassen den echten
+und den fehlenden Erzeuger bei gebundenem Prozesskern. Ohne Prozesskern prüft der Katalog bei der Übergabe
+nur die Struktur der Prozessdefinition und weist ihre Aktivierung ab. Die PostgreSQL-Fälle laden ein signiertes
+Paket und lassen den echten
 Zuweisungsbefehl das Ereignis erzeugen. Das Orakel liest Paketstand und Subjekt der Instanz aus der Datenbank.
 Die Wiederholung verwendet die gespeicherte Zeile erneut. Der Gegenfall aktiviert vor dem Ereignis einen
 Folgestand, der die Definition ausgelassen hat.
@@ -105,7 +108,8 @@ Folgestand, der die Definition ausgelassen hat.
 Die Wiederholung nach gespeichertem Schritt und die Dauerhaftigkeit des Messaging-Brokers aus
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) bleiben bei den Worker- und
 Messaging-Pfaden. Dieser Slice hält die Eindeutigkeit der neu angelegten Instanz beim erneuten Startaufruf.
-Die allgemeine Wirkbeginnprüfung für verspätete Ereignisse bleibt beim Prozesskern der Welle.
+Der allgemeine Aktivierungsteilnehmer mit Prozessabbrüchen und gespeichertem Wirkbeginn bleibt beim Prozesskern
+der Welle. Die aktuelle Struktur unterstützt `processAborts` nicht.
 
 Sensoren: `make test`, `make gates`, `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`.
 Gegenmutationen lösen nacheinander den festen Typ, die Ereignisbindung, den Payload-Objektbezug und den Replay-Schutz.

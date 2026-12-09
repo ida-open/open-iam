@@ -83,7 +83,7 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * Ein Verstoß ist eine [PackageFormatException] mit Feldpfad. Die Typen gegen die Snapshots prüft `blf-rules`.
  *
  * Prozessdefinitionen liest er nach SPEC-462 Nr. 1 bis 4 und 7 mit der Struktur nach Nr. 8; ein Verstoß darin trägt
- * `processDefinition`.
+ * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
  * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
  * außer bei `DECIDE`, `attr` mit `path`, die Literaltypen außer `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`, die Funktionen
@@ -142,11 +142,11 @@ object RulePackageReader {
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
     private val INTEGER = Regex("-?(0|[1-9][0-9]*)")
 
-    /** Liest [bytes] mit Ereignistypen und Befehlsfeldern aus [declarations] (SPEC-457). */
-    fun read(bytes: ByteArray, declarations: ProcessDeclarations): ReadPackage =
+    /** Liest [bytes]. Bei vorhandenem [declarations] gelten Ereignistypen und Befehlsfelder der Komposition. */
+    fun read(bytes: ByteArray, declarations: ProcessDeclarations?): ReadPackage =
         read(PackageEnvelope.read(bytes), declarations)
 
-    fun read(envelope: PackageEnvelope, declarations: ProcessDeclarations): ReadPackage =
+    fun read(envelope: PackageEnvelope, declarations: ProcessDeclarations?): ReadPackage =
         ReadPackage(content(envelope.root, declarations), envelope.canonical, envelope.digest)
 
     /** `packageId` der Datei, wenn sie sich als JSON lesen lässt und die Kennung die Form hat, sonst `null`. */
@@ -156,7 +156,7 @@ object RulePackageReader {
 
     fun isPackageId(value: String): Boolean = PACKAGE_ID.matches(value)
 
-    private fun content(json: JsonValue, declarations: ProcessDeclarations): RulePackage {
+    private fun content(json: JsonValue, declarations: ProcessDeclarations?): RulePackage {
         val top = obj(json, "$")
         top.keys.firstOrNull { it in NOT_SUPPORTED_TOP_LEVEL }?.let {
             throw PackageFormatException("$.$it", "auf diesem Weg nicht unterstützt")
@@ -327,7 +327,7 @@ object RulePackageReader {
     }
 
     /** Prozessdefinition nach SPEC-462 in der Teilmenge des Wegs; Sprünge nennen einen späteren Schritt oder `END`. */
-    private fun process(json: JsonValue, path: String, declarations: ProcessDeclarations): ProcessDefinition {
+    private fun process(json: JsonValue, path: String, declarations: ProcessDeclarations?): ProcessDefinition {
         val fields = obj(json, path)
         known(fields, setOf("id", "trigger", "steps", "retryPolicy", "timeoutPolicy"), path)
         val id = str(fields, "id", path).also { matches(it, RULE_ID, "$path.id") }
@@ -357,7 +357,7 @@ object RulePackageReader {
         return ProcessDefinition(id, trigger, steps, maxAttempts, stepTimeout)
     }
 
-    private fun trigger(fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations): Trigger {
+    private fun trigger(fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations?): Trigger {
         val triggerPath = "$path.trigger"
         val trigger = obj(fields["trigger"] ?: throw PackageFormatException(triggerPath, "fehlt"), triggerPath)
         return when (str(trigger, "eventType", triggerPath)) {
@@ -377,10 +377,10 @@ object RulePackageReader {
     }
 
     private fun roleAssignmentTrigger(
-        fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations,
+        fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations?,
     ): Trigger {
         known(fields, setOf("eventType", "typeId"), path)
-        if (!declarations.emitsFrameworkEvent(ROLE_ASSIGNMENT_CHANGED)) {
+        if (declarations != null && !declarations.emitsFrameworkEvent(ROLE_ASSIGNMENT_CHANGED)) {
             throw PackageFormatException("$path.eventType", "Erzeugermodul ist nicht eingebunden")
         }
         val typeId = fields["typeId"]?.let { strValue(it, "$path.typeId") } ?: ROLE_ASSIGNMENT_SUBJECT_TYPE
@@ -408,7 +408,7 @@ object RulePackageReader {
         }
     }
 
-    private fun step(json: JsonValue, path: String, declarations: ProcessDeclarations): Step {
+    private fun step(json: JsonValue, path: String, declarations: ProcessDeclarations?): Step {
         val fields = obj(json, path)
         val stepId = str(fields, "stepId", path).also { matches(it, RULE_ID, "$path.stepId") }
         val next = fields["next"]?.let { strValue(it, "$path.next") }
@@ -425,30 +425,33 @@ object RulePackageReader {
                 known(fields, setOf("stepId", "type", "on", "then", "otherwise"), path)
                 Step.Branch(stepId, str(fields, "on", path), str(fields, "then", path), str(fields, "otherwise", path))
             }
-            "APPLY_COMMAND" -> {
-                known(fields, setOf("stepId", "type", "next", "commandType", "fields"), path)
-                val commandType = str(fields, "commandType", path)
-                val command = declarations.command(commandType)
-                    ?: throw PackageFormatException("$path.commandType", "kein Befehl dieses Wegs")
-                val values =
-                    obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
-                values.keys.firstOrNull { name -> command.fields.none { it.name == name } }?.let {
-                    throw PackageFormatException("$path.fields.$it", "kein Feld von $commandType")
-                }
-                command.fields.firstOrNull { it.required && it.name !in values.keys }?.let {
-                    throw PackageFormatException("$path.fields.${it.name}", "fehlt")
-                }
-                Step.ApplyCommand(
-                    stepId,
-                    next,
-                    commandType,
-                    values.mapValues { (name, value) -> expr(value, "$path.fields.$name") },
-                )
-            }
+            "APPLY_COMMAND" -> commandStep(fields, path, stepId, next, declarations)
+
             in NOT_SUPPORTED_STEPS ->
                 throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
             else -> throw PackageFormatException("$path.type", "unbekannter Step-Typ")
         }
+    }
+
+    private fun commandStep(
+        fields: Map<String, JsonValue>, path: String, stepId: String, next: String?, declarations: ProcessDeclarations?,
+    ): Step.ApplyCommand {
+        known(fields, setOf("stepId", "type", "next", "commandType", "fields"), path)
+        val commandType = str(fields, "commandType", path)
+        val values = obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
+        if (declarations != null) {
+            val command = declarations.command(commandType)
+                ?: throw PackageFormatException("$path.commandType", "kein Befehl dieses Wegs")
+            values.keys.firstOrNull { name -> command.fields.none { it.name == name } }?.let {
+                throw PackageFormatException("$path.fields.$it", "kein Feld von $commandType")
+            }
+            command.fields.firstOrNull { it.required && it.name !in values.keys }?.let {
+                throw PackageFormatException("$path.fields.${it.name}", "fehlt")
+            }
+        }
+        return Step.ApplyCommand(stepId, next, commandType, values.mapValues { (name, value) ->
+            expr(value, "$path.fields.$name")
+        })
     }
 
     private fun bounded(text: String, range: LongRange, path: String): Long =

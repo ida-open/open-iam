@@ -240,7 +240,15 @@ class RulePackageReaderTest {
         return decide.replace(before, """{"eventType": "$eventType"$fields}""").toByteArray()
     }
 
-    private fun assertInvalidTrigger(file: ByteArray, bound: ProcessDeclarations, field: String) {
+    @Test
+    fun `ohne Prozesskern bleibt die Struktur des Ausloesers und der Schrittfolge geprueft`() {
+        val roleEvent = "RoleAssignmentChanged.v1"
+        val read = RulePackageReader.read(withTrigger(roleEvent), declarations = null)
+        assertEquals(Trigger(roleEvent, "identity", change = null), read.content.processes.single().trigger)
+        assertInvalidTrigger(withTrigger(roleEvent, """, "typeId": "role""""), null, "typeId")
+    }
+
+    private fun assertInvalidTrigger(file: ByteArray, bound: ProcessDeclarations?, field: String) {
         val failure = assertThrows<PackageFormatException> { RulePackageReader.read(file, bound) }
         assertEquals("$.processes[0].trigger.$field", failure.path)
         assertEquals(true, failure.processDefinition)

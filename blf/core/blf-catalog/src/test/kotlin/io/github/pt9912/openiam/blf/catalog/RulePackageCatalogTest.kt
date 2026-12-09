@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -57,20 +58,46 @@ class RulePackageCatalogTest {
         assertEquals(listOf("", "anzeige", "anzeige", "anzeige", ""), fixture.audit.map { it.objectRef.id })
     }
 
-    @Test
-    fun `ein Rollenereignis ohne gebundenen Erzeuger scheitert bei Uebergabe mit PROCESS_DEFINITION_INVALID`() {
-        val file = """
-            {"formatVersion": "1", "packageId": "observe", "version": "1", "schemaRefs": ["identity"],
-             "rules": [{"ruleId": "check", "typeId": "identity",
-               "effect": {"kind": "DECIDE", "decision": "OK", "explanation": "test"}}],
-             "processes": [{"id": "observe", "trigger": {"eventType": "RoleAssignmentChanged.v1"},
-               "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "check"}]}]}
-        """.trimIndent().toByteArray()
+    private fun assignmentObserver() = """
+        {"formatVersion": "1", "packageId": "observe", "version": "1", "schemaRefs": ["identity"],
+         "rules": [{"ruleId": "check", "typeId": "identity",
+           "effect": {"kind": "DECIDE", "decision": "OK", "explanation": "test"}}],
+         "processes": [{"id": "observe", "trigger": {"eventType": "RoleAssignmentChanged.v1"},
+           "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "check"}]}]}
+    """.trimIndent().toByteArray()
 
-        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { submit(file) })
+    @Test
+    fun `ein gebundener Prozesskern weist ein Rollenereignis ohne Erzeuger bei Uebergabe ab`() {
+        val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
+        val file = assignmentObserver()
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { bound.submit(context(), file, fixture.approval(file)) })
         assertEquals(0, fixture.stored())
         val event = fixture.audit.single()
         assertEquals(listOf("REJECTED", "PROCESS_DEFINITION_INVALID"), listOf(event.outcome, event.reasonCode))
+    }
+
+    @Test
+    fun `ohne Prozesskern wird der Entwurf angenommen und seine Aktivierung abgewiesen`() {
+        val stand = submit(assignmentObserver()).stand
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            catalog.activate(context(), stand.packageId, stand.version, stand.digest)
+        })
+        fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
+        assertEquals(listOf("EXECUTED" to null, "REJECTED" to "PROCESS_DEFINITION_INVALID"),
+            fixture.audit.map { it.outcome to it.reasonCode })
+    }
+
+    @Test
+    fun `Aktivierung prueft die Ereignisbindung eines ohne Prozesskern entgegengenommenen Entwurfs`() {
+        val stand = submit(assignmentObserver()).stand
+        val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            bound.activate(context(), stand.packageId, stand.version, stand.digest)
+        })
+        fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
     }
 
     @Test
