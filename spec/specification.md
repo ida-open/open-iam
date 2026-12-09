@@ -1213,7 +1213,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        processWrite? { instanceId, stepId, commandId, fields[] ProcessFieldProvenance }
      }
      ProcessFieldProvenance {
-       attributeId, reads[] { typeId, objectId, version, attributeId }, decisions[] { stepId, decisionId, matched },
+       attributeId, reads[] { typeId, objectId, version, attributeId },
+       decisions[] { stepId, ruleState: MATCHED | NOT_MATCHED | NOT_EVALUATED, decisionId? },
        branches[] { stepId, pathChanges, targetStepId, ruleState: MATCHED | NOT_MATCHED | NOT_EVALUATED, decisionId? }
      }
      ```
@@ -1234,9 +1235,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Eintrag. `reads` referenziert die direkt gelesenen Positionen am auslösenden Objekt, welche Feldwirkung oder
        Erreichen des Schreibens bestimmt haben. `decisions` und `branches` halten die beim Schritt festgeschriebenen
        Ergebnisse und Wegbedingungen fest. `decisionId` bindet die konkrete Auswertung. Der Branch-Beleg
-       bindet den Besuch an `stepId` und die festgeschriebene Wegwechselzahl. Bei `NOT_EVALUATED` fehlt
-       `decisionId`, etwa beim `otherwise` ohne bereits ausgewertete Regel (SPEC-462 Nr. 3). Die zum Nachweis
-       nötigen Entscheidungsbezüge bleiben mit der Versionsherkunft lesbar.
+       bindet den Besuch an `stepId` und die festgeschriebene Wegwechselzahl. Bei belegtem `NOT_EVALUATED` fehlt
+       `decisionId`, etwa bei einem `result` mit fehlendem Wert oder einem `otherwise` ohne bereits ausgewertete
+       Regel (SPEC-460, SPEC-462 Nr. 3). Ein ausgeführter Schritt mit fehlendem Beleg folgt SPEC-401 Nr. 4 g).
+       Die zum Nachweis nötigen Entscheidungsbezüge bleiben mit der Versionsherkunft lesbar.
        Ein Literal kann über die Wegbedingungen fremde Herkunft übernehmen. Der Beleg enthält keine Kopie eines
        Attributwerts. Fehlt der erforderliche Beleg, folgt SPEC-401.
      - (4) Objekt- und Mandantenlöschung löschen Herkunft gemeinsam mit der Historie nach a) und d). Schutz und
@@ -6577,9 +6579,11 @@ ProcessDeclarations {                               // von ActivationParticipant
      Positionen und tatsächlich ausgewerteten `result`-Bezüge (SPEC-462 Nr. 3). Die Pfade der Felder folgen Nr. 1.
      Für eine tatsächlich ausgewertete Regel oder ein ausgewertetes Feld steht auch eine leere Abhängigkeitsmenge.
      Die Angaben führen auch gelesene fehlende Werte und die Positionen, die den ausgewerteten Ausdruckszweig
-     bestimmt haben. Der Kern bindet jeden `result`-Bezug an die konkrete gespeicherte Entscheidung des
-     Kandidaten und deren belegte Lesepositionen. Er bindet außerdem die Branch-Besuche nach SPEC-401 und
-     SPEC-441 Nr. 4 f).
+     bestimmt haben. Für einen `result`-Bezug auf eine ausgewertete Regel bindet der Kern die konkrete
+     gespeicherte Entscheidung des Kandidaten und deren belegte Lesepositionen. Bei belegbar noch nicht
+     ausgewerteter Regel ist der Ausdruckswert fehlend (SPEC-460) und der Beleg lautet `NOT_EVALUATED`.
+     Eine ausgeführte Regel ohne den benötigten Entscheidungsbeleg folgt SPEC-401 Nr. 4 g). Der Kern bindet
+     außerdem die Branch-Besuche nach SPEC-401 und SPEC-441 Nr. 4 f).
    - c) Der Kandidat und seine Attributwerte leben nur im Aufruf. Der Port schreibt weder Zustand noch Audit.
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
      SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten.
