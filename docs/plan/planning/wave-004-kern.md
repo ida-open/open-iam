@@ -100,8 +100,16 @@ vergessen wird.
 | [slice-299](in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) | Produktive Policy-Leser für Zugriffsdaten | SPEC-314, SPEC-316, SPEC-388 |
 | [slice-300](open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) | Geschützte Prozesszuweisung und Entzug | SPEC-309, SPEC-386, SPEC-401 |
 | [slice-301](open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) | Identity-Objektpfad mit Pflichtbindung | SPEC-341, SPEC-366, SPEC-440 |
+| [slice-302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
+| [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 
 ### Anschlussbedingungen aus der Roadmap
+
+- Für `CO-008` R-19 liefern [Slice 302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+  [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
+  Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg. R-19 umfasst außerdem die Annahme
+  und Auswertung der übrigen Ausdrücke nach SPEC-186 und SPEC-460. Die Zuordnung der restlichen Fälle bleibt
+  Bestandteil von [Slice 062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md).
 
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
   (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und
