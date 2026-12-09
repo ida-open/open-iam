@@ -17,6 +17,10 @@ Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt 
 Die Herkunftsprobe prüft die gebundene Version und das tatsächliche Ereignis bei Anlage, Änderung und
 Neuberechnung, Rollback mit Outbox, Lesefehler, den getrennten Altbestand, Schutz und Löschung. Die
 Legacy-Historien erhalten die Herkunftsspalte über die erzeugte Differenz ihrer neutralen Schema-Projektion.
+Der Upgrade-Nachweis prüft beide physischen Katalogprofile am gebundenen Installationseinstieg. Ein abweichender
+Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt mit delegiertem Objektspeicher über
+den ausdrücklich gebundenen Herkunftsport.
+
 
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind

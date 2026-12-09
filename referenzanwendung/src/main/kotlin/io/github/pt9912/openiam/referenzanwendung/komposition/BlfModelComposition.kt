@@ -124,6 +124,7 @@ class BlfModelComposition(
         relationAccess = REGISTRY.markings::portAccess,
         initialized = initialized::get,
         deletionVault = pseudonymVault,
+        versionProvenance = store,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,

@@ -4,10 +4,12 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
@@ -28,11 +30,21 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.policy.Grant
 import java.nio.file.Files
 import java.nio.file.Path
@@ -160,14 +172,11 @@ class ObjectVersionProvenancePostgresTest {
     }
 
     @Test
-    fun `neutral erzeugtes Upgrade belässt beleglose Historie und Lesefehler liefert keine Abwesenheit`(@TempDir work: Path) {
-        val names = setOf("obj_contract_object", "obj_contract_object_history")
-        val allTables = Referenzschema.registry(registry).toByteArray()
-        val original = allTables.decodeToString().replace("      provenance: { type: json }\n", "").encodeToByteArray()
-        assertFalse(allTables.contentEquals(original))
-        val migration = generatePostgresMigration(Files.createDirectory(work.resolve("migration")),
-            schemaTables(original, names), schemaTables(allTables, names)).first
-        val old = generatePostgresDdl(Files.createDirectory(work.resolve("old")), original)
+    fun `gebundenes Registry-Upgrade erhält die alte Zeile und der Objektport schreibt mit Beleg`(@TempDir work: Path) {
+        val schema = Referenzschema.registry(registry).toByteArray().decodeToString()
+        val oldSchema = schema.replace("      provenance: { type: json }\n", "")
+        assertFalse(oldSchema == schema)
+        val old = generatePostgresDdl(Files.createDirectory(work.resolve("old")), oldSchema.encodeToByteArray())
         val exampleUrl = installProbeDdl("provenance_upgrade", old)
         val unit = PostgresUnitOfWork { DriverManager.getConnection(exampleUrl) }
         val tenant = TenantId("version-before-upgrade")
@@ -175,39 +184,106 @@ class ObjectVersionProvenancePostgresTest {
         val id = UUID.randomUUID()
         val first = ObjectInstance(tenant, id, TYPE, snapshot.version, 1, properties("old"))
         unit.execute(scope) { tx -> store.insert(tx, tenant, first) }
-        assertEquals(TransactionFailed.Kind.UNAVAILABLE, assertThrows<TransactionFailed> {
-            unit.execute(scope) { tx -> store.read(tx, tenant, TYPE, id, 1, 1) }
-        }.kind)
-        DriverManager.getConnection(exampleUrl).use { db -> db.createStatement().use { it.execute(migration) } }
+        assertUnreadable(unit, first)
+        val plan = Files.createDirectory(work.resolve("migration"))
+        prepareUpgrade(plan, schema, exampleUrl, url)
+        assertRollbackOnCatalogMismatch(plan, exampleUrl, unit, first)
+        ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) }
+        assertThrows<IllegalStateException> {
+            ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) }
+        }
         unit.execute(scope) { tx ->
             assertEquals(listOf(first), store.versions(tx, tenant, TYPE, id))
             assertEquals(listOf(ObjectVersionWithProvenance(first, null)), store.read(tx, tenant, TYPE, id, 1, 1))
-            val second = first.copy(version = 2)
-            assertTrue(store.update(tx, tenant, second, 1))
-            store.record(tx, tenant, TYPE, id, 2, processProvenance(first))
         }
-        unit.execute(scope) { tx ->
-            assertEquals(processProvenance(first), store.read(tx, tenant, TYPE, id, 2, 2).single().provenance)
-        }
+        assertWriteAfterUpgrade(exampleUrl, first)
     }
 
     @Test
-    fun `Legacy-Bindung liest den Beleg getrennt von den Objektattributen`() {
+    fun `gebundenes Legacy-Upgrade ergänzt die Historie mit zugehöriger alter Zeile`(@TempDir work: Path) {
+        val oldUrl = installProbeDdl("provenance_legacy_upgrade", Basiskomposition.schema())
+        val targetUrl = System.getProperty("openiam.durchstich.jdbcUrl")
+        val neutral = schemaResource("/schema/legacy-history-provenance.yaml").decodeToString()
+        val plan = Files.createDirectory(work.resolve("legacy-migration"))
         val legacy = PostgresObjectStore()
-        val unit = PostgresUnitOfWork { DriverManager.getConnection(System.getProperty("openiam.durchstich.jdbcUrl")) }
+        val unit = PostgresUnitOfWork { DriverManager.getConnection(oldUrl) }
         val tenant = TenantId("version-legacy")
         val first = ObjectInstance(tenant, UUID.randomUUID(), "identity", "legacy", 1, emptyMap())
         val proof = processProvenance(first)
-        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            legacy.insert(tx, tenant, first)
-            legacy.record(tx, tenant, first.typeId, first.id, 1, proof)
-        }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> legacy.insert(tx, tenant, first) }
+        prepareUpgrade(plan, neutral, oldUrl, targetUrl)
+        ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(oldUrl) }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertEquals(listOf(first), legacy.versions(tx, tenant, first.typeId, first.id))
-            assertEquals(listOf(ObjectVersionWithProvenance(first, proof)),
-                legacy.read(tx, tenant, first.typeId, first.id, 1, 1))
-            assertTrue(legacy.delete(tx, tenant, first.typeId, first.id, 1))
-            assertTrue(legacy.read(tx, tenant, first.typeId, first.id, 1, 1).isEmpty())
+            assertNull(legacy.read(tx, tenant, first.typeId, first.id, 1, 1).single().provenance)
+            val second = first.copy(version = 2)
+            assertTrue(legacy.update(tx, tenant, second, 1))
+            legacy.record(tx, tenant, first.typeId, first.id, 2, proof)
+        }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val second = first.copy(version = 2)
+            assertEquals(listOf(first, second), legacy.versions(tx, tenant, first.typeId, first.id))
+            assertEquals(listOf(ObjectVersionWithProvenance(second, proof)),
+                legacy.read(tx, tenant, first.typeId, first.id, 2, 2))
+            assertTrue(legacy.delete(tx, tenant, first.typeId, first.id, 2))
+            assertTrue(legacy.read(tx, tenant, first.typeId, first.id, 1, 2).isEmpty())
+        }
+    }
+
+    private fun prepareUpgrade(directory: Path, neutral: String, oldUrl: String, targetUrl: String) {
+        ObjectVersionProvenanceUpgrade.project(directory, neutral)
+        val status = runSchemaGenerator(directory, "migrate", "--source=/probe/target.yaml",
+            "--target=file:/probe/source.yaml", "--dialect=postgresql", "--target-version=19", "--strict",
+            "--output=/probe/up.sql", "--report=/probe/report.json", "--report-format=json")
+        assertEquals(0, status, Files.readString(directory.resolve("generator.log")))
+        ObjectVersionProvenanceUpgrade.prepare(directory, "provenance-inspection",
+            { DriverManager.getConnection(oldUrl) }, { DriverManager.getConnection(targetUrl) })
+    }
+
+    private fun assertRollbackOnCatalogMismatch(
+        plan: Path, exampleUrl: String, unit: PostgresUnitOfWork, first: ObjectInstance,
+    ) {
+        val scope = TransactionScope.Tenant(first.tenantId)
+        val manifest = plan.resolve("upgrade.properties")
+        val authentic = Files.readString(manifest)
+        val wrong = Regex("(?m)^target.catalog=[0-9a-f]{64}$")
+        assertTrue(wrong.containsMatchIn(authentic))
+        Files.writeString(manifest, authentic.replace(wrong, "target.catalog=" + "0".repeat(64)))
+        val failure = assertThrows<IllegalStateException> {
+            ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(exampleUrl) }
+        }
+        assertTrue(failure.message.orEmpty().contains("Abweichender Zielkatalog"))
+        unit.execute(scope) { tx -> assertEquals(listOf(first), store.versions(tx, first.tenantId, TYPE, first.id)) }
+        assertUnreadable(unit, first)
+        Files.writeString(manifest, authentic)
+    }
+
+    private fun assertUnreadable(unit: PostgresUnitOfWork, first: ObjectInstance) {
+        val scope = TransactionScope.Tenant(first.tenantId)
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, assertThrows<TransactionFailed> {
+            unit.execute(scope) { tx -> store.read(tx, first.tenantId, TYPE, first.id, 1, 1) }
+        }.kind)
+    }
+
+    private fun assertWriteAfterUpgrade(url: String, first: ObjectInstance) {
+        val storeDelegate = object : ObjectStore by store {}
+        val granted = GrantPolicy(listOf(Grant("writer", "object.update", TYPE)))
+        val tenants = PostgresTenantRegistry()
+        val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
+        val port = ObjectComponent(
+            unit, storeDelegate, OutboxEventWriter(outbox), DefaultAuthorizationStep(tenants, granted, NoPolicyData, { NOW }),
+            ChainedAuditWriter(PostgresAuditLog()) { NOW }, CatalogView(registry::snapshot), emptyList(), { NOW },
+            ledger = DefaultCommandLedger(PostgresCommandStore(), { NOW }),
+            counters = PostgresCounterStore(), versionProvenance = store,
+        )
+        val tenant = first.tenantId
+        unit.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, NOW)) }
+        val context = caller(tenant, 4, "upgrade-writer")
+        assertEquals(2L, port.update(context, ObjectUpdate("upgraded", TYPE, first.id, 1, properties("new"))).version)
+        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val second = store.read(tx, tenant, TYPE, first.id, 2, 2).single()
+            val event = outbox.unsent(tx, tenant, null, 10).single()
+            assertWriterProvenance(second, event, context)
         }
     }
 

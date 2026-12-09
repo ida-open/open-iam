@@ -499,7 +499,9 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   (`locks`); `update` ist ein Compare-and-Set auf die Version. Eine geteilte bzw. ausschließliche Sperre aus `find` hält
   bis zum Ende der Transaktion, und eine wartende ausschließliche geht später angeforderten geteilten vor. Ohne die
   Sperrzeiträume entziehen Kampagnen, deren Frist in einer Mandantensperre lag. Das Testkit führt dafür Vertragsfälle.
-- `ObjectVersionProvenanceStore`: Den ergänzenden Vertrag an denselben Speicher wie den Objektwriter binden.
+- `ObjectVersionProvenanceStore`: Den ergänzenden Vertrag ausdrücklich an den Objektwriter derselben
+  Transaktionsbindung übergeben. Ein delegierender `ObjectStore` verwendet dieselbe Transaktion. Eine
+  Altkomposition ohne gebundenen Herkunftsport behält ihren Versionsleser und schreibt keine Belege.
   Eine vorhandene Version ohne Beleg, eine fehlende Version und ein Lesefehler sind getrennte Ergebnisse.
   `record` ergänzt eine in der laufenden Transaktion geschriebene Version einmalig. Herkunft und Outbox
   werden mit der Version sichtbar. Die Löschung entfernt den Beleg mit der Historie.

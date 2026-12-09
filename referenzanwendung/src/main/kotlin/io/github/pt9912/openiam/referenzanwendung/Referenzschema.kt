@@ -44,6 +44,25 @@ object Referenzschema {
             }
             return
         }
+        if (profile == "provenance-upgrade-projection") {
+            val neutral = System.getenv("OPENIAM_PROVENANCE_UPGRADE_SCHEMA")?.takeIf(String::isNotBlank)?.let {
+                Files.readString(Path.of(it))
+            } ?: checkNotNull(javaClass.getResource("/schema/legacy-history-provenance.yaml")).readText()
+            ObjectVersionProvenanceUpgrade.project(Path.of(args.first()), neutral)
+            return
+        }
+        if (profile == "provenance-upgrade-plan") {
+            ObjectVersionProvenanceUpgrade.prepare(Path.of(args.first()), requiredEnv("OPENIAM_PROVENANCE_UPGRADE_REVISION"),
+                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL")) },
+                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL")) })
+            return
+        }
+        if (profile == "provenance-upgrade") {
+            ObjectVersionProvenanceUpgrade.install(Path.of(args.first())) {
+                DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_JDBC_URL"))
+            }
+            return
+        }
         if (profile == "recalculation-stand-upgrade") {
             installRecalculationStands(Path.of(args.first())) {
                 DriverManager.getConnection(requiredEnv("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))

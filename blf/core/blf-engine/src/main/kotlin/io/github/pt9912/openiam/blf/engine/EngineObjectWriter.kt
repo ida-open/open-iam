@@ -52,9 +52,10 @@ class EngineObjectWriter(
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
     eventIds: () -> UUID = ids,
+    versionProvenance: ObjectVersionProvenanceStore? = null,
 ) : ObjectWriter {
     internal val effects = ObjectWriteEffects(
-        events, clock, eventIds, recalculation, objects as? ObjectVersionProvenanceStore,
+        events, clock, eventIds, recalculation, versionProvenance,
     )
 
     override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode {
