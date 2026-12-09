@@ -19,6 +19,12 @@ object Referenzschema {
     fun registry(registry: TypeRegistry): PostgresSchemaFile =
         PostgresSchema.derive(registry.snapshots, javaClass.classLoader, module)
 
+    /** Neutrale Modulergänzung zur installierten Legacy-Basis. */
+    fun legacy(): PostgresSchemaFile = PostgresSchema.deriveExtension(
+        javaClass.classLoader, module,
+        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand"),
+    )
+
     /** Neutrale Ein-Tabellen-Ergänzung für das Upgrade des Berechnungsstands. */
     fun recalculationStands(): PostgresSchemaFile =
         PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf("blf_recalculation_stand"))
@@ -70,10 +76,7 @@ object Referenzschema {
             return
         }
         val schema = when (profile) {
-            "legacy" -> PostgresSchema.deriveExtension(
-                javaClass.classLoader, module,
-                setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand"),
-            )
+            "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
             "recalculation-stand" -> recalculationStands()
             else -> error("Unbekanntes Schemaprofil")

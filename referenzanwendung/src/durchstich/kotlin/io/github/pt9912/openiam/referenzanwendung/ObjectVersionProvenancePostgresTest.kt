@@ -201,7 +201,9 @@ class ObjectVersionProvenancePostgresTest {
 
     @Test
     fun `gebundenes Legacy-Upgrade ergänzt die Historie mit zugehöriger alter Zeile`(@TempDir work: Path) {
-        val oldUrl = installProbeDdl("provenance_legacy_upgrade", Basiskomposition.schema())
+        val extension = generatePostgresDdl(Files.createDirectory(work.resolve("old")),
+            Referenzschema.legacy().toByteArray())
+        val oldUrl = installProbeDdl("provenance_legacy_upgrade", "${Basiskomposition.schema()}\n$extension")
         val targetUrl = System.getProperty("openiam.durchstich.jdbcUrl")
         val neutral = schemaResource("/schema/legacy-history-provenance.yaml").decodeToString()
         val plan = Files.createDirectory(work.resolve("legacy-migration"))
