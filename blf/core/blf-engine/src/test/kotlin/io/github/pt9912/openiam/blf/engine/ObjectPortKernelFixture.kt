@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
+import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -143,13 +144,7 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
         return questions.map { question ->
             val resource = question.resource
             val allowed = when (question.action) {
-                "object.read" -> resource.typeId in rights.readTypes || when (resource.kind) {
-                    ResourceKind.OBJECT -> resource.objectId in rights.readObjects
-                    ResourceKind.ANY_OF_TYPE -> state.objects.values.any {
-                        it.tenantId == caller.tenantId && it.typeId == resource.typeId && it.id in rights.readObjects
-                    }
-                    else -> false
-                }
+                "object.read" -> readable(caller.tenantId, resource, rights)
                 "object.create" -> resource.typeId in rights.create
                 "object.update" -> resource.typeId in rights.update
                 "object.delete" -> resource.typeId in rights.delete
@@ -159,6 +154,17 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
             }
             if (!allowed) throw BlfException(ErrorCode.ACCESS_DENIED)
             PolicyDecision(PolicyDecision.Outcome.ALLOW)
+        }
+    }
+
+    private fun readable(tenant: TenantId, resource: Resource, rights: ObjectRights): Boolean {
+        if (resource.typeId in rights.readTypes) return true
+        return when (resource.kind) {
+            ResourceKind.OBJECT -> resource.objectId in rights.readObjects
+            ResourceKind.ANY_OF_TYPE -> state.objects.values.any {
+                it.tenantId == tenant && it.typeId == resource.typeId && it.id in rights.readObjects
+            }
+            else -> false
         }
     }
 }
