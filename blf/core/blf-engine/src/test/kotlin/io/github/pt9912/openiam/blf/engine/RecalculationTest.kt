@@ -156,10 +156,12 @@ class RecalculationTest {
 
     @Test
     fun `Rückwärtssuche liest im Mandanten und bindet offene Urheber am geänderten Endwert`() {
-        val root = UUID(0, 40)
+        val roots = listOf(UUID(0, 39), UUID(0, 40))
         val end = UUID(0, 41)
         val event = UUID(0, 42)
-        val edge = RelationInstance(a, UUID(0, 43), "manager", root, end, 1)
+        val edges = roots.mapIndexed { index, root ->
+            RelationInstance(a, UUID(0, 43L + index), "manager", root, end, 1)
+        }
         val relations = object : RelationStore by UnusedRelations {
             override fun byTarget(
                 tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
@@ -168,7 +170,7 @@ class RecalculationTest {
                 assertEquals("manager", relationTypeId)
                 assertEquals(end, targetId)
                 assertNull(after)
-                return listOf(edge)
+                return edges
             }
         }
         val open = mutableListOf<OpenInputCause>()
@@ -190,11 +192,15 @@ class RecalculationTest {
         val before = ObjectInstance(a, end, "identity", "", 1, names("Ada", "Lovelace"))
         val after = before.copy(version = 2, properties = names("Augusta", "Byron"))
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "admin")))
-        val job = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            local.schedule(tx, a, before, after, causes, eventId = event).single()
+        val scheduled = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            local.schedule(tx, a, before, after, causes, eventId = event)
         }
-        assertEquals(root, job.objectId)
-        assertEquals(causes, job.causes)
+        assertEquals(roots.size, scheduled.size)
+        assertEquals(roots.toSet(), scheduled.map { it.objectId }.toSet())
+        assertTrue(scheduled.all { it.causes == causes })
+        assertEquals(scheduled.toSet(), jobsOf(a).toSet())
+        val jobIds = scheduled.map { it.jobId }
+        assertEquals(roots.size, jobIds.toSet().size)
         assertEquals(
             listOf(OpenInputCause(
                 tenantId = a, changeId = event, objectId = end, attributeId = "given_name",
@@ -203,7 +209,7 @@ class RecalculationTest {
             )),
             open,
         )
-        assertEquals(listOf(listOf(job.jobId)), attachments)
+        assertEquals(listOf(jobIds.sorted()), attachments.map { it.sorted() })
     }
 
     private fun managerStand(): RuleStands {
