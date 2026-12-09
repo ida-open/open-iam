@@ -62,7 +62,19 @@ class RecalculationStandUpgradePostgresTest {
             val expected = mapOf(FIRST to first.sequence)
             assertEquals(expected, fixture.markers(id))
             assertEquals(setOf(missing.jobId), fixture.open(id))
-            assertExistingTargetIsRejected(fixture)
+            val jobsAfter = listOf(fixture.row(available), fixture.row(missing))
+            val objectAfter = fixture.values(id)
+            val cursorsAfter = fixture.activations()
+            val eventsAfter = fixture.events()
+
+            val failure = assertThrows<IllegalStateException> { install(fixture) }
+            assertTrue(failure.message.orEmpty().contains("Offener Auftrag " + missing.jobId))
+            assertTrue(failure.message.orEmpty().contains("Abschluss " + available.jobId))
+            assertEquals(jobsAfter, listOf(fixture.row(available), fixture.row(missing)))
+            assertEquals(objectAfter, fixture.values(id))
+            assertEquals(cursorsAfter, fixture.activations())
+            assertEquals(eventsAfter, fixture.events())
+            assertEquals(setOf(missing.jobId), fixture.open(id))
             assertEquals(expected, fixture.markers(id))
         }
 
@@ -177,7 +189,9 @@ class RecalculationStandUpgradePostgresTest {
             fixture.connection().use { connection ->
                 connection.createStatement().use { it.execute("CREATE VIEW blf_recalculation_stand AS SELECT 1 AS fixture") }
             }
-            assertExistingTargetIsRejected(fixture)
+            val failure = assertThrows<IllegalStateException> { install(fixture) }
+            assertTrue(failure.message.orEmpty().contains("bereits vorhanden"))
+            assertTrue(failure.message.orEmpty().contains("Workerstart bleibt gesperrt"))
             fixture.connection().use { connection ->
                 connection.createStatement().use { statement ->
                     statement.executeQuery("SELECT fixture FROM blf_recalculation_stand").use { rows ->
@@ -187,12 +201,6 @@ class RecalculationStandUpgradePostgresTest {
                 }
             }
         }
-
-    private fun assertExistingTargetIsRejected(fixture: RecalculationPriorityFixture) {
-        val failure = assertThrows<IllegalStateException> { install(fixture) }
-        assertTrue(failure.message.orEmpty().contains("bereits vorhanden"))
-        assertTrue(failure.message.orEmpty().contains("Workerstart bleibt gesperrt"))
-    }
 
     private fun install(fixture: RecalculationPriorityFixture) =
         Referenzschema.installRecalculationStands(patchDdl, fixture::connection)
