@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -18,11 +19,14 @@ import java.time.Instant
 import java.util.UUID
 
 /** Aufträge, offene Urheber und Vermerke nach SPEC-441 Nr. 6 mit Mandantengrenze (SPEC-300 Nr. 5). */
-class PostgresRecalculationStore :
+class PostgresRecalculationStore private constructor(blocks: PostgresRecalculationBlocks) :
     RecalculationStore,
     RecalculationStoreInputs by PostgresRecalculationInputs(),
-    RecalculationStoreBlocks by PostgresRecalculationBlocks(),
+    RecalculationStoreBlocks by blocks,
+    PortableRecalculationBlocks by blocks,
     RecalculationStoreStands by PostgresRecalculationStands() {
+    constructor() : this(PostgresRecalculationBlocks())
+
     override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob? =
         tx.jdbc(tenantId).prepareStatement(
             "SELECT * FROM blf_recalculation_job WHERE tenant_id = ? AND job_id = ?${lock(forUpdate)}",
