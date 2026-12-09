@@ -101,7 +101,42 @@ class ProzessKorrelationDurchstichTest {
             assertEquals(ref.instanceId, instance.instanceId)
             assertEquals("COMPLETED", instance.status)
             assertEquals(TOKEN, instance.correlationId)
-            assertEquals(update.eventId.toString() to "anfang", instance.consumedEvent())
+            assertEquals(update.eventId.toString() to "anfang", instance.awaitedEvent())
+        }
+    }
+
+    @Test
+    fun `lokaler Wiederanlauf verbraucht einen gespeicherten Treffer mit alter Tokenform`(@TempDir work: Path) {
+        val fixture = KorrelationsDatenbank("correlation_local_restart", work).tenant(broker = false)
+        val before = CapturedExecution()
+        val (ref, eventId, pending) = fixture.open("40", before).use { app ->
+            fixture.prepare(app)
+            val created = fixture.start(app, TOKEN)
+            val ref = fixture.wake(app, before)
+            assertEquals(TOKEN, ref.correlationId)
+            assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+
+            fixture.update(app, created, TOKEN, "Treffer vor Neustart")
+            val eventId = fixture.event(app, created.objectId, "UPDATED", TOKEN).eventId.toString()
+            val pending = fixture.instanceByRef(ref)
+            assertEquals("RUNNING", pending.status)
+            assertEquals(TOKEN, pending.correlationId)
+            assertEquals(eventId to null, pending.awaitedEvent())
+            Triple(ref, eventId, pending)
+        }
+
+        val after = CapturedExecution()
+        fixture.open(execution = after).use { restarted ->
+            assertEquals(pending, fixture.instanceByRef(ref))
+            fixture.assertRejected(restarted, TOKEN)
+
+            val resumed = fixture.wake(restarted, after)
+            assertEquals(ref, resumed)
+            assertEquals(ProcessNext.DONE, restarted.processSteps.advance(resumed).next)
+            val finished = fixture.instanceByRef(resumed)
+            assertEquals("COMPLETED", finished.status)
+            assertEquals(TOKEN, finished.correlationId)
+            assertEquals(eventId to "anfang", finished.awaitedEvent())
         }
     }
 
@@ -137,7 +172,7 @@ class ProzessKorrelationDurchstichTest {
             val finished = fixture.instance(created.objectId)
             assertEquals("COMPLETED", finished.status)
             assertEquals(UPPERCASE, finished.correlationId)
-            assertEquals(matching.eventId.toString() to "anfang", finished.consumedEvent())
+            assertEquals(matching.eventId.toString() to "anfang", finished.awaitedEvent())
         }
     }
 
@@ -341,7 +376,7 @@ private data class StoredInstance(
     val step: String?,
     val awaited: String,
 ) {
-    fun consumedEvent(): Pair<Any?, Any?> {
+    fun awaitedEvent(): Pair<Any?, Any?> {
         val event = (JsonReader.read(awaited) as List<*>).single() as Map<*, *>
         return event["eventId"] to event["consumedBy"]
     }

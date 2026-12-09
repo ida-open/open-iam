@@ -81,10 +81,12 @@ Aussagen-Berührung steht hier gar nicht.
 | PostgreSQL-Durchstich | Update | E2E-046 am Objektport, Brokereingang und Prozessport. |
 | Harness-Sensor | Update | Bindung des Neustartfalls an den PostgreSQL-Durchstich. |
 
-Die Produktpfade sind durch die Referenzkomposition bereits verbunden. Der Fall belässt das
-ausstehende Änderungsereignis mit seinem Outbox-Prüfwert in PostgreSQL. Die neue Komposition
-verarbeitet die unveränderte Nachricht am regulären Broker-Port. Der simulierte Adapter beobachtet
-die Referenz der durch die Komposition wiederhergestellten WAKE-Vormerkung.
+Die Produktpfade sind durch die Referenzkomposition verbunden. Die lokale Komposition speichert den
+erwarteten Treffer beim regulären Objekt-Update. Die neue Komposition weckt dieselbe Instanz über
+die gespeicherte Vormerkung und verbraucht den Treffer am Prozessport. Im Brokerprofil bleibt das
+Änderungsereignis mit seinem Outbox-Prüfwert in PostgreSQL. Die neue Komposition verarbeitet die
+unveränderte Nachricht am regulären Broker-Port. Der simulierte Prozess-Adapter beobachtet in beiden
+Fällen die Referenz der gespeicherten WAKE-Vormerkung.
 Formfehler eines neuen Aufrufs müssen vor der ersten ausgeliehenen Verbindung auftreten.
 Die lokalen und die brokergebundenen Fälle prüfen die zulässigen UUID-Schreibweisen und die
 Zeichengrenzen des Tokens. Die Installationsfehler werden vor der ersten ausgeliehenen Verbindung
