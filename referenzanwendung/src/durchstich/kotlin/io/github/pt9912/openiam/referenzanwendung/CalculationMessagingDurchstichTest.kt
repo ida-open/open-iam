@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OutboxEntry
@@ -14,6 +15,8 @@ import io.github.pt9912.openiam.blf.api.SubscriptionRequest
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.DUPLICATE
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.FOREIGN
+import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.LEAF
+import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.LEAF_LINK
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PREFIX
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.SUBSCRIPTION
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.TAIL
@@ -127,14 +130,17 @@ class CalculationMessagingDurchstichTest {
     fun `gemeinsame Pfadlöschung konvergiert bei unterschiedlichen Aufgabenmengen`(@TempDir work: Path) {
         val local = CalculationGraphFixture(
             "calculation_batch_local", Files.createDirectory(work.resolve("local")), false, repeatedPrefix = true,
-        ).use(::deleteTwoSteps)
-        val remote = CalculationGraphFixture(
-            "calculation_batch_broker", Files.createDirectory(work.resolve("broker")), true, repeatedPrefix = true,
-        ).use(::deleteTwoSteps)
-        assertEquals(local, remote)
+        ).use { deleteTwoSteps(it, tailFirst = false) }
+        for (tailFirst in listOf(false, true)) {
+            val remote = CalculationGraphFixture(
+                "calculation_batch_broker_$tailFirst", Files.createDirectory(work.resolve("broker_$tailFirst")),
+                true, repeatedPrefix = true,
+            ).use { deleteTwoSteps(it, tailFirst) }
+            assertEquals(local, remote)
+        }
     }
 
-    private fun deleteTwoSteps(graph: CalculationGraphFixture) = with(graph) {
+    private fun deleteTwoSteps(graph: CalculationGraphFixture, tailFirst: Boolean) = with(graph) {
         val prefix = id(17)
         val tail = id(13)
         // Vor dem Entfernen von 2 → 2 erreichen 1 und 2 den letzten Schritt auch über zwei Präfixe.
@@ -148,9 +154,13 @@ class CalculationMessagingDurchstichTest {
             assertTrue(list().isEmpty())
             assertEquals(setOf(prefixEvent.eventId, tailEvent.eventId), inputs(2).map { it.eventId }.toSet())
             assertTrue(inputs(2).none { it.jobs != null })
-            assertEquals(IntakeResult.ACKNOWLEDGE, deliver(tailEvent))
-            assertTrue(list().isEmpty())
-            assertEquals(IntakeResult.ACKNOWLEDGE, deliver(prefixEvent))
+            val deliveryOrder = if (tailFirst) listOf(tailEvent, prefixEvent) else listOf(prefixEvent, tailEvent)
+            for (event in deliveryOrder) {
+                val before = list().size
+                assertEquals(IntakeResult.ACKNOWLEDGE, deliver(event))
+                val expectedAdded = if (event === prefixEvent) 2 else 0
+                assertEquals(before + expectedAdded, list().size)
+            }
         }
 
         val plannedCauses = if (broker) listOf(prefix) else listOf(prefix, tail)
@@ -211,6 +221,52 @@ class CalculationMessagingDurchstichTest {
             assertTrue(graph.inputs(1, 2).isEmpty())
             assertTrue(graph.list().all { it.status == RecalculationStatus.COMPLETED })
         }
+    }
+
+    @Test
+    fun `verspätete Blatt-Anlage findet die inzwischen angebundene Wurzel`(@TempDir work: Path) {
+        val local = CalculationGraphFixture(
+            "calculation_new_leaf_local", Files.createDirectory(work.resolve("local")), false, leafRule = true,
+        ).use(::createAndConnectLeaf)
+        val remote = CalculationGraphFixture(
+            "calculation_new_leaf_broker", Files.createDirectory(work.resolve("broker")), true, leafRule = true,
+        ).use(::createAndConnectLeaf)
+        assertEquals(text("Neues Blatt"), local)
+        assertEquals(local, remote)
+    }
+
+    private fun createAndConnectLeaf(graph: CalculationGraphFixture) = with(graph) {
+        val leaf = commands.create(
+            caller("anna"), ObjectCreation("leaf-created", LEAF, mapOf("name" to text("Neues Blatt"))),
+        )
+        val creation = deliveries(leaf.objectId).single()
+        assertTrue(list().isEmpty())
+        val relation = commands.createRelation(
+            caller("bert"), RelationCreation("connect-leaf", LEAF_LINK, id(1), leaf.objectId),
+        )
+        val connection = deliveries(relation.relationId).single()
+        if (broker) {
+            assertTrue(list().isEmpty())
+            val pending = inputsOf(listOf(leaf.objectId))
+            assertEquals(setOf(null, "name"), pending.map { it.attributeId }.toSet())
+            assertTrue(pending.all { it.eventId == creation.eventId && it.jobs == null })
+            assertEquals(IntakeResult.ACKNOWLEDGE, deliver(creation))
+            val createdJob = list().single()
+            assertEquals(JobKey(id(1), RuleVersion("route", "1"), leaf.objectId, leaf.version),
+                JobKey(createdJob.objectId, createdJob.ruleVersion, createdJob.causeId, createdJob.causeVersion))
+            assertEquals(causes("anna"), createdJob.causes)
+            assertTrue(inputsOf(listOf(leaf.objectId)).all { it.jobs == listOf(createdJob.jobId) })
+            assertEquals(IntakeResult.ACKNOWLEDGE, deliver(connection))
+        } else {
+            assertTrue(inputsOf(listOf(leaf.objectId)).isEmpty())
+        }
+        checkJob(graph, connection, relation.relationId, relation.version, "bert", 1)
+        assertEquals(if (broker) 2 else 1, list().size)
+        drain()
+        if (broker) assertEquals(IntakeResult.ACKNOWLEDGE, deliver(creation, sent = false))
+        assertEquals(if (broker) 2 else 1, list().size)
+        assertTrue(inputsOf(listOf(leaf.objectId, id(1))).isEmpty())
+        value(1, "leaf_value")
     }
 
     private fun checkJob(

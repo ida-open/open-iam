@@ -87,7 +87,8 @@ Nachricht an den produktiven Eingang weiter. Ein Brokerprodukt und die Versandst
 | Grenze | Gegenfall im gebauten Weg |
 |---|---|
 | Mandant, falsche Kante, getrennte Ursachen bei gleicher Version | Zweiter Mandant, unbeteiligte Kante und zwei Endobjekte je Betriebsweg |
-| Löschung mehrerer Schritte, zeitversetzte Zustellung | Gemeinsamer Vorherstand im lokalen Command und spätere Löschung einer Quelle beim Calculation-Consumer |
+| Mehrere Löschungen, zeitversetzte Zustellung | Lokales Vorherbild, aktuelle Broker-Pfade, gleiche Endwerte |
+| Anlage eines Blatts vor dem Verbinden | Getrennte Ursachen für Blatt und Kante bei später Broker-Zustellung |
 | Wiederholung und Herkunft | Konkurrierende Zustellung, Wiederholung nach Abschluss, Urheber und Auftragsbezüge in PostgreSQL |
 | Kandidat, der nichts neu schreibt | Der zweite Auftrag der gleichen Eingabegruppe endet ohne erneuten Rückschreib-Audit |
 
