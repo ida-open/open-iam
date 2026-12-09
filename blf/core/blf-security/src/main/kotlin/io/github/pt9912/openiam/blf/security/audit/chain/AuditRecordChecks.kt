@@ -10,6 +10,7 @@ import java.util.UUID
 
 internal class AuditRecordChecks(
     private val scope: TransactionScope,
+    private val installationId: String,
     root: String,
     private val checkpoints: List<CheckedAuditCheckpoint>,
     private val findings: MutableList<Finding>,
@@ -66,7 +67,7 @@ internal class AuditRecordChecks(
 
     private fun belongsToChain(event: AuditEvent): Boolean = when (scope) {
         is TransactionScope.Tenant -> event.draft.tenantId == scope.tenantId
-        TransactionScope.Installation -> event.draft.tenantId == null
+        TransactionScope.Installation -> event.draft.installationId == installationId
     }
 
     private fun eventHashMatches(event: AuditEvent): Boolean = try {

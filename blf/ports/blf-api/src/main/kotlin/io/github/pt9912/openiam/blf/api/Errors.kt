@@ -53,7 +53,6 @@ enum class ErrorCode {
     PRINCIPAL_KEY_UNAVAILABLE,
     ALLOWLIST_INVALID,
     INSTALLATION_CONFIGURATION_INVALID,
-    AUDIT_CONFIGURATION_INVALID,
     OPERATOR_BINDING_INVALID,
     RECALCULATION_JOB_STATE_INVALID,
     UNDETERMINED_CONFIRMATION_INVALID,
@@ -109,6 +108,7 @@ enum class ErrorCode {
 
     /** Ungültige Ereigniskonfiguration, darunter die Erklärung der Verbraucher neben dem Broker (SPEC-492 Nr. 8). */
     EVENT_CONFIGURATION_INVALID,
+    AUDIT_CONFIGURATION_INVALID,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

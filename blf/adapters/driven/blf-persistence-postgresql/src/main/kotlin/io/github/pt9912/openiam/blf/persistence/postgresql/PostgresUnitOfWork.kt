@@ -83,7 +83,7 @@ class PostgresUnitOfWork private constructor(
     }
 
     companion object {
-        /** Das Lesebild bleibt bis zum Transaktionsende fest; PostgreSQL weist Schreibversuche ab. */
+        /** Das Lesebild steht bis zum Transaktionsende fest. PostgreSQL weist Schreibversuche ab. */
         fun readOnlySnapshot(connections: () -> Connection): UnitOfWork = PostgresUnitOfWork(connections, true)
 
 

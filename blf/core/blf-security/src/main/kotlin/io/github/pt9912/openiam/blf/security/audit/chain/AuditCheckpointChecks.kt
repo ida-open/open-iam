@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import java.time.Duration
 import java.time.Instant
+import java.util.TreeSet
 
 internal class CheckedAuditCheckpoint(val checkpoint: AuditCheckpoint, val signed: Boolean, val key: AuditSigningKey?) {
     var position: Long? = null
@@ -91,37 +92,24 @@ internal class AuditCheckpointChecks(
 
     private fun checkCompromiseWindows(checked: List<CheckedAuditCheckpoint>) {
         val signed = checked.filter { it.signed }
-        val replacements = mutableMapOf<String, Instant>()
-        val queued = mutableListOf<CheckedAuditCheckpoint>()
-        for (entry in signed) {
+        val trustedTimes = signed.filterNot(::isCompromised).mapTo(TreeSet()) { it.checkpoint.signedAt }
+        val windows = mutableListOf<Finding>()
+        var nextTrusted: Instant? = null
+        for (entry in signed.asReversed()) {
             if (isCompromised(entry)) {
-                queued += entry
+                val compromise = checkNotNull(entry.key?.compromisedFrom)
+                windows += entry.checkpoint.finding(
+                    FindingCode.KEY_COMPROMISED_WINDOW, trustedTimes.lower(compromise), nextTrusted,
+                )
             } else {
-                reportCompromised(queued, replacements, entry)
-                replacements[entry.checkpoint.keyId] = entry.checkpoint.signedAt
+                nextTrusted = entry.checkpoint.signedAt
             }
         }
-        reportCompromised(queued, replacements, null)
+        findings.addAll(windows.asReversed())
     }
 
     private fun isCompromised(entry: CheckedAuditCheckpoint): Boolean =
         entry.key?.compromisedFrom?.let { entry.checkpoint.signedAt >= it } == true
-
-    private fun reportCompromised(
-        queued: MutableList<CheckedAuditCheckpoint>,
-        replacements: Map<String, Instant>,
-        trusted: CheckedAuditCheckpoint?,
-    ) {
-        for (entry in queued) {
-            val key = checkNotNull(entry.key)
-            val compromise = checkNotNull(key.compromisedFrom)
-            val start = replacements.values.filter { it < compromise }.maxOrNull()
-            findings += entry.checkpoint.finding(
-                FindingCode.KEY_COMPROMISED_WINDOW, start, trusted?.checkpoint?.signedAt,
-            )
-        }
-        queued.clear()
-    }
 }
 
 internal fun AuditCheckpoint.finding(code: FindingCode, from: Instant? = null, to: Instant? = null): Finding =

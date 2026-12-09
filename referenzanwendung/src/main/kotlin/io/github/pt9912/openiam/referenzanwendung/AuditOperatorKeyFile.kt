@@ -8,6 +8,9 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.KeyFactory
+import java.security.PublicKey
+import java.security.interfaces.ECPublicKey
+import java.security.interfaces.EdECPublicKey
 import java.security.spec.X509EncodedKeySpec
 import java.time.Instant
 import java.util.Base64
@@ -34,7 +37,7 @@ internal class AuditOperatorKeyFile private constructor(
 
         private fun parse(lines: Sequence<String>): AuditOperatorKeyFile {
             val scopes = linkedMapOf<TransactionScope, ScopeKeys>()
-            val keyOwners = mutableMapOf<String, TransactionScope>()
+            val keyOwners = mutableMapOf<List<Any>, TransactionScope>()
             for (line in lines) {
                 if (line.isBlank() || line.startsWith("#")) continue
                 val fields = line.split('\t')
@@ -51,7 +54,7 @@ internal class AuditOperatorKeyFile private constructor(
                         val list = scopes.getValue(scope).keys
                         val key = key(scope, fields)
                         require(list.none { it.keyId == key.keyId })
-                        val publicKey = Base64.getEncoder().encodeToString(key.publicKey.encoded)
+                        val publicKey = identity(key.publicKey)
                         val previousOwner = keyOwners.putIfAbsent(publicKey, scope)
                         require(previousOwner == null || previousOwner == scope)
                         list += key
@@ -77,6 +80,13 @@ internal class AuditOperatorKeyFile private constructor(
                 KeyFactory.getInstance(jcaName).generatePublic(encoded), Instant.parse(fields[6]),
                 optionalInstant(fields[7]), optionalInstant(fields[8]), optionalInstant(fields[9]),
             )
+        }
+
+        private fun identity(key: PublicKey): List<Any> = when (key) {
+            is EdECPublicKey -> listOf(key.params.name, key.point.y, key.point.isXOdd)
+            is ECPublicKey -> listOf("EC", key.params.curve, key.params.generator, key.params.order,
+                key.params.cofactor, key.w)
+            else -> error("Unbekanntes Prüfverfahren")
         }
 
         private fun optionalInstant(value: String): Instant? = value.takeUnless { it == "-" }?.let(Instant::parse)

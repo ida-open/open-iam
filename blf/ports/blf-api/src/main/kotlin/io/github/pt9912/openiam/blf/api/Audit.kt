@@ -422,7 +422,7 @@ interface AuditChainStore {
     /** Sperrt den Kettenkopf bis zum Ende der Transaktion und liefert ihn; bei leerer Kette sind die Felder leer. */
     fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
 
-    /** Liest den Kettenkopf ohne Sperre oder Anlage; bei leerer Kette sind beide Felder leer. */
+    /** Liest den Kettenkopf ohne Sperre oder Anlage. Bei leerer Kette sind beide Felder leer. */
     fun readHead(tx: Transaction, scope: TransactionScope): AuditHead
 
     /**

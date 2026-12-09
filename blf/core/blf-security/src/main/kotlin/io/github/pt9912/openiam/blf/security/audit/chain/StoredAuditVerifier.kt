@@ -74,12 +74,10 @@ class StoredAuditVerifier(
         val checkpoints = AuditCheckpointChecks(tenantId, signingInterval, findings)
             .check(chain.checkpoints(tx, scope), keys, lastKnown, deletedAt)
         val root = tenantId?.let { Sha256.hex(it.value) } ?: AuditJson.installationRoot(installationId)
-        val records = AuditRecordChecks(scope, root, checkpoints, findings)
-        var after = records.lastId
+        val records = AuditRecordChecks(scope, installationId, root, checkpoints, findings)
         do {
-            val page = chain.records(tx, scope, after, PAGE_SIZE)
+            val page = chain.records(tx, scope, records.lastId, PAGE_SIZE)
             page.forEach(records::accept)
-            after = records.lastId
         } while (page.size == PAGE_SIZE)
         records.finish(chain.readHead(tx, scope))
         return ChainVerification(
