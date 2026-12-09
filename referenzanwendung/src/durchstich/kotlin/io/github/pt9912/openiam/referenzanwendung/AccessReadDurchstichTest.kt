@@ -22,7 +22,6 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
@@ -31,7 +30,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.iam.access.OpenAccessRequests
 import io.github.pt9912.openiam.iam.access.OpenRoleRequest
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
-import io.github.pt9912.openiam.iam.types.access.Role
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -52,7 +50,7 @@ class AccessReadDurchstichTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
     private val tenants = Mandanten(8)
     private val keys = PgLookupKeys()
-    private val registry = Basiskomposition.registry(listOf(RoleTypes))
+    private val registry = Basiskomposition.registry(listOf(AccessPolicyReadTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-access", "open-iam-identity"))
     private val owner = Actor("https://idp.example", "ä-owner")
@@ -364,7 +362,4 @@ class AccessReadDurchstichTest {
         ) = if (excludedRequestId == "antrag-a") emptyList() else listOfNotNull(first, second)
     }
 
-    private object RoleTypes : TypeModuleProvider {
-        override val types = listOf(Role::class.java)
-    }
 }

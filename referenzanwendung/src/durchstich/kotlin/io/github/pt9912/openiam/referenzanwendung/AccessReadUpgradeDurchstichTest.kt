@@ -10,14 +10,12 @@ import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.iam.types.access.Role
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
@@ -35,7 +33,7 @@ class AccessReadUpgradeDurchstichTest {
     private val identity = UUID.randomUUID()
     private val role = UUID.randomUUID()
     private val assignment = UUID.randomUUID()
-    private val registry = Basiskomposition.registry(listOf(RoleTypes))
+    private val registry = Basiskomposition.registry(listOf(AccessPolicyReadTypes))
     private val loader = javaClass.classLoader
 
     @Test
@@ -106,10 +104,6 @@ class AccessReadUpgradeDurchstichTest {
         ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, values)
 
     private fun text(value: Any) = TypedValue.Text(value.toString())
-
-    private object RoleTypes : TypeModuleProvider {
-        override val types = listOf(Role::class.java)
-    }
 
     private companion object {
         const val TABLE = "iam_role_assignment"

@@ -55,9 +55,9 @@ object EffectiveRoleSourceContract {
     private val inBoth = contractId(1)
     private val onlyInB = contractId(2)
     private val unknown = contractId(9)
-    private const val SHARED = "contract-shared-role"
-    private const val EXTRA = "contract-extra-role"
-    private const val REQUESTED = "contract-requested-role"
+    private val SHARED = contractId(101).toString()
+    private val EXTRA = contractId(102).toString()
+    private val REQUESTED = contractId(103).toString()
     private const val ASSIGNMENT = "contract-assignment"
     private const val EXTRA_ASSIGNMENT = "contract-extra-assignment"
     private val inA = setOf("p-a")

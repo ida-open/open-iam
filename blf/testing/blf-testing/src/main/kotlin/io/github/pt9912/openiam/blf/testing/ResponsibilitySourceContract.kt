@@ -32,8 +32,8 @@ object ResponsibilitySourceContract {
     private val second = contractId(2)
     private val third = contractId(3)
     private val unknown = contractId(9)
-    private const val SHARED_ROLE = "role-shared"
-    private const val ROLE_IN_B = "role-in-b"
+    private val SHARED_ROLE = contractId(101).toString()
+    private val ROLE_IN_B = contractId(102).toString()
 
     fun run(adapterId: String, factory: () -> ResponsibilitySubject): ContractReport =
         runCases(PORT_ID, adapterId, factory, listOf(ContractCase("ISO-01", ::isolation)))
@@ -80,7 +80,7 @@ object ResponsibilitySourceContract {
             "ownersOf für die Rolle allein in B", owners(B, ROLE_IN_B), setOf(Responsible(first, false)),
         )
         expectOwners("ownersOf unter A für eine Rolle allein in B", owners(A, ROLE_IN_B), emptySet())
-        expectOwners("ownersOf unter A für eine unbekannte Rolle", owners(A, "contract-unknown-role"), emptySet())
+        expectOwners("ownersOf unter A für eine unbekannte Rolle", owners(A, contractId(109).toString()), emptySet())
         expectRoles("rolesOf unter A", roles(A, first), setOf(ResponsibleRole(SHARED_ROLE, false)))
         expectRoles(
             "rolesOf unter B", roles(B, first),

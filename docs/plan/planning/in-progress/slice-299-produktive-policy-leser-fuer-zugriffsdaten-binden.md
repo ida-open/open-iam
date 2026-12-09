@@ -92,6 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-identity`-Lesebindung | Update | Mandantenbindung von Owner-Principal und Ruhenssicht aus 298. |
 | `open-iam-domain` | Neu | Dekodierung der kanonischen Owner-Paare. |
 | Referenzkomposition und PostgreSQL-Durchstich | Update | Bindung, Isolation, Zeitgrenzen und neutrales Upgrade. |
+| BLF-Testkit | Update | Rollenkennungen der ISO-01-Fixtures passen zum registrierten Typ. |
 | Referenzdokumentation zum Schema-Upgrade | Update | Anlegen der nullable Endzeit für den bestehenden Bestand. |
 
 Der Reader nutzt `iam_role_assignment`, die freigegebene Rolle und die Access-eigene, neutrale
@@ -114,6 +115,9 @@ Anfrage vor der Deduplikation aus.
 - Die Scope-Prüfung läuft vor dem Lesen. PostgreSQL belegt gleiche Kennungen mit unterschiedlichen
   Daten, in einem Mandanten unbekannte Kennungen und die Herkunft der ausstehenden Tripel.
   Die Initialisierungsprüfung unterscheidet das Governance-freie Profil vom Profil mit Antragsquelle.
+  Die drei benannten ISO-01-Kataloge arbeiten mit PostgreSQL für Access- und Identity-Sätze. Am
+  Antragsvertrag liefert die Fixture offene Anträge beider Mandanten. Der JDBC-Zähler beobachtet jeden
+  Statement-Einstieg der geprüften Transaktion und damit den Scope-Wächter vor Datenzugriff.
 
 **Benannt statt gebaut:** Antragsdaten und die vier zugehörigen Datensatzpfade, Ablaufbearbeitung der Zugriffe,
 Schreibpfad für das Gültigkeitsende und produktiver Einsatz der ausgelieferten Policy.

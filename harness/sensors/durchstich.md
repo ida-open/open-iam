@@ -47,10 +47,13 @@ Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installation
 die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
 auch mit einer zweiten äußeren JSON-Kodierung ab.
 
-Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall und vorgemerkte Zugriffe aus
-der Access-Ressource bis vor Ablauf ihrer Gültigkeit. Sie prüft Mandantengrenze, Rolle und Identität in beiden Richtungen, Ruhen nach einem
-Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle. Der Upgrade-Fall lässt d-migrate die Differenz der
-Access-Modulschemas erzeugen und liest eine Zuweisung aus dem Altbestand weiterhin als unbefristet.
+Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
+Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
+in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
+Der Upgrade-Fall lässt d-migrate die Differenz der Access-Modulschemas erzeugen und liest eine Zuweisung aus
+dem Altbestand weiterhin als unbefristet. Die ISO-01-Kataloge für Rollen, Vormerkungen und Verantwortung
+laufen am PostgreSQL-Bestand. Die Fixture liefert offene Anträge über den Antragsvertrag und zählt
+JDBC-Statement-Aufrufe.
 
 Die Lösch- und Relationsfälle beobachten PostgreSQL-Wartebeziehungen zweier Objektbefehle. Sie prüfen den
 Digest-Entzug für abgelaufene und während der Löschplanung geschriebene Wertbefehle sowie die erste
