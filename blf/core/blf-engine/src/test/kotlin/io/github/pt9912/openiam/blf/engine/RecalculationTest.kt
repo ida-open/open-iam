@@ -137,7 +137,7 @@ class RecalculationTest {
     }
 
     @Test
-    fun `Attributänderung am selben Typ gilt nicht als direkter Zugriff eines Relationspfads`() {
+    fun `Ein geänderter Pfadendwert erfordert den Relationsleser`() {
         val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
             relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
         )
@@ -156,7 +156,8 @@ class RecalculationTest {
         val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
         unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
             assertEquals(source.id, local.schedule(tx, a, null, source, causes).single().objectId)
-            assertTrue(local.schedule(tx, a, source, updated, causes).isEmpty())
+            val failure = assertThrows<BlfException> { local.schedule(tx, a, source, updated, causes) }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
         }
         assertEquals(1, jobsOf(a).size)
     }

@@ -205,7 +205,7 @@ class Basiskomposition(
         catalog = catalog,
         participants = listOf(IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
         clock = clock,
-        recalculation = RecalculationScheduler(stands, jobs, clock),
+        recalculation = RecalculationScheduler(stands, jobs, clock, relations = relations),
         ledger = ledger,
         counters = counters,
         isManagedType = { typeId -> registry?.markings?.isManaged(typeId) == true },
