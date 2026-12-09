@@ -243,6 +243,8 @@ Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
 der Closure-Trigger unerreichbar wird.
 
 - IAM-Fachanwendungen wie Governance, Identity und Provisionierung im vollen Umfang gehören zu Wave 005.
+- Wave 005 bindet die vier eingebauten Policy-Datensatzpfade aus SPEC-384 Nr. 2 c) an die produktiven Leser
+  von Zuweisungen, Anträgen und Kampagnen. Wave 004 belegt die Objekt- und Relationsregeln.
 - Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
 - Die vollständige E2E-Parität beider Kompositionen gehört zum gemeinsamen Meilenstein M4 über Wave 004 bis Wave 007.
 - Release-Abnahme und releasebindendes Last-Gate liegen in Wave 008.

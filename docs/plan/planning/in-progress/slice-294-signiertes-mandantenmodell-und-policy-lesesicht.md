@@ -52,6 +52,8 @@ Modellstände und das Messprofil aus Slice 267 und 268 sowie die Objekt- und Rel
 - Die Policy nutzt die für ihre Entscheidungen relevanten Leseverträge. Offene Anträge und vorgemerkte Zugriffe
   aus `unended` und `planned` gehören zum Vorher-/Nachher-Vergleich (SPEC-386 Nr. 4 c), SPEC-388 Nr. 1 e)).
   Rollen- und Antragsmutation sowie deren Schutz entstehen dadurch nicht.
+- Die vier eingebauten Datensatzpfade `reviewer`, `beneficiary`, `requestedRole` und `requestedTarget` nach
+  SPEC-384 Nr. 2 c) folgen mit ihren produktiven IAM-Datensatzlesern in `wave-005-iam`.
 
 ## 2. Definition of Done
 
@@ -60,8 +62,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `PolicyModelCompiler` und `PolicyPort` verarbeiten das Mandantenmodell nach SPEC-384 und SPEC-385 mit
-      derselben Entscheidungsauswertung für Modellprüffall und reale Anfrage. Regeln mit `permission`,
+- [ ] `PolicyModelCompiler` und `PolicyPort` verarbeiten die Objekt- und Relationsregeln des Mandantenmodells
+      nach SPEC-384 und SPEC-385 mit derselben Auswertung für Modellprüffall und reale Anfrage. Regeln mit `permission`,
       `subject`, Ressourcen- und Zielbedingungen, auflösbaren Richtungen und Wiederholungen verwenden die
       kanonischen Modellformen und Budgets. Ohne aktiven Stand gilt `DENY`. Nicht auswertbarer, aktiver Stand
       bleibt ein Fehler. Modellprüffälle unterscheiden fehlende Quellen, harte Fehler und Verbotsvorrang.

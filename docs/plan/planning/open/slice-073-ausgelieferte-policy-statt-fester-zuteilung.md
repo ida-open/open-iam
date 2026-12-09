@@ -60,6 +60,8 @@ Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Modell der Installation für die Mandantenverwaltung — `wave-005-iam`.
+- Eingebaute Policy-Datensatzpfade bei Zuweisungen, Anträgen und Kampagnen — `wave-005-iam` mit ihren
+  produktiven IAM-Datensatzlesern. Die Referenzkomposition belegt hier den Objekt- und Relationsweg.
 - Vertragsfälle des Policy-Ports ([ADR-0044](../../adr/0044-vertrag-des-policy-ports.md)) — Contract-Fixtures von
   `wave-002-ports`.
 
