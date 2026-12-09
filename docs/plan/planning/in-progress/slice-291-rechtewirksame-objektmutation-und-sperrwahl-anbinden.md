@@ -92,6 +92,24 @@ führt die offenen Urheber tatsächlich gelesener Kanten und Endobjekte nach SPE
 Prüfung zusammen. Mitschreiben, Aufträge, Outbox und Audit schließen mit der Wirkung atomar ab. Der Gegenfall
 beobachtet eine unzulässige Begünstigung und das Audit der Abweisung bei unverändertem Fachbestand.
 
+
+**Prüfplan.** Vor dem Schreibversuch erfasst die Komposition den aktiven Modellstand, die Regelstände,
+die wirksamen Abbildungen und die typisierten Eingaben der betroffenen Pfade. Nach dem Rechtezähler
+gleicht sie die Stände ab. Ein Replikatwechsel der Modellversion prüft in PostgreSQL, dass der zweite
+Versuch mit der zum neuen Modell gehörigen Sperre läuft. Die Berechnung verwendet ein getrenntes
+Vorher- und Nachherbild derselben sichtbaren Objekt- und Relationsdaten.
+
+- Ein zulässiger Schreibversuch belegt Objektzustand, eingebettete Relation, Auftrag, Outbox und Audit gemeinsam.
+- Eine fachliche Abweisung belegt den unveränderten Mandantenbestand, den unveränderten Rechtezähler und das
+  getrennt geschriebene Abweisungsaudit. Beide Fälle verwenden dieselbe reguläre Berechtigung und dieselbe
+  registrierte Kundenrelation.
+- Die lesende Vorschau verfolgt die tatsächlich verwendeten Kanten und Endobjekte. Der Fall mit einem offenen
+  Urheber am Endobjekt unterscheidet sich vom Fall mit einem Urheber auf einer unbenutzten Kante.
+
+**Benannt statt gebaut.** Die Slice-eigenen Belege betreffen den Objektbefehl und seine eingebetteten
+Relationen. Der Modellersatz im gemeinsamen Durchstich, die Standwahl beim Prozessbefehl, Governance-Listen
+und produktive Befehle zur Prozesszuweisung behalten ihre benannten Träger.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
