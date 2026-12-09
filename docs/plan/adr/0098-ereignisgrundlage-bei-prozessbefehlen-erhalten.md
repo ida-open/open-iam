@@ -107,6 +107,12 @@ Ereignisgrundlage nicht.
    Ein Prozessadapter kann sie weder liefern noch zurücksetzen. Für die Zählung 0 bleibt der bisherige
    Schlüssel maßgeblich; die technische Spec gleicht Bestands-Replays ausdrücklich ab.
 
+   Je Instanz, `BRANCH` und belegter relevanter Fremdgrundlage ist ein festgeschriebener Rückwechsel N→O
+   zulässig. Danach bleibt die Wiederwahl desselben N-Zweigs gesperrt, bis eine zusätzlich festgeschriebene
+   Fremdänderung für diesen Branch relevant ist. Eigenänderungen, für den Branch irrelevante Fremdänderungen,
+   Neuauswertung und Replay lassen die Grundlage unverändert. Der Commit des Rückwechsels hält die Sperre
+   zusammen mit der Wegwechselzahl fest.
+
    Wählt der Schritt O wegen einer betroffenen hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz
    derselben Definition an. Das gilt auch beim reinen Wegwechsel zu O, wenn der N-Befehl entfällt und selbst
    am Ende des O-Wegs kein Befehl steht. Die Folgeinstanz beginnt mit dem Ereignis der gesperrten Version und den
@@ -122,10 +128,13 @@ Ereignisgrundlage nicht.
    Eine noch lesbare Altversion bleibt als Altversion lesbar, ohne aus der Abwesenheit ihrer Herkunft auf leere
    Urheber zu schließen. Eine Installation stellt den neuen Pfad für Altinstanzen erst bereit, wenn entweder
    kein solcher aktiver Altbestand mehr vorhanden ist oder die benötigte Herkunft vollständig nachgewiesen
-   werden kann. Falls beides nicht gelingt, bleiben diese Instanzen vom Wirkpfad ausgeschlossen. Herkunft wird
-   nicht anhand aktueller Objektwerte oder benachbarter Principals ergänzt. Eine fehlende Ausgangsversion
-   folgt dem vorhandenen `EVALUATION_ERROR`-Pfad. Der genaue Fehler- und Wiederaufnahmeweg für vorhandene ältere
-   Versionen ohne Beleg steht vor Akzeptanz noch zur Festlegung. Er darf keine Wirkung freigeben.
+   werden kann. Herkunft beruht auf dem gespeicherten ursprünglichen Beleg. Eine regulär gelöschte Ausgangsversion
+   folgt dem vorhandenen `EVALUATION_ERROR`-Pfad. Steht nach erfolgreicher Historienlesung fest, dass ein
+   erforderlicher Herkunftsbeleg dauerhaft fehlt, endet die Instanz in `FAILED`. Derselbe Commit schreibt den
+   wertfreien Fehler ins Audit und lässt den Command-Speicher unverändert. Ein vorübergehender Lesefehler lässt
+   die Instanz auf dem bestehenden Wiederholungsweg. Die Wiederaufnahme eines wegen Herkunftsmangels beendeten
+   Altprozesses benötigt einen separat freigegebenen Pfad mit nachgewiesener ursprünglicher Herkunft.
+   Fehlercode und Vertragsform folgen in der Spec.
 8. **Nachweis.** Die Auswahl einer von O abweichenden N-Wirkung, die Auswahl von O gegen das abweichende N,
    die Folgeanlage und der Wegwechsel werden mit Ausgangsversion, gesperrtem Stand, Kandidat und Grund im Audit
    nachgewiesen. Pro festgeschriebenem Schritt entsteht ein Auswahlereignis für diese Anlässe. Das Ereignis
@@ -134,33 +143,14 @@ Ereignisgrundlage nicht.
    gesperrten Stand, auch bei einer um Eigenänderungen ergänzten Ereignisgrundlage. Bestehende Audit-Ereignisse
    behalten ihren kanonischen Inhalt und ihre Hashes.
 
-### Noch zu bestätigende Detailvorschläge
-
-- **Rückwechsel:** Eine bestätigte Rückkehr N→O je Instanz, `BRANCH` und belegter relevanter fremder Grundlage
-  lässt den K-1-Fall zu, auch wenn auf derselben Grundlage schon ein Wechsel zu N erfolgt ist. Danach bleibt
-  die Wiederwahl desselben N-Zweigs für diesen Branch gesperrt. Erst eine zusätzlich festgeschriebene und für
-  diesen Branch relevante Fremdänderung öffnet ihn wieder. Eigenmutation, neue Auswertung und Replay erneuern
-  die Grundlage nicht. Der Review prüft den erneuten Aufruf desselben Branchs sowie getrennte Fälle eines
-  anderen Branchs und einer neuen relevanten Grundlage.
-- **Altbestand:** Vorgeschlagen ist `FAILED` mit einem auditierten terminalen Fehler bei dauerhaft fehlender
-  erforderlicher Provenienz. Der Abschluss schreibt kein Command-Ergebnis. Eine vorübergehend nicht lesbare
-  Quelle folgt dem vorhandenen Wiederholungsweg. Die regulär gelöschte Ausgangsversion behält ihren
-  `EVALUATION_ERROR`-Pfad. Wiederaufnahme eines wegen Herkunftsmangels beendeten Altprozesses erfordert einen
-  separat freigegebenen Pfad mit nachgewiesener ursprünglicher Herkunft. Fehlercode und Vertragsform folgen in
-  der Spec. Für den Review sind vollständig belegte, teilweise belegte und gelöschte Historien getrennte Fälle.
-- **Erneut erreichbares `CREATE_OBJECT`:** Empfohlen ist eine Zulassungsregel für das vom Wegwechsel betroffene
-  Prozessprofil. Aus den erlaubten Rückkehrzielen aller erreichbaren `BRANCH`-Schritte bildet der Prüfer die
-  über `next`, `then` und `otherwise` erreichbaren Schritte, einschließlich des jeweiligen Zielschritts.
-  Ein `CREATE_OBJECT` in dieser Menge wäre bei der Paketübergabe abzuweisen, vorgeschlagen mit
-  `PROCESS_DEFINITION_INVALID`. Ein `CREATE_OBJECT` außerhalb der Menge bleibt zulässig. Die Regel schließt
-  verschachtelte Branches ein und begrenzt bisher zulässige Definitionen. Bereits aktive betroffene Stände
-  benötigen vor Freigabe des neuen Pfads entweder eine zulässige Nachfolgefassung oder eine betreiberbestätigte
-  Behandlung offener Instanzen. Alternativ kann ein erneut erreichbarer Schritt bei nachgewiesener fachlicher
-  Idempotenz zugelassen werden. Dafür muss ein stabiler Wirkungsschlüssel je Mandant, Instanz und Schritt die
-  tatsächliche Anlage über Wegwechsel hinweg genau einmal binden. Eine Änderung der Anlagefelder darf nicht
-  stillschweigend mit der alten Anlage gleichgesetzt werden. Der normale Replay-Schlüssel mit Wegwechselzahl
-  liefert diesen Nachweis allein nicht. Der Review soll Zulassungsregel oder Idempotenzvertrag ausdrücklich
-  zur Bestätigung vorlegen.
+9. **Zulassung von `CREATE_OBJECT`.** Für das vom Wegwechsel betroffene Prozessprofil prüft der Compiler bei
+   der Paketübergabe die erlaubten Rückkehrziele aller erreichbaren `BRANCH`-Schritte. Die Prüfung umfasst
+   jedes Ziel selbst und alle von dort erreichbaren Nachfolger nach der Ausführungssemantik der Definition.
+   Dazu zählen `then` und `otherwise` verschachtelter Branches, explizite `next` und die implizite Fortsetzung
+   ohne `next`. Ein `CREATE_OBJECT` in dieser Menge führt zu `PROCESS_DEFINITION_INVALID`. Ein
+   `CREATE_OBJECT` außerhalb der Menge bleibt zulässig. Bereits aktive betroffene Fassungen brauchen vor
+   Freigabe des neuen Wirkpfads eine zulässige Nachfolgefassung oder eine vom Betreiber bestätigte Behandlung
+   der offenen Instanzen.
 
 ## Verglichene Alternativen
 
@@ -177,8 +167,8 @@ Ereignisgrundlage nicht.
   sichtbar, ohne die Herkunft fremder Änderungen zu übergehen.
 - Negativ: Historienlesung und Kandidatenauswertung sind aufwendiger. Fehlende Herkunft hält alte Instanzen vom
   Wirkpfad fern und kann einen gesonderten bestätigten Wiederanlauf erfordern.
-- Grenze: Bereits festgeschriebene Schritte werden bei einem Wegwechsel nicht zurückgenommen. Die Behandlung
-  erneut erreichbarer fachlich einmaliger Befehle ist als Zulassungs- oder Idempotenzregel zur Bestätigung offen.
+- Grenze: Bereits festgeschriebene Schritte bleiben bei einem Wegwechsel wirksam. Die Zulassungsprüfung hält
+  `CREATE_OBJECT` außerhalb der von einem Rückkehrziel erreichbaren Schritte.
 - Folgepflicht: Spec-Nachzug in den Stellen aus `Schärft`. Der historische Herkunftsnachweis wird unabhängig vom
   Prozessschritt über einen vorgelagerten Persistenz-Port geliefert. Die Spec bestimmt Spalten und Portsignaturen,
   präzisiert die Abweisung für Altprovenienz sowie den Ausweis der überlagerten Grundlage im Decision Trace.
@@ -193,9 +183,11 @@ Ereignisgrundlage nicht.
 | PostgreSQL-Durchstich, Eigenwirkung | Ein belegtes eigenes Literal-Update auf dem für O gültigen Weg bleibt im nächsten O-Schritt sichtbar. Dasselbe Literal aus einem nur fremd gesteuerten N-Zweig bleibt aus O ausgeschlossen. | `make durchstich` |
 | Prozess-Durchstich | N würde `NO_EFFECT` ergeben, scheitert aber zuvor auf eigene Vorteile. Ein wirksames O hinterlässt keine N-Teilwirkung. Ein endgültig abgewiesenes O folgt dem bestehenden Fehlerpfad. | `make durchstich` |
 | Test der Instanz | Replay vor und nach bestätigtem Wegwechsel, zusätzlich Rollback und unbekannter Commit. Gleicher erreichter Schritt behält die Kennung; eine neue bestätigte Wegwechselzahl trennt die neue Ausführung. | `make test` |
-| Festlegung vor Acceptance, F-3 | Nach Bestätigung der Zulassungsregel weist der Compiler `CREATE_OBJECT` nach einem Rückkehrziel auch über verschachtelte Branches ab. Der Kontrollfall davor wirkt einmal. Bei bestätigter Idempotenz-Alternative belegt derselbe Rückkehrfall genau eine Anlage. | `make test`, `make durchstich` |
+| Zulassung, F-3 | Compiler weist `CREATE_OBJECT` am Rückkehrziel und danach ab, auch über verschachtelte Branches und implizites `next`. Die zulässige Anlage vor dem Rückkehrbereich wirkt einmal. | `make test`, `make durchstich` |
+| Rückwechsel | Replay, Eigenänderung und irrelevante Fremdänderung lassen den N-Zweig gesperrt. Ein anderer Branch und eine neue für diesen Branch relevante Fremdänderung haben ihre eigene Rückwechselgrenze. | `make durchstich` |
 | PostgreSQL-Durchstich | Dieselbe Triggerkennung gehört einer gewöhnlichen und den nötigen Folgeinstanzen; die Wiederholung der Elternwirkung erzeugt keine weitere Folgeinstanz. Audit enthält allein technische Angaben zum erfolgreichen Schritt. | `make durchstich` |
-| PostgreSQL-Durchstich | Aufgeräumte Outbox mit belegter Historie bleibt verarbeitbar. Unbelegte erforderliche Herkunft und gelöschtes Ausgangsobjekt führen zu keiner Wirkung. Nach einem zurückgerollten Versionscommit gibt es auch keine Herkunft dazu. | `make durchstich` |
+| PostgreSQL-Durchstich, Herkunft | Aufgeräumte Outbox mit Beleg bleibt verarbeitbar. Dauerhafte Lücke endet mit Audit in `FAILED`, Lesestörung wird wiederholt, gelöschte Ausgangsversion folgt `EVALUATION_ERROR`. | `make durchstich` |
+| PostgreSQL-Durchstich, Rollback | Nach einem zurückgerollten Versionscommit ist auch kein Herkunftsbeleg für die zurückgerollte Version sichtbar. | `make durchstich` |
 | Gemeinsamer Durchstich | Nachberechnung und wiederholte Ausführung in unterschiedlicher Reihenfolge enden auf dem fachlich wirksamen jüngsten Stand. Eine simulierte Activity-Ausführung ist dafür unzulässig. | `make durchstich-ganzer-weg` |
 
 ## Re-Evaluierungs-Trigger
@@ -210,6 +202,7 @@ belegbare Herkunft nicht möglich. Die Speicherung und Auswertung der Versionshe
 |---|---|---|
 | 2026-12-09 | Proposed nach Bestätigung der empfohlenen getrennten Ereignisgrundlage durch den Betreiber | [Fachreview zu ADR-0072](../../reviews/2026-12-02-adr-0072-nachschau-4.md) |
 | 2026-12-09 | Provenienz je Schreibposition und Folgeanlage beim Wegwechsel präzisiert. Die Detailvorschläge bleiben zur Bestätigung offen. | [Unabhängiger Planreview](../../reviews/2026-12-09-adr-0098-plan.md) |
+| 2026-12-09 | Betreiber bestätigt Rückwechselgrenze, Fehlerweg bei Herkunftsmangel und Zulassung von `CREATE_OBJECT`. | [Unabhängige Nachschau](../../reviews/2026-12-09-adr-0098-plan-r2.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
