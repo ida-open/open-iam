@@ -12,7 +12,7 @@ Er wechselt per `git mv` zwischen `open/`, `next/`, `in-progress/` und `done/` (
 **Berührte Spec-Stellen:** `SPEC-041` d), e), f), i) · `SPEC-185` Anm. 2 · `SPEC-336` Nr. 4–5 ·
 `SPEC-441` Nr. 2 · `SPEC-446` Nr. 3 · `SPEC-463` Nr. 5–7.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig slice-276).
 
 **Autor:** Codex (Architect-Entwurf). **Datum:** 2026-12-09.
 
