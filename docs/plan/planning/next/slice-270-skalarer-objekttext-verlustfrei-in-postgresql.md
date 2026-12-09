@@ -20,7 +20,7 @@
 **Berührte Spec-Stellen:** SPEC-001 · SPEC-238 · SPEC-253 Nr. 3 und 6 · SPEC-254 · SPEC-256 Nr. 2, 4 und 11 ·
 SPEC-441 Nr. 4 · SPEC-443 Nr. 3 · SPEC-460 Nr. 8 · SPEC-470 Nr. 4.
 
-**Verantwortlich:** Codex
+**Verantwortlich:** Codex (Zweig slice-270)
 
 **Autor:** Codex (Architect/Planner). **Datum:** 2026-12-08.
 
@@ -129,7 +129,9 @@ Auf PostgreSQL 19 stimmen der frische und der migrierte Katalog überein. Nach a
 die alten Typen und die geprüften Werte lesbar. Eine echte Kollision lässt zwei verschiedene Werte zu.
 Bei einem konkurrierenden identischen Paar schreibt eine Transaktion, die andere erhält `23P01`. Ein Down-Plan
 für die Typüberführung fordert die manuelle Rückprüfung. Das Referenzschema und die Wiederholungsproben zum Pin
-gehören zum Startbeleg.
+gehören zum [Startbeleg](../../adr/belege/0034/versionswechsel-1.18.0/README.md).
+Die unabhängige Wiederholung P1, P3, P5 und P7 bis P12 sowie `make durchstich` mit dem neuen Pin waren grün.
+Der Durchstich mit 201 bestandenen Fällen lief auf `bcfdac7b762c` mit alleiniger Änderung des Generatorpins.
 
 ## 5. Closure-Trigger
 

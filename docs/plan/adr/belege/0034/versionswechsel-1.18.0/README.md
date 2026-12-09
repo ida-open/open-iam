@@ -32,3 +32,10 @@ JSON-Form blieben erhalten. Ein Down-Plan meldete `PG_TYPE_CONVERSION_DOWN_MANUA
 wurden zwei unterschiedliche Werte gespeichert. Zwei gleichzeitige Schreibzugriffe auf denselben Wert
 im selben Mandanten ergaben genau eine gespeicherte Zeile und eine Abweisung mit SQLSTATE `23P01`.
 Die synthetische Suche belegte den Ausdrucksindex bei erzwungenem Indexplan.
+
+## Referenzanwendung
+
+`make durchstich` auf `bcfdac7b762c` mit allein geändertem Generatorpin endete mit Exit 0.
+Alle 201 Fälle liefen und bestanden. Der Durchstich installierte die generierte DDL und verwendete
+für weitere aus registrierten Typen abgeleitete Testschemata denselben Pin. Der produktive
+Upgrade-Nachweis auf dem Slice-Kandidaten bleibt Teil seiner Abnahme.
