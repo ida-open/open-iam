@@ -21,6 +21,8 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
@@ -490,6 +492,60 @@ class RecalculationTest {
         assertLoadRejection(stand, taken.jobId.toString())
         assertEquals(1L, stored(created).version)
         assertEquals(before, state.outbox)
+    }
+
+    @Test
+    fun `abgelaufene letzte Lease wiederholt ein Modell-Ladeaudit ohne Verbrauch des Versuchs`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val model = RuleStand("berechtigungen", "2.0.0", "sha256:" + "a".repeat(64), 9)
+        val rejected = RejectedModelLoad(
+            RejectedStand(model.packageId, model.version, model.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+        )
+        val unavailable = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        var readFailure: RuntimeException? = rejected
+        val rights = RecalculationRightsSource { tx, tenant ->
+            readFailure?.let { throw it }
+            noRights.current(tx, tenant)
+        }
+        val worker = runner(maxAttempts = 1, rights = rights)
+        val taken = requireNotNull(worker.claim(a)).single()
+        val before = state.outbox.toList()
+        audit.failWith = unavailable
+        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
+        assertEquals(taken, jobsOf(a).single())
+
+        now = now.plusSeconds(31)
+        val recovery = runner(maxAttempts = 1, rights = rights)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { recovery.claim(a) }.code)
+        assertEquals(taken, jobsOf(a).single())
+        audit.failWith = null
+        readFailure = unavailable
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { recovery.claim(a) }.code)
+        assertEquals(taken, jobsOf(a).single())
+        readFailure = BlfException(ErrorCode.POLICY_UNAVAILABLE)
+        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
+        assertEquals(taken, jobsOf(a).single())
+        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
+
+        readFailure = rejected
+        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
+        val retry = jobsOf(a).single()
+        assertEquals(RecalculationStatus.PENDING, retry.status)
+        assertEquals(taken.leaseVersion, retry.leaseVersion)
+        assertEquals(0, retry.attempts)
+        assertTrue(retry.nextRunAt.isAfter(now))
+        assertNull(retry.leaseUntil)
+        assertEquals(1L, stored(created).version)
+        assertEquals(before, state.outbox)
+        assertLoadRejection(model, taken.jobId.toString())
+
+        now = retry.nextRunAt
+        readFailure = null
+        assertEquals(WorkResult(1, more = false), recovery.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)))
+        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single().status)
+        assertEquals(2L, stored(created).version)
+        assertLoadRejection(model, taken.jobId.toString())
     }
 
     @Test
