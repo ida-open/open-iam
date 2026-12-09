@@ -499,6 +499,9 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   (`locks`); `update` ist ein Compare-and-Set auf die Version. Eine geteilte bzw. ausschließliche Sperre aus `find` hält
   bis zum Ende der Transaktion, und eine wartende ausschließliche geht später angeforderten geteilten vor. Ohne die
   Sperrzeiträume entziehen Kampagnen, deren Frist in einer Mandantensperre lag. Das Testkit führt dafür Vertragsfälle.
+- `RecalculationStore`: Der Berechnungsstand gilt je Mandant, Objekt, Attribut und Paket. Die bestehende Objektsperre
+  deckt Vergleich und Fortschreibung auch beim ersten Abschluss ab. Der Adapter entfernt die Marker zusammen mit
+  dem Objekt in derselben Transaktion.
 - `PolicyPort`: ohne zutreffende Erlaubnis und bei Fehlern verweigern, nichts über einen Entzug hinaus halten.
 - `SecretProvider`: `resolve(ref)` liefert zu `SecretRef { scope, name }` genau einen Wert der Art `PASSWORD`,
   `BEARER_TOKEN`, `CLIENT_CREDENTIALS { clientId, clientSecret }` oder `KEY_AND_CERTIFICATE_CHAIN`. Die Referenz steht

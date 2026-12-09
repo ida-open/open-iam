@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-004 · SPEC-027 · SPEC-386
+**Berührte Spec-Stellen:** SPEC-004 · SPEC-027 · SPEC-386 · SPEC-441
 
 **Verantwortlich:** Codex (Zweig `slice-286`).
 
@@ -85,6 +85,14 @@ Abschluss bestätigt Werte und Stand mit gültiger Lease und bereinigt die zugeh
 in derselben Transaktion. Ein gleiches Ergebnis schreibt keine neue Objektversion und kein zusätzliches
 Ereignis. Ein älterer Stand und eine mittlerweile entfallene Regel können den gespeicherten Wert nicht
 verdrängen. Erzwungener Lease-Verlust prüft den Rollback von Marker, Werten und offenen Einträgen.
+
+Die Vorbereitung filtert Ausgaben des gepinnten Stands vor der Auswertung nach
+aktivem Regelpaket und gespeichertem Marker. Der Worker bestätigt die aktiven Stände unter dem Rechtezähler
+und liest die Marker erneut unter der Objektsperre. Hat ein konkurrierender Auftrag inzwischen Vorrang,
+wiederholt er die Vorbereitung mit den verbleibenden Ausgaben und bestimmt den benötigten Sperrmodus neu.
+Der typisierte Port `RecalculationStoreStands` bindet diesen Schritt. Beide PostgreSQL-Objektspeicher
+entfernen die Marker in derselben Transaktion wie das Objekt. Der bisherige Zählvertrag der
+Auftragstilgung bleibt erhalten, weil die Marker zum Objekt gehören.
 
 Der Schema-Übergang beginnt mit leeren Berechnungsstand-Markern. Ein Übergangsbeleg prüft noch offene
 Aufträge mit erhaltener Quittung und die ausdrücklich abgewiesene fehlende Quittung. Vor Übernahme

@@ -1268,6 +1268,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      putBlock(tx, tenantId, block, expectedVersion?): Boolean
      removeBlock(tx, tenantId, objectId, attributeId, expectedVersion): Boolean
      blocks(tx, tenantId, after?, limit): List<RecalculationBlock>
+     completedSequences(tx, tenantId, objectId, packageId): Map<attributeId, Long>
+     recordCompletedSequence(tx, tenantId, objectId, packageId, attributes: Set<attributeId>, sequence)
      eraseTenant(tx, tenantId, limit): Int
    }
    ActivationJob { tenantId, packageId, sequence, typeId, causes, cursor?, completed, version }
@@ -1286,11 +1288,12 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `unattachedCauses` dient dem Nachholen ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 5), `list` dem Port nach
    SPEC-489.
 
-   Der Port hat 24 Operationen und besteht nach Nr. 10 aus drei Teilen, die jede Operation genau einmal tragen:
+   Der Port hat 26 Operationen und besteht nach Nr. 10 aus vier Teilen, die jede Operation genau einmal tragen:
    `RecalculationStoreJobs` (`find`, `findByCause`, `insert`, `update`, `due`, `countPending`, `countQuarantined`,
    `unfinished`, `list`, `completeJob`), `RecalculationStoreInputs` (`insertActivation`, `openActivations`,
    `updateActivation`, `addOpenCause`, `openCauses`, `removeOpenCauses`, `attachJobs`, `unattachedCauses`,
-   `eraseTenant`) und `RecalculationStoreBlocks` (`findBlock`, `blocksOf`, `putBlock`, `removeBlock`, `blocks`).
+   `eraseTenant`), `RecalculationStoreBlocks` (`findBlock`, `blocksOf`, `putBlock`, `removeBlock`, `blocks`) und
+   `RecalculationStoreStands` (`completedSequences`, `recordCompletedSequence`).
 
    - a) **`completeJob`** entfernt `jobId` aus `jobs` jedes Eintrags des Mandanten; ein Eintrag mit leerer Liste
      entfällt (SPEC-386 Nr. 8 e)). Ein Eintrag ohne `jobs` und jeder andere Auftrag bleiben. Es setzt keinen Zustand und
@@ -1326,6 +1329,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Spezifikation nicht fest. Lesart der Spezifikation: Das Lastenheft nennt keine Einheit; gezählt wird wie in Nr. 4
      d) (1) der Datensatz mit dem, was ihm allein gehört, und die vier Arten haben keinen gemeinsamen Träger.
    - g) **Nachweis:** `PERS-CT-24` bis `PERS-CT-26` (Nr. 9).
+   - h) **Berechnungsstand:** `completedSequences` liefert die festgeschriebenen Aktivierungsfolgen je Attribut
+     für genau das Objekt und Paket des Mandanten (SPEC-004 j)). `recordCompletedSequence` schreibt sie für die
+     angegebenen Attribute unter der Objektsperre fort. Dieselbe Folge ist wiederholbar; eine höhere gespeicherte
+     Folge führt zum Konflikt, ohne dass ein Attribut der Operation festgeschrieben wird. Die Objektlöschung
+     einschließlich Tilgung nach Nr. 4 d) entfernt den Berechnungsstand im gleichen Commit.
 7. **Audit:**
 
    ```text
@@ -1448,7 +1456,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
-   | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert |
+   | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
 
 10. **Teile eines Ports:** Hat ein Port nach Nr. 3 bis Nr. 8 mehr Operationen, als `MAX_FUNCTIONS_PER_INTERFACE`
@@ -1598,7 +1606,7 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | Objekte, Historie, Gleichheitsformen, Löschprotokoll mit ausstehenden Einträgen | `ObjectStore` (SPEC-441 Nr. 4) | Adapter |
    | Relationen | `RelationStore` (SPEC-441 Nr. 4) | Adapter |
    | Outbox | `OutboxStore` (SPEC-441 Nr. 5) | Adapter |
-   | Aufträge der Neuberechnung und Aktivierung, offene Urheber, Vermerke | `RecalculationStore` (SPEC-441 Nr. 6) | Adapter |
+   | Aufträge der Neuberechnung und Aktivierung, offene Urheber, Vermerke und Berechnungsstände | `RecalculationStore` (SPEC-441 Nr. 6) | Adapter |
    | Audit-Ereignisse, Kettenköpfe, Prüfpunkte und Archiv der Mandanten und der Installation | `AuditLog`, `AuditChainStore` (SPEC-441 Nr. 7) | Adapter |
    | Aufzeichnungen der `commandId` | `CommandStore` (SPEC-441 Nr. 8) | Adapter |
    | Rechtezähler, Sperre je Regelpaket | `CounterStore` (SPEC-441 Nr. 3) | Adapter |

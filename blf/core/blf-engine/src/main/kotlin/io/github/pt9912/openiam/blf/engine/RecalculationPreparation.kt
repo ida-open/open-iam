@@ -21,8 +21,9 @@ internal class RecalculationPreparation(
     private val writer: ObjectComponent,
     private val objects: ObjectStoreReads,
     private val relations: RelationStore?,
+    private val priority: RecalculationPriority,
 ) {
-    internal data class Inputs(val active: List<RuleStand>, val rights: RecalculationRights)
+    internal data class Inputs(val active: List<RuleStand>, val rights: RecalculationRights?)
 
     internal data class Prepared(
         val inputs: Inputs?,
@@ -32,20 +33,28 @@ internal class RecalculationPreparation(
         val relevant: Set<String> = emptySet(),
         val inputsRead: Set<AttributeRef> = emptySet(),
         val pathObjects: Set<ReadObject> = emptySet(),
+        val standSequence: Long? = null,
+        val attributes: Set<String> = emptySet(),
     )
 
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
-        if (stored == null) return Prepared(null, null, null, CounterMode.SHARED)
-        val active = stands.active(tx, job.tenantId).sortedBy { it.stand.packageId }
-        val rights = rights.current(tx, job.tenantId).snapshot()
-        val inputs = Inputs(active.map { it.stand }, rights)
         val stand = stands.of(tx, job.tenantId, job.ruleVersion)
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
+        if (stored == null) return Prepared(null, null, null, CounterMode.SHARED)
+        val active = stands.active(tx, job.tenantId).sortedBy { it.stand.packageId }
+        val versions = active.map { it.stand }
+        val attributes = priority.eligible(tx, job, active, stand)
+        if (attributes.isEmpty()) return Prepared(Inputs(versions, null), stored.version, null, CounterMode.SHARED)
+        val rights = rights.current(tx, job.tenantId).snapshot()
+        val inputs = Inputs(versions, rights)
         val related = RelationExpressionReads(tx, stands, objects, relations)
-        val values = calculate(stand, stored, related)
+        val values = calculate(stand, stored, related, attributes)
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
-            return Prepared(inputs, stored.version, null, CounterMode.SHARED, pathObjects = related.pathObjects)
+            return Prepared(
+                inputs, stored.version, null, CounterMode.SHARED, pathObjects = related.pathObjects,
+                standSequence = stand.stand.sequence, attributes = values.keys,
+            )
         }
         val guardedGraph = active.flatMap { it.graph } + stand.graph
         val relevant = relevantAttributes(rights, guardedGraph)
@@ -57,7 +66,10 @@ internal class RecalculationPreparation(
         val written = values.keys.map { AttributeRef(stored.typeId, it) }.toSet()
         val direct = stand.graph.filter { it.writes in written }.flatMap { it.reads }.toSet()
         val inputsRead = readDependencies(direct, stand.graph)
-        return Prepared(inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects)
+        return Prepared(
+            inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects,
+            standSequence = stand.stand.sequence, attributes = values.keys,
+        )
     }
 
     private fun requireCoveredRights(typeId: String, changed: Set<String>, graph: List<RuleDependency>) {
@@ -73,11 +85,13 @@ internal class RecalculationPreparation(
         stand: LoadedStand,
         stored: ObjectInstance,
         related: RelationExpressionReads,
+        attributes: Set<String>,
     ): Map<String, TypedValue?> {
         val dependencies = stand.graph.associateBy { it.ruleId }
         val uuidAttributes = stands.uuidAttributes(stored.typeId)
         return stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { rule ->
             val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
+            if (effect.attributeId !in attributes) return@mapNotNull null
             val paths = dependencies.getValue(rule.ruleId).readPaths.map { it.path }
                 .filter { it.isNotEmpty() }.distinct()
             val inputs = related.resolve(stored, paths)
@@ -87,8 +101,8 @@ internal class RecalculationPreparation(
         }.toMap()
     }
 
-    fun current(tx: Transaction, tenantId: TenantId) =
-        Inputs(stands.activeVersions(tx, tenantId), rights.current(tx, tenantId).snapshot())
+    fun current(tx: Transaction, tenantId: TenantId, verifyRights: Boolean): Inputs =
+        Inputs(stands.activeVersions(tx, tenantId), if (verifyRights) rights.current(tx, tenantId).snapshot() else null)
 
     /** Rückwärts über die Schreibkante schließt jeder Pfad auch die Eingaben seiner Berechnung ein. */
     private fun relevantAttributes(rights: RecalculationRights, graph: List<RuleDependency>): Set<AttributeRef> {

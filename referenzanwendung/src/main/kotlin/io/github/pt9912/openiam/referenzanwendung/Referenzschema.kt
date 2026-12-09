@@ -34,7 +34,8 @@ object Referenzschema {
         }
         val schema = when (profile) {
             "legacy" -> PostgresSchema.deriveExtension(
-                javaClass.classLoader, module, setOf("blf_command", "blf_policy_revision", "blf_recalculation_job"),
+                javaClass.classLoader, module,
+                setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand"),
             )
             "modell" -> BlfModelComposition.schema()
             else -> error("Unbekanntes Schemaprofil")

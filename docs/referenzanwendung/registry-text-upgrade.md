@@ -66,3 +66,15 @@ Die Installation verwendet eine Transaktion je Skript. Vor dem Commit muss der n
 einer frischen Installation aus dem Ziel-YAML entsprechen. Das Vorwärtsskript erhält alle UUID-Aufträge.
 Das Rückwärtsskript setzt die UUID-Spalte wieder auf `NOT NULL`. Eine vorhandene Textursache bricht deshalb
 seine Transaktion ab, bevor sie eine Auftragszeile verändern kann. Die Aufträge und der Zielkatalog bleiben erhalten.
+
+## Versionswechsel mit Berechnungsständen
+
+Das neutrale Zielschema ergänzt die Tabelle für festgeschriebene Berechnungsstände. Verwenden Sie für die Migration
+das neutrale Ausgangsschema Ihrer Installation und das aktuelle abgeleitete Zielschema. Stoppen Sie alle Replikate,
+die Aufträge verarbeiten, bis das Schema eingespielt und der neue Worker auf allen Replikaten verfügbar ist.
+
+Die neue Tabelle ist anfangs leer. Vor der Übernahme offener Aufträge prüfen Sie je Mandant, Objekt und Paket, ob
+bereits abgeschlossene Aufträge mit höherer Aktivierungsfolge bestehen. Die Folge stammt aus der Quittung der
+gepinnten Paketversion. In diesen Fällen muss zuerst das tatsächlich bestätigte Ergebnis je Attribut feststehen und
+im neuen Worker nachvollzogen werden. Ein Auftragsstatus allein belegt den Stand eines Attributs nicht.
+Fehlt zu einem offenen Auftrag die historische Paketquittung, folgt er dem regulären Fehlerpfad der Neuberechnung.

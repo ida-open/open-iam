@@ -9,7 +9,7 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 /** Die Fälle `PERS-CT-01` (Schreibvorgänge der Aktivierung, der offenen Urheber und der Vermerke) und `PERS-CT-18`. */
 internal object RecalculationStoreScope {
     private const val PORT = "RecalculationStore"
-    private const val OPERATIONS = 24
+    private const val OPERATIONS = 26
     private val EMPTY = RecalculationStand(emptyList(), emptySet(), emptySet(), emptySet())
 
     /**
@@ -50,7 +50,7 @@ internal object RecalculationStoreScope {
         oracle(stand(A) == EMPTY) { "festgeschriebene Schreibvorgänge ließen Datensätze stehen" }
     }
 
-    /** Alle 24 Operationen des Ports mit dem Mandanten [t], in einer Folge, die in jeder Geltung von [t] gelingt. */
+    /** Alle Operationen des Ports mit dem Mandanten [t], in einer Folge, die in jeder Geltung von [t] gelingt. */
     private fun RecalculationStoreSubject.operations(
         t: TenantId,
         n: Long,
@@ -86,6 +86,10 @@ internal object RecalculationStoreScope {
             "blocksOf" to { tx -> store.blocksOf(tx, t, block.objectId) },
             "blocks" to { tx -> store.blocks(tx, t, null, 1) },
             "removeBlock" to { tx -> store.removeBlock(tx, t, block.objectId, block.attributeId, block.version) },
+            "completedSequences" to { tx -> store.completedSequences(tx, t, job.objectId, RECALC_RULES.packageId) },
+            "recordCompletedSequence" to { tx ->
+                store.recordCompletedSequence(tx, t, job.objectId, RECALC_RULES.packageId, emptySet(), 1)
+            },
             "eraseTenant" to { tx -> store.eraseTenant(tx, t, RECALC_LIMIT) },
         )
     }
@@ -101,7 +105,7 @@ internal object RecalculationStoreScope {
     )
 
     /**
-     * `PERS-CT-18`: In `TENANT(A)` ist jede der 24 Operationen mit dem Mandanten B eine `ScopeViolation` ohne Kennung
+     * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Mandanten B eine `ScopeViolation` ohne Kennung
      * in der Meldung, ohne Wirkung auf B und ohne Spur in A; ebenso ein Datensatz mit dem Mandanten B in einem Aufruf
      * mit A, auch in der Installation. In der Installation gelingt jede Operation mit B, in `TENANT(A)` jede mit A.
      */

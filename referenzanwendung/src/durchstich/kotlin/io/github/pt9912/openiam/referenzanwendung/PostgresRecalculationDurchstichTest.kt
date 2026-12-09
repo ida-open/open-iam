@@ -78,6 +78,10 @@ class PostgresRecalculationDurchstichTest {
         val (up, _) = jobMigration()
         db.migrate(up)
         db.ddl(Basiskomposition.schema())
+        val marker = PostgresSchema.deriveExtension(
+            javaClass.classLoader, emptyList(), setOf("blf_recalculation_stand"),
+        )
+        db.ddl(generatePostgresDdl(Files.createDirectory(work.resolve("reference-marker")), marker.toByteArray()))
         assertTrue(db.hasColumn("next_run_at_submicro"))
         assertEquals(listOf(job(51, ordinary)), db.inTenant(a) { store.due(it, a, now, 10) })
         contract(db, "postgresql-reference")
@@ -386,7 +390,8 @@ class PostgresRecalculationDurchstichTest {
         )
 
         fun clear() = ddl(
-            "TRUNCATE blf_recalculation_job, blf_activation_job, blf_open_input_cause, blf_recalculation_block",
+            "TRUNCATE blf_recalculation_job, blf_activation_job, blf_open_input_cause, blf_recalculation_block, " +
+                "blf_recalculation_stand",
         )
 
         fun connectionAs(name: String) = PostgresUnitOfWork {
