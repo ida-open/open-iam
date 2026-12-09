@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SizeDefinition
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import java.math.BigDecimal
 import java.time.Instant
@@ -61,6 +62,21 @@ class DecimalListEvaluationTest {
         val image = mapOf(read.path to ResolvedRelationPath(emptyList(), 0, collectionEnd = ends))
         assertEquals(TypedValue.Bool(false), Evaluator.evaluate(Expr.Call("exists", listOf(read)), root, image))
         assertEquals(TypedValue.Bool(false), Evaluator.evaluate(Expr.Call("isNull", listOf(read)), root, image))
+    }
+
+    @Test
+    fun `ein unbestimmter Endwert macht die ganze Liste auch innerhalb eines Aufrufs unbestimmt`() {
+        val known = root.copy(
+            typeId = "end", id = UUID(0, 2), properties = mapOf("amount" to ObjectValue.Decimal(BigDecimal.ONE)),
+        )
+        val unknown = known.copy(id = UUID(0, 3), properties = mapOf("amount" to UndeterminedValue))
+        val image = mapOf(read.path to ResolvedRelationPath(listOf(known, unknown), 8, collectionEnd = ends))
+        val guarded = Expr.Call("if", listOf(Expr.Literal(DataType.BOOLEAN, TypedValue.Bool(true)), read, read))
+        val exists = Expr.Call("exists", listOf(read))
+
+        for (expr in listOf(read, guarded, exists)) {
+            assertEquals(UndeterminedValue, Evaluator.evaluate(expr, root, image))
+        }
     }
 
     private fun evaluate(vararg strings: String): ObjectValue? {

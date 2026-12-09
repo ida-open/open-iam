@@ -74,6 +74,7 @@ object Evaluator {
         val type = collection.propertyDefinitions.firstOrNull { it.attributeId == expr.name }?.dataType
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Kein Attribut des Zieltyps")
         val elements = path.targets.mapNotNull { readFrom(expr.name, it, path.uuidAttributes, input.budget).value }
+        if (UndeterminedValue in elements) return Evaluated(UndeterminedValue)
         return Evaluated(sortedCollection(type, elements))
     }
 
@@ -102,6 +103,7 @@ object Evaluator {
 
     private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>): Evaluated {
         val values = args.map { it.value }
+        if (UndeterminedValue in values) return Evaluated(UndeterminedValue)
         return when (expr.op) {
             "coalesce" -> args.firstOrNull { it.value != null } ?: Evaluated(null)
             "if" -> when (val condition = values.first()) {
