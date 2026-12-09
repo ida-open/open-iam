@@ -28,7 +28,6 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.iam.identity.DormantPosition
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
-import io.github.pt9912.openiam.referenzanwendung.komposition.Basiskomposition
 import java.nio.file.Path
 import java.security.SecureRandom
 import java.sql.DriverManager
