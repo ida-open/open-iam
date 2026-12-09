@@ -70,7 +70,8 @@ seine Transaktion ab, bevor sie eine Auftragszeile verändern kann. Die Aufträg
 ## Versionswechsel mit Berechnungsständen
 
 Halten Sie die alte Referenzanwendung einschließlich aller schreibenden Replikate, Worker und angebundenen
-Verbraucher an. Setzen Sie `OPENIAM_RECALCULATION_UPGRADE_JDBC_URL` auf die PostgreSQL-Datenbank und führen Sie
+Verbraucher an und sichern Sie die Datenbank im angehaltenen Zustand. Setzen Sie
+`OPENIAM_RECALCULATION_UPGRADE_JDBC_URL` auf die PostgreSQL-Datenbank und führen Sie
 `make recalculation-stand-upgrade` aus. Der Einstieg leitet die neutrale Tabellenergänzung aus dem Adapter ab
 und lässt das gepinnte d-migrate das SQL erzeugen. Der Installer sperrt Auftrags-, Aktivierungs- und
 Quittungstabellen gegen Schreiber. Er prüft den Altbestand und installiert die Ergänzung in derselben
@@ -89,6 +90,14 @@ Solange der Konflikt besteht oder die Quellen den Stand nicht klären, bleibt di
 Fehlt zu einem offenen Auftrag ohne konkurrierenden Abschluss die Paketquittung, folgt er nach dem Upgrade dem
 regulären Fehlerpfad der Neuberechnung.
 
-Eine Wiederholung mit bereits vorhandener Zieltabelle meldet diesen Zustand und beendet den Lauf. Das gilt auch
-für ein teilweise vorbereitetes Schema mit einem Objekt unter diesem Namen. Prüfen Sie in diesem Fall den
-Katalog gegen das aus der aktuellen neutralen Quelle erzeugte Zielschema, bevor Sie die Worker starten.
+Bei verloren gegangener Commit-Bestätigung oder bereits vorbereiteter Zieltabelle wiederholen Sie denselben
+Upgrade-Aufruf bei angehaltener Anwendung. Er prüft zuerst den Altbestand unter Sperre. Findet er einen
+Vorrangkonflikt, meldet er ihn auch bei vorhandener Zieltabelle. Liegt die Zieltabelle bereits vor, endet der
+Aufruf anschließend mit einer Startsperre. Ein Katalogvergleich allein klärt den Vorrang im Altbestand nicht.
+
+Halten Sie die Worker bei dieser Meldung weiterhin an. Stellen Sie die Sicherung aus dem angehaltenen Zustand
+vor dem Upgrade in einer getrennten Datenbank wieder her. Lassen Sie die bisherige Datenbank bestehen und
+prüfen Sie, ob seit der Sicherung Schreibvorgänge stattgefunden haben. Klären Sie gegebenenfalls diese Änderungen
+vor der Umschaltung. Setzen Sie die JDBC-Adresse auf die wiederhergestellte Datenbank und führen Sie
+`make recalculation-stand-upgrade` erneut aus. Schalten Sie erst nach Exit 0 auf diese Datenbank um und starten Sie
+die Worker der neuen Version. Bei einem gemeldeten Vorrangkonflikt bleibt die Startsperre bestehen.

@@ -45,8 +45,8 @@ wartender alter Vorbereitung, den alten Auftrag bei ausstehendem Nachfolger und 
 Regel. Sie prüft außerdem Marker-Tilgung bei Objektlöschung, Rollback beim Lease-CAS und die Verarbeitung alter
 Aufträge mit erhaltener oder fehlender Quittung nach dem neutralen Schema-Upgrade. Der produktive
 Upgrade-Einstieg weist überlappende Altaufträge, historische Cursor und einen vorhandenen Zielnamen
-im Schema ab. Der direkte Portfall fängt den Konflikt noch unter der Objektsperre ab und liest die Marker
-vor und nach Commit.
+im Schema ab. Eine vorinstallierte leere Zieltabelle verdeckt den Konflikt im Altbestand nicht. Der direkte Portfall
+fängt den Konflikt unter der Objektsperre ab und liest die Marker vor und nach Commit.
 
 Der Audit-Verifier prüft Ketten und Schlüssel je Geltungsraum mit einem schreibfreien Datenbank-Lesebild.
 Die Fälle prüfen Altwerte, feste Signaturvektoren nach PostgreSQL-Rücklesen, signierte Anker nach Kürzung,

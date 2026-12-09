@@ -113,6 +113,44 @@ class RecalculationStandUpgradePostgresTest {
         }
 
     @Test
+    fun `vorinstallierte leere Zieltabelle verdeckt keinen Vorrangkonflikt im Altbestand`() {
+        val url = installProbeDdl("priority_existing_target_probe", oldDdl + "\n" + Files.readString(patchDdl))
+        RecalculationPriorityFixture(url, "priority-existing-target").use { fixture ->
+            val id = fixture.seedObject()
+            val old = fixture.activate("1", mapOf(FIRST to "older"))
+            val current = fixture.activate("2", mapOf(FIRST to "stored"))
+            val older = fixture.enqueue(id, old.version)
+            val newer = fixture.enqueue(id, current.version)
+            fixture.legacyState(newer, RecalculationStatus.COMPLETED)
+            val jobsBefore = listOf(fixture.row(older), fixture.row(newer))
+            val objectBefore = fixture.values(id)
+            val cursorBefore = fixture.activations()
+            val eventsBefore = fixture.events()
+            assertTrue(fixture.markers(id).isEmpty())
+
+            val failure = assertThrows<IllegalStateException> { install(fixture) }
+            assertTrue(failure.message.orEmpty().contains("Offener Auftrag " + older.jobId))
+            assertTrue(failure.message.orEmpty().contains("Abschluss " + newer.jobId))
+            assertEquals(jobsBefore, listOf(fixture.row(older), fixture.row(newer)))
+            assertEquals(setOf(older.jobId), fixture.open(id))
+            assertEquals(objectBefore, fixture.values(id))
+            assertEquals(cursorBefore, fixture.activations())
+            assertEquals(eventsBefore, fixture.events())
+            assertTrue(fixture.markers(id).isEmpty())
+
+            fixture.legacyState(older, RecalculationStatus.COMPLETED)
+            val finishedJobs = listOf(fixture.row(older), fixture.row(newer))
+            val activationFailure = assertThrows<IllegalStateException> { install(fixture) }
+            assertTrue(activationFailure.message.orEmpty().contains("Aktivierungsgruppe"))
+            assertTrue(activationFailure.message.orEmpty().contains("Abschluss " + newer.jobId))
+            assertEquals(finishedJobs, listOf(fixture.row(older), fixture.row(newer)))
+            assertEquals(cursorBefore, fixture.activations())
+            assertEquals(objectBefore, fixture.values(id))
+            assertTrue(fixture.markers(id).isEmpty())
+        }
+    }
+
+    @Test
     fun `fehlende historische Quittung sperrt den nicht entscheidbaren Vorrang`() =
         RecalculationPriorityFixture(installProbeDdl("priority_ambiguous_probe", oldDdl), "priority-ambiguous").use { fixture ->
             val id = fixture.seedObject()
@@ -153,6 +191,7 @@ class RecalculationStandUpgradePostgresTest {
     private fun assertExistingTargetIsRejected(fixture: RecalculationPriorityFixture) {
         val failure = assertThrows<IllegalStateException> { install(fixture) }
         assertTrue(failure.message.orEmpty().contains("bereits vorhanden"))
+        assertTrue(failure.message.orEmpty().contains("Workerstart bleibt gesperrt"))
     }
 
     private fun install(fixture: RecalculationPriorityFixture) =

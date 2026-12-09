@@ -18,22 +18,30 @@ object PostgresRecalculationStandUpgrade {
                     "LOCK TABLE blf_recalculation_job, blf_activation_job, blf_rule_package_lifecycle, " +
                         "blf_rule_package_receipt IN SHARE ROW EXCLUSIVE MODE",
                 )
-                statement.executeQuery("SELECT to_regclass('public.blf_recalculation_stand') IS NULL").use { rows ->
-                    check(rows.next() && rows.getBoolean(1)) {
-                        "Zieltabelle blf_recalculation_stand bereits vorhanden. Schema vor einem neuen Versuch prüfen."
-                    }
-                }
                 statement.executeQuery(jobConflict).use { rows ->
                     check(!rows.next()) {
-                        "Berechnungsstand-Upgrade angehalten. Offener Auftrag ${rows.getString("pending_id")} " +
-                            "und Abschluss ${rows.getString("completed_id")} im Mandanten ${rows.getString("tenant_id")}."
+                        val pending = rows.getString("pending_id")
+                        val completed = rows.getString("completed_id")
+                        val tenant = rows.getString("tenant_id")
+                        "Berechnungsstand-Upgrade angehalten. Offener Auftrag $pending und Abschluss $completed " +
+                            "im Mandanten $tenant."
                     }
                 }
                 statement.executeQuery(activationConflict).use { rows ->
                     check(!rows.next()) {
-                        "Berechnungsstand-Upgrade angehalten. Offene Aktivierungsgruppe " +
-                            "${rows.getString("package_id")}#${rows.getLong("sequence")}/${rows.getString("type_id")} " +
-                            "und Abschluss ${rows.getString("completed_id")} im Mandanten ${rows.getString("tenant_id")}."
+                        val packageId = rows.getString("package_id")
+                        val sequence = rows.getLong("sequence")
+                        val typeId = rows.getString("type_id")
+                        val completed = rows.getString("completed_id")
+                        val tenant = rows.getString("tenant_id")
+                        "Berechnungsstand-Upgrade angehalten. Offene Aktivierungsgruppe $packageId#$sequence/$typeId " +
+                            "und Abschluss $completed im Mandanten $tenant."
+                    }
+                }
+                statement.executeQuery("SELECT to_regclass('public.blf_recalculation_stand') IS NULL").use { rows ->
+                    check(rows.next() && rows.getBoolean(1)) {
+                        "Zieltabelle blf_recalculation_stand bereits vorhanden. Workerstart bleibt gesperrt. " +
+                            "Die Anleitung beschreibt die Wiederherstellung vor einem erneuten Upgrade."
                     }
                 }
                 statement.execute(generatedDdl)
