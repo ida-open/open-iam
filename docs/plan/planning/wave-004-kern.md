@@ -148,8 +148,8 @@ vergessen wird.
   [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
   Slice 301 und den Zuweisungspfad aus Slice 300. Welle 004 schließt mit aktiver Archivwiederanwendung.
   [Slice 316](open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt die ausdrückliche Betriebsoption.
-- [Slice 318](in-progress/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert den erfassten Schlüsselbestand
-  und die Siegelzeile für Slice 314 und
+- [Slice 318](in-progress/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert den erfassten
+  Schlüsselbestand und die Siegelzeile für Slice 314 und
   [Slice 317](open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
   Slice 317 bindet die Pseudonymisierung im regulären Objekt-Writer. Schlüsselabgleich und Laufsteuerung folgen
   in Slice 280, die produktive Rückführung in Slice 279.
