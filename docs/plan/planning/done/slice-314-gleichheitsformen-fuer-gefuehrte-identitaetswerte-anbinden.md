@@ -37,7 +37,7 @@ des Mandanten. Der Guard entscheidet über die registrierten Werte und die im se
 
 **Abgrenzung**
 
-- [Slice 301](../in-progress/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) trägt
+- [Slice 301](../done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) trägt
   Mutationsphase, übrigen Quellschutz und Audit. Die Bindung der Gleichheitsformen steht diesem Slice
   und der Gleichheitsauswahl aus [Slice 305](../open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) zur Verfügung.
 - Vollständige Quellenläufe und ihre legitimen Schreibanlässe gehören nach SPEC-359 Nr. 7 zum IAM-Umfang der Welle 005.

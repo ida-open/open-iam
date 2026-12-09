@@ -35,7 +35,7 @@ Slice 299 kann daraus Rollenverantwortung und ruhende Stellungen im Lesestand de
 
 **Abgrenzung**
 
-- [Slice 301](../in-progress/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) bindet
+- [Slice 301](../done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) bindet
   die fachlichen Wächter, Mitschreiber und Startprüfung der vollständigen Identity-Installation.
 - Antrags- und Freigabewege zur Principal-Zuordnung und übrige IAM-Lebenszyklen sind in Welle 005 eingeplant.
 
@@ -127,7 +127,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-298.md).
 - **Folge-Slices:** [Slice 299](../done/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) und
-  [Slice 301](../in-progress/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md).
+  [Slice 301](../done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md).
 - **Risiken aus §6:** Die PostgreSQL-Warteprobe belegt den getrennten Zustandswechsel am Zuordnungszähler.
   Die Lesefälle unterscheiden fachlich leeren Bestand von fehlender Schlüssel- oder Zeitzonenbindung.
 
