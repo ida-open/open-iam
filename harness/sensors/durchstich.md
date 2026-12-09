@@ -21,6 +21,7 @@ Die Dezimallistenprobe belegt exakte JSON-Strings je Element, die Abweisung nich
 Werte und den unveränderten Speichervertrag für Text- und Ganzzahllisten. REG-E2E-016 liest
 sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer Listen und
 mehrfach erreichter Ziele. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
+Die Prozessprobe belegt für ein unbestimmtes Attribut `EVALUATION_BASIS_DORMANT` und das Ende vor dem Folgekommando.
 
 Der BLF-Modellfall startet mit einem neutralen registrierten Typ, übernimmt die Freigeberliste und aktiviert signierte
 Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschutz, Abweisungen und Lade-Audit.

@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
@@ -18,7 +19,8 @@ import java.util.UUID
  * Umsetzung von `StepEvaluation` (SPEC-457 Nr. 1) über die geladenen Stände: Sie liest den gebundenen Stand (fehlt er,
  * `RULE_SNAPSHOT_UNAVAILABLE`; ein anderer Digest `RULE_PACKAGE_INTEGRITY_FAILED`) und das auslösende Objekt im Stand
  * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es, ist das `EVALUATION_ERROR`. `EVALUATE_RULE` trifft zu, wenn
- * `when` wahr ist (SPEC-461 Nr. 4), und vergibt eine neue `decisionId`; bei `APPLY_COMMAND` fehlt kein Feld, sonst
+ * `when` wahr ist (SPEC-461 Nr. 4), und vergibt eine neue `decisionId`. Ein unbestimmtes Ergebnis meldet
+ * `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` fehlt kein Feld, sonst
  * `EVALUATION_ERROR` (SPEC-462 Nr. 4). Sie schreibt nichts und wertet `correlationId` nicht aus.
  */
 class ProcessStepEvaluation(
@@ -53,10 +55,11 @@ class ProcessStepEvaluation(
             is Step.EvaluateRule -> {
                 val rule = stand.rules.single { it.ruleId == current.ruleId }
                 check(rule.effect is Effect.Decide) { "EVALUATE_RULE ohne Regel DECIDE" }
-                val matched = rule.condition?.let {
+                val result = rule.condition?.let {
                     Evaluator.evaluate(it, subject, emptyMap(), uuidAttributes)
-                } == TypedValue.Bool(true)
-                StepInputs(matched, ids(), emptyMap())
+                }
+                if (result == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
+                StepInputs(result == TypedValue.Bool(true), ids(), emptyMap())
             }
             is Step.ApplyCommand -> StepInputs(
                 matched = null,
