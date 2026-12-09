@@ -33,7 +33,7 @@ Lesen über `ProcessInstanceQueryPort` aus demselben persistenten Prozesszustand
 
 **Abgrenzung:** Die Prozess-Engine und ihr Adapter bleiben eigener Lieferumfang. `advance` ist der interne
 Rückruf des Prozess-Adapters. Die benannten Szenarien `REG-E2E-018`, `SEC-95`, `E2E-040` und `SEC-93`
-bindet [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) an die Kernports.
+bindet [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) an die Kernports.
 Den Rollen-Dispatch zum Prozesseingang trägt
 [slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md). Die gemeinsame Aufnahme und
 Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dieses Slice.
@@ -91,7 +91,7 @@ Die Komposition hält `WAKE` und `CANCEL` persistent und ruft die Engine erst na
 wiederholt den offenen Aufruf mit Backoff und räumt allein den bestätigten Auftrag ab. Ein inzwischen auf
 `CANCEL` umgestellter Auftrag bleibt erhalten. Der Kern setzt `WAKE` bei Anlage, bei passender Warteinstanz und
 bei Initialisierung einer laufenden Instanz.
-[Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+[Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
 trägt die Abbruchentscheidung der Aktivierung, den Übergang nach `ABORTED` mit Audit und `PROCESS_ABORT`.
 Er verwendet denselben Dispatcher für `CANCEL`. `advance` liefert für beendete und unbekannte Instanzen `DONE`.
 Für einen unbekannten oder gelöschten Mandanten gilt `DONE`, für einen gesperrten Mandanten `WAIT` mit Backoff.
@@ -100,8 +100,8 @@ bei Slice 061. Slice 057 braucht für seine Verifikation das produktive `advance
 Warteereignispfad aus diesem Slice.
 
 Der Paketleser weist `EMIT_EVENT` und `INVOKE_ACTIVITY` derzeit ab. Ausführung und Nachweis liegen in
-[Slice 296](slice-296-deklarierte-prozessereignisse-erzeugen.md) und
-[Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md). Die Deklarationsbindung liegt bei Slice 289.
+[Slice 296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md). Die Deklarationsbindung liegt bei Slice 289.
 
 Der gemeinsame Prozesseingang merkt `ExpectedEvent` auch ohne wartende Instanz vor. Der kanonische
 Sperrpfad ordnet Korrelationsschlüssel vor Instanzzeilen und trägt auch die Wiederaufnahme bei späterer
@@ -126,7 +126,7 @@ Wartezustände, Abbruch und dauerhafte `wake`-/`cancel`-Aufrufe samt ihren Träg
 
 Beide Ports und die Produktionsbindung liegen auf dem Hauptzweig. Unabhängige Prüfung und grüne Gates
 belegen Zustandswechsel und Lesesicht. §7 enthält den Lerneintrag. Die Ports stehen
-[slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+[slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
 für die dort genannten Szenarien zur Verfügung.
 
 ## 6. Risiken und offene Punkte
@@ -141,7 +141,7 @@ für die dort genannten Szenarien zur Verfügung.
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
+- **Folge-Slices:** [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
