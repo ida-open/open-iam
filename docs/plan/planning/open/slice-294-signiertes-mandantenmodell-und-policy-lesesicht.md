@@ -72,7 +72,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       entfernt, fällt der einzige Weg aus oder ruht eine seiner Kanten, lautet die Entscheidung `DENY`.
       Die passende Kante im Nachbarmandanten mit denselben Objektkennungen wirkt ebenfalls nicht.
       Eine nicht lesbare Quelle führt zu `FAILED` oder einem Transaktionsfehler gemäß SPEC-382.
-      Der Aufruf bleibt lesend.
+      Der Aufruf bleibt lesend. Schreibt eine zweite PostgreSQL-Verbindung zwischen Modell- und Graphabfrage
+      fest, bleibt der laufende Aufruf beim alten Stand. Erst der nächste Aufruf sieht das neue Ergebnis.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -98,14 +99,22 @@ Aussagen-Berührung steht hier gar nicht.
 
 Die Lesesicht verwendet `TransactionScope` und dieselbe Transaktion für bestätigten Modellstand, Objekte und
 Relationen (SPEC-385 Nr. 10–11, SPEC-388 Nr. 7 a)–e)). Für den lesenden Nachweis beginnt der PostgreSQL-Lesestand
-mit der Entscheidung. Der Aufbau prüft, dass ein konkurrierender Commit zwischen Modell- und Graphabfrage keinen
-Mischstand erzeugt und die nächste Entscheidung den neuen Stand sieht. Die neutrale
-Persistenzschicht liest vorhandene Tabellen, einschließlich `count` ohne Traversierung und der Leserichtung.
-`RestrictedRelationSource` liefert die Ruhend-Kennzeichnung im selben Scope. IAM-Bedeutung verbleibt in den
-vorhandenen Leseverträgen. Der Aufrufer liefert Rollen und Fachdaten als `Subject` und `Resource.links`
-oder über die einschlägigen gebundenen Quellen aus SPEC-388 Nr. 1 e). Ein erforderlicher, nicht lesbarer Eingang
-wird gemäß SPEC-382/385 als Fehler behandelt. Leere Zugriffsdaten sind allein für das Profil ohne
-`open-iam-access` zulässig. Keine erfundene neue Quelle und kein separater Writer für diese Daten.
+mit der Entscheidung. Im isolierten PostgreSQL-Aufbau setzt `PostgresUnitOfWork.readOnlySnapshot` dafür
+`REPEATABLE READ READ ONLY`. Die neutrale Persistenzschicht liest vorhandene Tabellen, einschließlich `count`
+ohne Traversierung und der Leserichtung.
+
+Der PostgreSQL-Prüfaufrufer liest die zu seinem festen Abrufzeitpunkt wirksame Prüfzuweisung mit `RecordStore`
+aus `iam_role_assignment` und die freigegebenen `permissions` des zugehörigen Objekts `role` mit `ObjectStore`.
+Die echte Relation `role_assignment` und die Zuordnung zum selben Mandanten gehören zum Prüfaufbau.
+Der Aufrufer reicht den gelesenen `RoleGrant` als `Subject.roles` an den öffentlichen `PolicyPort`. Die Produktbindung
+des vollständigen `EffectiveRoleSource` einschließlich Endzeit und Anfragen bleibt eine Anschlussbedingung für 291.
+
+Den Ruhend-Gegenfall speichert der Prüfaufbau als eigene Relationszeile eines nur dort registrierten Markertyps
+in PostgreSQL. Sein Testadapter liest sie mit `RelationStore` in derselben Mandantentransaktion und meldet das
+betroffene Tripel über `RestrictedRelationSource`. Die geprüfte `PolicyDataSource` ordnet das Kennzeichen der
+richtigen Kante zu und der produktive Policy-Port prüft beide Sichten. Diese Probe belegt weder die fachliche
+Herleitung des Ruhens noch die `open-iam-identity`-Bindung. Beide bleiben Voraussetzungen der IAM-Komposition.
+Nicht lesbare erforderliche Eingaben bleiben gemäß SPEC-382/385 Fehler.
 
 Den PostgreSQL-Aufbau aus `TenantModelPostgresTest` für Schema und verifizierte Modellstände nutzen. Ein
 Produktions-Portaufruf in der Testkomposition liest Graph, Ruhend-Kennzeichen und Rollenbezüge aus bestehenden
