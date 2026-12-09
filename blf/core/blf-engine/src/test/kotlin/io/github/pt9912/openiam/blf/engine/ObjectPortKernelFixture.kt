@@ -51,11 +51,12 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
     private var initialized = true
     private val next = ArrayDeque<UUID>()
     private var sequence = 0L
-    private val unitOfWork = InMemoryUnitOfWork(state)
+    val unitOfWork = InMemoryUnitOfWork(state)
+    val audit = InMemoryAudit(state)
     val storage = InMemoryObjects(state)
     val relations = InMemoryRelations(state)
     val component = ObjectComponent(
-        unitOfWork, storage, OutboxEventWriter(InMemoryOutbox(state)), this, InMemoryAudit(state), this,
+        unitOfWork, storage, OutboxEventWriter(InMemoryOutbox(state)), this, audit, this,
         emptyList(), { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
         ledger = InMemoryLedger(state), counters = SharedCounter, isManagedType = managedTypes::contains,
         relations = relations, relationAccess = { _, id -> relationFlags[id] }, initialized = { initialized },

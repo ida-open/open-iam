@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.ObjectRights
@@ -191,6 +192,31 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(before.commands, state.commands)
         fixture.principal(tenant, "admin", rights)
         assertEquals(first, component.createRelation(admin, command))
+    }
+
+    @Test
+    fun `ein fehlgeschlagenes Abschlussaudit rollt Objektwert, Relation, Outbox und Ledger gemeinsam zurück`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
+        val command = ObjectUpdate(
+            "change", "item", source, 1, mapOf("note" to TypedValue.Text("new")),
+            addRelations = listOf(RelationAddition("link", target)),
+        )
+        val before = state.snapshot()
+        val attempts = fixture.unitOfWork.attempts
+        fixture.audit.failWith = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+            component.update(admin, command)
+        }.code)
+        assertEquals(attempts + 1, fixture.unitOfWork.attempts)
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.relations, state.relations)
+        assertEquals(before.outbox, state.outbox)
+        assertEquals(before.commands, state.commands)
+        assertEquals(before.audit, state.audit)
+        fixture.audit.failWith = null
+        assertEquals(2L, component.update(admin, command).version)
+        assertEquals("audit", state.writes.last())
     }
 
     @Test
