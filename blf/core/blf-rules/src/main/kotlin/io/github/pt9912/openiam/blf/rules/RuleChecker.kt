@@ -138,7 +138,7 @@ object RuleChecker {
                         invalid("$stepPath.fields.$name", "nicht $declared")
                     }
                 }
-                is Step.Branch -> Unit
+                is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> Unit
             }
         }
     }

@@ -7,13 +7,15 @@ import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Worker der Prozessinstanzen ohne Prozess-Adapter im Prozess der Anwendung (SPEC-454 Nr. 7, SPEC-279 Nr. 2 b)): ein
- * Faden ruft `BackgroundWorkPort.runDue(PROCESS_STEP, ALL_TENANTS)`, bis nichts mehr fällig ist, und wartet dann
- * [idleWait] (mehr als 0). Ein Fehler eines Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
+ * Worker für `PROCESS_STEP` ohne Adapter, `PROCESS_WAKE` mit Adapter und periodisches `PROCESS_CLEANUP`
+ * (SPEC-454, SPEC-486). Er bearbeitet alle Mandanten und wartet bei leerer Arbeit [idleWait].
+ * Den letzten Fehler eines Aufrufs hält [lastFailure].
  */
 class ProcessWorker(
     private val port: BackgroundWorkPort,
     private val idleWait: Duration = Duration.ofSeconds(1),
+    private val withAdapter: Boolean = false,
+    private val cleanupInterval: Duration = Duration.ofHours(1),
 ) : AutoCloseable {
     private var thread: Thread? = null
 
@@ -24,6 +26,7 @@ class ProcessWorker(
 
     init {
         require(!idleWait.isNegative && !idleWait.isZero) { "idleWait ist mehr als 0" }
+        require(cleanupInterval >= Duration.ofSeconds(1)) { "EVENT_CAUSES_CLEANUP_INTERVAL ist mindestens eine Sekunde" }
     }
 
     @Synchronized
@@ -38,13 +41,18 @@ class ProcessWorker(
     }
 
     private fun loop() {
+        val activity = if (withAdapter) BackgroundWork.PROCESS_WAKE else BackgroundWork.PROCESS_STEP
+        var nextCleanup = System.nanoTime()
         while (!stopped) {
-            val more = try {
-                port.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants).more
-            } catch (failure: RuntimeException) {
-                lastFailure.set(failure)
+            val now = System.nanoTime()
+            val moreCleanup = if (now - nextCleanup >= 0L) {
+                val more = run(BackgroundWork.PROCESS_CLEANUP)
+                if (!more) nextCleanup = now + cleanupInterval.toNanos()
+                more
+            } else {
                 false
             }
+            val more = run(activity) || moreCleanup
             if (!more) {
                 try {
                     Thread.sleep(idleWait.toMillis())
@@ -53,6 +61,13 @@ class ProcessWorker(
                 }
             }
         }
+    }
+
+    private fun run(work: BackgroundWork): Boolean = try {
+        port.runDue(work, WorkScope.AllTenants).more
+    } catch (failure: RuntimeException) {
+        lastFailure.set(failure)
+        false
     }
 
     /** Hält den Faden an und wartet, bis er seinen laufenden Aufruf beendet hat. */

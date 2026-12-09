@@ -72,7 +72,8 @@ class ProcessStepEvaluation(
                         )
                 },
             )
-            is Step.Branch -> error("BRANCH wertet niemand aus (SPEC-457 Nr. 1)")
+            is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer ->
+                error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
     }
 }

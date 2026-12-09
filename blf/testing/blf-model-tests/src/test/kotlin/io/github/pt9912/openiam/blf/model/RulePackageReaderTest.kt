@@ -285,7 +285,7 @@ class RulePackageReaderTest {
             probe("\"then\": \"assign\"", "\"then\": \"check\"") to "$.processes[0].steps[1]",
             probe("\"on\": \"check\"", "\"on\": \"assign\"") to "$.processes[0].steps[1].on",
             probe("\"commandType\": \"ASSIGN_ROLE\"", "\"commandType\": \"DELETE_OBJECT\"") to "$.processes[0].steps[2].commandType",
-            probe("\"type\": \"EVALUATE_RULE\"", "\"type\": \"WAIT_FOR_TIMER\"") to "$.processes[0].steps[0].type",
+            probe("\"type\": \"EVALUATE_RULE\"", "\"type\": \"INVOKE_ACTIVITY\"") to "$.processes[0].steps[0].type",
             probe("\"change\": \"CREATED\"", "\"change\": \"MOVED\"") to "$.processes[0].trigger.change",
             probe("\"6f1c2a9e", "\"6F1C2A9E") to "$.processes[0].steps[2].fields.roleId.value",
         )
@@ -294,6 +294,25 @@ class RulePackageReaderTest {
             assertEquals(path, failure.path, text)
             assertEquals(true, failure.processDefinition, text)
         }
+    }
+
+    @Test
+    fun `Wartefristen folgen kanonischem Text und der geschlossenen Grenze`() {
+        fun timer(duration: String): ByteArray = """
+            {"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["identity"],"rules":[],
+             "processes":[{"id":"d","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity"},
+              "steps":[{"stepId":"warten","type":"WAIT_FOR_TIMER","durationSeconds":$duration}]}]}
+        """.trimIndent().toByteArray()
+
+        for (limit in listOf(1L, 315_360_000L)) {
+            val result = RulePackageReader.read(timer("\"$limit\""), null)
+            assertEquals(Step.WaitForTimer("warten", null, limit), result.content.processes.single().steps.single())
+        }
+        for (invalid in listOf("0", "01", "315360001", "0.5")) {
+            val failure = assertThrows<PackageFormatException> { RulePackageReader.read(timer("\"$invalid\""), null) }
+            assertEquals("$.processes[0].steps[0].durationSeconds", failure.path)
+        }
+        assertThrows<PackageFormatException> { RulePackageReader.read(timer("1"), null) }
     }
 
     @Test
