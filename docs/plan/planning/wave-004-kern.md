@@ -109,7 +109,7 @@ vergessen wird.
 | [slice-308](open/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungen in Regelausdrücken | SPEC-186, SPEC-460 |
 | [slice-309](open/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-310](in-progress/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
-| [slice-311](open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) | Ladeaudit in Prozess und Aktivierungsarbeit | SPEC-041, SPEC-442 |
+| [slice-311](next/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) | Ladeaudit in Prozess und Aktivierungsarbeit | SPEC-041, SPEC-442 |
 | [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-313](done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) | Rückkehrbereiche bei der Paketzulassung | SPEC-401, SPEC-462 |
 | [slice-314](in-progress/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) | Gleichheitsformen geführter Identity-Werte | SPEC-236, SPEC-356 |
@@ -135,7 +135,7 @@ vergessen wird.
   `findByAttribute` und trägt dessen produktiven Kennungsfall aus E2E-039.
 - [Slice 310](in-progress/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) führt E2E-046
   am produktiven Prozessport und Nachrichteneingang.
-- [Slice 311](open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) trägt den Ladeaudit aus R-20
+- [Slice 311](next/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) trägt den Ladeaudit aus R-20
   für Prozessschritt und Aktivierungsarbeit.
 - [Slice 312](open/slice-312-produktive-prozessausdruecke-anbinden.md) vervollständigt den Prozesskontext für R-19
   um Relationen und frühere Regelergebnisse als Werte.
