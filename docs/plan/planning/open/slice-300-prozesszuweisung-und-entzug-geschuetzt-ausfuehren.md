@@ -106,7 +106,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Welle 004 ist eröffnet.
 [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-[Slice 299](../in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) liegen
+[Slice 299](../done/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) liegen
 in `done/`. Die Prozesshandler `ASSIGN_ROLE` und `END_ASSIGNMENT` stehen in der Referenzkomposition
 zur Verfügung. Der PostgreSQL-Aufbau kann die geprüften Rechte- und Urheberquellen binden.
 
