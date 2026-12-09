@@ -156,7 +156,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Blatt-Anlage ohne eigene Berechnung und eine Mehrfachlöschung mit vertauschter Zustellung prüfen.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/urheberregeln-oeffnen-ketten/evidence/slice-288.md).
-- **Folge-Slices:** [Slice 284](../in-progress/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md),
+- **Folge-Slices:** [Slice 284](../done/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md),
   [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
   [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - **Risiken aus §6:** Das erste Risiko entfällt durch den gleichen Endwert nach beiden Broker-Reihenfolgen.
