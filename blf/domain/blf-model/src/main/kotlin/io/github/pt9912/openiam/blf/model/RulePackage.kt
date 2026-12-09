@@ -8,8 +8,8 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 sealed interface Expr {
     data class Literal(val type: AttributeType, val value: TypedValue) : Expr
 
-    /** `attr` mit `source = resource` ohne `path`: ein Attribut des ausgewerteten Objekts, [ID] seine Kennung. */
-    data class Attr(val name: String) : Expr {
+    /** `attr` liest am ausgewerteten Objekt oder am Ende des [path]; [ID] bezeichnet die Objektkennung. */
+    data class Attr @JvmOverloads constructor(val name: String, val path: List<String> = emptyList()) : Expr {
         companion object {
             const val ID = "\$id"
         }
@@ -237,8 +237,10 @@ object RulePackageReader {
         known(effect, setOf("kind", "attributeId", "value"), effectPath)
         val attributeId = str(effect, "attributeId", effectPath)
             .also { matches(it, IDENTIFIER, "$effectPath.attributeId") }
-        val value =
-            expr(effect["value"] ?: throw PackageFormatException("$effectPath.value", "fehlt"), "$effectPath.value")
+        val value = expr(
+            effect["value"] ?: throw PackageFormatException("$effectPath.value", "fehlt"), "$effectPath.value",
+            allowRelationPaths = true,
+        )
         if (depth(value) > MAX_EXPRESSION_DEPTH) {
             throw PackageFormatException("$effectPath.value", "tiefer als MAX_EXPRESSION_DEPTH")
         }
@@ -257,6 +259,7 @@ object RulePackageReader {
 
     private fun expr(
         json: JsonValue, path: String, policyOperations: Map<String, IntRange>? = null, level: Int = 1,
+        allowRelationPaths: Boolean = false,
     ): Expr {
         if (policyOperations != null && level > MAX_EXPRESSION_DEPTH) {
             throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
@@ -272,13 +275,13 @@ object RulePackageReader {
                     path,
                 )
             }
-            "attr" -> attributeExpression(fields, path, policyOperations != null)
+            "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths)
             in operations -> {
                 known(fields, setOf("op", "args"), path)
                 val args = arr(fields["args"] ?: throw PackageFormatException("$path.args", "fehlt"), "$path.args")
                 if (args.size !in operations.getValue(op)) throw PackageFormatException("$path.args", "falsche Zahl")
                 Expr.Call(op, args.mapIndexed { index, arg ->
-                    expr(arg, "$path.args[$index]", policyOperations, level + 1)
+                    expr(arg, "$path.args[$index]", policyOperations, level + 1, allowRelationPaths)
                 })
             }
             in NOT_SUPPORTED -> throw PackageFormatException("$path.op", "$op ist auf diesem Weg nicht unterstützt")
@@ -286,16 +289,30 @@ object RulePackageReader {
         }
     }
 
-    private fun attributeExpression(fields: Map<String, JsonValue>, path: String, policy: Boolean): Expr.Attr {
-        if ("path" in fields) throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
-        known(fields, setOf("op", "source", "name"), path)
+    private fun attributeExpression(
+        fields: Map<String, JsonValue>, path: String, policy: Boolean, allowRelationPaths: Boolean,
+    ): Expr.Attr {
+        if ("path" in fields && !allowRelationPaths) {
+            throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
+        }
+        known(fields, setOf("op", "source", "name", "path"), path)
         val source = str(fields, "source", path)
         if (source != "resource" && (!policy || source != "call")) {
             throw PackageFormatException("$path.source", "unbekannte Quelle im Ausdruckskontext")
         }
         val name = str(fields, "name", path)
         if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
-        return Expr.Attr(if (source == "call") "$source.$name" else name)
+        val relations = fields["path"]?.let { relationPath(it, "$path.path") }.orEmpty()
+        return Expr.Attr(if (source == "call") "$source.$name" else name, relations)
+    }
+
+    private fun relationPath(json: JsonValue, path: String): List<String> {
+        val relations = arr(json, path)
+        if (relations.isEmpty()) throw PackageFormatException(path, "der Relationspfad ist leer")
+        return relations.mapIndexed { index, relation ->
+            val step = "$path[$index]"
+            strValue(relation, step).also { matches(it, IDENTIFIER, step) }
+        }
     }
 
     private fun literal(type: String, value: JsonValue, path: String): Expr.Literal = when (type) {
@@ -466,9 +483,10 @@ object RulePackageReader {
         throw PackageFormatException(failure.path, failure.reason, processDefinition = true)
     }
 
-    /** Tiefe nach SPEC-460 Nr. 11: 1 plus die des tiefsten Arguments, bei `attr` ohne `path` 1. */
+    /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */
     fun depth(expr: Expr): Int = when (expr) {
-        is Expr.Literal, is Expr.Attr -> 1
+        is Expr.Literal -> 1
+        is Expr.Attr -> 1 + expr.path.size
         is Expr.Call -> 1 + expr.args.maxOf(::depth)
     }
 

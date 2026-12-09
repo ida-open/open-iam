@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.rules
 
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -9,7 +10,9 @@ import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.model.RulePackage
+import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -71,6 +74,47 @@ class RuleCheckerTest {
             ),
             graph,
         )
+    }
+
+    @Test
+    fun `Relationspfad führt den Endtyp und erhält Zyklen über Typgrenzen`() {
+        val first = identity.copy(relationDefinitions = listOf(RelationDefinition("unit", "unit", 0, 1)))
+        val second = identity.copy("unit", relationDefinitions = listOf(RelationDefinition("member", "identity", 0, 1)))
+        val definitions = mapOf(first.typeId to first, second.typeId to second)
+        val reference = pathAttribute("given_name", "unit")
+        val checked = RuleChecker.check(pkg(rule("source", "display_name", reference)), definitions::get, declarations)
+        assertEquals(setOf(AttributeRead("unit", "given_name", listOf("unit"))), checked.single().readPaths)
+        assertEquals(setOf(AttributeRef("unit", "given_name")), checked.single().reads)
+        val circular = pkg(
+            rule("source", "display_name", pathAttribute("sort_name", "unit")),
+            rule("target", "sort_name", pathAttribute("display_name", "member"), "unit"),
+            schemaRefs = """["identity", "unit"]""",
+        )
+        assertEquals(ErrorCode.RULE_CYCLE_DETECTED, code { RuleChecker.check(circular, definitions::get, declarations) })
+    }
+
+    @Test
+    fun `unbekannte Relationen und unpassende Endtypen werden vor der Aktivierung abgewiesen`() {
+        val first = identity.copy(relationDefinitions = listOf(
+            RelationDefinition("unit", "unit", 0, 1), RelationDefinition("many", "unit", 0, null),
+        ))
+        val second = identity.copy("unit")
+        val definitions = mapOf(first.typeId to first, second.typeId to second)
+        val broken = listOf(pathAttribute("given_name", "unknown"), pathAttribute("active", "unit"),
+            pathAttribute("given_name", "many"))
+        broken.forEach { expression ->
+            assertEquals(ErrorCode.RULE_PACKAGE_REJECTED,
+                code { RuleChecker.check(pkg(rule("source", "display_name", expression)), definitions::get, declarations) })
+        }
+        assertThrows<PackageFormatException> { pkg(rule("source", "display_name", pathAttribute("given_name"))) }
+        assertThrows<PackageFormatException> {
+            pkg(rule("source", "display_name", pathAttribute("given_name", *Array(32) { "unit" })))
+        }
+    }
+
+    private fun pathAttribute(name: String, vararg path: String): String {
+        val jsonPath = path.joinToString(",") { "\"$it\"" }
+        return """{"op":"attr","source":"resource","name":"$name","path":[$jsonPath]}"""
     }
 
     @Test

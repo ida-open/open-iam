@@ -13,10 +13,14 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -130,6 +134,75 @@ class RecalculationTest {
         assertEquals(2, state.outbox.size)
         assertEquals(job.causes, state.outbox.last().second.causes)
         assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single().status)
+    }
+
+    @Test
+    fun `Attributänderung am selben Typ gilt nicht als direkter Zugriff eines Relationspfads`() {
+        val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
+            relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
+        )
+        val withPaths = StubCatalog(listOf(snapshot)).apply {
+            activate(a, """
+                {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["identity"],"rules":[
+                  {"ruleId":"managername","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                    "attributeId":"display_name","value":{"op":"attr","source":"resource","name":"given_name",
+                      "path":["manager"]}}}
+                ]}
+            """.trimIndent())
+        }
+        val local = RecalculationScheduler(RuleStands(withPaths, ProcessDeclarations(emptyList())), jobs, clock)
+        val source = ObjectInstance(a, UUID(0, 33), "identity", "", 1, names("Ada", "Lovelace"))
+        val updated = source.copy(version = 2, properties = names("Augusta", "Lovelace"))
+        val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            assertEquals(source.id, local.schedule(tx, a, null, source, causes).single().objectId)
+            assertTrue(local.schedule(tx, a, source, updated, causes).isEmpty())
+        }
+        assertEquals(1, jobsOf(a).size)
+    }
+
+    @Test
+    fun `rechtewirksamer Schreibwert mit transitivem Pfad bleibt ohne gebundene Urheber unverändert`() {
+        val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
+            relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
+        )
+        val withPaths = StubCatalog(listOf(snapshot)).apply {
+            activate(a, """
+                {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["identity"],"rules":[
+                  {"ruleId":"managername","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                    "attributeId":"search_name","value":{"op":"attr","source":"resource","name":"given_name",
+                      "path":["manager"]}}}
+                ]}
+            """.trimIndent())
+            activate(a, """
+                {"formatVersion":"1","packageId":"anzeige","version":"1","schemaRefs":["identity"],"rules":[
+                  {"ruleId":"anzeige","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                    "attributeId":"display_name","value":{"op":"attr","source":"resource","name":"search_name"}}}
+                ]}
+            """.trimIndent())
+        }
+        val source = create()
+        val row = stored(source)
+        val storedInput = row.copy(properties = row.properties + ("search_name" to TypedValue.Text("aus einem Pfad")))
+        val job = RecalculationJob(
+            a, UUID(0, 99), source.objectId, "identity", RuleVersion("anzeige", "1"), source.objectId, 1,
+            CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), RecalculationStatus.PENDING, 0, now, 0, null,
+        )
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            assertTrue(objects.update(tx, a, storedInput, row.version))
+            jobs.insert(tx, a, job)
+        }
+        val rights = RecalculationRightsSource { _, _ ->
+            RecalculationRights(ModelRecalculationRights(ModelStand("policy", "1", 1),
+                mapOf("identity" to setOf("display_name"))), emptyMap())
+        }
+        val worker = RecalculationRunner(
+            unitOfWork, InMemoryTenants(tenantStates), jobs, objects,
+            RuleStands(withPaths, ProcessDeclarations(emptyList())), component, clock, SharedCounter, rights,
+        )
+        assertEquals(JobOutcome.RETRY, worker.process(checkNotNull(worker.claim(a)).single()))
+        assertEquals(storedInput, stored(source))
+        assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
     }
 
     @Test

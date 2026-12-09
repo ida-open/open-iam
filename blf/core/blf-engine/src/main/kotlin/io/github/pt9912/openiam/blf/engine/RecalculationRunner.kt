@@ -11,7 +11,9 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -65,8 +67,9 @@ class RecalculationRunner(
     private val random: Random = Random.Default,
     private val transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
     provenanceOutbox: OutboxStore? = null,
+    relations: RelationStore? = null,
 ) : BackgroundWorkPort {
-    private val preparation = RecalculationPreparation(stands, rights, writer)
+    private val preparation = RecalculationPreparation(stands, rights, writer, objects, relations)
     private val proof = provenanceOutbox?.let { InitialCalculationProof(jobs, it) }
 
     init {
@@ -201,7 +204,7 @@ class RecalculationRunner(
         val current = jobs.find(tx, tenantId, job.jobId, forUpdate = true) ?: throw Fenced()
         if (!held(job, current)) throw Fenced()
         if (prepared == null) throw changed()
-        val stored = objects.find(tx, tenantId, current.typeId, current.objectId, forUpdate = true)
+        val stored = lockBasis(tx, current, prepared)
         if (stored?.version != prepared.objectVersion) throw changed()
         if (stored != null && prepared.changed != null) {
             if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
@@ -211,6 +214,23 @@ class RecalculationRunner(
             finish(tx, current)
         }
         return JobOutcome.COMPLETED
+    }
+
+    private fun lockBasis(
+        tx: Transaction,
+        job: RecalculationJob,
+        prepared: RecalculationPreparation.Prepared,
+    ): ObjectInstance? {
+        if (prepared.pathObjects.isEmpty()) {
+            return objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = true)
+        }
+        val root = ReadObject(job.typeId, job.objectId)
+        val locked = prepared.pathObjects.sortedWith(compareBy({ it.typeId }, { it.id.toString() })).associateWith {
+            objects.find(tx, job.tenantId, it.typeId, it.id, forUpdate = true) ?: throw changed()
+        }
+        val source = locked.getValue(root)
+        if (preparation.prepare(tx, job, source) != prepared) throw changed()
+        return source
     }
 
     private fun finish(tx: Transaction, current: RecalculationJob) {

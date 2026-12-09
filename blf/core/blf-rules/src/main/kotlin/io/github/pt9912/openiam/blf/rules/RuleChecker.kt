@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.blf.rules
 
+import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
@@ -18,12 +20,13 @@ import io.github.pt9912.openiam.blf.model.Trigger
 /** Ein Attribut an einem Typ. */
 data class AttributeRef(val typeId: String, val attributeId: String)
 
-/** Eintrag des `dependencyGraph` (SPEC-027): was eine Regel liest und schreibt; Pfade gibt es auf diesem Weg nicht. */
+/** Eintrag des `dependencyGraph` (SPEC-027); gelesene Attribute tragen den Endtyp und den Pfad je Zugriff. */
 data class RuleDependency(
     val packageId: String,
     val ruleId: String,
     val reads: Set<AttributeRef>,
     val writes: AttributeRef,
+    val readPaths: Set<AttributeRead> = reads.map { AttributeRead(it.typeId, it.attributeId, emptyList()) }.toSet(),
 )
 
 /**
@@ -52,7 +55,7 @@ object RuleChecker {
             when (val effect = rule.effect) {
                 is Effect.Decide -> {
                     rule.condition?.let { condition ->
-                        val type = typeOf(condition, snapshot, mutableSetOf()) { exprPath, reason ->
+                        val type = typeOf(condition, snapshot, snapshots, mutableSetOf()) { exprPath, reason ->
                             reject(pkg, rule.ruleId, "$path.when$exprPath", reason)
                         }
                         if (type != AttributeType.BOOLEAN) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
@@ -64,13 +67,16 @@ object RuleChecker {
                     if (target == null || !target.calculated) {
                         reject(pkg, rule.ruleId, "$path.effect.attributeId", "kein @Calculated-Attribut des Typs")
                     }
-                    val reads = mutableSetOf<AttributeRef>()
-                    val type = typeOf(effect.value, snapshot, reads) { exprPath, reason ->
+                    val reads = mutableSetOf<AttributeRead>()
+                    val type = typeOf(effect.value, snapshot, snapshots, reads) { exprPath, reason ->
                         reject(pkg, rule.ruleId, "$path.effect.value$exprPath", reason)
                     }
                     if (type != target.type)
                         reject(pkg, rule.ruleId, "$path.effect.value", "Typ passt nicht zum Attribut")
-                    RuleDependency(pkg.packageId, rule.ruleId, reads, AttributeRef(rule.typeId, effect.attributeId))
+                    RuleDependency(
+                        pkg.packageId, rule.ruleId, reads.map { AttributeRef(it.typeId, it.attributeId) }.toSet(),
+                        AttributeRef(rule.typeId, effect.attributeId), reads,
+                    )
                 }
             }
         }
@@ -113,7 +119,7 @@ object RuleChecker {
                     }
                 }
                 is Step.ApplyCommand -> step.fields.forEach { (name, expr) ->
-                    val type = typeOf(expr, snapshot, mutableSetOf()) { exprPath, reason ->
+                    val type = typeOf(expr, snapshot, snapshots, mutableSetOf()) { exprPath, reason ->
                         invalid("$stepPath.fields.$name$exprPath", reason)
                     }
                     val declared = declarations.command(step.commandType)?.fields?.firstOrNull { it.name == name }?.type
@@ -173,15 +179,18 @@ object RuleChecker {
     private fun typeOf(
         expr: Expr,
         snapshot: SchemaSnapshot,
-        reads: MutableSet<AttributeRef>,
+        snapshots: (String) -> SchemaSnapshot?,
+        reads: MutableSet<AttributeRead>,
         fail: (String, String) -> Nothing,
     ): AttributeType {
         fun args(call: Expr.Call): List<AttributeType> =
-            call.args.mapIndexed { index, arg -> typeOf(arg, snapshot, reads) { p, r -> fail(".args[$index]$p", r) } }
+            call.args.mapIndexed { index, arg ->
+                typeOf(arg, snapshot, snapshots, reads) { p, r -> fail(".args[$index]$p", r) }
+            }
 
         return when (expr) {
             is Expr.Literal -> expr.type
-            is Expr.Attr -> attrType(expr, snapshot, reads, fail)
+            is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail)
         }
     }
@@ -189,12 +198,28 @@ object RuleChecker {
     private fun attrType(
         expr: Expr.Attr,
         snapshot: SchemaSnapshot,
-        reads: MutableSet<AttributeRef>,
+        snapshots: (String) -> SchemaSnapshot?,
+        reads: MutableSet<AttributeRead>,
         fail: (String, String) -> Nothing,
     ): AttributeType {
-        if (expr.name == Expr.Attr.ID) return AttributeType.UUID
-        val declaration = snapshot.attributes[expr.name] ?: fail("", "kein Attribut des Typs")
-        reads += AttributeRef(snapshot.typeId, expr.name)
+        val end = expr.path.foldIndexed(snapshot) { index, owner, relationId ->
+            val at = ".path[$index]"
+            val relation = owner.relationDefinitions.firstOrNull { it.relationId == relationId }
+                ?: fail(at, "keine deklarierte Relation des Typs ${owner.typeId}")
+            if (relation.max != 1) fail(at, "Relationssammlungen benötigen die Listenauswertung")
+            snapshots(relation.targetTypeId) ?: fail(at, "kein registrierter Zieltyp")
+        }
+        if (expr.name == Expr.Attr.ID) {
+            if (expr.path.isNotEmpty()) reads += AttributeRead(end.typeId, expr.name, expr.path)
+            return AttributeType.UUID
+        }
+        val declaration = end.attributes[expr.name] ?: fail("", "kein Attribut des Typs")
+        if (expr.path.isNotEmpty() && end.propertyDefinitions.first { it.attributeId == expr.name }.pseudonymization !=
+            Pseudonymization.NONE
+        ) {
+            fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
+        }
+        reads += AttributeRead(end.typeId, expr.name, expr.path)
         return declaration.type
     }
 

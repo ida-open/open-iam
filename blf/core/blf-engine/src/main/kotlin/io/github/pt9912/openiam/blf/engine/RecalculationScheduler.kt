@@ -66,7 +66,9 @@ class RecalculationScheduler(
             val affected = if (changed == null) {
                 rules.isNotEmpty()
             } else {
-                rules.any { rule -> rule.reads.any { it.typeId == after.typeId && it.attributeId in changed } }
+                rules.any { rule -> rule.readPaths.any {
+                    it.path.isEmpty() && it.typeId == after.typeId && it.attributeId in changed
+                } }
             }
             if (!affected) return@mapNotNull null
             val existing = jobs.findByCause(
@@ -86,7 +88,8 @@ class RecalculationScheduler(
             ).also { jobs.insert(tx, tenantId, it) }
         }
         if (trackOpenInputs) {
-            val read = active.flatMap { it.graph }.flatMap { it.reads }.filter { it.typeId == after.typeId }
+            val read = active.flatMap { it.graph }.flatMap { it.readPaths }
+                .filter { it.path.isEmpty() && it.typeId == after.typeId }
             val changedInputs = read.map { it.attributeId }.toSet().intersect(changed ?: after.properties.keys)
             val inputs = changedInputs.sorted().map<String, String?> { it } + if (before == null) listOf(null)
                 else emptyList()

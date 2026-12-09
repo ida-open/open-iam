@@ -14,9 +14,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
 · [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
-[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
+[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) ·
+[LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler)
 
-**Berührte Spec-Stellen:** SPEC-186 · SPEC-460 · SPEC-461
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 · SPEC-461
 
 **Verantwortlich:** Codex (Zweig `slice-281`).
 
@@ -33,12 +34,16 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein berechnetes Attribut kann über einen deklarierten Max-1-Relationspfad ein Attribut des Zielobjekts
-lesen.
+**Ziel:** Ein berechnetes Attribut liest über einen deklarierten Max-1-Relationspfad am Zielobjekt.
+Die Teilmenge führt `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`.
 
 **Abgrenzung**
 
-- Mehrfachpfade und Listen trägt Slice 285. Die Auswahl der neu zu berechnenden Objekte trägt Slice 282.
+- Mehrfachpfade und Listen trägt Slice 285. Die Auswahl der neu zu berechnenden Objekte und die Bindung der Urheber
+  des Relationspfads trägt Slice 282. Bis zu deren Bindung nutzt der Läufer `POLICY_UNAVAILABLE` für rechtewirksame
+  Änderungen mit direkten oder transitiven Relationspfaden im aktiven oder gepinnten Graphen.
+- Diese Lieferung wertet skalare Pfade für `SET_CALCULATED_ATTRIBUTE` aus. Die Prozess- und Policy-Eingänge sowie
+  die geschützte Auswertung pseudonymisierter Werte behalten ihren bisherigen Umfang.
 
 ## 2. Definition of Done
 
@@ -72,7 +77,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Paketleser, `RuleChecker`, `Evaluator` und lesender Relationsport | update | Vorwärtslesung für Berechnung und ihre Gegenfälle |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `RecalculationRunner` und Referenzkomposition | update | Mandantengebundener Leser, Abgleich gesperrter Eingaben beim Abschluss |
+| `RuleCheckerTest`, `RelationEvaluationBudgetTest`, `RelationPathDurchstichTest` | neu / update | Typgrenze, Eingabe- und Tiefengrenzen, vorhandener Auftrag im abgeleiteten PostgreSQL-Schema |
 
 ## 4. Trigger
 
@@ -104,7 +110,14 @@ dasteht.
 - Ein gemeinsamer Paketleser könnte Pfade an einem Verbraucher zulassen, dessen Kontext keinen Relationsleser
   übergibt. Slice 244 arbeitet in eigener Arbeitskopie an den Auslösern. Beim Integrieren sind die
   jeweiligen Änderungen in Paketleser und Regelprüfung gemeinsam zu halten. Die Relationsauflösung zählt Tiefe,
-  Schritte und Eingabeumfang nach `SPEC-186`.
+  Schritte und Eingabeumfang nach `SPEC-186`. Die reine Auswertung verarbeitet die vorbereitete Pfadsicht und nennt
+  je deterministischer Überschreitung den `limit`-Namen nach `SPEC-047`.
+- Die Übernahme des Limit-Namens in den Decision Trace und `maxDuration` gehören zur Bindung von `BusinessLogicRuntime`.
+- Der erneute Vergleich beim Abschluss setzt voraus, dass Relationsschreiber die Quellzeile vor der Mutation sperren
+  nach [`SPEC-441`](../../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 b).
+  Die produktive Bindung für lokale und über Messaging beobachtete Relationsänderungen trägt Slice 288.
+- Nach einem Paketwechsel erfordert die genaue Urheberprüfung gespeicherter Zwischenwerte ihre Herkunft. Die Prüfung
+  auf Pfadkanten im aktiven und gepinnten Graphen erfasst keine überholte Kante außerhalb beider Graphen.
 - Die Zyklusprüfung folgt dem Endtyp und Attribut auch für Kanten mit nichtleerem Pfad.
 
 ## 7. Closure-Notiz
