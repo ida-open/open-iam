@@ -1,14 +1,15 @@
 # CO-004: Persistenzweg ohne CommandLedger, RecordViolation, Schemaressource und Audit-Form
 
-**Status:** Aktiv.
+**Status:** Aufgelöst.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-09.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-09. **Aufgelöst:** 2026-12-09.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation.
 Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
 
-**Geltungsbereich:** Teil 4b. Einbindung des Audit-Verifiers und Lesart leerer Strukturen.
+**Geltungsbereich:** Persistenzweg und Audit-Form. Teil 4b umfasst den produktiven Verifier
+und die Governance-Hashprojektion nach SPEC-123 und SPEC-314 Nr. 4 c).
 
 **Folge-Slice:**
 [slice-265](../planning/done/wave-003-persistenz/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
@@ -100,13 +101,13 @@ Review und Verifikation prüfen die Ausnahme und halten den Beleg für ihre Aufl
 
 ## Verifikation (nach Auflösung)
 
-- [ ] Teil 4b ist nach seinem Trigger aufgelöst und in der Geschichte vermerkt. Teile 1 bis 4 sind aufgelöst.
+- [x] Teil 4b ist nach seinem Trigger aufgelöst und in der Geschichte vermerkt. Teile 1 bis 4 sind aufgelöst.
 - [x] Je Zusage der Teile 1 bis 3 ein Gegenfall (Verifikation von `slice-053`).
 - [x] Je Zusage aus `slice-055` ein Fall, rot unter Mutation (Review von `slice-055`: M1 bis M10; Closure: drei
       Mutationen am `AssignmentGate`).
 - [x] `slice-053` und `slice-055` liegen in `done/`.
-- [ ] `make gates` grün.
-- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
+- [x] `make gates` grün.
+- [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`).
 
 ## Geschichte
 
@@ -121,3 +122,4 @@ Review und Verifikation prüfen die Ausnahme und halten den Beleg für ihre Aufl
 | 2026-12-08 | Teile 1 bis 3 aufgelöst. PostgreSQL belegt Ledger, strukturierte Fehlerabbildung und die installierten IAM-Modulressourcen. Teil 4b bleibt aktiv. | [Verifikation](../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md) auf `f4f0eca3` |
 | 2026-12-08 | Der Speicheranteil von Teil 4b ist belegt. Beide Ketten lesen die vollständigen Feldgruppen online und im Archiv. Die Verifier-Bindung bleibt offen. | [Verifikation von Slice 265](../../reviews/2026-12-08-slice-265-verifikation.md) |
 | 2026-12-09 | Weiter aktiv für die Verifier-Bindung und die Governance-Hashform in Teil 4b. Beide Ketten lesen die gespeicherten Feldgruppen. Slice 273 trägt den verbleibenden Prüfpfad. | [Audit der Persistenzwelle](../planning/done/wave-003-persistenz-results.md#carveout-audit) |
+| 2026-12-09 | Teil 4b aufgelöst. Die produktive Prüfung liest beide Ketten, rekonstruiert die Governance-Hashform und belegt Prüfpunkt-Signaturen nach dem Rücklesen sowie Betreiber-Befunde mit Scope und Exit-Code. | [Nachverifikation von Slice 273](../../reviews/2026-12-09-slice-273-verifikation-r2.md) |
