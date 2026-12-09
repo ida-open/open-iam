@@ -14,6 +14,15 @@ Katalog und Altwerte nach einem Abbruch und nach erfolgreichem Commit.
 Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
 Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
 Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
+Die Herkunftsprobe prüft die gebundene Version und das tatsächliche Ereignis bei Anlage, Änderung und
+Neuberechnung, Rollback mit Outbox, Lesefehler, den getrennten Altbestand, Schutz und Löschung. Die
+Legacy-Historien erhalten die Herkunftsspalte über die erzeugte Differenz ihrer neutralen Schema-Projektion.
+Der Upgrade-Nachweis prüft beide physischen Katalogprofile am gebundenen Installationseinstieg. Ein abweichender
+Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt mit delegiertem Objektspeicher über
+den ausdrücklich gebundenen Herkunftsport. Der Typ `audit_history` lässt seine Objekttabelle unverändert.
+Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen.
+
+
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
 über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.
@@ -84,6 +93,17 @@ eine neue Komposition zu. Der persistente Beleg des Testhandlers belegt die einm
 Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neuberechnungsanschlüsse.
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
+
+Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
+Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen
+zweiten Commit zwischen Modell- und Graphlesung sowie den regulären Objektport. Signierte
+Prozess- und Zeitregeln und fehlende Relationsziele belegen Entscheidung und Fehlerpfade.
+Eine wartende Liste sieht den Rechteentzug nach der üblichen exklusiven Sperre auch beim ersten
+Zählereintrag. Die blockierte Graphabfrage und die kalte Modellabfrage nach einer verzögerten
+Metadatenabfrage belegen die Restfrist. Bei einer nicht lesbaren Relation liefert der direkte
+Policy-Port den Fehler und kann in derselben Transaktion lesen. Ein Sperrkonflikt erreicht den
+Transaktionsträger. Das Produktprofil der IAM-Komposition hat seine eigene
+Freigabe.
 
 ## Grenze — was das Grün nicht abdeckt
 

@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.PseudonymVault
@@ -157,8 +158,16 @@ class Basiskomposition(
     ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("blf-security"))
-    private val objectStore: ObjectStore = registry?.let { PostgresRegisteredObjectStore(it.snapshots) }
-        ?: PostgresObjectStore()
+    private val objectPersistence = if (registry == null) {
+        val store = PostgresObjectStore()
+        ObjectPersistence(store, store)
+    } else {
+        val store = PostgresRegisteredObjectStore(registry.snapshots)
+        ObjectPersistence(store, store)
+    }
+    private val objectStore = objectPersistence.store
+
+    private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
@@ -226,6 +235,7 @@ class Basiskomposition(
         relationAccess = typeRegistry.markings::portAccess,
         initialized = initialized::get,
         deletionVault = pseudonymVault,
+        versionProvenance = objectPersistence.versionProvenance,
     )
 
     val commands: ObjectCommandPort = objects

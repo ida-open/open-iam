@@ -4,21 +4,36 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import java.nio.file.Files
 import java.nio.file.Path
+import java.sql.Connection
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
 import org.snakeyaml.engine.v2.schema.CoreSchema
 
+/** Artefakte des unter exklusiver Katalogprüfung installierten Übergangs. */
+internal interface CatalogBoundUpgradePlan {
+    val ddl: String
+    val tables: Set<String>
+    val sourceDigest: String
+    val targetDigest: String
+    val ddlDigest: String
+    val reportDigest: String
+    fun catalogTables(connection: Connection): Set<String> = tables
+    fun checkCatalog(connection: Connection, target: Boolean) = Unit
+}
+
 /** Bindet die neutralen Dateien an den zulässigen Teil des PostgreSQL-Migrationsplans. */
-internal class RegistryTextUpgradePlan(directory: Path) {
+internal class RegistryTextUpgradePlan(directory: Path) : CatalogBoundUpgradePlan {
     private val source = Files.readString(directory.resolve("source.yaml"))
     private val target = Files.readString(directory.resolve("target.yaml"))
     private val reportText = Files.readString(directory.resolve("report.json"))
-    val ddl: String = Files.readString(directory.resolve("up.sql"))
-    val tables: Set<String> = tablesOf(source).also { require(it == tablesOf(target)) { "Geänderte Tabellenmenge" } }
-    val sourceDigest: String = Sha256.hex(source)
-    val targetDigest: String = Sha256.hex(target)
-    val ddlDigest: String = Sha256.hex(ddl)
-    val reportDigest: String = Sha256.hex(reportText)
+    override val ddl: String = Files.readString(directory.resolve("up.sql"))
+    override val tables: Set<String> = tablesOf(source).also {
+        require(it == tablesOf(target)) { "Geänderte Tabellenmenge" }
+    }
+    override val sourceDigest: String = Sha256.hex(source)
+    override val targetDigest: String = Sha256.hex(target)
+    override val ddlDigest: String = Sha256.hex(ddl)
+    override val reportDigest: String = Sha256.hex(reportText)
 
     init {
         val report = JsonReader.read(reportText) as Map<*, *>

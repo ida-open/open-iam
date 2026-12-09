@@ -19,6 +19,12 @@ object Referenzschema {
     fun registry(registry: TypeRegistry): PostgresSchemaFile =
         PostgresSchema.derive(registry.snapshots, javaClass.classLoader, module)
 
+    /** Neutrale Modulergänzung zur installierten Legacy-Basis. */
+    fun legacy(): PostgresSchemaFile = PostgresSchema.deriveExtension(
+        javaClass.classLoader, module,
+        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand"),
+    )
+
     /** Neutrale Ein-Tabellen-Ergänzung für das Upgrade des Berechnungsstands. */
     fun recalculationStands(): PostgresSchemaFile =
         PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf("blf_recalculation_stand"))
@@ -44,6 +50,27 @@ object Referenzschema {
             }
             return
         }
+        if (profile == "provenance-upgrade-projection") {
+            val neutral = System.getenv("OPENIAM_PROVENANCE_UPGRADE_SCHEMA")?.takeIf(String::isNotBlank)?.let {
+                Files.readString(Path.of(it))
+            } ?: checkNotNull(javaClass.getResource("/schema/legacy-history-provenance.yaml")).readText()
+            ObjectVersionProvenanceUpgrade.project(Path.of(args.first()), neutral)
+            return
+        }
+        if (profile == "provenance-upgrade-plan") {
+            ObjectVersionProvenanceUpgrade.prepare(
+                Path.of(args.first()), requiredEnv("OPENIAM_PROVENANCE_UPGRADE_REVISION"),
+                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL")) },
+                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL")) },
+            )
+            return
+        }
+        if (profile == "provenance-upgrade") {
+            ObjectVersionProvenanceUpgrade.install(Path.of(args.first())) {
+                DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_JDBC_URL"))
+            }
+            return
+        }
         if (profile == "recalculation-stand-upgrade") {
             installRecalculationStands(Path.of(args.first())) {
                 DriverManager.getConnection(requiredEnv("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))
@@ -51,10 +78,7 @@ object Referenzschema {
             return
         }
         val schema = when (profile) {
-            "legacy" -> PostgresSchema.deriveExtension(
-                javaClass.classLoader, module,
-                setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand"),
-            )
+            "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
             "recalculation-stand" -> recalculationStands()
             else -> error("Unbekanntes Schemaprofil")

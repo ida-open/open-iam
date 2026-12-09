@@ -50,7 +50,10 @@ internal object SnapshotSchemaTables {
     }
 
     private fun historyTable(): SchemaTable = SchemaTable(
-        objectColumns + ("state" to SchemaColumn(SchemaColumnType.JSON, required = true)),
+        objectColumns + mapOf(
+            "state" to SchemaColumn(SchemaColumnType.JSON, required = true),
+            "provenance" to SchemaColumn(SchemaColumnType.JSON),
+        ),
         objectKey + "version",
     )
 

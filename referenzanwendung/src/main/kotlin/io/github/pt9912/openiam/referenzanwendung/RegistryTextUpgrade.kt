@@ -13,11 +13,24 @@ object RegistryTextUpgrade {
         revision: String,
         sourceConnections: () -> Connection,
         targetConnections: () -> Connection,
+    ) = prepareBound(directory, revision, RegistryTextUpgradePlan(directory), sourceConnections, targetConnections)
+
+    internal fun prepareBound(
+        directory: Path,
+        revision: String,
+        plan: CatalogBoundUpgradePlan,
+        sourceConnections: () -> Connection,
+        targetConnections: () -> Connection,
     ) {
         require(revision.matches(Regex("[A-Za-z0-9._-]{1,128}"))) { "Ungültige Migrationsrevision" }
-        val plan = RegistryTextUpgradePlan(directory)
-        val source = sourceConnections().use { catalogDigest(it, plan.tables) }
-        val target = targetConnections().use { catalogDigest(it, plan.tables) }
+        val source = sourceConnections().use {
+            plan.checkCatalog(it, target = false)
+            catalogDigest(it, plan.tables)
+        }
+        val target = targetConnections().use {
+            plan.checkCatalog(it, target = true)
+            catalogDigest(it, plan.tables)
+        }
         Files.writeString(directory.resolve("upgrade.properties"), listOf(
             "revision=$revision",
             "source.schema=${plan.sourceDigest}",
@@ -29,12 +42,14 @@ object RegistryTextUpgrade {
         ).joinToString("\n", postfix = "\n"))
     }
 
-    fun install(directory: Path, connections: () -> Connection) {
+    fun install(directory: Path, connections: () -> Connection) =
+        installBound(directory, RegistryTextUpgradePlan(directory), connections)
+
+    internal fun installBound(directory: Path, plan: CatalogBoundUpgradePlan, connections: () -> Connection) {
         val manifest = Properties()
         Files.newBufferedReader(directory.resolve("upgrade.properties")).use(manifest::load)
         fun required(key: String) = requireNotNull(manifest.getProperty(key)?.takeIf(String::isNotBlank)) { key }
         val revision = required("revision")
-        val plan = RegistryTextUpgradePlan(directory)
         require(required("source.schema") == plan.sourceDigest) { "Abweichende Ausgangsdatei: $revision" }
         require(required("target.schema") == plan.targetDigest) { "Abweichende Zieldatei: $revision" }
         require(required("ddl") == plan.ddlDigest && required("report") == plan.reportDigest) {
@@ -46,12 +61,14 @@ object RegistryTextUpgrade {
             require(connection.autoCommit)
             connection.autoCommit = false
             try {
-                val lockedTables = plan.tables.joinToString { "public.$it" }
+                val lockedTables = (plan.catalogTables(connection) + plan.tables).sorted().joinToString { "public.$it" }
                 connection.createStatement().use { statement ->
                     statement.execute("SET LOCAL search_path TO public")
                     statement.execute("LOCK TABLE $lockedTables IN ACCESS EXCLUSIVE MODE")
+                    plan.checkCatalog(connection, target = false)
                     check(source == catalogDigest(connection, plan.tables)) { "Abweichender Ausgangskatalog: $revision" }
                     statement.execute(plan.ddl)
+                    plan.checkCatalog(connection, target = true)
                     check(target == catalogDigest(connection, plan.tables)) { "Abweichender Zielkatalog: $revision" }
                 }
                 connection.commit()

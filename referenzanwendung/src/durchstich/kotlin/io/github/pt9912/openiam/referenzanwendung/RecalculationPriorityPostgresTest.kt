@@ -82,6 +82,7 @@ class RecalculationPriorityPostgresTest {
             val saved = fixture.values(id)
             assertEquals(mapOf(FIRST to TypedValue.Text("old"), SECOND to TypedValue.Text("keep")), saved.properties)
             assertEquals(2L, saved.version)
+            fixture.assertVersionProvenance(older, saved.version)
             assertEquals(mapOf(FIRST to old.sequence), fixture.markers(id))
             assertEquals(before.size + 1, fixture.events().size)
             assertEquals(RecalculationStatus.IN_PROGRESS, fixture.row(newer)?.status)

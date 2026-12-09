@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -143,6 +145,19 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
     }
 
     fun events() = read { PostgresOutboxStore().unhandled(it, tenant, 100).map { e -> e.eventId } }
+
+    fun assertVersionProvenance(job: RecalculationJob, version: Long) = read { tx ->
+        val objectId = job.objectId
+        val row = store.read(tx, tenant, TYPE, objectId, version, version).single()
+        val outbox = PostgresOutboxStore()
+        val event = outbox.unhandled(tx, tenant, 100).last { it.aggregateId == objectId }
+        assertEquals(job.causes, event.causes)
+        assertEquals(
+            ObjectVersionProvenance(job.causes,
+                ObjectVersionEvent(event.eventId, event.occurredAt, job.jobId.toString())),
+            row.provenance,
+        )
+    }
 
     fun erase(id: UUID, expectedVersion: Long): Boolean =
         read { store.delete(it, tenant, TYPE, id, expectedVersion) }

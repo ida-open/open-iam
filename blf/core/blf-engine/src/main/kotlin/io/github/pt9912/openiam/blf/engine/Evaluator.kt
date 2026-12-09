@@ -52,6 +52,7 @@ object Evaluator {
         val result = when (expr) {
             is Expr.Literal -> Evaluated(expr.value, expr.type == AttributeType.UUID)
             is Expr.DecimalLiteral -> Evaluated(expr.value)
+            is Expr.DateTimeLiteral -> Evaluated(expr.value)
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }

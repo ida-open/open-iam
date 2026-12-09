@@ -78,8 +78,13 @@ class RegistryTextUpgradeDurchstichTest {
     private fun assertRegistryDerivation(historicalUrl: String, historical: ByteArray) {
         val affected = setOf(TABLE, HISTORY)
         val current = PostgresSchema.derive(snapshots, javaClass.classLoader, emptyList()).toByteArray()
-        assertEquals(schemaTables(historical, affected).decodeToString(), schemaTables(current, affected).decodeToString())
-        val registryUrl = installProbeDdl("registry_text_current", generatePostgresDdl(work, schemaTables(current, affected)))
+        val currentTables = schemaTables(current, affected).decodeToString()
+        val provenance = "      provenance: { type: json }"
+        val historyStart = "  $HISTORY:\n    columns:\n      id: { required: true, type: uuid }\n"
+        val historicalTables = schemaTables(historical, affected).decodeToString()
+        assertEquals(historicalTables.replace(historyStart, "$historyStart$provenance\n"), currentTables)
+        val textUpgradeTables = currentTables.replace("$historyStart$provenance\n", historyStart).encodeToByteArray()
+        val registryUrl = installProbeDdl("registry_text_current", generatePostgresDdl(work, textUpgradeTables))
         val expected = DriverManager.getConnection(historicalUrl).use { RegistryTextUpgrade.catalogDigest(it, affected) }
         val actual = DriverManager.getConnection(registryUrl).use { RegistryTextUpgrade.catalogDigest(it, affected) }
         assertEquals(expected, actual)
