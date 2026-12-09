@@ -135,6 +135,8 @@ den gleichen Prüfpfad.
 **Start** (`next` → `in-progress`): W004 ist eröffnet, W003 geschlossen. Die Speicherbelege aus 265
 und der Audit-Rollenpfad aus 271 sind verfügbar. Die Spec-Lesart der Governance-Feldtypen und die
 Signer-/Verifier-Byteform wurden anhand der kanonischen Quellen und Produktionsaltwerte geprüft.
+[Vorabreview](../../../reviews/2026-12-09-slice-273-spec.md) und
+[Nachschau](../../../reviews/2026-12-09-slice-273-spec-r2.md) belegen die Festlegung.
 
 - `in-progress` → `next`: Die kompatible Prüfform erfordert eine Migration produktiver Altketten oder
   der Einstieg benötigt erst einen eigenen Operator-Konfigurationsschnitt.
