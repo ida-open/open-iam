@@ -814,7 +814,7 @@ class PostgresRecordStore private constructor(private val installationTables: Se
             UNIQUE_VIOLATION_STATE -> failure.serverField("getConstraint")?.let {
                 if (it == primaryKey) "primary_key" else it
             }
-            RESTRICT_VIOLATION_STATE, FOREIGN_KEY_VIOLATION_STATE, CHECK_VIOLATION_STATE ->
+            RESTRICT_VIOLATION_STATE, FOREIGN_KEY_VIOLATION_STATE, CHECK_VIOLATION_STATE, "23P01" ->
                 failure.serverField("getConstraint")
             NOT_NULL_VIOLATION_STATE -> failure.serverField("getColumn")
             else -> null

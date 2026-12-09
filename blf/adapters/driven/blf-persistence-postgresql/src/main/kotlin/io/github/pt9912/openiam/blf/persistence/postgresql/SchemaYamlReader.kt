@@ -46,13 +46,14 @@ internal object SchemaYamlReader {
 
     private fun document(value: Any?): Map<String, SchemaTable> {
         val root = value.mapping("Dokument").keysWithin("name", "schema_format", "tables", "version")
-        require(root["schema_format"] == "1.0") { "schema_format muss 1.0 sein" }
+        val format = root["schema_format"]
+        require(format == "1.0" || format == "1.1") { "schema_format muss 1.0 oder 1.1 sein" }
         require(root["name"] == "open-iam" && root["version"] == "1.0.0") { "Ungültiger Dokumentkopf" }
-        return root["tables"].mapping("tables").mapValues { (name, value) -> table(name, value) }
+        return root["tables"].mapping("tables").mapValues { (name, value) -> table(name, value, equalityAllowed = format == "1.1") }
             .also { require(it.isNotEmpty()) { "tables ist leer" } }
     }
 
-    private fun table(name: String, value: Any?): SchemaTable {
+    private fun table(name: String, value: Any?, equalityAllowed: Boolean): SchemaTable {
         val fields = value.mapping(name).keysWithin("columns", "primary_key", "constraints", "indices")
         val columns = fields["columns"].mapping("$name.columns").mapValues { (column, value) ->
             column("$name.$column", value)
@@ -60,7 +61,7 @@ internal object SchemaYamlReader {
         return SchemaTable(
             columns = columns,
             primaryKey = fields["primary_key"].names("$name.primary_key"),
-            indices = fields.optionalList("indices").map(::index),
+            indices = fields.optionalList("indices").map { index(it, equalityAllowed) },
             constraints = fields.optionalList("constraints").map { constraint(name, it) },
         )
     }
@@ -89,10 +90,14 @@ internal object SchemaYamlReader {
         return SchemaDecimal(precision, scale)
     }
 
-    private fun index(value: Any?): SchemaIndex {
-        val fields = value.mapping("Index").keysWithin("name", "columns", "unique")
+    private fun index(value: Any?, equalityAllowed: Boolean): SchemaIndex {
+        val fields = value.mapping("Index").keysWithin("name", "columns", "unique", "type")
+        require("type" !in fields || equalityAllowed && fields["type"] == "equality") {
+            "Indexart ist unbekannt oder in diesem Schemaformat unzulässig"
+        }
         return SchemaIndex(
             fields["name"].text("Indexname"), fields["columns"].names("Indexspalten"), fields.flag("unique"),
+            equality = fields["type"] == "equality",
         )
     }
 
