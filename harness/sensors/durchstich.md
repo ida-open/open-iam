@@ -53,6 +53,8 @@ Berechtigung, erfasst die Anlage einer Wurzel und weist beim Replay eine einmali
 Die erlaubte gewöhnliche Relation
 schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeugte
 d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
+Der Quellschutzfall prüft Wertgleichheit und wertfreies Audit. Der fachliche Urheber steht in
+Versionsherkunft und Outbox.
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität

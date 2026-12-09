@@ -108,6 +108,7 @@ import io.github.pt9912.openiam.iam.identity.IdentityMutationGuard
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
 import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
 import io.github.pt9912.openiam.iam.identity.DormantPosition
+import io.github.pt9912.openiam.iam.identity.OrganisationRootCommands
 import io.github.pt9912.openiam.iam.identity.OrganisationRootCreation
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
@@ -330,6 +331,10 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
+    private val organisationRoot = identity?.let {
+        typeRegistry.snapshot("org_unit")?.let { OrganisationRootCreation() }
+    }
+
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
@@ -343,7 +348,7 @@ class Basiskomposition(
                 clock,
             )
         } ?: IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
-        guards = if (identity == null) emptyList() else listOf(IdentityMutationGuard()),
+        guards = identity?.let { listOf(IdentityMutationGuard(it.records)) }.orEmpty(),
         clock = clock,
         recalculation = scheduler,
         ledger = ledger,
@@ -354,14 +359,15 @@ class Basiskomposition(
         initialized = initialized::get,
         deletionVault = pseudonymVault,
         versionProvenance = objectPersistence.versionProvenance,
+        managedCreation = organisationRoot?.binding(),
     )
 
-    val commands: ObjectCommandPort = objects
+    val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
 
     /** Führender Anlagefall des registrierten Organisationsmoduls. */
-    val organisationRootCreation: OrganisationRootCreation? =
-        identity?.let { OrganisationRootCreation(objects::managedCreation) }
-    val queries: ObjectQueryPort = objects
+    val organisationRootCreation: OrganisationRootCommands? =
+        organisationRoot?.let { root -> OrganisationRootCommands(root::create) }
+    val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
 
     /** Liest über die beim Start gebundene Principal- und Ruhenssicht des Identity-Profils. */

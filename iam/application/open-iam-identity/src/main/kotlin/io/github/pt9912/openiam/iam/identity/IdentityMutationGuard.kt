@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationVerdict
@@ -9,11 +11,25 @@ import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WritePath
 
 /** Schützt Organisation und Verantwortlichkeit auf der direkten Objekt- und Relationsschnittstelle. */
-class IdentityMutationGuard : MutationGuard {
+class IdentityMutationGuard(records: RecordStore) : MutationGuard {
+    private val sources = RecordSourceAttributes(records)
     override fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict {
         requireIdentityScope(tx, context.tenantId)
         if (context.path == WritePath.OBJECT_COMMAND && touchesManagedData(change)) {
             return MutationVerdict.Reject(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
+        }
+        for ((before, after) in change.objects) {
+            if (before == null || after == null || before.typeId != "identity") continue
+            val led = sources.led(tx, context.tenantId, before.id)
+            for (id in led) {
+                val former = before.properties[id]
+                val proposed = after.properties[id]
+                if (former == proposed) continue
+                if (former is PseudonymizedValue && proposed != null) {
+                    return MutationVerdict.Reject(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+                }
+                return MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED)
+            }
         }
         return MutationVerdict.Allow
     }

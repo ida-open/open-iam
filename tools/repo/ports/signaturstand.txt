@@ -330,7 +330,7 @@ fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest)
 fun deleteTenant(tenantId: TenantId)
 }
 class AuditedAuthorizationRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
-data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, )
+data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, val actorRecord: ActorRecord? = null, )
 data class Question(val action: String, val resource: Resource)
 interface AuthorizationStep {
 fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller
@@ -538,6 +538,7 @@ POLICY_MODEL_TESTS_FAILED,
 OBJECT_REFERENCED,
 RELATION_INVALID,
 MANAGED_TYPE_WRITE_REJECTED,
+ATTRIBUTE_SOURCE_MANAGED,
 UNIQUENESS_VIOLATED,
 TENANT_CONTEXT_AMBIGUOUS,
 QUERY_ATTRIBUTE_NOT_INDEXED,
@@ -661,7 +662,7 @@ data class Reject(val code: ErrorCode) : MutationVerdict
 fun interface MutationGuard {
 fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
 }
-data class ManagedCreation( val typeId: String, val operation: String, val permission: String, val auditDraft: (AuditEventDraft) -> AuditEventDraft, )
+data class ManagedCreation( val typeId: String, val operation: String, val permission: String, val auditDraft: (AuditEventDraft) -> AuditEventDraft, val bind: (ManagedObjectCreator) -> Unit, )
 fun interface ManagedObjectCreator {
 fun create(context: SecurityContext, commandId: String, values: Map<String, ObjectValue>): ObjectWriteResult
 }

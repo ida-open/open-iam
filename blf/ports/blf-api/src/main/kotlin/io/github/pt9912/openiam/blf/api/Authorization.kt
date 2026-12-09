@@ -144,6 +144,7 @@ data class Caller(
     val principal: Principal,
     val call: Call,
     val identity: CallerIdentity? = null,
+    val actorRecord: ActorRecord? = null,
 )
 
 data class Question(val action: String, val resource: Resource)

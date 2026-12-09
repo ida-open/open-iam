@@ -77,3 +77,37 @@ tables:
       zone: { required: true, type: text }
     primary_key: [tenant_id]
 version: '1.0.0'
+  iam_source:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      source_id: { required: true, type: uuid }
+      state: { required: true, type: text }
+      effective_version: { type: biginteger }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, source_id]
+  iam_source_configuration:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      source_id: { required: true, type: uuid }
+      config_version: { required: true, type: biginteger }
+      columns: { required: true, type: json }
+    primary_key: [tenant_id, source_id, config_version]
+  iam_source_link:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      source_id: { required: true, type: uuid }
+      link_id: { required: true, type: uuid }
+      identity_id: { required: true, type: uuid }
+      key_id: { required: true, type: text }
+      correlation_mac: { required: true, type: text }
+      missing_since: { timezone: true, type: datetime }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, link_id]
+    indices:
+      - { columns: [tenant_id, identity_id], name: iam_source_link_identity, unique: true }
+      - { columns: [tenant_id, key_id, correlation_mac], name: iam_source_link_mac }
+  iam_source_revision:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      revision: { required: true, type: biginteger }
+    primary_key: [tenant_id]

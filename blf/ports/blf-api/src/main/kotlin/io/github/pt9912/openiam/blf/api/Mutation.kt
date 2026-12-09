@@ -37,6 +37,7 @@ data class ManagedCreation(
     val operation: String,
     val permission: String,
     val auditDraft: (AuditEventDraft) -> AuditEventDraft,
+    val bind: (ManagedObjectCreator) -> Unit,
 )
 
 /** Der gebundene Eingang übernimmt die fachlichen Werte eines Anwendungsfalls des führenden Moduls. */

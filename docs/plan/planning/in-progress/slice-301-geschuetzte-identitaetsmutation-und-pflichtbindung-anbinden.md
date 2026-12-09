@@ -94,6 +94,14 @@ Identity-Durchstich bindet die real geprüfte PostgreSQL-Ablage mit betreibersei
 Zugangsdaten aus dem SecretProvider und die Schlüsselverwahrung aus der Principal-Probe.
 Die geschützte Referenz bündelt die lesende und schreibende Identity-Anbindung beim Start.
 
+Der Review-Nachlauf bindet den fachlichen Aufruf vor der Initialisierung mit festen Typ-, Aktions-
+und Auditkennungen. Der Aufrufer erhält das Objektinterface und den gebundenen Organisationsaufruf.
+Die gespeicherten Ursachen führen den ActorRecord aus der gehaltenen Principal-Zuordnung.
+Die Führung gewöhnlicher Identity-Werte liest die wirksame Quellverknüpfung und ihre Spalten unter
+dem Quellenzähler. Die Prüffälle beobachten Gleichheit, Änderung und Abweisung mit Audit.
+Pseudonymisierte Gleichheitsformen und vollständig angewandte Archivbestände bleiben Teil der
+noch ausstehenden Belege für diesen Slice.
+
 Die Prüfungen unterscheiden Replay, einen unzulässigen Objekt- oder Relationsschreibversuch,
 den freigegebenen Pfad des führenden Moduls und den ersten Aufruf mit vollständiger Bindung.
 Die Datenbankprobe hält eine Sperre in einer Transaktion und beobachtet den wartenden

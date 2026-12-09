@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -32,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
@@ -65,7 +67,7 @@ import org.junit.jupiter.api.io.TempDir
 class PrincipalIdentityDurchstichTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
     private val principal = Actor("https://idp.example", "a-person")
-    private val tenants = Mandanten(12)
+    private val tenants = Mandanten(16)
     private val keys = PgLookupKeys()
     private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes))
     private val records = PostgresRecordStore()
@@ -206,6 +208,65 @@ class PrincipalIdentityDurchstichTest {
         } finally {
             executor.shutdownNow()
         }
+    }
+
+    @Test
+    fun `geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest`() {
+        val tenant = tenant()
+        val id = app.commands.create(context(tenant), ObjectCreation(
+            "source-protected-person", "identity", mapOf("x_given_name" to TypedValue.Text("Rita")),
+        )).objectId
+        seedLink(tenant, principal, id)
+        bindSource(tenant, id)
+        val caller = context(tenant, id)
+        val same = app.commands.update(caller, ObjectUpdate(
+            "source-same", "identity", id, 1, mapOf("x_given_name" to TypedValue.Text("Rita")),
+        ))
+        assertEquals(1L, same.version)
+        rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) {
+            app.commands.update(caller, ObjectUpdate(
+                "source-changed", "identity", id, 1, mapOf("x_given_name" to TypedValue.Text("Tina")),
+            ))
+        }
+        val allowed = app.commands.update(caller, ObjectUpdate(
+            "source-free", "identity", id, 1, mapOf("x_family_name" to TypedValue.Text("Muster")),
+        ))
+        assertEquals(2L, allowed.version)
+        val store = PostgresRegisteredObjectStore(registry.snapshots)
+        tx(tenant) { transaction ->
+            val saved = store.read(transaction, tenant, "identity", id, 2, 2).single()
+            assertEquals(TypedValue.Text("Rita"), saved.instance.properties["x_given_name"])
+            val provenance = checkNotNull(saved.provenance)
+            assertEquals(setOf(ActorRecord(principal.issuer, principal.principalId, id, id)), provenance.causes.actors)
+            val event = checkNotNull(provenance.objectEvent)
+            assertEquals(provenance.causes, PostgresOutboxStore().trace(transaction, tenant, event.eventId)?.causes)
+        }
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement("SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND reason_code = ?").use {
+                it.setString(1, tenant.value)
+                it.setString(2, ErrorCode.ATTRIBUTE_SOURCE_MANAGED.name)
+                it.executeQuery().use { rows -> rows.next(); assertEquals(1, rows.getInt(1)) }
+            }
+        }
+    }
+
+    private fun bindSource(tenant: TenantId, identity: UUID) = tx(tenant) { transaction ->
+        val source = RecordValue.Uuid(UUID.randomUUID())
+        val initial = TypedValue.Integer(1)
+        records.insert(transaction, tenant, "iam_source", Record(mapOf(
+            "source_id" to source, "state" to TypedValue.Text("ACTIVE"),
+            "version" to initial, "effective_version" to initial,
+        )))
+        records.insert(transaction, tenant, "iam_source_configuration", Record(mapOf(
+            "source_id" to source, "config_version" to initial, "columns" to RecordValue.Json(CanonicalJson.write(listOf(
+                mapOf("column" to "givenName", "attributeId" to "x_given_name", "led" to true),
+            ))),
+        )))
+        records.insert(transaction, tenant, "iam_source_link", Record(mapOf(
+            "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
+            "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("active"),
+            "correlation_mac" to TypedValue.Text("0".repeat(64)), "version" to initial,
+        )))
     }
 
     @Test

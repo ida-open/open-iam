@@ -128,6 +128,7 @@ class ObjectComponent(
     private val readUnitOfWork: UnitOfWork = unitOfWork,
     versionProvenance: ObjectVersionProvenanceStore? = null,
     guards: List<MutationGuard> = emptyList(),
+    managedCreation: ManagedCreation? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val mutations = ObjectMutationHooks(participants.toList(), guards.toList())
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
@@ -148,14 +149,12 @@ class ObjectComponent(
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)
 
-    /**
-     * Bindet einmalig Typ, Berechtigung und Audit des führenden Moduls für eine Objektanlage ohne eingebettete Relationen.
-     * Der resultierende Eingang nimmt fachliche Werte an. Typ, Berechtigung und Schreibpfad gehören zur Komposition.
-     */
-    fun managedCreation(definition: ManagedCreation): ManagedObjectCreator {
-        require(isManagedType(definition.typeId))
-        return ManagedObjectCreator { context, commandId, values ->
-            create(context, ObjectCreation(commandId, definition.typeId, values), definition)
+    init {
+        managedCreation?.let { definition ->
+            require(isManagedType(definition.typeId))
+            definition.bind(ManagedObjectCreator { context, commandId, values ->
+                create(context, ObjectCreation(commandId, definition.typeId, values), definition)
+            })
         }
     }
 
@@ -342,7 +341,7 @@ class ObjectComponent(
     )
 
     private fun writeContext(caller: Caller, path: WritePath = WritePath.OBJECT_COMMAND): WriteContext {
-        val actor = ActorRecord(caller.principal.issuer, caller.principal.principalId)
+        val actor = caller.actorRecord ?: ActorRecord(caller.principal.issuer, caller.principal.principalId)
         return WriteContext(
             caller.tenantId, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor)), listOf(actor),
             caller.call.correlationId, path, WriteValidations.APPLY,

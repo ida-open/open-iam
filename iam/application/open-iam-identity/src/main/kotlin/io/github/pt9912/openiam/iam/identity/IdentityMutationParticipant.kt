@@ -45,6 +45,11 @@ class IdentityMutationParticipant(
         }
         if (deletesIdentity || RESPONSIBLE in targets.relationTypeIds) {
             records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.EXCLUSIVE)
+        } else if (targets.objectTypeId == IDENTITY && !targets.createsObject) {
+            records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.SHARED)
+        }
+        if (targets.objectTypeId == IDENTITY && !targets.createsObject) {
+            records.get(tx, tenantId, RecordSourceAttributes.REVISION_TABLE, emptyList(), LockMode.SHARED)
         }
     }
 
