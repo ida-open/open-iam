@@ -30,8 +30,8 @@ SPEC-441 Nr. 4 · SPEC-443 Nr. 3 · SPEC-460 Nr. 8 · SPEC-470 Nr. 4.
 verlustfrei. Live-Wert, Gleichheitssuche, Eindeutigkeit und Historie erhalten dieselbe fachliche Bedeutung.
 
 Der Betreiber hat die Textdomäne und d-migrate als DDL-Erzeuger für die zusätzlichen Regeln gewählt.
-Die Registry liefert eine neutrale Deklaration. [d-migrate 1.18.0](https://github.com/pt9912/d-migrate/releases/tag/v1.18.0)
-enthält die beiden benötigten Funktionen. Der Vorlauf mit dem
+Die Registry liefert eine neutrale Deklaration. Beide Funktionen sind im Release
+[d-migrate 1.18.0](https://github.com/pt9912/d-migrate/releases/tag/v1.18.0) verfügbar. Der Vorlauf mit dem
 [veröffentlichten Image](https://github.com/pt9912/d-migrate/actions/runs/48220545640/job/148025401774)
 belegt den Übergang von Schemaformat 1.0 auf 1.1. Die produktive Bindung folgt auf die Wiederholungsproben am neuen Pin.
 ENUM, Pseudonymformen und `RecordStore` folgen ihren eigenen Typabbildungen. `LIST<TEXT>` liegt in 257.
