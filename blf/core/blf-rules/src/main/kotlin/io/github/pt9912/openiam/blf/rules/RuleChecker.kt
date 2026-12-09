@@ -299,7 +299,8 @@ object RuleChecker {
         }
         in NumericExpressions.arithmetic -> {
             val types = args()
-            ValueType(NumericExpressions.resultType(call, types.map { it.type }, types.singleOrNull()?.elementType, fail))
+            val elementType = types.singleOrNull()?.elementType
+            ValueType(NumericExpressions.resultType(call, types.map { it.type }, elementType, fail))
         }
         "coalesce" -> coalesceType(args(), fail)
         "if" -> ifType(args(), fail)
