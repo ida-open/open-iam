@@ -15,6 +15,7 @@ internal data class ResolvedRelationPath(
     val target: ObjectInstance?,
     val inputBytes: Long,
     val failure: BlfException? = null,
+    val uuidAttributes: Set<String> = emptySet(),
 )
 
 /** Liest die Max-1-Schritte eines typgeprüften Pfads im Mandanten der Auswertung. */
@@ -31,7 +32,7 @@ internal class RelationExpressionReads(
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
         if (paths.isEmpty()) return emptyMap()
         val prefetch = ExpressionBudget()
-        prefetch.input(start)
+        prefetch.input(start, stands.uuidAttributes(start.typeId))
         val image = linkedMapOf<List<String>, ResolvedRelationPath>()
         for (path in paths) {
             val result = resolveOne(start, path, prefetch)
@@ -41,7 +42,11 @@ internal class RelationExpressionReads(
         return image
     }
 
-    private fun resolveOne(start: ObjectInstance, path: List<String>, prefetch: ExpressionBudget): ResolvedRelationPath {
+    private fun resolveOne(
+        start: ObjectInstance,
+        path: List<String>,
+        prefetch: ExpressionBudget,
+    ): ResolvedRelationPath {
         var inputBytes = 0L
         var source = start
         return try {
@@ -50,12 +55,12 @@ internal class RelationExpressionReads(
                 touched += ReadObject(source.typeId, source.id)
                 val target = next(source, relationId) ?: return ResolvedRelationPath(null, inputBytes)
                 touched += ReadObject(target.typeId, target.id)
-                val bytes = ExpressionBudget.sizeOf(target)
+                val bytes = ExpressionBudget.sizeOf(target, stands.uuidAttributes(target.typeId))
                 inputBytes += bytes
                 prefetch.inputBytes(bytes)
                 source = target
             }
-            ResolvedRelationPath(source, inputBytes)
+            ResolvedRelationPath(source, inputBytes, uuidAttributes = stands.uuidAttributes(source.typeId))
         } catch (failure: BlfException) {
             ResolvedRelationPath(null, inputBytes, failure)
         }
@@ -75,9 +80,9 @@ internal class RelationExpressionReads(
         }
         val target = objects.find(tx, source.tenantId, definition.targetTypeId, edge.targetId, forUpdate = false)
             ?: invalidPath()
-        if (target.tenantId != source.tenantId || target.id != edge.targetId || target.typeId != definition.targetTypeId) {
-            invalidPath()
-        }
+        if (target.tenantId != source.tenantId || target.id != edge.targetId ||
+            target.typeId != definition.targetTypeId
+        ) invalidPath()
         return target
     }
 

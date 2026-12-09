@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -41,6 +42,9 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
         catalog.activeStands(tx, tenantId).map { stand -> loaded[key(tenantId, stand)] ?: load(tx, tenantId, stand) }
 
     internal fun snapshot(typeId: String) = catalog.snapshot(typeId)
+
+    internal fun uuidAttributes(typeId: String): Set<String> = snapshot(typeId)?.propertyDefinitions.orEmpty()
+        .filter { it.dataType == DataType.UUID }.map { it.attributeId }.toSet()
 
     internal fun activeVersions(tx: Transaction, tenantId: TenantId) =
         catalog.activeStands(tx, tenantId).sortedBy { it.packageId }

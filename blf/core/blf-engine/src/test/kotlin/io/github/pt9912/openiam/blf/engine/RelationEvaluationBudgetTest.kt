@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -44,6 +45,27 @@ class RelationEvaluationBudgetTest {
         assertLimit("maxInputBytes") { budget.input(target) }
         assertLimit("maxSteps") { budget.step() }
         assertLimit("maxValueBytes") { budget.value(TypedValue.Text("äää")) }
+    }
+
+    @Test
+    fun `Objektkennung, UUID-Attribut und textgleicher Wert haben verschiedene Grenzen`() {
+        val uuid = TypedValue.Text(source.id.toString())
+        val field = source.copy(properties = mapOf("reference" to uuid))
+        val attr = Expr.Attr("reference")
+        val identity = Expr.Attr(Expr.Attr.ID)
+        val literal = Expr.Literal(AttributeType.UUID, uuid)
+        val path = Expr.Attr("reference", listOf("next"))
+        val image = mapOf(path.path to ResolvedRelationPath(field, 16, uuidAttributes = setOf("reference")))
+        fun budget() = ExpressionBudget(maxInputBytes = 16, maxValueBytes = 16)
+        assertEquals(uuid, Evaluator.evaluate(identity, source, emptyMap(), budget = budget()))
+        assertEquals(uuid, Evaluator.evaluate(attr, field, emptyMap(), setOf("reference"), budget()))
+        assertEquals(uuid, Evaluator.evaluate(path, source, image, budget = budget()))
+        assertEquals(uuid, Evaluator.evaluate(Expr.Call("coalesce", listOf(literal, literal)),
+            source, emptyMap(), budget = budget()))
+        assertLimit("maxInputBytes") { Evaluator.evaluate(attr, field, emptyMap(), budget = budget()) }
+        assertLimit("maxValueBytes") {
+            Evaluator.evaluate(Expr.Literal(AttributeType.TEXT, uuid), source, emptyMap(), budget = budget())
+        }
     }
 
     private fun assertLimit(limit: String, work: () -> Unit) {

@@ -75,12 +75,14 @@ internal class RecalculationPreparation(
         related: RelationExpressionReads,
     ): Map<String, TypedValue?> {
         val dependencies = stand.graph.associateBy { it.ruleId }
+        val uuidAttributes = stands.uuidAttributes(stored.typeId)
         return stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { rule ->
             val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
-            val paths = dependencies.getValue(rule.ruleId).readPaths.map { it.path }.filter { it.isNotEmpty() }.distinct()
+            val paths = dependencies.getValue(rule.ruleId).readPaths.map { it.path }
+                .filter { it.isNotEmpty() }.distinct()
             val inputs = related.resolve(stored, paths)
             effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) {
-                Evaluator.evaluate(effect.value, stored, inputs)
+                Evaluator.evaluate(effect.value, stored, inputs, uuidAttributes)
             }
         }.toMap()
     }

@@ -48,18 +48,21 @@ class ProcessStepEvaluation(
                 ErrorCode.EVALUATION_ERROR,
                 "${step.definitionId}/${step.stepId}: auslösendes Objekt fehlt",
             )
+        val uuidAttributes = stands.uuidAttributes(subject.typeId)
         return when (val current = definition.step(step.stepId)) {
             is Step.EvaluateRule -> {
                 val rule = stand.rules.single { it.ruleId == current.ruleId }
                 check(rule.effect is Effect.Decide) { "EVALUATE_RULE ohne Regel DECIDE" }
-                val matched = rule.condition?.let { Evaluator.evaluate(it, subject) } == TypedValue.Bool(true)
+                val matched = rule.condition?.let {
+                    Evaluator.evaluate(it, subject, emptyMap(), uuidAttributes)
+                } == TypedValue.Bool(true)
                 StepInputs(matched, ids(), emptyMap())
             }
             is Step.ApplyCommand -> StepInputs(
                 matched = null,
                 decisionId = null,
                 values = current.fields.mapValues { (name, expr) ->
-                    Evaluator.evaluate(expr, subject)
+                    Evaluator.evaluate(expr, subject, emptyMap(), uuidAttributes)
                         ?: throw BlfException(
                             ErrorCode.EVALUATION_ERROR,
                             "${step.definitionId}/${step.stepId}: Feld $name fehlt",

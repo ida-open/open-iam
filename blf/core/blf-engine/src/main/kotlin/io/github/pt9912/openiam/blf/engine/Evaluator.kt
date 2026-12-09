@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -25,55 +26,73 @@ object Evaluator {
         expr: Expr,
         resource: ObjectInstance,
         related: Map<List<String>, ResolvedRelationPath>,
+        uuidAttributes: Set<String> = emptySet(),
+        budget: ExpressionBudget = ExpressionBudget(),
     ): TypedValue? {
-        val budget = ExpressionBudget()
-        budget.input(resource)
-        return evaluate(expr, resource, related, budget, 1)
+        budget.input(resource, uuidAttributes)
+        return evaluate(expr, Input(resource, related, uuidAttributes, budget), 1).value
     }
 
-    private fun evaluate(
-        expr: Expr,
-        resource: ObjectInstance,
-        related: Map<List<String>, ResolvedRelationPath>,
-        budget: ExpressionBudget,
-        depth: Int,
-    ): TypedValue? {
-        budget.step(depth + ((expr as? Expr.Attr)?.path?.size ?: 0))
+    private class Input(
+        val resource: ObjectInstance,
+        val related: Map<List<String>, ResolvedRelationPath>,
+        val uuidAttributes: Set<String>,
+        val budget: ExpressionBudget,
+    )
+
+    private class Evaluated(val value: TypedValue?, val uuid: Boolean = false)
+
+    private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
+        input.budget.step(depth + ((expr as? Expr.Attr)?.path?.size ?: 0))
         val result = when (expr) {
-            is Expr.Literal -> expr.value
-            is Expr.Attr -> {
-                val source = if (expr.path.isEmpty()) resource else {
-                    val path = related[expr.path]
-                        ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
-                    budget.inputBytes(path.inputBytes)
-                    path.failure?.let { throw it }
-                    path.target
-                }
-                source?.let { readAttribute(expr.name, it, budget) }
-            }
+            is Expr.Literal -> Evaluated(expr.value, expr.type == AttributeType.UUID)
+            is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
-                val args = expr.args.map { evaluate(it, resource, related, budget, depth + 1) }
-                call(expr.op, args, expr.args)
+                val args = expr.args.map { evaluate(it, input, depth + 1) }
+                evaluatedCall(expr, args)
             }
         }
-        budget.value(result)
+        input.budget.value(result.value, result.uuid)
         return result
     }
 
-    private fun readAttribute(name: String, resource: ObjectInstance, budget: ExpressionBudget): TypedValue? {
+    private fun readAttribute(expr: Expr.Attr, input: Input): Evaluated {
+        if (expr.path.isEmpty()) return readFrom(expr.name, input.resource, input.uuidAttributes, input.budget)
+        val path = input.related[expr.path]
+            ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
+        input.budget.inputBytes(path.inputBytes)
+        path.failure?.let { throw it }
+        val target = path.target ?: return Evaluated(null)
+        return readFrom(expr.name, target, path.uuidAttributes, input.budget)
+    }
+
+    private fun readFrom(
+        name: String, resource: ObjectInstance, uuidAttributes: Set<String>, budget: ExpressionBudget,
+    ): Evaluated {
         budget.step()
-        if (name == Expr.Attr.ID) return TypedValue.Text(resource.id.toString())
+        if (name == Expr.Attr.ID) return Evaluated(TypedValue.Text(resource.id.toString()), uuid = true)
         return when (val value = resource.properties[name]) {
-            null -> null
-            is TypedValue -> value
+            null -> Evaluated(null)
+            is TypedValue -> Evaluated(value, name in uuidAttributes)
             else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Attributtyp wird nicht ausgewertet")
+        }
+    }
+
+    private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>): Evaluated {
+        val values = args.map { it.value }
+        return when (expr.op) {
+            "coalesce" -> args.firstOrNull { it.value != null } ?: Evaluated(null)
+            "if" -> when (val condition = values.first()) {
+                null -> Evaluated(null)
+                else -> if (values.any { it == null }) Evaluated(null) else args[if (bool(condition)) 1 else 2]
+            }
+            else -> Evaluated(call(expr.op, values, expr.args))
         }
     }
 
     private fun call(op: String, args: List<TypedValue?>, nodes: List<Expr>): TypedValue? = when (op) {
         "isNull" -> TypedValue.Bool(args.single() == null)
         "exists" -> TypedValue.Bool(args.single() != null).also { check(nodes.single() is Expr.Attr) }
-        "coalesce" -> args.firstOrNull { it != null }
         else -> if (args.any { it == null }) null else present(op, args.map { it!! })
     }
 
@@ -87,7 +106,6 @@ object Evaluator {
         "not" -> TypedValue.Bool(!bool(args.single()))
         "eq" -> TypedValue.Bool(args[0] == args[1])
         "ne" -> TypedValue.Bool(args[0] != args[1])
-        "if" -> if (bool(args[0])) args[1] else args[2]
         else -> error("Operation ohne Typprüfung: $op")
     }
 
@@ -130,15 +148,16 @@ internal class ExpressionBudget(
         if (++steps > maxSteps) throw EvaluationBudgetExceeded("maxSteps")
     }
 
-    fun input(resource: ObjectInstance) = inputBytes(sizeOf(resource))
+    fun input(resource: ObjectInstance, uuidAttributes: Set<String> = emptySet()) =
+        inputBytes(sizeOf(resource, uuidAttributes))
 
     fun inputBytes(bytes: Long) {
         inputBytes += bytes
         if (inputBytes > maxInputBytes) throw EvaluationBudgetExceeded("maxInputBytes")
     }
 
-    fun value(value: TypedValue?) {
-        if (value != null && sizeOf(value) > maxValueBytes) throw EvaluationBudgetExceeded("maxValueBytes")
+    fun value(value: TypedValue?, uuid: Boolean = false) {
+        if (value != null && sizeOf(value, uuid) > maxValueBytes) throw EvaluationBudgetExceeded("maxValueBytes")
     }
 
     companion object {
@@ -146,10 +165,11 @@ internal class ExpressionBudget(
         private const val ENGINE_MAX_INPUT_BYTES = 1_048_576L
         private const val ENGINE_MAX_VALUE_BYTES = 1_048_576L
 
-        fun sizeOf(resource: ObjectInstance): Long = resource.properties.values.sumOf(::sizeOf)
+        fun sizeOf(resource: ObjectInstance, uuidAttributes: Set<String>): Long =
+            resource.properties.entries.sumOf { (name, value) -> sizeOf(value, name in uuidAttributes) }
 
-        private fun sizeOf(value: ObjectValue): Long = when (value) {
-            is TypedValue.Text -> utf8Bytes(value.value)
+        private fun sizeOf(value: ObjectValue, uuid: Boolean): Long = when (value) {
+            is TypedValue.Text -> if (uuid) 16 else utf8Bytes(value.value)
             is PseudonymizedValue -> utf8Bytes(value.form)
             is TypedValue.Bool -> 1
             is TypedValue.Integer, is ObjectValue.Decimal, is ObjectValue.Date, is ObjectValue.DateTime -> 8

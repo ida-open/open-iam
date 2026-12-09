@@ -20,12 +20,16 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import java.nio.file.Path
+import java.sql.Connection
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -59,6 +63,41 @@ class RelationPathDurchstichTest {
                     jobs.find(tx, tenant, it.jobId, forUpdate = false)?.status) }
             }
         }
+    }
+
+    @Test
+    fun `Änderung des Endobjekts nach der Vorbereitung wird vor dem Rückschreiben berücksichtigt`(@TempDir work: Path) {
+        val url = installDerivedSchema("skalare_relationspfade_neustand", Referenzschema.registry(registry), work)
+        val afterCommit = AtomicReference<(() -> Unit)?>()
+        Basiskomposition({ observedConnection(url, afterCommit) }, registry = registry).use { app ->
+            seed(app, activate(app))
+            val job = checkNotNull(app.recalculation.claim(tenant)).single { it.objectId == id(1) }
+            afterCommit.set { changeEnd(url) }
+            assertEquals(JobOutcome.COMPLETED, app.recalculation.process(job))
+            assertNull(afterCommit.get())
+            app.unitOfWork.execute(scope) { tx ->
+                val result = checkNotNull(objects.find(tx, tenant, TYPE, job.objectId, forUpdate = false))
+                assertEquals(TypedValue.Text("Nach Vorbereitung"), result.properties["summary"])
+                assertEquals(2L, result.version)
+            }
+        }
+    }
+
+    private fun observedConnection(url: String, afterCommit: AtomicReference<(() -> Unit)?>): Connection {
+        val connection = DriverManager.getConnection(url)
+        return object : Connection by connection {
+            override fun commit() {
+                connection.commit()
+                afterCommit.getAndSet(null)?.invoke()
+            }
+        }
+    }
+
+    private fun changeEnd(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }.execute(scope) { tx ->
+        val end = checkNotNull(objects.find(tx, tenant, TYPE, id(3), forUpdate = true))
+        val changed = end.copy(version = end.version + 1,
+            properties = end.properties + ("name" to TypedValue.Text("Nach Vorbereitung")))
+        assertTrue(objects.update(tx, tenant, changed, end.version))
     }
 
     private fun activate(app: Basiskomposition): RuleVersion {
