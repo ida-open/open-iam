@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -21,20 +20,13 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
-import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
-import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
-import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
@@ -42,7 +34,6 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.model.Expr
 import java.time.Duration
-import java.time.Instant
 import java.util.UUID
 import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -51,77 +42,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class RecalculationTest {
-    private val a = TenantId("a")
-    private val b = TenantId("b")
-    private val state = InMemoryState().apply { tenants += a; tenants += b }
-    private val tenantStates = mutableMapOf(a to TenantState.ACTIVE, b to TenantState.ACTIVE)
-    private val unitOfWork = InMemoryUnitOfWork(state)
-    private val objects = InMemoryObjects(state)
-    private val audit = InMemoryAudit(state)
-    private val catalog = StubCatalog(
-        listOf(
-            SchemaSnapshot(
-                "identity",
-                listOf(
-                    AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
-                    AttributeDeclaration("family_name", AttributeType.TEXT, required = true),
-                    AttributeDeclaration("email", AttributeType.TEXT, required = false),
-                    AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
-                    AttributeDeclaration("search_name", AttributeType.TEXT, required = false, calculated = true),
-                ).associateBy { it.attributeId },
-            ),
-        ),
-    )
-    private var now = Instant.parse("2026-12-01T10:00:00Z")
-    private val clock = io.github.pt9912.openiam.blf.api.Clock { now }
-    private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
-    private val jobs = InMemoryJobs(state)
-    private val noRights = RecalculationRightsSource { _, _ -> RecalculationRights(null, emptyMap()) }
-    private val scheduler = RecalculationScheduler(stands, jobs, clock)
-    private val component = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), audit, catalog,
-        emptyList(), clock, recalculation = scheduler,
-        ledger = InMemoryLedger(state), counters = SharedCounter,
-    )
-
-    private fun runner(
-        maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
-        rights: RecalculationRightsSource = noRights,
-        counter: CounterStore = SharedCounter,
-        ruleStands: RuleStands = stands,
-        beforeFind: (TenantId) -> Unit = {},
-    ) = RecalculationRunner(
-        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, ruleStands, component, clock, counter, rights,
-        leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
-    )
-
-    private val anzeige = """
-        {"formatVersion": "1", "packageId": "anzeige", "version": "1.0.0", "schemaRefs": ["identity"],
-         "rules": [{"ruleId": "display_name", "typeId": "identity",
-           "effect": {"kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "display_name",
-             "value": {"op": "concat", "args": [{"op": "attr", "source": "resource", "name": "given_name"},
-               {"op": "literal", "type": "TEXT", "value": " "}, {"op": "attr", "source": "resource", "name": "family_name"}]}}}]}
-    """.trimIndent()
-
-    private fun context(tenant: TenantId) = SecurityContext(
-        principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
-        permissions = setOf("object.create", "object.update", "object.read"), authenticatedAt = Instant.EPOCH,
-        correlationId = UUID.randomUUID().toString(),
-    )
-
-    private fun names(given: String, family: String) =
-        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
-
-    private fun create(tenant: TenantId = a, commandId: String = "c-1"): ObjectWriteResult =
-        component.create(context(tenant), ObjectCreation(commandId, "identity", names("Ada", "Lovelace")))
-
+internal class RecalculationTest : RecalculationFixture() {
     private fun update(id: ObjectWriteResult, version: Long, values: Map<String, TypedValue?>) =
         component.update(context(a), ObjectUpdate("u-$version", "identity", id.objectId, version, values))
-
-    private fun stored(id: ObjectWriteResult, tenant: TenantId = a) = state.objects.getValue(Triple(tenant, "identity", id.objectId))
-
-    private fun jobsOf(tenant: TenantId) = state.jobs.values.filter { it.tenantId == tenant }
 
     private fun writeBacks() = state.audit.filter { it.rulePackageId != null }
 
@@ -434,152 +357,6 @@ class RecalculationTest {
         assertEquals(0, unitOfWork.attempts)
         assertEquals(ErrorCode.TENANT_UNKNOWN,
             assertThrows<BlfException> { worker.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId("x"))) }.code)
-    }
-
-    @Test
-    fun `falscher Digest verwirft die Mutation und erfasst den Stand mit der Korrelationskennung`() {
-        val stand = catalog.activate(a, anzeige)
-        damageCanonical()
-        val caller = context(a)
-        val command = ObjectCreation("c-1", "identity", names("Ada", "Lovelace"))
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
-            assertThrows<BlfException> { component.create(caller, command) }.code)
-
-        assertTrue(state.objects.isEmpty() && state.outbox.isEmpty() && state.commands.isEmpty())
-        assertLoadRejection(stand, caller.correlationId)
-    }
-
-    @Test
-    fun `Neuberechnung mit falschem Digest belaesst den Wert und erfasst den fehlgeschlagenen Stand`() {
-        val stand = catalog.activate(a, anzeige)
-        val created = create()
-        damageCanonical()
-        val worker = runner(ruleStands = RuleStands(catalog, ProcessDeclarations(emptyList())))
-        val job = checkNotNull(worker.claim(a)).single()
-
-        assertEquals(JobOutcome.RETRY, worker.process(job))
-        assertEquals(1L, stored(created).version)
-        assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
-        assertLoadRejection(stand, job.jobId.toString())
-    }
-
-    @Test
-    fun `abgelaufene letzte Lease holt das Ladeaudit mit dem Quarantaenestatus atomar nach`() {
-        val stand = catalog.activate(a, anzeige)
-        val created = create()
-        damageCanonical()
-        val noAudit = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-        val worker = runner(maxAttempts = 1, ruleStands = RuleStands(catalog, ProcessDeclarations(emptyList())))
-        val taken = checkNotNull(worker.claim(a)).single()
-        val before = state.outbox.toList()
-        audit.failWith = noAudit
-
-        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
-        assertEquals(taken, jobsOf(a).single())
-        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
-
-        now = now.plusSeconds(31)
-        val recovery = runner(maxAttempts = 1, ruleStands = RuleStands(catalog, ProcessDeclarations(emptyList())))
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { recovery.claim(a) }.code)
-        assertEquals(taken, jobsOf(a).single())
-        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
-
-        audit.failWith = null
-        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
-        assertEquals(taken.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null), jobsOf(a).single())
-        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
-        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
-        assertLoadRejection(stand, taken.jobId.toString())
-        assertEquals(1L, stored(created).version)
-        assertEquals(before, state.outbox)
-    }
-
-    @Test
-    fun `abgelaufene letzte Lease wiederholt ein Modell-Ladeaudit ohne Verbrauch des Versuchs`() {
-        catalog.activate(a, anzeige)
-        val created = create()
-        val model = RuleStand("berechtigungen", "2.0.0", "sha256:" + "a".repeat(64), 9)
-        val rejected = RejectedModelLoad(
-            RejectedStand(model.packageId, model.version, model.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
-        )
-        val unavailable = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-        var readFailure: RuntimeException? = rejected
-        val rights = RecalculationRightsSource { tx, tenant ->
-            readFailure?.let { throw it }
-            noRights.current(tx, tenant)
-        }
-        val worker = runner(maxAttempts = 1, rights = rights)
-        val taken = requireNotNull(worker.claim(a)).single()
-        val before = state.outbox.toList()
-        audit.failWith = unavailable
-        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
-        assertEquals(taken, jobsOf(a).single())
-
-        now = now.plusSeconds(31)
-        val recovery = runner(maxAttempts = 1, rights = rights)
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { recovery.claim(a) }.code)
-        assertEquals(taken, jobsOf(a).single())
-        audit.failWith = null
-        readFailure = unavailable
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { recovery.claim(a) }.code)
-        assertEquals(taken, jobsOf(a).single())
-        readFailure = BlfException(ErrorCode.POLICY_UNAVAILABLE)
-        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
-        assertEquals(taken, jobsOf(a).single())
-        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
-
-        readFailure = rejected
-        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
-        val retry = jobsOf(a).single()
-        assertEquals(RecalculationStatus.PENDING, retry.status)
-        assertEquals(taken.leaseVersion, retry.leaseVersion)
-        assertEquals(0, retry.attempts)
-        assertTrue(retry.nextRunAt.isAfter(now))
-        assertNull(retry.leaseUntil)
-        assertEquals(1L, stored(created).version)
-        assertEquals(before, state.outbox)
-        assertLoadRejection(model, taken.jobId.toString())
-
-        now = retry.nextRunAt
-        readFailure = null
-        assertEquals(WorkResult(1, more = false), recovery.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)))
-        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single().status)
-        assertEquals(2L, stored(created).version)
-        assertLoadRejection(model, taken.jobId.toString())
-    }
-
-    @Test
-    fun `abgelaufene letzte Lease belastet das Versuchsbudget auch beim Laeuferabsturz`() {
-        catalog.activate(a, anzeige)
-        val created = create()
-        val worker = runner(maxAttempts = 1)
-        val taken = checkNotNull(worker.claim(a)).single()
-
-        now = now.plusSeconds(31)
-        assertEquals(emptyList<RecalculationJob>(), runner(maxAttempts = 1).claim(a))
-        assertEquals(taken.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null), jobsOf(a).single())
-        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
-        assertEquals(1L, stored(created).version)
-        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
-    }
-
-    private fun damageCanonical() {
-        val active = catalog.active.getValue(a)
-        active[0] = active[0].copy(canonical = active[0].canonical.replace("\" \"", "\"-\""))
-    }
-
-    private fun assertLoadRejection(stand: RuleStand, correlationId: String) {
-        val event = state.audit.filter { it.action == "RULE_PACKAGE_CHANGE" }.single()
-        assertEquals("REJECTED", event.outcome)
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.reasonCode)
-        assertEquals("system" to "catalog", event.actor.issuer to event.actor.principalId)
-        assertEquals(stand.packageId, event.objectRef.id)
-        assertEquals(correlationId, event.correlationId)
-        val approval = checkNotNull(event.ruleApproval)
-        assertEquals(RuleApprovalTransition.LOADED, approval.transition)
-        assertEquals(stand.version to stand.digest, approval.version to approval.digest)
-        assertNull(approval.author)
-        assertNull(approval.approver)
     }
 
     @Test
