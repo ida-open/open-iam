@@ -190,6 +190,24 @@ class AuditVerifierDurchstichTest {
         val validHead = db.verifier().verifyChain(tenant, latest.sequence)
         assertEquals(VerificationResult.OK, validHead.result)
         assertEquals(null, validHead.unprotectedFromAuditId)
+
+        db.execute(
+            "UPDATE blf_audit SET correlation_id = 'changed-earlier-content' " +
+                "WHERE tenant_id = 'audit-records' AND sequence = 2",
+        )
+        val earlierDamage = db.verifier().verifyChain(tenant, latest.sequence)
+        assertEquals(listOf(FindingCode.HASH_MISMATCH), earlierDamage.codes())
+        assertEquals(unprotected, earlierDamage.findings.single().auditId)
+        assertEquals(null, earlierDamage.unprotectedFromAuditId)
+
+        db.execute(
+            "UPDATE blf_audit SET correlation_id = 'changed-head-content' " +
+                "WHERE tenant_id = 'audit-records' AND sequence = 3",
+        )
+        val headDamage = db.verifier().verifyChain(tenant, latest.sequence)
+        assertEquals(List(2) { FindingCode.HASH_MISMATCH }, headDamage.codes())
+        assertEquals(listOf(unprotected, head), headDamage.findings.map { it.auditId })
+        assertEquals(unprotected, headDamage.unprotectedFromAuditId)
     }
 
     @Test
@@ -216,6 +234,14 @@ class AuditVerifierDurchstichTest {
         assertEquals(head.event.draft.auditId, report.checkedFromAuditId)
         assertEquals(listOf(FindingCode.RESTORE_GAP), report.codes())
         assertEquals(gap.from to gap.to, report.findings.single().let { it.windowFrom to it.windowTo })
+
+        db.execute("DELETE FROM blf_installation_audit_checkpoint WHERE sequence = 100")
+        db.save(installation, signer.sign(retained.copy(headHash = "9".repeat(64))))
+        val wrongHead = db.verifier().verifyInstallationChain(99)
+        assertEquals(head.event.draft.auditId, wrongHead.checkedFromAuditId)
+        assertEquals(head.event.draft.auditId, wrongHead.unprotectedFromAuditId)
+        assertEquals(listOf(FindingCode.RESTORE_GAP, FindingCode.CHECKPOINT_HEAD_MISMATCH), wrongHead.codes())
+
         db.execute(
             "UPDATE blf_installation_audit_checkpoint SET signature = 'broken' WHERE sequence = 100",
         )

@@ -32,34 +32,39 @@ internal class AuditRecordChecks(
         if (firstId == null) firstId = auditId
         lastId?.let { previous -> byHead[previous]?.forEach { it.nextAuditId = auditId } }
         position++
-        when (row) {
+        val contentValid = when (row) {
             is AuditVerificationRecord.Readable -> acceptReadable(row.record.event)
             is AuditVerificationRecord.Damaged -> {
                 findings += Finding(FindingCode.HASH_MISMATCH, auditId = auditId)
                 previousHash = null
+                false
             }
         }
         lastId = auditId
         byHead[auditId]?.forEach { checkpoint ->
             checkpoint.position = position
-            checkpoint.headMatches = previousHash == checkpoint.checkpoint.headHash
-            if (row is AuditVerificationRecord.Readable && !checkpoint.headMatches) {
+            val storedHashMatches = previousHash == checkpoint.checkpoint.headHash
+            checkpoint.headMatches = contentValid && storedHashMatches
+            if (row is AuditVerificationRecord.Readable && !storedHashMatches) {
                 findings += checkpoint.checkpoint.finding(FindingCode.CHECKPOINT_HEAD_MISMATCH)
             }
         }
     }
 
-    private fun acceptReadable(event: AuditEvent) {
+    private fun acceptReadable(event: AuditEvent): Boolean {
         val auditId = event.draft.auditId
         if (position == 1L) firstPreviousHash = event.previousHash
         val expected = previousHash
-        if (!belongsToChain(event) || (expected != null && event.previousHash != expected)) {
+        val inScope = belongsToChain(event)
+        if (!inScope || (expected != null && event.previousHash != expected)) {
             findings += Finding(FindingCode.CHAIN_BROKEN, auditId = auditId)
         }
-        if (!eventHashMatches(event)) {
+        val hashValid = eventHashMatches(event)
+        if (!hashValid) {
             findings += Finding(FindingCode.HASH_MISMATCH, auditId = auditId)
         }
         previousHash = event.eventHash
+        return inScope && hashValid
     }
 
     fun finish(head: AuditHead) {
@@ -67,11 +72,11 @@ internal class AuditRecordChecks(
         if (head.auditId != lastId || ((hash != null || lastId == null) && head.eventHash != hash)) {
             findings += Finding(FindingCode.CHAIN_BROKEN, auditId = head.auditId ?: lastId)
         }
-        val protection = protectedHead()
-        val anchor = protection?.checkpoint?.anchorHash ?: root
+        val anchor = checkpoints.lastOrNull { it.signed }?.checkpoint?.anchorHash ?: root
         if (firstPreviousHash != null && firstPreviousHash != anchor) {
             findings += Finding(FindingCode.CHAIN_BROKEN, auditId = firstId)
         }
+        val protection = protectedHead()
         unprotectedFrom = if (protection == null) firstId else protection.nextAuditId
     }
 
