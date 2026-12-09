@@ -78,7 +78,7 @@ class BlfModelComposition(
     }
 
     private val pool = PostgresConnectionPool(connections, persistence)
-    val unitOfWork = PostgresUnitOfWork(lease(pool))
+    val unitOfWork = PostgresUnitOfWork.repeatableSnapshot(lease(pool))
     val tenants = PostgresTenantRegistry()
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()

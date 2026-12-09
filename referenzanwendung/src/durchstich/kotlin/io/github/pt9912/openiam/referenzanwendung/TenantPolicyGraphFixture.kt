@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -10,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.Principal
@@ -45,14 +47,18 @@ import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.iam.types.access.Role
+import java.sql.Connection
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 internal class TenantPolicyGraphFixture(private val url: String, val tenant: TenantId) {
     val scope = TransactionScope.Tenant(tenant)
     val transactions = PostgresUnitOfWork(::connect)
-    private val reader = PostgresUnitOfWork.readOnlySnapshot(::connect)
+    private val reader = PostgresUnitOfWork.repeatableSnapshot(::connect)
     private val records = PostgresRecordStore(javaClass.classLoader, modules)
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val relations = PostgresRelationStore(registry.snapshots)
@@ -81,24 +87,78 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         }
     }
 
-    fun install() {
-        val keys = Freigabe(INSTALLATION)
-        allowlist.apply(scope, keys.eintraege)
-        val bytes = TenantPolicyGraphModel.bytes()
-        val context = SecurityContext(principal.principalId, "USER", principal.issuer, tenant.value, null,
-            emptySet(), now, UUID.randomUUID().toString())
+    fun install(bytes: ByteArray = TenantPolicyGraphModel.bytes()) {
+        val keys = signingKeys()
+        val context = caller()
         val stand = catalog.submit(context, bytes, keys.nachweis(tenant, bytes)).stand
         catalog.activate(context, stand.packageId, stand.version, stand.digest)
     }
 
+    fun submit(bytes: ByteArray) {
+        val keys = signingKeys()
+        catalog.submit(caller(), bytes, keys.nachweis(tenant, bytes))
+    }
+
+    private fun signingKeys() = Freigabe(INSTALLATION).also { allowlist.apply(scope, it.eintraege) }
+
+    private fun caller() = SecurityContext(principal.principalId, "USER", principal.issuer, tenant.value, null,
+        emptySet(), now, UUID.randomUUID().toString())
+
     fun decide(
         action: String = "object.read",
         resource: Resource = Resource(ResourceKind.OBJECT, DOCUMENT, DOCUMENT_ID),
+        process: PolicyProcess? = null,
+        at: Instant? = null,
         wrap: (PolicyReadView) -> PolicyReadView = { it },
     ) = reader.execute(scope) { tx ->
-        val subject = Subject(principal, emptySet(), CallerIdentity(IDENTITY.toString(), IdentityKind.PERSON, true),
-            roleGrants(tx))
-        policy.decide(wrap(data.view(tx, scope, restricted)), PolicyRequest(tenant, action, subject, null, resource))
+        val request = request(tx, action, resource, process, at)
+        policy.decide(wrap(data.view(tx, scope, restricted)), request)
+    }
+
+    private fun request(tx: Transaction, action: String, resource: Resource, process: PolicyProcess?, at: Instant?):
+        PolicyRequest {
+        val subject = if (process != null) Subject(null, emptySet(), process = process)
+            else Subject(principal, emptySet(), CallerIdentity(IDENTITY.toString(), IdentityKind.PERSON, true), roleGrants(tx))
+        val call = at?.let { Call(it, emptySet(), UUID.randomUUID().toString()) }
+        return PolicyRequest(tenant, action, subject, call, resource)
+    }
+
+    fun <T> readWithCallerTimeout(milliseconds: Int, work: (PolicyReadView, PolicyRequest, Connection) -> T): T {
+        lateinit var connection: Connection
+        val timed = PostgresUnitOfWork.repeatableSnapshot {
+            connect().also { raw ->
+                raw.createStatement().use { it.execute("SET statement_timeout = $milliseconds") }
+                connection = raw
+            }
+        }
+        return timed.execute(scope) { tx ->
+            val resource = Resource(ResourceKind.OBJECT, DOCUMENT, DOCUMENT_ID)
+            val request = request(tx, "object.read", resource, null, null)
+            work(data.view(tx, scope, restricted), request, connection)
+        }
+    }
+
+    fun <T> whileGraphLocked(work: () -> T): T {
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        return Executors.newSingleThreadExecutor().use { executor ->
+            val blocker = executor.submit {
+                connect().use { connection ->
+                    connection.autoCommit = false
+                    connection.createStatement().use { it.execute("LOCK TABLE rel_org_unit_parent IN ACCESS EXCLUSIVE MODE") }
+                    held.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                    connection.rollback()
+                }
+            }
+            try {
+                check(held.await(3, TimeUnit.SECONDS)) { "PostgreSQL-Testblocker hält die Tabelle nicht" }
+                work()
+            } finally {
+                release.countDown()
+                blocker.get(3, TimeUnit.SECONDS)
+            }
+        }
     }
 
     fun setPermissions(permissions: List<String>) = transactions.execute(scope) { tx ->

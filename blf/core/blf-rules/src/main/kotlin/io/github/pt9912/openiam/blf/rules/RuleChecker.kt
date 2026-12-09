@@ -203,6 +203,7 @@ object RuleChecker {
         return when (expr) {
             is Expr.Literal -> ValueType(DataType.valueOf(expr.type.name))
             is Expr.DecimalLiteral -> ValueType(DataType.DECIMAL)
+            is Expr.DateTimeLiteral -> ValueType(DataType.DATETIME)
             is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail)
         }

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.RelationEnd
@@ -27,9 +28,13 @@ class PostgresPolicyDataSource(snapshots: Collection<SchemaSnapshot>) : PolicyDa
     private inner class View(
         override val transaction: Transaction,
         private val restricted: RestrictedRelationSource?,
-    ) : PolicyReadView {
+    ) : BudgetedPolicyReadView {
         override val scope = transaction.scope
         private val tenant = (scope as? TransactionScope.Tenant)?.tenantId
+
+        override fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T =
+            (transaction as? JdbcTransaction ?: error("Transaktion stammt nicht aus PostgresUnitOfWork"))
+                .withinPolicyBudget(timeoutMillis, work)
 
         override fun find(typeId: String, objectId: UUID) =
             tenant?.takeIf { typeId in types }?.let { objects.find(transaction, it, typeId, objectId, false) }

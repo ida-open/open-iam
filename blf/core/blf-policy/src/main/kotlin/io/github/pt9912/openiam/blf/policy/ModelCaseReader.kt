@@ -20,8 +20,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import java.time.Instant
-import java.time.format.DateTimeParseException
+import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.util.UUID
 
 internal data class ModelCase(
@@ -58,8 +57,8 @@ internal class ModelCaseReader(
         }
         val roles = roles(state, identities.keys)
         val request = field.required("request")
-        request.only("principal", "action", "resource", "attributeId", "relationTypeId", "targetRef")
-        val subject = subject(request.required("principal"), state, identities, roles)
+        request.only("principal", "process", "action", "resource", "attributeId", "relationTypeId", "targetRef")
+        val subject = requestSubject(request, state, identities, roles)
         val resource = resource(request, objects)
         val action = request.required("action")
         checkAction(action, resource)
@@ -114,6 +113,16 @@ internal class ModelCaseReader(
             }.toSet()
             id to CaseRole(RoleGrant(id.toString(), id.toString(), permissionList.toSet()), assignedTo)
         }.values.toList()
+
+    private fun requestSubject(
+        request: ModelField, state: ModelField, identities: Map<UUID, CaseIdentity>, roles: List<CaseRole>,
+    ): Subject {
+        val principal = request.optional("principal")
+        val process = request.optional("process")
+        if ((principal == null) == (process == null)) malformed(request.path, "genau ein Principal oder Prozess")
+        return if (principal != null) subject(principal, state, identities, roles)
+            else Subject(null, emptySet(), process = checkNotNull(process).process())
+    }
 
     private fun subject(
         field: ModelField, state: ModelField, identities: Map<UUID, CaseIdentity>, roles: List<CaseRole>,
@@ -243,6 +252,7 @@ internal class ModelCaseReader(
         field.children().mapValues { (id, value) ->
             when (property(type, id, value.path).dataType) {
                 DataType.TEXT -> TypedValue.Text(value.text())
+                DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
                 DataType.BOOLEAN -> when (value.text()) {
                     "true" -> TypedValue.Bool(true)
                     "false" -> TypedValue.Bool(false)
@@ -255,11 +265,7 @@ internal class ModelCaseReader(
     private fun call(field: ModelField, id: String): Call {
         field.only("time", "permissions")
         val time = field.required("time")
-        val instant = try {
-            Instant.parse(time.text())
-        } catch (_: DateTimeParseException) {
-            malformed(time.path, "ungültiger Zeitpunkt")
-        }
+        val instant = RulePackageReader.policyDateTime(time.text(), time.path).value
         return Call(instant, field.required("permissions").list().map { it.text() }.toSet(), id)
     }
 

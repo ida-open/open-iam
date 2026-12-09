@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Resource
@@ -24,6 +25,7 @@ internal data class ModelRule(
     val path: List<ModelPathStep>,
     val relationTypes: Set<String>?,
     val target: ModelTarget?,
+    val process: PolicyProcess?,
 )
 
 internal data class ModelTarget(val typeId: String?, val path: List<ModelPathStep>, val condition: Expr?)
@@ -76,7 +78,7 @@ internal data class ModelRules(
         if (request.action !in rule.actions || !matchesResource(rule, request)) return false
         if (rule.attributes != null && resource.attributeId !in rule.attributes) return false
         if (rule.relationTypes != null && resource.relationTypeId !in rule.relationTypes) return false
-        return rule.prohibited || request.subject.process == null
+        return rule.process == request.subject.process || (rule.prohibited && rule.process == null)
     }
 
     private fun matches(
@@ -174,7 +176,7 @@ private class ModelEvaluation(
     private fun attributes(expr: Expr): List<String> = when (expr) {
         is Expr.Attr -> listOf(expr.name)
         is Expr.Call -> expr.args.flatMap(::attributes)
-        is Expr.Literal, is Expr.DecimalLiteral -> emptyList()
+        is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral -> emptyList()
     }
 
     private fun missingSource(name: String): Boolean = when {
@@ -191,6 +193,7 @@ private class ModelEvaluation(
         val value = when (expr) {
             is Expr.Literal -> expr.value
             is Expr.DecimalLiteral -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            is Expr.DateTimeLiteral -> expr.value
             is Expr.Attr -> read(expr.name)
             is Expr.Call -> operation(expr)
         }
@@ -200,7 +203,7 @@ private class ModelEvaluation(
 
     private fun read(name: String): ObjectValue? = when (name) {
         "call.permissions" -> ObjectValue.TextList(checkNotNull(request.call).permissions.sorted())
-        "call.time" -> TypedValue.Text(checkNotNull(request.call).time.toString())
+        "call.time" -> ObjectValue.DateTime(checkNotNull(request.call).time)
         "principal.systemRoles" -> ObjectValue.TextList(request.subject.systemRoles.map { it.roleId }.sorted())
         "principal.issuer" -> request.subject.principal?.issuer?.let { TypedValue.Text(it) }
         "principal.principalId" -> request.subject.principal?.principalId?.let { TypedValue.Text(it) }
@@ -240,6 +243,10 @@ private class ModelEvaluation(
         val actual = when (op) {
             "eq" -> args[0] == args[1]
             "ne" -> args[0] != args[1]
+            "lt" -> compare(args) < 0
+            "le" -> compare(args) <= 0
+            "gt" -> compare(args) > 0
+            "ge" -> compare(args) >= 0
             "not" -> !(args.single() as TypedValue.Bool).value
             "and" -> args.all { (it as TypedValue.Bool).value }
             "or" -> args.any { (it as TypedValue.Bool).value }
@@ -253,6 +260,14 @@ private class ModelEvaluation(
         return TypedValue.Bool(actual)
     }
 
+    private fun compare(args: List<ObjectValue?>): Int = when (val left = args[0]) {
+        is ObjectValue.DateTime -> left.value.compareTo((args[1] as ObjectValue.DateTime).value)
+        is TypedValue.Text -> java.util.Arrays.compareUnsigned(
+            left.value.toByteArray(Charsets.UTF_8), (args[1] as TypedValue.Text).value.toByteArray(Charsets.UTF_8),
+        )
+        else -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+    }
+
     private fun step(count: Int = 1) {
         effort += count
         if (effort > MAX_EFFORT) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
@@ -261,6 +276,7 @@ private class ModelEvaluation(
     private fun checkSize(value: ObjectValue?) {
         val bytes = when (value) {
             is TypedValue.Text -> value.value.toByteArray(Charsets.UTF_8).size.toLong()
+            is ObjectValue.DateTime -> 8L
             is ObjectValue.TextList -> value.values.sumOf { it.toByteArray(Charsets.UTF_8).size.toLong() }
             else -> 0
         }

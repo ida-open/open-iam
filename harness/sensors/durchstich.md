@@ -67,8 +67,9 @@ Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisun
 
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen
-zweiten Commit zwischen Modell- und Graphlesung. Das Produktprofil der IAM-Komposition hat
-seine eigene Freigabe.
+zweiten Commit zwischen Modell- und Graphlesung sowie den regulären Objektport. Signierte
+Prozess- und Zeitregeln, fehlende Relationsziele und eine blockierte Graphabfrage belegen
+Entscheidung und Fehlerpfade. Das Produktprofil der IAM-Komposition hat seine eigene Freigabe.
 
 ## Grenze — was das Grün nicht abdeckt
 

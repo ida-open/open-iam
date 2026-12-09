@@ -12,7 +12,8 @@ import java.sql.SQLException
 /**
  * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion aus [connections], dem
  * [PostgresConnectionPool] oder einer Quelle der Komposition (SPEC-441 Nr. 2 h)). Der öffentliche Konstruktor
- * verwendet `READ COMMITTED`. [readOnlySnapshot] verwendet `REPEATABLE READ READ ONLY`. Der Commit folgt auf
+ * verwendet `READ COMMITTED`. [repeatableSnapshot] verwendet `REPEATABLE READ` und [readOnlySnapshot]
+ * `REPEATABLE READ READ ONLY`. Der Commit folgt auf
  * die Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
  * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und
  * Eindeutigkeitsverletzung sind `CONFLICT`, ein Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des
@@ -20,9 +21,9 @@ import java.sql.SQLException
  */
 class PostgresUnitOfWork private constructor(
     private val connections: () -> Connection,
-    private val readOnlySnapshot: Boolean,
+    private val mode: IsolationMode,
 ) : UnitOfWork {
-    constructor(connections: () -> Connection) : this(connections, false)
+    constructor(connections: () -> Connection) : this(connections, IsolationMode.COMMITTED)
 
     private val active = ThreadLocal<JdbcTransaction?>()
 
@@ -42,10 +43,8 @@ class PostgresUnitOfWork private constructor(
             try {
                 it.autoCommit = false
                 it.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
-                if (readOnlySnapshot) {
-                    it.createStatement().use { statement ->
-                        statement.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-                    }
+                mode.transactionStart?.let { sql ->
+                    it.createStatement().use { statement -> statement.execute(sql) }
                 }
                 val result = work(tx)
                 commit(it)
@@ -83,9 +82,20 @@ class PostgresUnitOfWork private constructor(
         }
     }
 
+    private enum class IsolationMode(val transactionStart: String?) {
+        COMMITTED(null),
+        REPEATABLE("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"),
+        READ_ONLY("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"),
+    }
+
     companion object {
+        /** Konsistenter Stand für die reguläre Policy, auch bei vorhandenen Objekt- und Rechtesperren. */
+        fun repeatableSnapshot(connections: () -> Connection): PostgresUnitOfWork =
+            PostgresUnitOfWork(connections, IsolationMode.REPEATABLE)
+
         /** Das Lesebild steht bis zum Transaktionsende fest. PostgreSQL weist Schreibversuche ab. */
-        fun readOnlySnapshot(connections: () -> Connection): UnitOfWork = PostgresUnitOfWork(connections, true)
+        fun readOnlySnapshot(connections: () -> Connection): UnitOfWork =
+            PostgresUnitOfWork(connections, IsolationMode.READ_ONLY)
 
 
         /**
@@ -112,6 +122,18 @@ class PostgresUnitOfWork private constructor(
 internal class JdbcTransaction(override val scope: TransactionScope, private val connection: Connection) : Transaction {
     @Volatile
     var closed = false
+    private var policyBudget: PostgresPolicyBudget? = null
+
+    fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T {
+        check(!closed && policyBudget == null)
+        val budget = PostgresPolicyBudget(connection, timeoutMillis)
+        policyBudget = budget
+        try {
+            return budget.read(work)
+        } finally {
+            policyBudget = null
+        }
+    }
 
     /**
      * Verbindung der Transaktion. Im Geltungsraum eines Mandanten ist ein anderer Mandant eine [ScopeViolation];
@@ -123,6 +145,7 @@ internal class JdbcTransaction(override val scope: TransactionScope, private val
         if (tenantId != null && scope is TransactionScope.Tenant && scope.tenantId != tenantId) {
             throw ScopeViolation()
         }
+        policyBudget?.beforeRead()
         return connection
     }
 }

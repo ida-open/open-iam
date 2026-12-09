@@ -5,12 +5,17 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.math.BigDecimal
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeParseException
 
 /** Ausdruck (SPEC-460 Nr. 2) in der Teilmenge, die [RulePackageReader] liest. */
 sealed interface Expr {
     data class Literal(val type: AttributeType, val value: TypedValue) : Expr
 
     data class DecimalLiteral(val value: ObjectValue.Decimal) : Expr
+
+    data class DateTimeLiteral(val value: ObjectValue.DateTime) : Expr
 
     /** `attr` liest am ausgewerteten Objekt oder am Ende des [path]; [ID] bezeichnet die Objektkennung. */
     data class Attr @JvmOverloads constructor(val name: String, val path: List<String> = emptyList()) : Expr {
@@ -130,7 +135,7 @@ object RulePackageReader {
 
     private val POLICY_OPERATIONS =
         OPERATIONS.filterKeys { it in setOf("eq", "ne", "and", "or", "not", "coalesce", "exists", "isNull") } +
-            ("containsItem" to 2..2)
+            listOf("containsItem", "lt", "le", "gt", "ge").associateWith { 2..2 }
 
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
@@ -138,6 +143,7 @@ object RulePackageReader {
     private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "WAIT_FOR_EVENT", "WAIT_FOR_TIMER", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
     private val DECIMAL = Regex("-?(0|[1-9][0-9]*)([.][0-9]+)?")
+    private val POLICY_DATETIME = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z")
     private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     private val CONSTANT = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
     private val COUNT = Regex("[1-9][0-9]{0,8}")
@@ -280,6 +286,7 @@ object RulePackageReader {
                     fields["value"] ?: throw PackageFormatException("$path.value", "fehlt"),
                     path,
                     allowDecimal = allowRelationPaths,
+                    policy = policyOperations != null,
                 )
             }
             "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths)
@@ -322,7 +329,7 @@ object RulePackageReader {
         }
     }
 
-    private fun literal(type: String, value: JsonValue, path: String, allowDecimal: Boolean): Expr =
+    private fun literal(type: String, value: JsonValue, path: String, allowDecimal: Boolean, policy: Boolean): Expr =
         when (type) {
             "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, "$path.value")))
             "BOOLEAN" -> Expr.Literal(
@@ -346,7 +353,11 @@ object RulePackageReader {
                 Expr.Literal(AttributeType.UUID, TypedValue.Text(text))
             }
             "DECIMAL" -> decimalLiteral(value, path, allowDecimal)
-            "DATE", "DATETIME", "ENUM" ->
+            "DATETIME" -> {
+                if (!policy) throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
+                Expr.DateTimeLiteral(policyDateTime(strValue(value, "$path.value"), "$path.value"))
+            }
+            "DATE", "ENUM" ->
                 throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
             else -> if (type.startsWith("LIST<")) {
                 throw PackageFormatException("$path.type", "LIST ist auf diesem Weg nicht unterstützt")
@@ -354,6 +365,18 @@ object RulePackageReader {
                 throw PackageFormatException("$path.type", "unbekannter Typ")
             }
         }
+
+    fun policyDateTime(text: String, path: String): ObjectValue.DateTime {
+        if (!POLICY_DATETIME.matches(text) || text.startsWith("0000")) {
+            throw PackageFormatException(path, "kein UTC-Zeitpunkt mit höchstens sechs Nachkommastellen")
+        }
+        val instant = try {
+            LocalDateTime.parse(text.removeSuffix("Z")).toInstant(ZoneOffset.UTC)
+        } catch (_: DateTimeParseException) {
+            throw PackageFormatException(path, "ungültiger UTC-Zeitpunkt")
+        }
+        return ObjectValue.DateTime(instant)
+    }
 
     private fun decimalLiteral(value: JsonValue, path: String, allowed: Boolean): Expr.DecimalLiteral {
         if (!allowed) throw PackageFormatException("$path.type", "DECIMAL ist auf diesem Weg nicht unterstützt")
@@ -504,7 +527,7 @@ object RulePackageReader {
 
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */
     fun depth(expr: Expr): Int = when (expr) {
-        is Expr.Literal, is Expr.DecimalLiteral -> 1
+        is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral -> 1
         is Expr.Attr -> 1 + expr.path.size
         is Expr.Call -> 1 + expr.args.maxOf(::depth)
     }

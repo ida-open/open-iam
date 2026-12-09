@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
@@ -64,6 +65,8 @@ class TenantModelPolicy(
                 ModelTestResult(case.caseId, case.expected, actual, actual.name == case.expected.name)
             }
             ModelCheckReport(emptyList(), tests, rules.relevance())
+        } catch (failure: MissingRelationTarget) {
+            invalid(ErrorCode.POLICY_RELATION_TARGET_MISSING, failure.path, envelope)
         } catch (failure: PackageFormatException) {
             invalid(failure, envelope)
         }
@@ -81,9 +84,17 @@ class TenantModelPolicy(
         if (view.scope != scope) throw ScopeViolation()
         checkScope(view.transaction, scope)
         return attempt {
-            val (stand, rules) = checkedActive(view.transaction, scope) ?: return@attempt PolicyDecision(Outcome.DENY)
-            evaluate(rules, request, view).copy(model = stand)
+            if (view is BudgetedPolicyReadView) {
+                view.withinPolicyBudget(MAX_DURATION_MILLIS) { decideFromActive(view, request, scope) }
+            } else decideFromActive(view, request, scope)
         }
+    }
+
+    private fun decideFromActive(
+        view: PolicyReadView, request: PolicyRequest, scope: TransactionScope.Tenant,
+    ): PolicyDecision {
+        val (stand, rules) = checkedActive(view.transaction, scope) ?: return PolicyDecision(Outcome.DENY)
+        return evaluate(rules, request, view).copy(model = stand)
     }
 
     /** Verifizierter Stand und seine typbezogenen Ressourcenlesereferenzen im TX des Workers. */
@@ -125,8 +136,11 @@ class TenantModelPolicy(
     }
 
     private fun invalid(failure: PackageFormatException, envelope: PackageEnvelope? = null): ModelCheckReport =
+        invalid(ErrorCode.RULE_PACKAGE_REJECTED, failure.path, envelope)
+
+    private fun invalid(code: ErrorCode, path: String, envelope: PackageEnvelope?): ModelCheckReport =
         ModelCheckReport(
-            listOf(ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, ruleId(failure.path, envelope), failure.path)),
+            listOf(ModelContentError(code, ruleId(path, envelope), path)),
             emptyList(), RightsRelevant(emptyList(), emptyList(), emptyList()),
         )
 
@@ -185,7 +199,8 @@ class TenantModelPolicy(
     }
 
     private companion object {
-        val MAX_DURATION = TimeUnit.SECONDS.toNanos(1)
+        const val MAX_DURATION_MILLIS = 1_000L
+        val MAX_DURATION = TimeUnit.MILLISECONDS.toNanos(MAX_DURATION_MILLIS)
         val RULE_PATH = Regex("""^\$\.policyModel\.rules\[(\d+)]""")
     }
 }
