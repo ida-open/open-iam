@@ -13,13 +13,14 @@ import org.snakeyaml.engine.v2.schema.CoreSchema
 object ObjectVersionProvenanceUpgrade {
     /** Projiziert die Historientabellen des gebundenen Schemas auf ihren Schlüssel und die Herkunftsspalte. */
     fun project(directory: Path, schema: String) {
-        val history = schemaTables(schema).filterKeys { it is String && historyName.matches(it) }
+        val history = schemaTables(schema).filter { (name, table) ->
+            name is String && historyName.matches(name) && table is Map<*, *> && table["primary_key"] == historyKey
+        }
         require(history.isNotEmpty()) { "Das neutrale Schema enthält keine Objekthistorien" }
         val tables = history.keys.map { it as String }.toSortedSet()
         require(history.values.all { table ->
-            table is Map<*, *> && table["primary_key"] == historyKey &&
-                (table["columns"] as? Map<*, *>)?.get("provenance") == provenanceColumn
-        }) { "Eine Historiendeklaration führt den Schlüssel oder die nullable Herkunftsspalte nicht" }
+            table is Map<*, *> && (table["columns"] as? Map<*, *>)?.get("provenance") == provenanceColumn
+        }) { "Eine Historiendeklaration führt die nullable Herkunftsspalte nicht" }
         Files.writeString(directory.resolve("source.yaml"), projection(tables, target = false))
         Files.writeString(directory.resolve("target.yaml"), projection(tables, target = true))
     }
@@ -74,29 +75,31 @@ object ObjectVersionProvenanceUpgrade {
             }
         }
 
+        override fun catalogTables(connection: Connection): Set<String> = catalogHistory(connection).keys
+
         override fun checkCatalog(connection: Connection, target: Boolean) {
-            val names = connection.createArrayOf("text", tables.toTypedArray())
-            try {
-                connection.prepareStatement(historyCatalog).use { statement ->
-                    statement.setArray(1, names)
-                    statement.executeQuery().use { rows ->
-                        val remaining = tables.toMutableSet()
-                        while (rows.next()) {
-                            check(remaining.remove(rows.getString("relname")))
-                            val type = rows.getString("provenance_type")
-                            val valid = if (target) {
-                                type == "jsonb" && rows.getBoolean("simple_nullable")
-                            } else type == null
-                            check(valid) { "Die Historie entspricht nicht dem erwarteten Herkunftsstand" }
-                        }
-                        check(remaining.isEmpty()) { "Eine Historientabelle mit dem erwarteten Schlüssel fehlt" }
-                    }
-                }
-            } finally {
-                names.free()
-            }
+            val histories = catalogHistory(connection)
+            check(histories.keys == tables) { "Die Menge der Objekthistorien weicht vom Plan ab" }
+            check(histories.values.all { column ->
+                if (target) column.type == "jsonb" && column.simpleNullable else column.type == null
+            }) { "Die Historie entspricht nicht dem erwarteten Herkunftsstand" }
         }
     }
+
+    private data class ProvenanceColumn(val type: String?, val simpleNullable: Boolean)
+
+    private fun catalogHistory(connection: Connection): Map<String, ProvenanceColumn> =
+        connection.prepareStatement(historyCatalog).use { statement ->
+            statement.setString(1, historyName.pattern)
+            statement.executeQuery().use { rows ->
+                buildMap {
+                    while (rows.next()) {
+                        val column = ProvenanceColumn(rows.getString("provenance_type"), rows.getBoolean("simple_nullable"))
+                        put(rows.getString("relname"), column)
+                    }
+                }
+            }
+        }
 
     private fun schemaTables(schema: String): Map<*, *> {
         val parser = Load(LoadSettings.builder().setSchema(CoreSchema()).setAllowDuplicateKeys(false).build())
@@ -121,7 +124,7 @@ object ObjectVersionProvenanceUpgrade {
         appendLine("version: \"1.0.0\"")
     }
 
-    private val historyName = Regex("obj_[a-z0-9_]{1,51}_history")
+    private val historyName = Regex("^obj_[a-z0-9_]{1,51}_history$")
     private val historyKey = listOf("tenant_id", "id", "version")
     private val provenanceColumn = mapOf("type" to "json")
     private val provenanceStatement = Regex(
@@ -136,7 +139,7 @@ object ObjectVersionProvenanceUpgrade {
         JOIN pg_constraint history_key ON history_key.conrelid = history.oid AND history_key.contype = 'p'
         LEFT JOIN pg_attribute provenance ON provenance.attrelid = history.oid
             AND provenance.attname = 'provenance' AND NOT provenance.attisdropped
-        WHERE scope.nspname = 'public' AND history.relkind = 'r' AND history.relname = ANY (?)
+        WHERE scope.nspname = 'public' AND history.relkind IN ('r', 'p') AND history.relname::text ~ ?
             AND pg_get_constraintdef(history_key.oid) = 'PRIMARY KEY (tenant_id, id, version)'
         ORDER BY history.relname
     """.trimIndent()

@@ -233,11 +233,7 @@ class ObjectVersionProvenancePostgresTest {
     }
 
     private fun prepareUpgrade(directory: Path, neutral: String, oldUrl: String, targetUrl: String) {
-        ObjectVersionProvenanceUpgrade.project(directory, neutral)
-        val status = runSchemaGenerator(directory, "migrate", "--source=/probe/target.yaml",
-            "--target=file:/probe/source.yaml", "--dialect=postgresql", "--target-version=19", "--strict",
-            "--output=/probe/up.sql", "--report=/probe/report.json", "--report-format=json")
-        assertEquals(0, status, Files.readString(directory.resolve("generator.log")))
+        generateProvenanceUpgrade(directory, neutral)
         ObjectVersionProvenanceUpgrade.prepare(directory, "provenance-inspection",
             { DriverManager.getConnection(oldUrl) }, { DriverManager.getConnection(targetUrl) })
     }

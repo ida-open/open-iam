@@ -61,7 +61,7 @@ object RegistryTextUpgrade {
             require(connection.autoCommit)
             connection.autoCommit = false
             try {
-                val lockedTables = plan.tables.joinToString { "public.$it" }
+                val lockedTables = (plan.catalogTables(connection) + plan.tables).sorted().joinToString { "public.$it" }
                 connection.createStatement().use { statement ->
                     statement.execute("SET LOCAL search_path TO public")
                     statement.execute("LOCK TABLE $lockedTables IN ACCESS EXCLUSIVE MODE")

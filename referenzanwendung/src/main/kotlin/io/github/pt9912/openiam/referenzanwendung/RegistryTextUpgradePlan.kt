@@ -17,6 +17,7 @@ internal interface CatalogBoundUpgradePlan {
     val targetDigest: String
     val ddlDigest: String
     val reportDigest: String
+    fun catalogTables(connection: Connection): Set<String> = tables
     fun checkCatalog(connection: Connection, target: Boolean) = Unit
 }
 
