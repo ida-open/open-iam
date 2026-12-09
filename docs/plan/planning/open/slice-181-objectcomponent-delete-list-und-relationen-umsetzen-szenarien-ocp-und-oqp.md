@@ -123,8 +123,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `slice-170` liegt in `done/`, die Welle `wave-004-kern` ist eröffnet, und die
 Spezifikation schließt die Frage `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender
 Quelle (`slice-180`, G-170-8; `slice-180` liegt in `done/`). Für den Schreibteil steht der gemeinsame
-`ObjectWriter` aus [slice-287](../in-progress/slice-287-objectwriter-und-autorisierung-trennen.md) bereit. Kein anderer Slice
-in `in-progress/` ändert dieselben Produktionsdateien in `blf-engine`.
+`ObjectWriter` aus [slice-287](../in-progress/slice-287-objectwriter-und-autorisierung-trennen.md) bereit.
+Kein anderer Slice in `in-progress/` ändert dieselben Produktionsdateien in `blf-engine`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
