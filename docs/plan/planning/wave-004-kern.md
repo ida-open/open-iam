@@ -91,7 +91,7 @@ vergessen wird.
 | [slice-291](open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
 | [slice-292](done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md) | Ursachen von Neuberechnungsaufträgen typengetreu speichern | SPEC-004, SPEC-441 |
 | [slice-293](done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) | Daten gewöhnlicher Objekte beim Löschen bereinigen | SPEC-125, SPEC-240, SPEC-443 |
-| [slice-294](open/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) | Signiertes Mandantenmodell und Policy-Lesesicht | SPEC-384, SPEC-385, SPEC-388 |
+| [slice-294](next/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) | Signiertes Mandantenmodell und Policy-Lesesicht | SPEC-384, SPEC-385, SPEC-388 |
 | [slice-295](open/slice-295-herkunft-von-objektversionen-bewahren.md) | Herkunft von Objektversionen bewahren | SPEC-256, SPEC-402, SPEC-440, SPEC-441 |
 
 ### Anschlussbedingungen aus der Roadmap

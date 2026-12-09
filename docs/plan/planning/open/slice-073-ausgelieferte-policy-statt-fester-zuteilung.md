@@ -45,7 +45,7 @@ Wave 003 liefert die Modellaktivierung für das Messprofil in
 [slice-267](../done/wave-003-persistenz/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
 [slice-268](../done/wave-003-persistenz/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an
 Policy und Worker.
-[Slice 294](slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) liefert Modellreader, Compiler und
+[Slice 294](../next/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) liefert Modellreader, Compiler und
 lesende Policy am PostgreSQL-Bestand. [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.

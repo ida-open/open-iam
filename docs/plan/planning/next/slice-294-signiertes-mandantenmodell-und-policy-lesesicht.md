@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 persistierten Objekten und Relationswegen desselben Mandanten.
 
 **Übernimmt:** Den lesenden Modell- und Policy-Anteil aus
-[Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Grundlage sind die verifizierten Modellstände
+[Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Grundlage sind die verifizierten Modellstände
 und das Messprofil aus Slice 267 und 268 sowie die Objekt- und Relationsspeicher aus Slice 257.
 
 **Abgrenzung**
@@ -46,7 +46,7 @@ und das Messprofil aus Slice 267 und 268 sowie die Objekt- und Relationsspeicher
 - Slice 073 ersetzt die feste Zuteilung in der Referenzkomposition erst nach Anbindung der Pflichtverträge und
   belegt den Rollenweg. Dieser Slice liefert den lesenden Port auf PostgreSQL separat, ohne die produktive
   Startfreigabe der identitätsführenden Anwendung oder neue Schreibrechte.
-- [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) trägt `RightsChangeGuard`,
+- [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) trägt `RightsChangeGuard`,
   Vorschau, Sperrwahl und Prüfung von Objektmutationen. Die IAM-Mitschreiber und fachlichen Schutzregeln bleiben
   bei den zuständigen Modulen nach SPEC-341 Nr. 1 und SPEC-366 Nr. 1. Das Installationsmodell bleibt bei Wave 005.
 - Die Policy nutzt die für ihre Entscheidungen relevanten Leseverträge. Offene Anträge und vorgemerkte Zugriffe
@@ -179,8 +179,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** bei Closure.
 - **Steering-Loop-Eintrag:** bei Closure.
 - **Beobachtungs-Register (`../observations/`):** bei Closure.
-- **Folge-Slices:** [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-  [Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+- **Folge-Slices:** [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+  [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - **Risiken aus §6:** bei Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

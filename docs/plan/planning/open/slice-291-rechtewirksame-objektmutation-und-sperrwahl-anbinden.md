@@ -40,7 +40,7 @@ abgestimmte Sperr- und Vorteilsprüfung.
 **Abgrenzung**
 
 - Den Writer für den bestehenden abgegrenzten Create-/Update-Pfad liefert Slice 287. Die lesende Policy samt
-  PostgreSQL-Sicht liefert [Slice 294](slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md).
+  PostgreSQL-Sicht liefert [Slice 294](../next/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md).
   Den Modellersatz im gemeinsamen Durchstich trägt Slice 073.
 
 ## 2. Definition of Done
