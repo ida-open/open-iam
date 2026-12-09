@@ -4,13 +4,13 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import io.github.pt9912.openiam.blf.rules.RuleDependency
@@ -73,7 +73,7 @@ internal class RecalculationPreparation(
         stand: LoadedStand,
         stored: ObjectInstance,
         related: RelationExpressionReads,
-    ): Map<String, TypedValue?> {
+    ): Map<String, ObjectValue?> {
         val dependencies = stand.graph.associateBy { it.ruleId }
         val uuidAttributes = stands.uuidAttributes(stored.typeId)
         return stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { rule ->

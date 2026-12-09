@@ -39,6 +39,7 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         is ObjectValue.DateTime -> RecordValue.DateTime(value.value).takeIf { definition.dataType == DataType.DATETIME }
         is ObjectValue.TextList -> listValue(value.values.map(::jsonText), DataType.TEXT)
         is ObjectValue.IntegerList -> listValue(value.values, DataType.INTEGER)
+        is ObjectValue.DecimalList -> listValue(value.values.map(::decimalListText), DataType.DECIMAL)
         UndeterminedValue -> null
     }
 
@@ -100,6 +101,7 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     private fun list(values: List<*>): ObjectValue = when (definition.elementType) {
         DataType.TEXT -> ObjectValue.TextList(values.map(::logicalText))
         DataType.INTEGER -> ObjectValue.IntegerList(values.map { it as Long })
+        DataType.DECIMAL -> ObjectValue.DecimalList(values.map(::logicalDecimalListElement))
         else -> error("unbekannter registrierter Listentyp")
     }
 
@@ -118,7 +120,17 @@ internal fun objectHistoryValue(value: ObjectValue): Any = when (value) {
     is ObjectValue.DateTime -> value.value.truncatedTo(ChronoUnit.MICROS).toString()
     is ObjectValue.TextList -> value.values.map(::jsonText)
     is ObjectValue.IntegerList -> value.values
+    is ObjectValue.DecimalList -> value.values.map(::decimalListText)
     UndeterminedValue -> undetermined
+}
+
+private fun decimalListText(value: BigDecimal): String = value.stripTrailingZeros().toString()
+
+private fun logicalDecimalListElement(value: Any?): BigDecimal {
+    require(value is String) { "Dezimalliste enthält einen Wert außerhalb der String-Kodierung" }
+    val number = BigDecimal(value)
+    require(decimalListText(number) == value) { "Dezimalliste enthält eine nichtkanonische Zahl" }
+    return number
 }
 
 private val undetermined = mapOf("undetermined" to true)

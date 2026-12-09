@@ -5,10 +5,12 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.model.RulePackage
@@ -109,6 +111,29 @@ class RuleCheckerTest {
         assertThrows<PackageFormatException> { pkg(rule("source", "display_name", pathAttribute("given_name"))) }
         assertThrows<PackageFormatException> {
             pkg(rule("source", "display_name", pathAttribute("given_name", *Array(32) { "unit" })))
+        }
+    }
+
+    @Test
+    fun `Mehrfachpfade behalten im Graph den Endtyp und prüfen den Elementtyp des Ziels`() {
+        val calculated = PropertyDefinition("amounts", DataType.LIST, elementType = DataType.DECIMAL, calculated = true)
+        val root = identity.copy(
+            propertyDefinitions = identity.propertyDefinitions + calculated,
+            relationDefinitions = listOf(RelationDefinition("many", "unit", 0, null)),
+        )
+        val terminal = SchemaSnapshot("unit", "", listOf(PropertyDefinition("amount", DataType.DECIMAL)), emptyList())
+        val definitions = mapOf(root.typeId to root, terminal.typeId to terminal)
+        val path = pathAttribute("amount", "many")
+        val matched = pkg(rule("source", "amounts", path))
+        val checked = RuleChecker.check(matched, definitions::get, declarations)
+        assertEquals(setOf(AttributeRead("unit", "amount", listOf("many"))), checked.single().readPaths)
+
+        val wrongType = root.copy(propertyDefinitions = listOf(calculated.copy(elementType = DataType.INTEGER)))
+        val scalarPath = root.copy(relationDefinitions = listOf(RelationDefinition("many", "unit", 0, 1)))
+        for (invalid in listOf(wrongType, scalarPath)) {
+            val mismatch = definitions + (invalid.typeId to invalid)
+            assertEquals(ErrorCode.RULE_PACKAGE_REJECTED,
+                code { RuleChecker.check(matched, mismatch::get, declarations) })
         }
     }
 

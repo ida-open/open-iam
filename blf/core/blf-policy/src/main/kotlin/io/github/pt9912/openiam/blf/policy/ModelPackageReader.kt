@@ -96,6 +96,7 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
             AttributeType.BOOLEAN -> ExpressionType.BOOLEAN
             else -> malformed(path, "Literaltyp im Profil unzulässig")
         }
+        is Expr.DecimalLiteral -> malformed(path, "Literaltyp im Profil unzulässig")
         is Expr.Attr -> sourceType(expr, type, path)
         is Expr.Call -> callType(expr, type, path)
     }

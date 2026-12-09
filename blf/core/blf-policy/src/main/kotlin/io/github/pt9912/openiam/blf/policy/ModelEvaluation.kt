@@ -83,13 +83,14 @@ private class ModelEvaluation(
     private fun references(expr: Expr, source: String): Boolean = when (expr) {
         is Expr.Attr -> if (source == "call") expr.name.startsWith("call.") else !expr.name.startsWith("call.")
         is Expr.Call -> expr.args.any { references(it, source) }
-        is Expr.Literal -> false
+        is Expr.Literal, is Expr.DecimalLiteral -> false
     }
 
     private fun evaluate(expr: Expr): ObjectValue? {
         step()
         val value = when (expr) {
             is Expr.Literal -> expr.value
+            is Expr.DecimalLiteral -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             is Expr.Attr -> {
                 if (expr.name == "call.permissions") ObjectValue.TextList(checkNotNull(request.call).permissions.sorted())
                 else readResource(expr.name)

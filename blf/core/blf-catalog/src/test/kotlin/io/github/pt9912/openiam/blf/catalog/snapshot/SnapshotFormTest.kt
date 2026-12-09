@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.catalog.snapshot
 
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.Decimal
+import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
@@ -15,6 +17,7 @@ import io.github.pt9912.openiam.blf.catalog.types.OrderedA
 import io.github.pt9912.openiam.blf.catalog.types.OrderedB
 import io.github.pt9912.openiam.blf.catalog.types.ScalarsModule
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import java.math.BigDecimal
 import java.security.MessageDigest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -47,6 +50,31 @@ class SnapshotFormTest {
         assertEquals("sha256:4582702c90f725627bdb3643a0851206937b0141704e40364b4ba297c5340f39", golden.version)
         assertEquals(golden.version, SnapshotForm.versionOf(golden.copy(version = "irgendwas")))
     }
+
+    @Test
+    fun `registrierte Elementtypen unterscheiden die Snapshots bei stabilen Bestandsvektoren`() {
+        val text = checkNotNull(registry(TextListType::class.java).snapshot("listenbestand"))
+        val integer = checkNotNull(registry(IntegerListType::class.java).snapshot("listenbestand"))
+        val decimal = checkNotNull(registry(DecimalListType::class.java).snapshot("listenbestand"))
+        assertEquals("sha256:7b66aab1cda5cd22b47fe63968804809d7f76e8d539d04f1e46948c4b9495cfc", text.version)
+        assertEquals("sha256:82fa85956e2a166c27830e9fa82f4844955af501c933b0f1479967b1eb8047d2", integer.version)
+        assertEquals(
+            PropertyDefinition("values", DataType.LIST, DataType.DECIMAL, decimal = DecimalDefinition(4, 2)),
+            decimal.propertyDefinitions.single(),
+        )
+        for (old in listOf(text, integer)) {
+            assertEquals(Classification.INCOMPATIBLE, SnapshotComparator.compare(old, decimal).classification)
+        }
+    }
+
+    @ObjectType("listenbestand")
+    private data class TextListType(val values: List<String>?)
+
+    @ObjectType("listenbestand")
+    private data class IntegerListType(val values: List<Long>?)
+
+    @ObjectType("listenbestand")
+    private data class DecimalListType(@Decimal(4, 2) val values: List<BigDecimal>?)
 
     @Test
     fun `zwei Läufe ergeben dieselben Bytes und dieselbe Version`() {
