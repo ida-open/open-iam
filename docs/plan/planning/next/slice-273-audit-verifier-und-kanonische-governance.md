@@ -15,7 +15,7 @@
 **Berührte Spec-Stellen:** SPEC-121 Nr. 4 · SPEC-123 Manipulationserkennung a) · SPEC-207 ·
 SPEC-222 Nr. 2, 4 und 6 · SPEC-314 Nr. 4 b) und c) · SPEC-352 · SPEC-441 Nr. 7 · SPEC-458 · SPEC-482.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-273`).
 
 **Autor:** Codex (Architect/Planner). **Datum:** 2026-12-08.
 
