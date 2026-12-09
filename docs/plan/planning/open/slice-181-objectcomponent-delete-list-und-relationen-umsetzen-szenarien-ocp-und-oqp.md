@@ -151,6 +151,8 @@ dasteht.
 - Die Komponente braucht `ObjectWriter` (`SPEC-440` Nr. 6 b)).
   [slice-287](slice-287-objectwriter-und-autorisierung-trennen.md) liefert ihn für `create` und `update`.
   **Ausgang:** bei Closure.
+- Relationsschreiber sperren die Quellzeile vor der Mutation. Die Auswertung vorbereiteter Relationspfade
+  liest ihre Grundlage unter derselben Sperre erneut (`SPEC-441` Nr. 4 b)). **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 - Die Szenarien setzen einen Aufbau voraus, den die Komponente anders herstellt als das Double
