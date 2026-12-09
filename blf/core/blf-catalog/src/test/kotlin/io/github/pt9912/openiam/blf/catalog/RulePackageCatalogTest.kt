@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -55,6 +56,68 @@ class RulePackageCatalogTest {
         assertEquals(List(5) { "REJECTED" }, fixture.audit.map { it.outcome })
         assertEquals(broken.map { it.second.name }, fixture.audit.map { it.reasonCode })
         assertEquals(listOf("", "anzeige", "anzeige", "anzeige", ""), fixture.audit.map { it.objectRef.id })
+    }
+
+    private fun assignmentObserver() = """
+        {"formatVersion": "1", "packageId": "observe", "version": "1", "schemaRefs": ["identity"],
+         "rules": [{"ruleId": "check", "typeId": "identity",
+           "effect": {"kind": "DECIDE", "decision": "OK", "explanation": "test"}}],
+         "processes": [{"id": "observe", "trigger": {"eventType": "RoleAssignmentChanged.v1"},
+           "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "check"}]}]}
+    """.trimIndent().toByteArray()
+
+    @Test
+    fun `ein gebundener Prozesskern weist ein Rollenereignis ohne Erzeuger bei Uebergabe ab`() {
+        val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
+        val file = assignmentObserver()
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { bound.submit(context(), file, fixture.approval(file)) })
+        assertEquals(0, fixture.stored())
+        val event = fixture.audit.single()
+        assertEquals(listOf("REJECTED", "PROCESS_DEFINITION_INVALID"), listOf(event.outcome, event.reasonCode))
+    }
+
+    @Test
+    fun `ohne Prozesskern wird der Entwurf angenommen und seine Aktivierung abgewiesen`() {
+        val stand = submit(assignmentObserver()).stand
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            catalog.activate(context(), stand.packageId, stand.version, stand.digest)
+        })
+        fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
+        assertEquals(listOf("EXECUTED" to null, "REJECTED" to "PROCESS_DEFINITION_INVALID"),
+            fixture.audit.map { it.outcome to it.reasonCode })
+    }
+
+    @Test
+    fun `Aktivierung prueft die Ereignisbindung eines ohne Prozesskern entgegengenommenen Entwurfs`() {
+        val stand = submit(assignmentObserver()).stand
+        val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            bound.activate(context(), stand.packageId, stand.version, stand.digest)
+        })
+        fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
+    }
+
+    @Test
+    fun `ohne Prozesskern bleibt der Graph eines bestehenden aktiven Pakets mit Prozess wirksam`() {
+        val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
+        val writer = pkg().decodeToString().substringAfter("\"rules\": [").substringBeforeLast("]}")
+        val existing = assignmentObserver().decodeToString()
+            .replace("\"rules\": [", "\"rules\": [$writer,")
+            .replace("\"eventType\": \"RoleAssignmentChanged.v1\"", "\"eventType\": \"ObjectChanged.v2\", \"typeId\": \"identity\"")
+            .toByteArray()
+        val legacy = bound.submit(context(), existing, fixture.approval(existing)).stand
+        bound.activate(context(), legacy.packageId, legacy.version, legacy.digest)
+
+        val independent = submit(pkg(target = "sort_name")).stand
+        catalog.activate(context(), independent.packageId, independent.version, independent.digest)
+        val conflict = submit(pkg(packageId = "conflict")).stand
+        assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, code {
+            catalog.activate(context(), conflict.packageId, conflict.version, conflict.digest)
+        })
+        fixture.read { tx -> assertEquals(listOf(independent, legacy), catalog.activeStands(tx, tenant)) }
     }
 
     @Test

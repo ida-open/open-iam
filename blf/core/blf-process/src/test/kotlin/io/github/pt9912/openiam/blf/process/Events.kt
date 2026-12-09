@@ -21,6 +21,7 @@ internal object Events {
         occurredAt: Instant,
         eventId: UUID = UUID.randomUUID(),
         envelopeOccurredAt: Instant = occurredAt,
+        key: String = aggregateId.toString(),
     ): OutboxEntry {
         val body = CanonicalJson.bytes(
             mapOf(
@@ -35,7 +36,7 @@ internal object Events {
             ),
         )
         return OutboxEntry(
-            eventId, aggregateId, occurredAt, type, aggregateId.toString(), emptyMap(), null, body, Sha256.hex(body),
+            eventId, aggregateId, occurredAt, type, key, emptyMap(), null, body, Sha256.hex(body),
             CAUSES,
         )
     }

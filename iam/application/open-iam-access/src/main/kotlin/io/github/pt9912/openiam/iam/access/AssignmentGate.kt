@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
@@ -276,7 +277,10 @@ class AssignmentGate(
         private val END_ASSIGNMENT_DECLARATION = CommandDeclaration("END_ASSIGNMENT", FIELDS)
 
         /** Die Befehle von [assign] und [end] mit ihren Feldern; Katalog und Typprüfung der Komposition lesen sie. */
-        val DECLARATIONS = ProcessDeclarations(listOf(ASSIGN_ROLE_DECLARATION, END_ASSIGNMENT_DECLARATION))
+        val DECLARATIONS = ProcessDeclarations(
+            listOf(ASSIGN_ROLE_DECLARATION, END_ASSIGNMENT_DECLARATION),
+            eventTypes = listOf(EventTypeDeclaration(ROLE_ASSIGNMENT_CHANGED, declared = false)),
+        )
 
         const val TABLE = "iam_role_assignment"
         const val LIVE_INDEX = "iam_role_assignment_live_key"

@@ -37,7 +37,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
-import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
@@ -229,8 +229,8 @@ internal class CatalogFixture {
     }
 
     /** Katalog mit [installationId]; die Allowlist liest er bei jedem Zugriff aus [allowlist]. */
-    fun catalog(installationId: String = INSTALLATION) = RulePackageCatalog(
-        unitOfWork, records, authorization, writer, listOf(IDENTITY), ProcessDeclarations(emptyList()), { now }, installationId,
+    fun catalog(installationId: String = INSTALLATION, declarations: ProcessDeclarations? = null) = RulePackageCatalog(
+        unitOfWork, records, authorization, writer, listOf(IDENTITY), declarations, { now }, installationId,
         { tenantId -> allowlist.takeIf { tenantId == tenant }.orEmpty() }, counters,
     )
 
@@ -251,9 +251,9 @@ internal class CatalogFixture {
         packageId: String? = null,
         version: String? = null,
     ): PackageApproval {
-        val read = runCatching { RulePackageReader.read(file, ProcessDeclarations(emptyList())) }.getOrNull()
+        val read = runCatching { PackageEnvelope.read(file) }.getOrNull()
         val tuple = ApprovalTuple(
-            installationId, scope, packageId ?: read?.content?.packageId ?: "unlesbar", version ?: read?.content?.version ?: "1",
+            installationId, scope, packageId ?: read?.packageId ?: "unlesbar", version ?: read?.version ?: "1",
             read?.digest ?: ("sha256:" + "0".repeat(64)), "p1",
         )
         fun sign(role: ApprovalRole, signer: Signer?) =

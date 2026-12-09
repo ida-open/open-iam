@@ -26,17 +26,19 @@ class EventTriggerTest {
     }
 
     @Test
-    fun `RoleAssignmentChanged v1 - das Objekt ist die Identitaet aus payload, nicht die Zuweisung`() {
+    fun `RoleAssignmentChanged v1 liest das ausloesende Objekt allein aus payload identityId`() {
         val identityId = UUID.fromString("00000000-0000-0000-0000-0000000000b1")
+        val routingKey = "00000000-0000-0000-0000-0000000000b2"
         val entry = Events.entry(
             "RoleAssignmentChanged.v1", assignmentId,
             mapOf(
                 "assignmentId" to assignmentId.toString(), "identityId" to identityId.toString(),
                 "roleId" to UUID.randomUUID().toString(), "state" to "ACTIVE", "validFrom" to "2026-12-03T10:00:00.123Z",
             ),
-            "corr", at,
+            "corr", at, key = routingKey,
         )
 
+        // Der abweichende Routing-Schlüssel lässt eine Ableitung aus der Outbox-Spalte in der Probe auffallen.
         val trigger = EventTrigger.of(entry)
 
         assertEquals(listOf<Any?>(identityId, "identity", null, "RoleAssignmentChanged.v1"), listOf(trigger.subjectId, trigger.typeId, trigger.change, trigger.type))

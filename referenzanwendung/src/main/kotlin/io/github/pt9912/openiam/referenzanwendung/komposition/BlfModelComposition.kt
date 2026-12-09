@@ -75,7 +75,6 @@ class BlfModelComposition(
     private val counters = PostgresCounterStore()
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
-    private val declarations = ProcessDeclarations(emptyList())
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val policyData = BlfObjectPolicyData(store)
@@ -87,10 +86,10 @@ class BlfModelComposition(
         DefaultAuthorizationStep(tenants, authorizingPolicy, policyData, clock), clock,
     )
     val catalog: RulePackageCatalog = RulePackageCatalog(
-        unitOfWork, records, authorization, audit, REGISTRY.snapshots, declarations,
+        unitOfWork, records, authorization, audit, REGISTRY.snapshots, null,
         clock, installationId, allowlist, counters, modelCompiler = policy,
     )
-    private val stands = RuleStands(workerCatalog(catalog), declarations)
+    private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { tx, tenant ->
         val (stand, attributes) = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)

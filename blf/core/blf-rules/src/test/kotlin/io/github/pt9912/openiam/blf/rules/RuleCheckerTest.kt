@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -119,10 +120,11 @@ class RuleCheckerTest {
         ruleId: String,
         identityId: String,
         declared: ProcessDeclarations = declarations,
+        trigger: String = """{"eventType": "ObjectChanged.v2", "typeId": "identity"}""",
     ) = RulePackageReader.read(
         """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [$decide,
         ${rule("display_name", "display_name", attr("given_name"))}],
-        "processes": [{"id": "zuweisen", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"}, "steps": [
+        "processes": [{"id": "zuweisen", "trigger": $trigger, "steps": [
           {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "$ruleId"},
           {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {"identityId": $identityId,
             "roleId": {"op": "literal", "type": "UUID", "value": "6f1c2a9e-3b57-4d0a-9c1e-8a4f2b7d5e10"}}}]}]}""".toByteArray(),
@@ -135,6 +137,17 @@ class RuleCheckerTest {
         assertEquals(listOf("display_name"), graph.map { it.ruleId })
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("display_name", attr("${'$'}id")), snapshots, declarations) })
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("given_name")), snapshots, declarations) })
+    }
+
+    @Test
+    fun `eine geladene Definition bindet die DECIDE-Regel an identity und verlangt ihren Ereigniserzeuger`() {
+        val bound = declarations.copy(eventTypes = listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)))
+        val loaded = process("berichte", attr("${'$'}id"), bound, """{"eventType": "RoleAssignmentChanged.v1"}""")
+
+        assertEquals(listOf("display_name"), RuleChecker.check(loaded, snapshots, bound).map { it.ruleId })
+        val error = assertThrows<BlfException> { RuleChecker.check(loaded, snapshots, declarations) }
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, error.code)
+        assertTrue(error.message.orEmpty().contains("trigger.eventType"))
     }
 
     private fun declaring(identityId: AttributeType, roleId: AttributeType) = ProcessDeclarations(

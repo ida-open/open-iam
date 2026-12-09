@@ -82,7 +82,8 @@ import java.util.UUID
  *
  * Die Freigebertrennung in der neutralen BLF-Komposition prüft öffentliche Schlüssel und Principals.
  * Grenze: Der allgemeine Personenvergleich und das Installationsmodell liegen bei der erweiterten
- * Komposition. Regelpakete führen hier den bestehenden Empfangs-, Aktivierungs- und Ladeweg.
+ * Komposition. Die Prozessdeklarationen sind bei gebundenem Prozesskern vorhanden. Ein Katalog ohne Prozesskern
+ * prüft die Struktur eingehender Prozessdefinitionen und weist ihre Aktivierung ab (SPEC-457 Nr. 3, SPEC-440 Nr. 6 g)).
  */
 class RulePackageCatalog private constructor(
     private val unitOfWork: UnitOfWork,
@@ -90,7 +91,7 @@ class RulePackageCatalog private constructor(
     private val authorization: AuthorizationStep,
     private val audit: AuditWriter,
     snapshots: Collection<SchemaSnapshot>,
-    private val declarations: ProcessDeclarations,
+    private val declarations: ProcessDeclarations?,
     private val clock: Clock,
     private val approvals: PackageApprovals,
     private val counters: CounterStore,
@@ -105,7 +106,7 @@ class RulePackageCatalog private constructor(
         authorization: AuthorizationStep,
         audit: AuditWriter,
         snapshots: Collection<SchemaSnapshot>,
-        declarations: ProcessDeclarations,
+        declarations: ProcessDeclarations?,
         clock: Clock,
         installationId: String,
         allowlist: (TenantId) -> List<AllowlistEntry>,
@@ -124,7 +125,7 @@ class RulePackageCatalog private constructor(
         authorization: AuthorizationStep,
         audit: AuditWriter,
         snapshots: Collection<SchemaSnapshot>,
-        declarations: ProcessDeclarations,
+        declarations: ProcessDeclarations?,
         clock: Clock,
         installationId: String,
         allowlist: TenantAllowlist,
@@ -430,7 +431,7 @@ class RulePackageCatalog private constructor(
             val others = activeStands(tx, tenantId)
                 .filter { it.packageId != stand.packageId }
                 .flatMap { graphOf(tx, tenantId, it) }
-            RuleChecker.checkTogether(others + graphOf(tx, tenantId, stand))
+            RuleChecker.checkTogether(others + graphOf(tx, tenantId, stand, activating = true))
         }
     }
 
@@ -543,7 +544,9 @@ class RulePackageCatalog private constructor(
         RecordQuery(equals = listOf(text(packageId), text(version)), limit = LIMIT)
             .let { records.find(tx, tenantId, LIFECYCLE, it).records }
 
-    private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> {
+    private fun graphOf(
+        tx: Transaction, tenantId: TenantId, stand: RuleStand, activating: Boolean = false,
+    ): List<RuleDependency> {
         val receipt = records.get(
             tx,
             tenantId,
@@ -555,9 +558,14 @@ class RulePackageCatalog private constructor(
         val read = try {
             RulePackageReader.read(loaded(tx, tenantId, stand, receipt).toByteArray(Charsets.UTF_8), declarations)
         } catch (failure: PackageFormatException) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
+            val code = if (activating && failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
+                else ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
+            throw BlfException(code, "${stand.packageId}: ${failure.message}")
         }
         if (read.digest != stand.digest) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
+        if (activating && declarations == null && read.content.processes.isNotEmpty()) {
+            throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes: Prozesskern ist nicht eingebunden")
+        }
         return RuleChecker.check(read.content, ::snapshot, declarations)
     }
 

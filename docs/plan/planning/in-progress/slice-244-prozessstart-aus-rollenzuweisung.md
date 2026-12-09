@@ -14,7 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5 a).
 
-**Berührte Spec-Stellen:** `SPEC-005` Nr. 1–3 und 5 · `SPEC-462` Nr. 2 · `SPEC-465` Nr. 4
+**Berührte Spec-Stellen:** `SPEC-005` Nr. 1–3 und 5 · `SPEC-440` Nr. 6 g) · `SPEC-457` Nr. 3
+· `SPEC-462` Nr. 2 · `SPEC-465` Nr. 4
 (`RoleAssignmentChanged.v1`).
 
 **Verantwortlich:** Codex (Zweig `slice-244`).
@@ -41,8 +42,10 @@ Der Nachweis gilt für die Instanzanlage mit passender wirksamer Definition.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Der Start über `MessageIntakePort` bleibt bei `wave-006-adapter`. R-31b betrifft den Aufruf des `ProcessStarter`
-  durch `EventWriter` in der Transaktion ohne Messaging-Adapter.
+- Den Start über `MessageIntakePort` trägt
+  [slice-277](../open/slice-277-produktiven-nachrichteneingang-anbinden.md). Die Brokerprodukte folgen in der
+  Adapterwelle. R-31b betrifft den Aufruf des `ProcessStarter` durch `EventWriter` in der Transaktion ohne
+  Messaging-Adapter.
 - Die übrigen Ereignistypen und ihre Filter, die Felder `schemaVersion` und `validTo?` aus R-44 sowie allgemeine
   Fehlformen in `EventTrigger.of` folgen den Trägern in §6 von `slice-071`. Der Teilumfang von R-31b betrifft die
   Aufnahme des festen Typs `identity` in den Lade- und Startpfad.
@@ -86,11 +89,32 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api` · `ProcessDeclarations` und `AssignmentGate.DECLARATIONS` | update | Ereignisverfügbarkeit aus der expliziten produktiven Modulbindung (`SPEC-457`). |
-| `blf-model` · `RulePackageReader` | update | Definition mit festem Objekttyp einlesen und eventbezogene Filter prüfen (`SPEC-462` Nr. 2 a)). |
-| `blf-rules` · `RuleChecker` und Übergabe des Eingabestands | update | Fester Typ bei der Prüfung der Definition und Verfügbarkeit des Ereignistyps aus der Modulkomposition (`SPEC-005` Nr. 5, `SPEC-462` Nr. 2 b)). |
-| `blf-process` · `EventTrigger` und `ProcessKernel` | prüfen, bei Bedarf update | Auswahl und Bindung der wirksamen Definition am Objekt der Outbox-Zeile (`SPEC-005` Nr. 3 und 5, `SPEC-465` Nr. 4). |
-| `RulePackageReaderTest.kt`, `RuleCheckerTest.kt` | update | Positive und negative Fälle der Lade- und Prüfregeln (`SPEC-462` Nr. 2, `SPEC-005` Nr. 5). |
-| Lokaler Startpfad im Test von `blf-engine`, bestehende Prozess- und Paket-Fixtures | update | Outbox-Zeile → wirksame Definition → konkrete Instanz, mit festem Objekttyp und Wiederholfall (`SPEC-005` Nr. 1–3 und 5, `SPEC-465` Nr. 4). |
+| `blf-api`, `open-iam-access`, Basiskomposition und `blf-process` | update | Dieselbe Ereignismenge erreicht Katalog und Prozesskern aus der Bindung des Erzeugermoduls (`SPEC-457`). |
+| `blf-model`, `blf-rules` und `blf-catalog` | update | Struktur des Auslösers, typgeprüfter Prozess mit gebundenem Kern und Aktivierungsgrenze ohne Prozesskern. |
+| `RulePackageReaderTest`, `RuleCheckerTest`, `RulePackageCatalogTest` und `ProzessTest` | update | Reader, Checker, öffentliche Abweisung und lokaler Start gegen PostgreSQL. |
+| `harness/README.md` und Sensor `durchstich` | update | Der PostgreSQL-Durchstich führt den Startfall und seine Gegenproben. |
+
+Der Reader löst die ausgelassene `typeId` des Rollenereignisses auf `identity` auf. Die Prozessschritte
+nutzen danach denselben Typ wie der Startfilter. Bei `ObjectChanged.v2` bleibt die bisherige Eingabegrenze
+mit verlangter `typeId` erhalten. Der Checker bindet das Ereignis an die Deklaration des Erzeugermoduls.
+Die Komposition übergibt den Stand der Deklarationen an Katalog, Regelauswertung und Prozesskern.
+
+Die Paketfälle prüfen den festen Typ mit und ohne Angabe, den fremden Typ, die beiden unzulässigen Filter
+und den fehlenden Erzeuger bei gebundenem Prozesskern. Ohne Prozesskern prüft der Katalog bei der Übergabe
+nur die Struktur der Prozessdefinition und weist ihre Aktivierung ab. Die PostgreSQL-Fälle laden ein signiertes
+Paket und lassen den echten
+Zuweisungsbefehl das Ereignis erzeugen. Das Orakel liest Paketstand und Subjekt der Instanz aus der Datenbank.
+Die Wiederholung verwendet die gespeicherte Zeile erneut. Der Gegenfall aktiviert vor dem Ereignis einen
+Folgestand, der die Definition ausgelassen hat.
+
+Die Wiederholung nach gespeichertem Schritt und die Dauerhaftigkeit des Messaging-Brokers aus
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) bleiben bei den Worker- und
+Messaging-Pfaden. Dieser Slice hält die Eindeutigkeit der neu angelegten Instanz beim erneuten Startaufruf.
+Der allgemeine Aktivierungsteilnehmer mit Prozessabbrüchen und gespeichertem Wirkbeginn bleibt beim Prozesskern
+der Welle. Die aktuelle Struktur unterstützt `processAborts` nicht.
+
+Sensoren: `make test`, `make gates`, `make durchstich`, `make durchstich-keycloak`, `make durchstich-ganzer-weg`.
+Gegenmutationen lösen nacheinander den festen Typ, die Ereignisbindung, den Payload-Objektbezug und den Replay-Schutz.
 
 ## 4. Trigger
 

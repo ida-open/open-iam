@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -203,6 +204,54 @@ class RulePackageReaderTest {
             ),
             process.steps,
         )
+    }
+
+    @Test
+    fun `die Rollenzuweisung hat mit und ohne Typangabe den festen Objekttyp identity`() {
+        val roleEvent = EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)
+        val bound = declarations.copy(eventTypes = listOf(roleEvent))
+        val expected = Trigger(roleEvent.type, "identity", change = null)
+        for (fields in listOf("", """, "typeId": "identity"""")) {
+            val read = RulePackageReader.read(withTrigger(roleEvent.type, fields), bound)
+            assertEquals(expected, read.content.processes.single().trigger)
+        }
+    }
+
+    @Test
+    fun `ein Rollenereignis mit unzulaessigen Filtern oder ohne Erzeuger ist eine ungueltige Prozessdefinition`() {
+        val roleEvent = EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)
+        val bound = declarations.copy(eventTypes = listOf(roleEvent))
+        val wrongFields = mapOf(
+            """, "typeId": "role"""" to "typeId",
+            """, "relationTypeId": "member_of"""" to "relationTypeId",
+            """, "change": "CREATED"""" to "change",
+        )
+        for ((fields, errorField) in wrongFields) {
+            assertInvalidTrigger(withTrigger(roleEvent.type, fields), bound, errorField)
+        }
+        assertInvalidTrigger(withTrigger(roleEvent.type), declarations, "eventType")
+        assertInvalidTrigger(withTrigger(roleEvent.type), bound.copy(eventTypes = listOf(roleEvent.copy(declared = true))), "eventType")
+        assertInvalidTrigger(withTrigger("ObjectChanged.v2"), bound, "typeId")
+    }
+
+    private fun withTrigger(eventType: String, fields: String = ""): ByteArray {
+        val before = """{"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "CREATED"}"""
+        check(decide.split(before).size == 2)
+        return decide.replace(before, """{"eventType": "$eventType"$fields}""").toByteArray()
+    }
+
+    @Test
+    fun `ohne Prozesskern bleibt die Struktur des Ausloesers und der Schrittfolge geprueft`() {
+        val roleEvent = "RoleAssignmentChanged.v1"
+        val read = RulePackageReader.read(withTrigger(roleEvent), declarations = null)
+        assertEquals(Trigger(roleEvent, "identity", change = null), read.content.processes.single().trigger)
+        assertInvalidTrigger(withTrigger(roleEvent, """, "typeId": "role""""), null, "typeId")
+    }
+
+    private fun assertInvalidTrigger(file: ByteArray, bound: ProcessDeclarations?, field: String) {
+        val failure = assertThrows<PackageFormatException> { RulePackageReader.read(file, bound) }
+        assertEquals("$.processes[0].trigger.$field", failure.path)
+        assertEquals(true, failure.processDefinition)
     }
 
     private fun declaring(vararg fields: FieldDeclaration) =
