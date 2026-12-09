@@ -1,6 +1,6 @@
 # ADR-0098: Ereignisgrundlage bei Prozessbefehlen erhalten
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-09
 
@@ -204,6 +204,7 @@ belegbare Herkunft nicht möglich. Die Speicherung und Auswertung der Versionshe
 | 2026-12-09 | Proposed nach Bestätigung der empfohlenen getrennten Ereignisgrundlage durch den Betreiber | [Fachreview zu ADR-0072](../../reviews/2026-12-02-adr-0072-nachschau-4.md) |
 | 2026-12-09 | Provenienz je Schreibposition und Folgeanlage beim Wegwechsel präzisiert. Die Detailvorschläge bleiben zur Bestätigung offen. | [Unabhängiger Planreview](../../reviews/2026-12-09-adr-0098-plan.md) |
 | 2026-12-09 | Betreiber bestätigt Rückwechselgrenze, Fehlerweg bei Herkunftsmangel und Zulassung von `CREATE_OBJECT`. | [Unabhängige Nachschau](../../reviews/2026-12-09-adr-0098-plan-r2.md) |
+| 2026-12-09 | Betreiber nimmt die Entscheidung nach Abschluss des unabhängigen Reviews an. | [Abschließende Nachschau](../../reviews/2026-12-09-adr-0098-plan-r4.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
