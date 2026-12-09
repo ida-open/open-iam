@@ -89,7 +89,7 @@ vergessen wird.
 | [slice-288](done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-289](open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
-| [slice-291](in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
+| [slice-291](next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
 | [slice-292](done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md) | Ursachen von Neuberechnungsaufträgen typengetreu speichern | SPEC-004, SPEC-441 |
 | [slice-293](done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) | Daten gewöhnlicher Objekte beim Löschen bereinigen | SPEC-125, SPEC-240, SPEC-443 |
 | [slice-294](done/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) | Signiertes Mandantenmodell und Policy-Lesesicht | SPEC-384, SPEC-385, SPEC-388 |
@@ -117,6 +117,7 @@ vergessen wird.
 | [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
 | [slice-317](open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | Pseudonymisierte Objektwerte schreiben | SPEC-235, SPEC-236, SPEC-240, SPEC-440 |
 | [slice-318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) | Schlüsselbestand und Siegelzeile | SPEC-236, SPEC-237 |
+| [slice-319](in-progress/slice-319-portable-neuberechnungsbasis-speichern.md) | Portable Ausgangswerte für Neuberechnungsvermerke | SPEC-386, SPEC-441 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -148,6 +149,8 @@ vergessen wird.
   [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
   Slice 301 und den Zuweisungspfad aus Slice 300. Welle 004 schließt mit aktiver Archivwiederanwendung.
   [Slice 316](open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt die ausdrückliche Betriebsoption.
+- [Slice 319](in-progress/slice-319-portable-neuberechnungsbasis-speichern.md) trägt den Ausgangswert des
+  Neuberechnungsvermerks. Slice 291 setzt den portablen Blockspeicher voraus.
 - [Slice 318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert den erfassten
   Schlüsselbestand und die Siegelzeile für Slice 314 und
   [Slice 317](open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
