@@ -45,22 +45,22 @@ Verarbeitungspfad behält seine Quittungsregeln. Kafka bleibt der Adapterwelle n
 
 ## 2. Definition of Done
 
-- [ ] Der produktive Port ordnet gebundene Abonnements den Rollen zu. Er leitet den Mandanten aus der Nachricht
+- [x] Der produktive Port ordnet gebundene Abonnements den Rollen zu. Er leitet den Mandanten aus der Nachricht
       ab, liest den `OutboxTrace` in der Mandantentransaktion und prüft Frist und `CauseSet` vor dem Prüfwert.
-- [ ] Eine gültige Nachricht erreicht den für das Abonnement gebundenen Handler in der vorgesehenen
+- [x] Eine gültige Nachricht erreicht den für das Abonnement gebundenen Handler in der vorgesehenen
       Transaktionsgrenze. Je Rolle belegt ein Porttest Dispatch und Wiederholung; bei erklärten Verbrauchern
       belegt er Quittung und erneute Zustellung nach `RETRY`. Die produktive Rollenbindung ist im Handoff angegeben.
       Der Anschluss für `recalculation` ist mit dem neutralen Testadapter für Slice 288 aufrufbar. Die fachlichen
       Nachweise für Regelpfade und Prozessvormerkung liegen bei den in §1 benannten Trägern.
-- [ ] Tests am Port belegen Commit vor `ACKNOWLEDGE`, endgültige Abweisung ohne Wirkung und `RETRY` bei
+- [x] Tests am Port belegen Commit vor `ACKNOWLEDGE`, endgültige Abweisung ohne Wirkung und `RETRY` bei
       temporärem Fehler oder Rollback. Der Integritätsfall verändert Prüfwertfelder und prüft die Abweisungsmetrik.
       Die Übergangsprobe aus §4 zeigt, dass alte Zeilen unverändert bleiben und neue Zeilen verarbeitbar sind.
-- [ ] `make gates` grün.
-- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` mit geprüftem Commit.
-- [ ] Dokumentation angepasst, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
-- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [x] `make gates` grün.
+- [x] Unabhängiger Review und Verifikation unter `docs/reviews/` mit geprüftem Commit.
+- [x] Dokumentation angepasst, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [x] Jedes Risiko aus §6 trägt genau einen Ausgang.
 - [ ] Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
@@ -156,17 +156,32 @@ für `MSG-CT-15` zur Verfügung.
 ## 6. Risiken und offene Punkte
 
 - Ein alter Body-Prüfwert ergibt bei eingehender Altzustellung `EVENT_MESSAGE_MISMATCH`. Der Übergangsbeleg
-  trägt ausschließlich das nachgewiesene Profil. **Ausgang:** bei Closure.
-- Ein Empfangsvermerk wirkt versehentlich über mehrere Rollen. **Ausgang:** bei Closure.
+  trägt ausschließlich das nachgewiesene Profil. **Ausgang: entfallen im bezeugten Erstprofil.**
+  Die PostgreSQL-Probe liest beide Altprüfwerte unverändert zurück und weist eine Altzustellung ohne Wirkung ab.
+  Die Freigabe für Betreiberbestände richtet sich nach §4.
+- Ein Empfangsvermerk wirkt versehentlich über mehrere Rollen. **Ausgang: entfallen.**
+  Die Rollen erhalten je einen eigenen Versuch. Die Probe belässt die Wiederholung bei der jeweiligen Rolle.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
-- **Risiken aus §6:** offen bis zur Closure.
+- **Prüfstand:** `b9bbdd61` bestand Vollgate, PostgreSQL-, Keycloak- und Gesamtweg. Der fokussierte
+  PostgreSQL-Nachweis auf `af7b3e66` belegt zusätzlich die Fälle des Ports und des regulären Objektwriters.
+- **Was hat funktioniert:** Der Writer bindet Typ, Mandant, Kennung und Body an denselben Digest.
+  Der Port verifiziert den Trace und behandelt wiederholte Zustellungen je Rolle. Der Kern entscheidet die
+  Quittung nach dem Commit gegen den Lifecycle-Zustand. Der späte Commit bleibt im realen PostgreSQL-Fall
+  bestehen und die wiederholte Zustellung hinterlässt dieselbe einmalige Wirkung.
+- **Was ging anders als geplant:** Eine SQL-NULL im regulären Prüfwertfeld weist das Schema ab. Der mögliche
+  fehlende Prüfwert wird am Vertrag geprüft. Der Datenbankfall verwendet einen vorhandenen falschen Prüfwert.
+  Erklärte Verbraucher rufen öffentliche Ports erst nach der bestätigten Trace-Prüfung in ihrer Transaktion auf.
+- **Steering-Loop-Eintrag:** Der PG-Haltepunkt verankert die Abschaltfrist zwischen Zustellannahme und Commit.
+  Ein ACK vor der Frist und ein RETRY nach CLOSED prüfen beide Seiten derselben Lifecycle-Grenze.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-277-code.md) ·
+  [Schlussnachschau](../../../reviews/2026-12-09-slice-277-code-r3.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-277-verifikation.md).
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-277.md).
+- **Folge-Slices:** [Slice 153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md),
+  Slice 278 und Slice 288 für die fachlichen Handler. Der produktive Brokeradapter folgt in seiner Adapterwelle.
+
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
