@@ -125,7 +125,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-071](../done/wave-002-ports/slice-071-eventwriter-fuer-die-ereignisse-der-module.md) liegt in `done/`.
 Der Planner stimmt Datei-Berührungen mit
 [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
-[slice-062](../next/slice-062-pruefungen-von-kern-und-regelpaket.md) ab.
+[slice-062](../in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md) ab.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
