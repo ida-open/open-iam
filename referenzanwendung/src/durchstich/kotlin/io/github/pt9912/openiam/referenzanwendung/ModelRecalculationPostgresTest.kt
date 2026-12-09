@@ -124,6 +124,16 @@ class ModelRecalculationPostgresTest {
     private fun assertRejectionLocks(update: ObjectUpdate, context: SecurityContext) {
         val statements = mutableListOf<String>()
         BlfModelComposition({ observedConnection(statements) }, BlfModelMeasurement.INSTALLATION).use { replica ->
+            statements.clear()
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+                replica.objects.list(context, TYPE, null, null)
+            }.code)
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+                replica.objects.update(context, update)
+            }.code)
+            assertTrue(statements.isEmpty())
+            replica.attach(tenant)
+            statements.clear()
             assertEquals(ErrorCode.POLICY_UNAVAILABLE,
                 assertThrows<BlfException> { replica.objects.update(context, update) }.code)
         }

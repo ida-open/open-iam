@@ -73,8 +73,8 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
   Urheber, Vermerke und Tresorreferenzen trägt
   [Slice 293](../open/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) nach SPEC-125 d).
   Die Modulfolgen der Identitätslöschung trägt der Lebenszyklus.
-- Die Fälle gegen PostgreSQL und die Durchstiche über diese Operationen — `wave-003-persistenz` trägt den Adapter,
-  `wave-007-kompositionen` die Komposition; hier laufen die Szenarien gegen die Speicher im Speicher.
+- Die allgemeinen OCP/OQP-Szenarien verwenden Speicher im Speicher. PostgreSQL-Durchstiche beobachten
+  die Sperrfolge, den Digest-Entzug und die Initialisierungsgrenzen der gebundenen Kompositionen.
 - `ObjectStore` und `RelationStore` (`OBJECT_REFERENCED` des Adapters bei jedem Fremdschlüssel) —
   `wave-003-persistenz`, `slice-149` §6.
 - Die Lücken G-1 bis G-7 von `slice-170` und die Frage zu `OBJECT_REFERENCED` — `slice-180`; die Komponente folgt
@@ -122,6 +122,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-engine/src/test` und `blf-testing` | neu, update | OCP/OQP am echten Port, verwaltete Kennzeichnungen vor Versionsprüfung und atomarer Standsvergleich |
 | `harness/README.md` und Testsensor | update | Bindung der Vertragsfälle an die Object-Komponente nennen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+| PostgreSQL-Befehlsspeicher und Referenz-Durchstiche | update | Schlüsselsperre vor Objektzeile, Digest-Entzug nach Objektzeile, Legacy-Pflichtteilnehmer und Replikatfreigabe |
+
+Der PostgreSQL-Schlüssel bleibt bis zum Commit per Advisory Lock gesperrt. Die Befehlszeile wird beim Lookup gelesen
+und erst bei der Wirkung geschrieben. Der Löschpfad hält beim Digest-Entzug die Objektzeile. Die Gegenproben halten
+Lookup und Objektzeile in beiden Reihenfolgen an und prüfen auch ein erst während der Löschplanung gebundenes Digest.
+Die Legacy-Löschung prüft einen Pflichtteilnehmer ohne Relationsscan. Das Modellreplikat prüft die Anbindung an einen
+vorhandenen Mandanten ausdrücklich, bevor es den Objektport freigibt.
 
 Der Lesepfad führt die Typvorbedingung und Endberechtigung vor der Auswertung der Seitenparameter aus. Er liest
 Speicherseiten weiter, bis ein weiterer erlaubter Eintrag folgt oder der Speicher keine weiteren Zeilen liefert.
