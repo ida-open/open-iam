@@ -43,7 +43,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Die Wirkung `REQUEST_ACTION` ist eine Entscheidungsausgabe. Der Aufrufer verwendet den Effekt nach
   seinem Anwendungsfall. Die Auswertung selbst erzeugt weder Mutation noch Auftrag.
 - [Slice 302](slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert die gemeinsame Regelvalidierung.
-  `analyzeDependencies` und `findByAttribute` bleiben eigenständige Laufzeitverträge.
+  [Slice 304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet `analyzeDependencies`,
+  [Slice 305](slice-305-typisierte-gleichheitsauswahl-anbinden.md) bindet `findByAttribute`.
 - Dieser Slice belegt die Entscheidungswirkungen mit den hier benötigten Ausdrücken. Weitere Typen, Funktionen
   und Operatoren folgen den Verträgen aus SPEC-186 und SPEC-460.
 

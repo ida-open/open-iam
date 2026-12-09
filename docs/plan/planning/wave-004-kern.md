@@ -103,6 +103,7 @@ vergessen wird.
 | [slice-302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
+| [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -113,6 +114,8 @@ vergessen wird.
   R-19 umfasst außerdem die Annahme und Auswertung der übrigen Ausdrücke nach SPEC-186 und SPEC-460.
   Die Zuordnung der restlichen Fälle bleibt bei
   [Slice 062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md).
+- [Slice 305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) bindet den typisierten Suchpfad an
+  `findByAttribute` und trägt dessen produktiven Kennungsfall aus E2E-039.
 
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
   (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und
