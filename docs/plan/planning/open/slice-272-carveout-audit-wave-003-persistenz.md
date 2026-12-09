@@ -12,7 +12,7 @@ Maßgeblich ist das Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycl
 
 **Berührte Spec-Stellen:** —.
 
-**Verantwortlich:** —.
+**Verantwortlich:** Codex (Zweig slice-272).
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-08.
 
