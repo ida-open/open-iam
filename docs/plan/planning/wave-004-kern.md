@@ -105,6 +105,9 @@ vergessen wird.
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
 | [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
 | [slice-306](open/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
+| [slice-307](open/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
+| [slice-308](open/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungen in Regelausdrücken | SPEC-186, SPEC-460 |
+| [slice-309](open/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache | SPEC-186, SPEC-460 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -113,7 +116,10 @@ vergessen wird.
   Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
   [Slice 306](open/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
-  von der Typprüfung bis zur Laufzeit. R-19 umfasst auch die übrigen Ausdrücke nach SPEC-186 und SPEC-460.
+  von der Typprüfung bis zur Laufzeit. Für die weiteren Familien folgen
+  [Textoperationen](open/slice-307-text-regelausdruecke-anbinden.md),
+  [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
+  [Datumsoperationen](open/slice-309-datums-regelausdruecke-anbinden.md).
   Die Zuordnung der restlichen Fälle bleibt bei
   [Slice 062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md).
 - [Slice 305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) bindet den typisierten Suchpfad an
