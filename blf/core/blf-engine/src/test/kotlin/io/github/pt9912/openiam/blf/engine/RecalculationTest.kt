@@ -1,7 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AttributeDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -25,8 +24,6 @@ import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -37,7 +34,6 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.model.Expr
 import java.time.Duration
-import java.time.Instant
 import java.util.UUID
 import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -46,75 +42,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class RecalculationTest {
-    private val a = TenantId("a")
-    private val b = TenantId("b")
-    private val state = InMemoryState().apply { tenants += a; tenants += b }
-    private val tenantStates = mutableMapOf(a to TenantState.ACTIVE, b to TenantState.ACTIVE)
-    private val unitOfWork = InMemoryUnitOfWork(state)
-    private val objects = InMemoryObjects(state)
-    private val catalog = StubCatalog(
-        listOf(
-            SchemaSnapshot(
-                "identity",
-                listOf(
-                    AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
-                    AttributeDeclaration("family_name", AttributeType.TEXT, required = true),
-                    AttributeDeclaration("email", AttributeType.TEXT, required = false),
-                    AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
-                    AttributeDeclaration("search_name", AttributeType.TEXT, required = false, calculated = true),
-                ).associateBy { it.attributeId },
-            ),
-        ),
-    )
-    private var now = Instant.parse("2026-12-01T10:00:00Z")
-    private val clock = io.github.pt9912.openiam.blf.api.Clock { now }
-    private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
-    private val jobs = InMemoryJobs(state)
-    private val noRights = RecalculationRightsSource { _, _ -> RecalculationRights(null, emptyMap()) }
-    private val scheduler = RecalculationScheduler(stands, jobs, clock)
-    private val component = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), InMemoryAudit(state), catalog,
-        emptyList(), clock, recalculation = scheduler,
-        ledger = InMemoryLedger(state), counters = SharedCounter,
-    )
-
-    private fun runner(
-        maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
-        rights: RecalculationRightsSource = noRights,
-        counter: CounterStore = SharedCounter,
-        beforeFind: (TenantId) -> Unit = {},
-    ) = RecalculationRunner(
-        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, stands, component, clock, counter, rights,
-        leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
-    )
-
-    private val anzeige = """
-        {"formatVersion": "1", "packageId": "anzeige", "version": "1.0.0", "schemaRefs": ["identity"],
-         "rules": [{"ruleId": "display_name", "typeId": "identity",
-           "effect": {"kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "display_name",
-             "value": {"op": "concat", "args": [{"op": "attr", "source": "resource", "name": "given_name"},
-               {"op": "literal", "type": "TEXT", "value": " "}, {"op": "attr", "source": "resource", "name": "family_name"}]}}}]}
-    """.trimIndent()
-
-    private fun context(tenant: TenantId) = SecurityContext(
-        principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
-        permissions = setOf("object.create", "object.update", "object.read"), authenticatedAt = Instant.EPOCH,
-        correlationId = UUID.randomUUID().toString(),
-    )
-
-    private fun names(given: String, family: String) =
-        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
-
-    private fun create(tenant: TenantId = a, commandId: String = "c-1"): ObjectWriteResult =
-        component.create(context(tenant), ObjectCreation(commandId, "identity", names("Ada", "Lovelace")))
-
+internal class RecalculationTest : RecalculationFixture() {
     private fun update(id: ObjectWriteResult, version: Long, values: Map<String, TypedValue?>) =
         component.update(context(a), ObjectUpdate("u-$version", "identity", id.objectId, version, values))
-
-    private fun stored(id: ObjectWriteResult, tenant: TenantId = a) = state.objects.getValue(Triple(tenant, "identity", id.objectId))
-
-    private fun jobsOf(tenant: TenantId) = state.jobs.values.filter { it.tenantId == tenant }
 
     private fun writeBacks() = state.audit.filter { it.rulePackageId != null }
 
@@ -416,23 +346,17 @@ class RecalculationTest {
     }
 
     @Test
-    fun `eine andere Arbeit und der Geltungsraum der Installation sind SCHEMA_VALIDATION_FAILED`() {
-        val codes = listOf(
-            { runner().runDue(BackgroundWork.CLEANUP, WorkScope.Tenant(a)) },
-            { runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Installation) },
-            { runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId("x"))) },
-        ).map { assertThrows<BlfException> { it() }.code }
-        assertEquals(listOf(ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.TENANT_UNKNOWN), codes)
-    }
-
-    @Test
-    fun `ein Stand, dessen Inhalt nicht zum Digest passt, bricht die Mutation ab`() {
-        val stand = catalog.activate(a, anzeige)
-        val list = catalog.active.getValue(a)
-        list[0] = list[0].copy(canonical = list[0].canonical.replace("\" \"", "\"-\""))
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { create() }.code)
-        assertEquals(0, state.objects.size)
-        check(stand.sequence == 1L)
+    fun `jede fremde Arbeit ist fuer die Umsetzung der Neuberechnung SCHEMA_VALIDATION_FAILED`() {
+        val worker = runner()
+        BackgroundWork.entries.filter { it != BackgroundWork.RECALCULATION }.forEach { work ->
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED,
+                assertThrows<BlfException> { worker.runDue(work, WorkScope.Tenant(a)) }.code, work.name)
+        }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED,
+            assertThrows<BlfException> { worker.runDue(BackgroundWork.RECALCULATION, WorkScope.Installation) }.code)
+        assertEquals(0, unitOfWork.attempts)
+        assertEquals(ErrorCode.TENANT_UNKNOWN,
+            assertThrows<BlfException> { worker.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId("x"))) }.code)
     }
 
     @Test

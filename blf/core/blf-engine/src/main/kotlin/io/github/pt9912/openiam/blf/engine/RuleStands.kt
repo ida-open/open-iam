@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
@@ -31,9 +32,7 @@ class LoadedStand(
  * Lädt Stände aus dem Katalog in der Transaktion des Aufrufers (SPEC-027, SPEC-463 Nr. 5): Der Digest der gespeicherten
  * kanonischen Form muss der des Stands sein (sonst `RULE_PACKAGE_INTEGRITY_FAILED`), und die Regeln müssen gegen die
  * Snapshots typprüfbar sein (sonst `RULE_SNAPSHOT_UNAVAILABLE`). Ein geprüfter Stand bleibt je Mandant und Stand im
- * Speicher.
- *
- * Grenze: ohne Audit-Ereignis beim Scheitern des Ladens (SPEC-041 i)).
+ * Speicher. Der Transaktionseigner erhält bei einer Integritätsabweisung den Stand für das Audit (SPEC-041 i)).
  */
 class RuleStands(private val catalog: CatalogView, private val declarations: ProcessDeclarations) {
     private val loaded = ConcurrentHashMap<String, LoadedStand>()
@@ -65,23 +64,23 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
     private fun load(tx: Transaction, tenantId: TenantId, stand: RuleStand): LoadedStand {
         val content = messmarke(EngineMarke.RULE_LOAD, detail = "ACTIVE", ergebnis = { if (it == null) "MISSING" else "OK" }) {
             catalog.standContent(tx, tenantId, stand.packageId, stand.version)
-        } ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: Inhalt fehlt")
-        if (content.stand != stand) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
+        } ?: throw RejectedRulePackageLoad(stand, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+        if (content.stand != stand) throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         return verify(tenantId, stand, content.canonical)
     }
 
     private fun verify(tenantId: TenantId, stand: RuleStand, canonical: String): LoadedStand {
         val read = try {
             RulePackageReader.read(canonical.toByteArray(Charsets.UTF_8), declarations)
-        } catch (failure: PackageFormatException) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
+        } catch (_: PackageFormatException) {
+            throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         }
         if (
             read.digest != stand.digest ||
             read.content.packageId != stand.packageId ||
             read.content.version != stand.version
         ) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
+            throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         }
         val graph = try {
             RuleChecker.check(read.content, catalog::snapshot, declarations)
