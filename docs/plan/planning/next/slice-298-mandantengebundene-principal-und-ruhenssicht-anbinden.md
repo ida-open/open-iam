@@ -1,4 +1,4 @@
-# Slice slice-298: Principal und Schutz der Identitätsobjekte anbinden
+# Slice slice-298: Mandantengebundene Principal- und Ruhenssicht anbinden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -20,8 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** `SPEC-224` · `SPEC-340` · `SPEC-341` Nr. 1 und 9 · `SPEC-346` Nr. 1–3 und 10 ·
-`SPEC-348` Nr. 4–7 · `SPEC-366` Nr. 1 · `SPEC-440` Nr. 5.
+**Berührte Spec-Stellen:** SPEC-224 · SPEC-340 · SPEC-341 · SPEC-346 · SPEC-348 · SPEC-349.
 
 **Verantwortlich:** Codex (Zweig `slice-298`).
 
@@ -31,33 +30,19 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 ## 1. Ziel und Abgrenzung
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
-§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
-ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
-des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
-Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
-zusammen mit der Begründungs-Pflicht je Punkt.
-
 **Ziel:** Der produktive Identitätsobjektpfad löst einen wirklich zugeordneten Principal auf und bindet seinen
 fachlichen Schutz samt Mitschreiben an dieselbe Transaktion.
 
+**Ziel:** Die produktive Principal- und Ruhenssicht stellt intern die im Mandanten gespeicherten Zuordnungen bereit.
+Slice 299 kann daraus Rollenverantwortung und ruhende Stellungen im Lesestand des Aufrufers bestimmen.
+
 **Abgrenzung**
 
-- Der Pfad verwendet `identity` und die kundenregistrierten Relationen des Rollenwegs. Schreibwege für
-  `account` und seine Zielprüfung bleiben bei der Provisionierung.
-- Die für den Rollenweg erforderliche Principal-Auflösung und Zuordnungsbasis folgen SPEC-346. Die
-  Antrags-/Freigabeverwaltung von Principal-Zuordnungen und der übrige IAM-Lebenszyklus folgen in W5.
-- Produktive Access-Leser für Rollen, Vormerkungen und Verantwortung trägt
-  [Slice 299](../open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md).
-  Den dynamischen Vorher-/Nachher-Vergleich trägt
-  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+- [Slice 301](../open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) bindet
+  die fachlichen Wächter, Mitschreiber und Startprüfung der vollständigen Identity-Installation.
+- Antrags- und Freigabewege zur Principal-Zuordnung und übrige IAM-Lebenszyklen sind in Welle 005 eingeplant.
 
 ## 2. Definition of Done
-
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
-§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
-gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
-Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `PrincipalIdentity` löst die persistent gebundene Identität im Mandanten auf, prüft Zustand und
       fälligen Austritt und bildet `ActorRecord` sowie aktuelle und projizierte Identitäten der Person.
@@ -81,12 +66,28 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
-## 3. Plan (vor Code)
+- [ ] `PrincipalIdentity` löst die Principal-Zuordnung im tatsächlichen Mandantenbestand auf und liefert
+      `ActorRecord` und die Bedingung für entscheidende Handlungen. PostgreSQL belegt direkte und
+      anonymisierte Zuordnungen, abweichende Identitätsangabe vor Objektprüfung, fehlendes oder gelöschtes
+      Ziel, fehlenden Suchschlüssel, inaktive Identität, fälligen Austritt und Mandantengrenze.
+- [ ] Personenvergleich und `identitiesOfActors` belegen Vergangenheit, aktuellen Stand und Projektion
+      nach SPEC-348. PostgreSQL beobachtet die konkurrierende Transaktion an `iam_principal_state.revision`
+      und die zur Person gehörige Dienstidentität über `identity_responsible`.
+- [ ] `RestrictedRelationSource` und die Stellungssicht für Slice 299 lesen `iam_dormant_link` in derselben
+      Transaktion. PostgreSQL belegt Ergebnisreihenfolge, ruhende Stellung nach einer Änderung der Zuordnung
+      und die Trennung von leerem Bestand und Lesefehler.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
+      `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Bei Abschluss steht der Ausgang in §7.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
-Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
-§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
-nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
-Aussagen-Berührung steht hier gar nicht.
+## 3. Plan (vor Code)
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
@@ -95,47 +96,39 @@ Aussagen-Berührung steht hier gar nicht.
 | `ObjectComponent`, Referenzkomposition | Update | Auflösung, Sperrfolge und verbindlicher Teilnehmerschutz. |
 | PostgreSQL-Durchstich, Port- und Negativfälle | Update | Principal-Auflösung, Mandantengrenze und Guard-Rollback. |
 
-`RecordIdentityDirectory` und `IdentityLifecycleRecorder` bleiben fachliche Einstiegspunkte. Ihr Datensatz
-wird um die benötigten Zustands- und Personendaten ergänzt. Die Lesefälle verwenden echte, transaktional
-gespeicherte Principal-Zuordnungen und `LookupKeyProvider` mit Mandantenschlüsseln, keine Identitätsbehauptung
-des Aufrufers. Sollen neue Zuordnungen über die Referenzanwendung selbst entstehen, ist dafür der zulässige
-direkte `LINK` im Startzustand nach SPEC-346 maßgeblich. Bei aktiver Ablage wird der vorhandene archivierende
-Adapter gebunden. Ein `identity`-Pflichtport bleibt auch bei leerem fachlichem Bestand erforderlich.
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-api` und `open-iam-identity` | Neu / Update | Principal-Vertrag, Personenvergleich und Mandantenleser. |
+| Neutrale Identity-Schemaressource und Schlüsselbindung | Update | Principal-Zuordnung, Revisionszeile und Ruhen. |
+| Autorisierungs-Anschluss und PostgreSQL-Fälle | Update | Ein mandantenbezogener realer Aufruf und Nachweise am internen Dienst. |
+
+Der Leser verwendet `RecordIdentityDirectory`, die Transaktion des Aufrufers und den mandantengebundenen
+`LookupKeyProvider`. Direkter Paar-Lookup und anonymisierte Altzeilen folgen SPEC-346 Nr. 3 a).
+Der Zuordnungszähler liegt in `iam_principal_state.revision`. Testzeilen verwenden echte Datensätze
+und dieselbe Revisionssperre. Slice 301 prüft die Pflichtbindungen der vollständigen Installation vor ihrem Start.
 
 ## 4. Trigger
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
-§Trigger je Lifecycle-Übergang und WIP-Limit.
-
 **Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slice 287 und die Persistenzwelle sind abgeschlossen.
-Der Referenztyp `identity` und `RecordStore` tragen Anlage und lesbaren Lifecycle. Der für den
-Nachweis gewählte Typ und seine beteiligten Relationen sind im Referenzregister auflösbar.
+`RecordIdentityDirectory` und der registrierte Beziehungstyp `identity_responsible` sind auf PostgreSQL lesbar.
+Die Schlüsselbindung ist über den vorhandenen Vertrag `LookupKeyProvider` am Leseaufbau möglich.
 
-**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+**Rückführungen**
 
-- `in-progress` → `next` (zu groß): Eine zusätzlich erforderliche Principal-Verwaltungsoperation braucht
-  einen eigenen Lieferwert.
-- `in-progress` → `open` (blockiert — Carveout?): Produktives Typregister, Schemaweg oder Basiswriter fehlt.
+- `in-progress` → `next`: Die Umsetzung erfordert einen eigenständigen Lieferwert zur Schlüsselverwahrung.
+- `in-progress` → `open`: Eine benötigte Schema- oder Typbindung fehlt.
 
 ## 5. Closure-Trigger
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
-§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
-Lerneintrag; ohne ihn ist der Slice nur abgelegt.
-
-Principal-Auflösung und Objektpfad sind auf `main` gebunden. Die Pflichtfälle laufen auf PostgreSQL,
-`make gates` besteht, und §7 verankert unabhängigen Review, Verifikation und Lerneintrag.
+Principal- und Ruhenssicht sind auf `main` gebunden. Gezielte PostgreSQL-Fälle, `make gates`, unabhängiger Review
+und Verifikation belegen die Zusagen. §7 verankert Lerneintrag und die Folge-Slices.
 
 ## 6. Risiken und offene Punkte
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
-§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
-**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
-dasteht.
-
-- Bei einem Zuordnungswechsel könnte eine Entscheidung Personendaten zweier Stände zusammenführen.
+- Die Personenprüfung könnte nach einem parallelen Zuordnungswechsel Kennungen aus zwei Ständen verwenden.
   **Ausgang:** bei Closure.
-- Ein Mitschreiber könnte eine Änderung nach einer Guard-Abweisung festschreiben. **Ausgang:** bei Closure.
+- Die Ruhenssicht könnte eine fehlende Schlüsselbindung als leeren fachlichen Bestand weitergeben.
+  **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -156,7 +149,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
 - **Folge-Slices:** [Slice 299](../open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) und
-  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+  [Slice 301](../open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

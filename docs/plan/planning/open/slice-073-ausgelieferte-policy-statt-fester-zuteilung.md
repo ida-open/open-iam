@@ -51,9 +51,11 @@ Compiler und lesende Policy am PostgreSQL-Bestand.
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
-[Slice 298](../next/slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) und
-[Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) liefern Principal, Schutz und
-produktive Access-Quellen. [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
+[Slice 298](../next/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) und
+[Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md)
+liefern Principal- und Ruhenssicht sowie produktive
+Access-Quellen. [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
+bindet den geschützten Identity-Objektpfad. [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
 führt die geschützte Prozesszuweisung und den Entzug aus. Welle 004 nutzt dafür die Referenzinstallation ohne
 Governance-Antragsweg nach SPEC-314 Nr. 1.
 
@@ -119,7 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299 und 300 liegen in `done/`.
+**Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299, 300 und 301 liegen in `done/`.
 Die Teilnehmer nach SPEC-341 Nr. 1 und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
 Referenzkomposition bindbar. Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
 aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, ist auch dessen in Slice 057

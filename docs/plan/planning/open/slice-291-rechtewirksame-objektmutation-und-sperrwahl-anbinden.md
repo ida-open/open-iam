@@ -42,9 +42,10 @@ abgestimmte Sperr- und Vorteilsprüfung.
 - Den Writer für den bestehenden abgegrenzten Create-/Update-Pfad liefert Slice 287. Die lesende Policy samt
   PostgreSQL-Sicht liefert [Slice 294](../done/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md).
   Den Modellersatz im gemeinsamen Durchstich trägt Slice 073.
-- [Slice 298](../next/slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md)
-  trägt die Principal-Auflösung,
-  den Schutz und das Mitschreiben am Identity-Objektpfad. Die Access-Pflichtquellen liefert
+- [Slice 298](../next/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md)
+  trägt die Principal- und Ruhenssicht.
+  [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
+  bindet die Wächter und Mitschreiber am Identity-Objektpfad. Die Access-Pflichtquellen liefert
   [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md). Der verbundene Prozessweg des
   Rollenzuweisens und Entziehens folgt in [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
 
@@ -96,7 +97,7 @@ beobachtet eine unzulässige Begünstigung und das Audit der Abweisung bei unver
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slices 287, 294, 298 und 299 liegen in `done/`. Ein aktives Modell liest im
+**Start** (`next` → `in-progress`): Slices 287, 294, 298, 299 und 301 liegen in `done/`. Ein aktives Modell liest im
 Mandantenstand einen tatsächlich zugeordneten Principal und die drei Access-Pflichtquellen. Die W4-Komposition
 bindet kein Governance-Modul. Die produktive `identity`-Mutation bindet Schutz, Ruhenssicht und Mitschreiber
 nach SPEC-341 und SPEC-366. Der Aufbau kann die für die Prüfung gewählte Rolle und Kundenrelation lesbar anlegen.
