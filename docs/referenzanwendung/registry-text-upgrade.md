@@ -13,7 +13,7 @@ Schemadatei ab. d-migrate erzeugt die PostgreSQL-DDL.
 2. Aus beiden Dateien mit dem JVM-Image-Pin aus `tools/repo/durchstich-schema.sh` je ein frisches
    PostgreSQL-Skript mit `schema generate --strict --deterministic --target postgresql --target-version 19`
    erzeugen. Jedes Skript in eine eigene leere Prüfdatenbank einspielen.
-3. Mit d-migrate den Vorwärtsplan Datei gegen Datei erzeugen. Beim betroffenen Typwechsel prüft der
+3. Im selben gepinnten JVM-Image den Vorwärtsplan Datei gegen Datei erzeugen. Beim Typwechsel prüft der
    Generator die Bindung eines neutralen `type-conversion`-Overlays. Für jede betroffene Spalte
    deklariert das Overlay `text-to-json-string`. Den erwarteten Quell- und Ziel-Fingerabdruck sowie den
    Overlay-Hash meldet der Generator. Das Overlay wird geprüft und unter `overlay.json` abgelegt.

@@ -22,7 +22,7 @@ internal class RegistryTextUpgradePlan(directory: Path) {
 
     init {
         val report = JsonReader.read(reportText) as Map<*, *>
-        require(report["status"] == "ok" && report["dialect"] == "postgresql") { "Unbrauchbarer PostgreSQL-Plan" }
+        require(report["status"] == "ok" && report["dialect"] == "POSTGRESQL") { "Unbrauchbarer PostgreSQL-Plan" }
         val summary = report["summary"] as Map<*, *>
         require(summary["planHasImplicitCommitDdl"] == false && summary["planRequiresExclusiveAccess"] == true) {
             "Der Plan braucht transaktionale DDL und exklusiven Zugang"
@@ -31,9 +31,21 @@ internal class RegistryTextUpgradePlan(directory: Path) {
         require(operations.isNotEmpty() && operations.all { allowedOperation(it as Map<*, *>) }) {
             "Operation außerhalb des Registry-Text-Übergangs"
         }
+        requireTextConversions(operations, report["diagnostics"] as List<*>)
         val statements = (report["statements"] as List<*>).map { (it as Map<*, *>)["sql"] as String }
         require(statements.isNotEmpty() && statements.all(::allowedStatement)) { "Unzulässige DDL-Anweisung" }
         require(ddl == statements.joinToString("\n\n")) { "Up-DDL weicht vom Generatorbericht ab" }
+    }
+
+    private fun requireTextConversions(operations: List<*>, diagnostics: List<*>) {
+        val changes = operations.filterIsInstance<Map<*, *>>().filter { it["kind"] == "AlterColumnType" }
+        val conversions = diagnostics.filterIsInstance<Map<*, *>>().filter {
+            it["code"] == "PG_TYPE_CONVERSION_APPLIED" &&
+                (it["message"] as? String)?.startsWith("Applied conversion 'text-to-json-string' from overlay entry ") == true
+        }.map { it["operationId"] }.toSet()
+        require(changes.isNotEmpty() && changes.all { it["id"] in conversions }) {
+            "Typänderung ohne text-to-json-string"
+        }
     }
 
     private fun allowedOperation(operation: Map<*, *>): Boolean =

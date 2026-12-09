@@ -96,6 +96,14 @@ class RegistryObjectPortDurchstichTest {
             val tooLong = mapOf("name" to TypedValue.Text("zu-lang"), "glyph" to TypedValue.Text("😀\u0000"))
             val denied = assertThrows<BlfException> { app.commands.create(context, ObjectCreation("zu-lang", OBJECT, tooLong)) }
             assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, denied.code)
+            val replacement = ObjectCreation("surrogat-replay", OBJECT,
+                mapOf("name" to TypedValue.Text("surrogat-replay"), "glyph" to TypedValue.Text("?")))
+            app.commands.create(context, replacement)
+            val malformed = replacement.copy(properties = replacement.properties + ("glyph" to TypedValue.Text("\uD800")))
+            val fresh = assertThrows<BlfException> { app.commands.create(context, malformed.copy(commandId = "surrogat")) }
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, fresh.code)
+            val replay = assertThrows<BlfException> { app.commands.create(context, malformed) }
+            assertEquals(ErrorCode.COMMAND_ID_CONFLICT, replay.code)
         }
     }
 

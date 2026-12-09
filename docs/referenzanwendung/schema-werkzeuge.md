@@ -38,9 +38,12 @@ neuen Skript im nächsten Release.
 
 ## 2. Generator
 
-d-migrate 1.16.1 (MIT-Lizenz) als Container-Image per Digest in `REF_MIGRATION_GENERATOR_IMAGE`. Der Build ruft es ohne
-Datenbank und ohne Netz auf; es liegt in keinem Image, das der Build erzeugt. Die Aussagen dieser Nummer über das
-Verhalten von d-migrate gelten für Version 1.16.1.
+Der Durchstich und die Registry-Vorbereitung verwenden d-migrate 1.18.0 (MIT-Lizenz) als gepinntes
+JVM-Container-Image. Der Generator läuft dabei ohne Datenbank und ohne Netz. Die ursprünglichen Befunde in
+Abschnitt 2 beziehen sich auf Version 1.16.1. Die
+[Wiederholungsproben für 1.18.0](../plan/adr/belege/0034/versionswechsel-1.18.0/README.md) und der
+[Registry-Upgrade-Einstieg](registry-text-upgrade.md) dokumentieren die aktuelle Bestückung und
+Wertüberführung.
 
 Die Schemadatei hat das Schemaformat des Frameworks
 ([SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei)). Die Referenzanwendung gibt sie
@@ -125,19 +128,17 @@ Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess des Migrations
 
 ## 4. Werte der Pins
 
-Die Digests und SHA-256 gehören in die Harness-Konfiguration des Repositorys. **Dort stehen sie noch nicht:** Das
-Repository enthält noch keinen Code und keinen Build; bis dahin nennt sie allein diese Tabelle, und kein Lauf prüft
-sie. Aussagen dieses Dokuments über die Harness-Konfiguration beschreiben den vorgesehenen Stand. Mit dem Build gilt:
-Weicht ein Digest oder SHA-256 ab, bricht der Lauf bzw. der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 7.
+Für die Durchstiche ist der Generator in `tools/repo/durchstich-schema.sh` per Digest gepinnt. Die Runner-Artefakte
+und das Basis-Image der Tabelle beschreiben die vorgesehene Flyway-Komposition. Änderungen regelt Abschnitt 7.
 
 | Name | Wert | Bedeutung |
 |---|---|---|
-| `REF_MIGRATION_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.16.1@sha256:b6fb10d2edee8b3cc3def21c3de89e7f3a70441a7ac973d559dba51a2d59cb08` | Anm. 1 |
+| `REF_MIGRATION_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10` | Anm. 1 |
 | `REF_MIGRATION_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
 | `REF_MIGRATION_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images des Migrationsschritts, JRE 21 für Flyway und den Migrationsschritt; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte im Build der Referenzanwendung; es liegt in keinem
-Image, das der Build erzeugt. Version 1.16.1, das Image der JVM, nicht die Variante `-native`; der Digest der
+Image, das der Build erzeugt. Version 1.18.0 als JVM-Image; der Digest der
 Manifest-Liste steht in der Harness-Konfiguration.
 
 Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywaydb`):
@@ -155,12 +156,10 @@ Java 21.
 
 ## 5. Vertrauensgrenze
 
-- (a) d-migrate: Das Release `v1.16.1` trägt keine Signatur und keine Attestierung, das Image keine cosign-Signatur;
-  die `.sha256`-Dateien des Releases liegen unsigniert im selben Kanal wie die Artefakte. Die SLSA-Provenienz im
-  Index des Images ist unsigniert, keine Signatur und kein Nachweis gegen ein beim Erstbezug kompromittiertes Image.
-  Der Digest im Repository sichert gegen den Austausch des Images nach dem Pinnen, nicht gegen ein beim Erstbezug
-  bereits kompromittiertes Image. Das Image enthält Apache Kerby (`kerby-asn1` 2.0.3) mit CVE-2026-57914; es läuft
-  allein im Build.
+- (a) d-migrate: Das Release `v1.18.0` und sein JVM-Image tragen nach P7 keine prüfbare Signatur.
+  Der OCI-Index enthält unsignierte SLSA-Provenienz. Der Pin sichert gegen nachträglichen Austausch.
+  P12 fand im verwendeten Image keine Kerby-Datei. Der ursprüngliche Befund zu Kerby 2.0.3 betrifft 1.16.1.
+  [Wiederholungsproben für 1.18.0](../plan/adr/belege/0034/versionswechsel-1.18.0/README.md)
 - (b) Flyway und Treiber: Maven Central stellt zu den Artefakten Signaturdateien (`.asc`) bereit; der Bezug prüft
   sie nicht, maßgeblich sind die SHA-256 der Pin-Konfiguration. Die SHA-256 in `REF_MIGRATION_RUNNER_ARTIFACTS` wurden
   aus dem Bezug berechnet, nicht aus einem unabhängigen Kanal.

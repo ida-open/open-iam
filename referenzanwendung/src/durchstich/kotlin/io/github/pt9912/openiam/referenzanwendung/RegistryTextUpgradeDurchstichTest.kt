@@ -13,8 +13,9 @@ import io.github.pt9912.openiam.blf.api.Unique
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
-import java.sql.SQLException
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
@@ -22,6 +23,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.SQLException
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -56,12 +58,12 @@ class RegistryTextUpgradeDurchstichTest {
         assertEquals(packagePlan.sourceCatalog, RegistryTextUpgradePlanProbe.catalog(url, work))
         assertEquals(listOf(oldValue, looksLikeMarker, null), storedTexts(url))
         Files.writeString(manifest, original)
-        rejectTransactionControl(connections)
-        connections().use { it.execute("ALTER TABLE blf_command ADD COLUMN drift text") }
+        rejectInvalidPackage()
+        connections().use { it.execute("ALTER TABLE blf_command ALTER COLUMN digest TYPE text COLLATE \"C\"") }
         val beforeDdl = assertThrows(IllegalStateException::class.java) { RegistryTextUpgrade.install(work, connections) }
         assertEquals("Abweichender Ausgangskatalog: slice-270-probe", beforeDdl.message)
         assertEquals(listOf(oldValue, looksLikeMarker, null), storedTexts(url))
-        connections().use { it.execute("ALTER TABLE blf_command DROP COLUMN drift") }
+        connections().use { it.execute("ALTER TABLE blf_command ALTER COLUMN digest TYPE text COLLATE \"default\"") }
         RegistryTextUpgrade.install(work, connections)
         assertEquals(packagePlan.targetCatalog, RegistryTextUpgradePlanProbe.catalog(url, work))
         val btree = assertThrows(SQLException::class.java) {
@@ -72,12 +74,28 @@ class RegistryTextUpgradeDurchstichTest {
         RegistryTextEqualityProbe(connections, store, TYPE, revision).verify(tenant)
     }
 
-    private fun rejectTransactionControl(connections: () -> Connection) {
+    private fun rejectInvalidPackage() {
         val ddl = work.resolve("up.sql")
-        val original = Files.readString(ddl)
-        Files.writeString(ddl, "$original\n\nCOMMIT;")
-        assertThrows(IllegalArgumentException::class.java) { RegistryTextUpgrade.install(work, connections) }
-        Files.writeString(ddl, original)
+        val report = work.resolve("report.json")
+        val originalDdl = Files.readString(ddl)
+        val originalReport = Files.readString(report)
+        val fields = (JsonReader.read(originalReport) as Map<*, *>).entries.associate { (key, value) ->
+            (key as String) to value
+        }
+        val statements = fields["statements"] as List<*>
+        Files.writeString(ddl, "$originalDdl\n\nCOMMIT;")
+        Files.writeString(report, CanonicalJson.write(fields + ("statements" to (statements + mapOf("sql" to "COMMIT;")))))
+        val forbidden = assertThrows(IllegalArgumentException::class.java) {
+            RegistryTextUpgrade.install(work) { error("kein Datenbankzugriff vor der Artefaktprüfung") }
+        }
+        assertEquals("Unzulässige DDL-Anweisung", forbidden.message)
+        Files.writeString(ddl, originalDdl)
+        Files.writeString(report, originalReport.replace("PG_TYPE_CONVERSION_APPLIED", "PG_USING_EXPRESSION_APPLIED"))
+        val conversion = assertThrows(IllegalArgumentException::class.java) {
+            RegistryTextUpgrade.install(work) { error("kein Datenbankzugriff vor der Artefaktprüfung") }
+        }
+        assertEquals("Typänderung ohne text-to-json-string", conversion.message)
+        Files.writeString(report, originalReport)
     }
 
     private fun insertOld(connection: Connection) = connection.use {
