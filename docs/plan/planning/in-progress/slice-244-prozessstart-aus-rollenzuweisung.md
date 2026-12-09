@@ -57,27 +57,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Reader und der Checker lassen `RoleAssignmentChanged.v1` nach `SPEC-005` Nr. 5 und `SPEC-462` Nr. 2
+- [x] Der Reader und der Checker lassen `RoleAssignmentChanged.v1` nach `SPEC-005` Nr. 5 und `SPEC-462` Nr. 2
       bei eingebundenem Erzeugermodul mit ausgelassenem `typeId` oder dem festen Typ `identity` zu. Ein fremder
       Typ, `relationTypeId`, `change` und der Typ ohne eingebundenes Erzeugermodul werden wie spezifiziert mit
       `PROCESS_DEFINITION_INVALID` abgewiesen. Die Fälle prüfen die Übergabe der Definition an den Ladepfad,
       einschließlich einer Definition, die am festen Objekttyp eine Regel auswertet.
-- [ ] Ein lokaler Fall lädt eine passende Definition aus einem wirksamen Regelpaket und führt die gespeicherte
+- [x] Ein lokaler Fall lädt eine passende Definition aus einem wirksamen Regelpaket und führt die gespeicherte
       Outbox-Zeile über `EventWriter` und den echten `ProcessStarter` zur Instanz. Er prüft die Bindung an
       `(packageId, version, digest)` und `payload.identityId` bei davon verschiedener `aggregateId`. Eine
       erneuter Aufruf des `ProcessStarter` mit derselben Outbox-Zeile erzeugt für dieselbe Definition keine
       weitere Instanz. Ein Fall mit der Definition ausschließlich in einem unwirksamen Stand belegt die Auswahlgrenze.
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update zum lokalen Ereignisstart, falls die öffentliche Beschreibung berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das
+- [x] Doku-Update zum lokalen Ereignisstart, falls die öffentliche Beschreibung berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung angefallen ist, steht das
       in §7. Die Anzahl folgt aus den Belegen im Register.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure getragen.
 
 ## 3. Plan (vor Code)
 
@@ -153,9 +153,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Fall mit direkt konstruierter Definition umgeht den Reader oder Checker und bestätigt nur den bereits
-  vorhandenen Startmechanismus (`BEO-ALL/pruefumfang-kleiner-als-die-zusage`). **Ausgang:** offen bis zur Closure.
+  vorhandenen Startmechanismus (`BEO-ALL/pruefumfang-kleiner-als-die-zusage`). **Ausgang:** eingetreten und behoben.
+  Reader, Checker und Paketaktivierung sind im produktiven Fall gebunden. Der Reviewbefund zur Identität
+  ist durch die Gegenprobe mit drei verschiedenen Kennungen aufgelöst.
 - Die Prüfung des festen Objekttyps kann dieselbe Vorgabe für `ObjectChanged.v2` aufweichen.
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** entfallen. Der Reader weist `ObjectChanged.v2` ohne `typeId` weiterhin ab.
 
 ## 7. Closure-Notiz
 
@@ -171,12 +173,28 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Reader und Checker führen `RoleAssignmentChanged.v1` für das eingebundene Access-Modul.
+  Ein wirksames signiertes Paket startet die Instanz zur Payload-Identität am lokalen Outbox-Pfad. Wiederholung,
+  unzulässige Filter, fehlender Erzeuger und eine nicht wirksame Definition sind belegt. Der Altstandsgraph bleibt
+  nach Wechsel zu einer Komposition ohne Prozesskern für Kollisionsprüfungen verfügbar.
+- **Prüfstand:** Produktstand `cdb253900` mit `make gates` und drei Durchstichen. PostgreSQL 204 Fälle,
+  Keycloak 13 und der ganze Weg ein Fall. Vier gezielte Mutationen wurden erkannt. Der integrierte Hauptstand
+  `85a98e78b` bestand `make gates`. Der Stempelnachweis ist `99f15774d`.
+- **Was ging anders als geplant:** Die Nachschau trennte Strukturannahme, Erzeugerbindung und Aktivierung. Die
+  Gegenprobe unterscheidet Routing-Kennung, Aggregatkennung und Identität im Payload.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-244-review.md),
+  [Nachschau](../../../reviews/2026-12-09-slice-244-review-r2.md) und
+  [Prüfung des Fixpunkts](../../../reviews/2026-12-09-slice-244-review-r3.md).
+- **Verifikation:** [Fixpunkt, Durchstiche und Gegenproben](../../../reviews/2026-12-09-slice-244-verifikation.md).
+- **Steering-Loop-Eintrag:** Quellen desselben Testwerts erhalten verschiedene Kennungen, wenn ihre Auswahl
+  Teil der Zusage ist. Die Leserprobe macht die Verwechslung beobachtbar.
+- **Beobachtungs-Register (`../observations/`):**
+  [Beleg] per `BEO-ALL/pruefumfang-kleiner-als-die-zusage`.
+- **Folge-Slices:**
+  [slice-277](../open/slice-277-produktiven-nachrichteneingang-anbinden.md) für den Nachrichteneingang.
+  [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+  für die Prozesswirkung der Paketaktivierung.
+- **Risiken aus §6:** Die Ausgänge stehen bei den beiden Risiken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -199,3 +217,5 @@ eigenen Reconciliation-Bestand.
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/pruefumfang-kleiner-als-die-zusage` (5× beim Zuschnitt) in §6.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
+
+[Beleg]: ../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-244.md
