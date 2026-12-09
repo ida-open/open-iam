@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** SPEC-042 · SPEC-429 · SPEC-454 · SPEC-462 · SPEC-494.
+**Berührte Spec-Stellen:** SPEC-042 · SPEC-085 · SPEC-429 · SPEC-454 · SPEC-462 · SPEC-494.
 
 **Verantwortlich:** Codex (Zweig `slice-310`).
 
@@ -78,8 +78,18 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Referenzkomposition, Prozessrückruf und Nachrichteneingang | Update | Kennung vom Eingangs- bis zum Wiederanlaufpfad. |
-| PostgreSQL-Durchstich | Update | E2E-046 mit Neuinitialisierung und buchstabengenauem Ereignisvergleich. |
+| PostgreSQL-Durchstich | Update | E2E-046 am Objektport, Brokereingang und Prozessport. |
+| Harness-Sensor | Update | Bindung des Neustartfalls an den PostgreSQL-Durchstich. |
+
+Die Produktpfade sind durch die Referenzkomposition bereits verbunden. Der Fall belässt das
+ausstehende Änderungsereignis mit seinem Outbox-Prüfwert in PostgreSQL. Die neue Komposition
+verarbeitet die unveränderte Nachricht am regulären Broker-Port. Der simulierte Adapter beobachtet
+die Referenz der durch die Komposition wiederhergestellten WAKE-Vormerkung.
+Formfehler eines neuen Aufrufs müssen vor der ersten ausgeliehenen Verbindung auftreten.
+Die lokalen und die brokergebundenen Fälle prüfen die zulässigen UUID-Schreibweisen und die
+Zeichengrenzen des Tokens. Die Installationsfehler werden vor der ersten ausgeliehenen Verbindung
+abgewiesen. Das Produktprofil verwendet in diesen Fällen einen Command, dessen Kennung der
+Sicherheitskontext trägt. Die Laufzeitpfade weiterer Driving Ports haben ihre eigenen Fallträger.
 
 ## 4. Trigger
 

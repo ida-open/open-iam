@@ -141,6 +141,13 @@ Die Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe
 Der native Datensatz-Vorschritt und die von d-migrate erzeugte Prozessergänzung erhalten den Altbestand.
 Der Katalogvergleich erfasst die bestehenden und neu ergänzten Tabellen samt Spalten, Constraints und Indizes.
 
+E2E-046 prüft in der lokalen und der brokergebundenen Referenzkomposition die installierte Korrelationsform
+an neuen Objektbefehlen und die buchstabengenaue Speicherung in Outbox, Audit und Prozessinstanz.
+Nach einem Neustart ohne Tokenform weckt die Komposition die wartende
+Instanz mit derselben Referenz. Der reguläre Brokereingang verarbeitet das zuvor erzeugte Änderungsereignis
+mit Token-Kennung. Bei einer UUID wartet die Instanz nach einer Änderung mit abweichender Schreibung weiter
+und beendet sich erst nach der Änderung mit derselben Zeichenfolge.
+
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
 Erneute Zustellung wiederholt keine Wirkung. Der Start mit Prozessrolle erfordert eine Brokerbindung.
