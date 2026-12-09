@@ -45,6 +45,12 @@ Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R
 - Die Regelsprache über die Prüfung hinaus — übriger Umfang von `wave-004-kern`.
 - Unterschriften, Freigabenachweis und Allowlist (`SPEC-041` a) bis g)) — `wave-004-kern`.
 
+Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
+[Slice 302](../open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) zugeordnet. Ihre
+`validate`- und `evaluate`-Einstiege tragen den Ladeaudit aus R-20. Die Annahme der übrigen
+Ausdrücke nach SPEC-186 und SPEC-460 sowie die weiteren Ladepfade bleiben in R-19 und R-20 offen.
+
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
