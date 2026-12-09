@@ -641,7 +641,8 @@ class ObjectComponent(
         record: (ObjectWriteResult) -> Unit = {},
     ): ObjectWriteResult {
         val event = writer.effects.write(
-            tx, before, after, caller.actor, caller.correlationId, caller.causes, caller.ruleVersion, rightsChange, evaluations,
+            tx, before, after, caller.actor, caller.correlationId, caller.causes, caller.ruleVersion,
+            rightsChange, evaluations,
         )
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
         val result = objectWriteResult(after)
