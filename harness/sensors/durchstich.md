@@ -47,6 +47,10 @@ Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installation
 die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
 auch mit einer zweiten äußeren JSON-Kodierung ab.
 
+Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall und vorgemerkte Zugriffe aus
+der Access-Ressource. Sie prüft Mandantengrenze, Rolle und Identität in beiden Richtungen, Ruhen nach einem
+Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
+
 Die Lösch- und Relationsfälle beobachten PostgreSQL-Wartebeziehungen zweier Objektbefehle. Sie prüfen den
 Digest-Entzug für abgelaufene und während der Löschplanung geschriebene Wertbefehle sowie die erste
 Objektzeilensperre gegenläufiger Relationen. Der Legacy-Aufbau prüft Berechtigung und Pflichtteilnehmer bei

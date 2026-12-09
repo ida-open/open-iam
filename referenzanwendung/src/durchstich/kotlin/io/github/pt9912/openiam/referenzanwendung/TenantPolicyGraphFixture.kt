@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.IdentityKind
+import io.github.pt9912.openiam.iam.access.RecordEffectiveRoles
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
@@ -62,6 +63,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
     private val records = PostgresRecordStore(javaClass.classLoader, modules)
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val relations = PostgresRelationStore(registry.snapshots)
+    private val roleSource = RecordEffectiveRoles(records, objects)
     private val tenants = PostgresTenantRegistry()
     private val data = PostgresPolicyDataSource(registry.snapshots)
     private val audit = ChainedAuditWriter(PostgresAuditLog(INSTALLATION), INSTALLATION) { now }
@@ -205,16 +207,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         }
     }
 
-    private fun roleGrants(tx: Transaction): List<RoleGrant> {
-        val row = records.get(tx, tenant, ASSIGNMENTS, listOf(text(ASSIGNMENT_ID)), LockMode.NONE) ?: return emptyList()
-        if (row.fields["identity_id"] != text(IDENTITY.toString()) || row.fields["state"] != text("ACTIVE")) return emptyList()
-        val storedRole = UUID.fromString((row.fields["role_id"] as TypedValue.Text).value)
-        val validFrom = Instant.parse((row.fields["valid_from"] as TypedValue.Text).value)
-        if (validFrom > now || relations.between(tx, tenant, "role_assignment", storedRole, IDENTITY) == null) return emptyList()
-        val role = checkNotNull(objects.find(tx, tenant, "role", storedRole, false))
-        val permissions = (role.properties.getValue("permissions") as ObjectValue.TextList).values.toSet()
-        return listOf(RoleGrant(storedRole.toString(), ASSIGNMENT_ID, permissions))
-    }
+    private fun roleGrants(tx: Transaction): List<RoleGrant> = roleSource.effective(tx, tenant, IDENTITY, now)
 
     private fun addObject(tx: Transaction, type: String, id: UUID, properties: Map<String, ObjectValue>) =
         objects.insert(tx, tenant, ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, properties))

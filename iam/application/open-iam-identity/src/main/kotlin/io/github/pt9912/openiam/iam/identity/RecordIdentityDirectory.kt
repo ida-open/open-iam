@@ -58,8 +58,11 @@ class RecordIdentityDirectory(
         return CallerIdentity(identityId.toString(), CallerKind.valueOf(record.text("kind")), active)
     }
 
+    internal fun includes(tx: Transaction, tenantId: TenantId, identityId: UUID): Boolean =
+        present(tx, tenantId, identityId) != null
+
     internal fun presentPerson(tx: Transaction, tenantId: TenantId, identityId: UUID): UUID? {
-        if (present(tx, tenantId, identityId) == null) return null
+        if (!includes(tx, tenantId, identityId)) return null
         return UUID.fromString(personIds(tx, tenantId, identityId).single())
     }
 

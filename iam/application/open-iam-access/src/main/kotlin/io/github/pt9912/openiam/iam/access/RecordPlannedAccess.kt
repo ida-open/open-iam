@@ -1,0 +1,45 @@
+package io.github.pt9912.openiam.iam.access
+
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.PlannedRelationSource
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.iam.api.AssignmentState
+import java.util.UUID
+
+/** Beiträge offener Anträge, wenn die Komposition eine Antragsverwaltung bindet (SPEC-388 Nr. 1 e)). */
+interface OpenAccessRequests {
+    fun roleAssignments(tx: Transaction, tenantId: TenantId, identityId: UUID):
+        List<RoleAssignmentCandidate.OpenAssignRequest>
+
+    fun plannedAccess(
+        tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?,
+    ): List<RelationRef>
+}
+
+/** Vorgemerkte Zugriffe im Lesestand des Aufrufers (SPEC-388 Nr. 1 e)). */
+class RecordPlannedAccess(
+    private val grants: RecordStore,
+    private val objects: ObjectStoreReads,
+    private val requests: OpenAccessRequests? = null,
+) : PlannedRelationSource {
+    override fun planned(
+        tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?,
+    ): List<RelationRef> {
+        requireAccessScope(tx, tenantId)
+        if (!objects.hasIdentity(tx, tenantId, identityId)) return emptyList()
+        val entries = grants.accessRows(tx, tenantId, TABLE, IDENTITY_INDEX, identityId)
+            .filter { AssignmentState.valueOf(it.accessText("state")) == AssignmentState.SCHEDULED }
+            .map { RelationRef(it.accessText("relation_type_id"), identityId, UUID.fromString(it.accessText("target_id"))) }
+        val open = requests?.plannedAccess(tx, tenantId, identityId, excludedRequestId).orEmpty()
+        return (entries + open).distinct().toList()
+    }
+
+    companion object {
+        const val TABLE = "iam_access_grant"
+        private const val IDENTITY_INDEX = "iam_access_grant_identity_id"
+    }
+}
