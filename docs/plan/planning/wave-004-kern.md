@@ -85,6 +85,7 @@ vergessen wird.
 | [slice-285](open/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) | Mehrfachpfade und Listen in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
 | [slice-286](open/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
 | [slice-287](open/slice-287-objectwriter-und-autorisierung-trennen.md) | ObjectWriter und Autorisierung trennen | SPEC-386, SPEC-440, SPEC-443 |
+| [slice-288](open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
 
 ### Anschlussbedingungen aus der Roadmap
 

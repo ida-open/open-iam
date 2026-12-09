@@ -33,12 +33,15 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Eine Änderung am Zielattribut oder an einem Relationsschritt löst Aufgaben für die betroffenen Objekte
-aus.
+**Ziel:** Die lokale Änderung eines Zielattributs bestimmt über bestehende Relationspfade die betroffenen
+Ausgangsobjekte und legt deren Aufträge für die Neuberechnung an.
 
 **Abgrenzung**
 
-- Rollenauswertung trägt Slice 073. Wiederfinden ohne Ereignis trägt Slice 284.
+- Änderungen der Kanten und den Messaging-Weg trägt
+  [slice-288](slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
+- Der gemeinsame Durchstich mit produktiver Rollen-Policy ist der Abschlussnachweis der Welle. Die Policy trägt
+  [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
 ## 2. Definition of Done
 
@@ -47,12 +50,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die paginierte Rückwärtssuche erreicht das korrekte Objekt je Mandant und Typ bei Mutation am Ende und an
-      einem Relationsschritt. Ein Vollscan dient als Orakel.
-- [ ] Lokaler Weg und Calculation-Consumer legen je betroffenem Objekt, Regelstand und Ursache genau eine Aufgabe
-      an. Löschung und Wiedergabe belegen Urheber und Kanten.
-- [ ] Die Verbindung von Rückwärtssuche, Neuberechnung und Policy ist mit den Voraussetzungen des gemeinsamen
-      Durchstichs belegt.
+- [ ] Die paginierte Rückwärtssuche findet am geänderten Zielattribut die betroffenen Ausgangsobjekte im Mandanten.
+      Ein vom Sucher unabhängiger Vollscan liefert die Sollmenge. Unbeteiligte Typen, Attribute und Pfade sowie ein
+      zweiter Mandant belegen die Grenzen.
+- [ ] Der produktive Objektport legt in derselben Transaktion je betroffenem Objekt, Regelstand und Ursache einen
+      Auftrag an. Mehrfache Routen und Wiederholungen deduplizieren. Gleiche Versionen verschiedener Ursachen
+      ergeben eigene Aufträge.
+- [ ] Ein PostgreSQL-Durchstich ändert das Zielattribut über den öffentlichen Objektport und prüft nach Abarbeitung
+      den berechneten Wert am erreichbaren Ausgangsobjekt. Der Aufbau setzt die Kanten über den Persistenzport.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -72,7 +77,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `RecalculationScheduler`, Calculation-Consumer, `RelationStore` | update | Betroffene und deduplizierte Aufträge in beiden Betriebswegen |
+| `ObjectComponent.update`, `RecalculationScheduler` und `RelationStore` | update | Rückwärtssuche und Auftragsanlage im lokalen Commit. |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
 
 ## 4. Trigger
@@ -80,8 +85,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 281 und die produktive Relationsmutation aus Slice 181 sind geliefert.
-Für den Messaging-Weg ist der Outbox-Anschluss verfügbar.
+**Start** (`next` → `in-progress`): Slice 281 belegt das Vorwärtslesen skalarer Relationspfade auf PostgreSQL.
+Der bestehende Objektport und `RelationStore.byTarget` erlauben den Durchstich mit vorhandenen Relationen. Der Plan
+stimmt die betroffenen Dateien im Objektport und Scheduler mit laufenden Änderungen daran ab.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
