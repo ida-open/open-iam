@@ -48,18 +48,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Aktivierung legt nur für neue oder geänderte Berechnungsregeln je Typ einen Auftrag mit der
+- [x] Die Aktivierung legt nur für neue oder geänderte Berechnungsregeln je Typ einen Auftrag mit der
       Aktivierungsfolge an. Fehler beim Audit rollen auch die Aufträge zurück.
-- [ ] Der Worker legt Aufgaben beim Fortschreiben des Cursors atomar und dedupliziert an. Neustart und
+- [x] Der Worker legt Aufgaben beim Fortschreiben des Cursors atomar und dedupliziert an. Neustart und
       Überschneidung zweier Stände belegen die vollständige Anlage nach E2E-053.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -133,11 +133,15 @@ dasteht.
 - Ein abgelöster Aktivierungsstand braucht bis zur vollständigen Materialisierung seinen gepinnten Inhalt. Der Katalog
   kann aus der Quittung je Mandant und `sequence` die historische Paketversion auflösen. Paketkennung und Digest
   müssen mit dem geprüften historischen Stand übereinstimmen.
+  **Ausgang: entfallen.** Überlappungs- und Gegenfälle halten die historische Quittung und prüfen den Digest.
 - Die Ursache einer Aktivierungsaufgabe ist die Paketkennung als Text. Die bestehende UUID-Form der Objekt- und
   Relationsursachen bleibt lesbar und eindeutig. Der Upgrade-Beleg läuft mit vorhandener UUID-Zeile und einer
   Paketkennung, die nicht als UUID darstellbar ist. Das PostgreSQL-DDL entsteht aus dem neutralen Schema.
+  **Ausgang: entfallen.** Der PostgreSQL-Upgrade-Beleg von Slice 292 enthält beide Ursachenformen.
 - Der Aktivierungsauftrag übernimmt die Urheber bei der bestätigten Aktivierung. `onlyBy` folgt aus den belegten
   Personenbindungen nach `SPEC-402` Nr. 9 b), sobald diese vorliegen. Der Worker übernimmt den gespeicherten Satz.
+  **Ausgang: weiter offen.** Der Trigger für historische und aktuelle Bindungen der Freigabesignaturen steht
+  in der [Beobachtung](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-283.md).
 
 ## 7. Closure-Notiz
 
@@ -153,7 +157,27 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Prüfstand:** `1fc7198b` bestand `make gates` und alle drei Durchstiche. Auf dem separat geprüften
+  `89db655d` belegt PostgreSQL den Neustart mit zwei unterschiedlichen JVMs und einem neuen Pool.
+- **Was hat funktioniert:** Die Aktivierung legt je betroffenem Typ einen Auftrag an. Die Gruppen
+  lesen historische Paketstände über die geprüfte Quittung und schreiben Cursor und Einzelfälle
+  atomar. Der Elternprozess liest zwei festgeschriebene Aufgaben vor dem erzwungenen Abbruch.
+  Ein neuer Prozess startet den gebundenen Worker am Bestand. PostgreSQL belegt anschließend
+  sieben verschiedene Einzelaufträge, vollständige Ursachen und keine offenen Aktivierungsaufträge.
+- **Was ging anders als geplant:** Die neue Worker-Instanz im ersten Test teilte sich die laufende
+  Komposition. Die Nachverifikation hält Prozesswechsel, Commit-Grenze und Abschluss getrennt fest.
+- **Steering-Loop-Eintrag:** Eine Neustartprobe beobachtet den festgeschriebenen Zwischenstand von außen,
+  beendet den ersten Prozess und rekonstruiert die Komposition in einem zweiten Prozess am selben Bestand.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-283-code.md),
+  [Nachschau](../../../reviews/2026-12-09-slice-283-code-r5.md) und
+  [Integrationsprüfung](../../../reviews/2026-12-09-slice-273-slice-283-integration.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-283-verifikation-r2.md).
+- **Beobachtungs-Register:**
+  [Prozesswechsel](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-283.md)
+  und [Personenbindung](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-283.md).
+- **Folge-Slices:** Den Vorrang beim Abschließen überlappender Aufträge belegt
+  [Slice 286](../open/slice-286-vorrang-von-berechnungsstaenden-sichern.md). Prozess-Wirkbeginn und Abbrüche übernimmt
+  [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

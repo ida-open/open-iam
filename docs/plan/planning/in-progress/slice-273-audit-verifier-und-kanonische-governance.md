@@ -34,22 +34,22 @@ bekommen eigene Träger, sobald die entsprechende W004-Arbeit geschnitten wird.
 
 ## 2. Definition of Done
 
-- [ ] SPEC-123 und SPEC-314 Nr. 4 c) führen die Lesart leerer optionaler Governance-Felder in der Hashprojektion.
+- [x] SPEC-123 und SPEC-314 Nr. 4 c) führen die Lesart leerer optionaler Governance-Felder in der Hashprojektion.
       Eine gemeinsame Projektion verarbeitet sie im bestehenden Writer und in der Prüfung. Fest gespeicherte
       Altwerte und unabhängige Byte-/Hashvektoren belegen die Kompatibilität, die W003-Rückleseform bleibt belegt.
-- [ ] `blf-security` implementiert beide `AuditVerifier`-Operationen mit Konsistenz über Kopf, Prüfpunkte und
+- [x] `blf-security` implementiert beide `AuditVerifier`-Operationen mit Konsistenz über Kopf, Prüfpunkte und
       Archiv-/Online-Seiten. Bekannte Kettenzustände, Separierung der Schlüssel, Hash-/Sequenz-/Signaturbefunde
       und `OK`/`FINDINGS`/`NOT_EXECUTED` entsprechen SPEC-222 Nr. 4 und SPEC-482. Eine spezifizierte
       Checkpoint-Byteform und unabhängige Vektoren beider Signaturverfahren binden die Prüfung an den späteren
       Signer.
-- [ ] Die Referenz bindet den produktiven Verifier und einen für den Betreiber aufrufbaren Prüfweg an die
+- [x] Die Referenz bindet den produktiven Verifier und einen für den Betreiber aufrufbaren Prüfweg an die
       PostgreSQL-Datenhaltung und einen geladenen öffentlichen Schlüsselbestand. Der Slice legt das in
       SPEC-482 vorgesehene Make-Target samt Sensorbeschreibung an. Ein echter PostgreSQL-Lauf enthält
       AVR-SC-01–03 und die zusätzlichen Prüfvektoren aus §3. Ein gemeinsamer Betreiberlauf prüft alle
       Mandanten und die Installationskette und ordnet jedem Befund seinen Scope sowie den Exit-Code zu.
-- [ ] `make gates` und der produktive PostgreSQL-Lauf sind auf dem festen Kandidaten belegt.
-- [ ] Unabhängiger Review und Verifikation sind belegt. Doku nennt den abgesicherten, periodischen Betreiberaufruf.
-- [ ] Closure-Notiz, Steering-Loop-Eintrag, Registersichtung und Risikoausgänge liegen vor.
+- [x] `make gates` und der produktive PostgreSQL-Lauf sind auf dem festen Kandidaten belegt.
+- [x] Unabhängiger Review und Verifikation sind belegt. Doku nennt den abgesicherten, periodischen Betreiberaufruf.
+- [x] Closure-Notiz, Steering-Loop-Eintrag, Registersichtung und Risikoausgänge liegen vor.
 - [ ] Die Wellen-Closure prüft Anker-, Folge-Slice- und Register-Paarung.
 
 ## 3. Plan (vor Code)
@@ -164,16 +164,36 @@ vollständig aufgelösten Carveout per Lifecycle-Move nach `done/` verschieben.
 
 - Ein nachgeschärfter Hashpfad erklärt gültige Altstände fälschlich als manipuliert. Festen Altbestand
   unabhängig vom heutigen Writer prüfen und die Kompatibilitätsentscheidung protokollieren.
+  **Ausgang: entfallen.** Der unabhängig erfasste W003-Hash besteht auf dem produktiven Verifier.
 - Eine Prüfung sieht wechselnde Zustände aus mehreren SQL-Lesebildern. Konkurrenzprobe belegt den
   konsistenten Snapshot und dass der Operatorpfad keine neuen Kettenköpfe anlegt.
+  **Ausgang: entfallen.** Der read-only Snapshot hält das Lesebild während paralleler Schreibvorgänge.
 - Der Betreiberpfad wird mit Schlüssel-Testdoubles belegt, ohne die tatsächliche Lesegrenze zu erreichen.
   Ein realer öffentlicher Test-Schlüsselbestand aus Betreiber-Eingabe und echte Krypto-Prüfung belegen
   die Bindung. Testschlüssel materialisieren reine Prüfdaten.
+  **Ausgang: entfallen.** Der Betreiberprozess lädt die öffentliche Schlüsseldatei und prüft feste Signaturen.
 
 ## 7. Closure-Notiz
 
-Vor Lifecycle-Move mit den beobachteten Nachweisen, Steuerungslernen, Registersichtung und den
-Ausgängen der Risiken füllen.
+- **Prüfstand:** `1fc7198b` bestand `make gates` und die drei Durchstiche. Die Nachverifikation auf
+  `1515e922` und die unabhängige Integrationsnachschau verankern die Prüfgegenstände.
+- **Was hat funktioniert:** Writer und Verifier teilen die Governance-Hashprojektion. Der produktive
+  Betreiberaufruf prüft beide Kettenarten in einem konsistenten PostgreSQL-Snapshot. Er meldet korrekte
+  Scopes, Prüfzeitfenster und Exit-Codes. Die acht festen Ed25519- und ECDSA-Signaturen bestehen nach
+  dem Lesen aus PostgreSQL. Die Kontrollprobe mit einer zusätzlichen Nanosekunde schlägt fehl.
+- **Was ging anders als geplant:** Gespeicherte fehlerhafte Felder brauchen beim Dekodieren einen
+  fachlichen Befund mit Kettenposition. Der Betreiberpfad belegt den NOTICE-Exit mit geladenem
+  Schlüsselbestand und einem separaten Prozess.
+- **Steering-Loop-Eintrag:** Signatur- und Fristorakel vergleichen dieselbe gespeicherte Präzision,
+  die Produktionsleser und Signaturprüfung verwenden. Der Prozessfall bindet den NOTICE-Befund
+  an Exit-Code, Scope und Zeitfenster zusammen.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-273-code.md),
+  [Nachschau](../../../reviews/2026-12-09-slice-273-code-r4.md) und
+  [Integrationsprüfung](../../../reviews/2026-12-09-slice-273-slice-283-integration.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-273-verifikation-r2.md).
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-273.md).
+- **Carveout:** CO-004 Teil 4b ist aufgelöst. Die Aufbewahrung, die Erzeugung von Prüfpunkten und der
+  Restore-Ablauf behalten die in §1 genannten Grenzen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
