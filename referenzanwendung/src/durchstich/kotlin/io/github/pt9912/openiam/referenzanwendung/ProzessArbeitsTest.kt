@@ -14,6 +14,11 @@ import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -187,16 +192,7 @@ class ProzessArbeitsTest {
                 return app.unitOfWork.execute(scope, work)
             }
         }
-        val cleaner = ProcessKernel(
-            interruptedStorage, app.tenants, PostgresRecordStore(), CatalogView { null },
-            { _, _, _, _, _, _ -> error("keine Schrittauswertung") }, emptyList(),
-            ProcessStepAudit(object : AuditWriter {
-                override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) =
-                    error("kein Audit")
-            }), clock,
-            ledger = DefaultCommandLedger(PostgresCommandStore(), clock, 30),
-            counters = PostgresCounterStore(),
-        )
+        val cleaner = processWorker(unitOfWork = interruptedStorage)
         val previous = offset
         try {
             offset += Duration.ofDays(31)
@@ -208,6 +204,70 @@ class ProzessArbeitsTest {
             offset = previous
         }
     }
+
+    /** Eine bereits gelesene Generation ist bis zur neu eingetragenen Fälligkeit nicht übernehmbar. */
+    @Test
+    fun `alte Auswahl ueberspringt eine neue Dispatch-Wartezeit nicht`() {
+        val tenant = tenant()
+        val records = PostgresRecordStore()
+        var postpone = true
+        var calls = 0
+        val adapter = object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) { calls++ }
+
+            override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
+        }
+        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
+            val ref = startWaiting(tenant, external)
+            val snapshot = object : RecordStore by records {
+                override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+                    val page = records.find(tx, tenantId, table, query)
+                    if (postpone && page.records.isNotEmpty()) {
+                        postpone = false
+                        postponeWake(ref, records)
+                    }
+                    return page
+                }
+            }
+            val worker = processWorker(records = snapshot, execution = adapter)
+            val work = WorkScope.Tenant(tenant)
+            assertEquals(0, worker.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+            assertEquals(0, calls)
+            val previous = offset
+            try {
+                offset += Duration.ofSeconds(61)
+                assertEquals(1, worker.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+                assertEquals(1, calls)
+            } finally {
+                offset = previous
+            }
+        }
+    }
+
+    private fun postponeWake(ref: ProcessExecutionRef, records: RecordStore) {
+        app.unitOfWork.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
+            val changed = records.update(
+                tx, ref.tenantId, ProcessKernel.TABLE, listOf(RecordValue.Uuid(ref.instanceId)),
+                Record(emptyMap()), Record(mapOf("execution_retry_at" to RecordValue.DateTime(clock.now().plusSeconds(60)))),
+            )
+            check(changed)
+        }
+    }
+
+    private fun processWorker(
+        unitOfWork: UnitOfWork = app.unitOfWork,
+        records: RecordStore = PostgresRecordStore(),
+        execution: ProcessExecution? = null,
+    ) = ProcessKernel(
+        unitOfWork, app.tenants, records, CatalogView { null },
+        { _, _, _, _, _, _ -> error("keine Schrittauswertung") }, emptyList(),
+        ProcessStepAudit(object : AuditWriter {
+            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) =
+                error("kein Audit")
+        }), clock,
+        ledger = DefaultCommandLedger(PostgresCommandStore(), clock, 30),
+        counters = PostgresCounterStore(), execution = execution,
+    )
 
     /** Ein Restart erhält den Zeitpunkt der Vormerkung auf beiden Seiten des Fristendes. */
     @Test
