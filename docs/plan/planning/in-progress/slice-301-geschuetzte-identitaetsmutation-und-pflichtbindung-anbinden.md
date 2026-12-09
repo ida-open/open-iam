@@ -110,6 +110,10 @@ Die geschützte Referenz bündelt die lesende und schreibende Identity-Anbindung
 Der Review-Nachlauf bindet den fachlichen Aufruf vor der Initialisierung mit festen Typ-, Aktions-
 und Auditkennungen. Der Aufrufer erhält das Objektinterface und den gebundenen Organisationsaufruf.
 Die gespeicherten Ursachen führen den ActorRecord aus der gehaltenen Principal-Zuordnung.
+Der Writer übernimmt aus einer bestätigten Gleichheit die gespeicherte Pseudonymform. Der Ledger
+bildet den MAC aus der ursprünglichen Eingabe. Eine erforderliche neue Objektversion mit bestehendem
+Tresortoken setzt dessen Zählbindung voraus. Die produktive Gleichheitsbindung und der PostgreSQL-Beleg
+folgen mit Slice 314.
 Die Führung gewöhnlicher Identity-Werte liest die wirksame Quellverknüpfung und ihre Spalten unter
 dem Quellenzähler. Die Prüffälle beobachten Gleichheit, Änderung und Abweisung mit Audit.
 Die aktive Archivbindung liest den Zustand über den konfigurierten Adapter. Ein nicht erreichbares Archiv

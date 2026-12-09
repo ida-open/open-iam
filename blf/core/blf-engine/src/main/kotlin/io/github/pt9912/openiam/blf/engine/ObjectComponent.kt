@@ -53,6 +53,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.ProposedRelation
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -130,6 +131,7 @@ class ObjectComponent(
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
     guards: List<MutationGuard> = emptyList(),
     moduleCreations: List<ModuleObjectCreation> = emptyList(),
+    pseudonymEquality: PseudonymValueEquality? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val mutations = ObjectMutationHooks(participants.toList(), guards.toList())
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
@@ -144,7 +146,7 @@ class ObjectComponent(
         mutations.lockBeforeObjects(tx, tenantId, ordered.map { MutationObjectReference(it.typeId, it.id) })
     }
     private val writer = EngineObjectWriter(
-        objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance,
+        objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality,
     )
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
@@ -300,7 +302,7 @@ class ObjectComponent(
             plan.mutation(checkNotNull(objectChange.after).id).copy(objects = listOf(objectChange))
         }
         if (plan.changes) checkActiveModel(tx, caller, rejection)
-        val digest = digestForWrite(content, protected)
+        val digest = digestForWrite(content, protected, writer.unchangedPseudonyms(handle))
         val (applied, related) = writer.afterObjectWrite(handle) { id ->
             applyRelations(tx, caller, id, plan)
         }
@@ -384,9 +386,18 @@ class ObjectComponent(
         snapshot?.propertyDefinitions.orEmpty().filter { it.pseudonymization != Pseudonymization.NONE }
             .mapTo(mutableSetOf()) { it.attributeId }
 
-    private fun digestForWrite(content: ObjectCommandContent, protected: Set<String>): CommandDigest {
-        val digest = content.fresh(protected, pseudonymKeys)
-        if (content.properties.keys.any { it in protected }) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+    private fun digestForWrite(
+        content: ObjectCommandContent, protected: Set<String>, unchanged: Set<String>,
+    ): CommandDigest {
+        val digest = try {
+            content.fresh(protected, pseudonymKeys)
+        } catch (failure: BlfException) {
+            if (unchanged.isEmpty() || failure.code != ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) throw failure
+            throw AuditableObjectWriteRejection(failure.code)
+        }
+        if (content.properties.keys.any { it in protected && it !in unchanged }) {
+            throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        }
         return digest
     }
 

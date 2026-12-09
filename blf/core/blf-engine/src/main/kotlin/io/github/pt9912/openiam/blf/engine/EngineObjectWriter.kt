@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AppliedObjectWrite
 import io.github.pt9912.openiam.blf.api.AppliedWrite
+import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
@@ -28,6 +29,7 @@ import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ObjectWriter
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -37,6 +39,7 @@ import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
@@ -53,6 +56,7 @@ class EngineObjectWriter(
     private val recalculation: RecalculationScheduler?,
     eventIds: () -> UUID = ids,
     versionProvenance: ObjectVersionProvenanceStore? = null,
+    private val pseudonymEquality: PseudonymValueEquality? = null,
 ) : ObjectWriter {
     internal val effects = ObjectWriteEffects(
         events, clock, eventIds, recalculation, versionProvenance,
@@ -99,20 +103,23 @@ class EngineObjectWriter(
     /** Die geplante Identität und der Klartextstand entsprechen der späteren Schreibwirkung. */
     internal fun plan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
-        return PlannedObjectChange(bound.before, bound.proposed)
+        return PlannedObjectChange(bound.before, bound.proposed, bound.validated.comparedPseudonyms)
     }
+
+    internal fun unchangedPseudonyms(handle: WriteHandle): Set<String> = owned(handle).validated.unchangedPseudonyms
 
     override fun apply(handle: WriteHandle): AppliedWrite = afterObjectWrite(handle) { }.first
 
     /** Eingebettete Relationen stehen vor der Veröffentlichung des Objektereignisses in derselben Transaktion. */
     internal fun <T> afterObjectWrite(handle: WriteHandle, related: (UUID) -> T): Pair<AppliedWrite, T> {
         val bound = owned(handle)
-        val (snapshot, values) = bound.validated
+        val (snapshot, values, _, unchangedPseudonyms) = bound.validated
         bound.used = true
-        if (snapshot.propertyDefinitions.any {
-                it.pseudonymization != Pseudonymization.NONE && it.attributeId in bound.change.properties
-            }
-        ) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        val unresolved = snapshot.propertyDefinitions.any {
+            it.pseudonymization != Pseudonymization.NONE && it.attributeId in bound.change.properties &&
+                it.attributeId !in unchangedPseudonyms
+        }
+        if (unresolved) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         val before = bound.before
         if (before != null && before.properties == values) {
             val persisted = objects.find(bound.tx, before.tenantId, before.typeId, before.id, forUpdate = false)
@@ -123,6 +130,11 @@ class EngineObjectWriter(
             ) to related(before.id)
         }
         val after = bound.proposed
+        if (unchangedPseudonyms.isNotEmpty() && snapshot.propertyDefinitions.any {
+                it.pseudonymization == Pseudonymization.TOKENIZED &&
+                    before?.properties?.get(it.attributeId) is PseudonymizedValue
+            }
+        ) throw AuditableObjectWriteRejection(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         if (recalculation?.changesModelInput(bound.tx, before, after) == true) {
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
@@ -164,7 +176,38 @@ class EngineObjectWriter(
             is ObjectWriteChange.Create -> validateCreate(snapshot, change)
             is ObjectWriteChange.Update -> validateUpdate(snapshot, change, currentObject(handle, change))
         }
-        return Validated(snapshot, values)
+        val equality = pseudonymEquality
+        val before = handle.before
+        return if (equality == null || before == null) Validated(snapshot, values)
+        else comparePseudonyms(handle, snapshot, before, values, equality)
+    }
+
+    private fun comparePseudonyms(
+        handle: Handle, snapshot: SchemaSnapshot, before: ObjectInstance,
+        values: Map<String, ObjectValue>, equality: PseudonymValueEquality,
+    ): Validated {
+        val compared = mutableSetOf<String>()
+        val unchanged = mutableSetOf<String>()
+        val effective = values.toMutableMap()
+        for (property in snapshot.propertyDefinitions) {
+            val id = property.attributeId
+            if (property.pseudonymization == Pseudonymization.NONE || id !in handle.change.properties) continue
+            val stored = before.properties[id] as? PseudonymizedValue ?: continue
+            val proposed = values[id] as? TypedValue.Text ?: continue
+            val attribute = AttributeContext(before.tenantId, before.typeId, id)
+            val same = try {
+                equality.matches(handle.tx, attribute, property.pseudonymization, stored, proposed)
+            } catch (failure: BlfException) {
+                if (failure.code != ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) throw failure
+                throw AuditableObjectWriteRejection(failure.code)
+            }
+            compared += id
+            if (same) {
+                effective[id] = stored
+                unchanged += id
+            }
+        }
+        return Validated(snapshot, effective, compared, unchanged)
     }
 
     private fun validateCreate(snapshot: SchemaSnapshot, change: ObjectWriteChange.Create): Map<String, ObjectValue> {
@@ -247,7 +290,12 @@ class EngineObjectWriter(
         }
     }
 
-    private data class Validated(val snapshot: SchemaSnapshot, val values: Map<String, ObjectValue>)
+    private data class Validated(
+        val snapshot: SchemaSnapshot,
+        val values: Map<String, ObjectValue>,
+        val comparedPseudonyms: Set<String> = emptySet(),
+        val unchangedPseudonyms: Set<String> = emptySet(),
+    )
 }
 
 /** Der Aufrufer legt das Audit der Abweisung in seiner Folgetransaktion an (SPEC-442). */

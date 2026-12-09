@@ -73,3 +73,11 @@ interface PseudonymVault {
      */
     fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
+
+/** Vergleich mit einer bereits gespeicherten Pseudonymform im Lesestand des Schreibers (SPEC-236). */
+fun interface PseudonymValueEquality {
+    fun matches(
+        tx: Transaction, attribute: AttributeContext, mode: Pseudonymization,
+        stored: PseudonymizedValue, proposed: TypedValue.Text,
+    ): Boolean
+}

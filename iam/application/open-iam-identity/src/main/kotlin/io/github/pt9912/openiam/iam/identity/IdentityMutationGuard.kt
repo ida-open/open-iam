@@ -18,14 +18,14 @@ class IdentityMutationGuard(records: RecordStore) : MutationGuard {
         if (context.path == WritePath.OBJECT_COMMAND && touchesManagedData(change)) {
             return MutationVerdict.Reject(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
         }
-        for ((before, after) in change.objects) {
+        for ((before, after, comparedPseudonyms) in change.objects) {
             if (before == null || after == null || before.typeId != "identity") continue
             val led = sources.led(tx, context.tenantId, before.id)
             for (id in led) {
                 val former = before.properties[id]
                 val proposed = after.properties[id]
                 if (former == proposed) continue
-                if (former is PseudonymizedValue && proposed != null) {
+                if (former is PseudonymizedValue && proposed != null && id !in comparedPseudonyms) {
                     return MutationVerdict.Reject(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
                 }
                 return MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED)
