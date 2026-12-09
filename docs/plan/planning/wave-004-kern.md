@@ -74,7 +74,7 @@ vergessen wird.
 | [slice-181](done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md) | Objektbefehle und Abfragen einschließlich Relationen | SPEC-440, SPEC-441 |
 | [slice-244](done/slice-244-prozessstart-aus-rollenzuweisung.md) | Prozessstart aus Rollenzuweisung | SPEC-005, SPEC-462 |
 | [slice-273](done/slice-273-audit-verifier-und-kanonische-governance.md) | AuditVerifier und kanonische Governance-Hashform | SPEC-123, SPEC-222 |
-| [slice-277](next/slice-277-produktiven-nachrichteneingang-anbinden.md) | Produktiver Nachrichteneingang | SPEC-402, SPEC-429 |
+| [slice-277](in-progress/slice-277-produktiven-nachrichteneingang-anbinden.md) | Produktiver Nachrichteneingang | SPEC-402, SPEC-429 |
 | [slice-278](open/slice-278-produktive-prozessports-anbinden.md) | Produktive Prozessports | SPEC-454, SPEC-491 |
 | [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |
 | [slice-280](open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Produktive Pseudonymisierungsläufe | SPEC-241, SPEC-484, SPEC-486 |
