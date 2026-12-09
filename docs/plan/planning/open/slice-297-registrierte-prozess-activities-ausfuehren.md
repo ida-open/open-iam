@@ -1,0 +1,182 @@
+# Slice slice-297: Registrierte Activities im Prozesskern ausführen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-QA-01](../../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ·
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
+[ADR-0021](../../adr/0021-workflow-engine.md) · [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) ·
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-005` Nr. 2 und 4 · `SPEC-401` Nr. 3 · `SPEC-440` Nr. 6 · `SPEC-454` Nr. 2–3, 6–7 ·
+`SPEC-457` Nr. 1–3 · `SPEC-462` Nr. 5 und 7–8.
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner). **Datum:** 2026-12-09.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** `INVOKE_ACTIVITY` führt die registrierte Activity mit typisierten Eingaben und einem an den laufenden
+Schritt gebundenen Befehlszugang aus.
+
+**Abgrenzung**
+
+- Der Prozess-Adapter bleibt Aufrufgeber nach `ProcessExecution` und `ProcessStepPort`. Activities werden
+  von der Anwendung vor `initialize` registriert. Die Anwendungslogik verbleibt in der registrierenden Anwendung.
+- Paketaktivierung schreibt Wirkbeginn und Abbruch über
+  [Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+  Dieser Slice ergänzt den Nachweis der Start- und Befehlsgrenze einer tatsächlich laufenden Activity.
+  Die Kandidatenwahl von `APPLY_COMMAND`
+  bleibt bei Slice 057. `EMIT_EVENT` folgt seinem eigenen Plan.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] `ProcessActivity`, `ActivityContext`, `ProcessCommands` und `ProcessCommand` liegen in `blf-api`.
+      Initialisierung prüft die registrierte Menge und die Paketprüfung die Deklaration und Parametertypen.
+      Doppelregistrierung und ungültige Deklaration ergeben `ACTIVITY_CONFIGURATION_INVALID`. Eine fehlende
+      Activity, fehlende oder unzulässige Parameter ergeben `PROCESS_DEFINITION_INVALID` (E2E-013).
+- [ ] `StepEvaluation` wertet Parameter lesend im gebundenen Stand aus. Fehlende Laufzeitwerte rufen die
+      Activity nicht. Die Activity bekommt eine stabile Schritt-Command-ID und je Befehl eine stabile
+      Ordnungszahl. Erneuter Aufruf wertet Parameter neu aus. Worker und `advance` nutzen dieselbe Ausführung.
+      Frist, Wiederanlauf und eine abgefangene `CommandRejected` belegen die spezifizierte Versuchswirkung.
+- [ ] Ein echter Abbruch-Commit sperrt weitere Activity-Starts und Befehlswirkungen der bereits laufenden
+      Activity. Nach Schrittende und bei ändernden Driving-Port-Aufrufen aus ihrem Ausführungskontext gilt
+      `ACCESS_DENIED`. PostgreSQL belegt vor und nach Commit den Status, unveränderte Fachwirkungen und das
+      einmalige Abbruch-Audit (E2E-023, E2E-024).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+      Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-api`, Port-Signaturstand, Anwendungsregistrierung | Neu / Update | Activity- und Schritt-Befehlsvertrag nach SPEC-401 und SPEC-462. |
+| `blf-model`, `blf-rules`, `blf-catalog` | Update | Schrittform, Deklarationen des Teilnehmers und Prüfung bei Übergabe und Aktivierung. |
+| `blf-engine` und `blf-process` | Update | Typisierte Parameter über `StepEvaluation`, Ausführung, Befehlsgrenze und Abbruch. |
+| PostgreSQL-Durchstich und Vertragsfälle | Update | E2E-013, E2E-023, E2E-024, fehlende Parameter, Timeout und Wiederanlauf. |
+
+`ProcessDeclarations` ergänzt die Activity-Signaturen beim Prozess-Teilnehmer. `StepEvaluation`, `StepRef`
+und `StepInputs.values` bleiben die Verbindung zwischen `blf-process` und dem lesenden `blf-engine`. Der
+Aufruf erfolgt im Prozess, der den `advance`- bzw. lokalen Worker bindet. Die Befehlsfähigkeit wird allein
+aus dem laufenden Schritt erteilt. Sie verwendet die bestehenden Handler und die `CommandLedger`-Semantik.
+Der gesperrte Paketstand, die aktuelle Lease und die zeitliche Schrittgrenze schützen den Commit. Start,
+Befehlsprüfung und Überlappung mit Aktivierung werden getrennt belegt. Bereits gestartete externe Wirkungen
+können nach SPEC-005 Nr. 4 b) fortdauern. Die Anwenderdokumentation übernimmt die Grenze aus SPEC-401 Nr. 3 d).
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Die Welle ist eröffnet.
+[Slice 278](slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
+Die Deklarations- und Abbruchmechanismen aus
+[Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+sind auf `main` verfügbar. Der Nachweis der laufenden Activity aus E2E-024 liegt in diesem Slice.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Activity-Kontext erfordert einen öffentlichen
+  Portvertrag außerhalb von SPEC-401 und SPEC-462.
+- `in-progress` → `open` (blockiert — Carveout?): Katalogteilnehmer, gemeinsamer Schrittpfad oder dauerhafte
+  Abbruchentscheidung fehlen.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Activity-Registrierung und tatsächliche Ausführung sind auf `main` integriert. `make gates` und
+`make durchstich` bestehen, unabhängiger Review und Verifikation sind verankert, §7 enthält den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine Command-Fähigkeit bleibt gegenüber dem beendeten Schritt gültig. **Ausgang:** bei Closure.
+- Eine Aktivierung und der Beginn der Activity können zeitlich überlappen. **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (`ALL` in `harness/conventions.md`).
+Die Pfade gehören zum bestehenden BLF-Kern.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
+Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

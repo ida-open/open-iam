@@ -41,7 +41,8 @@ Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dies
 ## 2. Definition of Done
 
 - [ ] `advance` prüft genau die referenzierte Instanz und führt höchstens einen fälligen Schritt aus.
-      Tests prüfen `WAIT` mit `Clock`-Dauer, `DONE`, gleichzeitige Aufrufe, gültige Lease, Abbruch und Wiederanlauf.
+      Tests prüfen `WAIT` mit `Clock`-Dauer, Timer, passende Warteereignisse, gültige Lease und Wiederanlauf.
+      Für eine bereits abgebrochene Instanz liefert der Aufruf `DONE`. Den Aktivierungsabbruch trägt Slice 289.
 - [ ] `get` und `list` nutzen `process.read` und den Mandanten des Aufrufers. Tests belegen `ACCESS_DENIED`
       für fremde und unbekannte Kennungen, bedingte Sicht auf `subjectId`, UND-Filter und geordnete Pagination.
       `get` und `list` lassen Zustand und Audit unverändert.
@@ -49,7 +50,8 @@ Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dies
       `ProcessExecution` liefert den dauerhaften `PROCESS_WAKE`-Pfad nach Commit und führt lokal keine Schritte aus.
       Die Vormerkung verbindet beide Konfigurationen mit derselben Korrelationssperre. Die Fälle belegen
       die Ankunft vor Instanzanlage, die passende wartende Instanz, den Fall ohne vorgezogene Instanz
-      sowie Wiederholung und Ablauf.
+      sowie Wiederholung und Ablauf. Der Dispatcher verarbeitet `WAKE` und `CANCEL` nach Commit und
+      erhält einen neueren Auftrag beim verspäteten Abschluss. Slice 289 erzeugt produktiv `CANCEL`.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` mit geprüftem Commit.
 - [ ] Dokumentation angepasst, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
@@ -72,6 +74,34 @@ Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dies
 gegen die vorhandene Zustands- und Schemasicht. Die Lesesicht gibt nur die Felder aus `SPEC-491` aus.
 `subjectId` folgt einer eigenen Objektleseentscheidung. `get` und `list` verändern den Zustand nicht.
 
+**Startabgleich.** `ProcessKernel` führt `EVALUATE_RULE` und `APPLY_COMMAND` aus. `BRANCH` wird beim Einstieg
+oder Schrittausgang aufgelöst. `advance` und der lokale Worker verwenden dieselbe Schrittausführung. Der gezielte Claim
+ändert allein die angefragte Instanz. Lease, Versuch und Fälligkeit bleiben am Instanzdatensatz.
+`BRANCH`, `WAIT_FOR_EVENT` und
+`WAIT_FOR_TIMER` verbrauchen keinen Versuch und brauchen keine Lease. Der Prozesskern dieses Slice ergänzt beide
+Wartearten im Paketleser, im gebundenen Regelstand und in der Laufzeit. `wait_until` hält ihre Frist und `awaited`
+die vorgemerkten Ereignisse samt Verbrauch. Die neutrale Schemaressource `blf-process.yaml` erhält außerdem
+`execution_pending`, den Index dafür, den Index `(correlation_id, status)` sowie die Tabellen für `ExpectedEvent`
+und Korrelationssperren. Der `RecordStore` liefert Schlüssel- und Zeilensperre, bedingtes Schreiben, Einfügen je
+Schlüssel und begrenzte Abfragen und Löschung. Die Vorsortierung der Kandidaten und die Sperrfolge gelten auch
+bei der Instanzanlage und bei der Wiederaufnahme. Die Instanzabfrage nutzt den Primärschlüssel in UUID-Ordnung
+und bindet Cursor und UND-Filter an dieselbe Anfrage.
+
+Die Komposition hält `WAKE` und `CANCEL` persistent und ruft die Engine erst nach Commit auf. `PROCESS_WAKE`
+wiederholt den offenen Aufruf mit Backoff und räumt allein den bestätigten Auftrag ab. Ein inzwischen auf
+`CANCEL` umgestellter Auftrag bleibt erhalten. Der Kern setzt `WAKE` bei Anlage, bei passender Warteinstanz und
+bei Initialisierung einer laufenden Instanz.
+[Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+trägt die Abbruchentscheidung der Aktivierung, den Übergang nach `ABORTED` mit Audit und `PROCESS_ABORT`.
+Er verwendet denselben Dispatcher für `CANCEL`. `advance` liefert für eine beendete Instanz `DONE`. Die
+Herkunfts- und Kandidatenwahl bleibt bei Slice 057 nach Slice 295, die Relationenlektüre und weitere Auslöser
+bei Slice 061. Slice 057 braucht für seine Verifikation das produktive `advance` und den konsumierten
+Warteereignispfad aus diesem Slice.
+
+`EMIT_EVENT` und `INVOKE_ACTIVITY` weist der Paketleser derzeit ab. Ihre Ausführung und Nachweise brauchen
+ihre Träger in [Slice 296](slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md). Die Deklarationsbindung liegt bei Slice 289.
+
 Der gemeinsame Prozesseingang merkt `ExpectedEvent` auch ohne wartende Instanz vor. Der kanonische
 Sperrpfad ordnet Korrelationsschlüssel vor Instanzzeilen und trägt auch die Wiederaufnahme bei späterer
 Instanzanlage. Bereits vorgemerkte Ereignisse lösen keine zweite dauerhafte Wirkung aus. Die Aufbewahrung
@@ -81,8 +111,7 @@ den Instanzen, deren `nextRunAt` vorgezogen wird, und belegen den `PROCESS_WAKE`
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Die Welle ist eröffnet. Zustandsfelder und benötigte Persistenzoperationen sind
-gegen die
-referenzierte Spezifikation abgeglichen. Der Plan benennt die vorhandenen und fehlenden Schrittarten,
+gegen die referenzierte Spezifikation abgeglichen. Der Plan benennt die vorhandenen und fehlenden Schrittarten,
 Wartezustände, Abbruch und dauerhafte `wake`-/`cancel`-Aufrufe samt ihren Trägern.
 
 **Rückführungen:**

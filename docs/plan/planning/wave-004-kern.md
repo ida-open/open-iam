@@ -93,6 +93,8 @@ vergessen wird.
 | [slice-293](done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) | Daten gewöhnlicher Objekte beim Löschen bereinigen | SPEC-125, SPEC-240, SPEC-443 |
 | [slice-294](in-progress/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) | Signiertes Mandantenmodell und Policy-Lesesicht | SPEC-384, SPEC-385, SPEC-388 |
 | [slice-295](in-progress/slice-295-herkunft-von-objektversionen-bewahren.md) | Herkunft von Objektversionen bewahren | SPEC-256, SPEC-402, SPEC-440, SPEC-441 |
+| [slice-296](open/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
+| [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -232,7 +234,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Referenzkomposition umstellt und den gemeinsamen Nachweis führt.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
-- Slice 295 liefert den Versionsherkunftsvertrag für Slice 057. Slice 057 liefert den Ereignisstand für Slice 061.
+- Slice 295 liefert den Versionsherkunftsvertrag für Slice 057. Die K-Fälle aus Slice 057 nutzen den
+  Schritt- und Warteereignispfad aus Slice 278. Slice 057 liefert den Ereignisstand für Slice 061.
+- Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
+  und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
 
 ## 6. Out-of-Scope für diese Welle
