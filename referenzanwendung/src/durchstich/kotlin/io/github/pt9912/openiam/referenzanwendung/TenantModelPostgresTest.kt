@@ -374,7 +374,11 @@ class TenantModelPostgresTest {
         override fun prepareStatement(sql: String): PreparedStatement {
             if (sql.startsWith("SELECT * FROM blf_rule_package_receipt WHERE")) receiptRead.getAndSet(null)?.invoke()
             if (sql.startsWith("INSERT INTO blf_policy_revision")) rightsAdvance.getAndSet(null)?.invoke(connection)
-            return connection.prepareStatement(sql)
+            val statement = connection.prepareStatement(sql)
+            if (rightsAdvance.get() != null && sql.startsWith("SELECT pg_advisory_xact_lock(?) /* rights:ADVANCE */")) {
+                statement.queryTimeout = 8
+            }
+            return statement
         }
     }
 
