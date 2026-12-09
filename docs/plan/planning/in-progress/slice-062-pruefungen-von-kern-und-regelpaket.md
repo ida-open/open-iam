@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) (Scope);
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
 
-**Berührte Spec-Stellen:** `SPEC-494` · `SPEC-460` · `SPEC-461` · `SPEC-041` · `SPEC-486`
+**Berührte Spec-Stellen:** `SPEC-041` · `SPEC-042` · `SPEC-442` · `SPEC-486` · `SPEC-494`
 
 **Verantwortlich:** Codex (Zweig `slice-062`).
 
@@ -32,27 +32,27 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Kern und Regelkatalog prüfen nach der Spezifikation: die Korrelationskennung in der Form nach
-`CORRELATION_ID_TOKEN_MAX_LENGTH` (`SPEC-494`); `RuleChecker` weist allein ab, was `SPEC-460` und `SPEC-461` Nr. 1, 3
-bis 5 verbieten; ein Stand, dessen Laden scheitert, erzeugt sein Ereignis (`SPEC-041` i)); der Läufer der Neuberechnung
-beantwortet andere Arbeit nach `SPEC-486`. Der Slice gehört zum Umfang von `wave-004-kern`, weil `RuleChecker` erst mit
-der Regelsprache der Welle Gültiges annehmen kann; die Roadmap führt ihn dort.
+**Ziel:** Objekt-, Schema- und Katalogports prüfen mitgegebene Korrelationskennungen nach der Installationsform.
+Fehlgeschlagene Paketladevorgänge auf den erreichbaren Mutations- und Arbeitspfaden erzeugen ihr Audit-Ereignis.
+Der Läufer der Neuberechnung weist fremde Arbeitsarten nach SPEC-486 ab.
 
-Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-1, R-19, R-20 und R-21 auf.
+[CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) führt die Befunde R-1, R-19, R-20 und R-21.
+Dieser Slice trägt die betroffenen Aufrufstellen von R-1, den Ladeaudit für Objektmutation, Katalogaktivierung und
+Neuberechnung aus R-20 und den Nachweis der Abweisung aus R-21.
 
-**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+**Abgrenzung**
 
-- Die Regelsprache über die Prüfung hinaus — übriger Umfang von `wave-004-kern`.
-- Unterschriften, Freigabenachweis und Allowlist (`SPEC-041` a) bis g)) — `wave-004-kern`.
+- Paketunterschriften, Freigabenachweise und Allowlist stehen in den dafür vorgesehenen Katalogpfaden.
+- Annahme und produktive Auswertung der übrigen Ausdrücke aus R-19 folgen den im
+  [Wellenplan](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) verankerten Ausdrucksfamilien.
 
 Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
 [Slice 302](../open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) zugeordnet. Ihre
-`validate`- und `evaluate`-Einstiege tragen den Ladeaudit aus R-20.
+`validate`- und `evaluate`-Einstiege tragen ihren Ladeaudit aus R-20 und prüfen die Aufrufform.
 [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) führt ihn für `analyzeDependencies`.
 [Slice 311](../open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) übernimmt R-20
-für Prozessschritt und Aktivierungsarbeit. Die Annahme und produktive Auswertung der übrigen Ausdrücke
-nach SPEC-186 und SPEC-460 bleiben in R-19 offen.
+für Prozessschritt und Aktivierungsarbeit.
 [Slice 310](../open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) verbindet
 die Aufrufform aus R-1 mit gespeicherten Kennungen und dem Prozesswiederanlauf in E2E-046.
 
@@ -63,10 +63,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Korrelationskennung wird in der Form nach `CORRELATION_ID_TOKEN_MAX_LENGTH` geprüft (`SPEC-494`); Fall an der
-      Grenze, rot unter Mutation.
-- [ ] `RuleChecker` nimmt an, was `SPEC-460` und `SPEC-461` Nr. 1, 3 bis 5 zulassen, und ein Stand, dessen Laden
-      scheitert, erzeugt sein Ereignis (`SPEC-041` i)); je Fall rot unter Mutation.
+- [ ] Objekt-, Schema- und Katalogports prüfen die Korrelationskennung nach SPEC-042 h) und SPEC-494 vor
+      Datenzugriff. Die Fälle belegen die Installationsgrenzen, ungültige Zeichen und die erhaltene Schreibweise.
+- [ ] Objektmutation, Katalogaktivierung und Neuberechnung melden abgewiesene Ladevorgänge im Audit nach
+      SPEC-041 i). Tests beobachten die Korrelation, den Fehlercode und die ausbleibende Fachwirkung.
 - [ ] `RecalculationRunner` beantwortet andere Arbeit nach `SPEC-486`; Fall je Art der Arbeit.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -90,9 +90,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-engine` (`ObjectComponent`, `RecalculationRunner`) | update | Form der Korrelationskennung, andere Arbeit |
-| `blf-rules` (`RuleChecker`), `blf-catalog` (`RulePackageCatalog`) | update | Prüfung nach der Sprache, Ereignis beim Laden |
-| Tests | neu / update | je Zusage ein Fall |
+| `blf-model`, `blf-catalog` und `blf-engine` | update | Gemeinsame Aufrufform und Weitergabe der Ladeabweisung. |
+| Referenzkomposition | update | Installationseinstellung und Auditbindung. |
+| Tests | neu / update | Formgrenzen, abgewiesenes Laden und fremde Arbeitsarten. |
 
 ## 4. Trigger
 
@@ -103,8 +103,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Annahme nach `SPEC-460` verlangt die Auswertung einer
-  Sprachform, die die Welle noch nicht baut; DoD Punkt 2 wartet dann auf deren Slice.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein weiterer Ladepfad benötigt einen eigenen
+  Transaktionseigner oder eine neue Runtime-Bindung.
 - `in-progress` → `open` (blockiert — Carveout?): `SPEC-486` wird für die Arbeitsarten geändert.
 
 ## 5. Closure-Trigger

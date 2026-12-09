@@ -58,7 +58,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Gültige `DECIDE`- und `REQUEST_ACTION`-Regeln sind im signierten Paket und Prozessschritt
       verwendbar. Die Typprüfung weist ungültige Effekte mit Regelkennung und Feldpfad ab. Eine fehlende
       oder falsche Bedingung trifft nicht zu.
-- [ ] Der produktive `evaluate`-Einstieg prüft Berechtigung vor Versions- und Existenzprüfung.
+- [ ] Der produktive `evaluate`-Einstieg prüft die Kennungsform nach SPEC-042 h) und E2E-039 sowie
+      die Berechtigung vor Versions- und Existenzprüfung.
       Die Leserechte an den Regeleingaben gelten vor der Auswertung. Der wertfreie Decision Trace meldet passende
       Regelkennungen und Wirkungen in Paketreihenfolge. Der Prozessfall bindet das Regelergebnis an die Instanz
       nach SPEC-462.
