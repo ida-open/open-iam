@@ -156,4 +156,5 @@ Die Spezifikation führt die Verträge zu
 
 Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen prüft fehlende und abgelaufene Outbox-Zeilen,
 eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zustellung. Er liest Aufträge, Urheber
-und berechnete Werte aus der produktiven Calculation-Komposition.
+und berechnete Werte aus der produktiven Calculation-Komposition. Zwei Sperrproben beobachten die Quellreihenfolge
+nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne Quellenzeile.

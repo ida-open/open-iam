@@ -127,14 +127,20 @@ class RecalculationScheduler(
         materialize(tx, mutation.change, event.eventId, inputs, event.causes)
     }
 
+    /** Die Typauflösung liest vor allen Quellsperren der Nachholgruppe. */
+    internal fun catchupSourceType(
+        tx: Transaction, tenantId: TenantId, input: OpenInputCause,
+        objectType: (Transaction, TenantId, UUID) -> String?,
+    ): String? {
+        val relationType = input.relationTypeId ?: return objectType(tx, tenantId, input.objectId)
+        return stands.relation(relationType)?.sourceTypeId
+            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Nicht registrierte Relation")
+    }
+
     /** Die Quellsperre und das erneute Lesen teilen die Auftragsgrenze mit dem Broker-Eingang. */
     internal fun catchUp(
-        tx: Transaction, tenantId: TenantId, input: OpenInputCause, objects: ObjectStoreReads,
-        objectType: (Transaction, TenantId, UUID) -> String?,
+        tx: Transaction, tenantId: TenantId, input: OpenInputCause, objects: ObjectStoreReads, type: String?,
     ): Boolean {
-        val type = input.relationTypeId?.let { stands.relation(it)?.sourceTypeId
-            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Nicht registrierte Relation") }
-            ?: objectType(tx, tenantId, input.objectId)
         val stored = type?.let { objects.find(tx, tenantId, it, input.objectId, forUpdate = true) }
         val remaining = jobs.openCauses(tx, tenantId, listOf(input.objectId))
             .filter { it.changeId == input.changeId && it.jobs == null }

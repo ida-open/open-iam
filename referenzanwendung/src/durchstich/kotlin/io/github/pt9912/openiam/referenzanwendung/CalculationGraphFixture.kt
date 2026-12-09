@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessInstanceFilter
 import io.github.pt9912.openiam.blf.api.Relation
@@ -108,6 +109,30 @@ internal class CalculationGraphFixture(
 
     fun processes(tenant: TenantId = TENANT) =
         app.processQueries.list(caller(tenant = tenant), ProcessInstanceFilter(definitionId = PROCESS)).items
+
+    fun connection() = DriverManager.getConnection(url)
+
+    fun seedLeaf(number: Int) = inTenant(TENANT) { tx ->
+        val leaf = checkNotNull(registry.snapshot(LEAF))
+        store.insert(tx, TENANT, ObjectInstance(TENANT, id(number), LEAF, leaf.version, 1, mapOf("name" to text("Blatt"))))
+    }
+
+    fun seedDetachedInput(source: Int, change: Int, relationType: String? = null, target: Int? = null) =
+        inTenant(TENANT) { tx ->
+            jobs.addOpenCause(tx, TENANT, OpenInputCause(
+                tenantId = TENANT,
+                changeId = id(change),
+                objectId = id(source),
+                attributeId = if (relationType == null) "name" else null,
+                relationTypeId = relationType,
+                targetId = target?.let(::id),
+                causeId = if (relationType == null) id(source) else id(change),
+                causeVersion = 2,
+                eventId = id(change),
+                causes = causes("nachholen"),
+                jobs = null,
+            ))
+        }
 
     fun markSent(row: OutboxEntry, sentAt: Instant) = inTenant(TENANT) { tx ->
         outbox.markSent(tx, TENANT, row.eventId, sentAt)

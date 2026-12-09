@@ -83,8 +83,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 
 Eine Fälligkeitsgruppe enthält höchstens die konfigurierte Zahl offener Änderungen. Der BackgroundWork-Port sucht
-seitenweise und prüft die gespeicherte Outbox-Frist. Die Quellsperre und das erneute Lesen vor der Auftragsanlage
-folgen dem Broker-Eingang. Alle Eingaben einer Änderung erhalten im selben Commit dieselbe Liste ihrer Aufträge.
+seitenweise und prüft die gespeicherte Outbox-Frist. Nach dem geteilten Rechtezähler sperrt sie den Mandantensatz
+für die Gruppe exklusiv. Der Satz schützt auch Änderungen ohne Quellenzeile. Anschließend nimmt sie die
+Objektsperren in der Reihenfolge von Typ und Kennung. Alle Eingaben einer Änderung erhalten im selben Commit
+dieselbe Liste ihrer Aufträge.
 Der Worker beginnt das Nachholen beim Start und ruft anschließend die fälligen Gruppen nach SPEC-419 auf.
 
 Der PostgreSQL-Fall verwendet die produktive Calculation-Komposition. Der vollständige E2E-042 verbleibt in §2.

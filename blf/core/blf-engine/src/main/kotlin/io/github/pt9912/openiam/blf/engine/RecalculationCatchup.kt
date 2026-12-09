@@ -80,15 +80,19 @@ class RecalculationCatchup(
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult =
         execute(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-            val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
+            // Der Mandantensatz serialisiert die Gruppe auch für offene Ursachen ohne Quellzeile.
+            val tenant = tenants.find(tx, tenantId, LockMode.EXCLUSIVE)
             if (unknownIsError && (tenant == null || tenant.state == TenantState.DELETED)) {
                 throw BlfException(ErrorCode.TENANT_UNKNOWN)
             }
             if (tenant?.state != TenantState.ACTIVE) return@execute WorkResult(0, false)
             val due = select(tx, tenantId, clock.now())
-            val processed = due.take(groupSize).sortedBy { it.objectId.toString() }.count {
-                scheduler.catchUp(tx, tenantId, it, objects, objectType)
+            val candidates = due.take(groupSize).map { input ->
+                input to scheduler.catchupSourceType(tx, tenantId, input, objectType)
             }
+            val processed = candidates
+                .sortedWith(compareBy({ it.second }, { it.first.objectId.toString() }))
+                .count { (input, type) -> scheduler.catchUp(tx, tenantId, input, objects, type) }
             WorkResult(processed, due.size > groupSize)
         }
 
