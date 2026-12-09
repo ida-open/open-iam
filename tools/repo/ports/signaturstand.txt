@@ -649,7 +649,7 @@ data class Update( override val typeId: String, val objectId: UUID, val expected
 }
 enum class WritePath { OBJECT_COMMAND }
 enum class WriteValidations { APPLY, NONE }
-data class WriteContext( val tenantId: TenantId, val causes: CauseSet, val actors: List<Actor>, val correlationId: String, val path: WritePath, val validations: WriteValidations, val evaluations: List<AuditEvaluation>? = null, )
+data class WriteContext( val tenantId: TenantId, val causes: CauseSet, val actors: List<ActorRecord>, val correlationId: String, val path: WritePath, val validations: WriteValidations, val evaluations: List<AuditEvaluation>? = null, )
 interface WriteHandle {
 val before: ObjectInstance?
 }

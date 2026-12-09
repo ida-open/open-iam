@@ -31,7 +31,7 @@ enum class WriteValidations { APPLY, NONE }
 data class WriteContext(
     val tenantId: TenantId,
     val causes: CauseSet,
-    val actors: List<Actor>,
+    val actors: List<ActorRecord>,
     val correlationId: String,
     val path: WritePath,
     val validations: WriteValidations,

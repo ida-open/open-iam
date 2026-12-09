@@ -196,14 +196,13 @@ class ObjectComponent(
         throw rejection.of(rejectionFromWriter.code)
     }
 
-    private fun writeContext(caller: Caller): WriteContext = WriteContext(
-        caller.tenantId,
-        CauseSet.of(
-            setOf(CauseOrigin.COMMAND), setOf(ActorRecord(caller.principal.issuer, caller.principal.principalId)),
-        ),
-        listOf(Actor(caller.principal.issuer, caller.principal.principalId)),
-        caller.call.correlationId, WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
-    )
+    private fun writeContext(caller: Caller): WriteContext {
+        val actor = ActorRecord(caller.principal.issuer, caller.principal.principalId)
+        return WriteContext(
+            caller.tenantId, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor)), listOf(actor),
+            caller.call.correlationId, WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
+        )
+    }
 
     private fun resolveWriter(
         tx: Transaction, context: SecurityContext, tenantId: TenantId, changes: List<ObjectWriteChange>,

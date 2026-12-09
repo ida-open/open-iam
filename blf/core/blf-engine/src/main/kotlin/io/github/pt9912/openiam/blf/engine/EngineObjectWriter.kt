@@ -26,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -50,18 +51,22 @@ internal class EngineObjectWriter(
     internal val effects = ObjectWriteEffects(events, clock, ids, recalculation)
 
     override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode {
-        require(tx.scope == TransactionScope.Tenant(tenantId))
+        if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
         require(changes.size == 1) { "Der Objektpfad schreibt je Aufruf genau eine Änderung" }
         return CounterMode.SHARED
     }
 
     override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle {
-        require(tx.scope == TransactionScope.Tenant(write.tenantId))
+        if (tx.scope != TransactionScope.Tenant(write.tenantId)) throw ScopeViolation()
         require(write.path == WritePath.OBJECT_COMMAND && write.validations == WriteValidations.APPLY)
         require(write.actors.size == 1)
         val change = when (val input = changes.single()) {
-            is ObjectWriteChange.Create -> input.copy(properties = input.properties.toMap())
-            is ObjectWriteChange.Update -> input.copy(properties = input.properties.toMap())
+            is ObjectWriteChange.Create -> input.copy(properties = input.properties.mapValues { (_, value) ->
+                checkNotNull(normalizeObjectValue(value))
+            })
+            is ObjectWriteChange.Update -> input.copy(properties = input.properties.mapValues { (_, value) ->
+                normalizeObjectValue(value)
+            })
         }
         val snapshot = catalog.snapshot(change.typeId)
         val before = if (snapshot != null && change is ObjectWriteChange.Update) {
@@ -97,8 +102,9 @@ internal class EngineObjectWriter(
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
         storeObject(bound.tx, snapshot, before, after)
+        val actor = bound.write.actors.single()
         val event = effects.write(
-            bound.tx, before, after, bound.write.actors.single(), bound.write.correlationId, bound.write.causes,
+            bound.tx, before, after, Actor(actor.issuer, actor.principalId), bound.write.correlationId, bound.write.causes,
             evaluations = bound.write.evaluations,
         )
         return AppliedWrite(
