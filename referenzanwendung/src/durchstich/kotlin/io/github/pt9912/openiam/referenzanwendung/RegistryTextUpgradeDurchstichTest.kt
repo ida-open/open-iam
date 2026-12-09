@@ -44,9 +44,10 @@ class RegistryTextUpgradeDurchstichTest {
 
     @Test
     fun `gebundener Übergang bewahrt Registry-Altwerte und prüft beide Kataloge`() {
-        val source = requireNotNull(javaClass.getResourceAsStream("/schema/registry-text-v1.yaml")).use { it.readBytes() }
-        val target = PostgresSchema.derive(snapshots, javaClass.classLoader, emptyList()).toByteArray()
+        val source = schemaResource("/schema/registry-text-v1.yaml")
+        val target = schemaResource("/schema/registry-text-v2.yaml")
         val packagePlan = RegistryTextUpgradePlanProbe(work).packageUpgrade(source, target)
+        assertRegistryDerivation(packagePlan.newUrl, target)
         val url = packagePlan.oldUrl
         val connections = { DriverManager.getConnection(url) }
         val oldValue = insertOld(connections())
@@ -72,6 +73,16 @@ class RegistryTextUpgradeDurchstichTest {
         assertEquals("54000", btree.sqlState)
         assertStoreValues(PostgresUnitOfWork(connections), oldValue)
         RegistryTextEqualityProbe(connections, store, TYPE, revision).verify(tenant)
+    }
+
+    private fun assertRegistryDerivation(historicalUrl: String, historical: ByteArray) {
+        val affected = setOf(TABLE, HISTORY)
+        val current = PostgresSchema.derive(snapshots, javaClass.classLoader, emptyList()).toByteArray()
+        assertEquals(schemaTables(historical, affected).decodeToString(), schemaTables(current, affected).decodeToString())
+        val registryUrl = installProbeDdl("registry_text_current", generatePostgresDdl(work, schemaTables(current, affected)))
+        val expected = DriverManager.getConnection(historicalUrl).use { RegistryTextUpgrade.catalogDigest(it, affected) }
+        val actual = DriverManager.getConnection(registryUrl).use { RegistryTextUpgrade.catalogDigest(it, affected) }
+        assertEquals(expected, actual)
     }
 
     private fun rejectInvalidPackage() {

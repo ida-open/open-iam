@@ -839,7 +839,19 @@ fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 data class RuleVersion(val packageId: String, val version: String)
 enum class RecalculationStatus { PENDING, IN_PROGRESS, COMPLETED, QUARANTINED, DISCARDED }
-data class RecalculationJob( val tenantId: TenantId, val jobId: UUID, val objectId: UUID, val typeId: String, val ruleVersion: RuleVersion, val causeId: UUID, val causeVersion: Long, val causes: CauseSet, val status: RecalculationStatus, val attempts: Int, val nextRunAt: Instant, val leaseVersion: Long, val leaseUntil: Instant?, )
+sealed interface RecalculationCause {
+data class Change(val id: UUID) : RecalculationCause
+data class Activation(val packageId: String) : RecalculationCause {
+init {}
+}
+}
+data class RecalculationJob( val tenantId: TenantId, val jobId: UUID, val objectId: UUID, val typeId: String, val ruleVersion: RuleVersion, val cause: RecalculationCause, val causeVersion: Long, val causes: CauseSet, val status: RecalculationStatus, val attempts: Int, val nextRunAt: Instant, val leaseVersion: Long, val leaseUntil: Instant?, ) {
+init {}
+val causeId: UUID
+get() = checkNotNull((cause as? RecalculationCause.Change)?.id) { "Die Aktivierungsursache führt eine Paketkennung" }
+constructor( tenantId: TenantId, jobId: UUID, objectId: UUID, typeId: String, ruleVersion: RuleVersion, causeId: UUID, causeVersion: Long, causes: CauseSet, status: RecalculationStatus, attempts: Int, nextRunAt: Instant, leaseVersion: Long, leaseUntil: Instant?, ) : this(tenantId, jobId, objectId, typeId, ruleVersion, RecalculationCause.Change(causeId), causeVersion, causes, status, attempts, nextRunAt, leaseVersion, leaseUntil)
+fun copy( tenantId: TenantId = this.tenantId, jobId: UUID = this.jobId, objectId: UUID = this.objectId, typeId: String = this.typeId, ruleVersion: RuleVersion = this.ruleVersion, causeId: UUID, causeVersion: Long = this.causeVersion, causes: CauseSet = this.causes, status: RecalculationStatus = this.status, attempts: Int = this.attempts, nextRunAt: Instant = this.nextRunAt, leaseVersion: Long = this.leaseVersion, leaseUntil: Instant? = this.leaseUntil, ): RecalculationJob = RecalculationJob(tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, status, attempts, nextRunAt, leaseVersion, leaseUntil)
+}
 data class ActivationJob( val tenantId: TenantId, val packageId: String, val sequence: Long, val typeId: String, val causes: CauseSet, val cursor: UUID?, val completed: Boolean, val version: Long, )
 data class OpenInputCause( val tenantId: TenantId, val changeId: UUID, val objectId: UUID, val attributeId: String?, val relationTypeId: String?, val targetId: UUID?, val causeId: UUID, val causeVersion: Long, val eventId: UUID?, val causes: CauseSet, val jobs: List<UUID>?, )
 data class RecalculationBlockInput( val objectId: UUID, val attributeId: String?, val relationTypeId: String?, val targetId: UUID?, val rewritten: Boolean, )

@@ -2,12 +2,14 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStoreJobs
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import java.time.Instant
 import java.util.UUID
 
@@ -33,6 +35,15 @@ internal fun Key.tenantMatches(tenantId: TenantId, ignoreTenant: Boolean) = igno
 
 /** Aufträge, `list`, Zählungen und `completeJob` des `RecalculationStore` im Speicher. */
 class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationStoreJobs {
+    private data class CauseKey(
+        val objectId: UUID,
+        val ruleVersion: RuleVersion,
+        val cause: RecalculationCause,
+        val causeVersion: Long,
+    )
+
+    private fun RecalculationJob.causeKey() = CauseKey(objectId, ruleVersion, cause, causeVersion)
+
     private fun key(tenantId: TenantId, jobId: UUID) = Key("job", tenantId.value, jobId)
 
     private fun jobs(tx: Transaction) = tx.memory().entries("job").values.map { it as RecalculationJob }
@@ -60,16 +71,25 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
         forUpdate: Boolean,
     ): RecalculationJob? {
         tx.checkScope(defect, tenantId)
-        return jobs(tx).firstOrNull {
-            (defect == Defect.IGNORES_TENANT_SELECTION || it.tenantId == tenantId) && it.objectId == objectId &&
-                it.ruleVersion == ruleVersion && it.causeId == causeId && it.causeVersion == causeVersion
-        }
+        val cause = CauseKey(objectId, ruleVersion, RecalculationCause.Change(causeId), causeVersion)
+        return jobsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_SELECTION).firstOrNull { it.causeKey() == cause }
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
         tx.checkScope(defect, tenantId)
         checkArgumentTenant(defect, tenantId, job.tenantId)
-        tx.memory().put(key(tenantId, job.jobId), job)
+        val own = tx.memory()
+        val jobKey = key(tenantId, job.jobId)
+        val cause = job.causeKey()
+        own.lock(jobKey, LockMode.EXCLUSIVE)
+        own.lock(Key("job-cause", tenantId.value, cause), LockMode.EXCLUSIVE)
+        val stored = own.get(jobKey) as RecalculationJob?
+        if (stored != null && stored.causeKey() != cause) {
+            if (defect != Defect.JOB_ID_OVERWRITES_CAUSE) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        } else if (defect != Defect.JOB_REPLAY_DUPLICATES && jobsOf(tx, tenantId, false).any { it.causeKey() == cause }) {
+            return
+        }
+        own.put(jobKey, job)
     }
 
     override fun update(

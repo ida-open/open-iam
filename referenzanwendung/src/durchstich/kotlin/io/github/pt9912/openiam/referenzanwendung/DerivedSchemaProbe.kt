@@ -55,3 +55,29 @@ internal fun runSchemaGenerator(work: Path, vararg arguments: String): Int {
     }
     return process.exitValue()
 }
+
+internal fun schemaResource(path: String): ByteArray =
+    checkNotNull(DerivedSchemaProbe::class.java.getResourceAsStream(path)) { "Schema fehlt: $path" }.use { it.readBytes() }
+
+private object DerivedSchemaProbe
+
+/** Wählt benannte Tabellenblöcke aus der kanonischen YAML-Ausgabe des Schemaableiters. */
+internal fun schemaTables(schema: ByteArray, names: Set<String>): ByteArray {
+    val text = schema.decodeToString()
+    val blocks = Regex("(?m)^  ([a-z0-9_]+):\n(?:    [^\n]*\n)+").findAll(text)
+        .filter { it.groupValues[1] in names }.toList()
+    require(blocks.map { it.groupValues[1] }.toSet() == names) { "Tabelle fehlt im neutralen Schema" }
+    val version = text.lineSequence().single { it.startsWith("version:") }
+    val header = text.substringBefore("tables:\n") + "tables:\n"
+    return (header + blocks.joinToString("") { it.value } + "$version\n").encodeToByteArray()
+}
+
+internal fun generatePostgresMigration(work: Path, source: ByteArray, target: ByteArray): Pair<String, String> {
+    Files.write(work.resolve("before.yaml"), source)
+    Files.write(work.resolve("after.yaml"), target)
+    val status = runSchemaGenerator(work, "migrate", "--source=/probe/after.yaml", "--target=file:/probe/before.yaml",
+        "--dialect=postgresql", "--target-version=19", "--strict", "--output=/probe/up.sql",
+        "--generate-rollback", "--rollback-output=/probe/down.sql")
+    assertEquals(0, status, Files.readString(work.resolve("generator.log")))
+    return Files.readString(work.resolve("up.sql")) to Files.readString(work.resolve("down.sql"))
+}

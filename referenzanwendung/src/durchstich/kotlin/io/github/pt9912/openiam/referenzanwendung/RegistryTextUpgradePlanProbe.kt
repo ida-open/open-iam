@@ -26,7 +26,7 @@ internal class RegistryTextUpgradePlanProbe(private val directory: Path) {
             { DriverManager.getConnection(oldUrl) }, { DriverManager.getConnection(newUrl) })
         val manifest = java.util.Properties()
         Files.newBufferedReader(directory.resolve("upgrade.properties")).use(manifest::load)
-        return Upgrade(oldUrl, manifest.getProperty("source.catalog"), manifest.getProperty("target.catalog"))
+        return Upgrade(oldUrl, newUrl, manifest.getProperty("source.catalog"), manifest.getProperty("target.catalog"))
     }
 
     private fun freshDatabase(database: String, schema: ByteArray): String =
@@ -61,7 +61,7 @@ internal class RegistryTextUpgradePlanProbe(private val directory: Path) {
         """.trimIndent())
     }
 
-    data class Upgrade(val oldUrl: String, val sourceCatalog: String, val targetCatalog: String)
+    data class Upgrade(val oldUrl: String, val newUrl: String, val sourceCatalog: String, val targetCatalog: String)
 
     companion object {
         private const val overlayOption = "--migration-overlay=/probe/overlay.json"

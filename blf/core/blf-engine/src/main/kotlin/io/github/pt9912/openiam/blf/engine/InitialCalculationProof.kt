@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -31,7 +32,8 @@ internal class InitialCalculationProof(private val jobs: RecalculationStore, pri
     private fun checkFirstWrite(
         job: RecalculationJob, stored: ObjectInstance, prepared: RecalculationPreparation.Prepared,
     ) {
-        if (stored.version != 1L || job.causeVersion != stored.version || job.causeId != stored.id) reject()
+        val original = RecalculationCause.Change(stored.id)
+        if (stored.version != 1L || job.causeVersion != stored.version || job.cause != original) reject()
         val changed = prepared.changed ?: reject()
         for (attribute in prepared.relevant) {
             val before = stored.properties[attribute]
@@ -58,7 +60,7 @@ internal class InitialCalculationProof(private val jobs: RecalculationStore, pri
     }
 
     private fun sameChange(row: OpenInputCause, created: OpenInputCause, job: RecalculationJob): Boolean =
-        row.changeId == created.changeId && row.eventId == created.eventId && row.causeId == job.causeId &&
+        row.changeId == created.changeId && row.eventId == created.eventId && RecalculationCause.Change(row.causeId) == job.cause &&
             row.causeVersion == job.causeVersion && row.causes == job.causes
 
     private fun reject(): Nothing = throw BlfException(ErrorCode.POLICY_UNAVAILABLE)

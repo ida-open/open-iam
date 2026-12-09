@@ -463,14 +463,29 @@ data class RuleVersion(val packageId: String, val version: String)
 /** Zustand eines Neuberechnungsauftrags (SPEC-004 a)). */
 enum class RecalculationStatus { PENDING, IN_PROGRESS, COMPLETED, QUARANTINED, DISCARDED }
 
-/** Neuberechnungsauftrag (SPEC-004); `causeId`/`causeVersion` bezeichnen die Ursache (LH-FA-03.a Nr. 1). */
+/** Typ der Ursache eines Neuberechnungsauftrags (SPEC-004). */
+sealed interface RecalculationCause {
+    data class Change(val id: UUID) : RecalculationCause
+
+    data class Activation(val packageId: String) : RecalculationCause {
+        init {
+            require(PACKAGE_ID.matches(packageId)) { "Ungültige Paketkennung" }
+        }
+
+        private companion object {
+            val PACKAGE_ID = Regex("[A-Za-z0-9._-]{1,64}")
+        }
+    }
+}
+
+/** Neuberechnungsauftrag; Ursache und Ursachenfolge bezeichnen gemeinsam die Auslösung (SPEC-004). */
 data class RecalculationJob(
     val tenantId: TenantId,
     val jobId: UUID,
     val objectId: UUID,
     val typeId: String,
     val ruleVersion: RuleVersion,
-    val causeId: UUID,
+    val cause: RecalculationCause,
     val causeVersion: Long,
     val causes: CauseSet,
     val status: RecalculationStatus,
@@ -478,7 +493,52 @@ data class RecalculationJob(
     val nextRunAt: Instant,
     val leaseVersion: Long,
     val leaseUntil: Instant?,
-)
+) {
+    init {
+        require(cause !is RecalculationCause.Activation || cause.packageId == ruleVersion.packageId) {
+            "Aktivierungsursache gehört nicht zum Regelpaket"
+        }
+    }
+
+    /** Die Ursachenkennung von Änderungsaufträgen. Für Aktivierungen liefert [cause] die Paketkennung. */
+    val causeId: UUID
+        get() = checkNotNull((cause as? RecalculationCause.Change)?.id) { "Die Aktivierungsursache führt eine Paketkennung" }
+
+    constructor(
+        tenantId: TenantId,
+        jobId: UUID,
+        objectId: UUID,
+        typeId: String,
+        ruleVersion: RuleVersion,
+        causeId: UUID,
+        causeVersion: Long,
+        causes: CauseSet,
+        status: RecalculationStatus,
+        attempts: Int,
+        nextRunAt: Instant,
+        leaseVersion: Long,
+        leaseUntil: Instant?,
+    ) : this(tenantId, jobId, objectId, typeId, ruleVersion, RecalculationCause.Change(causeId), causeVersion,
+        causes, status, attempts, nextRunAt, leaseVersion, leaseUntil)
+
+    /** Kopiert einen Änderungsauftrag mit einer UUID-Ursache. */
+    fun copy(
+        tenantId: TenantId = this.tenantId,
+        jobId: UUID = this.jobId,
+        objectId: UUID = this.objectId,
+        typeId: String = this.typeId,
+        ruleVersion: RuleVersion = this.ruleVersion,
+        causeId: UUID,
+        causeVersion: Long = this.causeVersion,
+        causes: CauseSet = this.causes,
+        status: RecalculationStatus = this.status,
+        attempts: Int = this.attempts,
+        nextRunAt: Instant = this.nextRunAt,
+        leaseVersion: Long = this.leaseVersion,
+        leaseUntil: Instant? = this.leaseUntil,
+    ): RecalculationJob = RecalculationJob(tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion,
+        causes, status, attempts, nextRunAt, leaseVersion, leaseUntil)
+}
 
 /**
  * Aktivierungsauftrag je `(tenantId, packageId, sequence, typeId)` (SPEC-441 Nr. 6, LH-FA-03.a Nr. 4); [cursor] ist die
@@ -542,6 +602,7 @@ data class RecalculationBlock(
 interface RecalculationStoreJobs {
     fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob?
 
+    /** Sucht Änderungsaufträge mit [causeId] als UUID. */
     fun findByCause(
         tx: Transaction,
         tenantId: TenantId,
@@ -552,6 +613,10 @@ interface RecalculationStoreJobs {
         forUpdate: Boolean,
     ): RecalculationJob?
 
+    /**
+     * Eine Wiederholung desselben Ursachentupels ändert den Auftrag nicht. Eine belegte Jobkennung für ein anderes
+     * Ursachentupel führt zu [TransactionFailed.Kind.CONFLICT].
+     */
     fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob)
 
     /** Schreibt allein bei gespeicherter `leaseVersion` = [expectedLeaseVersion] (SPEC-213), sonst `false`. */

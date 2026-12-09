@@ -96,6 +96,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `PostgresRecalculationStore` und neutrales Basis-YAML | update | Verbindliche Spalten und Eindeutigkeit je Ursachentyp |
 | `PostgresRecalculationDurchstichTest` und Referenz-Schemaprofile | update | PERS-CT-12, Altzeile und exakter Schemaübergang |
 | `RegistryTextUpgradeDurchstichTest` und historisches Ziel-YAML | update | Eigenständige Objekttext-Fixture |
+| `InitialCalculationProof` und Engine-Doppel | update | UUID-Urheber nur aus der Änderungsvariante bestimmen |
+| `RecalculationStoreContract` und Speicherdoppel | update | Wiederholung und belegte Jobkennung am öffentlichen Port prüfen |
+| Referenzhandbuch, Sensors und generierter Signaturstand | update | Neutrales Auftrags-Upgrade und Portzugang belegen |
 
 - Die Ursache unterscheidet die Änderungs-UUID und die Text-Paketkennung. Der UUID-Konstruktor und die
   UUID-Suchsignatur bleiben für Änderungsaufträge nutzbar. Bestehende UUID-Aufrufer lesen ihren Wert weiterhin als
@@ -118,6 +121,22 @@ Aussagen-Berührung steht hier gar nicht.
   Belegablage ändert nur die Aufbewahrung des temporären Testverzeichnisses. Die abgeleitete Eingabe und das
   vorhandene `registry-text-v1.yaml` bilden das feste Paar. Die Prüfsumme des erzeugten Zielstands und seine
   Git-Herkunft stehen beim Fixture. `RegistryTextUpgradePlan` behält die Beschränkung auf den Objekttextübergang.
+
+**Implementer-Abgleich.** Der Store benutzt bisher dieselbe UUID-Spalte für Suche und Eindeutigkeit. Die bestehende
+UUID-Konstruktor- und Kopierform sowie die Suche bleiben erhalten. Die Engine prüft bei ihrem Erstberechnungsbeleg
+die Änderungsvariante, bevor sie eine UUID liest. Die Registry-Fixture und der eigenständige Auftragsübergang werden
+gegen erzeugte Kataloge geprüft. Die Fälle unterscheiden getrennte Ursachentupel, die Konfliktgrenze der Jobkennung,
+eine fehlerhafte gespeicherte Ausprägung und transaktionalen Rollback. Die Fälle zu Graphzyklen und zur fachlichen
+Ausführung der Aktivierungsjobs bleiben beim jeweiligen Laufzeitpfad. Die generierte sechste Destrukturierungsposition
+liefert jetzt die typisierte Ursache. Im Bestand verwenden die Kotlin-Aufrufer Konstruktor, Getter, UUID-Suche und
+benanntes `copy(causeId = …)`. Die Suche nach Java-Aufrufen, `component6()` und Destrukturierungen von Aufträgen
+ergab keine Aufrufer dieser Position. Der Port-Signaturstand zeigt die Quelländerung gemäß
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
+
+Die Vorprüfung des Port-Doppels hat zwei Lücken gezeigt: eine Wiederholung mit neuer Jobkennung erzeugt eine zweite
+Zeile, eine belegte Kennung überschreibt einen Auftrag. Beide Speicherdoppel übernehmen dieselbe Schlüsselregel.
+`PERS-CT-12` prüft die getrennten Ursachentypen sowie Wiederholung und Kennungskonflikt. Die Testkit-Negativproben
+spielen die beiden Abweichungen einzeln ein.
 
 ## 4. Trigger
 
