@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Calculated
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -11,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -20,12 +22,15 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.iam.access.AssignmentGate
 import java.math.BigDecimal
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -93,6 +98,18 @@ class NumericExpressionsDurchstichTest {
                 assertEquals(events, fixture.events(), name)
                 assertEquals(RecalculationStatus.PENDING, fixture.jobStatus(job.jobId), name)
             }
+        }
+    }
+
+    @Test
+    fun `numerischer Schrittfehler meldet EVALUATION_ERROR am gespeicherten Stand`() {
+        checkpoint("step-error").use { fixture ->
+            val id = fixture.create()
+            val versions = fixture.versions(id)
+            val events = fixture.events()
+            assertEquals(ErrorCode.EVALUATION_ERROR, fixture.evaluateFailingStep(id))
+            assertEquals(versions, fixture.versions(id))
+            assertEquals(events, fixture.events())
         }
     }
 
@@ -198,6 +215,20 @@ class NumericExpressionsDurchstichTest {
             assertEquals(1, app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(tenant)).processed)
         }
 
+        fun evaluateFailingStep(id: UUID): ErrorCode {
+            val bytes = processPackage()
+            val stand = app.rules.submit(caller, bytes, keys.nachweis(tenant, bytes)).stand
+            app.rules.activate(caller, stand.packageId, stand.version, stand.digest)
+            val rules = RuleStands(app.rules as CatalogView, AssignmentGate.DECLARATIONS)
+            val evaluation = ProcessStepEvaluation(rules, objects)
+            val ref = StepRef(stand.packageId, stand.version, stand.digest, "numeric_process", "check")
+            return assertThrows<BlfException> {
+                app.unitOfWork.execute(scope) {
+                    evaluation.evaluate(it, tenant, ref, id, emptyMap(), caller.correlationId)
+                }
+            }.code
+        }
+
         fun claim() = checkNotNull(app.recalculation.claim(tenant)).single()
 
         fun versions(id: UUID) = app.unitOfWork.execute(scope) { objects.versions(it, tenant, TYPE, id) }
@@ -239,6 +270,21 @@ class NumericExpressionsDurchstichTest {
                     "effect" to mapOf("kind" to "SET_CALCULATED_ATTRIBUTE", "attributeId" to id, "value" to value))
             },
         )).encodeToByteArray()
+
+        fun processPackage(): ByteArray {
+            val condition = apply("eq", apply("div", attribute("quantity"), integer("0")), decimal("0"))
+            val rule = mapOf("ruleId" to "calculation", "typeId" to TYPE, "when" to condition, "effect" to
+                mapOf("kind" to "DECIDE", "decision" to "OPEN", "explanation" to "Berechnung liefert null"))
+            val process = mapOf(
+                "id" to "numeric_process",
+                "trigger" to mapOf("eventType" to "ObjectChanged.v2", "typeId" to TYPE),
+                "steps" to listOf(mapOf("stepId" to "check", "type" to "EVALUATE_RULE", "ruleId" to "calculation")),
+            )
+            return CanonicalJson.write(mapOf(
+                "formatVersion" to "1", "packageId" to "numeric-process", "version" to "1",
+                "schemaRefs" to listOf(TYPE), "rules" to listOf(rule), "processes" to listOf(process),
+            )).encodeToByteArray()
+        }
 
         fun apply(op: String, vararg args: Map<String, Any>) = mapOf("op" to op, "args" to args.toList())
 

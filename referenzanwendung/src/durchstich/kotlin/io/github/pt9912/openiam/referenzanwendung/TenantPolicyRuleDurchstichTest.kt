@@ -78,6 +78,29 @@ class TenantPolicyRuleDurchstichTest {
     }
 
     @Test
+    fun `signierte Modellprüffälle halten die registrierte Dezimalgrenze auch in Listen ein`() {
+        val app = prepare("numeric-boundary")
+        app.install(RuleExamples.numericModel())
+        val invalid = listOf(
+            RuleExamples.numericModel(deniedAmount = "10000.00") to "amount",
+            RuleExamples.numericModel(deniedAmount = "0.001") to "amount",
+            RuleExamples.numericModel(deniedAmounts = listOf("10000.00")) to "amounts",
+            RuleExamples.numericModel(deniedAmounts = listOf("0.001")) to "amounts",
+        )
+        for ((bytes, attribute) in invalid) {
+            val envelope = PackageEnvelope.read(bytes)
+            val ref = PackageRef(envelope.packageId, envelope.version, envelope.digest)
+            val report = app.transactions.execute(app.scope) {
+                app.policy.checkCandidate(it, app.scope, ref, envelope.canonical)
+            }
+            val code = ErrorCode.RULE_PACKAGE_REJECTED
+            val path = "$.policyModel.testCases[1].state.objects[0].attributes.$attribute"
+            assertEquals(path, report.contentErrors.single().fieldPath)
+            assertEquals(code, assertThrows<BlfException> { app.submit(bytes) }.code)
+        }
+    }
+
+    @Test
     fun `fehlendes und leeres Relationsziel nennen Fachcode Regel und Feldpfad`() {
         val app = prepare("target-code")
         for (target in listOf(null, emptyMap<String, Any>())) {
@@ -128,7 +151,9 @@ private object RuleExamples {
         return encode("time-profile", listOf(rule("clock", "object.read") + ("condition" to condition)), listOf(before, equal))
     }
 
-    fun numericModel(): ByteArray {
+    fun numericModel(
+        deniedAmount: String = "9999.99", deniedAmounts: List<String> = listOf("-9999.99", "9999.99"),
+    ): ByteArray {
         val value = mapOf("op" to "attr", "source" to "resource", "name" to "amount")
         val one = mapOf("op" to "literal", "type" to "INTEGER", "value" to "1")
         val equal = mapOf("op" to "literal", "type" to "DECIMAL", "value" to "1.00")
@@ -136,7 +161,7 @@ private object RuleExamples {
         val condition = mapOf("op" to "eq", "args" to listOf(sum, equal))
         return encode("numeric-profile", listOf(rule("amount", "object.read") + ("condition" to condition)), listOf(
             case("numeric-equal", "ALLOW", "object.read", amount = "0.00"),
-            case("numeric-distinct", "DENY", "object.read", amount = "0.01"),
+            case("numeric-distinct", "DENY", "object.read", amount = deniedAmount, amounts = deniedAmounts),
         ))
     }
 
@@ -164,10 +189,11 @@ private object RuleExamples {
 
     private fun case(
         id: String, expected: String, action: String, process: Map<String, String>? = null, at: String? = null,
-        amount: String? = null,
+        amount: String? = null, amounts: List<String>? = null,
     ): Map<String, Any> {
-        val attributes = mutableMapOf("name" to "sichtbar")
+        val attributes = mutableMapOf<String, Any>("name" to "sichtbar")
         if (amount != null) attributes["amount"] = amount
+        if (amounts != null) attributes["amounts"] = amounts
         val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to attributes)
         val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"))
         val resource = mapOf("kind" to "OBJECT", "typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString())
