@@ -20,7 +20,7 @@ internal object RecalculationBaselineJson {
         when (val value = JsonReader.read(it)) {
             is Boolean -> TypedValue.Bool(value)
             is Long -> TypedValue.Integer(value)
-            is String -> TypedValue.Text(value)
+            is String -> TypedValue.Text(objectText(value))
             is Map<*, *> -> tagged(value)
             else -> invalid()
         }
@@ -29,7 +29,9 @@ internal object RecalculationBaselineJson {
     private fun fields(value: ObjectValue): Any = when (value) {
         is TypedValue.Bool -> value.value
         is TypedValue.Integer -> value.value
-        is TypedValue.Text -> value.value
+        is TypedValue.Text -> value.value.also {
+            require(it.isWellFormedUtf16()) { "Ausgangswert enthält ein einzelnes UTF-16-Surrogat" }
+        }
         is PseudonymizedValue -> mapOf(PSEUDONYM_FORM to value.form)
         is ObjectValue.Decimal -> portable("decimal", value.value.toString())
         is ObjectValue.Date -> portable("date", value.value.toString())
@@ -53,9 +55,7 @@ internal object RecalculationBaselineJson {
             "decimal" -> ObjectValue.Decimal(decimal(value))
             "date" -> ObjectValue.Date(readTemporal { LocalDate.parse(text(value)) })
             "dateTime" -> ObjectValue.DateTime(readTemporal { Instant.parse(text(value)) })
-            "textList" -> ObjectValue.TextList(list(value).map {
-                text(it).takeIf(String::isWellFormedUtf16) ?: invalid()
-            })
+            "textList" -> ObjectValue.TextList(list(value).map(::objectText))
             "integerList" -> ObjectValue.IntegerList(list(value).map { it as? Long ?: invalid() })
             "decimalList" -> ObjectValue.DecimalList(list(value).map(::decimal))
             else -> invalid()
@@ -71,6 +71,8 @@ internal object RecalculationBaselineJson {
     }
 
     private fun text(value: Any?): String = value as? String ?: invalid()
+
+    private fun objectText(value: Any?): String = text(value).takeIf(String::isWellFormedUtf16) ?: invalid()
 
     private fun list(value: Any?): List<*> = value as? List<*> ?: invalid()
 

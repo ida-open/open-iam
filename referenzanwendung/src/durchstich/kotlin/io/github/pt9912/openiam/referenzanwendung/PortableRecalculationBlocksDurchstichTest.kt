@@ -124,6 +124,27 @@ class PortableRecalculationBlocksDurchstichTest {
     }
 
     @Test
+    fun `skalarer Objekttext erfordert gültige Unicode-Codepunkte`() {
+        val database = database("portable_blocks_text")
+        val block = row(12, TypedValue.Text("eins\u0000🚀"))
+        database.inTenant(a) { tx -> assertTrue(store.putPortableBlock(tx, a, block, null)) }
+        assertEquals(block, database.read(block.key))
+        database.setBaseline(block.key, "\"eins\\u0000\\uD83D\\uDE80\"")
+        assertEquals(block, database.read(block.key))
+
+        val malformed = block.copy(baseline = TypedValue.Text("\uD83D"), version = 2)
+        val writeError = assertThrows<IllegalArgumentException> {
+            database.inTenant(a) { tx -> store.putPortableBlock(tx, a, malformed, 1) }
+        }
+        assertEquals("Ausgangswert enthält ein einzelnes UTF-16-Surrogat", writeError.message)
+        assertEquals(block, database.read(block.key))
+
+        database.setBaseline(block.key, "\"\\uD83D\"")
+        val readError = assertThrows<IllegalStateException> { database.read(block.key) }
+        assertEquals("Ungültige Form des Ausgangswerts der Neuberechnung", readError.message)
+    }
+
+    @Test
     fun `Version Seitengrenze und Mandantenbereinigung gelten auch für portable Werte`() {
         val database = database("portable_blocks_cas")
         val first = row(20, TypedValue.Text("eins"))

@@ -87,8 +87,9 @@ Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Obje
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll.
 Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Speicherprobe liest beide JSON-Formen
-und belegt Wertgleichheit für zwei zulässige Dezimaldarstellungen, Version,
-Seitengrenze hinter einem gelöschten Schlüssel und mandantenbezogene Bereinigung.
+und belegt Wertgleichheit für unterschiedliche Dezimal- und Textkodierungen. Einzelne UTF-16-Surrogate
+weist der Speicher beim Lesen und Schreiben zurück. Weitere Fälle belegen die Versionsprüfung,
+die Seitengrenze hinter einem gelöschten Schlüssel und die mandantenbezogene Bereinigung.
 `PortableRecalculationBlocks` liefert alle bestimmten Objektwertformen aus der bestehenden Textspalte.
 SQL-NULL, skalare JSON-Werte und die Pseudonymform behalten ihre Kodierung. Portable Werte tragen einen
 Typ- und Formatmarker. Die bisherigen Leser geben darstellbare Zeilen zurück und weisen portable Zeilen
