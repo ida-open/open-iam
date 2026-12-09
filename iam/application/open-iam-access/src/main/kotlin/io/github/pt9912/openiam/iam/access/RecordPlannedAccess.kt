@@ -35,7 +35,10 @@ class RecordPlannedAccess(
         if (!objects.hasIdentity(tx, tenantId, identityId)) return emptyList()
         val entries = grants.accessRows(tx, tenantId, TABLE, IDENTITY_INDEX, identityId)
             .filter { AssignmentState.valueOf(it.accessText("state")) == AssignmentState.SCHEDULED }
-            .map { RelationRef(it.accessText("relation_type_id"), identityId, UUID.fromString(it.accessText("target_id"))) }
+            .map { row ->
+                val target = UUID.fromString(row.accessText("target_id"))
+                RelationRef(row.accessText("relation_type_id"), identityId, target)
+            }
         val open = requests?.plannedAccess(tx, tenantId, identityId, excludedRequestId).orEmpty()
         return (entries + open).distinct().toList()
     }
