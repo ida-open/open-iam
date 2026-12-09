@@ -225,7 +225,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** Sperrtests beobachten die tatsächlichen PostgreSQL-Wartekanten und zählen die
   Ausführungsversuche. Eine erfolgreiche Wiederholung allein belegt die vorgesehene Sperrreihenfolge nicht.
 - **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-181.md).
-- **Folge-Slices:** [Slice 288](../in-progress/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
+- **Folge-Slices:**
+  [Slice 288](../in-progress/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
   bindet Relationsänderungen an die Neuberechnung.
   [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) ergänzt die Rechteprüfung
   für aktive Modelle. [Slice 293](../done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md)
