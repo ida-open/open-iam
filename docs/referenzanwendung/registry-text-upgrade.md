@@ -101,3 +101,36 @@ prüfen Sie, ob seit der Sicherung Schreibvorgänge stattgefunden haben. Klären
 vor der Umschaltung. Setzen Sie die JDBC-Adresse auf die wiederhergestellte Datenbank und führen Sie
 `make recalculation-stand-upgrade` erneut aus. Schalten Sie erst nach Exit 0 auf diese Datenbank um und starten Sie
 die Worker der neuen Version. Bei einem gemeldeten Vorrangkonflikt bleibt die Startsperre bestehen.
+
+
+## Upgrade der Versionsherkunft
+
+Die Herkunftsergänzung gehört vor die Initialisierung der Adapter mit dem neuen Versionsschreiber.
+Beenden Sie alte Replikate, setzen Sie parallele Schemaänderungen aus und sichern Sie die Datenbank vor
+der Installation. Der Plan bearbeitet
+einen Altstand, dessen gebundene Objekthistorien die Herkunftsspalte noch nicht führen.
+
+1. Wählen Sie ein neues Auftragsverzeichnis als `PROVENANCE_UPGRADE_DIR`. Setzen Sie
+   `OPENIAM_PROVENANCE_UPGRADE_REVISION` auf die Kennung dieses Migrationslaufs.
+   Für registrybasierte Installationen verweist `OPENIAM_PROVENANCE_UPGRADE_SCHEMA` auf die aus den
+   gebundenen Typen abgeleitete Zielschema-Datei. Ohne diese Variable gilt die neutrale
+   Historienprojektion der Legacy-Basiskomposition.
+2. Setzen Sie `OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL` auf den Altstand.
+   `OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL` zeigt auf eine separat eingerichtete Referenz des
+   neuen Schemas derselben Komposition. Beide Datenbanken sind in dieser Phase lesbar.
+   `make object-version-provenance-upgrade-plan` erzeugt die nullable Herkunftsspalten mit dem
+   gepinnten d-migrate und bindet Neutraldateien, DDL, Generatorbericht und die beiden physischen
+   Kataloge im Auftragsverzeichnis.
+3. Setzen Sie `OPENIAM_PROVENANCE_UPGRADE_JDBC_URL` auf die Zielinstallation des Upgrade-Laufs und
+   rufen Sie `make object-version-provenance-upgrade` mit demselben Auftragsverzeichnis auf.
+   Der Aufruf sperrt die vorhandenen und geplanten Historientabellen. Er vergleicht die vollständige
+   Historienmenge mit dem Plan, prüft den Ausgangskatalog, installiert das gebundene DDL und prüft
+   den Zielkatalog vor dem Commit. Alte Historienzeilen behalten SQL-NULL
+   an der neuen Spalte. Eine Abweichung erzeugt einen Fehler und die Transaktion wird zurückgerollt.
+4. Geben Sie die Replikate nach bestätigtem Commit frei. Ist der Commit-Ausgang unbekannt, prüfen Sie
+   den installierten Zielkatalog vor der Startfreigabe. Der Plan erwartet unverändert den gebundenen
+   Altstand. Ein Wiederholungslauf benötigt diesen Ausgangskatalog.
+
+Der Ergänzungsplan ändert allein die nullable JSON-Spalte in den Objekthistorien. Die Rückkehr zum
+vorigen Anwendungsstand folgt dem gesicherten Ausgangsstand. Bereits erfasste Herkunft ist an
+die Historie des bestätigten Zielschemas gebunden.

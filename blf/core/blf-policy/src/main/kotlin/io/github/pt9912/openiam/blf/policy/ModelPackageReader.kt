@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
+import io.github.pt9912.openiam.blf.api.PolicyProcess
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -12,7 +13,11 @@ import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 
-internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapshot?) {
+internal class ModelPackageReader(
+    private val snapshot: (String) -> SchemaSnapshot?, snapshots: Collection<SchemaSnapshot>,
+) {
+    private val relations = ModelRelations(snapshots)
+
     fun read(envelope: PackageEnvelope, includeCases: Boolean = true): Pair<ModelRules, List<ModelCase>> {
         val root = ModelField(envelope.root, "$")
         root.only("formatVersion", "packageId", "version", "metadata", "schemaRefs", "policyModel")
@@ -27,10 +32,11 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
         if (protected.map { it.first }.toSet().size != protected.size) {
             malformed(model.path, "doppeltes geschütztes Attribut")
         }
-        val cases = if (includeCases) model.optional("testCases")?.list().orEmpty().map(ModelCaseReader(::type)::read)
-            else emptyList()
+        val cases = if (includeCases) {
+            model.optional("testCases")?.list().orEmpty().map(ModelCaseReader(::type, relations)::read)
+        } else emptyList()
         if (cases.map { it.caseId }.toSet().size != cases.size) malformed(model.path, "doppelte Fallkennung")
-        return ModelRules(rules.map(::rule), protected.toMap()) to cases
+        return ModelRules(rules.map(::rule), protected.toMap(), relations.targetTypes) to cases
     }
 
     private fun protected(field: ModelField): Pair<Pair<String, String>, Outcome> {
@@ -47,27 +53,91 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
     }
 
     private fun rule(field: ModelField): ModelRule {
-        field.only("ruleId", "effect", "actions", "resource", "attributes", "condition")
+        field.only("ruleId", "effect", "actions", "resource", "attributes", "condition", "permission", "path",
+            "relationTypes", "target", "process")
         val id = field.required("ruleId")
         if (!RULE_ID.matches(id.text())) malformed(id.path, "ungültige Kennung")
-        val resource = field.required("resource")
-        val target = ruleResource(resource)
-        val actions = actions(field.required("actions"), target == null)
-        val attributes = field.optional("attributes")?.let { attributes(it, actions, target) }
-        val condition = field.optional("condition")?.let {
-            RulePackageReader.readPolicyExpression(it.value, it.path).also { expression ->
-                if (expressionType(expression, target, it.path) != ExpressionType.BOOLEAN) {
-                    malformed(it.path, "Bedingung ist nicht boolesch")
-                }
-            }
-        }
+        val resourceType = ruleResource(field.required("resource"))
+        val actions = actions(field.required("actions"), resourceType == null)
+        val attributes = field.optional("attributes")?.let { attributes(it, actions, resourceType) }
+        val condition = condition(field.optional("condition"), resourceType)
         val effect = field.required("effect")
         val prohibition = when (effect.text()) {
             "PROHIBITION" -> true
             "ALLOWANCE" -> false
             else -> malformed(effect.path, "unbekannte Wirkung")
         }
-        return ModelRule(target?.typeId, actions, attributes, prohibition, condition)
+        val path = relations.path(field.optional("path"), setOfNotNull(resourceType?.typeId))
+        val permission = field.optional("permission")?.let(::permissionName)
+        val relationTypes = field.optional("relationTypes")?.let { selection ->
+            if (!RELATION_ACTIONS.containsAll(actions)) malformed(selection.path, "Relationsfrage erwartet")
+            selection.list().map { relations.outgoing(it, resourceType?.typeId) }.toSet()
+        }
+        val target = ruleTarget(field, actions, prohibition, resourceType, relationTypes)
+        val process = field.optional("process")?.let {
+            processRule(it, actions, resourceType, permission, path, condition, target)
+        }
+        return ModelRule(resourceType?.typeId, actions, attributes, prohibition, condition, permission, path,
+            relationTypes, target, process)
+    }
+
+    private fun processRule(
+        field: ModelField, actions: Set<String>, resource: SchemaSnapshot?, permission: String?,
+        path: List<ModelPathStep>, condition: Expr?, target: ModelTarget?,
+    ): PolicyProcess {
+        if (resource == null || !PROCESS_ACTIONS.containsAll(actions) || permission != null || path.isNotEmpty() ||
+            target?.path.orEmpty().isNotEmpty()
+        ) malformed(field.path, "Prozessregel braucht eine passende Objektfrage ohne Rollen- oder Pfadbezug")
+        if (!readsOnly(condition) { '.' !in it } || !readsOnly(target?.condition) { it.startsWith("target.") }) {
+            malformed(field.path, "Prozessregel liest allein Ressource und Ziel")
+        }
+        return field.process()
+    }
+
+    private fun readsOnly(expression: Expr?, allows: (String) -> Boolean): Boolean = when (expression) {
+        is Expr.Attr -> allows(expression.name)
+        is Expr.Call -> expression.args.all { readsOnly(it, allows) }
+        else -> true
+    }
+
+    private fun condition(field: ModelField?, resource: SchemaSnapshot?, target: SchemaSnapshot? = null): Expr? =
+        field?.let {
+            RulePackageReader.readPolicyExpression(it.value, it.path).also { expression ->
+                if (expressionType(expression, resource, target, it.path) != ExpressionType.BOOLEAN) {
+                    malformed(it.path, "Bedingung ist nicht boolesch")
+                }
+            }
+        }
+
+    private fun ruleTarget(
+        rule: ModelField, actions: Set<String>, prohibited: Boolean,
+        resource: SchemaSnapshot?, relationTypes: Set<String>?,
+    ): ModelTarget? {
+        val field = rule.optional("target")
+        if (!prohibited && actions.any { it in RELATION_ACTIONS } && field == null) {
+            throw MissingRelationTarget("${rule.path}.target")
+        }
+        if (field == null) return null
+        if (!RELATION_ACTIONS.containsAll(actions)) malformed(field.path, "Relationsfrage erwartet")
+        if (field.value == JsonValue.Str("ANY")) return null
+        return restrictedTarget(field, relations.targets(resource?.typeId, relationTypes), resource, prohibited)
+    }
+
+    private fun restrictedTarget(
+        field: ModelField, possible: Set<String>, resource: SchemaSnapshot?, prohibited: Boolean,
+    ): ModelTarget {
+        field.only("typeId", "path", "condition")
+        val type = field.optional("typeId")?.let { type(it.text(), it.path) }
+        if (type != null && type.typeId !in possible) malformed(field.path, "Zieltyp passt nicht zur Relation")
+        val candidates = type?.let { setOf(it.typeId) } ?: possible
+        val pathField = field.optional("path")?.takeIf { it.list().isNotEmpty() }
+        val path = relations.path(pathField, candidates)
+        val condition = condition(field.optional("condition"), resource, candidates.singleOrNull()?.let(snapshot))
+        if (type == null && path.isEmpty() && condition == null) {
+            if (!prohibited) throw MissingRelationTarget(field.path)
+            malformed(field.path, "leeres Ziel")
+        }
+        return ModelTarget(type?.typeId, path, condition)
     }
 
     private fun ruleResource(resource: ModelField): SchemaSnapshot? {
@@ -90,40 +160,56 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
         return field.list().map { id -> property(type, id.text(), id.path).attributeId }.toSet()
     }
 
-    private fun expressionType(expr: Expr, type: SchemaSnapshot?, path: String): ExpressionType = when (expr) {
+    private fun expressionType(
+        expr: Expr, type: SchemaSnapshot?, target: SchemaSnapshot?, path: String,
+    ): ExpressionType = when (expr) {
         is Expr.Literal -> when (expr.type) {
             AttributeType.TEXT -> ExpressionType.TEXT
             AttributeType.BOOLEAN -> ExpressionType.BOOLEAN
             else -> malformed(path, "Literaltyp im Profil unzulässig")
         }
         is Expr.DecimalLiteral -> malformed(path, "Literaltyp im Profil unzulässig")
-        is Expr.Attr -> sourceType(expr, type, path)
-        is Expr.Call -> callType(expr, type, path)
+        is Expr.DateTimeLiteral -> ExpressionType.DATETIME
+        is Expr.Attr -> sourceType(expr, type, target, path)
+        is Expr.Call -> callType(expr, type, target, path)
     }
 
-    private fun sourceType(expr: Expr.Attr, type: SchemaSnapshot?, path: String): ExpressionType {
-        if (expr.name.startsWith("call.")) {
-            if (expr.name == "call.permissions") return ExpressionType.TEXT_LIST
-            malformed(path, "unbekannte Aufrufangabe")
+    private fun sourceType(
+        expr: Expr.Attr, type: SchemaSnapshot?, target: SchemaSnapshot?, path: String,
+    ): ExpressionType {
+        when (expr.name) {
+            "call.permissions", "principal.systemRoles" -> return ExpressionType.TEXT_LIST
+            "call.time" -> return ExpressionType.DATETIME
+            "principal.issuer", "principal.principalId", "principal.principalType" ->
+                return ExpressionType.TEXT
         }
-        if (type == null) malformed(path, "Ressource führt keine Attribute")
-        val property = property(type, expr.name, path)
+        val source = when {
+            expr.name.startsWith("subject.") -> snapshot("identity")
+            expr.name.startsWith("target.") -> target
+            '.' !in expr.name -> type
+            else -> null
+        } ?: malformed(path, "unbekannte oder nicht eindeutige Attributquelle")
+        val property = property(source, expr.name.substringAfter('.'), path)
         if (property.pseudonymization != Pseudonymization.NONE) malformed(path, "geschützter Wert im Ausdruck")
         return when (property.dataType) {
             DataType.TEXT -> ExpressionType.TEXT
             DataType.BOOLEAN -> ExpressionType.BOOLEAN
+            DataType.DATETIME -> ExpressionType.DATETIME
             else -> malformed(path, "Attributtyp im Profil unzulässig")
         }
     }
 
-    private fun callType(expr: Expr.Call, type: SchemaSnapshot?, path: String): ExpressionType {
-        val args = expr.args.mapIndexed { i, arg -> expressionType(arg, type, "$path.args[$i]") }
+    private fun callType(
+        expr: Expr.Call, type: SchemaSnapshot?, target: SchemaSnapshot?, path: String,
+    ): ExpressionType {
+        val args = expr.args.mapIndexed { i, arg -> expressionType(arg, type, target, "$path.args[$i]") }
         val valid = when (expr.op) {
             "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
             "exists" -> expr.args.single() is Expr.Attr
             "isNull" -> true
             "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
             "eq", "ne" -> args.toSet().size == 1 && ExpressionType.TEXT_LIST !in args
+            "lt", "le", "gt", "ge" -> args.toSet().size == 1 && args.first() in ORDERED_TYPES
             "coalesce" -> args.toSet().size == 1
             else -> false
         }
@@ -134,17 +220,37 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
     private fun type(id: String, path: String): SchemaSnapshot =
         snapshot(id) ?: malformed(path, "unbekannter Typ")
 
-    private enum class ExpressionType { TEXT, BOOLEAN, TEXT_LIST }
+    private enum class ExpressionType { TEXT, BOOLEAN, TEXT_LIST, DATETIME }
 
     companion object {
         private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
         internal val ATTRIBUTE_ACTIONS = setOf("attribute.read", "attribute.write")
+        internal val RELATION_ACTIONS = setOf("relation.create", "relation.delete")
+        private val PROCESS_ACTIONS = RELATION_ACTIONS + "attribute.write"
+        private val ORDERED_TYPES = setOf(ExpressionType.TEXT, ExpressionType.DATETIME)
         internal val OBJECT_ACTIONS =
-            ATTRIBUTE_ACTIONS + setOf("object.read", "object.create", "object.update", "object.delete")
+            ATTRIBUTE_ACTIONS + RELATION_ACTIONS +
+                setOf("object.read", "object.create", "object.update", "object.delete")
         internal val TENANT_ACTIONS =
             setOf("schema.read", "rulepackage.submit", "rulepackage.activate", "policy.model.simulate")
     }
 }
+
+internal class MissingRelationTarget(val path: String) : RuntimeException(path)
+
+internal fun ModelField.process(): PolicyProcess {
+    only("packageId", "definitionId")
+    val packageId = required("packageId")
+    val definition = required("definitionId")
+    val id = packageId.text().takeIf { POLICY_PACKAGE_ID.matches(it) }
+        ?: malformed(packageId.path, "ungültige Paketkennung")
+    val step = definition.text().takeIf { POLICY_DEFINITION_ID.matches(it) }
+        ?: malformed(definition.path, "ungültige Definitionskennung")
+    return PolicyProcess(id, step)
+}
+
+private val POLICY_PACKAGE_ID = Regex("[A-Za-z0-9._-]{1,64}")
+private val POLICY_DEFINITION_ID = Regex("[a-z][a-z0-9_]{0,63}")
 
 internal fun property(type: SchemaSnapshot, id: String, path: String): PropertyDefinition =
     type.propertyDefinitions.firstOrNull { it.attributeId == id } ?: malformed(path, "unbekanntes Attribut")
@@ -164,6 +270,8 @@ internal class ModelField(val value: JsonValue, val path: String) {
     fun optional(key: String) = children()[key]
 
     fun required(key: String) = optional(key) ?: malformed("$path.$key", "fehlt")
+
+    fun boolean(): Boolean = (value as? JsonValue.Bool)?.value ?: malformed(path, "kein BOOLEAN")
 
     fun text(): String = (value as? JsonValue.Str)?.value ?: malformed(path, "keine Zeichenkette")
 

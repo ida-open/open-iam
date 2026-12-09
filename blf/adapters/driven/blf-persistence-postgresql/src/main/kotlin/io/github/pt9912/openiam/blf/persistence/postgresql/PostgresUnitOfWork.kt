@@ -12,7 +12,8 @@ import java.sql.SQLException
 /**
  * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion aus [connections], dem
  * [PostgresConnectionPool] oder einer Quelle der Komposition (SPEC-441 Nr. 2 h)). Der öffentliche Konstruktor
- * verwendet `READ COMMITTED`. [readOnlySnapshot] verwendet `REPEATABLE READ READ ONLY`. Der Commit folgt auf
+ * verwendet `READ COMMITTED`. [rightsSnapshot] verwendet `REPEATABLE READ` nach der Rechtesperre und
+ * [readOnlySnapshot] `REPEATABLE READ READ ONLY`. Der Commit folgt auf
  * die Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
  * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und
  * Eindeutigkeitsverletzung sind `CONFLICT`, ein Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des
@@ -20,9 +21,9 @@ import java.sql.SQLException
  */
 class PostgresUnitOfWork private constructor(
     private val connections: () -> Connection,
-    private val readOnlySnapshot: Boolean,
+    private val mode: IsolationMode,
 ) : UnitOfWork {
-    constructor(connections: () -> Connection) : this(connections, false)
+    constructor(connections: () -> Connection) : this(connections, IsolationMode.COMMITTED)
 
     private val active = ThreadLocal<JdbcTransaction?>()
 
@@ -37,29 +38,35 @@ class PostgresUnitOfWork private constructor(
             throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE, failure)
         }
         connection.use {
-            val tx = JdbcTransaction(scope, it)
-            active.set(tx)
             try {
-                it.autoCommit = false
-                it.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
-                if (readOnlySnapshot) {
-                    it.createStatement().use { statement ->
-                        statement.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-                    }
-                }
-                val result = work(tx)
-                commit(it)
-                return result
+                return if (mode == IsolationMode.RIGHTS) {
+                    val tenant = (scope as? TransactionScope.Tenant)?.tenantId ?: throw ScopeViolation()
+                    PostgresCounterStore.withSharedRights(it, tenant) { runTransaction(scope, it, work) }
+                } else runTransaction(scope, it, work)
             } catch (failure: SQLException) {
-                rollback(it)
                 throw classify(failure)
-            } catch (failure: Throwable) {
-                rollback(it)
-                throw failure
-            } finally {
-                tx.closed = true
-                active.remove()
             }
+        }
+    }
+
+    private fun <T> runTransaction(scope: TransactionScope, connection: Connection, work: (Transaction) -> T): T {
+        val tx = JdbcTransaction(scope, connection, prelockedRights = mode == IsolationMode.RIGHTS)
+        active.set(tx)
+        try {
+            connection.autoCommit = false
+            connection.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
+            mode.transactionStart?.let { sql ->
+                connection.createStatement().use { statement -> statement.execute(sql) }
+            }
+            val result = work(tx)
+            commit(connection)
+            return result
+        } catch (failure: Throwable) {
+            rollback(connection)
+            throw failure
+        } finally {
+            tx.closed = true
+            active.remove()
         }
     }
 
@@ -83,9 +90,20 @@ class PostgresUnitOfWork private constructor(
         }
     }
 
+    private enum class IsolationMode(val transactionStart: String?) {
+        COMMITTED(null),
+        RIGHTS("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"),
+        READ_ONLY("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"),
+    }
+
     companion object {
+        /** Ein Mandantenleser erwirbt die Rechtesperre vor dem Snapshot auf derselben Verbindung. */
+        fun rightsSnapshot(connections: () -> Connection): UnitOfWork =
+            PostgresUnitOfWork(connections, IsolationMode.RIGHTS)
+
         /** Das Lesebild steht bis zum Transaktionsende fest. PostgreSQL weist Schreibversuche ab. */
-        fun readOnlySnapshot(connections: () -> Connection): UnitOfWork = PostgresUnitOfWork(connections, true)
+        fun readOnlySnapshot(connections: () -> Connection): UnitOfWork =
+            PostgresUnitOfWork(connections, IsolationMode.READ_ONLY)
 
 
         /**
@@ -109,9 +127,27 @@ class PostgresUnitOfWork private constructor(
 }
 
 /** Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. */
-internal class JdbcTransaction(override val scope: TransactionScope, private val connection: Connection) : Transaction {
+internal class JdbcTransaction(
+    override val scope: TransactionScope,
+    private val connection: Connection,
+    val prelockedRights: Boolean = false,
+) : Transaction {
+    val writtenObjectVersions = HashSet<WrittenObjectVersion>()
+
     @Volatile
     var closed = false
+    private var policyBudget: PostgresPolicyBudget? = null
+
+    fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T {
+        check(!closed && policyBudget == null)
+        val budget = PostgresPolicyBudget(connection, timeoutMillis)
+        policyBudget = budget
+        try {
+            return budget.read(work)
+        } finally {
+            policyBudget = null
+        }
+    }
 
     /**
      * Verbindung der Transaktion. Im Geltungsraum eines Mandanten ist ein anderer Mandant eine [ScopeViolation];
@@ -123,7 +159,7 @@ internal class JdbcTransaction(override val scope: TransactionScope, private val
         if (tenantId != null && scope is TransactionScope.Tenant && scope.tenantId != tenantId) {
             throw ScopeViolation()
         }
-        return connection
+        return policyBudget?.statements ?: connection
     }
 }
 

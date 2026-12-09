@@ -19,6 +19,9 @@ import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
@@ -49,8 +52,11 @@ class EngineObjectWriter(
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
     eventIds: () -> UUID = ids,
+    versionProvenance: ObjectVersionProvenanceStore? = null,
 ) : ObjectWriter {
-    internal val effects = ObjectWriteEffects(events, clock, eventIds, recalculation)
+    internal val effects = ObjectWriteEffects(
+        events, clock, eventIds, recalculation, versionProvenance,
+    )
 
     override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode {
         if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
@@ -245,6 +251,7 @@ internal class ObjectWriteEffects(
     private val clock: Clock,
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
+    private val versionProvenance: ObjectVersionProvenanceStore?,
 ) {
     fun deletedObject(tx: Transaction, stored: ObjectInstance, write: WriteContext): AuditEventDraft {
         val version = stored.version + 1
@@ -304,23 +311,23 @@ internal class ObjectWriteEffects(
     ): AuditEventDraft {
         val now = clock.now()
         val change = if (before == null) "CREATED" else "UPDATED"
-        val eventId = ids()
-        events.append(
-            tx,
-            after.tenantId,
-            EventDraft(
-                eventId = eventId,
-                type = ObjectComponent.OBJECT_CHANGED,
-                aggregateId = after.id,
-                aggregateVersion = after.version,
-                occurredAt = now,
-                correlationId = correlationId,
-                key = after.id.toString(),
-                payload = mapOf("typeId" to after.typeId, "change" to change),
-                causes = causes,
-            ),
+        val event = EventDraft(
+            eventId = ids(),
+            type = ObjectComponent.OBJECT_CHANGED,
+            aggregateId = after.id,
+            aggregateVersion = after.version,
+            occurredAt = now,
+            correlationId = correlationId,
+            key = after.id.toString(),
+            payload = mapOf("typeId" to after.typeId, "change" to change),
+            causes = causes,
         )
-        recalculation?.schedule(tx, after.tenantId, before, after, causes, eventId)
+        events.append(tx, after.tenantId, event)
+        versionProvenance?.record(
+            tx, after.tenantId, after.typeId, after.id, after.version,
+            ObjectVersionProvenance(causes, ObjectVersionEvent(event.eventId, event.occurredAt, event.correlationId)),
+        )
+        recalculation?.schedule(tx, after.tenantId, before, after, causes, event.eventId)
         return AuditEventDraft(
             tenantId = after.tenantId,
             auditId = ids(),
