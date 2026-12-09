@@ -50,7 +50,6 @@ internal class ObjectDeletionCleanup(
     }
 
     private data class Reference(val attributeId: String, val token: String)
-
 }
 
 /** Nur die kanonische T1-Form bezeichnet einen Tresorverweis. D1 trägt keinen Verweis. */

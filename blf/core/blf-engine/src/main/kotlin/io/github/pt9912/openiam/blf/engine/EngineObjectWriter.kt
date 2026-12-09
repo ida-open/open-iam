@@ -253,10 +253,12 @@ class EngineObjectWriter(
     /** Jede geschriebene Version zählt ein beibehaltenes Token in derselben Transaktion (SPEC-236 Nr. 2). */
     internal fun addTokenReferences(tx: Transaction, after: ObjectInstance) {
         if (tx.scope != TransactionScope.Tenant(after.tenantId)) throw ScopeViolation()
-        for ((attributeId, value) in after.properties.toSortedMap()) {
-            if (value !is PseudonymizedValue) continue
-            val token = objectToken(value.form) { throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) }
-                ?: continue
+        val references = after.properties.mapNotNull { (attributeId, value) ->
+            val form = (value as? PseudonymizedValue)?.form ?: return@mapNotNull null
+            objectToken(form) { throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) }
+                ?.let { attributeId to it }
+        }
+        for ((attributeId, token) in references.sortedBy { it.first }) {
             val store = vault ?: throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
             val context = AttributeContext(after.tenantId, after.typeId, attributeId)
             try {
