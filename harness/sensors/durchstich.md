@@ -47,6 +47,11 @@ Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installation
 die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
 auch mit einer zweiten äußeren JSON-Kodierung ab.
 
+Die Schlüsselbestandsprobe liest erfasste gebrauchte MAC-Schlüssel auch nach erneuter Komposition.
+Sie prüft den leeren Beginn, den Rollback der ersten Siegelzeile, die Wartekante konkurrierender Bindungen
+und den abweichenden Provider-Stand. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
+und erhält vorhandene Betreiberbindungen.
+
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
 in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
