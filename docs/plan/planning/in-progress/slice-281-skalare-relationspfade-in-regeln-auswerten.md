@@ -40,8 +40,8 @@ Die Teilmenge führt `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`.
 **Abgrenzung**
 
 - Mehrfachpfade und Listen trägt Slice 285. Die Auswahl der neu zu berechnenden Objekte und die Bindung der Urheber
-  des Relationspfads trägt Slice 282. Bis zu deren Bindung ruft der Läufer für eine rechtewirksame Änderung aus einem
-  Relationspfad den bestehenden Fehlerpfad `POLICY_UNAVAILABLE` auf.
+  des Relationspfads trägt Slice 282. Bis zu deren Bindung nutzt der Läufer `POLICY_UNAVAILABLE` für rechtewirksame
+  Änderungen mit direkten oder transitiven Relationspfaden im aktiven oder gepinnten Graphen.
 - Diese Lieferung wertet skalare Pfade für `SET_CALCULATED_ATTRIBUTE` aus. Die Prozess- und Policy-Eingänge sowie
   die geschützte Auswertung pseudonymisierter Werte behalten ihren bisherigen Umfang.
 
@@ -110,7 +110,14 @@ dasteht.
 - Ein gemeinsamer Paketleser könnte Pfade an einem Verbraucher zulassen, dessen Kontext keinen Relationsleser
   übergibt. Slice 244 arbeitet in eigener Arbeitskopie an den Auslösern. Beim Integrieren sind die
   jeweiligen Änderungen in Paketleser und Regelprüfung gemeinsam zu halten. Die Relationsauflösung zählt Tiefe,
-  Schritte und Eingabeumfang nach `SPEC-186`.
+  Schritte und Eingabeumfang nach `SPEC-186`. Die reine Auswertung verarbeitet die vorbereitete Pfadsicht und nennt
+  je deterministischer Überschreitung den `limit`-Namen nach `SPEC-047`.
+- Die Übernahme des Limit-Namens in den Decision Trace und `maxDuration` gehören zur Bindung von `BusinessLogicRuntime`.
+- Der erneute Vergleich beim Abschluss setzt voraus, dass Relationsschreiber die Quellzeile vor der Mutation sperren
+  nach [`SPEC-441`](../../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 b).
+  Die produktive Bindung für lokale und über Messaging beobachtete Relationsänderungen trägt Slice 288.
+- Nach einem Paketwechsel erfordert die genaue Urheberprüfung gespeicherter Zwischenwerte ihre Herkunft. Die Prüfung
+  auf Pfadkanten im aktiven und gepinnten Graphen erfasst keine überholte Kante außerhalb beider Graphen.
 - Die Zyklusprüfung folgt dem Endtyp und Attribut auch für Kanten mit nichtleerem Pfad.
 
 ## 7. Closure-Notiz

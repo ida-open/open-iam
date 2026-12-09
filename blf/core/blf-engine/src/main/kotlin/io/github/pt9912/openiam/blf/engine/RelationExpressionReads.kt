@@ -10,6 +10,13 @@ import java.util.UUID
 
 internal data class ReadObject(val typeId: String, val id: UUID)
 
+/** Aufgelöster Pfad für die reine Auswertung ohne Store-Zugriff. */
+internal data class ResolvedRelationPath(
+    val target: ObjectInstance?,
+    val inputBytes: Long,
+    val failure: BlfException? = null,
+)
+
 /** Liest die Max-1-Schritte eines typgeprüften Pfads im Mandanten der Auswertung. */
 internal class RelationExpressionReads(
     private val tx: Transaction,
@@ -20,31 +27,58 @@ internal class RelationExpressionReads(
     private val touched = linkedSetOf<ReadObject>()
     val pathObjects: Set<ReadObject> get() = touched.toSet()
 
-    fun follow(start: ObjectInstance, path: List<String>, budget: ExpressionBudget): ObjectInstance? {
-        val store = relations ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Relationsleser fehlt")
-        var source = start
-        for (relationId in path) {
-            touched += ReadObject(source.typeId, source.id)
-            val definition = stands.snapshot(source.typeId)?.relationDefinitions?.singleOrNull {
-                it.relationId == relationId
-            } ?: invalidPath()
-            if (definition.max != 1) invalidPath()
-            val matches = store.bySource(tx, start.tenantId, relationId, source.id, null, 2)
-            if (matches.isEmpty()) return null
-            val edge = matches.singleOrNull() ?: invalidPath()
-            if (edge.tenantId != start.tenantId || edge.sourceId != source.id || edge.relationTypeId != relationId) {
-                invalidPath()
-            }
-            val target = objects.find(tx, start.tenantId, definition.targetTypeId, edge.targetId, forUpdate = false)
-                ?: invalidPath()
-            if (target.tenantId != start.tenantId || target.id != edge.targetId || target.typeId != definition.targetTypeId) {
-                invalidPath()
-            }
-            touched += ReadObject(target.typeId, target.id)
-            budget.input(target)
-            source = target
+    /** Begrenztes Vorablesen in Ausdrucksreihenfolge. Der Evaluator meldet den Fehler beim Zugriff auf den Pfad. */
+    fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
+        if (paths.isEmpty()) return emptyMap()
+        val prefetch = ExpressionBudget()
+        prefetch.input(start)
+        val image = linkedMapOf<List<String>, ResolvedRelationPath>()
+        for (path in paths) {
+            val result = resolveOne(start, path, prefetch)
+            image[path] = result
+            if (result.failure != null) break
         }
-        return source
+        return image
+    }
+
+    private fun resolveOne(start: ObjectInstance, path: List<String>, prefetch: ExpressionBudget): ResolvedRelationPath {
+        var inputBytes = 0L
+        var source = start
+        return try {
+            prefetch.step(1 + path.size)
+            for (relationId in path) {
+                touched += ReadObject(source.typeId, source.id)
+                val target = next(source, relationId) ?: return ResolvedRelationPath(null, inputBytes)
+                touched += ReadObject(target.typeId, target.id)
+                val bytes = ExpressionBudget.sizeOf(target)
+                inputBytes += bytes
+                prefetch.inputBytes(bytes)
+                source = target
+            }
+            ResolvedRelationPath(source, inputBytes)
+        } catch (failure: BlfException) {
+            ResolvedRelationPath(null, inputBytes, failure)
+        }
+    }
+
+    private fun next(source: ObjectInstance, relationId: String): ObjectInstance? {
+        val store = relations ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Relationsleser fehlt")
+        val definition = stands.snapshot(source.typeId)?.relationDefinitions?.singleOrNull {
+            it.relationId == relationId
+        } ?: invalidPath()
+        if (definition.max != 1) invalidPath()
+        val matches = store.bySource(tx, source.tenantId, relationId, source.id, null, 2)
+        if (matches.isEmpty()) return null
+        val edge = matches.singleOrNull() ?: invalidPath()
+        if (edge.tenantId != source.tenantId || edge.sourceId != source.id || edge.relationTypeId != relationId) {
+            invalidPath()
+        }
+        val target = objects.find(tx, source.tenantId, definition.targetTypeId, edge.targetId, forUpdate = false)
+            ?: invalidPath()
+        if (target.tenantId != source.tenantId || target.id != edge.targetId || target.typeId != definition.targetTypeId) {
+            invalidPath()
+        }
+        return target
     }
 
     private fun invalidPath(): Nothing = throw BlfException(ErrorCode.EVALUATION_ERROR, "Ungültiger Relationspfad")

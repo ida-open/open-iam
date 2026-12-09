@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import io.github.pt9912.openiam.blf.rules.RuleDependency
@@ -41,30 +42,47 @@ internal class RecalculationPreparation(
         val stand = stands.of(tx, job.tenantId, job.ruleVersion)
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
         val related = RelationExpressionReads(tx, stands, objects, relations)
-        val values = stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { it.effect as? Effect.SetCalculated }
-            .associate { effect ->
-                effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) {
-                    Evaluator.evaluate(effect.value, stored, related::follow)
-                }
-            }
+        val values = calculate(stand, stored, related)
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
             return Prepared(inputs, stored.version, null, CounterMode.SHARED, pathObjects = related.pathObjects)
         }
-        val relevant = relevantAttributes(rights, active.flatMap { it.graph })
+        val guardedGraph = active.flatMap { it.graph } + stand.graph
+        val relevant = relevantAttributes(rights, guardedGraph)
         val outputs = values.keys
             .filter { stored.properties[it] != changed.properties[it] && AttributeRef(stored.typeId, it) in relevant }
             .toSet()
         val mode = if (outputs.isEmpty()) CounterMode.SHARED else CounterMode.ADVANCE
-        if (stand.graph.any { dependency ->
-                dependency.writes.typeId == stored.typeId && dependency.writes.attributeId in outputs &&
-                    dependency.readPaths.any { it.path.isNotEmpty() }
-            }
-        ) throw BlfException(ErrorCode.POLICY_UNAVAILABLE, "Urheber des Relationspfads sind nicht gebunden")
+        requireCoveredRights(stored.typeId, outputs, guardedGraph)
         val written = values.keys.map { AttributeRef(stored.typeId, it) }.toSet()
         val direct = stand.graph.filter { it.writes in written }.flatMap { it.reads }.toSet()
         val inputsRead = readDependencies(direct, stand.graph)
         return Prepared(inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects)
+    }
+
+    private fun requireCoveredRights(typeId: String, changed: Set<String>, graph: List<RuleDependency>) {
+        if (changed.isEmpty()) return
+        val writes = changed.mapTo(mutableSetOf()) { AttributeRef(typeId, it) }
+        val inputs = readDependencies(writes, graph)
+        if (graph.any { it.writes in inputs && it.readPaths.any { read -> read.path.isNotEmpty() } }) {
+            throw BlfException(ErrorCode.POLICY_UNAVAILABLE, "Urheber des Relationspfads sind nicht gebunden")
+        }
+    }
+
+    private fun calculate(
+        stand: LoadedStand,
+        stored: ObjectInstance,
+        related: RelationExpressionReads,
+    ): Map<String, TypedValue?> {
+        val dependencies = stand.graph.associateBy { it.ruleId }
+        return stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { rule ->
+            val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
+            val paths = dependencies.getValue(rule.ruleId).readPaths.map { it.path }.filter { it.isNotEmpty() }.distinct()
+            val inputs = related.resolve(stored, paths)
+            effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) {
+                Evaluator.evaluate(effect.value, stored, inputs)
+            }
+        }.toMap()
     }
 
     fun current(tx: Transaction, tenantId: TenantId) =

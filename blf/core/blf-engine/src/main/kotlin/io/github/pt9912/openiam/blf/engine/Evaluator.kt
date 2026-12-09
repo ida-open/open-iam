@@ -19,12 +19,12 @@ import java.util.Locale
  * als Text in Kleinschreibung.
  */
 object Evaluator {
-    fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? = evaluate(expr, resource, null)
+    fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? = evaluate(expr, resource, emptyMap())
 
     internal fun evaluate(
         expr: Expr,
         resource: ObjectInstance,
-        related: ((ObjectInstance, List<String>, ExpressionBudget) -> ObjectInstance?)?,
+        related: Map<List<String>, ResolvedRelationPath>,
     ): TypedValue? {
         val budget = ExpressionBudget()
         budget.input(resource)
@@ -34,7 +34,7 @@ object Evaluator {
     private fun evaluate(
         expr: Expr,
         resource: ObjectInstance,
-        related: ((ObjectInstance, List<String>, ExpressionBudget) -> ObjectInstance?)?,
+        related: Map<List<String>, ResolvedRelationPath>,
         budget: ExpressionBudget,
         depth: Int,
     ): TypedValue? {
@@ -43,8 +43,11 @@ object Evaluator {
             is Expr.Literal -> expr.value
             is Expr.Attr -> {
                 val source = if (expr.path.isEmpty()) resource else {
-                    val follow = related ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Relationsleser fehlt")
-                    follow(resource, expr.path, budget)
+                    val path = related[expr.path]
+                        ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
+                    budget.inputBytes(path.inputBytes)
+                    path.failure?.let { throw it }
+                    path.target
                 }
                 source?.let { readAttribute(expr.name, it, budget) }
             }
@@ -109,46 +112,52 @@ object Evaluator {
             codePoint == 0x205F || codePoint == 0x3000
 }
 
+/** Überschreitung mit dem Namen der ausgelösten Grenze nach SPEC-047. */
+class EvaluationBudgetExceeded internal constructor(val limit: String) :
+    BlfException(ErrorCode.EVALUATION_BUDGET_EXCEEDED, "limit=$limit")
+
 /** Deterministische Grenzen einer Auswertung nach SPEC-043. */
 internal class ExpressionBudget(
     private val maxSteps: Int = ENGINE_MAX_STEPS,
     private val maxInputBytes: Long = ENGINE_MAX_INPUT_BYTES,
+    private val maxValueBytes: Long = ENGINE_MAX_VALUE_BYTES,
 ) {
     private var steps = 0
     private var inputBytes = 0L
 
     fun step(depth: Int = 1) {
-        if (++steps > maxSteps || depth > RulePackageReader.MAX_EXPRESSION_DEPTH) exceeded()
+        if (depth > RulePackageReader.MAX_EXPRESSION_DEPTH) throw EvaluationBudgetExceeded("maxDepth")
+        if (++steps > maxSteps) throw EvaluationBudgetExceeded("maxSteps")
     }
 
-    fun input(resource: ObjectInstance) {
-        for (value in resource.properties.values) {
-            inputBytes += size(value)
-            if (inputBytes > maxInputBytes) exceeded()
-        }
+    fun input(resource: ObjectInstance) = inputBytes(sizeOf(resource))
+
+    fun inputBytes(bytes: Long) {
+        inputBytes += bytes
+        if (inputBytes > maxInputBytes) throw EvaluationBudgetExceeded("maxInputBytes")
     }
 
     fun value(value: TypedValue?) {
-        if (value != null && size(value) > ENGINE_MAX_VALUE_BYTES) exceeded()
+        if (value != null && sizeOf(value) > maxValueBytes) throw EvaluationBudgetExceeded("maxValueBytes")
     }
 
-    private fun size(value: ObjectValue): Long = when (value) {
-        is TypedValue.Text -> utf8Bytes(value.value)
-        is PseudonymizedValue -> utf8Bytes(value.form)
-        is TypedValue.Bool -> 1
-        is TypedValue.Integer, is ObjectValue.Decimal, is ObjectValue.Date, is ObjectValue.DateTime -> 8
-        is ObjectValue.TextList -> value.values.sumOf(::utf8Bytes)
-        is ObjectValue.IntegerList -> value.values.size * 8L
-        UndeterminedValue -> 0
-    }
+    companion object {
+        private const val ENGINE_MAX_STEPS = 100_000
+        private const val ENGINE_MAX_INPUT_BYTES = 1_048_576L
+        private const val ENGINE_MAX_VALUE_BYTES = 1_048_576L
 
-    private fun utf8Bytes(text: String): Long = text.toByteArray(Charsets.UTF_8).size.toLong()
+        fun sizeOf(resource: ObjectInstance): Long = resource.properties.values.sumOf(::sizeOf)
 
-    private fun exceeded(): Nothing = throw BlfException(ErrorCode.EVALUATION_BUDGET_EXCEEDED)
+        private fun sizeOf(value: ObjectValue): Long = when (value) {
+            is TypedValue.Text -> utf8Bytes(value.value)
+            is PseudonymizedValue -> utf8Bytes(value.form)
+            is TypedValue.Bool -> 1
+            is TypedValue.Integer, is ObjectValue.Decimal, is ObjectValue.Date, is ObjectValue.DateTime -> 8
+            is ObjectValue.TextList -> value.values.sumOf(::utf8Bytes)
+            is ObjectValue.IntegerList -> value.values.size * 8L
+            UndeterminedValue -> 0
+        }
 
-    private companion object {
-        const val ENGINE_MAX_STEPS = 100_000
-        const val ENGINE_MAX_INPUT_BYTES = 1_048_576L
-        const val ENGINE_MAX_VALUE_BYTES = 1_048_576L
+        private fun utf8Bytes(text: String): Long = text.toByteArray(Charsets.UTF_8).size.toLong()
     }
 }
