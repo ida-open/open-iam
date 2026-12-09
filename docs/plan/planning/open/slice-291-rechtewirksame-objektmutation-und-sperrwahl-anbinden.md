@@ -44,7 +44,7 @@ abgestimmte Sperr- und Vorteilsprüfung.
   Den Modellersatz im gemeinsamen Durchstich trägt Slice 073.
 - [Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md)
   trägt die Principal- und Ruhenssicht.
-  [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
+  [Slice 301](../next/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
   bindet die Wächter und Mitschreiber am Identity-Objektpfad. Die Access-Pflichtquellen liefert
   [Slice 299](../in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md).
   [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet Zuweisung und Entzug im Prozess an.

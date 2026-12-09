@@ -116,7 +116,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+- **Folge-Slices:** [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
