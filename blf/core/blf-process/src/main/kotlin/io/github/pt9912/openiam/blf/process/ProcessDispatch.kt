@@ -69,7 +69,7 @@ internal class ProcessDispatch(
         if (call.dueAt > now) return@execute null
         val claimed = call.copy(attempts = call.attempts + 1, dueAt = now.plus(ProcessKernel.STEP_TIMEOUT))
         val updated = records.update(
-            tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.fence(), Record(mapOf(
+            tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.dueFence(), Record(mapOf(
                 "execution_attempts" to TypedValue.Integer(claimed.attempts),
                 "execution_retry_at" to RecordValue.DateTime(claimed.dueAt),
             )),
@@ -137,6 +137,8 @@ internal class ProcessDispatch(
             "execution_generation" to generation,
             "execution_attempts" to TypedValue.Integer(attempts),
         ))
+
+        fun dueFence() = Record(fence().fields + ("execution_retry_at" to RecordValue.DateTime(dueAt)))
 
         companion object {
             fun from(tenantId: TenantId, kind: String, row: Record) = Pending(
