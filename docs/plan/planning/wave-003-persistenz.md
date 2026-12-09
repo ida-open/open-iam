@@ -65,7 +65,7 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
 | [slice-269](done/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) | Übernommene Freigabeschlüssel für die Modellaktivierung | SPEC-185 · SPEC-336 |
 | [slice-270](done/slice-270-skalarer-objekttext-verlustfrei-in-postgresql.md) | Skalarer Objekttext verlustfrei in PostgreSQL | SPEC-254 · SPEC-256 · SPEC-470 |
 | [slice-271](done/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) | Explizite Audit-Persistenzports auf ihre Rollen begrenzen | SPEC-082 · SPEC-441 |
-| [slice-272](next/slice-272-carveout-audit-wave-003-persistenz.md) | Carveout-Audit vor Abschluss der Persistenzwelle | Wellen-Closure |
+| [slice-272](in-progress/slice-272-carveout-audit-wave-003-persistenz.md) | Carveout-Audit vor Abschluss der Persistenzwelle | Wellen-Closure |
 
 ### Lieferpunkte und Zuordnung beim Schnitt der weiteren Slices
 
