@@ -10,7 +10,10 @@ import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackage
+import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_CHANGED
+import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_SUBJECT_TYPE
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.Trigger
 
 /** Ein Attribut an einem Typ. */
 data class AttributeRef(val typeId: String, val attributeId: String)
@@ -30,7 +33,8 @@ data class RuleDependency(
  * ein `when` vom Typ `BOOLEAN` und steht nicht im `dependencyGraph`, weil sie nichts schreibt (SPEC-461 Nr. 4).
  *
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
- * `schemaRefs`, `EVALUATE_RULE` nennt eine Regel `DECIDE` desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
+ * `schemaRefs`. Für das Rollenereignis nennt die Komposition den Erzeuger. `EVALUATE_RULE` nennt eine Regel `DECIDE`
+ * desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
  * hat über das auslösende Objekt den Typ, den die `ProcessDeclarations` nennen; ein Verstoß ist
  * `PROCESS_DEFINITION_INVALID`.
  */
@@ -88,7 +92,13 @@ object RuleChecker {
     ) {
         fun invalid(at: String, reason: String): Nothing =
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "${pkg.packageId}/${process.id} $at: $reason")
-        val typeId = process.trigger.typeId
+        val trigger = process.trigger
+        val typeId = trigger.typeId
+        if (trigger.eventType == ROLE_ASSIGNMENT_CHANGED) {
+            checkRoleAssignmentTrigger(trigger, declarations) { field, reason ->
+                invalid("$path.trigger.$field", reason)
+            }
+        }
         if (typeId !in pkg.schemaRefs) invalid("$path.trigger.typeId", "fehlt in schemaRefs")
         val snapshot = snapshots(typeId) ?: invalid("$path.trigger.typeId", "kein registrierter Typ")
         process.steps.forEachIndexed { index, step ->
@@ -111,6 +121,16 @@ object RuleChecker {
                 is Step.Branch -> Unit
             }
         }
+    }
+
+    private fun checkRoleAssignmentTrigger(
+        trigger: Trigger, declarations: ProcessDeclarations, invalid: (String, String) -> Nothing,
+    ) {
+        if (!declarations.emitsFrameworkEvent(trigger.eventType)) {
+            invalid("eventType", "Erzeugermodul ist nicht eingebunden")
+        }
+        if (trigger.typeId != ROLE_ASSIGNMENT_SUBJECT_TYPE) invalid("typeId", "erwartet $ROLE_ASSIGNMENT_SUBJECT_TYPE")
+        if (trigger.change != null) invalid("change", "kein Änderungsfilter für dieses Ereignis")
     }
 
     /**

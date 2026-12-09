@@ -24,6 +24,10 @@ Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezähler
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit
 sowie die abgewiesene Schreibtransaktion und die gezielte Entfernung erledigter Job-Bezüge.
 
+Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
+Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
+Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.

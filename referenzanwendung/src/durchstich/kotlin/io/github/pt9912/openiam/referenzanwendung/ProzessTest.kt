@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
@@ -35,6 +36,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -120,14 +122,14 @@ class ProzessTest {
         return tenant
     }
 
-    private fun create(tenant: TenantId, department: String): UUID {
+    private fun create(tenant: TenantId, department: String, commandId: String = "anlage-1"): UUID {
         val properties = mapOf(
             "x_given_name" to TypedValue.Text("Ada"),
             "x_family_name" to TypedValue.Text("Lovelace"),
             "x_email" to TypedValue.Text("ada-${UUID.randomUUID().toString().take(8)}@example.org"),
             "x_department" to TypedValue.Text(department),
         )
-        return app.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", properties)).objectId
+        return app.commands.create(context(tenant), ObjectCreation(commandId, "identity", properties)).objectId
     }
 
     private fun runDue(app: Basiskomposition, tenant: TenantId) = app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
@@ -348,6 +350,54 @@ class ProzessTest {
             listOf(expected(rows[0], 1, "ACTIVE", anlage), expected(rows[1], 2, "ENDED", aenderung)),
             rows.map { it[3] },
         )
+    }
+
+    @Test
+    fun `eine Rollenzuweisung startet die wirksame Definition an der Identitaet`() {
+        val tenant = tenant()
+        val observer = """
+            {"id": "observe_assignment", "trigger": {"eventType": "RoleAssignmentChanged.v1"},
+             "steps": [{"stepId": "observe", "type": "EVALUATE_RULE", "ruleId": "observe"}]}
+        """.trimIndent()
+        fun activate(version: String, definition: String) = """
+            {"formatVersion": "1", "packageId": "observer", "version": "$version", "schemaRefs": ["identity"],
+             "rules": [{"ruleId": "observe", "typeId": "identity",
+               "when": {"op": "literal", "type": "BOOLEAN", "value": true},
+               "effect": {"kind": "DECIDE", "decision": "SEEN", "explanation": "observed"}}],
+             "processes": [$definition]}
+        """.trimIndent().toByteArray().let { file ->
+            val stand = app.rules.submit(context(tenant), file, freigabe.nachweis(tenant, file)).stand
+            app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            stand
+        }
+        val active = activate("1", observer)
+        val identityId = create(tenant, "berichte")
+        drain(tenant)
+
+        val outbox = PostgresOutboxStore()
+        val stored = app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            outbox.unsent(tx, tenant, after = null, limit = 100).single { it.type == "RoleAssignmentChanged.v1" }
+        }
+        assertNotEquals(identityId, stored.aggregateId)
+        assertEquals(identityId.toString(), stored.key)
+        fun observations() = query(
+            "SELECT package_id, definition_version, package_digest, subject_id, trigger_event_id, status FROM " +
+                "blf_process_instance WHERE tenant_id = ? AND definition_id = 'observe_assignment'",
+            tenant.value,
+        ) { row -> (1..6).map(row::getString) }
+        val expected = listOf(
+            listOf(active.packageId, active.version, active.digest, identityId.toString(), stored.eventId.toString(), "COMPLETED"),
+        )
+        assertEquals(expected, observations())
+
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> app.processes.start(tx, tenant, stored) }
+        assertEquals(expected, observations())
+
+        activate("2", definition = "")
+        create(tenant, "berichte", commandId = "anlage-2")
+        drain(tenant)
+        assertEquals(2, events(tenant))
+        assertEquals(expected, observations())
     }
 
     @Test

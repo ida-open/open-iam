@@ -983,8 +983,10 @@ fun evaluate( tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUI
 }
 data class FieldDeclaration(val name: String, val type: AttributeType, val required: Boolean)
 data class CommandDeclaration(val commandType: String, val fields: List<FieldDeclaration>)
-data class ProcessDeclarations(val commands: List<CommandDeclaration>) {
+data class EventTypeDeclaration(val type: String, val declared: Boolean)
+data class ProcessDeclarations( val commands: List<CommandDeclaration>, val eventTypes: List<EventTypeDeclaration> = emptyList(), ) {
 fun command(commandType: String): CommandDeclaration? = commands.firstOrNull { it.commandType == commandType }
+fun emitsFrameworkEvent(type: String): Boolean = eventTypes.any { it.type == type && !it.declared }
 companion object {
 fun of(handlers: List<ProcessCommandHandler>): ProcessDeclarations = ProcessDeclarations(handlers.map { CommandDeclaration(it.commandType, it.fields) }).also { declarations ->
 require(declarations.commands.map { it.commandType }.toSet().size == handlers.size) {

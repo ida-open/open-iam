@@ -48,12 +48,17 @@ data class FieldDeclaration(val name: String, val type: AttributeType, val requi
 /** Befehlsart mit ihren Feldern, wie ein [ProcessCommandHandler] sie nennt. */
 data class CommandDeclaration(val commandType: String, val fields: List<FieldDeclaration>)
 
-/**
- * Was die Teilnehmer an Prozessdefinitionen deklarieren (SPEC-457), in der Teilmenge des Wegs: die Befehle mit ihren
- * Feldern, ohne `eventTypes` und `activities`. Die Prüfung der Definitionen liest die Felder der Befehle von hier.
- */
-data class ProcessDeclarations(val commands: List<CommandDeclaration>) {
+/** Ereignistyp der Komposition. [declared] ist wahr bei einem von der Anwendung deklarierten Typ (SPEC-005 Nr. 5). */
+data class EventTypeDeclaration(val type: String, val declared: Boolean)
+
+/** Befehlsfelder und Ereignistypen für die Prüfung von Prozessdefinitionen (SPEC-457). */
+data class ProcessDeclarations(
+    val commands: List<CommandDeclaration>,
+    val eventTypes: List<EventTypeDeclaration> = emptyList(),
+) {
     fun command(commandType: String): CommandDeclaration? = commands.firstOrNull { it.commandType == commandType }
+
+    fun emitsFrameworkEvent(type: String): Boolean = eventTypes.any { it.type == type && !it.declared }
 
     companion object {
         /** Die Deklarationen der Handler, je Befehlsart höchstens eine. */

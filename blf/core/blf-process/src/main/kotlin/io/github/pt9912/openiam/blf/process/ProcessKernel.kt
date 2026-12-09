@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -112,11 +113,12 @@ class ProcessKernel(
     private val transactionAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
     ledger: CommandLedger? = null,
     counters: CounterStore? = null,
+    eventTypes: List<EventTypeDeclaration> = emptyList(),
 ) : ProcessStarter, BackgroundWorkPort {
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val handlers = handlers.associateBy { it.commandType }
-    private val declarations = ProcessDeclarations.of(handlers)
+    private val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
 
     init {

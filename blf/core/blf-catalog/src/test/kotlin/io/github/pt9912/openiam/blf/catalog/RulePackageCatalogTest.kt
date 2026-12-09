@@ -58,6 +58,22 @@ class RulePackageCatalogTest {
     }
 
     @Test
+    fun `ein Rollenereignis ohne gebundenen Erzeuger scheitert bei Uebergabe mit PROCESS_DEFINITION_INVALID`() {
+        val file = """
+            {"formatVersion": "1", "packageId": "observe", "version": "1", "schemaRefs": ["identity"],
+             "rules": [{"ruleId": "check", "typeId": "identity",
+               "effect": {"kind": "DECIDE", "decision": "OK", "explanation": "test"}}],
+             "processes": [{"id": "observe", "trigger": {"eventType": "RoleAssignmentChanged.v1"},
+               "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "check"}]}]}
+        """.trimIndent().toByteArray()
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { submit(file) })
+        assertEquals(0, fixture.stored())
+        val event = fixture.audit.single()
+        assertEquals(listOf("REJECTED", "PROCESS_DEFINITION_INVALID"), listOf(event.outcome, event.reasonCode))
+    }
+
+    @Test
     fun `ohne Berechtigung keine Wirkung und kein Ereignis`() {
         assertEquals(ErrorCode.ACCESS_DENIED, code { submit(pkg(), context("rulepackage.activate")) })
         val stand = submit(pkg()).stand

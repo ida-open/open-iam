@@ -193,7 +193,7 @@ class Basiskomposition(
     /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
     val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
-        processAudit, clock, ledger = ledger, counters = counters,
+        processAudit, clock, ledger = ledger, counters = counters, eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
     )
 
     private val objects = ObjectComponent(

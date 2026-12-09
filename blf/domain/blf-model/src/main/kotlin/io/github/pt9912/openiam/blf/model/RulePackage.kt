@@ -28,7 +28,7 @@ sealed interface Effect {
 /** Regel; `condition` ist `when` (SPEC-461 Nr. 1), allein bei `DECIDE`. */
 data class Rule(val ruleId: String, val typeId: String, val effect: Effect, val condition: Expr? = null)
 
-/** Auslöser einer Definition (SPEC-462 Nr. 2) in der Teilmenge des Wegs: `ObjectChanged.v2` mit `typeId`. */
+/** Auslöser einer Definition mit dem aus Angabe oder Ereignistyp ermittelten Objekttyp (SPEC-462 Nr. 2). */
 data class Trigger(val eventType: String, val typeId: String, val change: String?)
 
 /** Schritt einer Definition (SPEC-462); `next` fehlt, wenn der nächste der Liste folgt. */
@@ -87,11 +87,14 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  *
  * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
  * außer bei `DECIDE`, `attr` mit `path`, die Literaltypen außer `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`, die Funktionen
- * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` mit `typeId`, Schritte außer `EVALUATE_RULE`, `BRANCH` und
- * `APPLY_COMMAND` und Befehle außerhalb der `ProcessDeclarations` ohne `validFrom` und `validTo` weisen das Lesen ab.
+ * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
+ * `EVALUATE_RULE`, `BRANCH` und `APPLY_COMMAND` sowie Befehle außerhalb der `ProcessDeclarations` oder mit
+ * `validFrom` oder `validTo` weisen das Lesen ab.
  */
 object RulePackageReader {
     const val OBJECT_CHANGED = "ObjectChanged.v2"
+    const val ROLE_ASSIGNMENT_CHANGED = "RoleAssignmentChanged.v1"
+    const val ROLE_ASSIGNMENT_SUBJECT_TYPE = "identity"
 
     /** `MAX_EXPRESSION_DEPTH` (SPEC-006). */
     const val MAX_EXPRESSION_DEPTH = 32
@@ -139,7 +142,7 @@ object RulePackageReader {
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
     private val INTEGER = Regex("-?(0|[1-9][0-9]*)")
 
-    /** Liest [bytes]; die Befehle eines `APPLY_COMMAND` und ihre Felder nennt [declarations] (SPEC-457). */
+    /** Liest [bytes] mit Ereignistypen und Befehlsfeldern aus [declarations] (SPEC-457). */
     fun read(bytes: ByteArray, declarations: ProcessDeclarations): ReadPackage =
         read(PackageEnvelope.read(bytes), declarations)
 
@@ -328,7 +331,7 @@ object RulePackageReader {
         val fields = obj(json, path)
         known(fields, setOf("id", "trigger", "steps", "retryPolicy", "timeoutPolicy"), path)
         val id = str(fields, "id", path).also { matches(it, RULE_ID, "$path.id") }
-        val trigger = trigger(fields, path)
+        val trigger = trigger(fields, path, declarations)
         val steps = arr(fields["steps"] ?: throw PackageFormatException("$path.steps", "fehlt"), "$path.steps")
             .mapIndexed { index, item -> step(item, "$path.steps[$index]", declarations) }
         if (steps.isEmpty()) throw PackageFormatException("$path.steps", "leer")
@@ -354,18 +357,37 @@ object RulePackageReader {
         return ProcessDefinition(id, trigger, steps, maxAttempts, stepTimeout)
     }
 
-    private fun trigger(fields: Map<String, JsonValue>, path: String): Trigger {
+    private fun trigger(fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations): Trigger {
         val triggerPath = "$path.trigger"
         val trigger = obj(fields["trigger"] ?: throw PackageFormatException(triggerPath, "fehlt"), triggerPath)
-        known(trigger, setOf("eventType", "typeId", "change"), triggerPath)
-        if (str(trigger, "eventType", triggerPath) != OBJECT_CHANGED) {
-            throw PackageFormatException("$triggerPath.eventType", "auf diesem Weg allein $OBJECT_CHANGED")
+        return when (str(trigger, "eventType", triggerPath)) {
+            OBJECT_CHANGED -> objectChangedTrigger(trigger, triggerPath)
+            ROLE_ASSIGNMENT_CHANGED -> roleAssignmentTrigger(trigger, triggerPath, declarations)
+            else -> throw PackageFormatException("$triggerPath.eventType", "unbekannter Ereignistyp auf diesem Weg")
         }
-        val typeId = str(trigger, "typeId", triggerPath).also { matches(it, IDENTIFIER, "$triggerPath.typeId") }
-        val change = trigger["change"]?.let { strValue(it, "$triggerPath.change") }
+    }
+
+    private fun objectChangedTrigger(fields: Map<String, JsonValue>, path: String): Trigger {
+        known(fields, setOf("eventType", "typeId", "change"), path)
+        val typeId = str(fields, "typeId", path).also { matches(it, IDENTIFIER, "$path.typeId") }
+        val change = fields["change"]?.let { strValue(it, "$path.change") }
         if (change != null && change !in CHANGES)
-            throw PackageFormatException("$triggerPath.change", "unbekannte Änderung")
+            throw PackageFormatException("$path.change", "unbekannte Änderung")
         return Trigger(OBJECT_CHANGED, typeId, change)
+    }
+
+    private fun roleAssignmentTrigger(
+        fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations,
+    ): Trigger {
+        known(fields, setOf("eventType", "typeId"), path)
+        if (!declarations.emitsFrameworkEvent(ROLE_ASSIGNMENT_CHANGED)) {
+            throw PackageFormatException("$path.eventType", "Erzeugermodul ist nicht eingebunden")
+        }
+        val typeId = fields["typeId"]?.let { strValue(it, "$path.typeId") } ?: ROLE_ASSIGNMENT_SUBJECT_TYPE
+        if (typeId != ROLE_ASSIGNMENT_SUBJECT_TYPE) {
+            throw PackageFormatException("$path.typeId", "erwartet $ROLE_ASSIGNMENT_SUBJECT_TYPE")
+        }
+        return Trigger(ROLE_ASSIGNMENT_CHANGED, typeId, change = null)
     }
 
     /** Jeder Sprung des Schritts [step] an Stelle [index] nennt einen späteren Schritt oder `END`. */
