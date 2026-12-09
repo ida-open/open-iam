@@ -50,21 +50,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der produktive Katalog prüft beim Übergeben und Aktivieren die Rückkehrbereiche erreichbarer
+- [x] Der produktive Katalog prüft beim Übergeben und Aktivieren die Rückkehrbereiche erreichbarer
       Branches nach SPEC-462 Nr. 1 a). Tests führen direkte Ziele, explizite und implizite Fortsetzungen
       sowie verschachtelte Branches. Eine Anlage außerhalb des Rückkehrbereichs ist zulässig.
-- [ ] Eine bereits gespeicherte Definition bleibt in der geprüften Kataloglesesicht und ihrem
+- [x] Eine bereits gespeicherte Definition bleibt in der geprüften Kataloglesesicht und ihrem
       Abhängigkeitsgraph verfügbar. Beim erneuten Zulassen und beim Aktivieren eines gespeicherten
       Entwurfs gilt die neue Prüfung. Die Abweisung verändert den aktiven Stand nicht.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -90,7 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
   Entwurf und aktiven Stand und erfasst die Abweisung. Eine vorhandene aktive Fassung bleibt lesbar.
 
 **Benannt statt gebaut:** Standwahl, Befehlswirkung und Behandlung offener Altinstanzen bleiben
-bei [Slice 057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+bei [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
 
 ## 4. Trigger
@@ -119,7 +119,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Neuzulassung könnte die historische Lesesicht beschädigen oder einen erlaubten frühen Schritt abweisen.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. PostgreSQL belegt den zulässigen frühen Anlageschritt und den erhaltenen
+  aktiven Stand samt Abhängigkeitsgraph nach Abweisung des gespeicherten Entwurfs.
 
 ## 7. Closure-Notiz
 
@@ -135,12 +136,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Katalogprüfung weist unzulässige Rückkehrbereiche im vorgesehenen
+  Prozessprofil bei Übergabe und Aktivierung ab. Ein zulässiger früher Anlageschritt bleibt möglich.
+  Der bisherige aktive Stand und sein Abhängigkeitsgraph bleiben bei einer Abweisung erhalten.
+- **Was ging anders als geplant:** Der gespeicherte Entwurf wurde zusätzlich am regulären
+  Aktivierungseinstieg geprüft. Bereits gespeicherte aktive Stände bleiben für ihre Lesesicht verfügbar.
+- **Review:** [Prüfung](../../../reviews/2026-12-09-slice-313-code.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-313-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Zulassungsregel an drei regulären Wegen prüfen. Übergabe, Aktivierung
+  eines gespeicherten Entwurfs und Lesen eines bereits aktiven Stands erwarten jeweils ihre eigene Wirkung.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-313.md).
+- **Folge-Slice:** [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) bindet
+  die produktive Standwahl. Die Katalogprüfung verändert weder den öffentlichen Port noch dessen Signatur.
+- **Risiken aus §6:** Der produktive Katalogfall belegt die zulässige frühere Anlage, die Abweisung des
+  gespeicherten Entwurfs und die weiter verwendbare Lesesicht des bisherigen aktiven Stands.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
