@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** SPEC-125 d) und f) · SPEC-240 Nr. 1 · SPEC-386 Nr. 9 a) ·
 SPEC-440 Nr. 2 · SPEC-443 Nr. 7 und 8.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-293`).
 
 **Autor:** Codex. **Datum:** 2026-12-09.
 
