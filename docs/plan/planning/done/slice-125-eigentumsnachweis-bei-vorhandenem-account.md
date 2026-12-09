@@ -4,7 +4,9 @@
 `in-progress/`, `done/`); er wechselt nur durch `git mv`, siehe
 Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
 
-**Welle:** `wave-005-iam` (die Roadmap führt ihn dort als Träger; der Slice gehört keiner geöffneten Welle).
+**Welle:** ohne Welle
+
+Die [Roadmap](../in-progress/roadmap.md#nächste-wellen) führt die offenen Folgearbeiten bei `wave-005-iam`.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) k) (Eigentumsnachweis).
 Herkunft: Bedrohung F-14 aus Review und Verifikation von
