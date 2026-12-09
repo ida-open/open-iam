@@ -156,7 +156,7 @@ class Basiskomposition(
     private val processExecution: ProcessExecution? = null,
     private val processEventsFromBroker: Boolean = false,
     calculationMessaging: CalculationMessaging? = null,
-    eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
+    private val eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
 
@@ -173,7 +173,6 @@ class Basiskomposition(
         }
     }
 
-    private val catchupInterval = eventCausesCleanupInterval
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
@@ -343,7 +342,7 @@ class Basiskomposition(
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
-        ProcessWorker(processes, idleWait, withAdapter = processExecution != null)
+        ProcessWorker(processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval)
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     val provisioningWork: IamBackgroundWorkPort =
