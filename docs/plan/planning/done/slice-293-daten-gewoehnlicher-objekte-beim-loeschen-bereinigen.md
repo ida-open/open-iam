@@ -66,7 +66,7 @@ Aufträge schließen nach Löschung ihres Zielobjekts im Worker ohne Rückschrei
 `OpenInputCause` speichert Kennungen und Urheber, `RecalculationBlock` zusätzlich den letzten
 bestimmten Wert in `baseline`. Die Löschung entfernt die eigenen offenen Urheber und Vermerke samt Baseline.
 Werttragende IAM-Zielaufträge liegen im Zuständigkeitsbereich von Wave 005. Die Berechnungsstandmarker
-aus [Slice 286](../in-progress/slice-286-vorrang-von-berechnungsstaenden-sichern.md) tragen eine eigene Speicherbindung
+aus [Slice 286](../done/slice-286-vorrang-von-berechnungsstaenden-sichern.md) tragen eine eigene Speicherbindung
 mit dem Löschpfad dieses Slice als Anschluss für ihre Entfernung.
 
 Nach Objekt- und Relationsprüfung werden `T1`-Verweise nach Attributkennung und Token sortiert,
