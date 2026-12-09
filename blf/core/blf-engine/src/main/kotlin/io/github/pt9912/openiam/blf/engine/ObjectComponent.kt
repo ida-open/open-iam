@@ -42,8 +42,8 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.ProposedRelation
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -90,7 +90,7 @@ import java.util.UUID
  *
  * Grenze: Geschützte Schreibwerte, synchrone Validierungsregeln und die Prüfung auf eigene Vorteile aus
  * Objektlöschungen und Relationsänderungen liegen außerhalb des geteilten Schreibpfads (SPEC-440 Nr. 5).
- * Die generische Löschung weist Typen mit Pflichtteilnehmer, Tresorwerten in der Historie oder offenen Aufgaben ab.
+ * Die generische Löschung weist Typen mit Pflichtteilnehmer ab und räumt gebundene Speicher nach SPEC-125 d) auf.
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
 class ObjectComponent(
@@ -114,7 +114,9 @@ class ObjectComponent(
     relationAccess: (String, String) -> RelationPortAccess? = { _, _ -> null },
     private val initialized: () -> Boolean = { true },
     private val effectIds: () -> UUID = ids,
+    deletionVault: PseudonymVault? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
+    private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
     private val commands = ObjectCommandLedger(
         ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), objects, authorization, pseudonymKeys,
     )
@@ -359,7 +361,11 @@ class ObjectComponent(
             if (deletion.participantRequired) throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
             val relations = relationWriter.objectRemovalRelations(tx, before, snapshot, removal)
             checkActiveModel(tx, caller, rejection)
-            checkDeletionCleanup(tx, before, rejection)
+            try {
+                deletionCleanup.remove(tx, tenantId, before)
+            } catch (failure: AuditableObjectWriteRejection) {
+                throw rejection.of(failure.code)
+            }
             val removed = relationWriter.apply(tx, tenantId, before.id, RelationPlan(relations, emptyList()))
             deleteObjectRow(tx, before)
             objects.recordDeletion(tx, tenantId, DeletionEntry(tenantId, before.id, clock.now()))
@@ -382,16 +388,6 @@ class ObjectComponent(
         } catch (conflict: StoreViolation) {
             if (conflict.code != StoreViolationCode.OBJECT_REFERENCED) throw conflict
             throw BlfException(ErrorCode.OBJECT_REFERENCED)
-        }
-    }
-
-    private fun checkDeletionCleanup(tx: Transaction, stored: ObjectInstance, rejection: RejectionTarget) {
-        if (objects.versions(tx, stored.tenantId, stored.typeId, stored.id).any { version ->
-                version.properties.values.any { it is PseudonymizedValue }
-            }
-        ) throw rejection.of(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
-        if (recalculation?.deletionNeedsCleanup(tx, stored) == true) {
-            throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
         }
     }
 

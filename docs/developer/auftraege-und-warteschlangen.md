@@ -70,6 +70,15 @@ Eintrag das Modul der Umsetzung.
   [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f),
   [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a).
 
+### Objektlöschung und Neuberechnung
+
+Der gewöhnliche Objektbefehl entfernt in der Löschtransaktion die offenen Urheber des Objekts und seine
+Berechnungsvermerke samt gespeicherten Basiswerten. Ein wartender Neuberechnungsauftrag hält Kennungen, Regelstand,
+Urheber und Lease. Der Worker schließt ihn nach der Löschung ohne Rückschreibung ab. Die offenen Urheber anderer
+Objekte bleiben ihrem jeweiligen Auftrag zugeordnet. Fachliche Zielaufträge gehören zu den IAM-Modulen.
+Siehe [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) d) und
+[SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) Nr. 1.
+
 ### Paketaktivierung in der Referenzkomposition
 
 Beide Referenzkompositionen binden den Aktivierungsauftrag an denselben Speicher wie die Neuberechnungsaufträge.

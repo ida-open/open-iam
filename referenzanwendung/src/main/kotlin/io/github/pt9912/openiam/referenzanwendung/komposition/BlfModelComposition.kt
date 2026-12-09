@@ -48,6 +48,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
@@ -112,6 +113,7 @@ class BlfModelComposition(
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         RecalculationRights(ModelRecalculationRights(stand, attributes), emptyMap())
     }
+    private val pseudonymVault = PostgresPseudonymVault()
     val objects = ObjectComponent(
         unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
         emptyList(), clock, recalculation = RecalculationScheduler(
@@ -121,6 +123,7 @@ class BlfModelComposition(
         relations = relations,
         relationAccess = REGISTRY.markings::portAccess,
         initialized = initialized::get,
+        deletionVault = pseudonymVault,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,

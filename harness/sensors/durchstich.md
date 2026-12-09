@@ -32,6 +32,11 @@ Digest-Entzug für abgelaufene und während der Löschplanung geschriebene Wertb
 Objektzeilensperre gegenläufiger Relationen. Der Legacy-Aufbau prüft Berechtigung und Pflichtteilnehmer bei
 fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach geprüfter Anbindung zu.
 
+Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
+nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
+offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Ein wartender wertfreier Auftrag
+schließt anschließend ohne Rückschreibung ab.
+
 Die lokale Neuberechnung ändert ein Endattribut über den öffentlichen Objektport. Der Vorwärtsscan des
 Testaufbaus belegt die Sollmenge der Aufträge über mehrere Seiten eingehender Kanten. Der Lauf prüft
 Mandantentrennung, Ursachenversion, Urheber, Wiederholung, Rollback und das Rückschreiben des Workers.
