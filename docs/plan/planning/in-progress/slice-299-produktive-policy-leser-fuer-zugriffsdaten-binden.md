@@ -87,7 +87,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `open-iam-access`, Schemaressource | Neu / Update | Access-eigene Rollen- und Zugriffsdaten. |
 | `open-iam-identity`-Lesebindung | Update | Mandantenbindung von Owner-Principal und Ruhenssicht aus 298. |
-| PostgreSQL-Durchstich und drei Port-Fallkataloge | Update | SPEC-388 Nr. 1 f), Isolation und Zeitgrenzen. |
+| Referenzkomposition und PostgreSQL-Durchstich | Update | Bindung, Isolation, Zeitgrenzen und neutrales Upgrade. |
+| Referenzdokumentation zum Schema-Upgrade | Update | Anlegen der nullable Endzeit für den bestehenden Bestand. |
 
 Der Reader nutzt `iam_role_assignment`, die freigegebene Rolle und die Access-eigene, neutrale
 Ressource `iam_access_grant` aus SPEC-316. `RoleGrant` folgt `Subject.roles`. `role_assignment` ist
@@ -102,6 +103,7 @@ Anfrage vor der Deduplikation aus.
 - Die Access-Ressource ergänzt `valid_to` und `iam_access_grant` in neutraler Form. Ein vorhandener
   Zuweisungssatz ohne Endzeit bleibt unbefristet. Der Leser nutzt weder die Zuweisungsrelation noch den
   Ausführungszeitpunkt des Arbeiters. PostgreSQL prüft Beginn und Ende mit einem noch vorgemerkten Satz.
+  Eine vor dem generierten Upgrade angelegte Zuweisung behält Beginndatum, Version und fehlendes Ende.
 - Die Zuordnungssicht übernimmt aus der Identity-Komposition aktuelle Principal-Zuordnungen und
   Ruheeinträge. Mehrere Zuordnungen zu derselben Identität ergeben ein Paar. Der PostgreSQL-Aufbau
   prüft einen Wechsel der Zuordnung, einen ruhenden und einen wirksamen Beitrag sowie den Lesefehler.
