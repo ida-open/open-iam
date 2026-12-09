@@ -13,7 +13,7 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Folge-Slice:**
 [slice-265](../planning/done/wave-003-persistenz/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
 belegt die PostgreSQL-Speicherform.
-[slice-273](../planning/in-progress/slice-273-audit-verifier-und-kanonische-governance.md) trägt die Einbindung
+[slice-273](../planning/done/slice-273-audit-verifier-und-kanonische-governance.md) trägt die Einbindung
 des Verifiers und die Governance-Hashform in `wave-004-kern`.
 
 **Beleg für die aufgelösten Teile 1 bis 3:**
