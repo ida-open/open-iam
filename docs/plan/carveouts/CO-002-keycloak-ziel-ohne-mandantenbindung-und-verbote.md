@@ -15,7 +15,7 @@ Testinstanz mit `slice-058`.
 **Folge-Slice:** [`slice-250`](../planning/open/slice-250-zugangsdaten-des-ziels-an-die-gegenstelle-binden.md) für
 die
 Gegenstellenbindung. Die Belegung je Mandant trägt
-[`slice-249`](../planning/done/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) .
+[`slice-249`](../planning/done/wave-003-persistenz/slice-249-belegung-von-zugangsdaten-und-orten-je-mandant.md) .
 Weitere Teilbelege sind
 [`slice-048`](../planning/done/wave-002-ports/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md) und
 [`slice-058`](../planning/done/wave-002-ports/slice-058-keycloak-testinstanz-mit-pflichteinrichtung.md).

@@ -102,7 +102,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[`slice-160`](../done/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md)
+[`slice-160`](../done/wave-003-persistenz/slice-160-autorisierungsschritt-identitaet-systemrollen-und-vorbehaltene-aktionen.md)
 liegt in `done/`,
 `resolve` setzt `Caller.identity` aus der Zuordnung nach `SPEC-346` Nr. 3, und mindestens eine entscheidende Handlung
 aus `SPEC-348` Nr. 1 ruft die Bedingung nach Nr. 2.

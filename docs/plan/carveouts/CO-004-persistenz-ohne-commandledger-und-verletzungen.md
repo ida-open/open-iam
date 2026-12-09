@@ -10,13 +10,13 @@ Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewe
 **Geltungsbereich:** Teil 4b. Einbindung des Audit-Verifiers und Lesart leerer Strukturen.
 
 **Folge-Slice:**
-[slice-265](../planning/done/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
+[slice-265](../planning/done/wave-003-persistenz/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
 belegt die PostgreSQL-Speicherform.
 [slice-273](../planning/open/slice-273-audit-verifier-und-kanonische-governance.md) trägt die Einbindung
 des Verifiers und die Governance-Hashform in `wave-004-kern`.
 
 **Beleg für die aufgelösten Teile 1 bis 3:**
-[slice-053](../planning/done/slice-053-commandledger-verletzungen-und-schemaressource.md)
+[slice-053](../planning/done/wave-003-persistenz/slice-053-commandledger-verletzungen-und-schemaressource.md)
 §7 und [Verifikation](../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md).
 
 **Abgedeckte Befunde:** [`slice-039`](../planning/done/wave-010-durchstich/slice-039-identitaet-bis-zur-datenbank.md)
@@ -66,7 +66,7 @@ wenn alle Teile aufgelöst sind.
    liefert `RecordViolation(primary_key)`, bei einem vorab festgeschriebenen Datensatz wie innerhalb derselben
    Transaktion. `insertIfAbsent` liefert bei Belegung `false`. Konkurrierende Neuanlagen liefern das
    Belegungsergebnis der jeweiligen Operation oder `CONFLICT`.
-   [slice-059](../planning/done/slice-059-werte-und-typen-der-datenhaltung.md) trägt die Schlüsselsperren
+   [slice-059](../planning/done/wave-003-persistenz/slice-059-werte-und-typen-der-datenhaltung.md) trägt die Schlüsselsperren
    von `PERS-CT-09` nach CO-008 R-7.
 3. **Schemaressourcen** (Träger `slice-053`): Der produktive Durchstich installiert alle fünf IAM-Tabellen aus
    den Ressourcen ihrer Module. Ihre fünf Definitionen entfallen in `durchstich.sql`.
@@ -74,7 +74,7 @@ wenn alle Teile aufgelöst sind.
    `governance` hat die Struktur nach `SPEC-314` Nr. 4 b) samt `transition` und kommt aus `blf_audit` verlustfrei
    zurück, und `ChainedAuditWriter.content` folgt `SPEC-123` Manipulationserkennung a) (1) bis (3) für diese Felder.
 4b. **Rest der Audit-Form:**
-   [slice-265](../planning/done/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
+   [slice-265](../planning/done/wave-003-persistenz/slice-265-alle-audit-feldgruppen-in-postgresql-fortschreiben.md)
    trägt die Speicherform.
    Die Lesart zu leeren Objekten und Listen liegt in `wave-004-kern`.
    Ein Ereignis der Installation mit `installationId` und eigener Kettenwurzel sowie die übrigen Felder von

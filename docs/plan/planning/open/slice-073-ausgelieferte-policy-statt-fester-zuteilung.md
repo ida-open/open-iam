@@ -39,8 +39,8 @@ ist heute deny-by-default, also kein Rechte-Loch, aber nicht die ausgelieferte P
 `wave-004-kern`, die die Policy baut; die Roadmap führt ihn dort.
 
 Wave 003 liefert die Modellaktivierung für das Messprofil in
-[slice-267](../done/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
-[slice-268](../done/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker.
+[slice-267](../done/wave-003-persistenz/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
+[slice-268](../done/wave-003-persistenz/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker.
 Dieser Slice übernimmt diese Grundlage und stellt die vollständige Referenzkomposition mit den weiteren Modellformen
 und dem allgemeinen
 Vorteils- und Autorisierungsweg um. Vor dem Start der Referenzkomposition mit Identity-Typartefakt
