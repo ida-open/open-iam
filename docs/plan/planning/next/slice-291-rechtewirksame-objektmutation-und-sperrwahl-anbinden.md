@@ -102,14 +102,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Mandantenstand einen tatsächlich zugeordneten Principal und die drei Access-Pflichtquellen. Die W4-Komposition
 bindet kein Governance-Modul. Die produktive `identity`-Mutation bindet Schutz, Ruhenssicht und Mitschreiber
 nach SPEC-341 und SPEC-366. Der Aufbau kann die für die Prüfung gewählte Rolle und Kundenrelation lesbar anlegen.
-Der portable Blockspeicher aus [Slice 319](../next/slice-319-portable-neuberechnungsbasis-speichern.md)
+Der portable Blockspeicher aus [Slice 319](../in-progress/slice-319-portable-neuberechnungsbasis-speichern.md)
 liefert den bestimmten Ausgangswert für die Rechteprüfung der Rückschreibung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zurück zur Zerlegung): Der Produktionspfad benötigt einen eigenen vorgelagerten Slice.
   Der skalare Blockvertrag trägt derzeit keinen portablen Ausgangswert. Der Implementierungsstand bleibt auf
-  dem Zweig `slice-291`. [Slice 319](../next/slice-319-portable-neuberechnungsbasis-speichern.md) liefert
+  dem Zweig `slice-291`. [Slice 319](../in-progress/slice-319-portable-neuberechnungsbasis-speichern.md) liefert
   die fehlende Persistenzbindung.
 - `in-progress` → `open` (blockiert): Eine genannte Vorbedingung ist nicht erfüllt.
 
