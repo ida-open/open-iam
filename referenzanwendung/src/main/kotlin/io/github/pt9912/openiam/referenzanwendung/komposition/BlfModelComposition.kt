@@ -50,6 +50,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
@@ -77,7 +78,7 @@ class BlfModelComposition(
     }
 
     private val pool = PostgresConnectionPool(connections, persistence)
-    val unitOfWork = PostgresUnitOfWork(lease(pool))
+    val unitOfWork = PostgresUnitOfWork.repeatableSnapshot(lease(pool))
     val tenants = PostgresTenantRegistry()
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
@@ -89,8 +90,8 @@ class BlfModelComposition(
     private val outbox = PostgresOutboxStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
-    val policyData = BlfObjectPolicyData(store)
-    val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate)
+    val policyData = PostgresPolicyDataSource(REGISTRY.snapshots)
+    val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots)
     private val authorizingPolicy = object : PolicyPort by policy {
         override fun decide(view: PolicyReadView, request: PolicyRequest) = policy.decideForAuthorization(view, request)
     }

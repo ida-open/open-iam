@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
@@ -8,7 +9,6 @@ import io.github.pt9912.openiam.blf.api.ModelCheckReport
 import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ModelTestResult
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PackageRef
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
@@ -17,7 +17,6 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RightsRelevant
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -38,8 +37,9 @@ class TenantModelPolicy(
     private val catalog: () -> CatalogView,
     snapshot: (String) -> SchemaSnapshot?,
     private val candidate: (Transaction, TransactionScope, PackageRef) -> String?,
+    snapshots: Collection<SchemaSnapshot> = emptyList(),
 ) : PolicyPort, PolicyModelCompiler {
-    private val reader = ModelPackageReader(snapshot)
+    private val reader = ModelPackageReader(snapshot, snapshots)
 
     override fun check(tx: Transaction, scope: TransactionScope, packageRef: PackageRef): ModelCheckReport? {
         checkScope(tx, scope)
@@ -60,11 +60,13 @@ class TenantModelPolicy(
         return try {
             val (rules, cases) = reader.read(envelope)
             val tests = cases.map { case ->
-                val result = evaluate(rules, case.request(tenantId)) { case.properties }
+                val result = evaluate(rules, case.request(tenantId), case.view(tx, tenantId))
                 val actual = TestOutcome.valueOf(result.outcome.name)
                 ModelTestResult(case.caseId, case.expected, actual, actual.name == case.expected.name)
             }
             ModelCheckReport(emptyList(), tests, rules.relevance())
+        } catch (failure: MissingRelationTarget) {
+            invalid(ErrorCode.POLICY_RELATION_TARGET_MISSING, failure.path, envelope)
         } catch (failure: PackageFormatException) {
             invalid(failure, envelope)
         }
@@ -82,9 +84,17 @@ class TenantModelPolicy(
         if (view.scope != scope) throw ScopeViolation()
         checkScope(view.transaction, scope)
         return attempt {
-            val (stand, rules) = checkedActive(view.transaction, scope) ?: return@attempt PolicyDecision(Outcome.DENY)
-            evaluate(rules, request) { properties(view, request) }.copy(model = stand)
+            if (view is BudgetedPolicyReadView) {
+                view.withinPolicyBudget(MAX_DURATION_MILLIS) { decideFromActive(view, request, scope) }
+            } else decideFromActive(view, request, scope)
         }
+    }
+
+    private fun decideFromActive(
+        view: PolicyReadView, request: PolicyRequest, scope: TransactionScope.Tenant,
+    ): PolicyDecision {
+        val (stand, rules) = checkedActive(view.transaction, scope) ?: return PolicyDecision(Outcome.DENY)
+        return evaluate(rules, request, view).copy(model = stand)
     }
 
     /** Verifizierter Stand und seine typbezogenen Ressourcenlesereferenzen im TX des Workers. */
@@ -94,7 +104,7 @@ class TenantModelPolicy(
         checkScope(tx, scope)
         val (stand, rules) = checkedActive(tx, scope) ?: return null
         val byType = rules.rules.groupBy { it.typeId }.mapNotNull { (type, entries) ->
-            type?.let { it to entries.flatMap { entry -> references(entry.condition) }.toSet() }
+            type?.let { it to entries.flatMap { entry -> resourceReferences(entry.condition) }.toSet() }
         }.filter { (_, attributes) -> attributes.isNotEmpty() }.toMap()
         return stand to byType
     }
@@ -113,15 +123,6 @@ class TenantModelPolicy(
 
     override fun deleteTenant(tenantId: TenantId) = Unit
 
-    private fun properties(view: PolicyReadView, request: PolicyRequest): Map<String, ObjectValue>? {
-        val resource = request.resource
-        return when (resource.kind) {
-            ResourceKind.NEW -> resource.proposed.orEmpty()
-            ResourceKind.OBJECT -> view.find(checkNotNull(resource.typeId), checkNotNull(resource.objectId))?.properties
-            else -> null
-        }
-    }
-
     private fun checkScope(tx: Transaction, scope: TransactionScope) {
         if (tx.scope != scope) throw ScopeViolation()
     }
@@ -135,8 +136,11 @@ class TenantModelPolicy(
     }
 
     private fun invalid(failure: PackageFormatException, envelope: PackageEnvelope? = null): ModelCheckReport =
+        invalid(ErrorCode.RULE_PACKAGE_REJECTED, failure.path, envelope)
+
+    private fun invalid(code: ErrorCode, path: String, envelope: PackageEnvelope?): ModelCheckReport =
         ModelCheckReport(
-            listOf(ModelContentError(ErrorCode.RULE_PACKAGE_REJECTED, ruleId(failure.path, envelope), failure.path)),
+            listOf(ModelContentError(code, ruleId(path, envelope), path)),
             emptyList(), RightsRelevant(emptyList(), emptyList(), emptyList()),
         )
 
@@ -149,11 +153,20 @@ class TenantModelPolicy(
     }
 
     private fun ModelRules.relevance(): RightsRelevant = RightsRelevant(
-        rules.flatMap { references(it.condition) }.distinct().sorted(), emptyList(), emptyList(),
+        rules.flatMap { references(it.condition) + references(it.target?.condition) }.distinct().sorted(),
+        rules.flatMap { rule -> (rule.path + rule.target?.path.orEmpty()).map { it.relationId } }.distinct().sorted(),
+        rules.mapNotNull { it.permission }.distinct().sorted(),
     )
 
+    private fun resourceReferences(expr: Expr?): List<String> = when (expr) {
+        is Expr.Attr -> if ('.' in expr.name) emptyList() else listOf(expr.name)
+        is Expr.Call -> expr.args.flatMap(::resourceReferences)
+        else -> emptyList()
+    }
+
     private fun references(expr: Expr?): List<String> = when (expr) {
-        is Expr.Attr -> if (expr.name == "call.permissions") emptyList() else listOf(expr.name)
+        is Expr.Attr -> if (expr.name.startsWith("call.") || expr.name.startsWith("principal.")) emptyList()
+            else listOf(expr.name.substringAfter('.'))
         is Expr.Call -> expr.args.flatMap(::references)
         else -> emptyList()
     }
@@ -161,8 +174,8 @@ class TenantModelPolicy(
     private fun RuleStand.ref() = PackageRef(packageId, version, digest)
 
     private fun evaluate(
-        rules: ModelRules, request: PolicyRequest, properties: () -> Map<String, ObjectValue>?,
-    ): PolicyDecision = attempt { PolicyDecision(rules.decide(request, properties)) }
+        rules: ModelRules, request: PolicyRequest, view: PolicyReadView,
+    ): PolicyDecision = attempt { PolicyDecision(rules.decide(request, view)) }
 
     private fun attempt(work: () -> PolicyDecision): PolicyDecision {
         val started = System.nanoTime()
@@ -186,7 +199,8 @@ class TenantModelPolicy(
     }
 
     private companion object {
-        val MAX_DURATION = TimeUnit.SECONDS.toNanos(1)
+        const val MAX_DURATION_MILLIS = 1_000L
+        val MAX_DURATION = TimeUnit.MILLISECONDS.toNanos(MAX_DURATION_MILLIS)
         val RULE_PATH = Regex("""^\$\.policyModel\.rules\[(\d+)]""")
     }
 }

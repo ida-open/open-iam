@@ -988,6 +988,9 @@ fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance>
 fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long
 fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int): List<ViewRelation>
 }
+interface BudgetedPolicyReadView : PolicyReadView {
+fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T
+}
 data class RelationRef(val relationTypeId: String, val sourceId: UUID, val targetId: UUID)
 fun interface RestrictedRelationSource {
 fun restricted(tx: Transaction, tenantId: TenantId, relations: List<RelationRef>): List<Boolean>

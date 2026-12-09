@@ -33,6 +33,12 @@ interface PolicyReadView {
     fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int): List<ViewRelation>
 }
 
+/** Eine Lesesicht, deren Persistenzadapter auch blockierende Zugriffe im Entscheidungsbudget begrenzt. */
+interface BudgetedPolicyReadView : PolicyReadView {
+    /** Führt einen Entscheidungslesegang aus. Eine überschrittene Frist ist `POLICY_UNAVAILABLE`. */
+    fun <T> withinPolicyBudget(timeoutMillis: Long, work: () -> T): T
+}
+
 /** Beziehung ohne Kennung, wie [RestrictedRelationSource] sie nachfragt (SPEC-341 Nr. 1 f)). */
 data class RelationRef(val relationTypeId: String, val sourceId: UUID, val targetId: UUID)
 

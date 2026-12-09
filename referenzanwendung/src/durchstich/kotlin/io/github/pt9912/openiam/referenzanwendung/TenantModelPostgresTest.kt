@@ -29,7 +29,9 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import java.nio.file.Path
+import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.PreparedStatement
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -53,6 +55,7 @@ class TenantModelPostgresTest {
     private lateinit var scope: TransactionScope.Tenant
     private lateinit var keys: Freigabe
     private lateinit var context: SecurityContext
+    private val receiptRead = java.util.concurrent.atomic.AtomicReference<(() -> Unit)?>()
     private val now = Instant.parse("2099-01-01T00:00:00Z")
 
     @BeforeAll
@@ -65,7 +68,7 @@ class TenantModelPostgresTest {
         tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
         scope = TransactionScope.Tenant(tenant)
         keys = Freigabe(INSTALLATION)
-        app = BlfModelComposition(::connect, INSTALLATION) { now }
+        app = BlfModelComposition(::connect, INSTALLATION, lease = { take -> { observeReceipt(take()) } }) { now }
         app.initialize(Tenant(tenant, TenantState.ACTIVE, 1, now))
         app.allowlist.apply(scope, keys.eintraege)
         context = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null, emptySet(), now, UUID.randomUUID().toString())
@@ -198,9 +201,28 @@ class TenantModelPostgresTest {
     }
 
     @Test
-    fun `ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit`() {
+    fun `regulärer Objektport behält den Modelllesestand bis zum Ende des Aufrufs`() {
         seed()
-        val active = install(packageBytes("fremder-nachweis"))
+        install(packageBytes("lesestand"))
+        val reader = context.copy(permissions = setOf("read"))
+        receiptRead.set { replaceReceiptScope() }
+        try {
+            assertEquals(properties.getValue("x_display_name"), app.objects.get(reader, TYPE, OBJECT_ID).properties["x_display_name"])
+            assertNull(receiptRead.get())
+        } finally {
+            receiptRead.set(null)
+        }
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { app.objects.get(reader, TYPE, OBJECT_ID) }
+    }
+
+    private fun observeReceipt(connection: Connection): Connection = object : Connection by connection {
+        override fun prepareStatement(sql: String): PreparedStatement {
+            if (sql.startsWith("SELECT * FROM blf_rule_package_receipt WHERE")) receiptRead.getAndSet(null)?.invoke()
+            return connection.prepareStatement(sql)
+        }
+    }
+
+    private fun replaceReceiptScope() {
         val sql = "UPDATE blf_rule_package_receipt SET signatures = replace(signatures, ?, ?) WHERE tenant_id = ?"
         connect().use { c ->
             c.prepareStatement(sql).use { s ->
@@ -210,6 +232,13 @@ class TenantModelPostgresTest {
                 assertEquals(1, s.executeUpdate())
             }
         }
+    }
+
+    @Test
+    fun `ein fremder gespeicherter Nachweis behaelt seinen Ladegrund im Audit`() {
+        seed()
+        val active = install(packageBytes("fremder-nachweis"))
+        replaceReceiptScope()
         val decision = app.unitOfWork.execute(scope) { tx ->
             val view = app.policyData.view(tx, scope, null)
             app.policy.decide(view, PolicyRequest(tenant, "object.read",

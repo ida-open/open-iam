@@ -85,6 +85,12 @@ Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neubere
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
 
+Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
+Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen
+zweiten Commit zwischen Modell- und Graphlesung sowie den regulären Objektport. Signierte
+Prozess- und Zeitregeln, fehlende Relationsziele und eine blockierte Graphabfrage belegen
+Entscheidung und Fehlerpfade. Das Produktprofil der IAM-Komposition hat seine eigene Freigabe.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Das Ergebnis gilt für den PostgreSQL-Adapter in der Referenzkomposition mit dem Schema dieses Laufs.
