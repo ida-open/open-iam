@@ -102,14 +102,17 @@ vergessen wird.
 | [slice-301](open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) | Identity-Objektpfad mit Pflichtbindung | SPEC-341, SPEC-366, SPEC-440 |
 | [slice-302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
+| [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
 
 ### Anschlussbedingungen aus der Roadmap
 
 - Für `CO-008` R-19 liefern [Slice 302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
-  Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg. R-19 umfasst außerdem die Annahme
-  und Auswertung der übrigen Ausdrücke nach SPEC-186 und SPEC-460. Die Zuordnung der restlichen Fälle bleibt
-  Bestandteil von [Slice 062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md).
+  Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
+  [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
+  R-19 umfasst außerdem die Annahme und Auswertung der übrigen Ausdrücke nach SPEC-186 und SPEC-460.
+  Die Zuordnung der restlichen Fälle bleibt bei
+  [Slice 062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md).
 
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
   (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und

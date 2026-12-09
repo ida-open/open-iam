@@ -48,8 +48,10 @@ Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R
 Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
 [Slice 302](../open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) zugeordnet. Ihre
-`validate`- und `evaluate`-Einstiege tragen den Ladeaudit aus R-20. Die Annahme der übrigen
-Ausdrücke nach SPEC-186 und SPEC-460 sowie die weiteren Ladepfade bleiben in R-19 und R-20 offen.
+`validate`- und `evaluate`-Einstiege tragen den Ladeaudit aus R-20.
+[Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) führt ihn für `analyzeDependencies`.
+Die Annahme der übrigen Ausdrücke nach SPEC-186 und SPEC-460 sowie der Ladeaudit des Prozessschritts
+und des Aktivierungsauftrags bleiben in R-19 und R-20 offen.
 
 ## 2. Definition of Done
 
