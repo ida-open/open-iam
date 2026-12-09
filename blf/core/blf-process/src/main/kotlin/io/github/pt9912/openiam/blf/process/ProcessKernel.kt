@@ -114,6 +114,7 @@ class ProcessKernel(
     private val declarations = ProcessDeclarations.of(handlers).copy(eventTypes = eventTypes.toList())
     private val loaded = ConcurrentHashMap<String, List<ProcessDefinition>>()
     private val instances = ProcessInstances(records)
+    private val claims = ProcessClaimPlanner(::definition, evaluation)
     private val awaiting = ProcessAwaiting(records, clock, eventRetention, claimSize)
     private val dispatcher = execution?.let {
         ProcessDispatch(unitOfWork, records, tenants, clock, it, claimSize, ::backoff)
@@ -269,18 +270,16 @@ class ProcessKernel(
 
     private data class Due(val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean)
 
-    private fun claimDue(tenantId: TenantId): Due = auditedClaim {
+    private fun claimDue(tenantId: TenantId): Due = auditedClaim(
+        ErrorCode.PERSISTENCE_UNAVAILABLE, { readRemainingDue(tenantId) },
+    ) {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, tenantId)) return@retrying Due(emptyList(), 0, false)
             val now = clock.now()
-            val due = RecordQuery(
-                DUE_INDEX, listOf(text(RUNNING)),
-                to = Bound(RecordValue.DateTime(now), inclusive = true), limit = claimSize,
-            )
-            val page = records.find(tx, tenantId, TABLE, due)
+            val page = records.find(tx, tenantId, TABLE, due(now, claimSize))
             val ordered = page.records.map { instances.decode(tenantId, it) }.sortedBy { it.instanceId.toString() }
-            val candidates = ordered.map { planClaim(tx, it, now) }
+            val candidates = ordered.map { claims.plan(tx, it, now) }
             candidates.filter { it.terminal }.forEach { clearCommands(tx, it.current) }
             val claimed = mutableListOf<ProcessInstance>()
             var progressed = 0
@@ -293,30 +292,19 @@ class ProcessKernel(
         }
     }
 
-    private data class ClaimPlan(
-        val current: ProcessInstance,
-        val definition: ProcessDefinition,
-        val waitChanges: Map<String, RecordValue?>?,
-        val exhausted: Boolean,
-    ) {
-        val terminal: Boolean get() = exhausted ||
-            waitChanges?.get("status") in setOf(TypedValue.Text(COMPLETED), TypedValue.Text(FAILED))
-    }
-
-    private fun planClaim(tx: Transaction, current: ProcessInstance, now: Instant): ClaimPlan {
-        val definition = try {
-            definition(tx, current)
-        } catch (rejection: RejectedRulePackageLoad) {
-            throw ClaimLoadRejected(current, rejection)
+    private fun readRemainingDue(tenantId: TenantId): Due = persistence {
+        retrying(TransactionScope.Tenant(tenantId)) { tx ->
+            val more = active(tx, tenantId) &&
+                records.find(tx, tenantId, TABLE, due(clock.now(), 1)).records.isNotEmpty()
+            Due(emptyList(), 0, more)
         }
-        val step = definition.step(current.currentStep)
-        val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
-        val changes = if (waiting) ProcessWaitingSteps.advance(current, definition, step, now) else null
-        return ClaimPlan(current, definition, changes, !waiting && current.stepAttempts >=
-            (definition.maxAttempts ?: MAX_ATTEMPTS))
     }
 
-    private fun claimOne(tx: Transaction, plan: ClaimPlan, now: Instant): ProcessInstance? {
+    private fun due(now: Instant, limit: Int) = RecordQuery(
+        DUE_INDEX, listOf(text(RUNNING)), to = Bound(RecordValue.DateTime(now), inclusive = true), limit = limit,
+    )
+
+    private fun claimOne(tx: Transaction, plan: ProcessClaimPlan, now: Instant): ProcessInstance? {
         val current = plan.current
         if (plan.waitChanges != null) {
             val locked = records.get(tx, current.tenantId, TABLE,
@@ -351,7 +339,7 @@ class ProcessKernel(
     }
 
     override fun advance(execution: ProcessExecutionRef): ProcessAdvance {
-        val attempt = auditedClaim {
+        val attempt = auditedClaim(afterExhausted = { AdvanceRead(null, null) }) {
             retrying(TransactionScope.Tenant(execution.tenantId)) { tx ->
                 counters.lock(tx, execution.tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val state = tenants.find(tx, execution.tenantId, LockMode.SHARED)?.state
@@ -362,7 +350,7 @@ class ProcessKernel(
                 if (current.status != RUNNING || current.nextRunAt > now) {
                     return@retrying AdvanceRead(null, status(current, now))
                 }
-                val plan = planClaim(tx, current, now)
+                val plan = claims.plan(tx, current, now)
                 if (plan.terminal) clearCommands(tx, current)
                 AdvanceRead(claimOne(tx, plan, now), null)
             }
@@ -495,9 +483,7 @@ class ProcessKernel(
         commandKey: CommandKey?,
         replay: CommandReplay?,
     ): StepOutcome {
-        val ref = StepRef(
-            current.packageId, current.definitionVersion, current.packageDigest, current.definitionId, step.stepId,
-        )
+        val ref = current.stepRef(step.stepId)
         var results = current.results
         val next = when (step) {
             is Step.EvaluateRule -> {
@@ -607,22 +593,45 @@ class ProcessKernel(
             instance.tenantId, instance.correlationId, failure.code, clock.now(), UUID.randomUUID(),
         )
 
-    /** Vor der Übernahme bleibt die Instanz unverändert. Die Abweisung wird nach dem Rollback erfasst. */
-    private fun <T> auditedClaim(work: () -> T): T = try {
+    /** Die Folge-Transaktion schreibt Audit und gegebenenfalls das Ende der erschöpften Instanz. */
+    private fun <T> auditedClaim(
+        workerError: ErrorCode? = null, afterExhausted: () -> T, work: () -> T,
+    ): T = try {
         persistence(work)
     } catch (rejection: ClaimLoadRejected) {
+        recordClaimRejection(rejection)
+        if (rejection.exhausted) afterExhausted()
+        else throw BlfException(workerError ?: rejection.failure.code)
+    }
+
+    private fun recordClaimRejection(rejection: ClaimLoadRejected) {
         val tenantId = rejection.instance.tenantId
         val scope = TransactionScope.Tenant(tenantId)
         val draft = loadRejection(rejection.instance, rejection.failure)
         try {
             retrying(scope) { tx ->
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+                if (rejection.exhausted && !finishExpiredLease(tx, rejection.instance)) return@retrying
                 audit.append(tx, scope, listOf(draft))
             }
         } catch (failure: RuntimeException) {
             loadRejectionAuditUnavailable(rejection.failure.code)
         }
-        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+    }
+
+    private fun finishExpiredLease(tx: Transaction, expired: ProcessInstance): Boolean {
+        if (!active(tx, expired.tenantId)) return false
+        val current = find(tx, ProcessExecutionRef(expired.tenantId, expired.instanceId, expired.correlationId))
+            ?: return false
+        val deadline = current.leaseUntil ?: return false
+        if (current.status != RUNNING || current.leaseVersion != expired.leaseVersion ||
+            current.currentStep != expired.currentStep || deadline != expired.leaseUntil || clock.now() < deadline
+        ) return false
+        clearCommands(tx, current)
+        if (!instances.write(tx, current, mapOf("status" to text(FAILED), "lease_until" to null))) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
+        return true
     }
 
     /** Der Stand vor Ausführung. Das abschließende Compare-and-Set hält die Lease über die gesamte Wirkung. */
@@ -725,9 +734,6 @@ class ProcessKernel(
     private class Resting : RuntimeException()
 
     private class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
-
-    private class ClaimLoadRejected(val instance: ProcessInstance, val failure: RejectedRulePackageLoad) :
-        RuntimeException()
 
     companion object {
         const val TABLE = "blf_process_instance"

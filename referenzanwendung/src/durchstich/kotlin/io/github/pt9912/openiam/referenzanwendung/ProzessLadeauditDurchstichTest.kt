@@ -9,6 +9,8 @@ import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
@@ -55,7 +57,7 @@ class ProzessLadeauditDurchstichTest {
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val freigabe = Freigabe()
-    private val mandanten = Mandanten(2)
+    private val mandanten = Mandanten(3)
     private var offset = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
     private val app = Basiskomposition(connections, clock = clock)
@@ -68,7 +70,7 @@ class ProzessLadeauditDurchstichTest {
     @AfterAll
     fun closeApp() = app.close()
 
-    private fun start(correlationId: String): TenantId {
+    private fun start(correlationId: String, maxAttempts: Int? = null): TenantId {
         val tenant = mandanten.next()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
@@ -89,7 +91,14 @@ class ProzessLadeauditDurchstichTest {
                 it.executeUpdate()
             }
         }
-        val file = Basiskomposition.anzeigenameMitRolle()
+        val definition = Basiskomposition.anzeigenameMitRolle()
+        val file = if (maxAttempts == null) definition else {
+            val marker = "\"id\": \"rolle_bei_anlage\","
+            val packageText = definition.decodeToString()
+            check(marker in packageText)
+            packageText.replaceFirst(marker, "$marker \"retryPolicy\": {\"maxAttempts\": \"$maxAttempts\"},")
+                .encodeToByteArray()
+        }
         val stand = app.rules.submit(context, file, freigabe.nachweis(tenant, file)).stand
         app.rules.activate(context, stand.packageId, stand.version, stand.digest)
         val properties = mapOf(
@@ -131,12 +140,7 @@ class ProzessLadeauditDurchstichTest {
         val log = ChainedAuditWriter(
             PostgresAuditLog(Basiskomposition.INSTALLATION_ID), Basiskomposition.INSTALLATION_ID, clock,
         )
-        val failingAudit = object : AuditWriter {
-            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
-                log.append(tx, scope, events)
-                throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-            }
-        }
+        val failingAudit = faultingAudit(log) { true }
         val initial = instances(tenant).single()
         val failed = assertThrows<BlfException> { loadWorker(stand, failingAudit).runLoadStep(tenant) }
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failed.code)
@@ -145,12 +149,8 @@ class ProzessLadeauditDurchstichTest {
         assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
         assertEquals(0, loadWorker(stand, log).runLoadStep(tenant).processed)
 
-        val previous = offset
-        try {
-            offset += ProcessKernel.STEP_TIMEOUT.plusSeconds(1)
+        withExpiredClock {
             assertEquals(1, loadWorker(stand, log).runLoadStep(tenant).processed)
-        } finally {
-            offset = previous
         }
         val event = rejectedLoads(tenant).single()
         assertEquals("RULE_PACKAGE_CHANGE", event.action)
@@ -175,18 +175,105 @@ class ProzessLadeauditDurchstichTest {
             PostgresAuditLog(Basiskomposition.INSTALLATION_ID), Basiskomposition.INSTALLATION_ID, clock,
         )
         val initial = instances(tenant).single()
+        val ref = executionRef(tenant)
+        val failing = loadWorker(stand, faultingAudit(log) { true }, rejectBeforeClaim = true)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { failing.advance(ref) }.code)
+        assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
         val worker = loadWorker(stand, log, rejectBeforeClaim = true)
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { worker.advance(ref) }.code)
+        val first = rejectedLoads(tenant).single()
+        assertEquals(ref.correlationId, first.correlationId)
+        assertEquals(stand.digest, first.ruleApproval?.digest)
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.runLoadStep(tenant) }.code)
+        assertEquals(2, rejectedLoads(tenant).size)
         assertEquals(initial, instances(tenant).single())
         assertLoadHadNoEffect(tenant)
-        assertEquals(stand.digest, rejectedLoads(tenant).single().ruleApproval?.digest)
     }
 
-    private fun loadWorker(stand: RuleStand, audit: AuditWriter, rejectBeforeClaim: Boolean = false): ProcessKernel {
+    @Test
+    fun `nach letztem Versuch folgt FAILED erst mit dauerhafter Ladeabweisung im Audit`() {
+        val correlationId = UUID.randomUUID().toString()
+        val tenant = start(correlationId, maxAttempts = 1)
+        val ref = executionRef(tenant)
+        val scope = TransactionScope.Tenant(tenant)
+        val catalog = app.rules as CatalogView
+        val stand = app.unitOfWork.execute(scope) { tx -> catalog.activeStands(tx, tenant).single() }
+        val log = ChainedAuditWriter(
+            PostgresAuditLog(Basiskomposition.INSTALLATION_ID), Basiskomposition.INSTALLATION_ID, clock,
+        )
+        var auditUnavailable = true
+        var readUnavailable = false
+        val worker = loadWorker(stand, faultingAudit(log) { auditUnavailable }) {
+            if (readUnavailable) TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            else RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.advance(ref) }.code)
+        val expired = instances(tenant).single()
+        val expiredLease = lease(tenant)
+        checkNotNull(expiredLease.second)
+        assertEquals("RUNNING", expired.status)
+        assertEquals(1L, expired.attempts)
+        assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
+
+        withExpiredClock {
+            readUnavailable = true
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.advance(ref) }.code)
+            assertEquals(expired, instances(tenant).single())
+            assertEquals(expiredLease, lease(tenant))
+            readUnavailable = false
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.runLoadStep(tenant) }.code)
+            assertEquals(expired, instances(tenant).single())
+            assertEquals(expiredLease, lease(tenant))
+            assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
+            auditUnavailable = false
+            assertEquals(ProcessNext.DONE, worker.advance(ref).next)
+            assertEquals(expired.copy(status = "FAILED"), instances(tenant).single())
+            assertEquals(expiredLease.first to null, lease(tenant))
+            assertEquals(ProcessNext.DONE, worker.advance(ref).next)
+        }
+        val event = rejectedLoads(tenant).single()
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.reasonCode)
+        assertEquals(stand.digest, event.ruleApproval?.digest)
+        assertEquals(correlationId, event.correlationId)
+        assertLoadHadNoEffect(tenant)
+    }
+
+    private fun withExpiredClock(work: () -> Unit) {
+        val previous = offset
+        try {
+            offset += ProcessKernel.STEP_TIMEOUT.plusSeconds(1)
+            work()
+        } finally {
+            offset = previous
+        }
+    }
+
+    private fun executionRef(tenant: TenantId): ProcessExecutionRef =
+        query("SELECT instance_id, correlation_id FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
+            ProcessExecutionRef(tenant, it.getObject(1, UUID::class.java), it.getString(2))
+        }.single()
+
+    private fun lease(tenant: TenantId): Pair<Long, Instant?> =
+        query("SELECT lease_version, lease_until FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
+            it.getLong(1) to it.getTimestamp(2)?.toInstant()
+        }.single()
+
+    private fun faultingAudit(log: AuditWriter, unavailable: () -> Boolean): AuditWriter =
+        object : AuditWriter {
+            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+                log.append(tx, scope, events)
+                if (unavailable()) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            }
+        }
+
+    private fun loadWorker(
+        stand: RuleStand, audit: AuditWriter, rejectBeforeClaim: Boolean = false,
+        failure: () -> RuntimeException = { RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) },
+    ): ProcessKernel {
         val catalog = app.rules as CatalogView
         val unavailable = object : CatalogView by catalog {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? =
-                throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+                throw failure()
         }
         return ProcessKernel(
             app.unitOfWork, app.tenants, PostgresRecordStore(), if (rejectBeforeClaim) unavailable else catalog,

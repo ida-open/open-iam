@@ -47,6 +47,7 @@ Thread- und Transaktionsbindung des Handles für ein unverändertes Update.
 
 Das Ladeaudit von Prozess und Aktivierungsarbeit prüft gebundenen Paketstand, Korrelationskennung,
 Rollback bei Ausfall der Audit-Datenhaltung und die ausbleibende Fachwirkung beim nächsten Versuch.
+Nach Ende der letzten Prozess-Lease prüft der Fall die gemeinsame Festschreibung von Abweisung und Endzustand.
 
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
 die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die gespeicherte

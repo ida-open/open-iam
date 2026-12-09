@@ -113,7 +113,8 @@ begrenzen Sie diesen Zugriff und die Rate der Aufrufe.
 Beim Prozessschritt trägt der Eintrag die Korrelationskennung der Instanz. Bei der fälligen Aktivierungsarbeit
 trägt er die aus dem Auftrag gebildete Systemkennung. Diese Kennung bleibt bei weiteren Versuchen desselben
 Auftrags gleich. Scheitert der Audit-Commit, meldet der Aufruf `PERSISTENCE_UNAVAILABLE` und die Arbeit bleibt
-für einen weiteren Versuch offen.
+für einen weiteren Versuch offen. Am Ende des Versuchsbudgets prüft die Prozessarbeit den gebundenen Stand bei
+abgelaufener Lease erneut. Eine bestätigte Ladeabweisung hält sie gemeinsam mit dem Endzustand fest.
 
 ## Prüfen, was Regeln zu einer Änderung sagen
 

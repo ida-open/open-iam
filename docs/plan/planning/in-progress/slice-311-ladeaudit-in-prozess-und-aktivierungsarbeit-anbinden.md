@@ -87,7 +87,10 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Prozessinstanz führt Paketversion, Digest und Korrelationskennung. Die Prüfung dieses Stands kann beim
   Einlesen der Definition vor der Übernahme oder in der Schrittauswertung abweisen. Beide Einstiege tragen
   den typisierten Ladefehler über den Rollback zum Audit. Die bereits übernommene Instanz benutzt ihre
-  bestehende Lease und Wiederholung. Eine Abweisung vor der Übernahme hat noch keine Lease.
+  bestehende Lease und Wiederholung. Bei erschöpftem Budget prüft die nächste Übernahme aus der abgelaufenen
+  Lease den gebundenen Stand über den lesenden Auswertungsvertrag erneut. Bestätigt dieser die Ladeabweisung, enden
+  Instanz und Audit im selben Commit. Vor der Übernahme meldet `advance` nach dem Audit den ursprünglichen
+  Abweisungscode. Hintergrundarbeit beantwortet einen nicht ausführbaren Vorgang gemäß SPEC-486.
 - Der Aktivierungsworker liest den über Paket und Sequenz gebundenen Stand vor Cursor und Objektaufträgen.
   Seine bisherige Fehlerantwort bleibt `PERSISTENCE_UNAVAILABLE`. Der Ladefehler trägt den geprüften Stand und
   der abgewiesene Lauf schreibt das Audit erst nach dem Rollback. Die UUID-Korrelation des fälligen
