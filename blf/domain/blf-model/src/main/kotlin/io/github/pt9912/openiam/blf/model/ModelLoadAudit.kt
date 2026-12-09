@@ -33,3 +33,11 @@ fun RejectedStand.loadRejection(
     occurredAt = occurredAt, correlationId = correlation, outcome = "REJECTED",
     reasonCode = reason.name, ruleApproval = RuleApprovalChange(RuleApprovalTransition.LOADED, version, digest),
 )
+
+/** Die Diagnose einer gescheiterten Audit-Transaktion führt den Code der Ladeabweisung. */
+fun loadRejectionAuditUnavailable(code: ErrorCode): Nothing {
+    loadAuditLog.log(System.Logger.Level.WARNING, "Audit der Ladeabweisung unverfügbar: {0}", code)
+    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+}
+
+private val loadAuditLog = System.getLogger("open-iam.rule-load")

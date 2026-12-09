@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
@@ -12,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Effect
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 
@@ -38,8 +40,11 @@ class ProcessStepEvaluation(
     ): StepInputs {
         val stand = stands.of(tx, tenantId, RuleVersion(step.packageId, step.version))
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${step.packageId}: Stand fehlt")
-        if (stand.stand.digest != step.digest)
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, step.packageId)
+        if (stand.stand.digest != step.digest) {
+            throw RejectedRulePackageLoad(
+                RejectedStand(step.packageId, step.version, step.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+            )
+        }
         val definition = stand.processes.firstOrNull { it.id == step.definitionId }
             ?: throw BlfException(
                 ErrorCode.EVALUATION_ERROR,

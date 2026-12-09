@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
@@ -32,6 +33,8 @@ import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -50,6 +53,8 @@ import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
@@ -218,6 +223,46 @@ class RuleActivationPostgresTest {
         }.code)
         assertEquals(openBefore, open())
         assertEquals(jobsBefore, listed())
+        assertLoadedRejection(first, rejectedLoads().single())
+    }
+
+    @Test
+    fun `Ladeaudit der Aktivierungsgruppe rollt bei Speicherausfall zurueck und behaelt seine Korrelation`() =
+        with(Scene("activation-load-audit-retry")) {
+            val stand = activate(submit("1"))
+            assertEquals(WorkResult(groupSize, true), group(worker()))
+            val pending = open()
+            val jobs = listed()
+            failAudit = true
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { group(rejecting(stand)) }.code)
+            failAudit = false
+            assertTrue(rejectedLoads().isEmpty())
+            assertEquals(pending, open())
+            assertEquals(jobs, listed())
+
+            loadAuditConflicts = 1
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { group(rejecting(stand)) }.code)
+            val first = rejectedLoads().single()
+            assertLoadedRejection(stand, first)
+            assertEquals(first.correlationId, UUID.fromString(first.correlationId).toString())
+            assertEquals(pending, open())
+            assertEquals(jobs, listed())
+
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { group(rejecting(stand)) }.code)
+            val again = rejectedLoads().last()
+            assertLoadedRejection(stand, again)
+            assertEquals(2, rejectedLoads().size)
+            assertEquals(first.correlationId, again.correlationId)
+            assertTrue(first.auditId != again.auditId)
+        }
+
+    private fun assertLoadedRejection(stand: RuleStand, event: AuditEventDraft) {
+        assertEquals(Actor("system", "catalog"), event.actor)
+        assertEquals("RULE_PACKAGE_CHANGE", event.action)
+        assertEquals(stand.packageId, event.objectRef.id)
+        assertEquals("REJECTED", event.outcome)
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.reasonCode)
+        assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest), event.ruleApproval)
     }
 
     @Test
@@ -275,6 +320,7 @@ class RuleActivationPostgresTest {
         val store = PostgresRecalculationStore()
         var failBeforeCommit = false
         var failAudit = false
+        var loadAuditConflicts = 0
         private val unit = object : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = db.execute(scope) { tx ->
                 val result = work(tx)
@@ -287,6 +333,10 @@ class RuleActivationPostgresTest {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
                 log.append(tx, scope, events)
                 if (failAudit) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+                if (loadAuditConflicts > 0) {
+                    loadAuditConflicts--
+                    throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                }
             }
         }
         val catalog = newCatalog()
@@ -307,8 +357,25 @@ class RuleActivationPostgresTest {
 
         fun worker(jobs: RecalculationStore = store, catalog: RulePackageCatalog = this.catalog) =
             RuleActivationWork(
-                db, tenants, jobs, objects, catalog::activationStand, clock, counters, { true }, groupSize,
+                db, tenants, jobs, objects, catalog::activationStand, clock, counters, { true }, audit, groupSize,
             )
+
+        fun rejecting(stand: RuleStand) = RuleActivationWork(
+            db, tenants, store, objects,
+            { _, tenantId, packageId, sequence ->
+                assertEquals(tenant, tenantId)
+                assertEquals(stand.packageId, packageId)
+                assertEquals(stand.sequence, sequence)
+                throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+            },
+            clock, counters, { true }, audit, groupSize,
+        )
+
+        fun rejectedLoads(): List<AuditEventDraft> = read { tx ->
+            PostgresAuditChainStore(INSTALLATION).records(tx, TransactionScope.Tenant(tenant), null, 100)
+                .map { it.event.draft }
+                .filter { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
+        }
 
         fun racingWorker(): RuleActivationWork {
             val ready = CountDownLatch(2)
@@ -325,7 +392,7 @@ class RuleActivationPostgresTest {
                 }
             }
             return RuleActivationWork(
-                db, tenants, store, racing, catalog::activationStand, clock, counters, { true }, groupSize,
+                db, tenants, store, racing, catalog::activationStand, clock, counters, { true }, audit, groupSize,
             )
         }
 
@@ -356,7 +423,7 @@ class RuleActivationPostgresTest {
                     calls += "stand"
                     catalog.activationStand(tx, tenantId, packageId, sequence)
                 },
-                clock, observedCounters, { true }, groupSize,
+                clock, observedCounters, { true }, audit, groupSize,
             )
             assertEquals(WorkResult(groupSize, true), group(worker))
             return calls

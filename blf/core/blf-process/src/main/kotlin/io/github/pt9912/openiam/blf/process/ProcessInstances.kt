@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -39,6 +40,9 @@ data class ProcessInstance(
 
     fun matched(): Map<String, Boolean> = results.associate { it.stepId to it.matched }
 }
+
+internal fun ProcessInstance.stepRef(stepId: String) =
+    StepRef(packageId, definitionVersion, packageDigest, definitionId, stepId)
 
 /** Persistenter Instanzstand und Compare-and-Set für seinen aktiven Schritt. */
 internal class ProcessInstances(private val records: RecordStore) {

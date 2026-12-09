@@ -543,7 +543,7 @@ class RulePackageCatalog private constructor(
         val key = listOf(text(packageId), text(stand.version), text(stand.digest))
         val lifecycle = records.get(tx, tenantId, LIFECYCLE, key, LockMode.NONE) ?: return null
         if (text(lifecycle, "status") !in setOf(PUBLISHED, RETIRED)) return null
-        content.regular(tx, tenantId, stand, receipt)
+        checkedLoad(stand) { content.regular(tx, tenantId, stand, receipt) }
         return stand
     }
 

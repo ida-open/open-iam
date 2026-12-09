@@ -122,7 +122,7 @@ class BlfModelComposition(
         readUnitOfWork = policyReads, correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
-        unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,
+        unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get, audit,
         groupSize = eventCausesCleanupBatchSize,
     )
     private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
