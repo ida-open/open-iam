@@ -107,6 +107,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine frühzeitige Zeitüberschreitung in einem Paritätslauf muss als Ausführungsfehler erkennbar bleiben.
+- Die Betriebsfolge eines unverändert weitergereichten `java.lang.Error` am Worker-Einstieg bleibt nach
+  SPEC-382 Nr. 1 b), SPEC-486 und SPEC-531 offen. Vor einer Änderung an der Fehlerbehandlung klärt der
+  Architect mit dem Betreiber, wie ein betroffener Worker endet, wie der Neustart erfolgt und welche
+  Wiederaufnahme der Lease vorgesehen ist. Quelle
+  [Slice 062](../in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md) §6.
 
 ## 7. Closure-Notiz
 

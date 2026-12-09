@@ -59,6 +59,8 @@ Befehl verfügbar. Die Wahl und ihre Sperren verhindern die Zuweisung aus dem Be
 - Ablage und Lesen der Versionsherkunft liefert
   [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
   Dieser Slice erzeugt Positions- und Wegbelege für Prozessschreibungen und verwendet sie bei der Kandidatenwahl.
+- Die eigenständig lieferbare Katalogprüfung der Rückkehrbereiche trägt
+  [Slice 313](../in-progress/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md).
 
 ## 2. Definition of Done
 
@@ -73,8 +75,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       K-2 mit fremd beeinflusstem Wert oder Wegbedingung, die gültige Eigenwirkung und den N-Fallback.
 - [ ] Wegwechsel, Folgeinstanz und Audit sind atomar mit den Sperren nach SPEC-386 Nr. 6. Die Fälle unterscheiden
       Replay, neue relevante Fremdänderung und unveränderte Rückwechselgrundlage. Herkunftslücke mit Endfehler
-      und vorübergehender Lesefehler haben getrennte Ausgänge. Die Definition weist erneut erreichbares
-      `CREATE_OBJECT` auch über implizites `next` ab. Restliste R-15 und R-16 der Carveouts bleiben gebunden.
+      und vorübergehender Lesefehler haben getrennte Ausgänge. Restliste R-15 und R-16 der Carveouts bleiben gebunden.
 - [ ] Fälle mit erzwungener Reihenfolge laufen am produktiven `advance`, mit gezielten Gegenproben und
       `make durchstich` sowie `make durchstich-ganzer-weg` nach
       [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
@@ -113,6 +114,8 @@ und vorübergehende Lesefehler. Die gemeinsame Schrittausführung aus
 [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) hält Lease und Command-ID.
 K-1 und K-2 prüfen die tatsächlich gelesenen Positionen sowie die Wegbedingung. Die Sperrfolge
 gilt vor der Kandidatenauswertung. Nur der gewählte Befehl erzeugt eine Fachwirkung.
+Die Kandidatenauswertung verwendet den Vertrag aus SPEC-457 Nr. 5. Der bestehende Aufruf und der
+JVM-Vertrag von `StepInputs` bleiben für bisherige Aufrufer erhalten.
 
 ## 4. Trigger
 
@@ -138,6 +141,9 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Für K-1 und K-2 steht der produktive Schritt- und Warteereignispfad aus
 [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) bereit.
+Die Paketzulassung aus [Slice 313](../in-progress/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md)
+und die echten geschützten Rollenbefehle aus
+[Slice 300](../open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) sind eingebunden.
 DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
