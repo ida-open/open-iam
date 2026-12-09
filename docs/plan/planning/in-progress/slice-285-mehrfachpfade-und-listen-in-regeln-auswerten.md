@@ -74,9 +74,19 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `RuleChecker`, `Evaluator` und typisierte Schreibwerte | update | Mehrfachpfade, Dezimalwerte und Reihenfolge nach REG-E2E-016 |
-| `ObjectValue`, Typregistratur/Snapshot, PostgreSQL-Objektwertabbildung | update | `LIST<DECIMAL>` von der Deklaration bis zu Rücklesen und Historie, Schemaformat `json` |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `RulePackageReader`, `RuleChecker`, `RelationExpressionReads`, `Evaluator` | update | Mehrfachpfade, Dezimalwerte und Reihenfolge nach REG-E2E-016 |
+| `RecalculationPreparation`, `ObjectComponent`, `ObjectSnapshotValidation`, `ObjectCommandContent` | update | Typisierte Schreibwerte, elementweise Grenzen und Befehls-Digest |
+| `ObjectValue`, `TypeMapping`, `AttributeReader`, `RegisteredObjectValues` | update | `LIST<DECIMAL>` von der Deklaration bis zu Rücklesen und Historie, Schemaformat `json` |
+| `MultiRelationPathDurchstichTest`, Modell-, Katalog- und Kernproben | neu / update | Mehrfachpfade, Decoder, Grenzen und Bestandsvektoren |
+| `harness/README.md`, `harness/sensors/durchstich.md`, Port-Signaturstand | update | Prüfabdeckung und neuer portabler Werttyp |
+
+Der skalare Vorgänger prüft den Zieltyp über die skalare Attributsicht und reserviert je Pfadschritt genau ein
+Ziel. Die Typprüfung verwendet künftig die Deklaration samt Elementtyp. Der Worker liest Mehrfachschritte in
+begrenzten Seiten und zählt die Wege bis zum Endattribut. Die Tests unterscheiden Wertsortierung von
+Kennungssortierung und den leeren Listenwert vom fehlenden Attribut. Die Zahlengrenzen prüfen getrennt die
+Auswertung und die Zieldeklaration. Die Adapterproben vergleichen die Sprachwerte mit den rohen JSON-Werten
+von Objektspalte und Historie. Die Rückwärtssuche für Mehrfachpfade folgt in einem
+Folge-Slice. Der Durchstich plant den Folgeauftrag über ein lokal gelesenes Attribut ein.
 
 ## 4. Trigger
 

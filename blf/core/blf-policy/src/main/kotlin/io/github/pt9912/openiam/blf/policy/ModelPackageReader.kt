@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.policy
 
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -92,8 +91,8 @@ internal class ModelPackageReader(private val snapshot: (String) -> SchemaSnapsh
 
     private fun expressionType(expr: Expr, type: SchemaSnapshot?, path: String): ExpressionType = when (expr) {
         is Expr.Literal -> when (expr.type) {
-            AttributeType.TEXT -> ExpressionType.TEXT
-            AttributeType.BOOLEAN -> ExpressionType.BOOLEAN
+            DataType.TEXT -> ExpressionType.TEXT
+            DataType.BOOLEAN -> ExpressionType.BOOLEAN
             else -> malformed(path, "Literaltyp im Profil unzulässig")
         }
         is Expr.Attr -> sourceType(expr, type, path)

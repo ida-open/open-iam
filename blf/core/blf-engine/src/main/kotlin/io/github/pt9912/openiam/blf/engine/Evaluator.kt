@@ -1,6 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import java.util.Arrays
 import java.util.Locale
 
 /**
@@ -20,7 +21,10 @@ import java.util.Locale
  * als Text in Kleinschreibung.
  */
 object Evaluator {
-    fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? = evaluate(expr, resource, emptyMap())
+    fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? =
+        evaluate(expr, resource, emptyMap())?.let {
+            it as? TypedValue ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Ausdruck liefert keinen Skalarwert")
+        }
 
     internal fun evaluate(
         expr: Expr,
@@ -28,7 +32,7 @@ object Evaluator {
         related: Map<List<String>, ResolvedRelationPath>,
         uuidAttributes: Set<String> = emptySet(),
         budget: ExpressionBudget = ExpressionBudget(),
-    ): TypedValue? {
+    ): ObjectValue? {
         budget.input(resource, uuidAttributes)
         return evaluate(expr, Input(resource, related, uuidAttributes, budget), 1).value
     }
@@ -40,12 +44,12 @@ object Evaluator {
         val budget: ExpressionBudget,
     )
 
-    private class Evaluated(val value: TypedValue?, val uuid: Boolean = false)
+    private class Evaluated(val value: ObjectValue?, val uuid: Boolean = false)
 
     private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
         input.budget.step(depth + ((expr as? Expr.Attr)?.path?.size ?: 0))
         val result = when (expr) {
-            is Expr.Literal -> Evaluated(expr.value, expr.type == AttributeType.UUID)
+            is Expr.Literal -> Evaluated(expr.value, expr.type == DataType.UUID)
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
@@ -62,8 +66,27 @@ object Evaluator {
             ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
         input.budget.inputBytes(path.inputBytes)
         path.failure?.let { throw it }
-        val target = path.target ?: return Evaluated(null)
-        return readFrom(expr.name, target, path.uuidAttributes, input.budget)
+        val collection = path.collectionEnd
+        if (collection == null) {
+            val target = path.targets.singleOrNull() ?: return Evaluated(null)
+            return readFrom(expr.name, target, path.uuidAttributes, input.budget)
+        }
+        val type = collection.propertyDefinitions.firstOrNull { it.attributeId == expr.name }?.dataType
+            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Kein Attribut des Zieltyps")
+        val elements = path.targets.mapNotNull { readFrom(expr.name, it, path.uuidAttributes, input.budget).value }
+        return Evaluated(sortedCollection(type, elements))
+    }
+
+    private fun sortedCollection(type: DataType, elements: List<ObjectValue>): ObjectValue = when (type) {
+        DataType.TEXT -> {
+            val texts = elements.map { text(it) }
+            val encoded = texts.map { it to it.toByteArray(Charsets.UTF_8) }
+            val ordered = encoded.sortedWith { left, right -> Arrays.compareUnsigned(left.second, right.second) }
+            ObjectValue.TextList(ordered.map { it.first })
+        }
+        DataType.INTEGER -> ObjectValue.IntegerList(elements.map { (it as TypedValue.Integer).value }.sorted())
+        DataType.DECIMAL -> ObjectValue.DecimalList(elements.map { (it as ObjectValue.Decimal).value }.sorted())
+        else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Keine portable Listenform des Elementtyps")
     }
 
     private fun readFrom(
@@ -73,8 +96,7 @@ object Evaluator {
         if (name == Expr.Attr.ID) return Evaluated(TypedValue.Text(resource.id.toString()), uuid = true)
         return when (val value = resource.properties[name]) {
             null -> Evaluated(null)
-            is TypedValue -> Evaluated(value, name in uuidAttributes)
-            else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Attributtyp wird nicht ausgewertet")
+            else -> Evaluated(value, name in uuidAttributes)
         }
     }
 
@@ -90,13 +112,13 @@ object Evaluator {
         }
     }
 
-    private fun call(op: String, args: List<TypedValue?>, nodes: List<Expr>): TypedValue? = when (op) {
+    private fun call(op: String, args: List<ObjectValue?>, nodes: List<Expr>): TypedValue? = when (op) {
         "isNull" -> TypedValue.Bool(args.single() == null)
-        "exists" -> TypedValue.Bool(args.single() != null).also { check(nodes.single() is Expr.Attr) }
+        "exists" -> TypedValue.Bool(hasValue(args.single())).also { check(nodes.single() is Expr.Attr) }
         else -> if (args.any { it == null }) null else present(op, args.map { it!! })
     }
 
-    private fun present(op: String, args: List<TypedValue>): TypedValue = when (op) {
+    private fun present(op: String, args: List<ObjectValue>): TypedValue = when (op) {
         "concat" -> TypedValue.Text(args.joinToString("") { text(it) })
         "trim" -> TypedValue.Text(trim(text(args.single())))
         "lower" -> TypedValue.Text(text(args.single()).lowercase(Locale.ROOT))
@@ -109,9 +131,17 @@ object Evaluator {
         else -> error("Operation ohne Typprüfung: $op")
     }
 
-    private fun text(value: TypedValue): String = (value as TypedValue.Text).value
+    private fun hasValue(value: ObjectValue?): Boolean = when (value) {
+        null -> false
+        is ObjectValue.TextList -> value.values.isNotEmpty()
+        is ObjectValue.IntegerList -> value.values.isNotEmpty()
+        is ObjectValue.DecimalList -> value.values.isNotEmpty()
+        else -> true
+    }
 
-    private fun bool(value: TypedValue): Boolean = (value as TypedValue.Bool).value
+    private fun text(value: ObjectValue): String = (value as TypedValue.Text).value
+
+    private fun bool(value: ObjectValue): Boolean = (value as TypedValue.Bool).value
 
     private fun trim(value: String): String {
         var start = 0
@@ -156,11 +186,18 @@ internal class ExpressionBudget(
         if (inputBytes > maxInputBytes) throw EvaluationBudgetExceeded("maxInputBytes")
     }
 
-    fun value(value: TypedValue?, uuid: Boolean = false) {
+    fun value(value: ObjectValue?, uuid: Boolean = false) {
         if (value != null && sizeOf(value, uuid) > maxValueBytes) throw EvaluationBudgetExceeded("maxValueBytes")
+        val validDecimal = when (value) {
+            is ObjectValue.Decimal -> value.value.precision() <= MAX_DECIMAL_DIGITS
+            is ObjectValue.DecimalList -> value.values.all { it.precision() <= MAX_DECIMAL_DIGITS }
+            else -> true
+        }
+        if (!validDecimal) throw BlfException(ErrorCode.EVALUATION_ERROR, "Dezimalwert überschreitet 38 Stellen")
     }
 
     companion object {
+        private const val MAX_DECIMAL_DIGITS = 38
         private const val ENGINE_MAX_STEPS = 100_000
         private const val ENGINE_MAX_INPUT_BYTES = 1_048_576L
         private const val ENGINE_MAX_VALUE_BYTES = 1_048_576L
@@ -175,6 +212,7 @@ internal class ExpressionBudget(
             is TypedValue.Integer, is ObjectValue.Decimal, is ObjectValue.Date, is ObjectValue.DateTime -> 8
             is ObjectValue.TextList -> value.values.sumOf(::utf8Bytes)
             is ObjectValue.IntegerList -> value.values.size * 8L
+            is ObjectValue.DecimalList -> value.values.size * 8L
             UndeterminedValue -> 0
         }
 

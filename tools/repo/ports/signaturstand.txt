@@ -623,11 +623,7 @@ import java.time.Instant
 import java.time.LocalDate
 sealed interface ObjectValue {
 class Decimal(value: BigDecimal) : ObjectValue {
-val value: BigDecimal = try {
-value.stripTrailingZeros()
-} catch (_: ArithmeticException) {
-value
-}
+val value: BigDecimal = normalizedDecimal(value)
 override fun equals(other: Any?): Boolean = other is Decimal && value == other.value
 override fun hashCode(): Int = value.hashCode()
 }
@@ -643,6 +639,14 @@ val values: List<Long> = java.util.List.copyOf(values)
 override fun equals(other: Any?): Boolean = other is IntegerList && values == other.values
 override fun hashCode(): Int = values.hashCode()
 }
+class DecimalList(values: List<BigDecimal>) : ObjectValue {
+val values: List<BigDecimal> = java.util.List.copyOf(values.map(::normalizedDecimal))
+override fun equals(other: Any?): Boolean = other is DecimalList && values == other.values
+override fun hashCode(): Int = values.hashCode()
+}
+}
+catch (_: ArithmeticException) {
+value
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectWriter.kt
 package io.github.pt9912.openiam.blf.api

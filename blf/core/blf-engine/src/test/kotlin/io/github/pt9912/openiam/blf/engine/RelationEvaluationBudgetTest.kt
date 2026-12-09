@@ -26,7 +26,7 @@ class RelationEvaluationBudgetTest {
     fun `das vorbereitete Pfadbild trägt Ergebnis und Eingabebytes`() {
         val attr = Expr.Attr("name", listOf("next"))
         val target = source.copy(properties = mapOf("name" to TypedValue.Text("Ende")))
-        val prepared = ResolvedRelationPath(target, 4L)
+        val prepared = ResolvedRelationPath(listOf(target), 4L)
         assertEquals(TypedValue.Text("Ende"), Evaluator.evaluate(attr, source, mapOf(attr.path to prepared)))
         assertLimit("maxInputBytes") {
             Evaluator.evaluate(attr, source, mapOf(attr.path to prepared.copy(inputBytes = 1_048_577L)))
@@ -55,7 +55,7 @@ class RelationEvaluationBudgetTest {
         val identity = Expr.Attr(Expr.Attr.ID)
         val literal = Expr.Literal(AttributeType.UUID, uuid)
         val path = Expr.Attr("reference", listOf("next"))
-        val image = mapOf(path.path to ResolvedRelationPath(field, 16, uuidAttributes = setOf("reference")))
+        val image = mapOf(path.path to ResolvedRelationPath(listOf(field), 16, uuidAttributes = setOf("reference")))
         fun budget() = ExpressionBudget(maxInputBytes = 16, maxValueBytes = 16)
         assertEquals(uuid, Evaluator.evaluate(identity, source, emptyMap(), budget = budget()))
         assertEquals(uuid, Evaluator.evaluate(attr, field, emptyMap(), setOf("reference"), budget()))

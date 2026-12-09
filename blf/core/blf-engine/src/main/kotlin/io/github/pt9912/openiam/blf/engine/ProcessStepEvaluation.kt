@@ -62,7 +62,7 @@ class ProcessStepEvaluation(
                 matched = null,
                 decisionId = null,
                 values = current.fields.mapValues { (name, expr) ->
-                    Evaluator.evaluate(expr, subject, emptyMap(), uuidAttributes)
+                    (Evaluator.evaluate(expr, subject, emptyMap(), uuidAttributes) as? TypedValue)
                         ?: throw BlfException(
                             ErrorCode.EVALUATION_ERROR,
                             "${step.definitionId}/${step.stepId}: Feld $name fehlt",

@@ -8,11 +8,7 @@ import java.time.LocalDate
 sealed interface ObjectValue {
     /** Exakte Dezimalzahl. Nachgestellte Dezimalnullen ändern den Wert nicht. */
     class Decimal(value: BigDecimal) : ObjectValue {
-        val value: BigDecimal = try {
-            value.stripTrailingZeros()
-        } catch (_: ArithmeticException) {
-            value
-        }
+        val value: BigDecimal = normalizedDecimal(value)
 
         override fun equals(other: Any?): Boolean = other is Decimal && value == other.value
 
@@ -38,4 +34,19 @@ sealed interface ObjectValue {
 
         override fun hashCode(): Int = values.hashCode()
     }
+
+    /** Geordnete exakte Dezimalwerte. Dezimalnullen ändern den Wert eines Elements nicht. */
+    class DecimalList(values: List<BigDecimal>) : ObjectValue {
+        val values: List<BigDecimal> = java.util.List.copyOf(values.map(::normalizedDecimal))
+
+        override fun equals(other: Any?): Boolean = other is DecimalList && values == other.values
+
+        override fun hashCode(): Int = values.hashCode()
+    }
+}
+
+private fun normalizedDecimal(value: BigDecimal): BigDecimal = try {
+    value.stripTrailingZeros()
+} catch (_: ArithmeticException) {
+    value
 }

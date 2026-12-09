@@ -1,7 +1,7 @@
 package io.github.pt9912.openiam.blf.rules
 
 import io.github.pt9912.openiam.blf.api.AttributeRead
-import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -42,6 +42,12 @@ data class RuleDependency(
  * `PROCESS_DEFINITION_INVALID`.
  */
 object RuleChecker {
+    private data class ValueType(val type: DataType, val elementType: DataType? = null)
+
+    private val text = ValueType(DataType.TEXT)
+    private val boolean = ValueType(DataType.BOOLEAN)
+    private val listElements = setOf(DataType.TEXT, DataType.INTEGER, DataType.DECIMAL)
+    private val evaluatedTypes = listElements + setOf(DataType.BOOLEAN, DataType.UUID, DataType.LIST)
     /** Prüft Typen und Zyklen innerhalb des Pakets und liefert seinen `dependencyGraph`. */
     fun check(
         pkg: RulePackage,
@@ -58,12 +64,12 @@ object RuleChecker {
                         val type = typeOf(condition, snapshot, snapshots, mutableSetOf()) { exprPath, reason ->
                             reject(pkg, rule.ruleId, "$path.when$exprPath", reason)
                         }
-                        if (type != AttributeType.BOOLEAN) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
+                        if (type != boolean) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
                     }
                     null
                 }
                 is Effect.SetCalculated -> {
-                    val target = snapshot.attributes[effect.attributeId]
+                    val target = snapshot.propertyDefinitions.firstOrNull { it.attributeId == effect.attributeId }
                     if (target == null || !target.calculated) {
                         reject(pkg, rule.ruleId, "$path.effect.attributeId", "kein @Calculated-Attribut des Typs")
                     }
@@ -71,7 +77,7 @@ object RuleChecker {
                     val type = typeOf(effect.value, snapshot, snapshots, reads) { exprPath, reason ->
                         reject(pkg, rule.ruleId, "$path.effect.value$exprPath", reason)
                     }
-                    if (type != target.type)
+                    if (type != ValueType(target.dataType, target.elementType))
                         reject(pkg, rule.ruleId, "$path.effect.value", "Typ passt nicht zum Attribut")
                     RuleDependency(
                         pkg.packageId, rule.ruleId, reads.map { AttributeRef(it.typeId, it.attributeId) }.toSet(),
@@ -124,7 +130,9 @@ object RuleChecker {
                     }
                     val declared = declarations.command(step.commandType)?.fields?.firstOrNull { it.name == name }?.type
                         ?: invalid("$stepPath.fields.$name", "kein Feld von ${step.commandType}")
-                    if (type != declared) invalid("$stepPath.fields.$name", "nicht $declared")
+                    if (type != ValueType(DataType.valueOf(declared.name))) {
+                        invalid("$stepPath.fields.$name", "nicht $declared")
+                    }
                 }
                 is Step.Branch -> Unit
             }
@@ -182,14 +190,14 @@ object RuleChecker {
         snapshots: (String) -> SchemaSnapshot?,
         reads: MutableSet<AttributeRead>,
         fail: (String, String) -> Nothing,
-    ): AttributeType {
-        fun args(call: Expr.Call): List<AttributeType> =
+    ): ValueType {
+        fun args(call: Expr.Call): List<ValueType> =
             call.args.mapIndexed { index, arg ->
                 typeOf(arg, snapshot, snapshots, reads) { p, r -> fail(".args[$index]$p", r) }
             }
 
         return when (expr) {
-            is Expr.Literal -> expr.type
+            is Expr.Literal -> ValueType(expr.type)
             is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail)
         }
@@ -201,37 +209,40 @@ object RuleChecker {
         snapshots: (String) -> SchemaSnapshot?,
         reads: MutableSet<AttributeRead>,
         fail: (String, String) -> Nothing,
-    ): AttributeType {
+    ): ValueType {
+        var multiple = false
         val end = expr.path.foldIndexed(snapshot) { index, owner, relationId ->
             val at = ".path[$index]"
             val relation = owner.relationDefinitions.firstOrNull { it.relationId == relationId }
                 ?: fail(at, "keine deklarierte Relation des Typs ${owner.typeId}")
-            if (relation.max != 1) fail(at, "Relationssammlungen benötigen die Listenauswertung")
+            multiple = multiple || relation.max != 1
             snapshots(relation.targetTypeId) ?: fail(at, "kein registrierter Zieltyp")
         }
-        if (expr.name == Expr.Attr.ID) {
-            if (expr.path.isNotEmpty()) reads += AttributeRead(end.typeId, expr.name, expr.path)
-            return AttributeType.UUID
-        }
-        val declaration = end.attributes[expr.name] ?: fail("", "kein Attribut des Typs")
-        if (expr.path.isNotEmpty() && end.propertyDefinitions.first { it.attributeId == expr.name }.pseudonymization !=
-            Pseudonymization.NONE
-        ) {
-            fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
+        if (expr.name == Expr.Attr.ID && expr.path.isEmpty()) return ValueType(DataType.UUID)
+        val type = if (expr.name == Expr.Attr.ID) ValueType(DataType.UUID) else {
+            val declaration = end.propertyDefinitions.firstOrNull { it.attributeId == expr.name }
+                ?: fail("", "kein Attribut des Typs")
+            if (declaration.dataType !in evaluatedTypes) fail(".name", "Attributtyp wird nicht ausgewertet")
+            if (expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE) {
+                fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
+            }
+            ValueType(declaration.dataType, declaration.elementType)
         }
         reads += AttributeRead(end.typeId, expr.name, expr.path)
-        return declaration.type
+        if (!multiple) return type
+        if (type.type !in listElements) fail(".name", "der Elementtyp hat keine portable Listenform")
+        return ValueType(DataType.LIST, type.type)
     }
 
     /** Typ eines Aufrufs; [args] wertet die Argumente erst aus, wenn die Operation bekannt ist. */
     private fun callType(
         call: Expr.Call,
-        args: () -> List<AttributeType>,
+        args: () -> List<ValueType>,
         fail: (String, String) -> Nothing,
-    ): AttributeType = when (call.op) {
-        "concat", "trim", "lower", "upper" -> allOf(args(), AttributeType.TEXT, fail)
-        "and", "or", "not" -> allOf(args(), AttributeType.BOOLEAN, fail)
-        "isNull" -> args().let { AttributeType.BOOLEAN }
+    ): ValueType = when (call.op) {
+        "concat", "trim", "lower", "upper" -> allOf(args(), text, fail)
+        "and", "or", "not" -> allOf(args(), boolean, fail)
+        "isNull" -> args().let { boolean }
         "exists" -> existsType(call, args, fail)
         "eq", "ne" -> comparisonType(args(), fail)
         "coalesce" -> coalesceType(args(), fail)
@@ -239,33 +250,33 @@ object RuleChecker {
         else -> fail("", "unbekannte Operation")
     }
 
-    private fun allOf(types: List<AttributeType>, expected: AttributeType, fail: (String, String) -> Nothing) =
-        if (types.all { it == expected }) expected else fail("", "Argument ist nicht $expected")
+    private fun allOf(types: List<ValueType>, expected: ValueType, fail: (String, String) -> Nothing) =
+        if (types.all { it == expected }) expected else fail("", "Argument ist nicht ${expected.type}")
 
     private fun existsType(
         call: Expr.Call,
-        args: () -> List<AttributeType>,
+        args: () -> List<ValueType>,
         fail: (String, String) -> Nothing,
-    ): AttributeType {
+    ): ValueType {
         if (call.args.single() !is Expr.Attr) fail(".args[0]", "exists verlangt einen attr-Knoten")
         args()
-        return AttributeType.BOOLEAN
+        return boolean
     }
 
-    private fun comparisonType(types: List<AttributeType>, fail: (String, String) -> Nothing): AttributeType {
+    private fun comparisonType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
         val (left, right) = types
-        if (left != right) fail("", "Argumente verschiedenen Typs")
-        return AttributeType.BOOLEAN
+        if (left != right || left.type == DataType.LIST) fail("", "Argumente sind keine Einzelwerte desselben Typs")
+        return boolean
     }
 
-    private fun coalesceType(types: List<AttributeType>, fail: (String, String) -> Nothing): AttributeType {
+    private fun coalesceType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
         if (types.toSet().size != 1) fail("", "Argumente verschiedenen Typs")
         return types.first()
     }
 
-    private fun ifType(types: List<AttributeType>, fail: (String, String) -> Nothing): AttributeType {
+    private fun ifType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
         val (condition, then, otherwise) = types
-        if (condition != AttributeType.BOOLEAN) fail(".args[0]", "Bedingung ist nicht BOOLEAN")
+        if (condition != boolean) fail(".args[0]", "Bedingung ist nicht BOOLEAN")
         if (then != otherwise) fail("", "Zweige verschiedenen Typs")
         return then
     }

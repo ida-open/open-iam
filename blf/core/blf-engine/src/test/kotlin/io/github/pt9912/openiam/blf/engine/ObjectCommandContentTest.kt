@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyDestruction
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
@@ -10,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
+import io.github.pt9912.openiam.blf.model.Sha256
+import java.math.BigDecimal
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -64,4 +67,38 @@ class ObjectCommandContentTest {
         assertNotEquals(kept.fresh(setOf("protected"), null), removed.fresh(setOf("protected"), null))
         assertEquals(emptyList<Pair<String, List<String>>>(), macCalls)
     }
+
+    @Test
+    fun `Dezimallisten verwenden den Wert, die Reihenfolge und die Anzahl im Replay`() {
+        val first = decimals("1.0", "9007199254740992.02")
+        val normalized = decimals("1", "9007199254740992.020")
+        val result = digest(first)
+        assertEquals(first, normalized)
+        assertEquals(result, digest(normalized))
+        assertEquals(
+            Sha256.hex("""{"properties":{"values":{"decimalList":[1,9007199254740992.02]}}}"""),
+            result,
+        )
+        assertNotEquals(result, digest(decimals("9007199254740992.02", "1")))
+        assertNotEquals(result, digest(decimals("1", "9007199254740992.02", "1")))
+        assertNotEquals(result, digest(decimals("1", "9007199254740992.01")))
+        val emptyDigests = listOf(decimals(), ObjectValue.TextList(emptyList()), ObjectValue.IntegerList(emptyList()))
+        assertEquals(3, emptyDigests.map(::digest).toSet().size)
+    }
+
+    @Test
+    fun `kanonische Befehlsbytes der Text- und Ganzzahllisten bleiben gleich`() {
+        val text = """{"properties":{"values":{"textList":["9","10"]}}}"""
+        val integer = """{"properties":{"values":{"integerList":[9,10]}}}"""
+        assertEquals("4c4dcaad80206669e9c40e3b6af05212f65893a2c2d32a1c232a39f487cadb85", Sha256.hex(text))
+        assertEquals("c277175da8e7f7b84e35a6b222816ab0cd72b3f56aefcb46be6e9647aad3e851", Sha256.hex(integer))
+        assertEquals(Sha256.hex(text), digest(ObjectValue.TextList(listOf("9", "10"))))
+        assertEquals(Sha256.hex(integer), digest(ObjectValue.IntegerList(listOf(9L, 10L))))
+    }
+
+    private fun digest(value: ObjectValue): String =
+        ObjectCommandContent(tenant, "item", emptyMap(), mapOf("values" to value)).fresh(emptySet(), null).digest
+
+    private fun decimals(vararg values: String): ObjectValue.DecimalList =
+        ObjectValue.DecimalList(values.map(::BigDecimal))
 }

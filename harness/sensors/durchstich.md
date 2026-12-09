@@ -17,6 +17,10 @@ Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt 
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
 über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.
+Die Dezimallistenprobe belegt exakte JSON-Strings je Element, die Abweisung nichtkanonischer
+Werte und den unveränderten Speichervertrag für Text- und Ganzzahllisten. REG-E2E-016 liest
+sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer Listen und
+mehrfach erreichter Ziele. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
 
 Der BLF-Modellfall startet mit einem neutralen registrierten Typ, übernimmt die Freigeberliste und aktiviert signierte
 Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschutz, Abweisungen und Lade-Audit.

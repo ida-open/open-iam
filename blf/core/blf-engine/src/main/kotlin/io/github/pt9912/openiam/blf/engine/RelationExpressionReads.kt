@@ -4,7 +4,10 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Transaction
 import java.util.UUID
 
@@ -12,13 +15,14 @@ internal data class ReadObject(val typeId: String, val id: UUID)
 
 /** Aufgelöster Pfad für die reine Auswertung ohne Store-Zugriff. */
 internal data class ResolvedRelationPath(
-    val target: ObjectInstance?,
+    val targets: List<ObjectInstance>,
     val inputBytes: Long,
     val failure: BlfException? = null,
     val uuidAttributes: Set<String> = emptySet(),
+    val collectionEnd: SchemaSnapshot? = null,
 )
 
-/** Liest die Max-1-Schritte eines typgeprüften Pfads im Mandanten der Auswertung. */
+/** Liest die Schritte eines typgeprüften Pfads im Mandanten der Auswertung. */
 internal class RelationExpressionReads(
     private val tx: Transaction,
     private val stands: RuleStands,
@@ -48,42 +52,79 @@ internal class RelationExpressionReads(
         prefetch: ExpressionBudget,
     ): ResolvedRelationPath {
         var inputBytes = 0L
-        var source = start
+        var sources = listOf(start)
+        var typeId = start.typeId
+        var multiple = false
         return try {
             prefetch.step(1 + path.size)
             for (relationId in path) {
-                touched += ReadObject(source.typeId, source.id)
-                val target = next(source, relationId) ?: return ResolvedRelationPath(null, inputBytes)
-                touched += ReadObject(target.typeId, target.id)
-                val bytes = ExpressionBudget.sizeOf(target, stands.uuidAttributes(target.typeId))
-                inputBytes += bytes
-                prefetch.inputBytes(bytes)
-                source = target
+                val definition = stands.snapshot(typeId)?.relationDefinitions?.singleOrNull {
+                    it.relationId == relationId
+                } ?: invalidPath()
+                multiple = multiple || definition.max != 1
+                typeId = definition.targetTypeId
+                val targetUuids = stands.uuidAttributes(typeId)
+                sources = buildList {
+                    for (source in sources) {
+                        prefetch.step()
+                        touched += ReadObject(source.typeId, source.id)
+                        for (edge in edges(source, definition)) {
+                            prefetch.step()
+                            val target = readTarget(source, definition, edge)
+                            touched += ReadObject(target.typeId, target.id)
+                            val bytes = ExpressionBudget.sizeOf(target, targetUuids)
+                            inputBytes += bytes
+                            prefetch.inputBytes(bytes)
+                            add(target)
+                        }
+                    }
+                }
             }
-            ResolvedRelationPath(source, inputBytes, uuidAttributes = stands.uuidAttributes(source.typeId))
+            ResolvedRelationPath(
+                sources,
+                inputBytes,
+                uuidAttributes = stands.uuidAttributes(typeId),
+                collectionEnd = if (multiple) stands.snapshot(typeId) ?: invalidPath() else null,
+            )
         } catch (failure: BlfException) {
-            ResolvedRelationPath(null, inputBytes, failure)
+            ResolvedRelationPath(emptyList(), inputBytes, failure)
         }
     }
 
-    private fun next(source: ObjectInstance, relationId: String): ObjectInstance? {
+    /** Die Folge enthält eine Kante je Treffer; gemeinsame Endobjekte bleiben je Weg im Pfadbild. */
+    private fun edges(source: ObjectInstance, definition: RelationDefinition): Sequence<RelationInstance> = sequence {
         val store = relations ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Relationsleser fehlt")
-        val definition = stands.snapshot(source.typeId)?.relationDefinitions?.singleOrNull {
-            it.relationId == relationId
-        } ?: invalidPath()
-        if (definition.max != 1) invalidPath()
-        val matches = store.bySource(tx, source.tenantId, relationId, source.id, null, 2)
-        if (matches.isEmpty()) return null
-        val edge = matches.singleOrNull() ?: invalidPath()
-        if (edge.tenantId != source.tenantId || edge.sourceId != source.id || edge.relationTypeId != relationId) {
-            invalidPath()
-        }
+        val pageSize = if (definition.max == 1) 2 else PAGE_SIZE
+        var after: UUID? = null
+        var count = 0
+        do {
+            val page = store.bySource(tx, source.tenantId, definition.relationId, source.id, after, pageSize)
+            if (page.size > pageSize || page.any { it.relationId == after }) invalidPath()
+            count += page.size
+            if (definition.max?.let { count > it } == true) invalidPath()
+            yieldAll(page)
+            after = page.lastOrNull()?.relationId
+        } while (page.size == pageSize)
+    }
+
+    private fun readTarget(
+        source: ObjectInstance,
+        definition: RelationDefinition,
+        edge: RelationInstance,
+    ): ObjectInstance {
+        if (edge.tenantId != source.tenantId || edge.sourceId != source.id ||
+            edge.relationTypeId != definition.relationId
+        ) invalidPath()
         val target = objects.find(tx, source.tenantId, definition.targetTypeId, edge.targetId, forUpdate = false)
             ?: invalidPath()
         if (target.tenantId != source.tenantId || target.id != edge.targetId ||
             target.typeId != definition.targetTypeId
         ) invalidPath()
         return target
+    }
+
+    private companion object {
+        const val PAGE_SIZE = 128
     }
 
     private fun invalidPath(): Nothing = throw BlfException(ErrorCode.EVALUATION_ERROR, "Ungültiger Relationspfad")
