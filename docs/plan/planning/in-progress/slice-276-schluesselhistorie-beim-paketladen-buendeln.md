@@ -37,20 +37,20 @@ Referenzbefunde mit ihrem jeweiligen Messprofil.
 
 ## 2. Definition of Done
 
-- [ ] Der unveränderte Bezugsstand ist im produktiven PostgreSQL-Pfad gemessen. Der Beleg nennt
+- [x] Der unveränderte Bezugsstand ist im produktiven PostgreSQL-Pfad gemessen. Der Beleg nennt
       Laufzeit und Messgrenze sowie getrennt die Zugriffs-Gegenprobe und die tatsächlich gespeicherten Versionen.
-- [ ] Bei nachgewiesenen Wiederholungen liest der Kandidat jede referenzierte versionierte Liste im
+- [x] Bei nachgewiesenen Wiederholungen liest der Kandidat jede referenzierte versionierte Liste im
       selben Ladeaufruf höchstens einmal. Die Einzelprüfung jeder gespeicherten Signatur, Fehlerreihenfolge,
       Scope und Datenkonsistenz sind mit Gegenproben belegt. Fehlt der Beleg für einen tragfähigen Eingriff,
       liefert der Slice die reproduzierbare Eingrenzung und die begründete Entscheidung zum Code.
-- [ ] Der kurze Vorher/Nachher-Beleg nennt reproduzierbare Historienzugriffe und beobachtete Ladedauern.
+- [x] Der kurze Vorher/Nachher-Beleg nennt reproduzierbare Historienzugriffe und beobachtete Ladedauern.
       Jedes Profil erfüllt seine Orakel. Der Beleg legt die Vergleichsgrenzen offen.
-- [ ] `make gates` und unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
-- [ ] Doku aktualisiert, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
-- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
-- [ ] Die nächste Welle-Closure prüft die drei Paarungen.
+- [x] `make gates` und unabhängiger Review und Verifikation unter `docs/reviews/`, jeweils mit geprüftem Commit.
+- [x] Doku aktualisiert, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [x] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [x] Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -120,7 +120,8 @@ Schreibschutz noch nicht. Der Plan setzt für die Aktiv- und Löschpfade voraus,
 sie sind keine Eigenschaft von `checkLoad`. Dessen Garantie bleibt die konsistente Verwendung der
 einmal gelesenen historischen Version für die Signaturen dieses Aufrufs.
 
-**Falsifizierer.** Der reproduzierbare Fixture-Rotfall auf der Baseline und sein grüner Kandidat belegen die Einsparung.
+**Falsifizierer.** Der reproduzierbare Fixture-Rotfall auf der Baseline und sein grüner Kandidat belegen die
+Einsparung.
 Gleiche Version mit zwei verschiedenen Signaturen und mehrere historische Versionen belegen die exakte
 Bündelung. Eine fehlerhafte frühere Signatur neben gültiger späterer Signatur desselben Stands muss
 weiter abweisen. Ein injizierter Ausfall beim späteren historischen Zugriff darf einen früheren
@@ -167,18 +168,24 @@ begründet unveränderte Aufrufpfad ist festgehalten. §7 enthält den Lerneintr
 ## 6. Risiken und offene Punkte
 
 - Ein vermeintlicher Roundtrip gehört zur Metadaten- oder Modellprüfung außerhalb der Messgrenze.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Der Zählfall beobachtet die ausgeführte Historienabfrage im warmen Ladepfad.
 - Ein vorgezogener Zugriff ändert die Fehlerpräzedenz, oder der Betriebsvorteil ist im gewählten
-  Profil nicht messbar. **Ausgang:** bei Closure.
+  Profil nicht messbar. **Ausgang:** weiter offen für den Betriebsvorteil. Fehlerreihenfolge und SQL-Einsparung sind
+  belegt.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert.** Der produktive PostgreSQL-Pfad liest die Historie für zwei Signaturen
+  derselben Version einmal pro Ladeaufruf. Der unabhängige Nachweis hält die getrennte Prüfung beider
+  Signaturen, Fehlerreihenfolge, Mandantenbindung und die Sichtgrenze je Aufruf.
+  [Messbericht](../../adr/belege/0023/messbericht-slice-276.md) ·
+  [Verifikation](../../../reviews/2026-12-09-slice-276-verifikation.md).
+- **Was ging anders als geplant.** Die drei beobachteten Ladezeit-Mediane sind im Kandidaten geringer.
+  Der Vergleich der getrennt erzeugten Bestände begrenzt diese Aussage auf die Messreihe.
+- **Steering-Loop-Eintrag.** Bei der Bündelung von Lesezugriffen hält ein Zählfall die Abfrage im
+  produktiven Adapterpfad. Die Herkunft der SQL-Anzahl und die Herkunft der Ladezeit bleiben prüfbar.
+- **Beobachtungs-Register.** `BEO-ALL/aussage-ueber-den-messumfang-hinaus`.
+- **Folge-Slices.** Die übrige Schreibzeit aus `slice-274` bleibt ein eigener Messgegenstand.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
