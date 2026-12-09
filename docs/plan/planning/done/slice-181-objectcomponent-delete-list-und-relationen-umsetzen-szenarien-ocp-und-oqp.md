@@ -228,8 +228,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:**
   [Slice 288](../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
   bindet Relationsänderungen an die Neuberechnung.
-  [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) ergänzt die Rechteprüfung
-  für aktive Modelle. [Slice 293](../done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md)
+  [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
+  ergänzt die Rechteprüfung für aktive Modelle.
+  [Slice 293](../done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md)
   schließt die Bereinigung gespeicherter Neuberechnungsdaten und Tresorreferenzen an.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
