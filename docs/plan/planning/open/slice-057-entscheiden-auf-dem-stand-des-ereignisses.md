@@ -57,7 +57,7 @@ Befehl verfügbar. Die Wahl und ihre Sperren verhindern die Zuweisung aus dem Be
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   `slice-071`.
 - Ablage und Lesen der Versionsherkunft liefert
-  [Slice 295](../in-progress/slice-295-herkunft-von-objektversionen-bewahren.md).
+  [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
   Dieser Slice erzeugt Positions- und Wegbelege für Prozessschreibungen und verwendet sie bei der Kandidatenwahl.
 
 ## 2. Definition of Done
@@ -114,7 +114,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Die Spezifikation nach
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) ist nachgezogen. Der Start wartet
 auf den abgeschlossenen
-[Slice 295](../in-progress/slice-295-herkunft-von-objektversionen-bewahren.md) für die Versionsherkunft.
+[Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md) für die Versionsherkunft.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
