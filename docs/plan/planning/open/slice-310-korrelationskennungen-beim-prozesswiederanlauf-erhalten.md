@@ -40,7 +40,7 @@ weiter auf sein Ereignis warten, auch wenn die neue Einstellung diese Kennung f�
 - [Slice 062](../in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md) trägt die Installationsform
   an den neuen Aufrufen. Dieser Slice verbindet die Formgrenze mit dem produktiven Prozesswiederanlauf.
 - Paketstand, Ereignisauslöser und reguläres Warten folgen dem produktiven Prozessport aus
-  [Slice 278](../in-progress/slice-278-produktive-prozessports-anbinden.md).
+  [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md).
 
 ## 2. Definition of Done
 

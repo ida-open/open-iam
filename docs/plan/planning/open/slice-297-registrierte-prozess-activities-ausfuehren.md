@@ -107,7 +107,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle ist eröffnet.
-[Slice 278](../in-progress/slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
+[Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
 Die Deklarations- und Abbruchmechanismen aus
 [Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
 sind auf `main` verfügbar. Der Nachweis der laufenden Activity aus E2E-024 liegt in diesem Slice.

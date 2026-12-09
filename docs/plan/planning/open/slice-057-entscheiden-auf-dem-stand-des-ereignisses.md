@@ -110,7 +110,7 @@ Der Prozess liest die Herkunft über den Vertrag aus
 [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
 Er unterscheidet regulär gelöschte Ereignisversionen, historisch fehlenden Herkunftsbeleg
 und vorübergehende Lesefehler. Die gemeinsame Schrittausführung aus
-[Slice 278](../in-progress/slice-278-produktive-prozessports-anbinden.md) hält Lease und Command-ID.
+[Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) hält Lease und Command-ID.
 K-1 und K-2 prüfen die tatsächlich gelesenen Positionen sowie die Wegbedingung. Die Sperrfolge
 gilt vor der Kandidatenauswertung. Nur der gewählte Befehl erzeugt eine Fachwirkung.
 
@@ -137,7 +137,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Für K-1 und K-2 steht der produktive Schritt- und Warteereignispfad aus
-[Slice 278](../in-progress/slice-278-produktive-prozessports-anbinden.md) bereit.
+[Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) bereit.
 DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
