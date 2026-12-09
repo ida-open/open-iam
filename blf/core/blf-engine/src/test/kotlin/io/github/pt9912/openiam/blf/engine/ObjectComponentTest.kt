@@ -423,6 +423,21 @@ class ObjectComponentTest {
     }
 
     @Test
+    fun `ein Fehler beim abschliessenden Audit rollt den gesamten Schreibvorgang zurueck`() {
+        val auditError = IllegalStateException("Audit nicht verfügbar")
+        audit.failWith = auditError
+
+        assertEquals(auditError, assertThrows<IllegalStateException> { create() })
+        assertTrue(state.objects.isEmpty() && state.history.isEmpty())
+        assertTrue(state.outbox.isEmpty() && state.participated.isEmpty())
+        assertTrue(state.commands.isEmpty() && state.audit.isEmpty())
+
+        audit.failWith = null
+        create()
+        assertEquals(listOf("object", "outbox", "participant", "ledger", "audit"), state.writes)
+    }
+
+    @Test
     fun `unbekanntes Attribut und fehlendes Pflichtattribut sind SCHEMA_VALIDATION_FAILED`() {
         val unknown = assertThrows<BlfException> {
             component.create(writer, ObjectCreation("c-1", "identity", mapOf("given_name" to TypedValue.Text("x"), "kind" to TypedValue.Text("SERVICE"))))
