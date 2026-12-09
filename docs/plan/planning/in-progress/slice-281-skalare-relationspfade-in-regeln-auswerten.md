@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 · [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-186 · SPEC-460 · SPEC-461
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 · SPEC-461
 
 **Verantwortlich:** Codex (Zweig `slice-281`).
 
@@ -38,7 +38,11 @@ lesen.
 
 **Abgrenzung**
 
-- Mehrfachpfade und Listen trägt Slice 285. Die Auswahl der neu zu berechnenden Objekte trägt Slice 282.
+- Mehrfachpfade und Listen trägt Slice 285. Die Auswahl der neu zu berechnenden Objekte und die Bindung der Urheber
+  des Relationspfads trägt Slice 282. Bis zu deren Bindung ruft der Läufer für eine rechtewirksame Änderung aus einem
+  Relationspfad den bestehenden Fehlerpfad `POLICY_UNAVAILABLE` auf.
+- Diese Lieferung wertet skalare Pfade für `SET_CALCULATED_ATTRIBUTE` aus. Die Prozess- und Policy-Eingänge sowie
+  die geschützte Auswertung pseudonymisierter Werte behalten ihren bisherigen Umfang.
 
 ## 2. Definition of Done
 
@@ -72,7 +76,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Paketleser, `RuleChecker`, `Evaluator` und lesender Relationsport | update | Vorwärtslesung für Berechnung und ihre Gegenfälle |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `RecalculationRunner` und Referenzkomposition | update | Mandantengebundener Leser, Abgleich gesperrter Eingaben beim Abschluss |
+| `RuleCheckerTest`, `RelationEvaluationBudgetTest`, `RelationPathDurchstichTest` | neu / update | Typgrenze, Eingabe- und Tiefengrenzen, vorhandener Auftrag im abgeleiteten PostgreSQL-Schema |
 
 ## 4. Trigger
 
