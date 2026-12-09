@@ -211,7 +211,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** Eine Variantenprüfung belegt die gemeinsame Textdarstellung und die
   verschiedenen Ursachenformen. Der Adapterfall lässt Parallelität an der Datenbank über die Identität entscheiden.
 - **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-292.md).
-- **Folge-Slice:** [Slice 283](../in-progress/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) bindet die Textursache
+- **Folge-Slice:** [Slice 283](../in-progress/slice-283-regelaktivierung-in-gruppen-abarbeiten.md)
+  bindet die Textursache
   an die gruppenweise Aktivierung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
