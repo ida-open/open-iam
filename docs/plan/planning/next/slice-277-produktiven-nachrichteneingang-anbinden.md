@@ -31,12 +31,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Ziel:** `blf-engine` verarbeitet Brokerzustellungen über `MessageIntakePort` mit geprüftem Mandanten,
 Prüfwert und Urhebern und quittiert gegenüber dem Adapter zum spezifizierten Zeitpunkt.
 
-**Abgrenzung:** [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) baut
+**Abgrenzung:** [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) baut
 `MSG-CT-15` mit dem Mittel für eine ausstehende Verarbeitung und
 bindet den Fall an die Kernumsetzung. Dieser Slice liefert den transaktionalen Rollenanschluss für
-`recalculation`. [Slice 288](slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
+`recalculation`. [Slice 288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
 verwendet ihn für den fachlichen Calculation-Consumer und belegt die gemeinsame Rückwärtssuche mit `E2E-002`.
-[Slice 278](slice-278-produktive-prozessports-anbinden.md) trägt die
+[Slice 278](../open/slice-278-produktive-prozessports-anbinden.md) trägt die
 `ExpectedEvent`-Vormerkung beim Prozesseingang und ihre Wiedervorlage an wartende Instanzen. Slice 289 trägt
 Wirkbeginn und Abbruch bei Aktivierung. Die Rollenbindung quittiert eine fehlende Fachwirkung nicht als Erfolg.
 Brokerprodukte, Broker-Initialisierung und Aufbewahrungsworker haben eigene Träger. Der lokale Versand- und
@@ -125,7 +125,7 @@ dem Produktport geprüft.
 
 Port und Produktionsbindung liegen auf dem Hauptzweig. Zustellentscheid und Persistenzwirkung sind dort
 unabhängig geprüft, die Gates sind grün und §7 enthält den Lerneintrag. Der Produktivport steht
-[slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+[slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
 für `MSG-CT-15` zur Verfügung.
 
 ## 6. Risiken und offene Punkte
@@ -140,7 +140,7 @@ für `MSG-CT-15` zur Verfügung.
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
+- **Folge-Slices:** [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
