@@ -336,6 +336,10 @@ interface AuthorizationStep {
 fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller
 fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision>
 }
+interface MutationAuthorizationStep : AuthorizationStep {
+fun beginMutation(tx: Transaction, context: SecurityContext): Caller
+fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): Caller
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CalculatedValuePreview.kt
 package io.github.pt9912.openiam.blf.api
 import java.util.UUID
@@ -374,7 +378,10 @@ data class RuleStandContent(val stand: RuleStand, val canonical: String)
 class RejectedModelLoad(val stand: RejectedStand, code: ErrorCode) : BlfException(code)
 data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)
 fun interface MutationParticipant {
+fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
+fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {}
+fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CauseSetCodec.kt
 package io.github.pt9912.openiam.blf.api
@@ -639,6 +646,17 @@ interface LocalEventConsumer {
 val consumerId: String
 val types: Set<String>
 fun receive(message: InboundMessage): IntakeResult
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Mutation.kt
+package io.github.pt9912.openiam.blf.api
+data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, )
+data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), )
+sealed interface MutationVerdict {
+data object Allow : MutationVerdict
+data class Reject(val code: ErrorCode) : MutationVerdict
+}
+fun interface MutationGuard {
+fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectValue.kt
 package io.github.pt9912.openiam.blf.api

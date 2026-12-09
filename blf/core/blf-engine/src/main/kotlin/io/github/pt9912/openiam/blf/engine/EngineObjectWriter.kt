@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ObjectWriter
 import io.github.pt9912.openiam.blf.api.Pseudonymization
@@ -96,6 +97,12 @@ class EngineObjectWriter(
         owned(handle).validated
     }
 
+    /** Die geplante Identität und der Klartextstand entsprechen der späteren Schreibwirkung. */
+    internal fun plan(handle: WriteHandle): PlannedObjectChange {
+        val bound = owned(handle)
+        return PlannedObjectChange(bound.before, bound.proposed)
+    }
+
     override fun apply(handle: WriteHandle): AppliedWrite = afterObjectWrite(handle) { }.first
 
     /** Eingebettete Relationen stehen vor der Veröffentlichung des Objektereignisses in derselben Transaktion. */
@@ -116,8 +123,7 @@ class EngineObjectWriter(
                 emptyList(), listOf(before.id), emptyList(),
             ) to related(before.id)
         }
-        val after = before?.copy(schemaVersion = snapshot.version, version = before.version + 1, properties = values)
-            ?: ObjectInstance(bound.write.tenantId, ids(), snapshot.typeId, snapshot.version, 1, values)
+        val after = bound.proposed
         if (recalculation?.changesModelInput(bound.tx, before, after) == true) {
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
@@ -133,6 +139,16 @@ class EngineObjectWriter(
             listOf(AppliedObjectWrite(true, objectWriteResult(after))), listOf(event), listOf(after.id),
             listOf(ObjectChange(before, after)),
         ) to relations
+    }
+
+    private fun proposed(handle: Handle): ObjectInstance {
+        val (snapshot, values) = handle.validated
+        val before = handle.before
+        return when {
+            before == null -> ObjectInstance(handle.write.tenantId, ids(), snapshot.typeId, snapshot.version, 1, values)
+            before.properties == values -> before
+            else -> before.copy(schemaVersion = snapshot.version, version = before.version + 1, properties = values)
+        }
     }
 
     private fun owned(handle: WriteHandle): Handle {
@@ -220,6 +236,7 @@ class EngineObjectWriter(
         private val openingThread = Thread.currentThread()
         var used = false
         val validated by lazy(LazyThreadSafetyMode.NONE) { owner.validated(this) }
+        val proposed by lazy(LazyThreadSafetyMode.NONE) { owner.proposed(this) }
         override val before: ObjectInstance?
             get() {
                 requireOpeningThread()

@@ -1,0 +1,26 @@
+package io.github.pt9912.openiam.blf.api
+
+/** Typen aus der Befehlsform, bevor die Komponenten Objekt- oder Relationszustand lesen (SPEC-440 Nr. 5 d)). */
+data class MutationTargets(
+    val objectTypeId: String?,
+    val relationTypeIds: Set<String> = emptySet(),
+    val deletesObject: Boolean = false,
+)
+
+/** Objekt- und Relationsänderungen vor der Wirkung oder als ausgeführtes Delta des Schreibers. */
+data class MutationChange(
+    val objects: List<PlannedObjectChange> = emptyList(),
+    val addedRelations: List<RelationRef> = emptyList(),
+    val removedRelations: List<RelationRef> = emptyList(),
+)
+
+sealed interface MutationVerdict {
+    data object Allow : MutationVerdict
+
+    data class Reject(val code: ErrorCode) : MutationVerdict
+}
+
+/** Prüft nach Berechtigung und Version innerhalb der Mutationstransaktion (SPEC-366 Nr. 1 a)). */
+fun interface MutationGuard {
+    fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
+}
