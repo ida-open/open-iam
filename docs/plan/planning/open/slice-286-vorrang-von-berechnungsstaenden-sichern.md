@@ -73,6 +73,24 @@ Aussagen-Berührung steht hier gar nicht.
 | PostgreSQL-Berechnungsstand, `RecalculationRunner` und Abschlusstransaktion | update | Fencing der Schreibwirkung und Auftragsabschluss |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
 
+Die verifizierte Quittung des gepinnten Paketstands liefert `RuleStand.sequence`. In der
+Abschlusstransaktion bestimmt der Worker nach Rechtezähler, aktivem Stand und Objektsperre für jedes
+berechnete Attribut den Vorrang gegenüber dem gespeicherten Stand desselben Pakets. Die Objektsperre
+serialisiert auch den ersten Eintrag für das Attribut. Der Speichervertrag hält Mandant, Objekt,
+Attribut und Paket als Schlüssel und löscht den Stand mit dem Objekt. Die produktive Schemaquelle
+bleibt neutral. Der alte Paketstand kommt aus der geprüften Quittung, auch bei Aufträgen aus Objektänderungen.
+
+Die Vorbereitung behält die Ergebnismenge bei gleicher Objektversion und identischen Werten. Der
+Abschluss bestätigt Werte und Stand mit gültiger Lease und bereinigt die zugehörigen offenen Einträge
+in derselben Transaktion. Ein gleiches Ergebnis schreibt keine neue Objektversion und kein zusätzliches
+Ereignis. Ein älterer Stand und eine mittlerweile entfallene Regel können den gespeicherten Wert nicht
+verdrängen. Erzwungener Lease-Verlust prüft den Rollback von Marker, Werten und offenen Einträgen.
+
+Der Schema-Übergang beginnt mit leeren Berechnungsstand-Markern. Ein Übergangsbeleg prüft noch offene
+Aufträge mit erhaltener Quittung und die ausdrücklich abgewiesene fehlende Quittung. Vor Übernahme
+laufender Aufträge aus einer Installation belegt der Rollout den Umgang mit alten abgeschlossenen
+Berechnungen, deren Attributfolge noch nicht gespeichert wurde.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
