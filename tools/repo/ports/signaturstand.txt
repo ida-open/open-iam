@@ -342,8 +342,13 @@ data class AttributeDeclaration( val attributeId: String, val type: AttributeTyp
 init {}
 }
 data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
+data class RegisteredRelation( val sourceTypeId: String, val definition: RelationDefinition, val removedWithTarget: Boolean = false, )
+data class DeletionDeclarations( val participantRequired: Boolean, val incomingRelations: List<RegisteredRelation>, )
+data class RelationPortAccess( val managed: Boolean = false, val removedWithTarget: Boolean = false, val readableViaObjectPorts: Boolean = true, )
 fun interface CatalogView {
 fun snapshot(typeId: String): SchemaSnapshot?
+fun relation(relationTypeId: String): RegisteredRelation? = null
+fun deletionDeclarations(typeId: String): DeletionDeclarations? = null
 fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = null
 fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> = emptyList()
 fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? = null
@@ -418,6 +423,7 @@ data class CommandReplay(val questions: List<Question>, val result: String)
 interface CommandLedger {
 fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)? = null): CommandReplay?
 fun record(tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>)
+fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID)
 fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller)
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Context.kt

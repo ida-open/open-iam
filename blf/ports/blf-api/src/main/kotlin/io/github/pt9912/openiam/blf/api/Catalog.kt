@@ -21,6 +21,26 @@ data class AttributeDeclaration(
 /** Stand eines Regelpakets im Katalog (SPEC-027, SPEC-041 g) (1)). */
 data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
 
+/** Relationsdeklaration mit dem Typ, der sie veröffentlicht. */
+data class RegisteredRelation(
+    val sourceTypeId: String,
+    val definition: RelationDefinition,
+    val removedWithTarget: Boolean = false,
+)
+
+/** Vollständige Löschsicht eines registrierten Typs einschließlich eingehender Relationsdeklarationen. */
+data class DeletionDeclarations(
+    val participantRequired: Boolean,
+    val incomingRelations: List<RegisteredRelation>,
+)
+
+/** Kennzeichnungen neben dem Snapshot nach SPEC-253 Nr. 12 d). */
+data class RelationPortAccess(
+    val managed: Boolean = false,
+    val removedWithTarget: Boolean = false,
+    val readableViaObjectPorts: Boolean = true,
+)
+
 /**
  * Sicht auf den Katalog (SPEC-440 Nr. 6, SPEC-457 Nr. 1; Umsetzung `blf-catalog`): Snapshots der Typen, die aktiven
  * Stände eines Mandanten und die kanonische Form eines entgegengenommenen Stands. Ohne Regelpakete sind beide Listen
@@ -28,6 +48,12 @@ data class RuleStand(val packageId: String, val version: String, val digest: Str
  */
 fun interface CatalogView {
     fun snapshot(typeId: String): SchemaSnapshot?
+
+    /** Deklarationssicht für die Objektports (SPEC-440 Nr. 6). */
+    fun relation(relationTypeId: String): RegisteredRelation? = null
+
+    /** Vollständige Löschsicht oder `null`, wenn der Typ oder die Löschsicht nicht gebunden ist (SPEC-440 Nr. 6). */
+    fun deletionDeclarations(typeId: String): DeletionDeclarations? = null
 
     /** Verifizierter aktiver Modellstand im Lesestand. Eine fehlgeschlagene Prüfung trägt die genaue Referenz. */
     fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = null

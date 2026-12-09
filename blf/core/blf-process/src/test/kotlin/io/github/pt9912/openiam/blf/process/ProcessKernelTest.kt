@@ -76,6 +76,9 @@ class ProcessKernelTest {
             commands[key] = replay
         }
 
+        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+            error("Prozessschritte löschen keine Objektdigests")
+
         override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
             cleanupTransactions += tx
             commands.keys.removeAll { it.tenantId == tenantId && it.caller == caller }

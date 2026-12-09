@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -47,8 +48,9 @@ class EngineObjectWriter(
     clock: Clock,
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
+    eventIds: () -> UUID = ids,
 ) : ObjectWriter {
-    internal val effects = ObjectWriteEffects(events, clock, ids, recalculation)
+    internal val effects = ObjectWriteEffects(events, clock, eventIds, recalculation)
 
     override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode {
         if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
@@ -76,12 +78,22 @@ class EngineObjectWriter(
         return Handle(this, tx, context, change, snapshot, before)
     }
 
+    /** Versionsprüfung des Objekts vor der gemeinsamen Klartext- und Relationsprüfung (SPEC-440 Nr. 5 g)). */
+    internal fun validateVersion(handle: WriteHandle) {
+        val bound = owned(handle)
+        val change = bound.change
+        if (bound.snapshot != null && change is ObjectWriteChange.Update) currentObject(bound, change)
+    }
+
     /** Führt die Prüfung für den Befehls-MAC vor der eigentlichen Schreibwirkung aus. */
     internal fun validate(handle: WriteHandle) {
         owned(handle).validated
     }
 
-    override fun apply(handle: WriteHandle): AppliedWrite {
+    override fun apply(handle: WriteHandle): AppliedWrite = afterObjectWrite(handle) { }.first
+
+    /** Eingebettete Relationen stehen vor der Veröffentlichung des Objektereignisses in derselben Transaktion. */
+    internal fun <T> afterObjectWrite(handle: WriteHandle, related: (UUID) -> T): Pair<AppliedWrite, T> {
         val bound = owned(handle)
         val (snapshot, values) = bound.validated
         bound.used = true
@@ -96,7 +108,7 @@ class EngineObjectWriter(
             return AppliedWrite(
                 listOf(AppliedObjectWrite(false, objectWriteResult(before))),
                 emptyList(), listOf(before.id), emptyList(),
-            )
+            ) to related(before.id)
         }
         val after = before?.copy(schemaVersion = snapshot.version, version = before.version + 1, properties = values)
             ?: ObjectInstance(bound.write.tenantId, ids(), snapshot.typeId, snapshot.version, 1, values)
@@ -104,6 +116,7 @@ class EngineObjectWriter(
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
         storeObject(bound.tx, snapshot, before, after)
+        val relations = related(after.id)
         val actor = bound.write.actors.single()
         val event = effects.write(
             bound.tx, before, after, Actor(actor.issuer, actor.principalId),
@@ -113,7 +126,7 @@ class EngineObjectWriter(
         return AppliedWrite(
             listOf(AppliedObjectWrite(true, objectWriteResult(after))), listOf(event), listOf(after.id),
             listOf(ObjectChange(before, after)),
-        )
+        ) to relations
     }
 
     private fun owned(handle: WriteHandle): Handle {
@@ -128,7 +141,7 @@ class EngineObjectWriter(
         val change = handle.change
         val values = when (change) {
             is ObjectWriteChange.Create -> validateCreate(snapshot, change)
-            is ObjectWriteChange.Update -> validateUpdate(snapshot, change, handle.before)
+            is ObjectWriteChange.Update -> validateUpdate(snapshot, change, currentObject(handle, change))
         }
         return Validated(snapshot, values)
     }
@@ -141,11 +154,15 @@ class EngineObjectWriter(
         return change.properties
     }
 
-    private fun validateUpdate(
-        snapshot: SchemaSnapshot, change: ObjectWriteChange.Update, before: ObjectInstance?,
-    ): Map<String, ObjectValue> {
-        val stored = before ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
+    private fun currentObject(handle: Handle, change: ObjectWriteChange.Update): ObjectInstance {
+        val stored = handle.before ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
         if (stored.version != change.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+        return stored
+    }
+
+    private fun validateUpdate(
+        snapshot: SchemaSnapshot, change: ObjectWriteChange.Update, stored: ObjectInstance,
+    ): Map<String, ObjectValue> {
         checkKnown(snapshot, change.properties.keys)
         checkSchemaVersion(snapshot, change.schemaVersion)
         checkCommandValues(change.properties)
@@ -229,6 +246,47 @@ internal class ObjectWriteEffects(
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
 ) {
+    fun deletedObject(tx: Transaction, stored: ObjectInstance, write: WriteContext): AuditEventDraft {
+        val version = stored.version + 1
+        val now = clock.now()
+        events.append(tx, stored.tenantId, EventDraft(
+            eventId = ids(), type = ObjectComponent.OBJECT_CHANGED, aggregateId = stored.id, aggregateVersion = version,
+            occurredAt = now, correlationId = write.correlationId, key = stored.id.toString(),
+            payload = mapOf("typeId" to stored.typeId, "change" to "DELETED"), causes = write.causes,
+        ))
+        return draft(write, "OBJECT_DELETE", stored.typeId, stored.id, version, now)
+    }
+
+    fun relation(
+        tx: Transaction, relation: RelationInstance, write: WriteContext, deleted: Boolean,
+    ): AuditEventDraft {
+        val version = if (deleted) relation.version + 1 else relation.version
+        val now = clock.now()
+        events.append(tx, relation.tenantId, EventDraft(
+            eventId = ids(), type = "RelationChanged.v2", aggregateId = relation.relationId, aggregateVersion = version,
+            occurredAt = now, correlationId = write.correlationId, key = relation.sourceId.toString(),
+            payload = mapOf(
+                "relationId" to relation.relationId.toString(), "relationTypeId" to relation.relationTypeId,
+                "sourceId" to relation.sourceId.toString(), "targetId" to relation.targetId.toString(),
+                "version" to version, "change" to if (deleted) "DELETED" else "CREATED",
+            ),
+            causes = write.causes,
+        ))
+        val action = if (deleted) "RELATION_DELETE" else "RELATION_CREATE"
+        return draft(write, action, relation.relationTypeId, relation.relationId, version, now)
+    }
+
+    private fun draft(
+        write: WriteContext, action: String, typeId: String, id: UUID, version: Long, now: java.time.Instant,
+    ): AuditEventDraft {
+        val actor = write.actors.single()
+        return AuditEventDraft(
+            tenantId = write.tenantId, auditId = ids(), actor = Actor(actor.issuer, actor.principalId), action = action,
+            objectRef = ObjectRef("OBJECT", typeId, id.toString(), version), occurredAt = now,
+            correlationId = write.correlationId, outcome = "EXECUTED", evaluations = write.evaluations,
+        )
+    }
+
     fun write(
         tx: Transaction, before: ObjectInstance?, after: ObjectInstance, actor: Actor, correlationId: String,
         causes: CauseSet, ruleVersion: RuleVersion? = null, rightsChange: AuditRightsChange? = null,

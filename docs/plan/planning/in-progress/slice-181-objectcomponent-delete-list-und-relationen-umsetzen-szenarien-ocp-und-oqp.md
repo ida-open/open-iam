@@ -61,8 +61,18 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
   Pseudonymisierung — soweit `ObjectComponent` sie für `create` und `update` nicht schon trägt, bleiben sie bei dem
   Slice der Welle, der sie baut; dieser Slice gibt `delete`, `list` und den Relationen dieselben Hilfswege wie
   `create` und `update`, keine neue Fähigkeit. Was er dabei offen lässt, nennt §7 mit Träger.
-- `ObjectWriter` und die Verträge der Object-Komponente (`AuthorizationStep`, `CatalogView`, `SPEC-440` Nr. 6) —
-  eigener Gegenstand der Welle; der Schnitt der Welle benennt ihn bei der Eröffnung (§6).
+- Der vollständige `ObjectWriter` für andere Kernaufrufer bleibt Gegenstand von
+  [Slice 287](../done/slice-287-objectwriter-und-autorisierung-trennen.md) und seinen Anschlüssen.
+  Die Abfragen nutzen die Deklarationssicht aus SPEC-440 Nr. 6 und den gebundenen Relationsspeicher.
+- Bei aktivem Modell weist der Kern neue Relationswirkungen und Objektlöschungen bis zur Anbindung von
+  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) mit
+  `POLICY_UNAVAILABLE` ab (SPEC-388 Nr. 1 und SPEC-386 Nr. 4). Unveränderte Relationen bleiben wiederholbar.
+- Die generische Löschung weist Typen mit Pflichtteilnehmer und Objekte mit offenen Aufträgen oder Urhebern mit
+  `POLICY_UNAVAILABLE` ab. Werte im Tresor, auch in älteren Versionen, führen zu `PSEUDONYMIZATION_UNAVAILABLE`.
+  Berechnungsvermerke mit ihrem Basiswert halten das Objekt ebenfalls im Bestand. Die Bereinigung der Aufträge,
+  Urheber, Vermerke und Tresorreferenzen trägt
+  [Slice 293](../open/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) nach SPEC-125 d).
+  Die Modulfolgen der Identitätslöschung trägt der Lebenszyklus.
 - Die Fälle gegen PostgreSQL und die Durchstiche über diese Operationen — `wave-003-persistenz` trägt den Adapter,
   `wave-007-kompositionen` die Komposition; hier laufen die Szenarien gegen die Speicher im Speicher.
 - `ObjectStore` und `RelationStore` (`OBJECT_REFERENCED` des Adapters bei jedem Fremdschlüssel) —
@@ -107,13 +117,30 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main` (`ObjectComponent.kt`) | update | Umsetzung der Operationen; `UnsupportedOperationException` und der Vorbehalt der KDoc entfallen |
-| `blf/core/blf-engine/src/test` | neu, update | Szenarien `OCP` und `OQP` gegen die Komponente; Speicher im Speicher als Unterbau |
-| `blf/testing/blf-testing/src/main` | update, soweit nötig | Fixture der Szenarien, falls die Komponente einen Aufbau braucht, den das Double nicht braucht |
+| `blf-api` (`CatalogView`), `blf-catalog` und Referenzkomposition | update | Deklaration und Kennzeichnungen einer Relation aus der Typregistratur lesen und den vorhandenen Relationsspeicher binden |
+| `blf-engine` (`ObjectComponent`, Abfragen, Writer und Relationsmutation) | neu, update | Mandant, Berechtigung und Replay im Aufrufer, Seiten nach sichtbaren Zeilen, Schreiben unter Quellsperre |
+| `blf-engine/src/test` und `blf-testing` | neu, update | OCP/OQP am echten Port, verwaltete Kennzeichnungen vor Versionsprüfung und atomarer Standsvergleich |
+| `harness/README.md` und Testsensor | update | Bindung der Vertragsfälle an die Object-Komponente nennen |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-Der Implementer ergänzt die Zeilen nach seiner Lesung, **bevor** er Code schreibt (`slice-170` hat den Plan nach dem
-Code geschrieben; Lerneintrag dort, §7).
+Der Lesepfad führt die Typvorbedingung und Endberechtigung vor der Auswertung der Seitenparameter aus. Er liest
+Speicherseiten weiter, bis ein weiterer erlaubter Eintrag folgt oder der Speicher keine weiteren Zeilen liefert.
+Für unbekannte Relationsarten entscheidet die Berechtigung auf Grundlage des bekannten Relationsendes oder der
+angegebenen Typkennung; erst danach darf das Fehlen der Deklaration sichtbar werden.
+
+Der Schreibpfad nutzt den gemeinsamen Writer für Objektwerte und den Relationsplan in derselben Unit of Work.
+Er sperrt betroffene Enden nach Typ und Kennung und liest vorbereitete Relationen unter der Sperre erneut.
+Beim Löschen liefert die Typregistratur Pflichtteilnehmer und die vollständige eingehende Deklarationssicht.
+Eine für einen registrierten Typ fehlende Sicht führt zu `PORT_NOT_CONFIGURED` (SPEC-440 Nr. 6 i)).
+Objekt- und Relationsversionen werden vor Klartextschema und Kardinalität geprüft. Die Fälle beobachten Rollback
+und Abweisungsaudit für verwaltete Objekte und Relationen, ein aktives Modell, einen Pflichtteilnehmer,
+Tresorhistorie sowie offene Aufträge, Urheber und Berechnungsvermerke.
+
+Die Löschung entzieht die werttragenden Digests atomar (SPEC-443 Nr. 7). In neuen `create`- und
+`update`-Aufzeichnungen steht das Objekt dafür in `subjects`, wenn mindestens ein Attributwert außer `null`
+übermittelt wurde. Leere und nur aus `null` bestehende Änderungen sowie reine Kennungsbefehle tragen keinen
+Wertbezug. Ältere Aufzeichnungen mit Objekt-Subject gelten mangels unterscheidbarer Eingabedaten konservativ als
+werttragend. Eine erfolgreiche reine Kennungsoperation behält ihr Replay bei erneuter Erlaubnis.
 
 ## 4. Trigger
 

@@ -913,6 +913,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    CatalogView {                                                           // Umsetzung blf-catalog
      snapshot(typeId): SchemaSnapshot?
      relation(relationTypeId): { sourceTypeId, targetTypeId, min, max }?
+     deletionDeclarations(typeId): DeletionDeclarations?
      activeRules(tx, tenantId): List<{ packageId, version, digest, content: Bytes }>   // geprüft nach SPEC-041 d)
      stand(tx, tenantId, packageId, version, digest): { content: Bytes }?             // auch RETIRED, SPEC-005 Nr. 3
      activeModel(tx, scope: TransactionScope):                                        // geprüft nach SPEC-041 d)
@@ -929,6 +930,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    }
    WriteContext    { tenantId, causes, actors[], correlationId, path, validations: APPLY | NONE, evaluations[]? }
    RelationRemoval { relationTypeId, sourceId, targetId }
+   DeletionDeclarations { participantRequired: Boolean,
+     incoming[] { relationTypeId, sourceTypeId, targetTypeId, min, max, removedWithTarget: Boolean } }
    AuditWriter     { append(tx, scope, events[]) }                         // Umsetzung blf-security
    EventWriter     { append(tx, tenantId, entry: OutboxEntry) }            // Umsetzung blf-engine
    ProcessStarter  { start(tx, tenantId, entry: OutboxEntry) }             // Umsetzung blf-process
@@ -977,6 +980,15 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      SPEC-462 Nr. 2 an; der Schreiber übergibt das Objekt nicht. Mit Messaging-Adapter ruft `ProcessStarter` allein die
      Verarbeitung der Rolle `process` (SPEC-429 Nr. 5 d)), über dieselben Bytes und dieselbe Ableitung. Ein Schreiber
      kennt den Prozesskern nicht.
+   - i) `CatalogView.deletionDeclarations` liefert für einen registrierten Zieltyp alle auf ihn gerichteten
+     Relationsdeklarationen aus derselben Typregistrierung wie `snapshot` und `relation`, jede Relationsart einmal,
+     einschließlich verwalteter Relationsarten und solcher mit gleichem Quell- und Zieltyp. `participantRequired` ist
+     die Markierung des Zieltyps, `removedWithTarget` die der jeweiligen Relationsdeklaration (SPEC-253 Nr. 10 d)).
+     Die Deklarationssicht gilt installationsweit. Die Löschung liest Relationsinstanzen im Mandanten der Änderung
+     nach SPEC-125 b) und Nr. 5 h). Eine leere `incoming`-Liste bezeichnet einen registrierten Typ ohne eingehende
+     Deklarationen. Für einen unbekannten Typ oder bei fehlender vollständiger Sicht liefert die Abfrage `null`.
+     Für eine Löschbindung ist die vollständige Sicht Pflicht (Nr. 6). Fehlt sie für einen registrierten Typ, ist die
+     Bindung unvollständig (`PORT_NOT_CONFIGURED`). Ohne vollständige Sicht erfolgt keine Löschung.
 
 ### SPEC-441 — Persistenz-Ports, Sperren und Zähler
 Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
@@ -22424,3 +22436,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-07 | Szenarien der Driving Ports zum Lesen, Prüfen und Aufbewahren der Audit-Ketten sowie zur Erfassung von Ausstellerabweisungen und Prüfung erfasster RSA-Mindestbitzahlen (SPEC-481, SPEC-482, SPEC-300 Nr. 2 e), SPEC-480 Nr. 6 f)) |
 | 2026-12-08 | Betreiberbestätigung B.1–B.10: OID-Vergleich und LDAP-Matching (SPEC-501 Nr. 4 c), B.1 und B.4), Quellposition ab 1 (SPEC-358 Nr. 1, B.2), Begründung für `alle` auch in eigenen Adaptern (SPEC-300 Nr. 2 e), B.3), Existenzaussagen bei `decide` und `assignments` (SPEC-126, SPEC-308 Nr. 2 f), SPEC-423 Nr. 2, SPEC-313 Nr. 1, B.5 und B.6), Prüfreihenfolge der Governance-Listen (SPEC-314 Nr. 8 e), B.7), Policy-Abfragen (SPEC-387 Nr. 11, B.8), Form und Urheberschaft von Änderungsvorschlägen (SPEC-308 Nr. 2 c) und d), SPEC-423 Nr. 2, B.9), `ERROR` bei Laufzeitfehlern in SRP-CT-03 und CKP-CT-03 (SPEC-087, B.10). SPEC-126 und THR-048 benennen die Ausnahme für `decide` mit Freigabeberechtigung. |
 | 2026-12-09 | Hashprojektion der Governance-Fachfelder und Signaturbytes der Audit-Prüfpunkte mit vollständiger Zeit- und Sequenzpräzision (SPEC-123, SPEC-222, SPEC-314) |
+| 2026-12-09 | Der Löschpfad bindet vollständige eingehende Relationsdeklarationen und Typmarkierungen aus der Typregistrierung (SPEC-440 Nr. 6 i), SPEC-125 b), SPEC-253 Nr. 10 d)); betroffene Anforderung: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |

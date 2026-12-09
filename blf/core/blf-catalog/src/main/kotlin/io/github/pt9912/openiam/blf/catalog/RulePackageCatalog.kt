@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -98,8 +99,9 @@ class RulePackageCatalog private constructor(
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
     private val modelCompiler: PolicyModelCompiler? = null,
+    registry: TypeRegistry? = null,
 ) : RuleCatalogPort, CatalogView {
-    private val types = StaticCatalog(snapshots)
+    private val types = StaticCatalog(snapshots, registry)
     constructor(
         unitOfWork: UnitOfWork,
         records: RecordStore,
@@ -132,9 +134,11 @@ class RulePackageCatalog private constructor(
         counters: CounterStore,
         legacyKeys: (TenantId) -> List<AllowlistEntry> = { emptyList() },
         modelCompiler: PolicyModelCompiler? = null,
+        registry: TypeRegistry? = null,
     ) : this(
         unitOfWork, records, authorization, audit, snapshots, declarations, clock,
         PackageApprovals(installationId, legacyKeys, allowlist), counters, modelCompiler = modelCompiler,
+        registry = registry,
     )
 
     init {
@@ -142,6 +146,10 @@ class RulePackageCatalog private constructor(
     }
 
     override fun snapshot(typeId: String): SchemaSnapshot? = types.snapshot(typeId)
+
+    override fun relation(relationTypeId: String) = types.relation(relationTypeId)
+
+    override fun deletionDeclarations(typeId: String) = types.deletionDeclarations(typeId)
 
     override fun submit(context: SecurityContext, packageFile: ByteArray, approval: PackageApproval): SubmitResult {
         val tenantId = checkForm(context)

@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.catalog.types
 
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
+
 /** Kennzeichnungen einer Relation nach SPEC-253 Nr. 12 d); die Voreinstellung ist `false`, `false` und `true`. */
 data class RelationMarking(
     val managed: Boolean,
@@ -27,4 +29,10 @@ class TypeMarkings internal constructor(
 
     /** Die Kennzeichnungen der Relation [relationId] am Typ [typeId]; `null`, wenn der Typ sie nicht deklariert. */
     fun relation(typeId: String, relationId: String): RelationMarking? = relations[typeId to relationId]
+
+    /** Die Registry-Kennzeichnungen für den Objekt- und Relationsport. */
+    fun portAccess(typeId: String, relationId: String): RelationPortAccess? =
+        relation(typeId, relationId)?.let {
+            RelationPortAccess(it.managed, it.removedWithTarget, it.readableViaObjectPorts)
+        }
 }

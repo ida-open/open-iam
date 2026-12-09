@@ -21,6 +21,10 @@ object ObjectCommandScenarios {
             scenarios.map { it.partial(SEEN) } + ObjectPseudonymScenarios.cases + ObjectPseudonymFailureScenarios.cases,
         )
 
+    /** Die Vertragsfälle des allgemeinen Objekt- und Relationspfads (OCP-SC-01 bis OCP-SC-16). */
+    fun runObjectAndRelations(adapterId: String, factory: () -> ObjectPortsSubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, scenarios.map { it.partial(SEEN) })
+
     private val scenarios: List<ContractCase<ObjectPortsSubject>> =
         ObjectWriteScenarios.cases + ObjectRelationWriteScenarios.cases + ObjectCommandRuleScenarios.cases
 }
