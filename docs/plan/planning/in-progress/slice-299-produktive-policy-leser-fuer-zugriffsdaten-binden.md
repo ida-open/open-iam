@@ -58,25 +58,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `EffectiveRoleSource` liefert Rollenberechtigungen im selben Lesestand. `effective` prüft das
+- [x] `EffectiveRoleSource` liefert Rollenberechtigungen im selben Lesestand. `effective` prüft das
       halboffene Intervall unabhängig vom Worker. `unended` enthält auch noch nicht begonnene und
       unbefristete Zuweisungen. Beendete, fremde und unbekannte Zeilen tragen keine Rolle.
-- [ ] `PlannedRelationSource` liest die tatsächlichen vorgemerkten Sätze aus `iam_access_grant`
+- [x] `PlannedRelationSource` liest die tatsächlichen vorgemerkten Sätze aus `iam_access_grant`
       und vereinigt gleiche Tripel. PostgreSQL belegt ein vorhandenes geplantes Tripel und einen
       leeren Bestand. Die Abwesenheit des Antragsbeitrags gilt im Governance-freien Profil. Eine
       Pflichtquelle, die in einem anderen Profil fehlt, weist die Initialisierung ab.
-- [ ] `ResponsibilitySource` löst `role.owners` über Principal-Zuordnung und Ruhenssicht nach Slice 298
+- [x] `ResponsibilitySource` löst `role.owners` über Principal-Zuordnung und Ruhenssicht nach Slice 298
       auf. Beide Richtungen und `count` bilden Rolle/Identität einmal ab, auch nach `RELINK` und bei
       mehreren Owner-Principals. Gleiche Kennungen in A/B und ein echter Lesefehler belegen die Grenzen.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
       `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Bei Abschluss steht der Ausgang in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -157,8 +157,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Rolle könnte aus einem anderen Mandanten oder einem anderen Lesestand gelesen werden.
-  **Ausgang:** bei Closure.
-- Ein Lesefehler könnte als fachlich leerer Bestand erscheinen. **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Die drei PostgreSQL-Kataloge beobachten die Mandantenprüfung am echten Anschluss.
+- Ein Lesefehler könnte als fachlich leerer Bestand erscheinen.
+  **Ausgang:** entfallen. Die Access-Lesefälle unterscheiden Quellenfehler und leeren Bestand.
 
 ## 7. Closure-Notiz
 
@@ -174,13 +175,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+- **Was hat funktioniert:** Die Access-Leser verwenden den Mandanten-Lesestand des Aufrufers.
+  PostgreSQL belegt Zuweisungen, vorgemerkte Zugriffe und ruhende Rollenverantwortung. Die Zugriffs- und
+  Principal-Daten stammen aus den jeweiligen Modulquellen.
+- **Was ging anders als geplant:** Die Access-Lesesicht vergleicht das exklusive Gültigkeitsende gegen
+  einen pro Aufruf bestimmten Zeitpunkt. Die Domänenprüfung liest Owner-Paare in kanonischer Form.
+  Die neutral erzeugte Migration erhält vorhandene unbefristete Zuweisungen.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-299-code.md) und
+  [Nachschau](../../../reviews/2026-12-09-slice-299-code-r2.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-299-verifikation.md).
+- **Steering-Loop-Eintrag:** Die Gültigkeitsgrenze in Abfragen vor, an und nach dem Ende bis zur Wirkung
+  auf die Ergebnisrelation prüfen. Isolationskataloge zusätzlich am tatsächlichen Anschluss für
+  Datenzugriffe ausführen.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-299.md).
+- **Folge-Slices:**
+  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
   [Slice 300](../open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
-- **Risiken aus §6:** offen bis zur Closure.
+- **Risiken aus §6:** Die PostgreSQL-Fälle belegen die getrennte Gültigkeitsprüfung von Rolle und
+  Vormerkung sowie die erkennbare Störung einer Datenquelle.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
