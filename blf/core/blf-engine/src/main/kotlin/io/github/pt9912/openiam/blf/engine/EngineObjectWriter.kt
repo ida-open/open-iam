@@ -100,7 +100,7 @@ class EngineObjectWriter(
         owned(handle).validated
     }
 
-    /** Die geplante Identität und der Klartextstand entsprechen der späteren Schreibwirkung. */
+    /** Die Vorschau führt bestätigte unveränderte Quellwerte in ihrer gespeicherten Form. */
     internal fun plan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
         return PlannedObjectChange(bound.before, bound.proposed, bound.validated.comparedPseudonyms)
@@ -134,7 +134,7 @@ class EngineObjectWriter(
                 it.pseudonymization == Pseudonymization.TOKENIZED &&
                     before?.properties?.get(it.attributeId) is PseudonymizedValue
             }
-        ) throw AuditableObjectWriteRejection(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        ) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         if (recalculation?.changesModelInput(bound.tx, before, after) == true) {
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
@@ -195,12 +195,8 @@ class EngineObjectWriter(
             val stored = before.properties[id] as? PseudonymizedValue ?: continue
             val proposed = values[id] as? TypedValue.Text ?: continue
             val attribute = AttributeContext(before.tenantId, before.typeId, id)
-            val same = try {
-                equality.matches(handle.tx, attribute, property.pseudonymization, stored, proposed)
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) throw failure
-                throw AuditableObjectWriteRejection(failure.code)
-            }
+            val same = equality.matches(handle.tx, attribute, before.id, property.pseudonymization, stored, proposed)
+                ?: continue
             compared += id
             if (same) {
                 effective[id] = stored

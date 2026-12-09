@@ -28,6 +28,8 @@ import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
 import io.github.pt9912.openiam.blf.api.ProcessStepPort
 import io.github.pt9912.openiam.blf.api.ProcessStarter
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RelationStore
@@ -85,6 +87,8 @@ import io.github.pt9912.openiam.blf.security.AdoptOperatorBindings
 import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
+import io.github.pt9912.openiam.blf.security.pseudonym.RecordedMacKeys
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.iam.access.OpenAccessRequests
@@ -188,6 +192,8 @@ class Basiskomposition(
     identityLookupKeys: LookupKeyProvider? = null,
     identityDeletionArchive: PostgresArchive? = null,
     identityMarkArchive: PostgresArchive? = null,
+    private val pseudonymKeys: PseudonymKeyProvider? = null,
+    private val recordedPseudonymMacKeys: RecordedMacKeys? = null,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val identityRegistered = registry?.snapshot("identity") != null
@@ -204,6 +210,14 @@ class Basiskomposition(
         }
         if (identityRegistered && identityMarkArchive == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
+        }
+        if (registry?.snapshot("identity")?.propertyDefinitions.orEmpty().any {
+                it.pseudonymization != Pseudonymization.NONE
+            }
+        ) {
+            if (pseudonymKeys == null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
+            if (recordedPseudonymMacKeys == null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED,
+                port = "RecordedMacKeys")
         }
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
@@ -354,9 +368,22 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
+    private val identityGuard = identity?.let { IdentityMutationGuard(it.records) }
+    private val pseudonymEquality = bindPseudonymEquality()
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
         typeRegistry.snapshot("org_unit")?.let { OrganisationRootCreation() }
+    }
+
+    private fun bindPseudonymEquality(): PseudonymValueEquality? {
+        val guard = identityGuard ?: return null
+        val equality = PseudonymEqualityForms(
+            pseudonymKeys ?: return null, pseudonymVault, recordedPseudonymMacKeys ?: return null,
+        )
+        return PseudonymValueEquality { tx, attribute, objectId, mode, stored, proposed ->
+            if (guard.isSourceManaged(tx, attribute, objectId)) equality.matches(tx, attribute, mode, stored, proposed)
+            else null
+        }
     }
 
     private val objects = ObjectComponent(
@@ -372,7 +399,7 @@ class Basiskomposition(
                 clock,
             )
         } ?: IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
-        guards = identity?.let { listOf(IdentityMutationGuard(it.records)) }.orEmpty(),
+        guards = listOfNotNull(identityGuard),
         clock = clock,
         recalculation = scheduler,
         ledger = ledger,
@@ -382,6 +409,8 @@ class Basiskomposition(
         relationAccess = typeRegistry.markings::portAccess,
         initialized = initialized::get,
         deletionVault = pseudonymVault,
+        pseudonymKeys = pseudonymKeys,
+        pseudonymEquality = pseudonymEquality,
         correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
         moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),

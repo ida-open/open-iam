@@ -36,7 +36,11 @@ class PseudonymEqualityFormsTest {
     private val active = PseudonymKeyState("current", KeyPurpose.MAC, 256, now)
     private val keys = FixtureKeys()
     private val vault = ReadVault()
-    private val equality = PseudonymEqualityForms(keys, vault)
+    private var recorded = emptySet<String>()
+    private val equality = PseudonymEqualityForms(keys, vault) { tx, tenantId ->
+        check(tx.scope == TransactionScope.Tenant(tenant) && tenantId == tenant)
+        recorded
+    }
 
     @Test
     fun `deterministische Formen stimmen bytegenau über aktive und frühere lesbare Schlüssel`() {
@@ -90,6 +94,15 @@ class PseudonymEqualityFormsTest {
         vault.entry = VaultEntry(attribute, token, listOf(known, introduced), "seal", ByteArray(0), 2)
 
         assertTrue(equality.matches(tx, attribute, Pseudonymization.TOKENIZED, PseudonymizedValue("T1.$token"), value))
+    }
+
+    @Test
+    fun `der erfasste frühere MAC-Schlüssel fehlt auch bei einem aktuellen gespeicherten Wert`() {
+        val current = expectedForm(active.keyId, "Probe")
+        keys.states = listOf(active)
+        recorded = setOf(previous.keyId, active.keyId)
+        unavailable { equality.matches(tx, attribute, Pseudonymization.DETERMINISTIC, current, TypedValue.Text("Probe")) }
+        assertTrue(vault.calls.isEmpty())
     }
 
     @Test

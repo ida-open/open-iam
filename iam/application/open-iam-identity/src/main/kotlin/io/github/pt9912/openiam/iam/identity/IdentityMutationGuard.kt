@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -9,10 +10,18 @@ import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WritePath
+import java.util.UUID
 
 /** Schützt Organisation und Verantwortlichkeit auf der direkten Objekt- und Relationsschnittstelle. */
 class IdentityMutationGuard(records: RecordStore) : MutationGuard {
     private val sources = RecordSourceAttributes(records)
+
+    /** Liest den Quellschutz im Stand der Mutation und unter ihrer bereits gehaltenen Quellsperre. */
+    fun isSourceManaged(tx: Transaction, attribute: AttributeContext, objectId: UUID): Boolean {
+        requireIdentityScope(tx, attribute.tenantId)
+        return attribute.typeId == "identity" && attribute.attributeId in sources.led(tx, attribute.tenantId, objectId)
+    }
+
     override fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict {
         requireIdentityScope(tx, context.tenantId)
         if (context.path == WritePath.OBJECT_COMMAND && touchesManagedData(change)) {

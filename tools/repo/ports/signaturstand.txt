@@ -1192,6 +1192,7 @@ fun destroyKeys(tenantId: TenantId): KeyDestruction
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymVault.kt
 package io.github.pt9912.openiam.blf.api
+import java.util.UUID
 data class AttributeContext(val tenantId: TenantId, val typeId: String, val attributeId: String)
 class VaultLookup(val keyId: String, val mac: ByteArray)
 class VaultEntry( val context: AttributeContext, val token: String, val lookups: List<VaultLookup>, val sealKeyId: String, val sealed: ByteArray, val refCount: Long, )
@@ -1205,7 +1206,7 @@ fun reseal( tx: Transaction, tenantId: TenantId, context: AttributeContext, toke
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 fun interface PseudonymValueEquality {
-fun matches( tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, stored: PseudonymizedValue, proposed: TypedValue.Text, ): Boolean
+fun matches( tx: Transaction, attribute: AttributeContext, objectId: UUID, mode: Pseudonymization, stored: PseudonymizedValue, proposed: TypedValue.Text, ): Boolean?
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/RecalculationJobs.kt
 package io.github.pt9912.openiam.blf.api

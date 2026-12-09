@@ -389,12 +389,7 @@ class ObjectComponent(
     private fun digestForWrite(
         content: ObjectCommandContent, protected: Set<String>, unchanged: Set<String>,
     ): CommandDigest {
-        val digest = try {
-            content.fresh(protected, pseudonymKeys)
-        } catch (failure: BlfException) {
-            if (unchanged.isEmpty() || failure.code != ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) throw failure
-            throw AuditableObjectWriteRejection(failure.code)
-        }
+        val digest = content.fresh(protected, pseudonymKeys)
         if (content.properties.keys.any { it in protected && it !in unchanged }) {
             throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         }

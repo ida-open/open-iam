@@ -1,0 +1,277 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ExtendsType
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
+import io.github.pt9912.openiam.blf.api.Pseudonymized
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.VaultEntry
+import io.github.pt9912.openiam.blf.api.VaultLookup
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
+import java.nio.ByteBuffer
+import java.nio.file.Path
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.Base64
+import java.util.UUID
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+
+/** Der Quellwächter prüft den gesperrten Stand und verwendet die echte PostgreSQL-Tresorlesesicht. */
+class SourcePseudonymEqualityDurchstichTest {
+    private val now = Instant.parse("2099-12-11T00:00:00Z")
+    private val tenant = TenantId("source-equality")
+    private val identity = UUID(0, 1)
+    private val scope = TransactionScope.Tenant(tenant)
+    private val registry = Basiskomposition.registry(listOf(SourcePseudonymTypes))
+    private val store = PostgresRegisteredObjectStore(registry.snapshots)
+    private val records = PostgresRecordStore()
+    private val lookups = PgLookupKeys().apply { register(tenant) }
+    private val keys = SourceProbePseudonymKeys(tenant, now)
+    private val caller = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null,
+        setOf("iam-admin"), now, UUID.randomUUID().toString())
+    private val token = encoded(ByteArray(32) { 7 })
+    private val prior = PseudonymizedValue(keys.deterministic(DETERMINISTIC, CLEAR_NFC))
+    private val free = PseudonymizedValue(keys.deterministic(FREE, CLEAR_NFC))
+    private val tokenized = PseudonymizedValue("T1.$token")
+    private val fields = mapOf(DETERMINISTIC to prior, FREE to free, TOKENIZED to tokenized)
+
+    @Test
+    fun `geführte gleiche Werte behalten Form, Version und Tresorverweis`(@TempDir work: Path) {
+        val url = installDerivedSchema("source_pseudonym_equality", Referenzschema.registry(registry), work)
+        installVault(url)
+        ArchivePostgresFixture(work.resolve("source-equality-archive")).use { archive ->
+            val checked = archive.archive()
+            val missing = assertThrows<InitializationFailed> {
+                Basiskomposition({ error("Datenhaltung erreicht") }, registry = registry, identityLookupKeys = lookups,
+                    identityDeletionArchive = checked, identityMarkArchive = checked)
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
+            assertEquals("PseudonymKeyProvider", missing.port)
+            val missingStock = assertThrows<InitializationFailed> {
+                Basiskomposition({ error("Datenhaltung erreicht") }, registry = registry, identityLookupKeys = lookups,
+                    identityDeletionArchive = checked, identityMarkArchive = checked, pseudonymKeys = keys)
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingStock.code)
+            assertEquals("RecordedMacKeys", missingStock.port)
+            Basiskomposition(
+                { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") },
+                registry = registry, clock = Clock { now }, identityLookupKeys = lookups,
+                identityDeletionArchive = checked, identityMarkArchive = checked, pseudonymKeys = keys,
+                recordedPseudonymMacKeys = { tx, tenantId ->
+                    check(tx.scope == scope && tenantId == tenant)
+                    setOf(keys.previousId)
+                },
+            ).use { app ->
+                seed(app)
+                verifySourceWrites(app)
+                verifyUnchangedState(app, url)
+            }
+        }
+    }
+
+    private fun verifySourceWrites(app: Basiskomposition) {
+        fun change(commandId: String, attribute: String, text: String?) = app.commands.update(caller, ObjectUpdate(
+            commandId, TYPE, identity, 1, mapOf(attribute to text?.let { TypedValue.Text(it) }),
+        ))
+        assertEquals(1L, change("same-deterministic", DETERMINISTIC, CLEAR_DECOMPOSED).version)
+        assertEquals(1L, change("same-deterministic", DETERMINISTIC, CLEAR_NFC).version)
+        assertEquals(1L, change("same-token", TOKENIZED, CLEAR_NFC).version)
+        rejected(ErrorCode.COMMAND_ID_CONFLICT) { change("same-deterministic", DETERMINISTIC, DIFFERENT) }
+        rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("different", DETERMINISTIC, DIFFERENT) }
+        rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("remove", TOKENIZED, null) }
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("not-led", FREE, CLEAR_NFC) }
+        keys.previousVisible = false
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("missing-key", DETERMINISTIC, CLEAR_NFC) }
+    }
+
+    private fun verifyUnchangedState(app: Basiskomposition, url: String) {
+        app.unitOfWork.execute(scope) { tx ->
+            val stored = checkNotNull(store.find(tx, tenant, TYPE, identity, forUpdate = false))
+            assertEquals(1L, stored.version)
+            assertTrue(stored.properties == fields)
+            assertEquals(1, store.versions(tx, tenant, TYPE, identity).size)
+            val entry = app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, TOKENIZED), token)
+            assertEquals(1L, entry?.refCount)
+        }
+        val unsafe = listOf(CLEAR_NFC, CLEAR_DECOMPOSED, DIFFERENT, prior.form, free.form, tokenized.form)
+        DriverManager.getConnection(url).use { connection ->
+            val sql = "SELECT reason_code, row_to_json(entry)::text FROM blf_audit AS entry WHERE tenant_id = ?"
+            connection.prepareStatement(sql).use { query ->
+                query.setString(1, tenant.value)
+                query.executeQuery().use { rows ->
+                    val reasons = buildList {
+                        while (rows.next()) {
+                            add(rows.getString(1))
+                            val record = rows.getString(2)
+                            assertFalse(unsafe.any(record::contains))
+                        }
+                    }
+                    assertEquals(2, reasons.count { it == ErrorCode.ATTRIBUTE_SOURCE_MANAGED.name })
+                    assertFalse(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name in reasons)
+                }
+            }
+        }
+    }
+
+    private fun seed(app: Basiskomposition) {
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
+        }
+        app.unitOfWork.execute(scope) { tx ->
+            records.insert(tx, tenant, "iam_principal_state", Record(mapOf(
+                "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
+            )))
+            records.insert(tx, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to TypedValue.Text("UTC"))))
+            val snapshot = checkNotNull(registry.snapshot(TYPE))
+            store.insert(tx, tenant, ObjectInstance(tenant, identity, TYPE, snapshot.version, 1, fields), mapOf(
+                DETERMINISTIC to listOf(EqualityForm(keys.previousId, prior.form)),
+                FREE to listOf(EqualityForm(keys.previousId, free.form)),
+            ))
+            val attribute = AttributeContext(tenant, TYPE, TOKENIZED)
+            app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
+                listOf(VaultLookup(keys.previousId, keys.lookup(TOKENIZED, CLEAR_NFC))), "seed-seal", ByteArray(32), 1))
+            bindSource(tx)
+        }
+    }
+
+    private fun bindSource(tx: Transaction) {
+        val source = RecordValue.Uuid(UUID(0, 20))
+        val initial = TypedValue.Integer(1)
+        records.insert(tx, tenant, "iam_source_revision", Record(mapOf("revision" to initial)))
+        records.insert(tx, tenant, "iam_source", Record(mapOf(
+            "source_id" to source, "state" to TypedValue.Text("ACTIVE"), "version" to initial, "effective_version" to initial,
+        )))
+        records.insert(tx, tenant, "iam_source_configuration", Record(mapOf(
+            "source_id" to source, "config_version" to initial,
+            "columns" to RecordValue.Json(CanonicalJson.write(listOf(DETERMINISTIC, TOKENIZED).map { attribute ->
+                mapOf("column" to attribute, "attributeId" to attribute, "led" to true)
+            })),
+        )))
+        records.insert(tx, tenant, "iam_source_link", Record(mapOf(
+            "source_id" to source, "link_id" to RecordValue.Uuid(UUID(0, 21)),
+            "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("active"),
+            "correlation_mac" to TypedValue.Text("0".repeat(64)), "version" to initial,
+        )))
+    }
+
+    private fun installVault(url: String) {
+        DriverManager.getConnection(url).use { admin ->
+            admin.createStatement().use { sql ->
+                sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
+                sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
+                sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
+                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")
+            }
+        }
+    }
+
+    private fun rejected(code: ErrorCode, operation: () -> Unit) {
+        val failure = assertThrows<BlfException>(operation)
+        assertEquals(code, failure.code)
+        val message = failure.message.orEmpty()
+        assertFalse(listOf(CLEAR_NFC, CLEAR_DECOMPOSED, DIFFERENT, prior.form, free.form, tokenized.form)
+            .any(message::contains))
+    }
+
+    private companion object {
+        const val TYPE = "identity"
+        const val DETERMINISTIC = "x_managed_deterministic"
+        const val TOKENIZED = "x_managed_token"
+        const val FREE = "x_free_pseudonym"
+        const val CLEAR_NFC = "Å-Wert"
+        const val CLEAR_DECOMPOSED = "A\u030a-Wert"
+        const val DIFFERENT = "Anderer Wert"
+        const val VAULT_OWNER = "source_equality_vault_owner"
+        const val RUNTIME_ROLE = "source_equality_app"
+    }
+}
+
+@ExtendsType("identity")
+private data class SourcePseudonymFields(
+    @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val x_managed_deterministic: String?,
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_managed_token: String?,
+    @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val x_free_pseudonym: String?,
+)
+
+private object SourcePseudonymTypes : TypeModuleProvider {
+    override val types = listOf(SourcePseudonymFields::class.java)
+}
+
+private class SourceProbePseudonymKeys(private val tenant: TenantId, now: Instant) : PseudonymKeyProvider {
+    private val previous = PseudonymKeyState("previous", KeyPurpose.MAC, 256, now.minusSeconds(1), retiredAt = now)
+    private val active = PseudonymKeyState("current", KeyPurpose.MAC, 256, now)
+    val previousId: String get() = previous.keyId
+    var previousVisible = true
+
+    override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
+        check(tenantId == tenant)
+        return if (previousVisible) listOf(previous, active) else listOf(active)
+    }
+
+    override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
+        check(tenantId == tenant && purpose == KeyPurpose.MAC)
+        return active.keyId
+    }
+
+    override fun keyState(tenantId: TenantId, keyId: String) = keys(tenantId).single { it.keyId == keyId }
+
+    override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+        val key = keyState(tenantId, keyId)
+        val seed = if (key == previous) 4.toByte() else 8.toByte()
+        return Mac.getInstance("HmacSHA256").apply {
+            init(SecretKeySpec(ByteArray(32) { seed }, "HmacSHA256"))
+        }.doFinal(input)
+    }
+
+    fun deterministic(attribute: String, clear: String) = "D1.$previousId.${encoded(form("D", attribute, clear))}"
+
+    fun lookup(attribute: String, clear: String) = form("L", attribute, clear)
+
+    private fun form(label: String, attribute: String, clear: String): ByteArray {
+        val fields = listOf("open-iam/pseudonym/v1", label, tenant.value, "identity", attribute, clear)
+            .map { it.toByteArray(Charsets.UTF_8) }
+        val bytes = ByteBuffer.allocate(fields.sumOf { it.size + Int.SIZE_BYTES })
+        fields.forEach { field ->
+            bytes.putInt(field.size)
+            bytes.put(field)
+        }
+        return mac(tenant, previousId, bytes.array())
+    }
+
+    override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray) = error("keine Ablage")
+    override fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray) = error("keine Öffnung")
+    override fun randomBytes(n: Int) = error("kein Zufall erforderlich")
+    override fun destroyKeys(tenantId: TenantId) = error("keine Vernichtung")
+}
+
+private fun encoded(bytes: ByteArray) = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
