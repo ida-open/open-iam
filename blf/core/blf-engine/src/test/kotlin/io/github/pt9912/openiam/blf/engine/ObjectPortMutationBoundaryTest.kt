@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -117,6 +118,37 @@ class ObjectPortMutationBoundaryTest {
             component.delete(admin, ObjectDeletion("delete", "item", id, 2))
         }
         assertEquals(2, state.history.size)
+    }
+
+    @Test
+    fun `fehlende Löschsicht erhält Objektbezug der Berechtigung und hindert den Commit`() {
+        val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
+        val before = state.snapshot()
+        fixture.deletionBound = false
+        fixture.authorizationQuestions.clear()
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, assertThrows<BlfException> {
+            component.delete(admin, ObjectDeletion("delete", "item", id, 1))
+        }.code)
+        val question = fixture.authorizationQuestions.single { it.action == "object.delete" }
+        assertEquals(ResourceKind.OBJECT, question.resource.kind)
+        assertEquals(id, question.resource.objectId)
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.commands, state.commands)
+        assertEquals(before.deletions, state.deletions)
+        assertEquals(before.audit, state.audit)
+        assertEquals(before.outbox, state.outbox)
+    }
+
+    @Test
+    fun `eine belegte leere Rückwärtssicht lässt einen gewöhnlichen Typ löschen`() {
+        fixture.declareType("plain", setOf("name"))
+        val person = fixture.principal(tenant, "plain", ObjectRights(
+            create = setOf("plain"), delete = setOf("plain"),
+        ))
+        val id = component.create(person, ObjectCreation("plain", "plain", values)).objectId
+        assertTrue(checkNotNull(fixture.deletionDeclarations("plain")).incomingRelations.isEmpty())
+        assertEquals(2L, component.delete(person, ObjectDeletion("delete-plain", "plain", id, 1)).version)
+        assertEquals(listOf(id), state.deletions.map { it.objectId })
     }
 
     @Test

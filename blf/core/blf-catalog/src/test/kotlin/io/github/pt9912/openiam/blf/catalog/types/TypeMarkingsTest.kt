@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.catalog.types
 
+import io.github.pt9912.openiam.blf.catalog.StaticCatalog
 import io.github.pt9912.openiam.blf.catalog.assertImmutable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -50,6 +51,35 @@ class TypeMarkingsTest {
         assertFalse(unmarked.markings.isManaged("role"))
         assertEquals(RelationMarking(true, false, false), registry.markings.relation("role", "role_assignment"))
         assertEquals(RelationMarking(false, false, true), unmarked.markings.relation("role", "role_assignment"))
+    }
+
+    @Test
+    fun `Löschdeklarationen enthalten eingehende Arten fremder und gleicher Quelltypen samt Markierungen`() {
+        val catalog = StaticCatalog(registry.snapshots, registry)
+        val identity = checkNotNull(catalog.deletionDeclarations("identity"))
+        assertTrue(identity.participantRequired)
+        val incoming = identity.incomingRelations.map { it.definition.relationId to it.sourceTypeId }
+        assertEquals(mapOf(
+            "identity_manager" to "identity", "identity_responsible" to "identity", "role_assignment" to "role",
+            "account_of" to "account", "plain_to_identity" to "plain",
+        ), incoming.toMap())
+        assertEquals(incoming.map { it.first }.toSet().size, incoming.size)
+        assertEquals(setOf("identity_manager", "identity_responsible"),
+            identity.incomingRelations.filter { it.removedWithTarget }.map { it.definition.relationId }.toSet())
+        val plain = checkNotNull(catalog.deletionDeclarations("plain"))
+        assertFalse(plain.participantRequired)
+        assertTrue(plain.incomingRelations.isEmpty())
+    }
+
+    @Test
+    fun `ein veröffentlichter Teilausschnitt behält die vollständige Rückwärtssicht seiner Registry`() {
+        val snapshots = listOf(checkNotNull(registry.snapshot("identity")))
+        val scoped = StaticCatalog(snapshots, registry)
+        val full = StaticCatalog(registry.snapshots, registry)
+        assertEquals(full.deletionDeclarations("identity"), scoped.deletionDeclarations("identity"))
+        assertNull(scoped.relation("role_assignment"))
+        assertNull(scoped.deletionDeclarations("plain"))
+        assertNull(StaticCatalog(snapshots).deletionDeclarations("identity"))
     }
 
     @Test

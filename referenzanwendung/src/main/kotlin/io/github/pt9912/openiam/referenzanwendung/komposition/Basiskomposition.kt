@@ -168,10 +168,11 @@ class Basiskomposition(
     private val initialized = AtomicBoolean()
     private val tenantAllowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
+    private val typeRegistry = registry ?: LEGACY_REGISTRY
     private val catalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, registry?.snapshots ?: listOf(IDENTITY),
         AssignmentGate.DECLARATIONS, clock, installationId,
-        tenantAllowlist, counters, legacyKeys = allowlist,
+        tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
     )
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
@@ -208,13 +209,10 @@ class Basiskomposition(
         recalculation = RecalculationScheduler(stands, jobs, clock, relations = relations),
         ledger = ledger,
         counters = counters,
-        isManagedType = { typeId -> registry?.markings?.isManaged(typeId) == true },
+        isManagedType = typeRegistry.markings::isManaged,
         relations = relations,
-        relationAccess = { typeId, relationId -> registry?.markings?.portAccess(typeId, relationId) },
+        relationAccess = typeRegistry.markings::portAccess,
         initialized = initialized::get,
-        deletionRequiresParticipant = { typeId ->
-            registry?.markings?.isParticipantRequired(typeId) ?: (typeId == IDENTITY.typeId)
-        },
     )
 
     val commands: ObjectCommandPort = objects
@@ -261,8 +259,10 @@ class Basiskomposition(
         fun registry(additionalTypes: List<TypeModuleProvider> = emptyList()): TypeRegistry =
             TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes)
 
+        private val LEGACY_REGISTRY = registry()
+
         /** Typ `identity` mit den Erweiterungen der Referenzanwendung: Präfix `x_`, keines Pflicht (SPEC-253 Nr. 8 c)). */
-        val IDENTITY: SchemaSnapshot = checkNotNull(registry().snapshot("identity"))
+        val IDENTITY: SchemaSnapshot = checkNotNull(LEGACY_REGISTRY.snapshot("identity"))
 
         /** Berechtigung `iam-admin` legt Identitäten an, ändert und liest sie und übergibt und aktiviert Regelpakete. */
         val GRANTS = listOf("object.create", "object.update", "object.read").map { Grant("iam-admin", it, "identity") } +

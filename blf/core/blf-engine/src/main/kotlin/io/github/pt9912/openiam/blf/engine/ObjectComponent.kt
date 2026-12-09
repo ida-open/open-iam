@@ -114,7 +114,6 @@ class ObjectComponent(
     relationAccess: (String, String) -> RelationPortAccess? = { _, _ -> null },
     private val initialized: () -> Boolean = { true },
     private val effectIds: () -> UUID = ids,
-    private val deletionRequiresParticipant: (String) -> Boolean = { false },
 ) : ObjectCommandPort, ObjectQueryPort {
     private val commands = ObjectCommandLedger(
         ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), objects, authorization, pseudonymKeys,
@@ -348,29 +347,21 @@ class ObjectComponent(
             ), emptyMap())
             commands.replay(tx, caller, key, content, emptySet())
             val snapshot = catalog.snapshot(command.typeId)
-            val locks = snapshot?.let {
-                relationWriter.lockObjectRemoval(tx, tenantId, command.typeId, command.objectId, it)
-            }
-            val questions = listOf(Question("object.delete", resourceOf(command.typeId, locks?.stored)))
+            val removal = relationWriter.prepareObjectRemoval(tx, tenantId, command.objectId, snapshot)
+            val questions = listOf(Question("object.delete", resourceOf(command.typeId, removal.stored)))
             authorization.authorize(tx, caller, questions)
             val rejection = RejectionTarget(caller, "OBJECT_DELETE", command.typeId, command.objectId)
             checkManaged(snapshot?.typeId, emptyList(), rejection)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
-            val before = locks?.stored ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
+            val deletion = removal.declarations ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+            val before = removal.stored ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             checkVersion(before.version, command.expectedVersion)
-            if (deletionRequiresParticipant(before.typeId)) throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
-            val relations = relationWriter.objectRemovalRelations(tx, before, snapshot, locks)
+            if (deletion.participantRequired) throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
+            val relations = relationWriter.objectRemovalRelations(tx, before, snapshot, removal)
             checkActiveModel(tx, caller, rejection)
             checkDeletionCleanup(tx, before, rejection)
             val removed = relationWriter.apply(tx, tenantId, before.id, RelationPlan(relations, emptyList()))
-            try {
-                if (!objects.delete(tx, tenantId, before.typeId, before.id, before.version)) {
-                    throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
-                }
-            } catch (conflict: StoreViolation) {
-                if (conflict.code != StoreViolationCode.OBJECT_REFERENCED) throw conflict
-                throw BlfException(ErrorCode.OBJECT_REFERENCED)
-            }
+            deleteObjectRow(tx, before)
             objects.recordDeletion(tx, tenantId, DeletionEntry(tenantId, before.id, clock.now()))
             commands.dropDigests(tx, tenantId, before.id)
             val deletionEvent = writer.effects.deletedObject(tx, before, writeContext(caller))
@@ -380,6 +371,17 @@ class ObjectComponent(
                 ObjectCommandResultJson.write(result), emptyList())
             audit.append(tx, TransactionScope.Tenant(tenantId), events)
             result
+        }
+    }
+
+    private fun deleteObjectRow(tx: Transaction, before: ObjectInstance) {
+        try {
+            if (!objects.delete(tx, before.tenantId, before.typeId, before.id, before.version)) {
+                throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+            }
+        } catch (conflict: StoreViolation) {
+            if (conflict.code != StoreViolationCode.OBJECT_REFERENCED) throw conflict
+            throw BlfException(ErrorCode.OBJECT_REFERENCED)
         }
     }
 

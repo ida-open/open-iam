@@ -22,7 +22,17 @@ data class AttributeDeclaration(
 data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
 
 /** Relationsdeklaration mit dem Typ, der sie veröffentlicht. */
-data class RegisteredRelation(val sourceTypeId: String, val definition: RelationDefinition)
+data class RegisteredRelation(
+    val sourceTypeId: String,
+    val definition: RelationDefinition,
+    val removedWithTarget: Boolean = false,
+)
+
+/** Vollständige Löschsicht eines registrierten Typs einschließlich eingehender Relationsdeklarationen. */
+data class DeletionDeclarations(
+    val participantRequired: Boolean,
+    val incomingRelations: List<RegisteredRelation>,
+)
 
 /** Kennzeichnungen neben dem Snapshot nach SPEC-253 Nr. 12 d). */
 data class RelationPortAccess(
@@ -42,8 +52,8 @@ fun interface CatalogView {
     /** Deklarationssicht für die Objektports (SPEC-440 Nr. 6). */
     fun relation(relationTypeId: String): RegisteredRelation? = null
 
-    /** Die Relationsarten, die den Typ als Ziel deklarieren. */
-    fun relationsTo(targetTypeId: String): List<RegisteredRelation> = emptyList()
+    /** Vollständige Löschsicht oder `null`, wenn der Typ oder die Löschsicht nicht gebunden ist (SPEC-440 Nr. 6). */
+    fun deletionDeclarations(typeId: String): DeletionDeclarations? = null
 
     /** Verifizierter aktiver Modellstand im Lesestand. Eine fehlgeschlagene Prüfung trägt die genaue Referenz. */
     fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = null

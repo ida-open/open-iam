@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.DeletionDeclarations
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -44,6 +45,7 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
     val relationFlags = mutableMapOf<String, RelationPortAccess>()
     val authorizationQuestions = mutableListOf<Question>()
     var model: RuleStandContent? = null
+    var deletionBound = true
     private val declarations = linkedMapOf<String, RelationDeclaration>()
     private val types = mutableMapOf<String, List<PropertyDefinition>>()
     private val grants = mutableMapOf<Pair<TenantId, Principal>, ObjectRights>()
@@ -60,7 +62,7 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
         emptyList(), { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
         ledger = InMemoryLedger(state), counters = SharedCounter, isManagedType = managedTypes::contains,
         relations = relations, relationAccess = { _, id -> relationFlags[id] }, initialized = { initialized },
-        effectIds = UUID::randomUUID, deletionRequiresParticipant = participantRequiredTypes::contains,
+        effectIds = UUID::randomUUID,
         recalculation = RecalculationScheduler(
             RuleStands(this, ProcessDeclarations(emptyList())), InMemoryJobs(state), { Instant.EPOCH },
         ),
@@ -91,14 +93,19 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
             .map { definition(it) }.sortedBy { it.relationId })
     }
 
-    override fun relation(relationTypeId: String): RegisteredRelation? = declarations[relationTypeId]?.let {
-        RegisteredRelation(it.sourceTypeId, definition(it))
+    override fun relation(relationTypeId: String): RegisteredRelation? =
+        declarations[relationTypeId]?.let(::registered)
+
+    override fun deletionDeclarations(typeId: String): DeletionDeclarations? {
+        if (!deletionBound || typeId !in types) return null
+        val incoming = declarations.values.filter { it.targetTypeId == typeId }.map(::registered)
+        return DeletionDeclarations(typeId in participantRequiredTypes, incoming)
     }
 
-    override fun relationsTo(targetTypeId: String): List<RegisteredRelation> =
-        declarations.values.filter { it.targetTypeId == targetTypeId }.map {
-            RegisteredRelation(it.sourceTypeId, definition(it))
-        }
+    private fun registered(declaration: RelationDeclaration) = RegisteredRelation(
+        declaration.sourceTypeId, definition(declaration),
+        removedWithTarget = relationFlags[declaration.relationTypeId]?.removedWithTarget == true,
+    )
 
     override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = model
 

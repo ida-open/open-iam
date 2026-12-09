@@ -90,6 +90,7 @@ class BlfModelComposition(
     val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, REGISTRY.snapshots, null,
         clock, installationId, allowlist, counters, modelCompiler = policy,
+        registry = REGISTRY,
     )
     private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { tx, tenant ->
@@ -105,8 +106,6 @@ class BlfModelComposition(
         ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
         relations = relations,
         relationAccess = REGISTRY.markings::portAccess,
-        initialized = initialized::get,
-        deletionRequiresParticipant = REGISTRY.markings::isParticipantRequired,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,

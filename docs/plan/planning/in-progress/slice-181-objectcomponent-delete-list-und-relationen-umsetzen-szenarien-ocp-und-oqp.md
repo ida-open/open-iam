@@ -130,6 +130,8 @@ angegebenen Typkennung; erst danach darf das Fehlen der Deklaration sichtbar wer
 
 Der Schreibpfad nutzt den gemeinsamen Writer für Objektwerte und den Relationsplan in derselben Unit of Work.
 Er sperrt betroffene Enden nach Typ und Kennung und liest vorbereitete Relationen unter der Sperre erneut.
+Beim Löschen liefert die Typregistratur Pflichtteilnehmer und die vollständige eingehende Deklarationssicht.
+Eine für einen registrierten Typ fehlende Sicht führt zu `PORT_NOT_CONFIGURED` (SPEC-440 Nr. 6 i)).
 Objekt- und Relationsversionen werden vor Klartextschema und Kardinalität geprüft. Die Fälle beobachten Rollback
 und Abweisungsaudit für verwaltete Objekte und Relationen, ein aktives Modell, einen Pflichtteilnehmer,
 Tresorhistorie sowie offene Aufträge, Urheber und Berechnungsvermerke.
