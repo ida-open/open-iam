@@ -191,21 +191,14 @@ internal class ModelPackageReader(
             '.' !in expr.name -> type
             else -> null
         } ?: malformed(path, "unbekannte oder nicht eindeutige Attributquelle")
-        val property = property(source, expr.name.substringAfter('.'), path)
+        return attributeType(property(source, expr.name.substringAfter('.'), path), path)
+    }
+
+    private fun attributeType(property: PropertyDefinition, path: String): ExpressionType {
         if (property.pseudonymization != Pseudonymization.NONE) malformed(path, "geschützter Wert im Ausdruck")
-        return when (property.dataType) {
-            DataType.TEXT -> ExpressionType.TEXT
-            DataType.BOOLEAN -> ExpressionType.BOOLEAN
-            DataType.DATETIME -> ExpressionType.DATETIME
-            DataType.INTEGER -> ExpressionType.INTEGER
-            DataType.DECIMAL -> ExpressionType.DECIMAL
-            DataType.LIST -> when (property.elementType) {
-                DataType.INTEGER -> ExpressionType.INTEGER_LIST
-                DataType.DECIMAL -> ExpressionType.DECIMAL_LIST
-                else -> malformed(path, "Attributtyp im Profil unzulässig")
-            }
-            else -> malformed(path, "Attributtyp im Profil unzulässig")
-        }
+        return ExpressionType.entries.firstOrNull {
+            it.dataType == property.dataType && it.elementType == property.elementType && it != ExpressionType.TEXT_LIST
+        } ?: malformed(path, "Attributtyp im Profil unzulässig")
     }
 
     private fun callType(
@@ -218,19 +211,28 @@ internal class ModelPackageReader(
             ) { suffix, reason -> malformed("$path$suffix", reason) }
             return ExpressionType.valueOf(result.name)
         }
-        val bothNumbers = args.all { NumericExpressions.isNumber(it.dataType) }
-        val valid = when (expr.op) {
-            "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
-            "exists" -> expr.args.single() is Expr.Attr
-            "isNull" -> true
-            "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
-            "eq", "ne" -> bothNumbers || args.toSet().size == 1 && args.none { it.dataType == DataType.LIST }
-            in NumericExpressions.ordering -> bothNumbers || args.toSet().size == 1 && args.first() in ORDERED_TYPES
-            "coalesce" -> args.toSet().size == 1
-            else -> false
+        if (expr.op == "coalesce") {
+            if (args.toSet().size != 1) malformed(path, "Argumenttyp passt nicht zur Funktion")
+            return args.first()
         }
-        if (!valid) malformed(path, "Argumenttyp passt nicht zur Funktion")
-        return if (expr.op == "coalesce") args.first() else ExpressionType.BOOLEAN
+        if (!predicateArguments(expr, args)) malformed(path, "Argumenttyp passt nicht zur Funktion")
+        return ExpressionType.BOOLEAN
+    }
+
+    private fun predicateArguments(expr: Expr.Call, args: List<ExpressionType>): Boolean = when (expr.op) {
+        "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
+        "exists" -> expr.args.single() is Expr.Attr
+        "isNull" -> true
+        "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
+        "eq", "ne" -> comparable(args, ordered = false)
+        in NumericExpressions.ordering -> comparable(args, ordered = true)
+        else -> false
+    }
+
+    private fun comparable(args: List<ExpressionType>, ordered: Boolean): Boolean {
+        if (args.all { NumericExpressions.isNumber(it.dataType) }) return true
+        if (args[0] != args[1]) return false
+        return if (ordered) args[0] in ORDERED_TYPES else args[0].dataType != DataType.LIST
     }
 
     private fun type(id: String, path: String): SchemaSnapshot =
