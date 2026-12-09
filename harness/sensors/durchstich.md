@@ -50,6 +50,25 @@ die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die 
 Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installationslauf erzeugt
 die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
 auch mit einer zweiten äußeren JSON-Kodierung ab.
+Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
+Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei
+einem vorhandenen Vermerk oder einer archivierten Löschung, die fachliche Personenanlage mit initialem
+Lifecycle und Replay sowie die erfasste Abweisung einer
+direkten Organisationsanlage und die Wartekante am Zähler. Der gebundene Anwendungsfall prüft die
+Berechtigung, erfasst die Anlage einer Wurzel und weist beim Replay eine einmalige Revision nach.
+Die erlaubte gewöhnliche Relation
+schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeugte
+d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
+Der Quellschutzfall prüft Wertgleichheit und wertfreies Audit. Der fachliche Urheber steht in
+Versionsherkunft und Outbox. Die pseudonymisierte Abfrage prüft deterministische Form und Token mit
+beibehaltenem Objektstand, Tresorverweis und Befehls-Replay. Eine gewöhnliche Änderung führt das vorhandene
+Token mit einem zusätzlichen Versionsverweis fort. Ein beim Provider fehlender erfasster
+MAC-Schlüssel beendet den Vergleich wertfrei, auch wenn die gespeicherte Form weiterhin berechenbar ist.
+
+Die Schlüsselbestandsprobe liest erfasste gebrauchte MAC-Schlüssel auch nach erneuter Komposition.
+Sie prüft den leeren Beginn, den Rollback der ersten Siegelzeile, die Wartekante konkurrierender Bindungen
+und den abweichenden Provider-Stand. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
+und erhält vorhandene Betreiberbindungen.
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
@@ -67,7 +86,11 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Ein wartender wertfreier Auftrag
-schließt anschließend ohne Rückschreibung ab. Eine PostgreSQL-Sperrprobe hält die spätere von zwei Urheberzeilen.
+schließt anschließend ohne Rückschreibung ab. Beim Rückschreiben auf ein bestehendes Objekt zählt der Worker
+das beibehaltene Token in derselben Transaktion als weiteren Versionsverweis. Eine nicht verfügbare
+Referenzerhöhung liefert `PSEUDONYMIZATION_UNAVAILABLE`, rollt die angelegte Objektversion zurück und
+erhält die vorherige Referenzzahl.
+Eine PostgreSQL-Sperrprobe hält die spätere von zwei Urheberzeilen.
 Sie beobachtet, dass die Löschung an dieser Zeile wartet und der Workerabschluss am anderen Objekt an der früheren
 Zeile auf die Löschung wartet. Anschließend schließen beide ihre Transaktionen ab.
 
@@ -117,6 +140,13 @@ Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschlie�
 Die Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist.
 Der native Datensatz-Vorschritt und die von d-migrate erzeugte Prozessergänzung erhalten den Altbestand.
 Der Katalogvergleich erfasst die bestehenden und neu ergänzten Tabellen samt Spalten, Constraints und Indizes.
+
+E2E-046 prüft in der lokalen und der brokergebundenen Referenzkomposition die installierte Korrelationsform
+an neuen Objektbefehlen und die buchstabengenaue Speicherung in Outbox, Audit und Prozessinstanz.
+Nach einem Neustart ohne Tokenform wecken beide Referenzprofile die wartende Instanz mit derselben Referenz.
+Das lokale Profil verbraucht den vor dem Neustart gespeicherten Treffer. Das Brokerprofil nimmt das zuvor
+erzeugte Änderungsereignis mit Token-Kennung am regulären Eingang an. Bei einer UUID wartet die Instanz nach
+einer Änderung mit abweichender Schreibung weiter und beendet sich nach der Änderung mit derselben Zeichenfolge.
 
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.

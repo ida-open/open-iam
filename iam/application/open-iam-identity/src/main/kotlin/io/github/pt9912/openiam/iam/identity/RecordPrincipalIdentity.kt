@@ -47,8 +47,16 @@ class RecordPrincipalIdentity(
     }
 
     override fun actorRecord(tx: Transaction, tenantId: TenantId, principal: Actor, at: Instant): ActorRecord {
-        val identityId = resolve(tx, tenantId, principal, null, at)?.let { UUID.fromString(it.identityId) }
-        return ActorRecord(principal.issuer, principal.principalId, identityId,
+        return resolveActor(tx, tenantId, principal, null, at).second
+    }
+
+    /** Identität und Urheber aus derselben gesperrten Zuordnung (SPEC-348 Nr. 4). */
+    fun resolveActor(
+        tx: Transaction, tenantId: TenantId, principal: Actor, claimedIdentityId: String?, at: Instant,
+    ): Pair<CallerIdentity?, ActorRecord> {
+        val identity = resolve(tx, tenantId, principal, claimedIdentityId, at)
+        val identityId = identity?.let { UUID.fromString(it.identityId) }
+        return identity to ActorRecord(principal.issuer, principal.principalId, identityId,
             identityId?.let { directory.presentPerson(tx, tenantId, it) })
     }
 

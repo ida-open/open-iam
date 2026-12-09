@@ -336,6 +336,11 @@ interface AuthorizationStep {
 fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller
 fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision>
 }
+data class MutationCaller(val caller: Caller, val actor: ActorRecord)
+interface MutationAuthorizationStep : AuthorizationStep {
+fun beginMutation(tx: Transaction, context: SecurityContext): Caller
+fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CalculatedValuePreview.kt
 package io.github.pt9912.openiam.blf.api
 import java.util.UUID
@@ -374,7 +379,11 @@ data class RuleStandContent(val stand: RuleStand, val canonical: String)
 class RejectedModelLoad(val stand: RejectedStand, code: ErrorCode) : BlfException(code)
 data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)
 fun interface MutationParticipant {
+fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
+fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
+fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {}
+fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CauseSetCodec.kt
 package io.github.pt9912.openiam.blf.api
@@ -530,6 +539,7 @@ POLICY_MODEL_TESTS_FAILED,
 OBJECT_REFERENCED,
 RELATION_INVALID,
 MANAGED_TYPE_WRITE_REJECTED,
+ATTRIBUTE_SOURCE_MANAGED,
 UNIQUENESS_VIOLATED,
 TENANT_CONTEXT_AMBIGUOUS,
 QUERY_ATTRIBUTE_NOT_INDEXED,
@@ -640,6 +650,23 @@ val consumerId: String
 val types: Set<String>
 fun receive(message: InboundMessage): IntakeResult
 }
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Mutation.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, val createsObject: Boolean = false, )
+data class MutationObjectReference(val typeId: String, val objectId: UUID)
+data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(), )
+sealed interface MutationVerdict {
+data object Allow : MutationVerdict
+data class Reject(val code: ErrorCode) : MutationVerdict
+}
+fun interface MutationGuard {
+fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
+}
+data class ModuleObjectCreation( val typeId: String, val operation: String, val managedPermission: String? = null, val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null, val bind: (BoundObjectCreator) -> Unit, )
+fun interface BoundObjectCreator {
+fun create(context: SecurityContext, commandId: String, values: Map<String, ObjectValue>): ObjectWriteResult
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectValue.kt
 package io.github.pt9912.openiam.blf.api
 import java.math.BigDecimal
@@ -703,7 +730,7 @@ val properties: Map<String, ObjectValue?>
 data class Create( override val typeId: String, override val schemaVersion: String?, override val properties: Map<String, ObjectValue>, ) : ObjectWriteChange
 data class Update( override val typeId: String, val objectId: UUID, val expectedVersion: Long, override val schemaVersion: String?, override val properties: Map<String, ObjectValue?>, ) : ObjectWriteChange
 }
-enum class WritePath { OBJECT_COMMAND }
+enum class WritePath { OBJECT_COMMAND, LEADING_MODULE }
 enum class WriteValidations { APPLY, NONE }
 data class WriteContext( val tenantId: TenantId, val causes: CauseSet, val actors: List<ActorRecord>, val correlationId: String, val path: WritePath, val validations: WriteValidations, val evaluations: List<AuditEvaluation>? = null, )
 interface WriteHandle {
@@ -1166,6 +1193,7 @@ fun destroyKeys(tenantId: TenantId): KeyDestruction
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymVault.kt
 package io.github.pt9912.openiam.blf.api
+import java.util.UUID
 data class AttributeContext(val tenantId: TenantId, val typeId: String, val attributeId: String)
 class VaultLookup(val keyId: String, val mac: ByteArray)
 class VaultEntry( val context: AttributeContext, val token: String, val lookups: List<VaultLookup>, val sealKeyId: String, val sealed: ByteArray, val refCount: Long, )
@@ -1177,6 +1205,9 @@ fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token
 fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String)
 fun reseal( tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String, sealKeyId: String, sealed: ByteArray, lookups: List<VaultLookup>, )
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+fun interface PseudonymValueEquality {
+fun matches( tx: Transaction, attribute: AttributeContext, objectId: UUID, mode: Pseudonymization, stored: PseudonymizedValue, proposed: TypedValue.Text, ): Boolean?
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/RecalculationJobs.kt
 package io.github.pt9912.openiam.blf.api

@@ -1,0 +1,388 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.ProcessExecution
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.policy.Grant
+import java.nio.file.Path
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+
+/** E2E-046 am Objektport, im PostgreSQL-Altbestand, am Brokereingang und am Prozessport. */
+class ProzessKorrelationDurchstichTest {
+    @Test
+    fun `ungueltige Installationswerte erreichen die Datenhaltung nicht`() {
+        for (invalid in listOf("35", "129", "keine-zahl")) {
+            val failure = assertThrows<InitializationFailed> {
+                Basiskomposition(
+                    connections = { error("Initialisierung öffnet eine Verbindung") },
+                    correlationIdTokenMaxLength = invalid,
+                ).close()
+            }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals("CORRELATION_ID_TOKEN_MAX_LENGTH", failure.parameter)
+        }
+    }
+
+    @Test
+    fun `neue Aufrufe halten die konfigurierte Form und bewahren die Schreibweise`(@TempDir work: Path) {
+        val database = KorrelationsDatenbank("correlation_forms", work)
+        for (broker in listOf(false, true)) {
+            for (maximum in listOf(null, "40")) assertCommandForms(database.tenant(broker), maximum)
+        }
+    }
+
+    private fun assertCommandForms(fixture: KorrelationsMandant, maximum: String?) {
+        val uuidForms = listOf(LOWERCASE, UPPERCASE, "aBcDeF01-2345-6789-aBCd-Ef0123456789")
+        val invalidForms = listOf("A".repeat(41), "mit Leerraum", "mit@zeichen", "")
+        fixture.open(maximum).use { app ->
+            fixture.prepare(app)
+            val tokens = listOf(TOKEN, "A")
+            val accepted = uuidForms + if (maximum == null) emptyList() else tokens
+            val rejected = invalidForms + if (maximum == null) tokens else emptyList()
+            for (value in accepted) fixture.start(app, value)
+            for (value in rejected) fixture.assertRejected(app, value)
+        }
+    }
+
+    @Test
+    fun `abgeschaltete Tokenform laesst gespeicherte Instanz und Nachrichtenkennung weiterlaufen`(@TempDir work: Path) {
+        val fixture = KorrelationsDatenbank("correlation_restart", work).tenant(broker = true)
+        val before = CapturedExecution()
+        val (ref, update) = fixture.open("40", before).use { app ->
+            fixture.prepare(app)
+            val created = fixture.start(app, TOKEN)
+            val ref = fixture.wake(app, before)
+            assertEquals(TOKEN, ref.correlationId)
+            assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+            fixture.update(app, created, TOKEN, "Wartet")
+            assertEquals("RUNNING", fixture.instance(created.objectId).status)
+            ref to fixture.event(app, created.objectId, "UPDATED")
+        }
+
+        val after = CapturedExecution()
+        fixture.open(execution = after).use { restarted ->
+            assertEquals(ref, fixture.wake(restarted, after))
+            assertEquals(ProcessNext.WAIT, restarted.processSteps.advance(ref).next)
+            fixture.assertRejected(restarted, TOKEN)
+
+            fixture.deliver(restarted, update)
+            assertEquals(ref, fixture.wake(restarted, after))
+            assertEquals(ProcessNext.DONE, restarted.processSteps.advance(ref).next)
+            val instance = fixture.instanceByRef(ref)
+            assertEquals(ref.instanceId, instance.instanceId)
+            assertEquals("COMPLETED", instance.status)
+            assertEquals(TOKEN, instance.correlationId)
+            assertEquals(update.eventId.toString() to "anfang", instance.awaitedEvent())
+        }
+    }
+
+    @Test
+    fun `lokaler Wiederanlauf verbraucht einen gespeicherten Treffer mit alter Tokenform`(@TempDir work: Path) {
+        val fixture = KorrelationsDatenbank("correlation_local_restart", work).tenant(broker = false)
+        val before = CapturedExecution()
+        val (ref, eventId, pending) = fixture.open("40", before).use { app ->
+            fixture.prepare(app)
+            val created = fixture.start(app, TOKEN)
+            val ref = fixture.wake(app, before)
+            assertEquals(TOKEN, ref.correlationId)
+            assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+
+            fixture.update(app, created, TOKEN, "Treffer vor Neustart")
+            val eventId = fixture.event(app, created.objectId, "UPDATED", TOKEN).eventId.toString()
+            val pending = fixture.instanceByRef(ref)
+            assertEquals("RUNNING", pending.status)
+            assertEquals(TOKEN, pending.correlationId)
+            assertEquals(eventId to null, pending.awaitedEvent())
+            Triple(ref, eventId, pending)
+        }
+
+        val after = CapturedExecution()
+        fixture.open(execution = after).use { restarted ->
+            assertEquals(pending, fixture.instanceByRef(ref))
+            fixture.assertRejected(restarted, TOKEN)
+
+            val resumed = fixture.wake(restarted, after)
+            assertEquals(ref, resumed)
+            assertEquals(ProcessNext.DONE, restarted.processSteps.advance(resumed).next)
+            val finished = fixture.instanceByRef(resumed)
+            assertEquals("COMPLETED", finished.status)
+            assertEquals(TOKEN, finished.correlationId)
+            assertEquals(eventId to "anfang", finished.awaitedEvent())
+        }
+    }
+
+    @Test
+    fun `wartende Instanz nimmt die UUID erst in derselben Schreibung an`(@TempDir work: Path) {
+        val database = KorrelationsDatenbank("correlation_case", work)
+        for (broker in listOf(false, true)) assertCaseSensitiveWait(database.tenant(broker))
+    }
+
+    private fun assertCaseSensitiveWait(fixture: KorrelationsMandant) {
+        val execution = CapturedExecution()
+        fixture.open(execution = execution).use { app ->
+            fixture.prepare(app)
+            val created = fixture.start(app, UPPERCASE)
+            val ref = fixture.wake(app, execution)
+            assertEquals(UPPERCASE, ref.correlationId)
+            assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+            val waiting = fixture.instance(created.objectId)
+            assertEquals("RUNNING", waiting.status)
+            assertEquals(UPPERCASE, waiting.correlationId)
+
+            val changed = fixture.update(app, created, LOWERCASE, "Kleinschreibung")
+            fixture.deliverIfBound(app, changed.objectId, "UPDATED")
+            assertEquals(0, app.processes.runDue(BackgroundWork.PROCESS_WAKE, fixture.work).processed)
+            assertEquals(waiting, fixture.instance(created.objectId))
+            assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+
+            fixture.update(app, changed, UPPERCASE, "Grossschreibung")
+            val matching = fixture.event(app, changed.objectId, "UPDATED", UPPERCASE)
+            if (fixture.broker) fixture.deliver(app, matching)
+            assertEquals(ref, fixture.wake(app, execution))
+            assertEquals(ProcessNext.DONE, app.processSteps.advance(ref).next)
+            val finished = fixture.instance(created.objectId)
+            assertEquals("COMPLETED", finished.status)
+            assertEquals(UPPERCASE, finished.correlationId)
+            assertEquals(matching.eventId.toString() to "anfang", finished.awaitedEvent())
+        }
+    }
+
+    private companion object {
+        const val LOWERCASE = "abcdef01-2345-6789-abcd-ef0123456789"
+        const val UPPERCASE = "ABCDEF01-2345-6789-ABCD-EF0123456789"
+        const val TOKEN = "0123456789AaBbCcDdEeFfGgHhIiJjKkLlMm._:-"
+    }
+}
+
+private class CapturedExecution : ProcessExecution {
+    private val pending = ArrayDeque<ProcessExecutionRef>()
+    override fun wake(execution: ProcessExecutionRef) { pending.addLast(execution) }
+    override fun cancel(execution: ProcessExecutionRef) = error("Kein Abbruch erwartet")
+    fun take(): ProcessExecutionRef = pending.single().also { pending.clear() }
+}
+
+private class KorrelationsDatenbank(name: String, work: Path) {
+    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
+    private val url = installDerivedSchema(name, Referenzschema.registry(registry), work)
+    private val mandanten = Mandanten(4)
+    fun tenant(broker: Boolean) = KorrelationsMandant(url, registry, mandanten.next(), broker)
+}
+
+private class KorrelationsMandant(
+    private val url: String,
+    private val registry: TypeRegistry,
+    private val tenant: TenantId,
+    val broker: Boolean,
+) {
+    private val observed = BrokerSignalsProbe()
+    private var now = Instant.now()
+    private val attempts = AtomicInteger()
+    private val outbox = PostgresOutboxStore()
+    val work = WorkScope.Tenant(tenant)
+
+    fun open(maximum: String? = null, execution: CapturedExecution? = null) = Basiskomposition(
+        connections = { DriverManager.getConnection(url) },
+        registry = registry,
+        grants = listOf(
+            Grant("iam-admin", "object.create", CONTRACT_TYPE),
+            Grant("iam-admin", "object.update", CONTRACT_TYPE),
+            Grant("iam-admin", "rulepackage.submit", typeId = null),
+            Grant("iam-admin", "rulepackage.activate", typeId = null),
+        ),
+        processExecution = execution,
+        processEventsFromBroker = broker,
+        calculationMessaging = if (broker) CalculationMessaging(ProbeBrokerPublisher(), observed) else null,
+        clock = { now },
+        correlationIdTokenMaxLength = maximum,
+        lease = { take ->
+            {
+                attempts.incrementAndGet()
+                take()
+            }
+        },
+    )
+
+    fun prepare(app: Basiskomposition) {
+        val approval = Freigabe()
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+        app.allowlistPort.apply(TransactionScope.Tenant(tenant), approval.eintraege)
+        val file = """
+            {"formatVersion":"1","packageId":"warten","version":"1","schemaRefs":["$CONTRACT_TYPE"],"rules":[],
+             "processes":[{"id":"warten","trigger":{"eventType":"ObjectChanged.v2","typeId":"$CONTRACT_TYPE","change":"CREATED"},
+              "steps":[{"stepId":"anfang","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+                        "change":"UPDATED","timeoutSeconds":"60"}]}]}
+        """.trimIndent().encodeToByteArray()
+        val caller = context(UUID.randomUUID().toString())
+        val stand = app.rules.submit(caller, file, approval.nachweis(tenant, file)).stand
+        app.rules.activate(caller, stand.packageId, stand.version, stand.digest)
+    }
+
+    private fun create(app: Basiskomposition, correlationId: String): ObjectWriteResult {
+        now = now.plusMillis(1)
+        return app.commands.create(
+            context(correlationId),
+            ObjectCreation(UUID.randomUUID().toString(), CONTRACT_TYPE, mapOf("name" to TypedValue.Text("Anlage"))),
+        )
+    }
+
+    fun update(app: Basiskomposition, previous: ObjectWriteResult, correlationId: String, name: String): ObjectWriteResult {
+        now = now.plusMillis(1)
+        return app.commands.update(
+            context(correlationId),
+            ObjectUpdate(UUID.randomUUID().toString(), CONTRACT_TYPE, previous.objectId, previous.version,
+                mapOf("name" to TypedValue.Text(name))),
+        )
+    }
+
+    fun event(app: Basiskomposition, objectId: UUID, change: String, correlationId: String? = null): OutboxEntry =
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            outbox.unsent(tx, tenant, null, 100).single {
+                it.aggregateId == objectId && it.type == "ObjectChanged.v2" && it.matches(change, correlationId)
+            }
+        }
+
+    fun deliverIfBound(app: Basiskomposition, objectId: UUID, change: String) {
+        if (broker) deliver(app, event(app, objectId, change))
+    }
+
+    fun deliver(app: Basiskomposition, entry: OutboxEntry) {
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertTrue(outbox.markSent(tx, tenant, entry.eventId, now))
+        }
+        assertEquals(IntakeResult.ACKNOWLEDGE, checkNotNull(app.calculationIntake).receive(
+            CalculationGraphFixture.PROCESS_SUBSCRIPTION, InboundMessage(entry.type, entry.headers, entry.body),
+        ))
+        assertTrue(observed.logs.isEmpty())
+    }
+
+    fun wake(app: Basiskomposition, execution: CapturedExecution): ProcessExecutionRef {
+        assertEquals(1, app.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+        return execution.take()
+    }
+
+    fun start(app: Basiskomposition, correlationId: String): ObjectWriteResult {
+        val created = create(app, correlationId)
+        val entry = event(app, created.objectId, "CREATED")
+        val event = JsonReader.read(entry.body.decodeToString()) as Map<*, *>
+        assertEquals(correlationId, event["correlationId"])
+        if (broker) deliver(app, entry)
+        assertCreation(created.objectId, correlationId)
+        return created
+    }
+
+    private fun assertCreation(objectId: UUID, correlationId: String) {
+        val audited = querySingle(
+            "SELECT correlation_id FROM blf_audit WHERE tenant_id = ? AND object_id = ? AND action = 'OBJECT_CREATE'",
+            objectId.toString(), read = { it.getString(1) },
+        )
+        val stored = instance(objectId)
+        assertEquals(correlationId, audited)
+        assertEquals(correlationId, stored.correlationId)
+        assertEquals("RUNNING", stored.status)
+        assertEquals("anfang", stored.step)
+    }
+
+    fun assertRejected(app: Basiskomposition, correlationId: String) {
+        val before = counts()
+        val leases = attempts.get()
+        val logs = observed.logs.toList()
+        val failure = assertThrows<BlfException> { create(app, correlationId) }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, failure.code)
+        assertEquals(leases, attempts.get())
+        assertEquals(before, counts())
+        assertEquals(logs, observed.logs)
+        assertEquals("correlationId hat nicht die Form nach SPEC-042 h)", failure.message)
+        if (correlationId.length > 1) assertFalse(failure.toString().contains(correlationId))
+    }
+
+    fun instance(objectId: UUID) = querySingle(
+        "SELECT instance_id, correlation_id, status, current_step, awaited FROM blf_process_instance " +
+            "WHERE tenant_id = ? AND subject_id = ?", objectId, read = ::storedInstance,
+    )
+
+    fun instanceByRef(ref: ProcessExecutionRef) = querySingle(
+        "SELECT instance_id, correlation_id, status, current_step, awaited FROM blf_process_instance " +
+            "WHERE tenant_id = ? AND instance_id = ?", ref.instanceId, read = ::storedInstance,
+    )
+
+    private fun storedInstance(row: ResultSet) = StoredInstance(
+        row.getObject(1, UUID::class.java), row.getString(2), row.getString(3), row.getString(4), row.getString(5),
+    )
+
+    private fun counts() = listOf("obj_$CONTRACT_TYPE", "blf_audit", "blf_outbox", "blf_process_instance").map { table ->
+        querySingle("SELECT count(*) FROM $table WHERE tenant_id = ?") { it.getLong(1) }
+    }
+
+    private fun context(correlationId: String) = SecurityContext(
+        principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
+        identityId = null, permissions = setOf("iam-admin"), authenticatedAt = now,
+        correlationId = correlationId,
+    )
+
+    private fun <T> querySingle(sql: String, vararg args: Any, read: (ResultSet) -> T): T =
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement(sql).use { statement ->
+                statement.setString(1, tenant.value)
+                args.forEachIndexed { index, arg -> statement.setObject(index + 2, arg) }
+                statement.executeQuery().use { rows ->
+                    assertTrue(rows.next(), sql)
+                    val result = read(rows)
+                    assertFalse(rows.next(), sql)
+                    result
+                }
+            }
+        }
+
+    private fun OutboxEntry.matches(change: String, correlationId: String?): Boolean {
+        val event = JsonReader.read(body.decodeToString()) as Map<*, *>
+        val payload = event["payload"] as Map<*, *>
+        return payload["change"] == change && (correlationId == null || event["correlationId"] == correlationId)
+    }
+}
+
+private data class StoredInstance(
+    val instanceId: UUID,
+    val correlationId: String,
+    val status: String,
+    val step: String?,
+    val awaited: String,
+) {
+    fun awaitedEvent(): Pair<Any?, Any?> {
+        val event = (JsonReader.read(awaited) as List<*>).single() as Map<*, *>
+        return event["eventId"] to event["consumedBy"]
+    }
+}
+
+private const val CONTRACT_TYPE = "contract_object"

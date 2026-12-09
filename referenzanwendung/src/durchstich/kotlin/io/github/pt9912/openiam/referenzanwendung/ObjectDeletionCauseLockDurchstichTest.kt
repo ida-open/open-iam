@@ -1,13 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.OpenInputCause
-import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -18,15 +18,8 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
-import io.github.pt9912.openiam.blf.engine.ObjectComponent
-import io.github.pt9912.openiam.blf.engine.RecalculationRights
-import io.github.pt9912.openiam.blf.engine.RecalculationRunner
-import io.github.pt9912.openiam.blf.engine.RuleStands
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import java.nio.file.Path
 import java.sql.Connection
@@ -53,7 +46,7 @@ class ObjectDeletionCauseLockDurchstichTest {
         now, UUID.randomUUID().toString(),
     )
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(caller.issuer, caller.principalId)))
-    private val registry = Basiskomposition.registry(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val value = TypedValue.Text("Unverändert")
@@ -70,11 +63,12 @@ class ObjectDeletionCauseLockDurchstichTest {
             val a = app.commands.create(caller, ObjectCreation("a", TYPE, mapOf("name" to value))).objectId
             val b = app.commands.create(caller, ObjectCreation("b", TYPE, mapOf("name" to value))).objectId
             val job = seed(app, a, b, activateDeletionRule(app, tenant, caller, TYPE))
-            val runner = runner(url, app)
-            val claimed = checkNotNull(runner.claim(tenant)).single()
-            assertEquals(job.jobId, claimed.jobId)
-            val command = ObjectDeletion("delete-a", TYPE, a, 1)
-            overlap(url, { app.commands.delete(caller, command).version }, { runner.process(claimed) })
+            Basiskomposition({ connection(url, COMPLETE) }, registry = registry, clock = Clock { now }).use { worker ->
+                val claimed = checkNotNull(worker.recalculation.claim(tenant)).single()
+                assertEquals(job.jobId, claimed.jobId)
+                val command = ObjectDeletion("delete-a", TYPE, a, 1)
+                overlap(url, { app.commands.delete(caller, command).version }, { worker.recalculation.process(claimed) })
+            }
 
             app.unitOfWork.execute(scope) { tx ->
                 assertTrue(jobs.openCauses(tx, tenant, listOf(a)).isEmpty())
@@ -104,13 +98,6 @@ class ObjectDeletionCauseLockDurchstichTest {
             assertEquals(listOf(EARLY, LATE), jobs.openCauses(tx, tenant, listOf(a)).map { it.changeId })
             job
         }
-
-    private fun runner(url: String, app: Basiskomposition) = RecalculationRunner(
-        PostgresUnitOfWork { connection(url, COMPLETE) }, app.tenants, jobs, objects,
-        RuleStands(app.rules as CatalogView, ProcessDeclarations(emptyList())), app.commands as ObjectComponent,
-        { now }, PostgresCounterStore(), { _, _ -> RecalculationRights(null, emptyMap()) },
-        transactionAttempts = 1, provenanceOutbox = PostgresOutboxStore(), relations = app.relations,
-    )
 
     private fun overlap(url: String, delete: () -> Long, complete: () -> JobOutcome) {
         Executors.newVirtualThreadPerTaskExecutor().use { threads ->

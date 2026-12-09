@@ -7,6 +7,9 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -33,6 +36,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.iam.types.identity.OrgUnit
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -56,14 +60,24 @@ class RegistryObjectPortDurchstichTest {
     lateinit var work: Path
     private val tenant = TenantId("registry-a")
     private val other = TenantId("registry-b")
-    private val registry = Basiskomposition.registry(listOf(ProvisioningTypeModule(), RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes, ManagedProbeTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val context = SecurityContext(
         "registry-principal", "USER", "https://idp.example", tenant.value, null, setOf("registry-write"),
         Instant.EPOCH, UUID.randomUUID().toString(),
     )
-    private val grants = listOf(OBJECT, "account").flatMap { type ->
+    private val grants = listOf(OBJECT, MANAGED).flatMap { type ->
         listOf("object.create", "object.update", "object.read").map { Grant("registry-write", it, type) }
+    }
+
+    @Test
+    fun `Provisionierungstyp verlangt den Wächter vor der ersten Datenbankverbindung`() {
+        val accountRegistry = Basiskomposition.registry(listOf(ProvisioningTypeModule()))
+        val error = assertThrows<InitializationFailed> {
+            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = accountRegistry)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
+        assertEquals("DerivedEffectGuard", error.port)
     }
 
     @Test
@@ -160,16 +174,16 @@ class RegistryObjectPortDurchstichTest {
     }
 
     @Test
-    fun `verwaltetes Konto weist die geraden Befehle nach Berechtigung vor Version und Schema ab`() {
+    fun `verwalteter Typ weist direkte Befehle nach Berechtigung vor Version und Schema ab`() {
         val url = database("registry_managed_boundary")
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
             tenants(app)
-            val account = account()
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> objects.insert(tx, tenant, account) }
+            val managed = managed()
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> objects.insert(tx, tenant, managed) }
             val inaccessible = context.copy(permissions = emptySet())
-            val create = ObjectCreation("account-create", "account", account.properties)
-            val stale = ObjectUpdate("account-update", "account", account.id, 0,
-                mapOf("externalId" to TypedValue.Text("changed")))
+            val create = ObjectCreation("managed-create", MANAGED, managed.properties)
+            val stale = ObjectUpdate("managed-update", MANAGED, managed.id, 0,
+                mapOf("name" to TypedValue.Text("changed")))
             assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { app.commands.create(inaccessible, create) }.code)
             assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { app.commands.update(inaccessible, stale) }.code)
             assertEquals(ErrorCode.MANAGED_TYPE_WRITE_REJECTED,
@@ -177,9 +191,9 @@ class RegistryObjectPortDurchstichTest {
             assertEquals(ErrorCode.MANAGED_TYPE_WRITE_REJECTED,
                 assertThrows<BlfException> { app.commands.update(context, stale) }.code)
             app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                assertEquals(account, objects.find(tx, tenant, "account", account.id, false))
-                assertEquals(listOf(account), objects.versions(tx, tenant, "account", account.id))
-                assertEquals(1, objects.page(tx, tenant, "account", null, 20).size)
+                assertEquals(managed, objects.find(tx, tenant, MANAGED, managed.id, false))
+                assertEquals(listOf(managed), objects.versions(tx, tenant, MANAGED, managed.id))
+                assertEquals(1, objects.page(tx, tenant, MANAGED, null, 20).size)
             }
             assertManagedAudit(url)
         }
@@ -281,11 +295,8 @@ class RegistryObjectPortDurchstichTest {
         "numbers" to ObjectValue.IntegerList(emptyList()),
     )
 
-    private fun account() = ObjectInstance(tenant, UUID.randomUUID(), "account",
-        checkNotNull(registry.snapshot("account")).version, 1, mapOf(
-            "targetId" to TypedValue.Text("target"), "externalId" to TypedValue.Text("unchanged"),
-            "state" to TypedValue.Text("ACTIVE"), "serviceAccount" to TypedValue.Bool(false),
-        ))
+    private fun managed() = ObjectInstance(tenant, UUID.randomUUID(), MANAGED,
+        checkNotNull(registry.snapshot(MANAGED)).version, 1, mapOf("name" to TypedValue.Text("Betrieb")))
 
     private fun database(name: String): String = installDerivedSchema(name, Referenzschema.registry(registry), work)
 
@@ -325,7 +336,7 @@ class RegistryObjectPortDurchstichTest {
                     }
                 })
             }
-            for (table in listOf("blf_outbox", "iam_provisioning_order", "rel_account_of")) {
+            for (table in listOf("blf_outbox", "iam_provisioning_order", "rel_org_unit_parent")) {
                 statement.executeQuery("SELECT count(*) FROM $table").use { rows ->
                     assertTrue(rows.next())
                     assertEquals(0, rows.getInt(1))
@@ -337,4 +348,10 @@ class RegistryObjectPortDurchstichTest {
     private companion object {
         const val OBJECT = "contract_object"
     }
+}
+
+private const val MANAGED = "org_unit"
+
+private object ManagedProbeTypes : TypeModuleProvider {
+    override val types: List<Class<*>> = listOf(OrgUnit::class.java)
 }

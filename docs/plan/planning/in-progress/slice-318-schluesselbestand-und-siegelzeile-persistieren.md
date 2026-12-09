@@ -82,6 +82,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Neutrale Schlüsselzustands-Ressource und `blf-security` | Update | Erfasster Bestand und Siegelzeile je Mandant. |
 | PostgreSQL-Durchstich | Update | Leerer Start, vorhandener Bestand, Konkurrenz und abweichender Provider. |
 
+Der Leser `RecordedMacKeys` liefert die gebrauchten und noch nicht vernichteten MAC-Kennungen aus
+dem neutralen Modulbestand. Die Datenhaltung speichert Zustandszeitpunkte in kanonischer Instant-Textform
+mit voller Genauigkeit. Die erste Siegelzeile entsteht ausschließlich unter der exklusiven Datensatzsperre.
+Bemerkt ein wartender Erstschreiber die inzwischen festgeschriebene Zeile, erhält er `CONFLICT` für
+den erneuten Aufruf. Auf eine bestehende Zeile nimmt der schreibende Anwendungsfall die geteilte Sperre
+vor dem Tresorzugriff und prüft darunter den aktuellen und den erfassten Schlüsselstand.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

@@ -12,12 +12,15 @@ import io.github.pt9912.openiam.blf.api.PlannedRelationSource
 import io.github.pt9912.openiam.blf.api.ResponsibilitySource
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
+import io.github.pt9912.openiam.blf.api.MutationCaller
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
+import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
 import java.util.UUID
 
 /** An die Betreiberverwahrung gebundener Lesepfad der Identitätskomposition. */
@@ -36,13 +39,18 @@ class ReferenceAccessReads internal constructor(
 
 internal class IdentityReadAuthorization(
     private val delegate: AuthorizationStep,
-    private val principals: PrincipalIdentity,
-) : AuthorizationStep by delegate {
-    override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
-        val caller = delegate.resolve(tx, context, lock)
+    private val principals: RecordPrincipalIdentity,
+) : AuthorizationStep by delegate, MutationAuthorizationStep {
+    override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller =
+        completeMutation(tx, context, delegate.resolve(tx, context, lock)).caller
+
+    override fun beginMutation(tx: Transaction, context: SecurityContext): Caller =
+        delegate.resolve(tx, context, LockMode.SHARED)
+
+    override fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller {
         val actor = Actor(caller.principal.issuer, caller.principal.principalId)
-        val identity = try {
-            principals.resolve(tx, caller.tenantId, actor, context.identityId, caller.call.time)
+        val (identity, actorRecord) = try {
+            principals.resolveActor(tx, caller.tenantId, actor, context.identityId, caller.call.time)
         } catch (rejection: BlfException) {
             when (rejection.code) {
                 ErrorCode.IDENTITY_CONTEXT_MISMATCH, ErrorCode.ACCESS_DENIED ->
@@ -50,7 +58,7 @@ internal class IdentityReadAuthorization(
                 else -> throw rejection
             }
         }
-        return caller.copy(identity = identity)
+        return MutationCaller(caller.copy(identity = identity), actorRecord)
     }
 
     private fun contextRejection(caller: Caller, actor: Actor, claimed: String?, code: ErrorCode) =

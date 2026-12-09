@@ -74,10 +74,22 @@ class RejectedModelLoad(val stand: RejectedStand, code: ErrorCode) : BlfExceptio
 /** Eine Objektänderung, wie die Object-Komponente sie schreibt. */
 data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)
 
-/**
- * Mitschreiben eines Moduls in der Transaktion einer Objektänderung (SPEC-341 Nr. 1 c)); gerufen nach dem Schreiben
- * des Objekts und vor dem Audit. Er weist keine Änderung ab.
- */
+/** Sperrt zu Beginn und schreibt vor dem Commit mit (SPEC-341 Nr. 1 c)). Abweisungen treffen die Wächter. */
 fun interface MutationParticipant {
+    fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
+
+    /** Sperrt modulabhängige Zähler zu den aufgelösten Endpunkten vor deren Objektzeilen. */
+    fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
+
+    /** Anlage und Änderung eines Objekts. */
     fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
+
+    /** Ausgeführtes Delta einschließlich Löschung und Relationsänderung. */
+    fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+        val writes = change.objects.mapNotNull { item -> item.after?.let { ObjectChange(item.before, it) } }
+        if (writes.isNotEmpty()) apply(tx, tenantId, writes)
+    }
+
+    /** Ersetzt den generischen Audit-Entwurf für den eigenen verwalteten Typ im Abweisungs-Commit. */
+    fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
 }

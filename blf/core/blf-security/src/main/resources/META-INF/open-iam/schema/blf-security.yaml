@@ -20,4 +20,23 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, state_key]
+  blf_pseudonym_key:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      key_id: { max_length: 64, required: true, type: text }
+      purpose: { required: true, type: text }
+      activated_at: { type: text }
+      retired_at: { type: text }
+      revoked_at: { type: text }
+      compromised_from: { type: text }
+      destroyed_at: { type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, key_id]
+  blf_pseudonym_seal_state:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      state_key: { required: true, type: text }
+      key_id: { max_length: 64, required: true, type: text }
+      valid_from: { required: true, type: text }
+    primary_key: [tenant_id, state_key]
 version: '1.0.0'

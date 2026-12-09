@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** SPEC-236 · SPEC-238 · SPEC-356 · SPEC-366 · SPEC-440.
+**Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-238 · SPEC-356 · SPEC-366 · SPEC-440.
 
 **Verantwortlich:** Codex (Zweig `slice-314`).
 
@@ -79,8 +79,21 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Pseudonymisierer, Identity-Guard und Referenzkomposition | Update | Mandantenbindung und Gleichheit am geführten Attribut. |
+| `blf-security`, Writer, Identity-Guard und Referenzkomposition | Update | Transaktionsgebundene Leseformen und Vergleich. |
 | PostgreSQL-Durchstich | Update | Alte/aktuelle Form, Abweisung und unveränderter Bestand. |
+
+Die Komposition bindet die Gleichheitsberechnung an den Schlüsselprovider und den Tresor desselben Mandanten.
+Der registrierte Attributmodus bestimmt die Form. Der Vergleich nutzt auch ruhende oder widerrufene lesbare
+MAC-Schlüssel. TOKENIZED liest vorhandene Suchschlüssel und Token. Eine Abweichung im Schlüssel- oder Tresorbild
+liefert den wertfreien Betriebsfehler. Ein erkannter gleicher Wert gelangt als gespeicherte Form in die
+Writer-Vorschau. Der Befehlsdigest bezieht sich weiterhin auf die übergebenen Werte.
+
+Der Vergleich prüft den am gespeicherten Wert oder an seinen Tresorsuchschlüsseln erkennbaren Bestand sowie
+den mandantenweit als gebraucht erfassten MAC-Schlüsselbestand nach SPEC-236 Nr. 4 und 5.
+[Slice 318](slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert dessen persistente Lesebindung.
+Die Bindung setzt Schlüsselprovider und Persistenz voraus.
+[Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+führt den Bestand im produktiven Pseudonymisierungslauf nach.
 
 ## 4. Trigger
 
@@ -150,6 +163,6 @@ Hälften.
 Die Pfade gehören zum bestehenden BLF-Kern.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
-Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+Die Durchstichfälle prüfen die übernommene Schlüsselform und den tatsächlich ausgeführten Quellschutz.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

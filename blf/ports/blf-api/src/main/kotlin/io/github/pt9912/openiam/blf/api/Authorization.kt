@@ -154,3 +154,13 @@ interface AuthorizationStep {
 
     fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision>
 }
+
+/** Der aufgelöste Aufrufer und sein fachlicher Urheber für die Mutation. */
+data class MutationCaller(val caller: Caller, val actor: ActorRecord)
+
+/** Mandant und Principal lassen sich um Ledger- und Teilnehmersperren herum getrennt auflösen (SPEC-440 Nr. 5). */
+interface MutationAuthorizationStep : AuthorizationStep {
+    fun beginMutation(tx: Transaction, context: SecurityContext): Caller
+
+    fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller
+}
