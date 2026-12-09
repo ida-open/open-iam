@@ -54,18 +54,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Auswahl erfasst ungebundene Einträge mit fehlender oder abgelaufener Outbox-Zeile. Vorhandene
+- [x] Die Auswahl erfasst ungebundene Einträge mit fehlender oder abgelaufener Outbox-Zeile. Vorhandene
       ungesendete Zeilen und gesperrte Mandanten sind Gegenfälle.
-- [ ] Aufträge mit vereinigten Urhebern werden im selben Commit an die offenen Einträge gebunden. Wiederholung und
+- [x] Aufträge mit vereinigten Urhebern werden im selben Commit an die offenen Einträge gebunden. Wiederholung und
       verspätete Zustellung bleiben ohne doppelte Fachwirkung.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -124,6 +124,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die bereits vorhandene, aber noch unversandte Outbox-Zeile muss aus der Auswahl fallen.
+  **Ausgang:** entfallen. Die PostgreSQL-Probe beobachtet die erhaltene Zeile und den offenen Urheber.
 
 ## 7. Closure-Notiz
 
@@ -139,7 +140,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Fehlende und abgelaufene Outbox-Zeilen werden nachgeholt. Bereits versandbereite
+  ungesendete Zeilen und gesperrte Mandanten bleiben außerhalb der Auswahl.
+  Auftrag, vereinigte Urheber und Bindung der offenen Einträge werden gemeinsam festgeschrieben.
+- **Was ging anders als geplant:** Je Gruppe hält der Nachholpfad nach dem geteilten Rechtezähler eine exklusive
+  Mandantensperre. Die Quellensperren folgen Typ und kanonischer UUID-Zeichenfolge.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-284-code.md),
+  [Nachschau](../../../reviews/2026-12-09-slice-284-code-r2.md) und
+  [Merge-Nachschau](../../../reviews/2026-12-09-slice-278-code-r5.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-284-verifikation.md).
+- **Steering-Loop-Eintrag:** Für die Sperrfolge einen Typ und eine entgegengesetzt sortierende Kennung wählen.
+  Bei einer fehlenden Quellenzeile die Wartekante vor der Auswahl und getrennte Bearbeitungszahlen beobachten.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-284.md).
+- **Folge-Slice:** [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt E2E-042
+  mit aktivem Modell, verteilter Nachricht und beobachtetem Prozesspfad.
+- **Risiken aus §6:** PostgreSQL beobachtet die erhaltene ungesendete Zeile und den ausstehenden offenen Urheber.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

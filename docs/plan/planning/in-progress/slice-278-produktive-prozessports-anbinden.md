@@ -41,24 +41,24 @@ Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dies
 
 ## 2. Definition of Done
 
-- [ ] `advance` prüft genau die referenzierte Instanz und führt höchstens einen fälligen Schritt aus.
+- [x] `advance` prüft genau die referenzierte Instanz und führt höchstens einen fälligen Schritt aus.
       Tests prüfen `WAIT` mit `Clock`-Dauer, Timer, passende Warteereignisse, gültige Lease und Wiederanlauf.
       Für eine bereits abgebrochene Instanz liefert der Aufruf `DONE`. Den Aktivierungsabbruch trägt Slice 289.
-- [ ] `get` und `list` nutzen `process.read` und den Mandanten des Aufrufers. Tests belegen `ACCESS_DENIED`
+- [x] `get` und `list` nutzen `process.read` und den Mandanten des Aufrufers. Tests belegen `ACCESS_DENIED`
       für fremde und unbekannte Kennungen, bedingte Sicht auf `subjectId`, UND-Filter und geordnete Pagination.
       `get` und `list` lassen Zustand und Audit unverändert.
-- [ ] Der lokale `PROCESS_STEP`-Pfad und `advance` nutzen dieselbe Schrittausführung. Die Komposition mit
+- [x] Der lokale `PROCESS_STEP`-Pfad und `advance` nutzen dieselbe Schrittausführung. Die Komposition mit
       `ProcessExecution` liefert den dauerhaften `PROCESS_WAKE`-Pfad nach Commit und führt lokal keine Schritte aus.
       Die Vormerkung verbindet beide Konfigurationen mit derselben Korrelationssperre. Die Fälle belegen
       die Ankunft vor Instanzanlage, die passende wartende Instanz, den Fall ohne vorgezogene Instanz
       sowie Wiederholung und Ablauf. Der Dispatcher verarbeitet `WAKE` und `CANCEL` nach Commit und
       erhält einen neueren Auftrag beim verspäteten Abschluss. Slice 289 erzeugt produktiv `CANCEL`.
-- [ ] `make gates` grün.
-- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` mit geprüftem Commit.
-- [ ] Dokumentation angepasst, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
-- [ ] Jedes Risiko aus §6 trägt genau einen Ausgang.
+- [x] `make gates` grün.
+- [x] Unabhängiger Review und Verifikation unter `docs/reviews/` mit geprüftem Commit.
+- [x] Dokumentation angepasst, soweit ein öffentlicher Vertrag oder seine Bedienung berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben oder kein Fund in §7 benannt.
+- [x] Jedes Risiko aus §6 trägt genau einen Ausgang.
 - [ ] Die nächste Welle-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
@@ -137,17 +137,35 @@ für die dort genannten Szenarien zur Verfügung.
 ## 6. Risiken und offene Punkte
 
 - Die bestehende Batch-Ausführung zählt bei gezieltem Wiederaufruf einen zusätzlichen Versuch.
-  **Ausgang:** bei Closure.
-- Filter oder Cursor umgehen die Mandanten- oder Objektsicht. **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. PostgreSQL belegt Lease, Wiederaufnahme und die unveränderte Nachbarinstanz.
+- Filter oder Cursor umgehen die Mandanten- oder Objektsicht.
+  **Ausgang:** entfallen. Lesefälle belegen Mandantensicht, Objektleserecht und den an die Abfrage gebundenen Cursor.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md).
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Gezieltes Fortschalten und lokaler Worker verwenden denselben Schrittkern.
+  Der Adapterpfad übernimmt WAKE und CANCEL nach dem Commit. Die Lesefälle belegen Filter, Sicht und Cursor.
+- **Was ging anders als geplant:** Eine Kennung mit Generation trennt spätere Abschlüsse von einer neueren
+  WAKE- oder CANCEL-Arbeit. Eingangsprüfung und Vormerkung teilen die Aufbewahrungsfrist.
+  Prozess- und Nachholworker erhalten denselben Bereinigungsabstand aus der Referenzkomposition. Die neutrale
+  Prozessmigration erhält die alte Zeile. Der neue Katalog entspricht einem frischen Aufbau.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-278-code.md),
+  [Nachschau R9](../../../reviews/2026-12-09-slice-278-code-r2.md),
+  [Nachschau R10](../../../reviews/2026-12-09-slice-278-code-r3.md),
+  [Nachschau R11](../../../reviews/2026-12-09-slice-278-code-r4.md),
+  [Merge-Nachschau](../../../reviews/2026-12-09-slice-278-code-r5.md) und
+  [Migrationsnachschau](../../../reviews/2026-12-09-slice-278-code-r6.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-278-verifikation.md).
+- **Steering-Loop-Eintrag:** Aufbewahrung und Bereinigungsabstand am gemeinsamen Aufbau mit abweichenden Werten
+  prüfen. Für verspätete Quittungen die Wirkung auf den neueren Auftrag und dessen nächsten Termin prüfen.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-278.md).
+- **Folge-Slices:** [Slice 153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+  trägt die Port-Szenarien.
+  [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+  trägt die produktive Abbruchanforderung.
+- **Risiken aus §6:** Lease und gezielter Wiederaufruf erhalten den Versuchszähler. Fremde und unbekannte Kennungen
+  sowie fehlender Objektlesezugriff sind durch die lesenden PostgreSQL-Fälle belegt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
