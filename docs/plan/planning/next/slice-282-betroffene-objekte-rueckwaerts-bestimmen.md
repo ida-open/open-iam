@@ -39,9 +39,9 @@ Ausgangsobjekte und legt deren Aufträge für die Neuberechnung an.
 **Abgrenzung**
 
 - Änderungen der Kanten und den Messaging-Weg trägt
-  [slice-288](slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
+  [slice-288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
 - Der gemeinsame Durchstich mit produktiver Rollen-Policy ist der Abschlussnachweis der Welle. Die Policy trägt
-  [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
 ## 2. Definition of Done
 

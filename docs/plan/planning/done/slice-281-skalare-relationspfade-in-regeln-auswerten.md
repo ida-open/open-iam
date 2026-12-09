@@ -177,7 +177,7 @@ die vorhandenen Erwartungen aus den produktiven Durchstichen und die Abdeckung d
 - **Reconciliation-Aufwand:** Der Slice erfasst Abweichungen zwischen seinem Produktionspfad und den Lieferpunkten.
 
 [Beleg]: ../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-281.md
-[reverse]: ../open/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md
+[reverse]: ../next/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md
 [many]: ../open/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md
 [relations]: ../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md
 [limits]: ../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md
