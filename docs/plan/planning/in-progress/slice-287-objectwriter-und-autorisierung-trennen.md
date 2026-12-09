@@ -57,28 +57,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-api` führt den internen Vertrag `ObjectWriter` mit `prepare`, `open`, `apply`, transaktionsgebundenem
+- [x] `blf-api` führt den internen Vertrag `ObjectWriter` mit `prepare`, `open`, `apply`, transaktionsgebundenem
       `WriteHandle` und dem Ergebnis mit Audit-Entwürfen und `subjects`. `blf-engine` bindet ihn an `create` und
       `update`. Der produktive Pfad verwendet `SHARED` und weist modellrelevante Vorschauänderungen ab.
       Der Writer führt keine Policy-Frage aus und besitzt keinen Audit-Append oder Commit. Die Operationen,
       die Slice 181 erst liefert, erhalten keinen produktiven Einstieg aus diesem Slice.
-- [ ] Der Aufrufer verwendet den bestehenden `AuthorizationStep`, hält den Rechtezähler und die weitere
+- [x] Der Aufrufer verwendet den bestehenden `AuthorizationStep`, hält den Rechtezähler und die weitere
       Sperrreihenfolge nach SPEC-440 Nr. 5. Er prüft verwaltete Typen, wiederholt nur nach einem Konflikt und hält
       Objekt, Outbox, Mitschreibende, Ledger und Audit zusammen. Das Erfolgsaudit steht zuletzt. Ein abgelehnter
       oder erneut zugestellter Aufruf wahrt die Abweisungs- und Replay-Regeln.
-- [ ] Fälle am gebundenen `ObjectCommandPort` belegen Änderung und No-op, Abweisung eines verwalteten Typs,
+- [x] Fälle am gebundenen `ObjectCommandPort` belegen Änderung und No-op, Abweisung eines verwalteten Typs,
       Erneuerung der Berechtigung bei Replay und Rollback bei scheiterndem Audit. Ein direkter interner Test belegt,
       dass das Writer-Ergebnis dem Aufrufer die Audit-Entwürfe und die betroffenen `subjects` gibt. Gegenproben
       unterscheiden die Transaktionsgrenzen und die Reihenfolge der tragenden Aufrufe.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt wird.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der Wellen-Closure geprüft.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt wird.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -147,9 +147,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Extraktion kann Abweisung oder Wiederholung nach die erste Mutation verschieben. Die Gegenproben prüfen
-  Aufrufreihenfolge, Transaktionsende und Abweisungsaudit — **Ausgang:** bei Closure.
+  Aufrufreihenfolge, Transaktionsende und Abweisungsaudit. **Ausgang:** Eingetretene Lücken sind durch die
+  Handle- und Audit-Gegenproben behoben.
 - Der produktive Stand kann Rechteprüfungen nur auf seinem bisherigen Teilpfad tragen. Vor dem Anbinden ist der
-  erforderliche Sperr- und Guard-Vertrag abzugleichen — **Ausgang:** bei Closure.
+  erforderliche Sperr- und Guard-Vertrag abzugleichen. **Ausgang:** Weiter offen bei [Slice 291][rights].
+  Der gelieferte Pfad weist modellrelevante Vorschauänderungen vor der ersten Mutation ab.
 
 ## 7. Closure-Notiz
 
@@ -165,7 +167,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** `create` und `update` nutzen den `ObjectWriter`. Der Aufrufer hält Autorisierung,
+  Prüfung verwalteter Typen, Ledger und Audit zusammen. PostgreSQL belegt die Faden- und Transaktionsgrenzen.
+- **Prüfstand:** `84f6a098c` bestand `make gates` und die drei Durchstiche mit 207 PostgreSQL-Fällen, 13
+  Keycloak-Fällen und einem Ende-zu-Ende-Fall. JDK 21 und 25 belegen den Rollback beim abschließenden Audit.
+  Der integrierte Lauf erneuerte die Stempel in `a2a2274c`.
+- **Was ging anders als geplant:** Der Review fand die Fadengrenze und den No-op nach Ende der Transaktion.
+  Die Integration korrigierte die WAIT-Gegenprobe im Testkit, damit sie auf die erfasste Antwort wartet.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-287-review.md) und
+  [Nachschau](../../../reviews/2026-12-09-slice-287-review-r2.md). Die lange Kotlin-Zeile ist umgebrochen.
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-287-verifikation.md).
+- **Steering-Loop-Eintrag:** Gegenproben für atomare Schreibpfade lösen den Fehler an der letzten schreibenden
+  Operation aus und prüfen anschließend die Wiederholung derselben Befehlskennung.
+- **Beobachtungs-Register:** [Beleg] per `BEO-ALL/tragende-stelle-ohne-fall`.
+- **Folge-Slices:** [Slice 181][relations] liefert die übrigen Objekt- und Relationsoperationen. [Slice 291][rights]
+  bindet die dynamische Sperrwahl und Prüfung rechtewirksamer Mutationen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -192,3 +208,7 @@ internen Kernvertrag und den bereits vorhandenen Sicherheitseinstieg.
 (Anker in Slice 181) betreffen die Gegenproben im Plan. Die Risiken zur Reihenfolge und zum Rückrollen stehen in §6.
 
 **Modus:** Alle berührten Sub-Areas sind laut [Konventionen](../../../../harness/conventions.md) GF.
+
+[Beleg]: ../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-287.md
+[rights]: ../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md
+[relations]: ../open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md
