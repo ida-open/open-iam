@@ -101,6 +101,26 @@ class RulePackageCatalogTest {
     }
 
     @Test
+    fun `ohne Prozesskern bleibt der Graph eines bestehenden aktiven Pakets mit Prozess wirksam`() {
+        val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList()))
+        val writer = pkg().decodeToString().substringAfter("\"rules\": [").substringBeforeLast("]}")
+        val existing = assignmentObserver().decodeToString()
+            .replace("\"rules\": [", "\"rules\": [$writer,")
+            .replace("\"eventType\": \"RoleAssignmentChanged.v1\"", "\"eventType\": \"ObjectChanged.v2\", \"typeId\": \"identity\"")
+            .toByteArray()
+        val legacy = bound.submit(context(), existing, fixture.approval(existing)).stand
+        bound.activate(context(), legacy.packageId, legacy.version, legacy.digest)
+
+        val independent = submit(pkg(target = "sort_name")).stand
+        catalog.activate(context(), independent.packageId, independent.version, independent.digest)
+        val conflict = submit(pkg(packageId = "conflict")).stand
+        assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, code {
+            catalog.activate(context(), conflict.packageId, conflict.version, conflict.digest)
+        })
+        fixture.read { tx -> assertEquals(listOf(independent, legacy), catalog.activeStands(tx, tenant)) }
+    }
+
+    @Test
     fun `ohne Berechtigung keine Wirkung und kein Ereignis`() {
         assertEquals(ErrorCode.ACCESS_DENIED, code { submit(pkg(), context("rulepackage.activate")) })
         val stand = submit(pkg()).stand

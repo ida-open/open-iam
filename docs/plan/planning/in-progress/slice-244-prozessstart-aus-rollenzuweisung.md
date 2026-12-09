@@ -42,8 +42,10 @@ Der Nachweis gilt für die Instanzanlage mit passender wirksamer Definition.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Der Start über `MessageIntakePort` bleibt bei `wave-006-adapter`. R-31b betrifft den Aufruf des `ProcessStarter`
-  durch `EventWriter` in der Transaktion ohne Messaging-Adapter.
+- Den Start über `MessageIntakePort` trägt
+  [slice-277](../open/slice-277-produktiven-nachrichteneingang-anbinden.md). Die Brokerprodukte folgen in der
+  Adapterwelle. R-31b betrifft den Aufruf des `ProcessStarter` durch `EventWriter` in der Transaktion ohne
+  Messaging-Adapter.
 - Die übrigen Ereignistypen und ihre Filter, die Felder `schemaVersion` und `validTo?` aus R-44 sowie allgemeine
   Fehlformen in `EventTrigger.of` folgen den Trägern in §6 von `slice-071`. Der Teilumfang von R-31b betrifft die
   Aufnahme des festen Typs `identity` in den Lade- und Startpfad.

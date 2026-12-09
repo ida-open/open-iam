@@ -563,7 +563,7 @@ class RulePackageCatalog private constructor(
             throw BlfException(code, "${stand.packageId}: ${failure.message}")
         }
         if (read.digest != stand.digest) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
-        if (declarations == null && read.content.processes.isNotEmpty()) {
+        if (activating && declarations == null && read.content.processes.isNotEmpty()) {
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes: Prozesskern ist nicht eingebunden")
         }
         return RuleChecker.check(read.content, ::snapshot, declarations)
