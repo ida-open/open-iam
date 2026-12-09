@@ -52,20 +52,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Paketleser und Prüfer übernehmen deklarierte `resource`-Pfade, prüfen Endtyp und Kardinalität und halten
+- [x] Paketleser und Prüfer übernehmen deklarierte `resource`-Pfade, prüfen Endtyp und Kardinalität und halten
       den Pfad je gelesener Kante fest.
-- [ ] Die Auswertung liest die Relation über `RelationStore` und unterscheidet Ausgabe, fehlenden Pfadschritt und
-      ungültige Deklaration.
-- [ ] Ein PostgreSQL-Durchstich führt einen bereits angelegten Auftrag mit Relationsausdruck aus.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Die Vorbereitung liest die Relation über `RelationStore`. Die reine Auswertung unterscheidet vorhandenen Wert,
+      fehlenden Pfadschritt und ungültige Deklaration.
+- [x] Ein PostgreSQL-Durchstich führt einen bereits angelegten Auftrag mit Relationsausdruck aus.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
 
@@ -107,18 +107,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein gemeinsamer Paketleser könnte Pfade an einem Verbraucher zulassen, dessen Kontext keinen Relationsleser
-  übergibt. Slice 244 arbeitet in eigener Arbeitskopie an den Auslösern. Beim Integrieren sind die
-  jeweiligen Änderungen in Paketleser und Regelprüfung gemeinsam zu halten. Die Relationsauflösung zählt Tiefe,
-  Schritte und Eingabeumfang nach `SPEC-186`. Die reine Auswertung verarbeitet die vorbereitete Pfadsicht und nennt
-  je deterministischer Überschreitung den `limit`-Namen nach `SPEC-047`.
-- Die Übernahme des Limit-Namens in den Decision Trace und `maxDuration` gehören zur Bindung von `BusinessLogicRuntime`.
-- Der erneute Vergleich beim Abschluss setzt voraus, dass Relationsschreiber die Quellzeile vor der Mutation sperren
-  nach [`SPEC-441`](../../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 b).
-  Die produktive Bindung für lokale und über Messaging beobachtete Relationsänderungen trägt Slice 288.
-- Nach einem Paketwechsel erfordert die genaue Urheberprüfung gespeicherter Zwischenwerte ihre Herkunft. Die Prüfung
-  auf Pfadkanten im aktiven und gepinnten Graphen erfasst keine überholte Kante außerhalb beider Graphen.
-- Die Zyklusprüfung folgt dem Endtyp und Attribut auch für Kanten mit nichtleerem Pfad.
+- Paketleser und Regelprüfung lassen Max-1-Pfade im Ausdruck für berechnete Attribute zu. **Ausgang:** Die
+  Pfadsicht wird vor der Auswertung vorbereitet. Prozess- und Policy-Ausdrücke behalten ihre Eingabegrenze.
+- Limitname im öffentlichen Fehlerbeleg und `maxDuration`. **Ausgang:** weiter offen bis
+  [Slice 290][limits] die Laufzeiteinstiege bindet.
+- Pfadvergleich beim Abschluss. **Ausgang:** Die PostgreSQL-Gegenprobe belegt das erneute Lesen. Neue
+  Relationsschreiber halten ihre Quellzeile unter Sperre. Das prüft [Slice 288][relations] beim Anbinden.
+- Urheber gespeicherter Zwischenwerte außerhalb des aktiven und gepinnten Graphen. **Ausgang:** weiter offen;
+  der Urheberanschluss und die produktive Policy-Nutzung liegen bei [Slice 282][reverse] und [Slice 073][policy].
+- Zyklusprüfung über Pfade. **Ausgang:** Der Prüfer erhält Endtyp und Attribut in der Kante; Pfadinformation und
+  Endschlüssel dienen der Auswertung beziehungsweise der Abhängigkeitsprüfung.
 
 ## 7. Closure-Notiz
 
@@ -134,7 +132,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Reader und Prüfer übernehmen deklarierte Max-1-Pfade. PostgreSQL belegt den Wert aus
+  dem Zielobjekt, den fehlenden Pfad und die konkurrierende Änderung. Die Auswertung erhält eine vorbereitete
+  Pfadsicht. Die Gegenproben trennen UUID-Größe, formatgleichen Text und die vier deterministischen Grenznamen.
+- **Prüfstand:** `e9316094e` bestand `make gates`. `403ea56c4` enthält die vom Lauf erneuerten Stempel.
+  Der integrierte Hauptstand `77638520a` hat Vollgate sowie PostgreSQL-, Keycloak- und Gesamt-Durchstich bestanden.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-281-review.md) und
+  [Nachschau](../../../reviews/2026-12-09-slice-281-review-r2.md).
+- **Verifikation:** [Kandidat, Integration und Durchstiche](../../../reviews/2026-12-09-slice-281-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Sperre und ein zweiter Lesevorgang sind am betroffenen Datenwechsel zwischen den
+  beiden Transaktionen zu prüfen. Die Gegenprobe prüft den Wert aus dem zweiten Lesebild.
+- **Beobachtungs-Register:** [Beleg] per `BEO-ALL/tragende-stelle-ohne-fall`.
+- **Folge-Slices:** [Slice 282][reverse] bindet die lokale Rückwärtssuche.
+  [Slice 285][many] liefert Mehrfachpfade. [Slice 288][relations] bindet Relationsmutationen und Messaging.
+  [Slice 290][limits] bindet konfigurierbare Engine-Limits und Laufzeitfehler.
+- **Risiken aus §6:** Die Ausgänge stehen bei den einzelnen Risiken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -163,3 +175,10 @@ die vorhandenen Erwartungen aus den produktiven Durchstichen und die Abdeckung d
 - **Phase-Reife:** Der neue Pfad wird am bestehenden Persistenz- und Durchstichaufbau gebunden.
 - **Evidenz-/Diskrepanz-Risiko:** Die E2E-Fälle unterscheiden angebundene und bloß vorhandene Funktionen.
 - **Reconciliation-Aufwand:** Der Slice erfasst Abweichungen zwischen seinem Produktionspfad und den Lieferpunkten.
+
+[Beleg]: ../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-281.md
+[reverse]: ../open/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md
+[many]: ../open/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md
+[relations]: ../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md
+[limits]: ../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md
+[policy]: ../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md
