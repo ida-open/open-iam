@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0006](../../adr/0006-transaktionale-outbox.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-026 · SPEC-125 · SPEC-291 · SPEC-386 · SPEC-402
+**Berührte Spec-Stellen:** SPEC-026 · SPEC-085 · SPEC-123 · SPEC-125 · SPEC-291 · SPEC-386 · SPEC-402
 
 **Verantwortlich:** Codex (Zweig `slice-288`).
 
@@ -73,8 +73,26 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `RecalculationScheduler`, Calculation-Consumer, Ereignisse und Objekt-/Relationsports | update | Benutzung der gemeinsamen Suche in beiden Betriebswegen |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `RecalculationScheduler`, `ObjectComponent`, `ObjectWriteEffects` | update | Gemeinsame Suche, lokales Vorherbild und offene Eingaben |
+| `CalculationBrokerRole`, `CalculationEvent`, Basiskomposition | neu / update | Geprüfte Nachricht, Quellsperre und Fachwirkung vor der Empfangsquittung |
+| `RecalculationPreparation`, `RecalculationRunner`, Rückschreib-Audit | update | Ausgewerteter Stand und rechnende Regeln je tatsächlich geschriebenem Objekt |
+| Produktiver Durchstich und Sensor | neu / update | Fachende, Mehrfachpfad, erneute Zustellung, Löschreihenfolge und Audit |
+
+**Gelesen wurden** SPEC-004, SPEC-429, SPEC-441, SPEC-456 und SPEC-461. Der Calculation-Consumer sperrt seine
+Quelle über den bestehenden Objektport und bindet offene Einträge über den bestehenden Auftragsspeicher.
+Das Nachholen aus fehlender oder abgelaufener Outbox-Zeile trägt Slice 284. Die vollständige Rechte- und
+Vorteilsvorschau trägt Slice 073. Der kontrollierte Transport im Durchstich reicht die ursprüngliche
+Nachricht an den produktiven Eingang weiter. Ein Brokerprodukt und die Versandsteuerung haben eigene Träger.
+
+| Grenze | Gegenfall im gebauten Weg |
+|---|---|
+| Mandant, falsche Kante, getrennte Ursachen bei gleicher Version | Zweiter Mandant, unbeteiligte Kante und zwei Endobjekte je Betriebsweg |
+| Mehrere Löschungen, zeitversetzte Zustellung | Lokales Vorherbild, aktuelle Broker-Pfade, gleiche Endwerte |
+| Anlage eines Blatts vor dem Verbinden | Getrennte Ursachen für Blatt und Kante bei später Broker-Zustellung |
+| Wiederholung und Herkunft | Konkurrierende Zustellung, Wiederholung nach Abschluss, Urheber und Auftragsbezüge in PostgreSQL |
+| Kandidat, der nichts neu schreibt | Der zweite Auftrag der gleichen Eingabegruppe endet ohne erneuten Rückschreib-Audit |
+
+Die Schema-, Zyklus-, Kardinalitäts- und Anmeldegegenfälle der bestehenden Ports bleiben bei ihren Sensoren.
 
 ## 4. Trigger
 

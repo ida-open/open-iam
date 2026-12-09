@@ -7,7 +7,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import java.util.UUID
 
-/** Bestimmt für ein geändertes Endobjekt die Quellen aktiver, typgeprüfter Max-1-Pfade. */
+/** Bestimmt die Quellen typgeprüfter Pfade vom geänderten Endobjekt oder Pfadschritt aus. */
 internal class ReverseRelationReads(
     private val tx: Transaction,
     private val tenantId: TenantId,
@@ -22,7 +22,6 @@ internal class ReverseRelationReads(
         for (relationId in path) {
             val step = stands.snapshot(currentType)?.relationDefinitions?.singleOrNull { it.relationId == relationId }
                 ?: invalidPath()
-            if (step.max != 1) invalidPath()
             currentType = step.targetTypeId
         }
         if (currentType != end.typeId) invalidPath()
@@ -37,6 +36,7 @@ internal class ReverseRelationReads(
         var cursor: UUID? = null
         do {
             val page = store.byTarget(tx, tenantId, relationId, targetId, cursor, PAGE_SIZE)
+            if (page.size > PAGE_SIZE || page.any { it.relationId == cursor }) invalidPath()
             for (edge in page) {
                 if (edge.tenantId != tenantId || edge.relationTypeId != relationId || edge.targetId != targetId) {
                     invalidPath()

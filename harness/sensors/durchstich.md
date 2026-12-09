@@ -56,6 +56,12 @@ Zeile auf die Löschung wartet. Anschließend schließen beide ihre Transaktione
 Die lokale Neuberechnung ändert ein Endattribut über den öffentlichen Objektport. Der Vorwärtsscan des
 Testaufbaus belegt die Sollmenge der Aufträge über mehrere Seiten eingehender Kanten. Der Lauf prüft
 Mandantentrennung, Ursachenversion, Urheber, Wiederholung, Rollback und das Rückschreiben des Workers.
+Der Calculation-Fall verwendet dieselbe PostgreSQL-Komposition ohne Messaging und mit verifiziertem
+Broker-Eingang. Er vergleicht Aufträge, offene Urheber, Ergebnisse und den wertfreien Rückschreib-Audit.
+Die gemeinsame Löschung mehrerer Schritte prüft die unterschiedlichen Auftragsmengen aus lokalem Vorherbild
+und Broker-Lesestand sowie das gleiche Endergebnis. Weitere Fälle prüfen Mehrfachzustellung und eine vor der
+Zustellung gelöschte Quelle. Die Zustellung einer Blatt-Anlage erreicht die inzwischen verbundene Wurzel
+mit einer eigenen Ursache; der Relationsauftrag bleibt getrennt.
 
 Der Auftragsspeicherfall verwendet UUID- und Paketursachen in derselben Tabelle. Er prüft ihre Trennung und die
 Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für diese Tabelle prüft den Zielkatalog,

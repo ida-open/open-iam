@@ -7,10 +7,12 @@ import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BindingKind
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
+import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
@@ -33,6 +35,7 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
@@ -115,7 +118,9 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
  * (SPEC-441 Nr. 2 h)); [connections] öffnet eine neue Verbindung, [close] schließt den Vorrat, und [lease] umhüllt die
  * Leihe, etwa für eine Messung.
  * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
- * Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe nach SPEC-408.
+ * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
+ * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
+ * nach SPEC-408.
  */
 class Basiskomposition(
     connections: () -> Connection,
@@ -137,6 +142,7 @@ class Basiskomposition(
     registry: TypeRegistry? = null,
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
+    calculationMessaging: CalculationMessaging? = null,
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
@@ -218,6 +224,20 @@ class Basiskomposition(
         eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
     )
 
+    private val scheduler = RecalculationScheduler(
+        stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
+    )
+    private val calculationReception = calculationMessaging?.let { messaging ->
+        val role = CalculationBrokerRole(counters, tenants, objectStore, scheduler)
+        CalculationReception(messaging, installationId, AssignmentGate.DECLARATIONS, role, unitOfWork, outbox, clock)
+    }
+
+    /** Der Adapter liefert seine unveränderte Nachricht an diesen Eingang. */
+    val calculationIntake: MessageIntakePort? = calculationReception?.port
+
+    /** Die Brokerprüfung kann nach einer vorübergehenden Nichterreichbarkeit wiederholt werden. */
+    fun verifyCalculationBroker(): BrokerVerdict? = calculationReception?.verifyBroker()
+
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
@@ -227,7 +247,7 @@ class Basiskomposition(
         catalog = catalog,
         participants = listOf(IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
         clock = clock,
-        recalculation = RecalculationScheduler(stands, jobs, clock, relations = relations),
+        recalculation = scheduler,
         ledger = ledger,
         counters = counters,
         isManagedType = typeRegistry.markings::isManaged,
@@ -251,6 +271,7 @@ class Basiskomposition(
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
     override fun close() {
         initialized.set(false)
+        calculationReception?.close()
         pool.close()
     }
 
@@ -271,7 +292,13 @@ class Basiskomposition(
     fun provisioningWorker() = ProvisioningWorker(provisioningWork)
 
     init {
-        initialized.set(true)
+        try {
+            calculationReception?.start()
+            initialized.set(true)
+        } catch (failure: RuntimeException) {
+            close()
+            throw failure
+        }
     }
 
     companion object {
