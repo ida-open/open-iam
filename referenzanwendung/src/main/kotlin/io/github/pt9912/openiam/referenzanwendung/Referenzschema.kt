@@ -19,10 +19,12 @@ object Referenzschema {
     fun registry(registry: TypeRegistry): PostgresSchemaFile =
         PostgresSchema.derive(registry.snapshots, javaClass.classLoader, module)
 
-    internal fun recalculationStands(): PostgresSchemaFile =
+    /** Neutrale Ein-Tabellen-Ergänzung für das Upgrade des Berechnungsstands. */
+    fun recalculationStands(): PostgresSchemaFile =
         PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf("blf_recalculation_stand"))
 
-    internal fun installRecalculationStands(ddl: Path, connections: () -> Connection) {
+    /** Installiert das erzeugte DDL nach der transaktionalen Prüfung der offenen Altaufträge. */
+    fun installRecalculationStands(ddl: Path, connections: () -> Connection) {
         val generated = Files.readString(ddl)
         connections().use { PostgresRecalculationStandUpgrade.install(it, generated) }
     }
