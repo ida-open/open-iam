@@ -70,8 +70,9 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
 - Die generische Löschung weist Typen mit Pflichtteilnehmer und Objekte mit offenen Aufträgen oder Urhebern mit
   `POLICY_UNAVAILABLE` ab. Werte im Tresor, auch in älteren Versionen, führen zu `PSEUDONYMIZATION_UNAVAILABLE`.
   Berechnungsvermerke mit ihrem Basiswert halten das Objekt ebenfalls im Bestand. Die Bereinigung der Aufträge,
-  Urheber, Vermerke und Tresorreferenzen folgt SPEC-125 d). Die Modulfolgen der Identitätslöschung trägt der
-  Lebenszyklus.
+  Urheber, Vermerke und Tresorreferenzen trägt
+  [Slice 293](../open/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) nach SPEC-125 d).
+  Die Modulfolgen der Identitätslöschung trägt der Lebenszyklus.
 - Die Fälle gegen PostgreSQL und die Durchstiche über diese Operationen — `wave-003-persistenz` trägt den Adapter,
   `wave-007-kompositionen` die Komposition; hier laufen die Szenarien gegen die Speicher im Speicher.
 - `ObjectStore` und `RelationStore` (`OBJECT_REFERENCED` des Adapters bei jedem Fremdschlüssel) —

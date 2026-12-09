@@ -3,10 +3,12 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
@@ -163,7 +165,7 @@ object RecalculationStoreContract {
 
     /**
      * `PERS-CT-12`: die Abfragen und Zählungen, die offenen Urheber, die Aktivierungsaufträge und die Vermerke
-     * (`RecalculationStoreJobCases` und die Fälle darunter), danach die Auswahl von `due`.
+     * (`RecalculationStoreJobCases` und die Fälle darunter), die Auswahl von `due` und wiederholte Einfügungen.
      */
     private fun pendingWork(subject: RecalculationStoreSubject) {
         RecalculationStoreJobCases.listsAndCounts(subject)
@@ -171,6 +173,26 @@ object RecalculationStoreContract {
         RecalculationStoreInputCases.activations(subject)
         RecalculationStoreBlockCases.blocksCompareAndSet(subject)
         dueSelectsTheDueJobs(subject)
+        jobIdentity(subject)
+    }
+
+    /**
+     * Gleiche Schreibweise der Ursachen erlaubt zwei Aufträge. Wiederholungen und belegte Jobkennungen ändern nichts.
+     */
+    private fun jobIdentity(subject: RecalculationStoreSubject) = with(subject) {
+        val initial = recalcJob(A, 901)
+        val packageId = initial.causeId.toString()
+        val change = initial.copy(ruleVersion = initial.ruleVersion.copy(packageId = packageId))
+        val activation = change.copy(jobId = contractId(902), cause = RecalculationCause.Activation(packageId))
+        val replay = activation.copy(jobId = contractId(903))
+        insert(change, activation, replay)
+        oracle(find(A, replay.jobId) == null) { "die wiederholte Aktivierungsursache erhielt eine zweite Jobkennung" }
+        val failure = runCatching { insert(activation.copy(jobId = change.jobId)) }.exceptionOrNull()
+        oracle(failure is TransactionFailed && failure.kind == TransactionFailed.Kind.CONFLICT) {
+            "die belegte Jobkennung führte nicht zu CONFLICT: $failure"
+        }
+        oracle(find(A, change.jobId) == change) { "der Änderungsauftrag ist nicht unverändert sichtbar" }
+        oracle(find(A, activation.jobId) == activation) { "der Aktivierungsauftrag ist nicht unverändert sichtbar" }
     }
 
     /** Fällig sind `PENDING` bis `nextRunAt` jetzt und `IN_PROGRESS` mit abgelaufener Lease (Teil von `PERS-CT-12`). */

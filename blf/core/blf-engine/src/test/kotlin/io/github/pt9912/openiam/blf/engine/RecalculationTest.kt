@@ -16,10 +16,14 @@ import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -137,7 +141,78 @@ class RecalculationTest {
     }
 
     @Test
-    fun `Attributänderung am selben Typ gilt nicht als direkter Zugriff eines Relationspfads`() {
+    fun `Ein geänderter Pfadendwert erfordert den Relationsleser`() {
+        val local = RecalculationScheduler(managerStand(), jobs, clock)
+        val source = ObjectInstance(a, UUID(0, 33), "identity", "", 1, names("Ada", "Lovelace"))
+        val updated = source.copy(version = 2, properties = names("Augusta", "Lovelace"))
+        val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            assertEquals(source.id, local.schedule(tx, a, null, source, causes).single().objectId)
+            val failure = assertThrows<BlfException> { local.schedule(tx, a, source, updated, causes) }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+        }
+        assertEquals(1, jobsOf(a).size)
+    }
+
+    @Test
+    fun `Rückwärtssuche liest im Mandanten und bindet offene Urheber am geänderten Endwert`() {
+        val roots = listOf(UUID(0, 39), UUID(0, 40))
+        val end = UUID(0, 41)
+        val event = UUID(0, 42)
+        val edges = roots.mapIndexed { index, root ->
+            RelationInstance(a, UUID(0, 43L + index), "manager", root, end, 1)
+        }
+        val relations = object : RelationStore by UnusedRelations {
+            override fun byTarget(
+                tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
+            ): List<RelationInstance> {
+                assertEquals(a, tenantId)
+                assertEquals("manager", relationTypeId)
+                assertEquals(end, targetId)
+                assertNull(after)
+                return edges
+            }
+        }
+        val open = mutableListOf<OpenInputCause>()
+        val attachments = mutableListOf<List<UUID>>()
+        val trackedJobs = object : RecalculationStore by jobs {
+            override fun addOpenCause(tx: Transaction, tenantId: TenantId, cause: OpenInputCause) {
+                assertEquals(a, tenantId)
+                open += cause
+            }
+
+            override fun attachJobs(tx: Transaction, tenantId: TenantId, changeId: UUID, jobIds: List<UUID>) {
+                assertEquals(a, tenantId)
+                assertEquals(event, changeId)
+                assertEquals(1, open.size)
+                attachments += jobIds
+            }
+        }
+        val local = RecalculationScheduler(managerStand(), trackedJobs, clock, trackOpenInputs = true, relations = relations)
+        val before = ObjectInstance(a, end, "identity", "", 1, names("Ada", "Lovelace"))
+        val after = before.copy(version = 2, properties = names("Augusta", "Byron"))
+        val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "admin")))
+        val scheduled = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            local.schedule(tx, a, before, after, causes, eventId = event)
+        }
+        assertEquals(roots.size, scheduled.size)
+        assertEquals(roots.toSet(), scheduled.map { it.objectId }.toSet())
+        assertTrue(scheduled.all { it.causes == causes })
+        assertEquals(scheduled.toSet(), jobsOf(a).toSet())
+        val jobIds = scheduled.map { it.jobId }
+        assertEquals(roots.size, jobIds.toSet().size)
+        assertEquals(
+            listOf(OpenInputCause(
+                tenantId = a, changeId = event, objectId = end, attributeId = "given_name",
+                relationTypeId = null, targetId = null, causeId = end, causeVersion = 2,
+                eventId = event, causes = causes, jobs = null,
+            )),
+            open,
+        )
+        assertEquals(listOf(jobIds.sorted()), attachments.map { it.sorted() })
+    }
+
+    private fun managerStand(): RuleStands {
         val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
             relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
         )
@@ -150,15 +225,7 @@ class RecalculationTest {
                 ]}
             """.trimIndent())
         }
-        val local = RecalculationScheduler(RuleStands(withPaths, ProcessDeclarations(emptyList())), jobs, clock)
-        val source = ObjectInstance(a, UUID(0, 33), "identity", "", 1, names("Ada", "Lovelace"))
-        val updated = source.copy(version = 2, properties = names("Augusta", "Lovelace"))
-        val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
-        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            assertEquals(source.id, local.schedule(tx, a, null, source, causes).single().objectId)
-            assertTrue(local.schedule(tx, a, source, updated, causes).isEmpty())
-        }
-        assertEquals(1, jobsOf(a).size)
+        return RuleStands(withPaths, ProcessDeclarations(emptyList()))
     }
 
     @Test

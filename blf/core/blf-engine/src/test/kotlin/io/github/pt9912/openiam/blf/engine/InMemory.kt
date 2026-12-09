@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -310,15 +311,23 @@ class InMemoryJobs(private val state: InMemoryState) :
         causeVersion: Long,
         forUpdate: Boolean,
     ) = state.jobs.values.singleOrNull {
-        it.tenantId == tenantId && it.objectId == objectId && it.ruleVersion == ruleVersion && it.causeId == causeId &&
-            it.causeVersion == causeVersion
+        it.tenantId == tenantId && it.objectId == objectId && it.ruleVersion == ruleVersion &&
+            it.cause == RecalculationCause.Change(causeId) && it.causeVersion == causeVersion
     }
 
     override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
         check(job.tenantId == tenantId)
-        state.jobs[tenantId to job.jobId] = job
+        val jobKey = tenantId to job.jobId
+        val existing = state.jobs[jobKey]
+        if (existing != null && !sameCause(existing, job)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        if (state.jobs.values.any { sameCause(it, job) }) return
+        state.jobs[jobKey] = job
         state.writes += "job"
     }
+
+    private fun sameCause(existing: RecalculationJob, job: RecalculationJob): Boolean =
+        existing.tenantId == job.tenantId && existing.objectId == job.objectId && existing.ruleVersion == job.ruleVersion &&
+            existing.cause == job.cause && existing.causeVersion == job.causeVersion
 
     override fun update(tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long): Boolean {
         val stored = state.jobs[tenantId to job.jobId] ?: return false

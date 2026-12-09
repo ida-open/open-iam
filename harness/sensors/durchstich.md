@@ -9,8 +9,9 @@ Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der 
 
 Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
 Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Der Text-Upgrade-Fall liest die
-geprüfte Ausgangsdatei der Registry ein, lässt d-migrate das Upgrade erzeugen und prüft Katalog und Altwerte nach
-einem Abbruch und nach erfolgreichem Commit. Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
+historischen Ausgangs- und Zielstände der Registry ein und lässt d-migrate das Upgrade erzeugen. Er prüft
+Katalog und Altwerte nach einem Abbruch und nach erfolgreichem Commit.
+Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
 Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
 Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
@@ -25,6 +26,14 @@ Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox,
 sowie die abgewiesene Schreibtransaktion mit unverändertem Befehlsledger und die gezielte Entfernung erledigter
 Job-Bezüge. Ein erlaubter No-op und sein Replay erzeugen zusammen einen Ledger-Eintrag. Der Writer-Fall prüft die
 Thread- und Transaktionsbindung des Handles für ein unverändertes Update.
+
+Die lokale Neuberechnung ändert ein Endattribut über den öffentlichen Objektport. Der Vorwärtsscan des
+Testaufbaus belegt die Sollmenge der Aufträge über mehrere Seiten eingehender Kanten. Der Lauf prüft
+Mandantentrennung, Ursachenversion, Urheber, Wiederholung, Rollback und das Rückschreiben des Workers.
+
+Der Auftragsspeicherfall verwendet UUID- und Paketursachen in derselben Tabelle. Er prüft ihre Trennung und die
+Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für diese Tabelle prüft den Zielkatalog,
+den Erhalt alter UUID-Aufträge und den vollständigen Abbruch eines Rollbacks mit vorhandener Paketursache.
 
 Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach

@@ -159,6 +159,8 @@ class ContractViolationTest {
         v("recalculation-store", Defect.STALE_VERSION_ACCEPTED, "PERS-CT-06"),
         v("recalculation-store", Defect.FOR_UPDATE_NOT_LOCKED, "PERS-CT-06"),
         v("recalculation-store", Defect.FOR_UPDATE_READS_BEFORE_LOCK, "PERS-CT-06"),
+        v("recalculation-store", Defect.JOB_REPLAY_DUPLICATES, "PERS-CT-12"),
+        v("recalculation-store", Defect.JOB_ID_OVERWRITES_CAUSE, "PERS-CT-12"),
         v("recalculation-store", Defect.DUE_IGNORES_NEXT_RUN, "PERS-CT-12", "ISO-06"),
         v("recalculation-store", Defect.DUE_IGNORES_LEASE, "PERS-CT-12"),
         v("recalculation-store", Defect.DUE_IGNORES_LIMIT, "PERS-CT-12"),

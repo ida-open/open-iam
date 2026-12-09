@@ -75,6 +75,7 @@ class BlfModelComposition(
     private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
     private val jobs = PostgresRecalculationStore()
+    private val relations = PostgresRelationStore(REGISTRY.snapshots)
     private val outbox = PostgresOutboxStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
@@ -96,11 +97,10 @@ class BlfModelComposition(
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         RecalculationRights(ModelRecalculationRights(stand, attributes), emptyMap())
     }
-    private val relations = PostgresRelationStore(REGISTRY.snapshots)
     val objects = ObjectComponent(
         unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
         emptyList(), clock, recalculation = RecalculationScheduler(
-            stands, jobs, clock, trackOpenInputs = true, commandRights = rights,
+            stands, jobs, clock, trackOpenInputs = true, commandRights = rights, relations = relations,
         ),
         ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
         relations = relations,
