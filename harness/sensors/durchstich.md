@@ -46,6 +46,17 @@ die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die 
 Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installationslauf erzeugt
 die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
 auch mit einer zweiten äußeren JSON-Kodierung ab.
+Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
+Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei
+einem vorhandenen Vermerk oder einer archivierten Löschung, die fachliche Personenanlage mit initialem
+Lifecycle und Replay sowie die erfasste Abweisung einer
+direkten Organisationsanlage und die Wartekante am Zähler. Der gebundene Anwendungsfall prüft die
+Berechtigung, erfasst die Anlage einer Wurzel und weist beim Replay eine einmalige Revision nach.
+Die erlaubte gewöhnliche Relation
+schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeugte
+d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
+Der Quellschutzfall prüft Wertgleichheit und wertfreies Audit. Der fachliche Urheber steht in
+Versionsherkunft und Outbox.
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität

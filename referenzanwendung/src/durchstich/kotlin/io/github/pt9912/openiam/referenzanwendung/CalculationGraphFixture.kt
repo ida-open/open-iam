@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -44,7 +45,7 @@ internal class CalculationGraphFixture(
     retentionDays: Int = BrokerIntakeBinding.DEFAULT_RETENTION_DAYS,
     cleanupBatchSize: Int = 500,
 ) : AutoCloseable {
-    private val registry = Basiskomposition.registry(listOf(Types))
+    private val registry = TypeRegistry.register(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()

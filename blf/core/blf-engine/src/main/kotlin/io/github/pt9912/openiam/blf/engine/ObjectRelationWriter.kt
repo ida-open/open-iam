@@ -35,6 +35,7 @@ internal class ObjectRelationWriter(
     private val store: RelationStore?,
     private val markings: (String, String) -> RelationPortAccess?,
     private val ids: () -> UUID,
+    private val beforeObjectLocks: (Transaction, TenantId, List<RelationEnd>) -> Unit,
 ) {
     fun find(tx: Transaction, tenantId: TenantId, typeId: String, id: UUID): RelationInstance? =
         requiredStore().find(tx, tenantId, typeId, id)
@@ -186,11 +187,11 @@ internal class ObjectRelationWriter(
             val stored = objects.find(tx, tenantId, snapshot.typeId, id, forUpdate = false)
             return ObjectRemovalLocks(stored, emptySet(), null)
         }
-        if (declarations.participantRequired) {
-            val stored = objects.find(tx, tenantId, snapshot.typeId, id, forUpdate = true)
-            return ObjectRemovalLocks(stored, emptySet(), declarations)
-        }
         val self = RelationEnd(snapshot.typeId, id)
+        if (declarations.participantRequired) {
+            val locked = lockObjects(tx, tenantId, listOf(self))
+            return ObjectRemovalLocks(locked[self], emptySet(), declarations)
+        }
         val removable = declarations.incomingRelations.filter { it.removedWithTarget }
         val additional = incoming(tx, tenantId, self, removable).map { (declaration, relation) ->
             RelationEnd(declaration.sourceTypeId, relation.sourceId)
@@ -231,11 +232,13 @@ internal class ObjectRelationWriter(
         bySource(tx, tenantId, declaration.relationId, id).map { declaration to it }
     }
 
-    private fun lockObjects(tx: Transaction, tenantId: TenantId, ends: List<RelationEnd>):
-        Map<RelationEnd, ObjectInstance?> =
-        ends.distinct().sortedWith(compareBy({ it.typeId }, { it.id.toString() })).associateWith { end ->
-            objects.find(tx, tenantId, end.typeId, end.id, forUpdate = true)
-        }
+    private fun lockObjects(
+        tx: Transaction, tenantId: TenantId, ends: List<RelationEnd>,
+    ): Map<RelationEnd, ObjectInstance?> {
+        val ordered = ends.distinct().sortedWith(compareBy({ it.typeId }, { it.id.toString() }))
+        beforeObjectLocks(tx, tenantId, ordered)
+        return ordered.associateWith { end -> objects.find(tx, tenantId, end.typeId, end.id, forUpdate = true) }
+    }
 
     private fun incoming(
         tx: Transaction, tenantId: TenantId, target: RelationEnd, declarations: List<RegisteredRelation>,

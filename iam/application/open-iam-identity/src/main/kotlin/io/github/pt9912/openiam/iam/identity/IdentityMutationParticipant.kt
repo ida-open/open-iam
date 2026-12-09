@@ -1,0 +1,128 @@
+package io.github.pt9912.openiam.iam.identity
+
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditOrganisationChange
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.MutationTargets
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.DirectoryState
+import io.github.pt9912.openiam.iam.domain.IdentityLifecycle
+import java.util.UUID
+
+/** Fachlicher Mitschreiber des registrierten Identity-Typs (SPEC-341 Nr. 1 c)). */
+class IdentityMutationParticipant(
+    private val records: RecordStore,
+    private val directory: RecordIdentityDirectory,
+    private val dormancy: RecordDormancy,
+    private val assignmentRevision: RecordAssignmentRevision,
+    private val catalog: CatalogView,
+    private val relationAccess: (String, String) -> RelationPortAccess?,
+    private val clock: Clock,
+) : MutationParticipant {
+    private val lifecycle = IdentityLifecycleRecorder(records, clock)
+
+    override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
+        requireIdentityScope(tx, tenantId)
+        val deletesIdentity = targets.deletesObject && targets.objectTypeId == IDENTITY
+        if (targets.objectTypeId == ORG_UNIT && targets.createsObject) {
+            advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
+        } else if (targets.objectTypeId == ORG_UNIT || deletesIdentity ||
+            targets.relationTypeIds.any { it in ORGANISATION }
+        ) {
+            records.get(tx, tenantId, ORGANISATION_TABLE, emptyList(), LockMode.EXCLUSIVE)
+        }
+        if (deletesIdentity || RESPONSIBLE in targets.relationTypeIds) {
+            records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.EXCLUSIVE)
+        } else if (targets.objectTypeId == IDENTITY && !targets.createsObject) {
+            records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.SHARED)
+        }
+        if (targets.objectTypeId == IDENTITY && !targets.createsObject) {
+            records.get(tx, tenantId, RecordSourceAttributes.REVISION_TABLE, emptyList(), LockMode.SHARED)
+        }
+    }
+
+    override fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) {
+        assignmentRevision.lock(tx, tenantId, objects.filter { it.typeId == IDENTITY }.map { it.objectId })
+    }
+
+    override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) =
+        lifecycle.apply(tx, tenantId, changes)
+
+    override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+        super.applied(tx, tenantId, change)
+        val relations = change.addedRelations + change.removedRelations
+        val removedIdentities = change.objects.mapNotNull {
+            it.before?.takeIf { old -> old.typeId == IDENTITY && it.after == null }?.id
+        }
+        val organisationChanged = change.objects.any {
+            it.after == null && it.before?.typeId == ORG_UNIT
+        } || relations.any { it.relationTypeId in ORGANISATION } || removedIdentities.isNotEmpty()
+        if (organisationChanged) advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
+        if (removedIdentities.isNotEmpty() || relations.any { it.relationTypeId == RESPONSIBLE }) {
+            advanceRevision(records, tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(),
+                mapOf("had_person" to TypedValue.Bool(false)))
+        }
+        assignmentRevision.advance(tx, tenantId, relations.flatMap(::identities) + removedIdentities)
+        change.addedRelations.forEach { recordDormancy(tx, tenantId, it) }
+    }
+
+    override fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft {
+        requireIdentityScope(tx, tenantId)
+        val type = event.objectRef.typeId
+        val action = when (type) {
+            RESPONSIBLE -> "RESPONSIBLE_CHANGE"
+            ORG_UNIT, in ORGANISATION -> "ORGANISATION_CHANGE"
+            else -> return event
+        }
+        val organisation = AuditOrganisationChange("MANAGED_WRITE", relationTypeId = type.takeUnless { it == ORG_UNIT })
+        return event.copy(action = action, organisation = organisation)
+    }
+
+    private fun recordDormancy(tx: Transaction, tenantId: TenantId, relation: RelationRef) {
+        if (relation.relationTypeId in SYSTEM_RELATIONS) return
+        val registration = catalog.relation(relation.relationTypeId) ?: return
+        val managed = relationAccess(registration.sourceTypeId, relation.relationTypeId)?.managed == true
+        if (managed && relation.relationTypeId !in DORMANCY_RELATIONS) return
+        val participants = identities(relation)
+        val candidates = if (relation.relationTypeId == RESPONSIBLE) listOf(relation.targetId) else participants
+        for (identityId in candidates) {
+            val state = directory.lifecycle(tx, tenantId, identityId)
+            if (state?.state == DirectoryState.DELETED ||
+                state?.state == DirectoryState.DISABLED && state.reason == DirectoryReason.LEFT
+            ) {
+                val people = participants.flatMap { directory.personIds(tx, tenantId, it) }
+                dormancy.recordRelation(tx, tenantId, identityId, relation, people, clock.now())
+            }
+        }
+    }
+
+    private fun identities(relation: RelationRef): List<UUID> {
+        val registration = catalog.relation(relation.relationTypeId) ?: return emptyList()
+        return listOfNotNull(
+            relation.sourceId.takeIf { registration.sourceTypeId == IDENTITY },
+            relation.targetId.takeIf { registration.definition.targetTypeId == IDENTITY },
+        )
+    }
+
+    private companion object {
+        const val IDENTITY = IdentityLifecycle.IDENTITY_TYPE_ID
+        const val ORG_UNIT = "org_unit"
+        const val RESPONSIBLE = "identity_responsible"
+        const val ORGANISATION_TABLE = "iam_org_revision"
+        val ORGANISATION = setOf("org_unit_parent", "identity_unit", "identity_manager")
+        val SYSTEM_RELATIONS = setOf("role_assignment", "account_of")
+        val DORMANCY_RELATIONS = setOf("identity_unit", "identity_manager", RESPONSIBLE)
+    }
+}

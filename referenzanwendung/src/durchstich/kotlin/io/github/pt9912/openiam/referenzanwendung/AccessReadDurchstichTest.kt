@@ -56,18 +56,29 @@ class AccessReadDurchstichTest {
     private val owner = Actor("https://idp.example", "ä-owner")
     private val coOwner = Actor("https://idp.example", """other"owner""")
     private lateinit var url: String
+    private lateinit var archive: ArchivePostgresFixture
     private lateinit var app: Basiskomposition
+    private lateinit var withoutLookupKeys: Basiskomposition
     private lateinit var reads: ReferenceAccessReads
 
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("access_policy_reads", Referenzschema.registry(registry), work)
-        app = Basiskomposition(::connect, clock = Clock { now }, registry = registry)
-        reads = app.accessReads(keys)
+        archive = ArchivePostgresFixture(work.resolve("access-archive"))
+        val checkedArchive = archive.archive()
+        app = Basiskomposition(::connect, clock = Clock { now }, registry = registry,
+            identityLookupKeys = keys, identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
+        withoutLookupKeys = Basiskomposition(::connect, clock = Clock { now }, registry = registry,
+            identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
+        reads = app.accessReads()
     }
 
     @AfterAll
-    fun closeApp() = app.close()
+    fun closeApp() {
+        if (::withoutLookupKeys.isInitialized) withoutLookupKeys.close()
+        if (::app.isInitialized) app.close()
+        if (::archive.isInitialized) archive.close()
+    }
 
     @Test
     fun `Rollen aus Zuweisungssätzen prüfen das halboffene Intervall vor dem Arbeiter`() {
@@ -109,7 +120,7 @@ class AccessReadDurchstichTest {
             assertEquals(emptyList<RoleAssignmentCandidate>(), reads.roles.unended(tx, a, onlyB))
             assertThrows(ScopeViolation::class.java) { reads.roles.effective(tx, b, shared, from) }
             assertThrows(ScopeViolation::class.java) { reads.roles.unended(tx, b, shared) }
-            val sources = app.accessReads(keys, governance = true, requests = Requests(roles = listOf(
+            val sources = app.accessReads(governance = true, requests = Requests(roles = listOf(
                 OpenRoleRequest("antrag-a", first.toString(), null, to),
                 OpenRoleRequest("antrag-ohne-rolle", missing.toString(), null, null),
             )))
@@ -152,9 +163,9 @@ class AccessReadDurchstichTest {
             assertThrows(ScopeViolation::class.java) { reads.planned.planned(tx, b, shared, null) }
         }
         read(b) { tx -> assertEquals(listOf(other), reads.planned.planned(tx, b, shared, null)) }
-        val error = assertThrows(BlfException::class.java) { app.accessReads(keys, governance = true) }
+        val error = assertThrows(BlfException::class.java) { app.accessReads(governance = true) }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
-        val bound = app.accessReads(keys, governance = true, requests = Requests(relation, other))
+        val bound = app.accessReads(governance = true, requests = Requests(relation, other))
         read(a) { tx ->
             assertEquals(setOf(relation, other, untilFuture), bound.planned.planned(tx, a, shared, null).toSet())
             assertEquals(setOf(relation, untilFuture), bound.planned.planned(tx, a, shared, "antrag-a").toSet())
@@ -211,7 +222,7 @@ class AccessReadDurchstichTest {
             assertEquals(setOf(ResponsibleRole(role.toString(), false), ResponsibleRole(onlyRoleB.toString(), false)),
                 roles.roles.toSet())
         }
-        val withoutKey = app.accessReads(PgLookupKeys())
+        val withoutKey = withoutLookupKeys.accessReads()
         val failure = assertThrows(BlfException::class.java) {
             read(a) { tx -> withoutKey.responsibilities.ownersOf(tx, a, role.toString()) }
         }
