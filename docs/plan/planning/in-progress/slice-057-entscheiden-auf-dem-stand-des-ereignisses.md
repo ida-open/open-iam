@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-462` · `SPEC-457` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` ·
 `SPEC-309` · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** Codex (Zweig `slice-057`).
+**Verantwortlich:** —
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
@@ -126,12 +126,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) ist nachgezogen. Der Start wartet
 auf den abgeschlossenen
 [Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md) für die Versionsherkunft.
+Der produktive Prozesspfad aus Slice 278 und der geschützte Einzelbefehl aus Slice 300 sind aufrufbar.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Ein zusätzlicher erforderlicher Portvertrag braucht einen eigenen Lieferwert.
 - `in-progress` → `open` (blockiert): Der nachgezogene Herkunftsvertrag lässt einen für die Auswahl erforderlichen
-  Beleg offen.
+  Beleg offen oder der geschützte Rollenbefehl fehlt.
+
+Der Lauf auf `slice-057` hat die Katalogprüfung und Kandidaten-Lesesicht vorbereitet. Die Katalogprüfung
+trägt Slice 313. Für den produktiven K-1-/K-2-Nachweis fehlt der geschützte Einzelbefehl aus Slice 300.
+Die Kandidaten-Lesesicht im Arbeitszweig braucht vor der Übernahme eine JVM-kompatible Ergebnisbindung.
+[Review-Bericht](../../../reviews/2026-12-09-slice-057-code.md).
 
 ## 5. Closure-Trigger
 
