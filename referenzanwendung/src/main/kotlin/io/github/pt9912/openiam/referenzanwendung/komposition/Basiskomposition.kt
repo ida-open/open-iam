@@ -16,6 +16,10 @@ import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.ProcessExecution
+import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
+import io.github.pt9912.openiam.blf.api.ProcessStepPort
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
@@ -57,6 +61,8 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistr
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
+import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
@@ -136,6 +142,8 @@ class Basiskomposition(
     registry: TypeRegistry? = null,
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
+    private val processExecution: ProcessExecution? = null,
+    private val processEventsFromBroker: Boolean = false,
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
@@ -195,7 +203,8 @@ class Basiskomposition(
      * Kern hält die Handler der Zuweisungsschranke, die Schranke diesen Schreiber; [ProcessStarter] zeigt deshalb erst
      * beim Aufruf auf [processes].
      */
-    private val events = OutboxEventWriter(outbox, ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
+    private val events = OutboxEventWriter(outbox, if (processEventsFromBroker) null else
+        ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     val access = AssignmentGate(
@@ -206,8 +215,23 @@ class Basiskomposition(
     val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
         processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
-        eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
+        eventTypes = AssignmentGate.DECLARATIONS.eventTypes, execution = processExecution,
     )
+
+    val processQueries: ProcessInstanceQueryPort =
+        ProcessInstanceQueries(unitOfWork, records, objectStore, authorization, counters, initialized::get)
+
+    val processSteps: ProcessStepPort = ProcessStepPort { ref ->
+        if (!initialized.get()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        processes.advance(ref)
+    }
+
+    /** Anschluss der Prozessrolle für die verifizierte Nachricht in der Empfangstransaktion. */
+    val processBrokerHandler: BrokerRoleHandler? = if (!processEventsFromBroker) null else
+        BrokerRoleHandler { tx, event ->
+            processes.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
+            IntakeResult.ACKNOWLEDGE
+        }
 
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
@@ -251,7 +275,8 @@ class Basiskomposition(
     ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait, ruleActivation)
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
-    fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
+    fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
+        ProcessWorker(processes, idleWait, withAdapter = processExecution != null)
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     val provisioningWork: IamBackgroundWorkPort =
@@ -261,6 +286,7 @@ class Basiskomposition(
     fun provisioningWorker() = ProvisioningWorker(provisioningWork)
 
     init {
+        processes.restoreExecutions()
         initialized.set(true)
     }
 

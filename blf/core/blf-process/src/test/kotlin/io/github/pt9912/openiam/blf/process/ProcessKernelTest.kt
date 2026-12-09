@@ -23,6 +23,8 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -57,6 +59,7 @@ class ProcessKernelTest {
     private val tenant = TenantId("t1")
     private var now = Instant.parse("2026-12-01T10:00:00Z")
     private val rows = mutableMapOf<String, Record>()
+    private val expectedEvents = mutableMapOf<UUID, Record>()
     private val commands = mutableMapOf<CommandKey, CommandReplay>()
     private val lockOrder = mutableListOf<String>()
     private val completedTransactions = mutableListOf<Transaction>()
@@ -113,10 +116,17 @@ class ProcessKernelTest {
         }}, {"stepId": "after", "type": "APPLY_COMMAND", "commandType": "TEST_CMD", "fields": {}}]}"""
 
     private val read = RulePackageReader.read(
-        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity", "group", "role"],
+        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity", "group", "role", "timer", "awaits"],
         "rules": [{"ruleId": "r", "typeId": "identity", "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
         "processes": [{"id": "d", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"},
         "steps": [{"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"}]},
+        {"id": "timer", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "timer"},
+        "steps": [{"stepId": "wait", "type": "WAIT_FOR_TIMER", "durationSeconds": "3"}]},
+        {"id": "awaits", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "awaits", "change": "CREATED"},
+        "steps": [{"stepId": "first", "type": "WAIT_FOR_EVENT", "eventType": "ObjectChanged.v2",
+                   "change": "UPDATED", "timeoutSeconds": "5"},
+                  {"stepId": "second", "type": "WAIT_FOR_EVENT", "eventType": "ObjectChanged.v2",
+                   "change": "UPDATED", "timeoutSeconds": "5"}]},
         ${assignmentProcess("act", "group", "END_ASSIGNMENT")},
         ${assignmentProcess("assign", "role", "ASSIGN_ROLE")}]}""".toByteArray(),
         ProcessDeclarations(listOf(CommandDeclaration("TEST_CMD", emptyList()),
@@ -124,10 +134,10 @@ class ProcessKernelTest {
     )
     private val stand = RuleStand("p", "1", read.digest, 1)
 
-    /** Allein `blf_process_instance` mit Schlüssel `instance_id` und dem Index der fälligen Instanzen. */
+    /** Instanzen und erwartete Ereignisse der Testtransaktion. */
     private val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? =
-            rows[(key.single() as RecordValue.Uuid).value.toString()]
+            if (table == ProcessKernel.TABLE) rows[(key.single() as RecordValue.Uuid).value.toString()] else null
 
         override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
             rows[(record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()] = record
@@ -143,7 +153,7 @@ class ProcessKernelTest {
         }
 
         override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean =
-            throw UnsupportedOperationException()
+            expectedEvents.putIfAbsent((record.fields["event_id"] as RecordValue.Uuid).value, record) == null
 
         override fun delete(
             tx: Transaction,
@@ -159,13 +169,22 @@ class ProcessKernelTest {
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
             throw UnsupportedOperationException()
 
-        override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage = RecordPage(
-            rows.values.filter {
-                it.fields["status"] == query.equals.single() &&
-                    (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <=
-                        (query.to!!.value as RecordValue.DateTime).value
-            }.take(query.limit),
-        )
+        override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+            val matching = when (query.index) {
+                "blf_process_instance_correlation" -> rows.values.filter {
+                    listOf(it.fields["correlation_id"], it.fields["status"]) == query.equals
+                }
+                "blf_expected_event_correlation" -> expectedEvents.values.filter {
+                    listOf(it.fields["correlation_id"]) == query.equals
+                }
+                else -> rows.values.filter {
+                    it.fields["status"] == query.equals.single() &&
+                        (it.fields.getValue("next_run_at") as RecordValue.DateTime).value <=
+                            (query.to!!.value as RecordValue.DateTime).value
+                }
+            }
+            return RecordPage(matching.take(query.limit))
+        }
     }
 
     private val appended = mutableListOf<AuditEventDraft>()
@@ -335,6 +354,53 @@ class ProcessKernelTest {
         kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
 
         assertEquals(listOf<TenantState?>(TenantState.ACTIVE), listed)
+    }
+
+    @Test
+    fun `advance beendet nur die adressierte faellige Instanz und setzt keine Timerlease`() {
+        val timer = Events.objectChanged(UUID.randomUUID(), "timer", "CREATED", "timer-1", now)
+        val unrelated = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "other", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, timer)
+            kernel.start(tx, tenant, unrelated)
+        }
+        val ref = ref("timer")
+        val response = kernel.advance(ref)
+        assertEquals(ProcessNext.WAIT, response.next)
+        assertEquals(Duration.ofSeconds(3), response.delay)
+        assertEquals(TypedValue.Integer(0), rows[ref.instanceId.toString()]?.fields?.get("lease_version"))
+        assertEquals(TypedValue.Integer(0), rows[ref.instanceId.toString()]?.fields?.get("step_attempts"))
+        now = now.plusSeconds(3)
+        assertEquals(ProcessNext.DONE, kernel.advance(ref).next)
+        assertEquals(TypedValue.Text("RUNNING"), rows[ref("d").instanceId.toString()]?.fields?.get("status"))
+        assertEquals(0, evaluations)
+    }
+
+    @Test
+    fun `vorgemerktes Ereignis wird einmal verbraucht und Wiederzustellung weckt nicht erneut`() {
+        val trigger = Events.objectChanged(UUID.randomUUID(), "awaits", "CREATED", "events", now)
+        val awaited = Events.objectChanged(UUID.randomUUID(), "identity", "UPDATED", "events", now.plusSeconds(1))
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, awaited)
+            kernel.start(tx, tenant, trigger)
+        }
+        val ref = ref("awaits")
+        assertEquals(ProcessNext.CONTINUE, kernel.advance(ref).next)
+        val wait = kernel.advance(ref)
+        assertEquals(ProcessNext.WAIT, wait.next)
+        assertEquals(Duration.ofSeconds(5), wait.delay)
+        now = now.plusSeconds(1)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, awaited) }
+        assertEquals(Duration.ofSeconds(4), kernel.advance(ref).delay)
+        now = now.plusSeconds(4)
+        assertEquals(ProcessNext.DONE, kernel.advance(ref).next)
+        assertEquals(TypedValue.Text("FAILED"), rows[ref.instanceId.toString()]?.fields?.get("status"))
+    }
+
+    private fun ref(definitionId: String): ProcessExecutionRef {
+        val row = rows.values.single { it.fields["definition_id"] == TypedValue.Text(definitionId) }
+        return ProcessExecutionRef(tenant, (row.fields["instance_id"] as RecordValue.Uuid).value,
+            (row.fields["correlation_id"] as TypedValue.Text).value)
     }
 
     private val rejection = AuditEventDraft(

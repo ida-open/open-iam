@@ -32,16 +32,25 @@ internal data class EventTrigger(
          * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RoleAssignmentChanged.v1` `payload.identityId`; ein anderer
          * Typ hat kein Objekt. Ein Inhalt ohne die Felder des Typs ist ein Fehler des Schreibers.
          */
-        fun of(entry: OutboxEntry): EventTrigger {
-            val envelope = JsonReader.read(String(entry.body, Charsets.UTF_8)) as Map<*, *>
+        fun of(entry: OutboxEntry): EventTrigger = read(
+            entry.eventId, entry.type, entry.body, entry.occurredAt, entry.causes, entry.aggregateId,
+        )
+
+        fun read(
+            eventId: UUID, type: String, body: ByteArray, occurredAt: Instant, causes: CauseSet, aggregateId: UUID?,
+        ): EventTrigger {
+            val envelope = JsonReader.read(String(body, Charsets.UTF_8)) as Map<*, *>
             val payload = envelope["payload"] as Map<*, *>
             fun trigger(typeId: String?, change: String?, subjectId: UUID?) = EventTrigger(
-                entry.eventId, entry.type, typeId, change, subjectId, entry.occurredAt,
-                envelope["correlationId"] as String, entry.causes,
+                eventId, type, typeId, change, subjectId, occurredAt, envelope["correlationId"] as String, causes,
             )
-            return when (entry.type) {
-                OBJECT_CHANGED -> trigger(payload["typeId"] as String, payload["change"] as String, entry.aggregateId)
+            return when (type) {
+                OBJECT_CHANGED -> trigger(
+                    payload["typeId"] as String, payload["change"] as String,
+                    aggregateId ?: UUID.fromString(envelope["aggregateId"] as String),
+                )
                 ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, UUID.fromString(payload["identityId"] as String))
+                "RelationChanged.v2" -> trigger(null, payload["change"] as String, null)
                 else -> trigger(null, null, null)
             }
         }

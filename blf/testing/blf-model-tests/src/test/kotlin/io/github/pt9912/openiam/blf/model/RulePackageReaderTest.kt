@@ -285,7 +285,7 @@ class RulePackageReaderTest {
             probe("\"then\": \"assign\"", "\"then\": \"check\"") to "$.processes[0].steps[1]",
             probe("\"on\": \"check\"", "\"on\": \"assign\"") to "$.processes[0].steps[1].on",
             probe("\"commandType\": \"ASSIGN_ROLE\"", "\"commandType\": \"DELETE_OBJECT\"") to "$.processes[0].steps[2].commandType",
-            probe("\"type\": \"EVALUATE_RULE\"", "\"type\": \"WAIT_FOR_TIMER\"") to "$.processes[0].steps[0].type",
+            probe("\"type\": \"EVALUATE_RULE\"", "\"type\": \"INVOKE_ACTIVITY\"") to "$.processes[0].steps[0].type",
             probe("\"change\": \"CREATED\"", "\"change\": \"MOVED\"") to "$.processes[0].trigger.change",
             probe("\"6f1c2a9e", "\"6F1C2A9E") to "$.processes[0].steps[2].fields.roleId.value",
         )

@@ -43,6 +43,16 @@ sealed interface Step {
 
     data class Branch(override val stepId: String, val on: String, val then: String, val otherwise: String) : Step
 
+    data class WaitForEvent(
+        override val stepId: String,
+        val next: String?,
+        val eventType: String,
+        val change: String?,
+        val timeoutSeconds: Long,
+    ) : Step
+
+    data class WaitForTimer(override val stepId: String, val next: String?, val durationSeconds: Long) : Step
+
     data class ApplyCommand(
         override val stepId: String,
         val next: String?,
@@ -93,7 +103,7 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * außer bei `DECIDE`, Relationspfade außerhalb von `SET_CALCULATED_ATTRIBUTE` und Literaltypen außerhalb
  * von `TEXT`, `BOOLEAN`, `INTEGER`, `DECIMAL` und `UUID`, die Funktionen
  * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
- * `EVALUATE_RULE`, `BRANCH` und `APPLY_COMMAND` sowie Befehle außerhalb der `ProcessDeclarations` oder mit
+ * `EVALUATE_RULE`, `BRANCH`, `APPLY_COMMAND` und den Warteschritten sowie Befehle außerhalb der Deklarationen oder mit
  * `validFrom` oder `validTo` weisen das Lesen ab.
  */
 object RulePackageReader {
@@ -135,7 +145,7 @@ object RulePackageReader {
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
-    private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "WAIT_FOR_EVENT", "WAIT_FOR_TIMER", "INVOKE_ACTIVITY")
+    private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
     private val DECIMAL = Regex("-?(0|[1-9][0-9]*)([.][0-9]+)?")
     private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -432,6 +442,8 @@ object RulePackageReader {
         val targets = when (step) {
             is Step.EvaluateRule -> listOfNotNull(step.next)
             is Step.ApplyCommand -> listOfNotNull(step.next)
+            is Step.WaitForEvent -> listOfNotNull(step.next)
+            is Step.WaitForTimer -> listOfNotNull(step.next)
             is Step.Branch -> {
                 val on = steps.take(index).firstOrNull { it.stepId == step.on }
                 if (on !is Step.EvaluateRule)
@@ -462,12 +474,36 @@ object RulePackageReader {
                 Step.Branch(stepId, str(fields, "on", path), str(fields, "then", path), str(fields, "otherwise", path))
             }
             "APPLY_COMMAND" -> commandStep(fields, path, stepId, next, declarations)
+            "WAIT_FOR_EVENT" -> waitForEvent(fields, path, stepId, next, declarations)
+            "WAIT_FOR_TIMER" -> {
+                known(fields, setOf("stepId", "type", "next", "durationSeconds"), path)
+                Step.WaitForTimer(stepId, next, waitSeconds(fields, "durationSeconds", path))
+            }
 
             in NOT_SUPPORTED_STEPS ->
                 throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
             else -> throw PackageFormatException("$path.type", "unbekannter Step-Typ")
         }
     }
+
+    private fun waitForEvent(
+        fields: Map<String, JsonValue>, path: String, stepId: String, next: String?, declarations: ProcessDeclarations?,
+    ): Step.WaitForEvent {
+        known(fields, setOf("stepId", "type", "next", "eventType", "change", "timeoutSeconds"), path)
+        val type = str(fields, "eventType", path)
+        val change = fields["change"]?.let { strValue(it, "$path.change") }
+        val hasChange = type == OBJECT_CHANGED || type == "RelationChanged.v2"
+        if (type.isBlank() || (!hasChange && declarations?.eventTypes?.none { it.type == type } == true)) {
+            throw PackageFormatException("$path.eventType", "unbekannter Ereignistyp")
+        }
+        if (change != null && (!hasChange || change !in CHANGES || (type != OBJECT_CHANGED && change == "UPDATED"))) {
+            throw PackageFormatException("$path.change", "unbekannte Änderung des Ereignistyps")
+        }
+        return Step.WaitForEvent(stepId, next, type, change, waitSeconds(fields, "timeoutSeconds", path))
+    }
+
+    private fun waitSeconds(fields: Map<String, JsonValue>, name: String, path: String): Long =
+        bounded(str(fields, name, path), 1L..315_360_000L, "$path.$name")
 
     private fun commandStep(
         fields: Map<String, JsonValue>, path: String, stepId: String, next: String?, declarations: ProcessDeclarations?,

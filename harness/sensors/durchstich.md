@@ -72,6 +72,9 @@ Sie prüft außerdem Initialisierungsgrenze, Sperrordnung und eine veränderte h
 Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
 Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.
+Der gezielte Schrittaufruf lässt eine andere fällige Instanz unverändert. Im Adapterbetrieb liest ein Wake-Aufruf
+die festgeschriebene Vormerkung aus PostgreSQL. Die Prozesslesesicht prüft Mandant und Objektleserecht, bindet
+den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit.
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, alte Prüfwerte, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit.
