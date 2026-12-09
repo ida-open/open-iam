@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.ProposedRelation
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationWriteResult
@@ -31,6 +32,7 @@ internal class ObjectCommandContent(
     private val typeId: String,
     private val fields: Map<String, Any?>,
     val properties: Map<String, ObjectValue?>,
+    val proposedRelations: List<ProposedRelation> = emptyList(),
 ) {
     fun fresh(protected: Set<String>, keys: PseudonymKeyProvider?): CommandDigest {
         val needed = properties.any { (name, value) -> name in protected && value != null }

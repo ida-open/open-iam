@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.catalog.types
 
-import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.catalog.assertImmutable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -27,13 +26,13 @@ class TypeMarkingsTest {
     @Test
     fun `je Relation stehen managed, removedWithTarget und readableViaObjectPorts`() {
         fun marking(typeId: String, relationId: String) = markings.relation(typeId, relationId)
-        assertEquals(RelationPortAccess(true, false, false), marking("identity", "identity_unit"))
-        assertEquals(RelationPortAccess(true, true, false), marking("identity", "identity_manager"))
-        assertEquals(RelationPortAccess(true, true, false), marking("identity", "identity_responsible"))
-        assertEquals(RelationPortAccess(true, false, false), marking("org_unit", "org_unit_parent"))
-        assertEquals(RelationPortAccess(true, false, false), marking("role", "role_assignment"))
-        assertEquals(RelationPortAccess(true, false, true), marking("account", "account_of"))
-        assertEquals(RelationPortAccess(false, false, true), marking("plain", "plain_to_identity"))
+        assertEquals(RelationMarking(true, false, false), marking("identity", "identity_unit"))
+        assertEquals(RelationMarking(true, true, false), marking("identity", "identity_manager"))
+        assertEquals(RelationMarking(true, true, false), marking("identity", "identity_responsible"))
+        assertEquals(RelationMarking(true, false, false), marking("org_unit", "org_unit_parent"))
+        assertEquals(RelationMarking(true, false, false), marking("role", "role_assignment"))
+        assertEquals(RelationMarking(true, false, true), marking("account", "account_of"))
+        assertEquals(RelationMarking(false, false, true), marking("plain", "plain_to_identity"))
     }
 
     @Test
@@ -49,8 +48,8 @@ class TypeMarkingsTest {
         assertEquals(registry.snapshot("role"), unmarked.snapshot("role"))
         assertTrue(registry.markings.isManaged("role"))
         assertFalse(unmarked.markings.isManaged("role"))
-        assertEquals(RelationPortAccess(true, false, false), registry.markings.relation("role", "role_assignment"))
-        assertEquals(RelationPortAccess(false, false, true), unmarked.markings.relation("role", "role_assignment"))
+        assertEquals(RelationMarking(true, false, false), registry.markings.relation("role", "role_assignment"))
+        assertEquals(RelationMarking(false, false, true), unmarked.markings.relation("role", "role_assignment"))
     }
 
     @Test

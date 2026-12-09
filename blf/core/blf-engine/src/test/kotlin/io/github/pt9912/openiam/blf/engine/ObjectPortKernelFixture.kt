@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.ProcessDeclarations
 import io.github.pt9912.openiam.blf.testing.ObjectPortFixture
 import io.github.pt9912.openiam.blf.testing.ObjectPortsSubject
 import io.github.pt9912.openiam.blf.testing.ObjectRights
@@ -38,6 +39,7 @@ import java.util.UUID
 internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, CatalogView {
     val state = InMemoryState()
     val managedTypes = mutableSetOf<String>()
+    val participantRequiredTypes = mutableSetOf<String>()
     val relationFlags = mutableMapOf<String, RelationPortAccess>()
     val authorizationQuestions = mutableListOf<Question>()
     var model: RuleStandContent? = null
@@ -56,7 +58,10 @@ internal class ObjectPortKernelFixture : ObjectPortFixture, AuthorizationStep, C
         emptyList(), { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
         ledger = InMemoryLedger(state), counters = SharedCounter, isManagedType = managedTypes::contains,
         relations = relations, relationAccess = { _, id -> relationFlags[id] }, initialized = { initialized },
-        effectIds = UUID::randomUUID,
+        effectIds = UUID::randomUUID, deletionRequiresParticipant = participantRequiredTypes::contains,
+        recalculation = RecalculationScheduler(
+            RuleStands(this, ProcessDeclarations(emptyList())), InMemoryJobs(state), { Instant.EPOCH },
+        ),
     )
 
     fun subject(): ObjectPortsSubject = ObjectPortsSubject(component, component, this)

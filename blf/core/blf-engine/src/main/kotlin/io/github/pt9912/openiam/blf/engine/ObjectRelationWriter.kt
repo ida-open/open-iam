@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
@@ -16,10 +17,12 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import java.util.UUID
 
 /** Liest und ändert Relationen in der Transaktion unter der Sperre ihrer Quelle (SPEC-441 Nr. 4 b)). */
@@ -132,7 +135,44 @@ internal class ObjectRelationWriter(
     fun byTarget(tx: Transaction, tenantId: TenantId, typeId: String, target: UUID): List<RelationInstance> =
         all { after -> requiredStore().byTarget(tx, tenantId, typeId, target, after, SCAN_SIZE) }
 
-    fun removedWithTarget(declaration: RegisteredRelation): Boolean =
+    fun lockObjectRemoval(
+        tx: Transaction, tenantId: TenantId, typeId: String, id: UUID,
+    ): ObjectRemovalLocks {
+        val self = RelationEnd(typeId, id)
+        val additional = incoming(tx, tenantId, self, markedOnly = true).map { (declaration, relation) ->
+            RelationEnd(declaration.sourceTypeId, relation.sourceId)
+        }
+        val ordered = (additional + self).distinct().sortedWith(compareBy({ it.typeId }, { it.id.toString() }))
+        val locked = ordered.associateWith { end -> objects.find(tx, tenantId, end.typeId, end.id, forUpdate = true) }
+        return ObjectRemovalLocks(locked[self], locked.keys)
+    }
+
+    fun objectRemovalRelations(
+        tx: Transaction, stored: ObjectInstance, snapshot: SchemaSnapshot, locks: ObjectRemovalLocks,
+    ): List<RelationInstance> {
+        val incoming = incoming(tx, stored.tenantId, RelationEnd(stored.typeId, stored.id))
+        for ((declaration, relation) in incoming) {
+            if (!removedWithTarget(declaration)) throw BlfException(ErrorCode.OBJECT_REFERENCED)
+            if (RelationEnd(declaration.sourceTypeId, relation.sourceId) !in locks.ends) {
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
+        }
+        val outgoing = snapshot.relationDefinitions.flatMap { declaration ->
+            bySource(tx, stored.tenantId, declaration.relationId, stored.id)
+        }
+        return incoming.map { it.second } + outgoing
+    }
+
+    private fun incoming(
+        tx: Transaction, tenantId: TenantId, target: RelationEnd, markedOnly: Boolean = false,
+    ): List<Pair<RegisteredRelation, RelationInstance>> =
+        catalog.relationsTo(target.typeId).filter { !markedOnly || removedWithTarget(it) }.flatMap { declaration ->
+            byTarget(tx, tenantId, declaration.definition.relationId, target.id)
+                .filter { it.sourceId != target.id || declaration.sourceTypeId != target.typeId }
+                .map { declaration to it }
+        }
+
+    private fun removedWithTarget(declaration: RegisteredRelation): Boolean =
         markings(declaration.sourceTypeId, declaration.definition.relationId)?.removedWithTarget == true
 
     private fun requiredStore(): RelationStore = store ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -150,6 +190,10 @@ internal class ObjectRelationWriter(
         const val SCAN_SIZE = 100
     }
 }
+
+internal data class RelationEnd(val typeId: String, val id: UUID)
+
+internal data class ObjectRemovalLocks(val stored: ObjectInstance?, val ends: Set<RelationEnd>)
 
 internal data class RelationAuthorization(val declaration: RegisteredRelation?, val questions: List<Question>)
 

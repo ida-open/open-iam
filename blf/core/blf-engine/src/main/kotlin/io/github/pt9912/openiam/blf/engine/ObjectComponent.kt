@@ -91,7 +91,7 @@ import java.util.UUID
  *
  * Grenze: Geschützte Schreibwerte, synchrone Validierungsregeln und die Prüfung auf eigene Vorteile aus
  * Objektlöschungen und Relationsänderungen liegen außerhalb des geteilten Schreibpfads (SPEC-440 Nr. 5).
- * Ohne die Löschbereinigung bleiben Objekte mit Tresorwerten in ihrer Historie oder offenen Aufgaben erhalten.
+ * Die generische Löschung weist Typen mit Pflichtteilnehmer, Tresorwerten in der Historie oder offenen Aufgaben ab.
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
 class ObjectComponent(
@@ -115,6 +115,7 @@ class ObjectComponent(
     relationAccess: (String, String) -> RelationPortAccess? = { _, _ -> null },
     private val initialized: () -> Boolean = { true },
     private val effectIds: () -> UUID = ids,
+    private val deletionRequiresParticipant: (String) -> Boolean = { false },
 ) : ObjectCommandPort, ObjectQueryPort {
     private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -134,19 +135,17 @@ class ObjectComponent(
         val content = ObjectCommandContent(tenantId, command.typeId, mapOf(
             "typeId" to command.typeId, "schemaVersion" to command.schemaVersion,
             "relations" to command.relations.map(::additionContent),
-        ), properties)
-        return transaction(tenantId) { tx ->
+        ), properties, command.relations.map { ProposedRelation(it.relationTypeId, it.targetId) })
+        return mutation(tenantId, ObjectCommandResultJson::read) { tx ->
             val caller = resolveWriter(tx, context, tenantId, changes)
             val key = key(caller, "ObjectCommandPort.create", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
-            replay(tx, caller, key, content, protected)?.let {
-                return@transaction ObjectCommandResultJson.read(it.result)
-            }
+            replay(tx, caller, key, content, protected)
             val handle = writer.open(tx, writeContext(caller), changes)
             val resource = Resource(ResourceKind.NEW, command.typeId, proposed = properties - protected,
                 proposedProtected = protected.intersect(properties.keys),
-                proposedRelations = command.relations.map { ProposedRelation(it.relationTypeId, it.targetId) })
+                proposedRelations = content.proposedRelations.takeIf { it.isNotEmpty() })
             val questions = writeQuestions(Question(OBJECT_CREATE, resource), properties.keys)
             authorization.authorize(tx, caller, questions)
             val relationAuth = command.relations.map { relationWriter.addition(tx, caller, resource, it) }
@@ -180,14 +179,12 @@ class ObjectComponent(
                     "expectedVersion" to it.expectedVersion)
             },
         ), properties)
-        return transaction(tenantId) { tx ->
+        return mutation(tenantId, ObjectCommandResultJson::read) { tx ->
             val caller = resolveWriter(tx, context, tenantId, changes)
             val key = key(caller, "ObjectCommandPort.update", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
-            replay(tx, caller, key, content, protected)?.let {
-                return@transaction ObjectCommandResultJson.read(it.result)
-            }
+            replay(tx, caller, key, content, protected)
             val handle = writer.open(tx, writeContext(caller), changes)
             val question = Question(OBJECT_UPDATE, resourceOf(command.typeId, handle.before))
             val questions = writeQuestions(question, properties.keys)
@@ -249,9 +246,10 @@ class ObjectComponent(
         val plan = planRelations()
         if (plan.changes) checkActiveModel(tx, caller, rejection)
         val digest = digestForWrite()
-        val applied = writer.apply(handle)
+        val (applied, related) = writer.afterObjectWrite(handle) { id ->
+            relationWriter.apply(tx, key.tenantId, id, plan)
+        }
         val objectResult = applied.results.single().result
-        val related = relationWriter.apply(tx, key.tenantId, objectResult.objectId, plan)
         val events = applied.auditEvents + relationEvents(tx, caller, related)
         if (applied.changes.isNotEmpty()) participants.forEach { it.apply(tx, key.tenantId, applied.changes) }
         val result = objectResult.copy(relations = related.requested.map {
@@ -310,8 +308,8 @@ class ObjectComponent(
         key: CommandKey,
         content: ObjectCommandContent,
         protected: Set<String>,
-    ): CommandReplay? {
-        val replay = ledger.lookup(tx, key) { content.replay(protected, pseudonymKeys, it) } ?: return null
+    ) {
+        val replay = ledger.lookup(tx, key) { content.replay(protected, pseudonymKeys, it) } ?: return
         val questions = replay.questions.map { question ->
             val resource = question.resource
             val now = when (resource.kind) {
@@ -319,6 +317,7 @@ class ObjectComponent(
                     proposed = content.properties.filterValues { it != null }
                         .mapValues { checkNotNull(it.value) } - protected,
                     proposedProtected = protected.intersect(content.properties.keys),
+                    proposedRelations = content.proposedRelations.takeIf { it.isNotEmpty() },
                 )
                 ResourceKind.OBJECT -> {
                     val typeId = checkNotNull(resource.typeId)
@@ -329,8 +328,27 @@ class ObjectComponent(
             }
             question.copy(resource = now)
         }
-        authorization.authorize(tx, caller, questions)
-        return replay
+        for (question in questions) {
+            try {
+                authorization.authorize(tx, caller, listOf(question))
+            } catch (denied: BlfException) {
+                if (question.action == OBJECT_READ && denied.code == ErrorCode.ACCESS_DENIED) {
+                    throw BlfException(ErrorCode.RELATION_INVALID)
+                }
+                throw denied
+            }
+        }
+        throw Replayed(replay.result)
+    }
+
+    private class Replayed(val result: String) : RuntimeException()
+
+    private fun <T> mutation(
+        tenantId: TenantId, readReplay: (String) -> T, work: (Transaction) -> T,
+    ): T = try {
+        transaction(tenantId, work)
+    } catch (replay: Replayed) {
+        readReplay(replay.result)
     }
 
     private fun record(
@@ -371,26 +389,27 @@ class ObjectComponent(
 
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, emptySet())
-        return transaction(tenantId) { tx ->
+        return mutation(tenantId, ObjectCommandResultJson::read) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.delete", command.commandId)
             val content = ObjectCommandContent(tenantId, command.typeId, mapOf(
                 "typeId" to command.typeId, "objectId" to command.objectId.toString(),
                 "expectedVersion" to command.expectedVersion,
             ), emptyMap())
-            replay(tx, caller, key, content, emptySet())?.let {
-                return@transaction ObjectCommandResultJson.read(it.result)
-            }
+            replay(tx, caller, key, content, emptySet())
             val snapshot = catalog.snapshot(command.typeId)
-            val stored = snapshot?.let { objects.find(tx, tenantId, command.typeId, command.objectId, true) }
-            val questions = listOf(Question("object.delete", resourceOf(command.typeId, stored)))
+            val locks = snapshot?.let {
+                relationWriter.lockObjectRemoval(tx, tenantId, command.typeId, command.objectId)
+            }
+            val questions = listOf(Question("object.delete", resourceOf(command.typeId, locks?.stored)))
             authorization.authorize(tx, caller, questions)
             val rejection = RejectionTarget(caller, "OBJECT_DELETE", command.typeId, command.objectId)
             checkManaged(snapshot?.typeId, emptyList(), rejection)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
-            val before = stored ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
+            val before = locks?.stored ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
             checkVersion(before.version, command.expectedVersion)
-            val relations = objectRemovalRelations(tx, before, snapshot)
+            if (deletionRequiresParticipant(before.typeId)) throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
+            val relations = relationWriter.objectRemovalRelations(tx, before, snapshot, locks)
             checkActiveModel(tx, caller, rejection)
             checkDeletionCleanup(tx, before, rejection)
             val removed = relationWriter.apply(tx, tenantId, before.id, RelationPlan(relations, emptyList()))
@@ -412,22 +431,6 @@ class ObjectComponent(
         }
     }
 
-    private fun objectRemovalRelations(tx: Transaction, stored: ObjectInstance, snapshot: SchemaSnapshot):
-        List<RelationInstance> {
-        val incoming = catalog.relationsTo(stored.typeId).flatMap { declaration ->
-            val references = relationWriter.byTarget(tx, stored.tenantId, declaration.definition.relationId, stored.id)
-                .filter { it.sourceId != stored.id }
-            if (references.isNotEmpty() && !relationWriter.removedWithTarget(declaration)) {
-                throw BlfException(ErrorCode.OBJECT_REFERENCED)
-            }
-            references
-        }
-        val outgoing = snapshot.relationDefinitions.flatMap { declaration ->
-            relationWriter.bySource(tx, stored.tenantId, declaration.relationId, stored.id)
-        }
-        return incoming + outgoing
-    }
-
     private fun checkDeletionCleanup(tx: Transaction, stored: ObjectInstance, rejection: RejectionTarget) {
         if (objects.versions(tx, stored.tenantId, stored.typeId, stored.id).any { version ->
                 version.properties.values.any { it is PseudonymizedValue }
@@ -440,15 +443,13 @@ class ObjectComponent(
 
     override fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult {
         val tenantId = checkForm(context, command.commandId, command.relationTypeId, emptySet())
-        return transaction(tenantId) { tx ->
+        return mutation(tenantId, ObjectCommandResultJson::readRelation) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.createRelation", command.commandId)
             val requested = RelationAddition(command.relationTypeId, command.targetId)
             val content = ObjectCommandContent(tenantId, command.relationTypeId, additionContent(requested) +
                 ("sourceId" to command.sourceId.toString()), emptyMap())
-            replay(tx, caller, key, content, emptySet())?.let {
-                return@transaction ObjectCommandResultJson.readRelation(it.result)
-            }
+            replay(tx, caller, key, content, emptySet())
             val declaration = catalog.relation(command.relationTypeId)
             val foundType = objects.typeOf(tx, tenantId, command.sourceId)
             val typeId = foundType ?: declaration?.sourceTypeId ?: command.relationTypeId
@@ -471,16 +472,14 @@ class ObjectComponent(
 
     override fun deleteRelation(context: SecurityContext, command: RelationDeletion): RelationWriteResult {
         val tenantId = checkForm(context, command.commandId, command.relationTypeId, emptySet())
-        return transaction(tenantId) { tx ->
+        return mutation(tenantId, ObjectCommandResultJson::readRelation) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.deleteRelation", command.commandId)
             val content = ObjectCommandContent(tenantId, command.relationTypeId, mapOf(
                 "relationTypeId" to command.relationTypeId, "relationId" to command.relationId.toString(),
                 "expectedVersion" to command.expectedVersion,
             ), emptyMap())
-            replay(tx, caller, key, content, emptySet())?.let {
-                return@transaction ObjectCommandResultJson.readRelation(it.result)
-            }
+            replay(tx, caller, key, content, emptySet())
             val declaration = catalog.relation(command.relationTypeId)
             val typeId = declaration?.sourceTypeId ?: command.relationTypeId
             val observed = declaration?.let {

@@ -210,8 +210,11 @@ class Basiskomposition(
         counters = counters,
         isManagedType = { typeId -> registry?.markings?.isManaged(typeId) == true },
         relations = relations,
-        relationAccess = { typeId, relationId -> registry?.markings?.relation(typeId, relationId) },
+        relationAccess = { typeId, relationId -> registry?.markings?.portAccess(typeId, relationId) },
         initialized = initialized::get,
+        deletionRequiresParticipant = { typeId ->
+            registry?.markings?.isParticipantRequired(typeId) ?: (typeId == IDENTITY.typeId)
+        },
     )
 
     val commands: ObjectCommandPort = objects

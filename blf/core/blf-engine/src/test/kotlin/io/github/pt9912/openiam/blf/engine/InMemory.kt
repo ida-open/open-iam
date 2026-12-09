@@ -326,7 +326,11 @@ class InMemoryJobs(private val state: InMemoryState) :
         throw UnsupportedOperationException()
 
     override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<RecalculationJob> =
-        throw UnsupportedOperationException()
+        state.jobs.values.filter {
+            it.tenantId == tenantId && it.objectId in objectIds &&
+                it.status in setOf(RecalculationStatus.PENDING, RecalculationStatus.IN_PROGRESS,
+                    RecalculationStatus.QUARANTINED)
+        }
 
     override fun list(
         tx: Transaction,

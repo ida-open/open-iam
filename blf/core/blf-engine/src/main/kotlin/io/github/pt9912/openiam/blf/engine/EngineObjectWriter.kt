@@ -83,7 +83,10 @@ class EngineObjectWriter(
         owned(handle).validated
     }
 
-    override fun apply(handle: WriteHandle): AppliedWrite {
+    override fun apply(handle: WriteHandle): AppliedWrite = afterObjectWrite(handle) { }.first
+
+    /** Eingebettete Relationen stehen vor der Veröffentlichung des Objektereignisses in derselben Transaktion. */
+    internal fun <T> afterObjectWrite(handle: WriteHandle, related: (UUID) -> T): Pair<AppliedWrite, T> {
         val bound = owned(handle)
         val (snapshot, values) = bound.validated
         bound.used = true
@@ -98,7 +101,7 @@ class EngineObjectWriter(
             return AppliedWrite(
                 listOf(AppliedObjectWrite(false, objectWriteResult(before))),
                 emptyList(), listOf(before.id), emptyList(),
-            )
+            ) to related(before.id)
         }
         val after = before?.copy(schemaVersion = snapshot.version, version = before.version + 1, properties = values)
             ?: ObjectInstance(bound.write.tenantId, ids(), snapshot.typeId, snapshot.version, 1, values)
@@ -106,6 +109,7 @@ class EngineObjectWriter(
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
         storeObject(bound.tx, snapshot, before, after)
+        val relations = related(after.id)
         val actor = bound.write.actors.single()
         val event = effects.write(
             bound.tx, before, after, Actor(actor.issuer, actor.principalId),
@@ -115,7 +119,7 @@ class EngineObjectWriter(
         return AppliedWrite(
             listOf(AppliedObjectWrite(true, objectWriteResult(after))), listOf(event), listOf(after.id),
             listOf(ObjectChange(before, after)),
-        )
+        ) to relations
     }
 
     private fun owned(handle: WriteHandle): Handle {

@@ -1,0 +1,205 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RelationAddition
+import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
+import io.github.pt9912.openiam.blf.api.RelationToRemove
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.testing.ObjectRights
+import io.github.pt9912.openiam.blf.testing.RelationDeclaration
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
+
+/** Gegenfälle für den produktiven Schreibpfad mit Audit, Outbox und Ledger. */
+class ObjectPortMutationBoundaryTest {
+    private val fixture = ObjectPortKernelFixture().apply {
+        declareType("item", setOf("name", "note"))
+        declareRelation(RelationDeclaration("link", "item", "item"))
+    }
+    private val tenant = TenantId("boundary")
+    private val component = fixture.component
+    private val state = fixture.state
+    private val rights = ObjectRights(
+        readTypes = setOf("item"), create = setOf("item"), update = setOf("item"), delete = setOf("item"),
+        createRelation = setOf("link"), deleteRelation = setOf("link"),
+    )
+    private val admin = fixture.principal(tenant, "admin", rights)
+    private val reader = fixture.principal(tenant, "reader", ObjectRights(readTypes = rights.readTypes))
+    private val values = mapOf("name" to TypedValue.Text("name"))
+
+    @Test
+    fun `bei verwalteten Typen kommt Berechtigung vor Sperre und die Sperre vor Version`() {
+        val subject = component.create(admin, ObjectCreation("seed", "item", values))
+        val deletion = ObjectDeletion("delete", "item", subject.objectId, expectedVersion = 2)
+        fixture.managedTypes += "item"
+        deniedByMarking { who -> component.delete(who, deletion) }
+        assertEquals(1L, component.get(admin, "item", subject.objectId).version)
+        assertTrue(state.deletions.isEmpty())
+    }
+
+    @Test
+    fun `verwaltete Relation blockiert eigenständige und eingebettete Änderungen`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values))
+        val target = component.create(admin, ObjectCreation("target", "item", values))
+        val creation = RelationCreation("seed-link", "link", source.objectId, target.objectId)
+        val relation = component.createRelation(admin, creation)
+        fixture.relationFlags["link"] = RelationPortAccess(managed = true)
+        val addition = RelationAddition("link", target.objectId)
+        val removal = RelationToRemove("link", relation.relationId, expectedVersion = 8)
+        deniedByMarking { who -> component.createRelation(who, creation.copy(commandId = "create-link")) }
+        deniedByMarking { who ->
+            component.deleteRelation(who, RelationDeletion("delete-link", "link", relation.relationId, 8))
+        }
+        deniedByMarking { who ->
+            component.create(who, ObjectCreation("create-with-link", "item", values, relations = listOf(addition)))
+        }
+        deniedByMarking { who ->
+            component.update(who, ObjectUpdate("add-link", "item", source.objectId, 8,
+                mapOf("note" to TypedValue.Text("new")), addRelations = listOf(addition)))
+        }
+        deniedByMarking { who ->
+            component.update(who, ObjectUpdate("remove-link", "item", source.objectId, 8,
+                emptyMap(), removeRelations = listOf(removal)))
+        }
+        assertEquals(listOf(relation.relationId), state.relations.values.map { it.relationId })
+        assertEquals(values, component.get(admin, "item", source.objectId).properties)
+    }
+
+    @Test
+    fun `ein aktiver Modellstand stoppt neue Relationswirkungen und Objektlöschung vollständig`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
+        val relation = RelationCreation("link", "link", source, target)
+        fixture.model = RuleStandContent(RuleStand("policy", "1.0.0", "sha256:policy", 1), "{}")
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { component.createRelation(admin, relation) }
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, ObjectDeletion("delete", "item", source, 1)) }
+        rejected(ErrorCode.POLICY_UNAVAILABLE) {
+            component.update(admin, ObjectUpdate("both", "item", source, 1, mapOf("note" to TypedValue.Text("new")),
+                addRelations = listOf(RelationAddition("link", target))))
+        }
+        fixture.model = null
+        assertEquals(1L, component.createRelation(admin, relation).version)
+    }
+
+    @Test
+    fun `ein Tresorwert in einer älteren Objektversion bleibt bis zur Löschbereinigung erhalten`() {
+        val id = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val (key, stored) = state.objects.entries.single()
+        state.history[0] = tenant to stored.copy(properties = values + ("note" to PseudonymizedValue("ref")))
+        state.objects[key] = stored.copy(version = 2)
+        state.history += tenant to checkNotNull(state.objects[key])
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
+            component.delete(admin, ObjectDeletion("delete", "item", id, 2))
+        }
+        assertEquals(2, state.history.size)
+    }
+
+    @Test
+    fun `pflichtiger Modulteilnehmer lässt die Objektlöschung bis zur Löschanbindung offen`() {
+        val subject = component.create(admin, ObjectCreation("seed", "item", values))
+        val deletion = ObjectDeletion("delete", "item", subject.objectId, 1)
+        fixture.participantRequiredTypes += "item"
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, deletion) }
+        fixture.participantRequiredTypes.clear()
+        assertEquals(2L, component.delete(admin, deletion).version)
+    }
+
+    @Test
+    fun `ein offener Auftrag stoppt das Löschen genau seines Objekts`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val other = component.create(admin, ObjectCreation("other", "item", values)).objectId
+        val jobId = UUID.randomUUID()
+        state.jobs[tenant to jobId] = RecalculationJob(
+            tenant, jobId, source, "item", RuleVersion("rules", "1.0.0"), source, 1,
+            CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(admin.issuer, admin.principalId))),
+            RecalculationStatus.PENDING, 0, Instant.EPOCH, 0, null,
+        )
+        rejected(ErrorCode.POLICY_UNAVAILABLE) {
+            component.delete(admin, ObjectDeletion("delete-source", "item", source, 1))
+        }
+        assertEquals(2L, component.delete(admin, ObjectDeletion("delete-other", "item", other, 1)).version)
+        assertEquals(RecalculationStatus.PENDING, state.jobs[tenant to jobId]?.status)
+    }
+
+    @Test
+    fun `eine mit dem Ziel zu entfernende Relation speichert die Löschung als eigene Wirkung`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
+        component.createRelation(admin, RelationCreation("link", "link", source, target))
+        fixture.relationFlags["link"] = RelationPortAccess(removedWithTarget = true)
+        component.delete(admin, ObjectDeletion("delete-target", "item", target, 1))
+        assertTrue(state.relations.isEmpty())
+        assertEquals(1L, component.get(admin, "item", source).version)
+        assertEquals(setOf("OBJECT_DELETE", "RELATION_DELETE"), state.audit.takeLast(2).map { it.action }.toSet())
+    }
+
+    @Test
+    fun `Löschen protokolliert Objekt und ausgehende Relation genau einmal`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
+        val relation = component.createRelation(admin, RelationCreation("link", "link", source, target))
+        val context = fixture.principal(tenant, "deleter", rights.copy(deleteRelation = emptySet()))
+        val deletion = ObjectDeletion("delete", "item", source, 1)
+        val start = state.outbox.size
+        state.writes.clear()
+        val result = component.delete(context, deletion)
+        assertEquals(2L, result.version)
+        assertEquals("audit", state.writes.last())
+        assertEquals(listOf(source), state.deletions.map { it.objectId })
+        assertEquals(setOf("OBJECT_DELETE", "RELATION_DELETE"), state.audit.takeLast(2).map { it.action }.toSet())
+        val removed = state.outbox.drop(start).map { it.second }.single { it.type == "RelationChanged.v2" }
+        assertEquals(source.toString(), removed.key)
+        assertEquals(relation.relationId, removed.aggregateId)
+        val body = JsonReader.read(removed.body.toString(Charsets.UTF_8)) as Map<*, *>
+        val payload = body["payload"] as Map<*, *>
+        assertEquals("DELETED", payload["change"])
+        assertEquals("2", payload["version"].toString())
+        val writes = state.writes.toList()
+        assertEquals(result, component.delete(context, deletion))
+        assertEquals(writes, state.writes)
+    }
+
+    private fun deniedByMarking(work: (SecurityContext) -> Any) {
+        fixture.authorizationQuestions.clear()
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { work(reader) }.code)
+        assertTrue(fixture.authorizationQuestions.isNotEmpty())
+        rejected(ErrorCode.MANAGED_TYPE_WRITE_REJECTED) { work(admin) }
+    }
+
+    private fun rejected(code: ErrorCode, work: () -> Any) {
+        val before = state.snapshot()
+        assertEquals(code, assertThrows<BlfException> { work() }.code)
+        assertEquals(before.objects, state.objects)
+        assertEquals(before.relations, state.relations)
+        assertEquals(before.outbox, state.outbox)
+        assertEquals(before.commands, state.commands)
+        assertEquals(before.deletions, state.deletions)
+        assertEquals(before.jobs, state.jobs)
+        assertEquals(before.audit.size + 1, state.audit.size)
+        val event = state.audit.last()
+        assertEquals("REJECTED", event.outcome)
+        assertEquals(code.name, event.reasonCode)
+    }
+}
