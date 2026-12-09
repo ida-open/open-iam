@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
 
-**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 · SPEC-461.
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-384 · SPEC-460 · SPEC-461.
 
 **Verantwortlich:** Codex (Zweig `slice-306`).
 
@@ -94,9 +94,12 @@ Prüfplan für [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-at
 und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler):
 
 - Paketannahme und Policy-Prüfung belegen korrekte Signaturen, verortete Typ- und Formfehler und numerische
-  Gleichheit bei zwei zulässigen Dezimalskalen. Falsche Literalform scheitert vor dem Vergleich.
+  Gleichheit bei zwei zulässigen Dezimalskalen. Falsche Literalform scheitert vor dem Vergleich. Signierte
+  Policy-Prüffälle belegen die Grenzen des Snapshots für Dezimalwerte und Dezimallisten.
 - Rückschreibung belegt gemischte Typen, leere Sammlung und Vorzeichenrundung. Fehlerfall-Tabellen prüfen
   Überlauf, Division durch null, ungültige Konvertierung, Zielgenauigkeit und den ungewählten Zweig.
+  Der Worker wiederholt einen fehlgeschlagenen Auftrag ohne Fachschreiben. Der reguläre Schritt-Evaluator
+  meldet den numerischen Fehler an seinem gebundenen Stand als `EVALUATION_ERROR`.
 - Bestehende Gates prüfen wiederholte Zustellungen, Zyklen und allgemeine Auswertungsgrenzen. Die
   Zeitgrenze und das Auswertungsbudget am Laufzeiteinstieg verbleiben bei
   [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).

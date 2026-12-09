@@ -170,8 +170,9 @@ und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
 
 Der numerische Durchstich aktiviert signierte Regelpakete und liest die berechneten Objektversionen.
 Er prüft die exakte Auswertung gemischter Ganzzahl- und Dezimalwerte, Rundung, Extremwerte und leere
-numerische Sammlungen. Rechenfehler lassen Objektversionen und Outbox unverändert. Ein signierter
-Policy-Stand prüft dieselbe Gleichheit mit Dezimalwerten aus der PostgreSQL-Referenzkomposition.
+numerische Sammlungen. Rechenfehler lassen Objektversionen und Outbox unverändert. Der produktive
+Schritt-Evaluator meldet den Fehlercode am gespeicherten Stand. Ein signierter Policy-Stand prüft
+dieselbe Gleichheit mit Dezimalwerten aus PostgreSQL und die Snapshot-Grenzen seiner Prüffälle.
 
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen

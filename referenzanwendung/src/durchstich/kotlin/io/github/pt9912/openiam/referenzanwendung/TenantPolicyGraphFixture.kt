@@ -273,4 +273,8 @@ private object GraphTypes : TypeModuleProvider {
 @ObjectType("policy_document")
 @Relation(id = "document_unit", target = "org_unit", min = 0)
 @Relation(id = "policy_probe_dormant", target = "org_unit", min = 0)
-private data class PolicyDocument(val name: String, @Decimal(precision = 6, scale = 2) val amount: BigDecimal?)
+private data class PolicyDocument(
+    val name: String,
+    @Decimal(precision = 6, scale = 2) val amount: BigDecimal?,
+    @Decimal(precision = 6, scale = 2) val amounts: List<BigDecimal>?,
+)

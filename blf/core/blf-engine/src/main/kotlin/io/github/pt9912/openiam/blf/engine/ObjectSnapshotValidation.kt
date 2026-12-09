@@ -1,18 +1,16 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.DataType
-import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
-import io.github.pt9912.openiam.blf.api.RangeDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SchemaViolation
 import io.github.pt9912.openiam.blf.api.SizeDefinition
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import java.math.BigDecimal
+import io.github.pt9912.openiam.blf.model.acceptsNumericConstraints
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -42,14 +40,10 @@ private fun PropertyDefinition.check(value: ObjectValue): String? {
     if (!matchesType(value)) return "TYPE_MISMATCH"
     val valid = when (value) {
         is TypedValue.Text -> acceptsText(value.value)
-        is TypedValue.Integer -> range.contains(BigDecimal.valueOf(value.value))
-        is ObjectValue.Decimal -> range.contains(value.value) && decimal.fits(value.value)
         is ObjectValue.Date -> value.value.inObjectDateRange()
         is ObjectValue.DateTime -> value.value.inObjectDateTimeRange()
         is ObjectValue.TextList -> size.contains(value.values.size)
-        is ObjectValue.IntegerList -> size.contains(value.values.size)
-        is ObjectValue.DecimalList -> size.contains(value.values.size) && value.values.all { decimal.fits(it) }
-        else -> true
+        else -> acceptsNumericConstraints(value)
     }
     return if (valid) null else "ATTRIBUTE_CONSTRAINT_VIOLATED"
 }
@@ -77,13 +71,6 @@ private fun PropertyDefinition.matchesType(value: ObjectValue): Boolean = when (
 
 private fun SizeDefinition?.contains(length: Int): Boolean =
     this == null || length >= (min ?: 0) && length <= (max ?: Int.MAX_VALUE)
-
-private fun RangeDefinition?.contains(value: BigDecimal): Boolean =
-    this == null || value >= BigDecimal(min) && value <= BigDecimal(max)
-
-private fun DecimalDefinition?.fits(value: BigDecimal): Boolean =
-    this != null && (value.signum() == 0 ||
-        value.scale() <= scale && value.precision().toLong() - value.scale() <= precision - scale)
 
 internal fun LocalDate.inObjectDateRange(): Boolean = year in 1..9999
 
