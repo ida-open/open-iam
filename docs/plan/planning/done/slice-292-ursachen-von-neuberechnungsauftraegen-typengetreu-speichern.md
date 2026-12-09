@@ -45,7 +45,7 @@ und das neutrale Schema übernimmt vorhandene UUID-Aufträge verlustfrei.
 **Abgrenzung**
 
 - Aktivierungsworker, historischer Katalog-Lookup nach Aktivierungsfolge und Urheberbindung bleiben in
-  [slice-283](../in-progress/slice-283-regelaktivierung-in-gruppen-abarbeiten.md).
+  [slice-283](../done/slice-283-regelaktivierung-in-gruppen-abarbeiten.md).
   Dieser Slice stellt den benutzbaren Speicher bereit.
 - `OpenInputCause` behält UUID-Kennungen. Sein Vertrag führt Objekt-, Relations- und Ruheeintragsursachen.
 - Die Registry-Textmigration hat ihr eigenes Baseline-Paar. Ihre zugelassenen Planoperationen und die
@@ -211,7 +211,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** Eine Variantenprüfung belegt die gemeinsame Textdarstellung und die
   verschiedenen Ursachenformen. Der Adapterfall lässt Parallelität an der Datenbank über die Identität entscheiden.
 - **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-292.md).
-- **Folge-Slice:** [Slice 283](../in-progress/slice-283-regelaktivierung-in-gruppen-abarbeiten.md)
+- **Folge-Slice:** [Slice 283](../done/slice-283-regelaktivierung-in-gruppen-abarbeiten.md)
   bindet die Textursache
   an die gruppenweise Aktivierung.
 
