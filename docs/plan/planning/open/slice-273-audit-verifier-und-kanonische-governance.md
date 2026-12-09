@@ -92,16 +92,30 @@ den gleichen Prüfpfad.
 
 **Erste gezielte Orakel.**
 
-- Unabhängige positive und negative Signaturvektoren für Ed25519 und ECDSA-P-256-DER halten
-  die einmal festgelegte Checkpoint-Byteform fest, einschließlich Scope, `tenantId`, optionalem `gap`
-  und Zeitpräzision. Anwendung und späterer Signer teilen diese Form. Die Signaturerzeugung bleibt
-  ein separater Lieferpunkt.
+- Unabhängige feste Signaturvektoren für Ed25519 und ECDSA-P-256-DER prüfen nach Rücklesen einen
+  Mandantenprüfpunkt und einen Installationsprüfpunkt ohne `tenantId` und `installationId`, jeweils mit
+  und ohne Gap. Ein gültig signierter und passend begrenzter Installations-Restore-Gap ergibt
+  `RESTORE_GAP`. Feste Bytes und der Speicher-Rundlauf unterscheiden `2^53`, `2^53 + 1` und
+  `Long.MAX_VALUE`; große Grenzen von `gap.fromSequence` und `gap.toSequence` sind separat gebunden.
+  Für beide Algorithmen bleibt die ursprüngliche Signatur fest. Je Gegenprobe ändert sich genau eines
+  von `tenantId`, `sequence`, `headAuditId`, `headHash`, `anchorHash`, `signedAt`, `keyId`,
+  der Präsenz von `gap`, `gap.fromSequence`, `gap.toSequence`, `gap.from` oder `gap.to`.
+  Die drei Zeitänderungen bleiben in derselben Anzeigemillisekunde. Das isolierte Signaturorakel
+  verwendet auch für geänderte `keyId` und `tenantId` dasselbe öffentliche Schlüsselmaterial.
+  Die getrennte Scope-Probe belegt die Schlüsselauswahl. Ein gültiger mehrbyteiger Schlüsselname wird
+  unverändert kodiert; ein isoliertes Surrogat scheitert vor UTF-8, bei lesbarem Prüfpunkt mit
+  `CHECKPOINT_SIGNATURE_INVALID`. Anwendung und späterer Signer teilen diese Byteform.
+  Die Signaturerzeugung bleibt ein separater Lieferpunkt.
 
 - Feste Governance-Vektoren mit fehlendem und leerem optionalem Feld, rekursiv leerem Objekt, leeren Listen
   als Objektfeld in einer Genehmigungsstufe und nichtleeren Positionswerten. Erwartete kanonische UTF-8-Bytes und
   Hash stammen aus einer unabhängig erstellten Vorlage. Die direkt gelesene Speicherform erhält die leeren
   Feldwerte. Ein semantisch tragender Wertwechsel gibt `HASH_MISMATCH`; Weglassen äquivalenter leerer
-  optionaler Felder führt in der Hashprojektion zu demselben Ergebnis.
+  optionaler Felder führt in der Hashprojektion zu demselben Ergebnis. Zwei gespeicherte Rohvarianten
+  desselben Rollenwerts mit leerer `permissions` und mit ausgelassenem Eintrag liefern im gemeinsamen
+  Prüfpfad dieselben festen Projektionsbytes und denselben fest erwarteten Hash. Nichtleere Principal-Paare
+  und die Folge der Stufen bleiben erhalten. Der archivierte generische W003-Altfall mit festem Hash
+  `c896e471…` besteht am produktiven Verifier. Eine Abweichung löst keine zweite Hashprüfung aus.
 - PostgreSQL-Probe mit intakter Archiv-/Online-Kette über eine Seitengrenze, getrennten Mandanten und
   Installationskette, gültigen gespeicherten Prüfpunkten, korrekter Schutzgrenze sowie einem gelöschten
   Mandanten mit erhaltener Kette. Die kleinste rote Mutation ändert einen archivierten Inhalt oder die

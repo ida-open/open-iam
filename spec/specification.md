@@ -2697,6 +2697,7 @@ Ereignisses ist der Hash der Mandantenkennung `tenantId`); die Ketten der Mandan
   - (2) **Fehlende Werte:** Ein optionales Feld ohne Wert fehlt samt Schlüssel, auch in einem verschachtelten Objekt;
     ein leeres optionales Objekt und eine leere optionale Liste fehlen ebenso. `null` kommt im Inhalt nicht vor. Ein
     optionales Feld, das später hinzukommt, ändert so den Hash keines Ereignisses, das es nicht führt.
+    Für die Hashprojektion von `governance.before` und `governance.after` gilt SPEC-314 Nr. 4 c).
   - (3) **Werte:** Zeitpunkte in der Form nach SPEC-268, auf Millisekunden abgeschnitten; Paketversionen
     (`rulePackageVersion`, `ruleApproval.version`, SPEC-463 Nr. 1 a)) als Zeichenkette; Versionen von Objekten und
     Datensätzen, `sequence`, Anzahlen und jede andere Zahl als JSON-Zahl in der Form nach RFC 8785; Kennzeichen als
@@ -2761,6 +2762,24 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      `ECDSA_P256` verwendet SHA-256 und die ASN.1-DER-Sequenz der beiden positiven Ganzzahlen `r` und `s`.
      `sign` liefert diese DER-Bytes, und die Prüfung liest dieselbe Form. Die Textdarstellung des Prüfpunkts
      enthält die Signaturbytes als Base64url. Das Ed25519-Verfahren nach SPEC-207 bleibt dabei unverändert.
+     **Signierte Bytes:** Erzeugung und Prüfung verwenden die UTF-8-Bytes des nach RFC 8785 kanonisierten
+     JSON-Objekts `{ tenantId?, sequence, headAuditId, headHash, anchorHash, signedAt, keyId, gap? }`.
+     `gap` ist, wenn vorhanden, das Objekt `{ fromSequence, toSequence, from, to }`.
+     Optionale Felder ohne Wert fehlen samt Schlüssel. Für die Installationskette fehlen `tenantId`
+     und `installationId` (SPEC-352 Nr. 1). Nur in dieser Signaturprojektion stehen `sequence`,
+     `gap.fromSequence` und `gap.toSequence` als JSON-Zeichenketten mit der exakten dezimalen Darstellung
+     ihrer vorzeichenbehafteten 64-Bit-Ganzzahlwerte. Die Darstellung verwendet ASCII-Ziffern ohne
+     führende Nullen und ein vorangestelltes Minuszeichen bei negativen Werten; Null lautet `"0"`.
+     Die fachliche Gültigkeit richtet sich nach Nr. 2 a) und Nr. 5. `headAuditId` ist die UUID in
+     Kleinbuchstaben in der Form 8-4-4-4-12, `headHash` und `anchorHash` sind je 64 Hexziffern in
+     Kleinbuchstaben. `tenantId` und `keyId` sind die Zeichenketten des Prüfpunkts. Alle Zeichenketten
+     entsprechen I-JSON nach RFC 8785. Gültiger Unicode wird unverändert kodiert. Eine unzulässige
+     Zeichenkette wird vor der UTF-8-Kodierung abgewiesen. Beim Prüfen eines lesbaren Prüfpunkts
+     mit einer solchen Zeichenkette lautet der Befund `CHECKPOINT_SIGNATURE_INVALID`.
+     `signedAt`, `gap.from` und `gap.to` stehen in UTC als RFC-3339-Zeichenketten mit genau neun
+     Nachkommastellen und Suffix `Z`. Die Bytes decken die volle gespeicherte Zeitpräzision. Die
+     Anzeige von `signedAt` folgt weiterhin SPEC-268. `AuditKeyProvider.sign` erhält genau diese Bytes
+     (SPEC-458).
    - d) Erzeugung: Kettenkopf sperren, Kopf lesen, signieren, Prüfpunkt speichern und das Ereignis `AUDIT_CHECKPOINT`
      anfügen; die Erzeugung eines Prüfpunkts ist damit selbst eine Audit-Aktion.
    - e) Das Framework meldet jeden Prüfpunkt zusätzlich über die Metrik `blf.audit.checkpoint` (Attribute `tenant_id`
@@ -16903,11 +16922,18 @@ Technische Ausführung der gemeinsamen Regeln von
      nur beim Entfall einer Zustimmung, wessen sie war. Bei `ROLE_ASSIGNMENT_CHANGE` ist `transition` eine geschlossene
      Menge (SPEC-121 Nr. 1): `CREATE` (Anlage), `START` (Beginn), `EXTEND` (Verlängerung) und `END` (Ende, Grund in
      `endReason`); eine Abweisung nennt den abgewiesenen Übergang.
-   - c) `before` und `after` stehen nur bei `ROLE_CHANGE` und tragen genau `permissions`, `owners`, `approvalRequired`,
-     `approvalStages` samt den Principals der Stufen `NAMED`, `identityKinds` und `maxAssignmentDays` (SPEC-308 Nr. 1);
-     die Rolle nennt `roleId`. Bei `ACCESS_OFFER_CHANGE` tragen `before` und `after` genau `relationTypeId`,
-     `responsibleRelationTypeId`, `displayAttributeId`, `approvalRequired`, `approvalStages`, `identityKinds` und
-     `maxAccessDays`. `name`, `description` und Erweiterungsattribute stehen in keinem Audit-Ereignis der Governance
+   - c) `before` und `after` stehen allein bei `ROLE_CHANGE` und `ACCESS_OFFER_CHANGE`. Bei `ROLE_CHANGE`
+     tragen sie genau `permissions`, `owners`, `approvalRequired`,
+     `approvalStages` samt den Principals der Stufen `NAMED`, `identityKinds` und `maxAssignmentDays`
+     (SPEC-308 Nr. 1). Die Rolle nennt `roleId`. Bei `ACCESS_OFFER_CHANGE` tragen sie genau `relationTypeId`,
+     `responsibleRelationTypeId`, `displayAttributeId`, `approvalRequired`, `approvalStages`,
+     `identityKinds` und `maxAccessDays` (SPEC-423 Nr. 1). Die gespeicherte Fachform erhält leere Listen
+     und leere schlüsselgebundene Objekte. In der Hashprojektion (SPEC-123) fehlen leere Objekte
+     und Listen als Feldwerte einschließlich der Schlüssel. Das gilt auch für eine leere `permissions`-Liste
+     und für optionale Felder in Listenobjekten. Ein durch diese Projektion leeres Objektfeld entfällt
+     ebenfalls. Die Projektion behält Zahl und Reihenfolge der Listenelemente der Fachform. Die
+     Definitionen nach SPEC-308 Nr. 1 und SPEC-423 Nr. 1 bestimmen deren zulässige Formen.
+     `name`, `description` und Erweiterungsattribute stehen in keinem Audit-Ereignis der Governance
      ([LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) d)); ihr Stand steht in der Historie des
      Rollenobjekts (SPEC-256 Nr. 2) und endet mit dessen Löschen (SPEC-125 d)).
 5. **Ereignisse** (Outbox, atomar mit der Änderung, Feld `tenantId`, Zustellung wie SPEC-020): `RoleChanged.v1`,
@@ -22397,3 +22423,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-07 | Fehlgeschlagene Testläufe erhalten gültige Beleggruppen eines abweichenden Eingangs bytegleich. Die Herkunft und der Abschlussstatus bestimmen den aktuellen Vertragsbericht (SPEC-513 Anm. 6 Nr. 5 und 6, SPEC-081) |
 | 2026-12-07 | Szenarien der Driving Ports zum Lesen, Prüfen und Aufbewahren der Audit-Ketten sowie zur Erfassung von Ausstellerabweisungen und Prüfung erfasster RSA-Mindestbitzahlen (SPEC-481, SPEC-482, SPEC-300 Nr. 2 e), SPEC-480 Nr. 6 f)) |
 | 2026-12-08 | Betreiberbestätigung B.1–B.10: OID-Vergleich und LDAP-Matching (SPEC-501 Nr. 4 c), B.1 und B.4), Quellposition ab 1 (SPEC-358 Nr. 1, B.2), Begründung für `alle` auch in eigenen Adaptern (SPEC-300 Nr. 2 e), B.3), Existenzaussagen bei `decide` und `assignments` (SPEC-126, SPEC-308 Nr. 2 f), SPEC-423 Nr. 2, SPEC-313 Nr. 1, B.5 und B.6), Prüfreihenfolge der Governance-Listen (SPEC-314 Nr. 8 e), B.7), Policy-Abfragen (SPEC-387 Nr. 11, B.8), Form und Urheberschaft von Änderungsvorschlägen (SPEC-308 Nr. 2 c) und d), SPEC-423 Nr. 2, B.9), `ERROR` bei Laufzeitfehlern in SRP-CT-03 und CKP-CT-03 (SPEC-087, B.10). SPEC-126 und THR-048 benennen die Ausnahme für `decide` mit Freigabeberechtigung. |
+| 2026-12-09 | Hashprojektion der Governance-Fachfelder und Signaturbytes der Audit-Prüfpunkte mit vollständiger Zeit- und Sequenzpräzision (SPEC-123, SPEC-222, SPEC-314) |
