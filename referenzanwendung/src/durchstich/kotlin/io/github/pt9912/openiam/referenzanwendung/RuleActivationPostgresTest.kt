@@ -35,7 +35,7 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
-import io.github.pt9912.openiam.blf.engine.adapter.driving.RuleActivationWork
+import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore

@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine.adapter.driving
+package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.BackgroundWork
@@ -23,7 +23,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import java.util.UUID
 
 /** Legt eine Gruppe von Aufgaben aus einem Aktivierungsauftrag an (LH-FA-03.a Nr. 4, SPEC-486). */
