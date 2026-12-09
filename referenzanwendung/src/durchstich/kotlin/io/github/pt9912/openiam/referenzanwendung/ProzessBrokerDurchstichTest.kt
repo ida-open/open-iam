@@ -60,7 +60,7 @@ class ProzessBrokerDurchstichTest {
             "prozess_broker_frist", work, broker = true, processEventsFromBroker = true,
             clock = Clock { now ?: Instant.now() }, retentionDays = 1,
         ).use { graph ->
-            val receivedAt = Instant.now()
+            val receivedAt = Instant.ofEpochSecond(Instant.now().epochSecond)
             now = receivedAt
             graph.change(3, "durch Broker", "frist")
             val row = graph.deliveries(id(3)).single()
