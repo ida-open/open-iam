@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
@@ -39,7 +40,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 internal class CalculationGraphFixture(
     database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false, leafRule: Boolean = false,
     private val processEventsFromBroker: Boolean = false,
-    clock: Clock = Clock(Instant::now), cleanupBatchSize: Int = 500,
+    private val clock: Clock = Clock(Instant::now),
+    retentionDays: Int = BrokerIntakeBinding.DEFAULT_RETENTION_DAYS,
+    cleanupBatchSize: Int = 500,
 ) : AutoCloseable {
     private val registry = Basiskomposition.registry(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -55,7 +58,7 @@ internal class CalculationGraphFixture(
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
             if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
         registry = registry, processEventsFromBroker = processEventsFromBroker,
-        calculationMessaging = if (broker) CalculationMessaging(publisher, signals) else null,
+        calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
         clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
     )
     val commands = app.commands
@@ -101,7 +104,7 @@ internal class CalculationGraphFixture(
     }
 
     fun deliver(row: OutboxEntry, sent: Boolean = true, subscription: String = SUBSCRIPTION): IntakeResult {
-        if (sent) inTenant(TENANT) { tx -> outbox.markSent(tx, TENANT, row.eventId, Instant.now()) }
+        if (sent) inTenant(TENANT) { tx -> outbox.markSent(tx, TENANT, row.eventId, clock.now()) }
         return checkNotNull(app.calculationIntake).receive(
             subscription, InboundMessage(row.type, row.headers, row.body),
         )
