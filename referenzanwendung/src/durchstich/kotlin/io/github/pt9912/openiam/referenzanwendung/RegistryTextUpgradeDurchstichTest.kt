@@ -100,7 +100,7 @@ class RegistryTextUpgradeDurchstichTest {
 
     private fun insertOld(connection: Connection) = connection.use {
         val oldValue = it.createStatement().use { statement ->
-            statement.executeQuery("SELECT left(string_agg(md5(n::text), '' ORDER BY n), 2688) " +
+            statement.executeQuery("SELECT left(string_agg(md5(n::text), '' ORDER BY n), 2676) " +
                 "FROM generate_series(1, 84) AS n").use { rows ->
                 check(rows.next())
                 rows.getString(1)
