@@ -118,7 +118,8 @@ class BlfModelComposition(
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(
-        policyReads, authorization, { REGISTRY.takeIf { initialized.get() } }, correlationIds = correlationIds,
+        unitOfWork, authorization, { REGISTRY.takeIf { initialized.get() } }, audit, counters,
+        readUnitOfWork = policyReads, correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,

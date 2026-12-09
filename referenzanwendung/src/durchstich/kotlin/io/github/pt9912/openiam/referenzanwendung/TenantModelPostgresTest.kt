@@ -431,6 +431,11 @@ class TenantModelPostgresTest {
         val loaded = events().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
         assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH.name, loaded.reasonCode)
         assertEquals(caller.correlationId, loaded.correlationId)
+        val schemaCaller = caller.copy(correlationId = UUID.randomUUID().toString())
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { app.schemaQueries.listTypes(schemaCaller) }
+        val loadAudits = events().filter { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
+        assertEquals(listOf(caller.correlationId, schemaCaller.correlationId), loadAudits.map { it.correlationId })
+        assertEquals(listOf(loaded.ruleApproval, loaded.ruleApproval), loadAudits.map { it.ruleApproval })
         assertEquals(active.digest, storedActiveDigest())
     }
 

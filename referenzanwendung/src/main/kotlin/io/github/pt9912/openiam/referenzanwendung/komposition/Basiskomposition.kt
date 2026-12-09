@@ -237,7 +237,8 @@ class Basiskomposition(
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(
-        unitOfWork, authorization, { typeRegistry.takeIf { initialized.get() } }, correlationIds = correlationIds,
+        unitOfWork, authorization, { typeRegistry.takeIf { initialized.get() } }, audit, counters,
+        correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
