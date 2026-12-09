@@ -86,6 +86,9 @@ internal class MutationRightsFixture(
             setup.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
         }
         setup.unitOfWork.execute(scope) {
+            records.insert(it, tenant, "iam_principal_state", Record(mapOf(
+                "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
+            )))
             records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
         }
         val values = mapOf("x_given_name" to text("nachher"))
