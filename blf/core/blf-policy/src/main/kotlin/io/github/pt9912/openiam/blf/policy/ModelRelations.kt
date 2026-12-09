@@ -30,7 +30,7 @@ internal class ModelRelations(snapshots: Collection<SchemaSnapshot>) {
             val next = if (from in current) setOf(to) else emptySet()
             if (next.isEmpty()) malformed(name.path, "Relationsschritt passt nicht zum Typ")
             current = if (repeat == PathRepeat.ZERO_OR_MORE) current + next else next
-            ModelPathStep(id, direction, repeat)
+            ModelPathStep(id, source, target, direction, repeat)
         }
         if ("identity" !in current) malformed(field.path, "Beziehungsweg endet nicht bei identity")
         return path

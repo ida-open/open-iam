@@ -12,10 +12,22 @@ import java.util.UUID
 
 internal enum class PathRepeat { ONCE, ONE_OR_MORE, ZERO_OR_MORE }
 
-internal data class ModelPathStep(val relationId: String, val direction: PathDirection, val repeat: PathRepeat) {
+internal data class ModelPathStep(
+    val relationId: String,
+    val sourceType: String,
+    val targetType: String,
+    val direction: PathDirection,
+    val repeat: PathRepeat,
+) {
     fun end(forward: Boolean): RelationEnd =
         if (forward == (direction == PathDirection.FORWARD)) RelationEnd.SOURCE else RelationEnd.TARGET
+
+    fun type(end: RelationEnd): String = if (end == RelationEnd.SOURCE) sourceType else targetType
+
+    fun otherType(end: RelationEnd): String = if (end == RelationEnd.SOURCE) targetType else sourceType
 }
+
+internal data class PathNode(val typeId: String, val id: UUID)
 
 /** Verfolgt jeweils einen vollständigen Schritt ab dem günstigeren Ende (SPEC-385 Nr. 5). */
 internal class ModelPath(
@@ -26,22 +38,26 @@ internal class ModelPath(
     var sawDormant = false
         private set
 
-    fun matches(start: UUID, identity: UUID, steps: List<ModelPathStep>): Boolean =
+    fun matches(start: PathNode, identity: UUID, steps: List<ModelPathStep>): Boolean =
         matches(mapOf(start to 0), identity, steps)
 
-    private fun matches(starts: Map<UUID, Int>, identity: UUID, steps: List<ModelPathStep>): Boolean {
+    private fun matches(starts: Map<PathNode, Int>, identity: UUID, steps: List<ModelPathStep>): Boolean {
         var left = starts
-        var right = mapOf(identity to 0)
+        var right = mapOf(PathNode("identity", identity) to 0)
+        var leftDepth = depth(left)
+        var rightDepth = 0
         var lower = 0
         var upper = steps.lastIndex
         while (lower <= upper) {
             val nextLeft = steps[lower]
             val nextRight = steps[upper]
             if (count(left, nextLeft, true) <= count(right, nextRight, false)) {
-                left = expand(left, nextLeft, true, depth(right))
+                left = expand(left, nextLeft, true, rightDepth)
+                leftDepth = maxOf(leftDepth, depth(left))
                 lower++
             } else {
-                right = expand(right, nextRight, false, depth(left))
+                right = expand(right, nextRight, false, leftDepth)
+                rightDepth = maxOf(rightDepth, depth(right))
                 upper--
             }
         }
@@ -54,35 +70,38 @@ internal class ModelPath(
         if (first.direction != PathDirection.FORWARD) return false
         val starts = proposed.filter { it.relationTypeId == first.relationId }.map { edge ->
             effort()
-            edge.targetId
+            PathNode(first.targetType, edge.targetId)
         }.toSet()
         val tail = if (first.repeat == PathRepeat.ONCE) steps.drop(1)
             else listOf(first.copy(repeat = PathRepeat.ZERO_OR_MORE)) + steps.drop(1)
         return matches(starts.associateWith { 1 }, identity, tail)
     }
 
-    private fun depth(nodes: Map<UUID, Int>) = nodes.values.maxOrNull() ?: 0
+    private fun depth(nodes: Map<PathNode, Int>) = nodes.values.maxOrNull() ?: 0
 
-    private fun count(nodes: Map<UUID, Int>, step: ModelPathStep, forward: Boolean): Long =
-        nodes.keys.fold(0L) { total, node ->
-            val count = view.count(step.relationId, node, step.end(forward))
+    private fun count(nodes: Map<PathNode, Int>, step: ModelPathStep, forward: Boolean): Long {
+        val end = step.end(forward)
+        return nodes.keys.asSequence().filter { it.typeId == step.type(end) }.fold(0L) { total, node ->
+            val count = view.count(step.relationId, node.id, end)
             if (count < 0L) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             if (Long.MAX_VALUE - total < count) Long.MAX_VALUE else total + count
         }
+    }
 
     private fun expand(
-        origins: Map<UUID, Int>, step: ModelPathStep, forward: Boolean, oppositeDepth: Int,
-    ): Map<UUID, Int> {
+        origins: Map<PathNode, Int>, step: ModelPathStep, forward: Boolean, oppositeDepth: Int,
+    ): Map<PathNode, Int> {
         val end = step.end(forward)
         val reached = if (step.repeat == PathRepeat.ZERO_OR_MORE) origins.toMutableMap() else mutableMapOf()
-        val pending = PriorityQueue(compareBy<Position> { it.depth }.thenBy { it.id.toString() })
-        origins.forEach { (id, depth) -> pending.add(Position(id, depth)) }
-        val visited = HashSet<UUID>()
+        val pending = PriorityQueue(compareBy<Position> { it.depth }.thenBy { it.node.id.toString() })
+        origins.forEach { (node, depth) -> pending.add(Position(node, depth)) }
+        val visited = HashSet<PathNode>()
         while (pending.isNotEmpty()) {
             val (node, depth) = pending.remove()
-            if (!visited.add(node)) continue
-            for (target in neighbors(step.relationId, node, end)) {
+            if (node.typeId != step.type(end) || !visited.add(node)) continue
+            for (id in neighbors(step.relationId, node.id, end)) {
                 val nextDepth = depth + 1
+                val target = PathNode(step.otherType(end), id)
                 if (target !in reached && nextDepth + oppositeDepth > MAX_DEPTH) {
                     throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
                 }
@@ -113,7 +132,7 @@ internal class ModelPath(
         RelationEnd.TARGET -> relation.sourceId
     }
 
-    private data class Position(val id: UUID, val depth: Int)
+    private data class Position(val node: PathNode, val depth: Int)
 
     private companion object {
         const val MAX_DEPTH = 16

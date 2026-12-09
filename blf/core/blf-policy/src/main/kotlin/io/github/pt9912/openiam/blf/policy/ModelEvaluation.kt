@@ -42,6 +42,9 @@ internal data class ModelRules(
             view.find(checkNotNull(resource.typeId), checkNotNull(resource.objectId)) ?: return Outcome.DENY
         } else null
         val targetType = relationTargets[resource.relationTypeId]
+        if (request.action.startsWith("relation.") && (targetType == null || resource.targetId == null)) {
+            return Outcome.DENY
+        }
         val target = targetType?.let { type -> resource.targetId?.let { view.find(type, it) } }
         if (resource.targetId != null && target == null) return Outcome.DENY
         val values = ModelValues(
@@ -124,7 +127,10 @@ private class ModelEvaluation(
             ResourceKind.ANY_OF_TYPE -> !prohibited
             ResourceKind.NEW -> prohibited &&
                 graph.matchesProposed(request.resource.proposedRelations.orEmpty(), identity, steps)
-            ResourceKind.OBJECT -> graph.matches(checkNotNull(request.resource.objectId), identity, steps)
+            ResourceKind.OBJECT -> graph.matches(
+                PathNode(checkNotNull(request.resource.typeId), checkNotNull(request.resource.objectId)),
+                identity, steps,
+            )
             else -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         }
     }
@@ -132,9 +138,9 @@ private class ModelEvaluation(
     fun target(target: ModelTarget?, actualType: String?, identity: UUID?, prohibited: Boolean): Boolean {
         if (target == null) return true
         val typeMatches = target.typeId == null || target.typeId == actualType
-        val pathMatches = target.path.isEmpty() || (identity != null && request.resource.targetId?.let {
-            graph.matches(it, identity, target.path)
-        } == true)
+        val node = actualType?.let { type -> request.resource.targetId?.let { PathNode(type, it) } }
+        val pathMatches = target.path.isEmpty() ||
+            (node != null && identity != null && graph.matches(node, identity, target.path))
         val condition = matches(target.condition, prohibited)
         return typeMatches && pathMatches && condition
     }

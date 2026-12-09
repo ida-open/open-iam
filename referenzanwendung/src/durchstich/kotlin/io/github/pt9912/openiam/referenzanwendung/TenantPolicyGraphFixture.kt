@@ -1,6 +1,9 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CallerIdentity
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.IdentityKind
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -28,7 +31,7 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
-import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
@@ -161,8 +164,12 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
 
     private fun assignment() = Record(mapOf("assignment_id" to text(ASSIGNMENT_ID), "identity_id" to text(IDENTITY.toString()),
         "role_id" to text(ROLE.toString()), "valid_from" to text(now.minusSeconds(1).toString()), "state" to text("ACTIVE"),
-        "origin_kind" to text("MANUAL"), "origin_causes" to text(CanonicalJson.write(mapOf("origins" to emptyList<String>()))),
+        "origin_kind" to text("DIRECT"), "origin_causes" to text(assignmentCauses()),
         "live_key" to text("policy-probe"), "version" to TypedValue.Integer(1)))
+
+    private fun assignmentCauses() = CauseSetCodec.write(
+        CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, principal.principalId))),
+    )
 
     private fun roleProperties(): Map<String, ObjectValue> = mapOf(
         "name" to text("Leser"), "description" to text("Prüfrolle"), "permissions" to ObjectValue.TextList(listOf(PERMISSION)),
