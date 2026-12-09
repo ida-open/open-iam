@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-08.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-09.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -13,14 +13,13 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 
 **Folge-Slice:** für die offenen Punkte
 [`slice-057`](../planning/open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md),
-[`slice-059`](../planning/done/slice-059-werte-und-typen-der-datenhaltung.md),
 [`slice-062`](../planning/open/slice-062-pruefungen-von-kern-und-regelpaket.md),
 [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [`slice-244`](../planning/open/slice-244-prozessstart-aus-rollenzuweisung.md),
 [`slice-246`](../planning/open/slice-246-rollenberechtigungen-als-typisierte-liste.md) und
 [`slice-247`](../planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md). Weitere ausführende Slices
 werden beim jeweiligen Trigger in
-`wave-003-persistenz`, `wave-004-kern`, `wave-005-iam` und `wave-006-adapter` der
+`wave-004-kern`, `wave-005-iam` und `wave-006-adapter` der
 [Roadmap](../planning/in-progress/roadmap.md) geschnitten.
 Die abgeschlossenen Teilbelege stehen in der Tabelle und der Geschichte.
 
@@ -148,7 +147,7 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-41b | Review `slice-116` F-8; `slice-116` §1 | `open-iam-provisioning` · `OrderProcessor.kt` Z. 264 `afterRead`, Liste `null` | ein Ziel, das `rejectedRevocations` nicht liefert (`null`), verhält sich wie vor `slice-116`: abgewiesen und ausstehend sind nicht zu unterscheiden, das Sichtbarkeitsfenster wird nicht befragt; der Auftrag endet mit der Abweisung, obwohl ein Entzug steht | `SPEC-450` Nr. 2 h), `SPEC-137` Nr. 11 c) (3) | Zeile `wave-006-adapter` der [Roadmap](../planning/in-progress/roadmap.md) („je Connector, der Entzüge ausführt, die Angabe `rejectedRevocations`“); kein Slice | ja, KDoc von `ProvisioningResult` |
 | R-42 | Review `slice-060` F-4; Verifikation V-2 | `open-iam-api` · `Provisioning.kt` Z. 99 `matchValue: TypedValue?` | `TargetObject.matchValue` ist optional. `SPEC-450` Nr. 2 a2) legt den fehlenden Wert fest. | `SPEC-450` Nr. 2, `SPEC-340` Nr. 7 d) | aufgelöst mit [`slice-108`](../planning/done/wave-002-ports/slice-108-spec-luecken-aus-dem-review-von-slice-065.md) ([Verifikation 108](../planning/done/wave-002-ports/archive.zip) Nr. 3); produktive Zielsuche bleibt R-39 | nein |
 | R-43 | Review `slice-106` F-1; Verifikation V-7 | `open-iam-provisioning` · `OrderStateMachine.kt` Z. 22 bis 25 `ProvisioningLimits.backoff`, Z. 32 bis 34 `wait` | Backoff ohne Jitter; `blf` (`RecalculationRunner`, `ProcessKernel`) führt ihn | `SPEC-166` (Jitter ±20 %, Höchstwartezeit nach dem Jitter) | aufgelöst mit [`slice-117`](../planning/done/wave-002-ports/slice-117-jitter-im-backoff-der-provisionierung.md) | nein |
-| R-44 | Verifikation `slice-071` V-3; `slice-071` §3 | `blf-engine` · `OutboxEventWriter.kt`, `ObjectComponent.kt`; `open-iam-access` · `AssignmentGate.kt` | `SchemaSnapshot.version` durch [Verifikation 145](../planning/done/wave-002-ports/archive.zip) V-1 belegt. `OutboxEventWriter` setzt `schemaVersion` von `ObjectChanged.v2` noch nicht, `AssignmentGate` setzt `validTo?` von `RoleAssignmentChanged.v1` noch nicht. | `SPEC-465` Nr. 1 und 4 | Zeile `wave-004-kern` der [Roadmap](../planning/in-progress/roadmap.md) beim Anbinden des `EventWriter` an `SchemaSnapshot.version`; Zeile `wave-003-persistenz` der [Roadmap](../planning/in-progress/roadmap.md) beim Bau des Pfads, der Gültigkeit an der Zuweisung schreibt | nein |
+| R-44 | Verifikation `slice-071` V-3; `slice-071` §3 | `blf-engine` · `OutboxEventWriter.kt`, `ObjectComponent.kt`; `open-iam-access` · `AssignmentGate.kt` | `SchemaSnapshot.version` durch [Verifikation 145](../planning/done/wave-002-ports/archive.zip) V-1 belegt. `OutboxEventWriter` setzt `schemaVersion` von `ObjectChanged.v2` noch nicht, `AssignmentGate` setzt `validTo?` von `RoleAssignmentChanged.v1` noch nicht. | `SPEC-465` Nr. 1 und 4 | Zeile `wave-004-kern` der [Roadmap](../planning/in-progress/roadmap.md) beim Anbinden des `EventWriter` an `SchemaSnapshot.version`; der erste produktive Gültigkeitsschreiber aus `wave-005-iam` oder bereits aus `wave-004-kern`, wenn dieser die Gültigkeit speichert | nein |
 
 R-15 und R-16 trägt [`slice-057`](../planning/open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md). Dessen
 Start verlangt die Annahme der
@@ -201,3 +200,4 @@ R-38 löst sich mit der belegten Connector-Antwort und ihrer Auswertung im Worke
 | 2026-12-04 | R-44 teils: `SchemaSnapshot` führt mit `slice-145` die Version (`SPEC-259`); `schemaVersion` von `ObjectChanged.v2` setzt der `OutboxEventWriter` noch nicht, Träger ist die Zeile `wave-004-kern` der [Roadmap](../planning/in-progress/roadmap.md) (Trigger: Start des Slice, der den `EventWriter` an die Typregistratur bindet), `validTo?` bleibt in `wave-003-persistenz` | [Verifikation](../planning/done/wave-002-ports/archive.zip) V-1 |
 | 2026-12-08 | Weiter aktiv. R-18, R-27 und die Portform R-42 sind belegt. R-30 trennt den Auftragsbeleg von der echten Instanz. Die Teilgrenzen und verbleibenden Träger zu R-3, R-12, R-13 und R-44 stehen im Register. | [Audit der Port-Welle](../planning/done/wave-002-ports-results.md#carveout-audit) |
 | 2026-12-08 | R-2, R-7 und R-17 aufgelöst. PostgreSQL hält Korrelationslänge, native Prozesswerte und transaktionsgebundene RecordStore-Schlüssel. | [Verifikation von Slice 059](../../reviews/2026-12-08-slice-059-verifikation.md) |
+| 2026-12-09 | Weiter aktiv für die offenen Einzelpunkte. R-44 trennt Snapshot-Bindung in Wave 004 und Gültigkeitsschreiber in Wave 005. | [Audit der Persistenzwelle](../planning/done/wave-003-persistenz-results.md#carveout-audit) |

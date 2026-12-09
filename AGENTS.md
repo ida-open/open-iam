@@ -207,6 +207,13 @@ von Hand geschriebener Stempel behauptet einen Lauf, den es nicht gab.
 einen von Hand geschriebenen Stempel mit passendem Hash findet erst die Stichprobe, die `make test` wählt. Darüber
 hinaus hält der Reviewer die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
 
+### 3.9 Fachliche Gleichheit folgt der Wertsemantik
+
+Das Review prüft bei fachlicher Gleichheit die Wertsemantik und die vorgelagerte Gültigkeitsprüfung.
+Ein Fall belegt die Gleichheit bei zwei zulässigen Kodierungen desselben Werts. Verlangt der Vertrag eine
+kanonische Eingabe, belegt ein Gegenfall die Abweisung der unzulässigen Form vor Vergleich oder Replay.
+· seit wave-003-persistenz — Durchsetzung: Review; permanent.
+
 ## 4. Quality Gates
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-harness-dateien.md`

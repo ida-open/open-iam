@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-08.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-09.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
@@ -113,3 +113,4 @@ Review und Verifikation prüfen die Ausnahme und halten den Beleg für ihre Aufl
 | 2026-12-08 | Weiter aktiv. Ledger, produktive Fehlerabbildung und Schemaressourcen liegen bei `slice-053`. Teil 4b betrifft Schreiben und Lesen in W003 sowie den Prüfpfad in W004. | [Audit der Port-Welle](../planning/done/wave-002-ports-results.md#carveout-audit) |
 | 2026-12-08 | Teile 1 bis 3 aufgelöst. PostgreSQL belegt Ledger, strukturierte Fehlerabbildung und die installierten IAM-Modulressourcen. Teil 4b bleibt aktiv. | [Verifikation](../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md) auf `f4f0eca3` |
 | 2026-12-08 | Der Speicheranteil von Teil 4b ist belegt. Beide Ketten lesen die vollständigen Feldgruppen online und im Archiv. Die Verifier-Bindung bleibt offen. | [Verifikation von Slice 265](../../reviews/2026-12-08-slice-265-verifikation.md) |
+| 2026-12-09 | Weiter aktiv für die Verifier-Bindung und die Governance-Hashform in Teil 4b. Beide Ketten lesen die gespeicherten Feldgruppen. Slice 273 trägt den verbleibenden Prüfpfad. | [Audit der Persistenzwelle](../planning/done/wave-003-persistenz-results.md#carveout-audit) |

@@ -2,7 +2,7 @@
 
 **Status:** Aktiv.
 
-**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-08.
+**Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-09.
 
 **Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation.
 Die
@@ -109,3 +109,4 @@ KDoc-Zeile die Abweichung an der Stelle nennt.
 | 2026-12-02 | Durch `slice-048` aufgelöst für Mandantenbindung (V-3), `service-account-` (V-2) und Grund-Code der Weiterleitung (V-5), je rot unter Mutation; die Zeilen der Geltungs-Konfiguration entfallen. Der Rest von V-3 (Belegung der Zugangsdaten je Mandant, Gegenstelle) bleibt als Zeile mit Trägern in der Roadmap (`wave-003-persistenz`, `wave-005-iam`), kein Slice; der Carveout bleibt `Aktiv` | [Verifikation von `slice-048`](../planning/done/wave-002-ports/archive.zip) V-3, V-4, [Review](../planning/done/wave-002-ports/archive.zip) F-1, F-11 |
 | 2026-12-08 | Weiter aktiv. `slice-249` belegt Zugangsdaten und Orte je Mandant, `slice-250` die Gegenstelle. | [Audit der Port-Welle](../planning/done/wave-002-ports-results.md#carveout-audit) |
 | 2026-12-08 | Trigger 3 ist für die Belegung je Mandant belegt. Der Gegenstellenpfad bleibt offen. | [Verifikation von slice-249](../../reviews/2026-12-08-slice-249-verifikation.md) |
+| 2026-12-09 | Weiter aktiv. Der Teilnachweis aus Slice 249 gilt für die Belegung. Slice 250 trägt die Gegenstellenbindung einschließlich Tokenabruf. | [Audit der Persistenzwelle](../planning/done/wave-003-persistenz-results.md#carveout-audit) |

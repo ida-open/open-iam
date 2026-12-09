@@ -134,9 +134,8 @@ mit Rechtezähler. Der Umfang stammt aus der bisherigen Vorschau der [Roadmap](i
   `commandId` gilt `slice-017` M-13. Die Messung übernimmt aus `slice-043` die Zeile `ZUTEILUNG`, die Fäden je
   Replikat, getrennte Exit-Codes für Befund und Abbruch, den Kopplungskommentar in `Verbindungen.kt`, die
   Feldnamen der Lauf-p50 und den Fall „Fehler eines Workers“. Die Quellen stehen in `slice-049` §3.
-- **Befristete Zuweisung.** Der erste Slice, der die Gültigkeit einer Zuweisung schreibt, belegt
-  `validTo?` an `RoleAssignmentChanged.v1` nach SPEC-465 Nr. 4.
-  [slice-071](done/wave-002-ports/slice-071-eventwriter-fuer-die-ereignisse-der-module.md)
+- **Befristete Zuweisung.** Der Nachweis von `RoleAssignmentChanged.v1.validTo?` nach SPEC-465 Nr. 4 folgt dem
+  ersten produktiven Schreiber der Gültigkeit in Wave 005. Die [Roadmap](in-progress/roadmap.md) hält den Trigger.
 
 ### Sichtung des Beobachtungs-Registers bei Eröffnung
 

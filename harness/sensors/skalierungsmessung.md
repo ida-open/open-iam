@@ -37,6 +37,11 @@ JFR und PostgreSQL-Sperrsicht. Die Vorprobe verwendet absichtlich unvollständig
 den Aus-Pfad ohne JFR und unterscheidet Fehler beim Start und beim Dump. Beide benutzen kleine
 isolierte Bestände außerhalb des Messfensters.
 
-Exit 0 bestätigt den jeweiligen Prüfpfad. Exit 1 meldet einen fachlichen Befund. Exit 2 meldet einen
-technisch ungültigen oder abgebrochenen Lauf. Bei einem Fehler in der Aufzeichnung bleibt das bereits
-ermittelte fachliche Ergebnis im Protokoll und im Lauf-TSV überprüfbar.
+## Ausgänge
+
+Der direkte Sensorstatus meldet mit Exit 0 Erfolg, mit Exit 1 einen fachlichen Befund und mit Exit 2 einen
+technisch ungültigen oder abgebrochenen Lauf. GNU Make meldet auf seiner Ebene Erfolg oder Rezeptfehler.
+Die fachliche Auswertung liest den direkten Sensorstatus oder den Schlussdatensatz `ENDE … status=`.
+Ein Abbruch vor dem Schlussdatensatz wird anhand des Protokolls als technischer Abbruch erkannt. Bei einem
+Fehler in der Aufzeichnung bleibt das bereits ermittelte fachliche Ergebnis im Protokoll und im Lauf-TSV
+überprüfbar. · seit wave-003-persistenz — Durchsetzung: Review.
