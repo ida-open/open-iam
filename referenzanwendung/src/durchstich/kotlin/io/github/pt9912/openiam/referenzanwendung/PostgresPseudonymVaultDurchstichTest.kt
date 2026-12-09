@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
@@ -167,6 +169,31 @@ class PostgresPseudonymVaultDurchstichTest {
     }
 
     @Test
+    fun `Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei`() {
+        val context = AttributeContext(TenantId("vault-ref-ausfall"), "identity", "email")
+        val tenantId = context.tenantId
+        val scope = TransactionScope.Tenant(tenantId)
+        val objectId = UUID.randomUUID()
+        val entry = entry(context, "ref-proof")
+        val vault = app.pseudonymVault
+        app.unitOfWork.execute(scope) { tx -> vault.insert(tx, tenantId, entry) }
+
+        val restricted = PostgresUnitOfWork { connectionAs(NO_EXECUTE) }
+        val fault = assertThrows(BlfException::class.java) {
+            restricted.execute(scope) { tx ->
+                objects.insert(tx, tenantId, storedObject(context, objectId, entry.token), emptyMap())
+                vault.addRef(tx, tenantId, context, entry.token)
+            }
+        }
+        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, fault.code)
+        assertNull(fault.cause)
+        app.unitOfWork.execute(scope) { tx ->
+            assertNull(objects.find(tx, tenantId, context.typeId, objectId, false))
+            assertEquals(1L, vault.get(tx, tenantId, context, entry.token)?.refCount)
+        }
+    }
+
+    @Test
     fun `Kollisionen hinterlassen auch nach gefangener Ausnahme keine Teilwirkung`() {
         val context = AttributeContext(TenantId("vault-kollision"), "identity", "email")
         val vault = app.pseudonymVault
@@ -192,6 +219,7 @@ class PostgresPseudonymVaultDurchstichTest {
             assertEquals(second.token, vault.find(tx, tenantId, context, "key", second.lookups.single().mac)?.token)
 
             assertThrows(IllegalStateException::class.java) { vault.addRef(tx, tenantId, context, first.token) }
+            assertThrows(IllegalStateException::class.java) { vault.addRef(tx, tenantId, context, "absent") }
             assertEquals(Long.MAX_VALUE, vault.get(tx, tenantId, context, first.token)?.refCount)
         }
     }

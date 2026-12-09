@@ -57,25 +57,31 @@ class PostgresPseudonymVault : PseudonymVault {
     }
 
     override fun addRef(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        val added = tx.vaultConnection(tenantId, context).vaultQuery(
-            "SELECT $VAULT_SCHEMA.add_ref(?, ?, ?, ?)",
-            { bindToken(context, token) },
-            { check(next()); getBoolean(1) },
-        )
+        val added = changeReference {
+            tx.vaultConnection(tenantId, context).vaultQuery(
+                "SELECT $VAULT_SCHEMA.add_ref(?, ?, ?, ?)",
+                { bindToken(context, token) },
+                { check(next()); getBoolean(1) },
+            )
+        }
         check(added) { "Tresorverweis kann nicht erhöht werden" }
     }
 
-    override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) {
-        try {
+    override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
+        changeReference {
             tx.vaultConnection(tenantId, context).vaultQuery(
                 "SELECT $VAULT_SCHEMA.release_ref(?, ?, ?, ?)",
                 { bindToken(context, token) },
                 {},
             )
-        } catch (failure: SQLException) {
-            if (PostgresUnitOfWork.classify(failure).kind == TransactionFailed.Kind.CONFLICT) throw failure
-            throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         }
+
+    /** Konflikte erreichen die Unit of Work mit SQLSTATE. Andere SQL-Fehler beenden die Referenzänderung wertfrei. */
+    private inline fun <T> changeReference(operation: () -> T): T = try {
+        operation()
+    } catch (failure: SQLException) {
+        if (PostgresUnitOfWork.classify(failure).kind == TransactionFailed.Kind.CONFLICT) throw failure
+        throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
     }
 
     override fun reseal(
