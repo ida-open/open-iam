@@ -62,7 +62,8 @@ Das [Beobachtungs-Register](../observations/README.md) führt die Einträge und 
 
 - Slice 250 bindet die Gegenstelle einschließlich Tokenabruf im Zielpfad.
 - Slice 273 bindet AuditVerifier und die kanonische Governance-Hashform.
-- Slice 181 belegt die Objekt- und Relationsanwendungsfälle. Slice 073 trägt die ausgelieferte Policy im Referenzweg.
+- Slice 181 belegt die Objekt- und Relationsanwendungsfälle. Slice 073 trägt die ausgelieferte Policy im
+  Referenzweg.
 - Wave 007 trägt die vollständige Migration und die Paritätsnachweise der Kompositionen. Wave 008 trägt die
   releasebindende Lastmessung.
 
@@ -104,13 +105,15 @@ Alle aktiven Carveouts wurden am 2026-12-09 gegen `4de9eb8b8` geprüft.
 | [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | Weiter aktiv für die offenen Einzelpunkte. R-2, R-7 und R-17 sind über Slice 059 aufgelöst. | R-44 folgt der Snapshot-Bindung im Kern und dem ersten produktiven Schreiber der Gültigkeit, erwartet in Wave 005. Beginnt der Prozesskern in Wave 004 mit dem Schreiben, gehört der Nachweis zu diesem Slice. Die übrigen Träger stehen in der Akte. |
 
 **Einzelbelege.** Die [Verifikation von Slice 249](../../../reviews/2026-12-08-slice-249-verifikation.md)
-belegt Belegung und Rest V-3. Die [Verifikation von Slice 265](../../../reviews/2026-12-08-slice-265-verifikation.md)
+belegt Belegung und Rest V-3. Die
+[Verifikation von Slice 265](../../../reviews/2026-12-08-slice-265-verifikation.md)
 belegt die vollständigen Feldgruppen. R-2, R-7 und R-17 sind über die
 [Verifikation von Slice 059](../../../reviews/2026-12-08-slice-059-verifikation.md) belegt.
 Am Hauptstand `4de9eb8b8` schreibt `AssignmentGate.changed`
 `validFrom` ohne `validTo`. `OutboxEventWriter` setzt `schemaVersion` weiterhin nicht.
 [AssignmentGate](../../../../iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt)
-· [OutboxEventWriter](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/OutboxEventWriter.kt)
+·
+[OutboxEventWriter](../../../../blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/OutboxEventWriter.kt)
 
 ## Audit der weiteren Trigger-Klassen
 
@@ -124,11 +127,13 @@ Am Hauptstand `4de9eb8b8` schreibt `AssignmentGate.changed`
 - **Audit und Skalierung.** Der Rollenbeleg aus Slice 271 erfüllt den Architekturtrigger von
   [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md). Für den Lasttrigger belegt die
   Messung keinen dominierenden Kettenkopf-Warteanteil. Die Rechtezähler-Wartezeit belegt den kombinierten
-  Trigger aus [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) nicht. Die Betreiberentscheidung bestätigt
+  Trigger aus [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) nicht. Die Betreiberentscheidung
+  bestätigt
   beide ADRs und behält 1,600 als Zielwert.
 - **Gates und Stempel.** Warmlauf auf `5cc8d3b1b` mit 37 von 44 übernommenen Einheiten: 92 s.
   Der gemeinsame Hauptstand `4de9eb8b8` lief mit 42 von 44 übernommenen Einheiten in 364 s.
-  Eine vergleichbare Reihe über die Welle fehlt. Die Einzelwerte tragen keine Aussage über den Wellenmittel-Trigger. Die bestehende Prüffolge bleibt verbindlich. Der erste vergleichbar protokollierte
+  Eine vergleichbare Reihe über die Welle fehlt. Die Einzelwerte tragen keine Aussage über den Wellenmittel-Trigger.
+  Die bestehende Prüffolge bleibt verbindlich. Der erste vergleichbar protokollierte
   Warmlauf der Kernwelle führt den Vergleich fort. Einzelstempel stammen aus ihren Prüfeinheiten.
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
   [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)
