@@ -521,8 +521,11 @@ class RulePackageCatalog private constructor(
         val lifecycle = lifecycleOf(tx, tenantId, packageId, version)
             .singleOrNull { it.fields["status"] != text(DRAFT) } ?: return null
         val digest = text(lifecycle, "digest")
-        val receipt = records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
-            ?: throw RejectedRulePackageLoad(RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        val receipt = records.get(
+            tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE,
+        ) ?: throw RejectedRulePackageLoad(
+            RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+        )
         val stand = RuleStand(packageId, version, digest, long(receipt, "sequence"))
         return checkedLoad(stand) { RuleStandContent(stand, content.canonical(tx, tenantId, stand, receipt)) }
     }
@@ -687,7 +690,9 @@ class RulePackageCatalog private constructor(
         fun <T> unless(work: () -> T): T = try {
             work()
         } catch (failure: RejectedRulePackageLoad) {
-            throw AuditedRejection(failure, failure.rejectedStand.loadRejection(caller, failure.code, clock.now(), ids()))
+            throw AuditedRejection(
+                failure, failure.rejectedStand.loadRejection(caller, failure.code, clock.now(), ids()),
+            )
         } catch (failure: RejectedModelLoad) {
             throw AuditedRejection(failure, failure.stand.loadRejection(caller, failure.code, clock.now(), ids()))
         } catch (failure: BlfException) {

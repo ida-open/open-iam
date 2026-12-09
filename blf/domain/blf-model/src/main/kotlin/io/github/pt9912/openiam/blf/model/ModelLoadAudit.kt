@@ -16,7 +16,9 @@ import java.util.UUID
 
 /** Integritätsabweisung beim Laden eines regulären Regelpakets mit Bezug für das Audit nach SPEC-041 i). */
 class RejectedRulePackageLoad(val rejectedStand: RejectedStand, code: ErrorCode) : BlfException(code) {
-    constructor(stand: RuleStand, code: ErrorCode) : this(RejectedStand(stand.packageId, stand.version, stand.digest), code)
+    constructor(stand: RuleStand, code: ErrorCode) : this(
+        RejectedStand(stand.packageId, stand.version, stand.digest), code,
+    )
 }
 
 /** Ereignis, das der Transaktionseigner nach fehlgeschlagenem Laden schreibt (SPEC-041 i), SPEC-442). */

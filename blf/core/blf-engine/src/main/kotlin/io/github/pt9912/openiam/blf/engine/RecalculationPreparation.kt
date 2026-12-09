@@ -76,7 +76,7 @@ internal class RecalculationPreparation(
         )
     }
 
-    /** Prüft die regulären Stände des letzten fehlgeschlagenen Versuchs ohne fachliche Auswertung. */
+    /** Prüft den gepinnten und die aktuell aktiven Stände ohne fachliche Auswertung. */
     fun reloadRegularStands(tx: Transaction, job: RecalculationJob) {
         if (stands.of(tx, job.tenantId, job.ruleVersion) == null) return
         if (objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = false) != null) {
