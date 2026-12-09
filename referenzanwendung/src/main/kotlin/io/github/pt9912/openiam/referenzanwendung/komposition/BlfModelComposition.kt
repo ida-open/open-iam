@@ -75,6 +75,7 @@ class BlfModelComposition(
     private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
     private val jobs = PostgresRecalculationStore()
+    private val relations = PostgresRelationStore(REGISTRY.snapshots)
     private val outbox = PostgresOutboxStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
@@ -99,13 +100,13 @@ class BlfModelComposition(
     val objects = ObjectComponent(
         unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
         emptyList(), clock, recalculation = RecalculationScheduler(
-            stands, jobs, clock, trackOpenInputs = true, commandRights = rights,
+            stands, jobs, clock, trackOpenInputs = true, commandRights = rights, relations = relations,
         ),
         ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
-        relations = PostgresRelationStore(REGISTRY.snapshots),
+        relations = relations,
     )
 
     override fun close() = pool.close()

@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0006](../../adr/0006-transaktionale-outbox.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-026 · SPEC-125 · SPEC-291 · SPEC-386 · SPEC-402
+**Berührte Spec-Stellen:** SPEC-026 · SPEC-027 · SPEC-125 · SPEC-386 · SPEC-402 · SPEC-441
 
 **Verantwortlich:** Codex (Zweig `slice-282`).
 
@@ -77,8 +77,18 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ObjectComponent.update`, `RecalculationScheduler` und `RelationStore` | update | Rückwärtssuche und Auftragsanlage im lokalen Commit. |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `RecalculationScheduler` und Rückwärtssuche | update / neu | Am Pfadende nach Typ und geändertem Attribut wählen, deklarierte Max-1-Schritte rückwärts seitenweise lesen, Aufträge je Stand und Wurzel zusammenfassen. |
+| Sensor-Index und PostgreSQL-Sensorseite | update | Benennen die zusätzlichen Nachweise beider Targets. |
+| Referenzkompositionen | update | Vorhandenen Relationsspeicher auch am Scheduler verdrahten. |
+| PostgreSQL-Durchstich und Engine-Gegenfall | neu / update | Öffentlichen Objektport, Sollmenge aus Vorwärtsscan, Seitengrenze, Replay und Arbeitsergebnis prüfen. Engine-Fall beobachtet Mandant, offenen Endwert und gebundene Aufträge. |
+
+Der bestehende Objektport ruft den Scheduler im Schreibcommit auf. Der Änderungsdatensatz trägt Kennung, Version und
+Urheber des geänderten Endobjekts. Im Profil für offene Urheber hängt der Scheduler alle Auftragskennungen einmal an
+dessen geänderte Eingaben. Die Anlage eigener Berechnungen bei Objektanlage bleibt erhalten.
+
+Gelesen wurden SPEC-291 (Ereignis), SPEC-440 (Objektbefehl) und SPEC-460 (Max-1-Ausdrücke). Der bestehende
+Befehlsweg, Kantenänderungen, Messaging und die Bindung aller vom Worker tatsächlich gelesenen Ursprünge bleiben bei
+ihren Trägern. Kanten und Endobjekte der Suche werden über den bestehenden RelationStore im Mandanten bestimmt.
 
 ## 4. Trigger
 
@@ -111,7 +121,9 @@ dasteht.
 
 - Paginierung und mehrere Pfade dürfen gemeinsame Treffer nur einmal melden.
 - Rechtewirksame Ergebnisse aus Relationspfaden bleiben bis zur Bindung der Urheberprüfung geschützt. Die Suche
-  hält die tatsächlich gelesenen Endobjekte und Kanten als Eingaben für `SPEC-386` Nr. 8 b) und e) fest.
+  bestimmt betroffene Wurzeln. Der lokale Commit hält das geänderte Endattribut nach SPEC-386 Nr. 8 e) fest.
+  Die vollständige Bindung der vom Worker tatsächlich gelesenen Eingaben nach Nr. 8 b) bleibt bei
+  [slice-288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
 
 ## 7. Closure-Notiz
 
