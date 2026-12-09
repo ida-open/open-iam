@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.rules.RuleChecker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -144,6 +146,16 @@ class RulePackageCatalogTest {
         assertEquals(0, fixture.stored())
         assertEquals(rejected.map { "REJECTED" to "PROCESS_DEFINITION_INVALID" },
             fixture.audit.map { it.outcome to it.reasonCode })
+    }
+
+    @Test
+    fun `der Graph einer alten Definition bleibt lesbar`() {
+        val bound = fixture.catalog(declarations = createDeclaration)
+        val old = noteCreationPlan(checkNote, noteBranch("create"), createNote)
+        val saved = RulePackageReader.read(old, createDeclaration).content
+        assertEquals("create", saved.processes.single().steps.last().stepId)
+        assertEquals(emptyList<Any>(), RuleChecker.check(saved, bound::snapshot, createDeclaration))
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.checkCreationPaths(saved) })
     }
 
     @Test
