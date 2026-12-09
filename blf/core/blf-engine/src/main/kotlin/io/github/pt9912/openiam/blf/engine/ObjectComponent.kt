@@ -272,14 +272,17 @@ class ObjectComponent(
         tx: Transaction, caller: Caller, source: UUID, plan: RelationPlan, deletedObject: UUID? = null,
     ): RelationEffects {
         val write = writeContext(caller)
-        val deletions = plan.removed.associateWith { writer.effects.beforeRelationDeletion(tx, it, write, deletedObject) }
+        val deletions = plan.removed.associateWith {
+            writer.effects.beforeRelationDeletion(tx, it, write, deletedObject)
+        }
         return RelationEffects(relationWriter.apply(tx, caller.tenantId, source, plan), deletions)
     }
 
     private fun relationEvents(tx: Transaction, caller: Caller, applied: RelationEffects): List<AuditEventDraft> {
         val write = writeContext(caller)
-        return applied.relations.removed.map { writer.effects.relation(tx, it, write, applied.deletions.getValue(it)) } +
-            applied.relations.added.map { writer.effects.relation(tx, it, write) }
+        return applied.relations.removed.map {
+            writer.effects.relation(tx, it, write, applied.deletions.getValue(it))
+        } + applied.relations.added.map { writer.effects.relation(tx, it, write) }
     }
 
     private data class RelationEffects(

@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -48,7 +49,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
-/** REG-E2E-016 liest sortierte Mehrfachpfade in zwei Kennungsvergaben jeweils live und in der Historie. */
+/** REG-E2E-016 liest sortierte Mehrfachpfade; eine Kantenlöschung stößt die Neuberechnung rückwärts an. */
 class MultiRelationPathDurchstichTest {
     private val registry = Basiskomposition.registry(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -66,7 +67,8 @@ class MultiRelationPathDurchstichTest {
     @Test
     fun `REG-E2E-016 sortiert Werte und behält Wege sowie beide historischen Ergebnisse`(@TempDir work: Path) {
         val url = installDerivedSchema("mehrfachpfade", Referenzschema.registry(registry), work)
-        val grants = Basiskomposition.GRANTS + Grant("iam-admin", "object.update", TYPE)
+        val grants = Basiskomposition.GRANTS + listOf("object.update", "object.read", "relation.delete")
+            .map { Grant("iam-admin", it, TYPE) }
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
             val pinned = activate(app)
             val first = Graph(100, listOf(39, 38, 37, 36, 35))
@@ -98,7 +100,30 @@ class MultiRelationPathDurchstichTest {
                 val initial = before + promoted
                 assertVersions(app, graph.root, listOf(emptyMap(), initial, initial, after + promoted))
             }
+            removeOneRoute(app, pinned, first, before, after)
         }
+    }
+
+    private fun removeOneRoute(
+        app: Basiskomposition, pinned: RuleVersion, graph: Graph,
+        before: Map<String, ObjectValue>, after: Map<String, ObjectValue>,
+    ) {
+        val cause = id(graph.base + 70)
+        app.commands.deleteRelation(context, RelationDeletion("remove-first-route", ONE, cause, 1))
+        val scheduled = app.unitOfWork.execute(scope) { tx ->
+            jobs.list(tx, tenant, RecalculationStatus.PENDING, null, null, 10)
+        }.single()
+        assertEquals(graph.root, scheduled.objectId)
+        assertEquals(pinned, scheduled.ruleVersion)
+        assertEquals(cause, scheduled.causeId)
+        assertEquals(2L, scheduled.causeVersion)
+        drain(app, setOf(graph.root))
+        val removed = outputs(
+            listOf("10", "\uE000", "𐀀", "𐀀"), listOf(-7L, -2L, 10L),
+            listOf("-2.50", "0.0100", "9007199254740992.02"),
+        )
+        val initial = before + promoted
+        assertVersions(app, graph.root, listOf(emptyMap(), initial, initial, after + promoted, removed + promoted))
     }
 
     @Test

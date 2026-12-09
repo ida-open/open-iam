@@ -76,7 +76,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RecalculationScheduler`, `ObjectComponent`, `ObjectWriteEffects` | update | Gemeinsame Suche, lokales Vorherbild und offene Eingaben |
 | `CalculationBrokerRole`, `CalculationEvent`, Basiskomposition | neu / update | Geprüfte Nachricht, Quellsperre und Fachwirkung vor der Empfangsquittung |
 | `RecalculationPreparation`, `RecalculationRunner`, Rückschreib-Audit | update | Ausgewerteter Stand und rechnende Regeln je tatsächlich geschriebenem Objekt |
-| Produktiver Durchstich und Sensor | neu / update | Gleiches Fachende, Mehrfachzustellung, Löschreihenfolge und Audit |
+| Produktiver Durchstich und Sensor | neu / update | Fachende, Mehrfachpfad, erneute Zustellung, Löschreihenfolge und Audit |
 
 **Gelesen wurden** SPEC-004, SPEC-429, SPEC-441, SPEC-456 und SPEC-461. Der Calculation-Consumer sperrt seine
 Quelle über den bestehenden Objektport und bindet offene Einträge über den bestehenden Auftragsspeicher.
