@@ -39,7 +39,7 @@ Ausgangsobjekte und legt deren Aufträge für die Neuberechnung an.
 **Abgrenzung**
 
 - Änderungen der Kanten und den Messaging-Weg trägt
-  [slice-288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
+  [slice-288](../next/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
 - Der gemeinsame Durchstich mit produktiver Rollen-Policy ist der Abschlussnachweis der Welle. Die Policy trägt
   [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
@@ -123,7 +123,7 @@ dasteht.
 - Rechtewirksame Ergebnisse aus Relationspfaden bleiben bis zur Bindung der Urheberprüfung geschützt. Die Suche
   bestimmt betroffene Wurzeln. Der lokale Commit hält das geänderte Endattribut nach SPEC-386 Nr. 8 e) fest.
   Die vollständige Bindung der vom Worker tatsächlich gelesenen Eingaben nach Nr. 8 b) bleibt bei
-  [slice-288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
+  [slice-288](../next/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
   **Ausgang:** Weiter offen bei Slice 288.
 
 ## 7. Closure-Notiz
@@ -157,7 +157,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-282.md).
 - **Folge-Slices:** [Slice 284](../open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) verwendet die
   Suche für die Nachholung.
-  [Slice 288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
+  [Slice 288](../next/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
   bindet Relationsmutationen, den Consumer und die wirksamen Eingaben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

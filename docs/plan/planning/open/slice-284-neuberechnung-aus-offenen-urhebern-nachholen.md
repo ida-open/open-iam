@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 - [Slice 282](../done/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) liefert die Rückwärtssuche.
   [Slice 277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md) bindet den Nachrichteneingang,
-  [Slice 288](slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) bindet den
+  [Slice 288](../next/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) bindet den
   normalen Calculation-Consumer und die Steuerdaten aus Relationsänderungen.
 
 ## 2. Definition of Done
