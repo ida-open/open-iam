@@ -714,6 +714,13 @@ erfasst das Audit die Ablehnung), `RECALCULATION_JOB_STATE_INVALID` (der Auftrag
 ein verworfener nicht), `PERSISTENCE_UNAVAILABLE` (nichts ist geändert, der Auftrag bleibt in `QUARANTINED`; wiederholen
 Sie mit derselben `commandId`). Das Framework verwirft nie von selbst, auch nach keiner Frist.
 
+**Beim Umstellen auf portable Ausgangswerte:** Stellen Sie zuerst alle Anwendungen und Worker um, die Vermerke
+lesen. Schalten Sie erst danach Schreiber frei, die dort Datum, Datum/Uhrzeit, Dezimalwerte oder Listen ablegen.
+Nutzen Sie dafür einen Persistenzadapter mit `PortableRecalculationBlocks`. Der bisherige skalare Lesezugang weist
+Vermerke mit diesen Werten ausdrücklich ab. Der PostgreSQL-Adapter liest Bestandsvermerke weiter und speichert
+portable Werte im vorhandenen Feld. Die Umstellung erfordert dort keine Schemaänderung.
+[SPEC-441 Nr. 6 i)](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler).
+
 ## Telemetrie und Protokoll anbinden
 
 **Anlass:** Sie wollen Metriken überwachen und alarmieren.

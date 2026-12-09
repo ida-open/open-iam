@@ -59,13 +59,20 @@ Der Aufrufer liest ihn mit demselben Typ und Wert aus der persistenten Zeile.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` und Blockspeichernutzer | Update | Additiver Speichereinstieg, kompatible Skalaraufrufe. |
-| PostgreSQL-Adapter für Neuberechnungsvermerke | Update | Kodiert portable Formen und liest den bisherigen Bestand. |
-| Persistenz-Vertragsfälle und PostgreSQL-Durchstich | Update | Wertform, alte Zeile, Sperr- und Bereinigungswirkung. |
+| `blf-api` | Update | Additiver Port für portable Vermerke und Cursor. Der skalare Port behält seine JVM-Signaturen. |
+| PostgreSQL-Blockspeicher | Update | Gemeinsame SQL-Operationen sowie disjunkte Legacy- und portable Form im vorhandenen Feld. |
+| Scheduler und Erstberechnungsprüfung | Update | Der Objekt-Löschpfad und die Präsenzprüfung erfassen portable Vermerke. |
+| PostgreSQL-Durchstich | Update | Werte und Legacy-Lesbarkeit, mandantengebundenes CAS, Keyset und Rollback. |
+| Produktiver Objekt-Löschdurchstich | Update | Ein portabler Vermerk bleibt beim Rollback und entfällt mit dem Objekt. |
 
-Die bestehende Spalte bleibt der Speicherort. Der Leser unterscheidet vorhandene skalare Werte und
-zusätzliche markierte Wertformen. Der Adapter verwendet dieselben Zugriffe und dieselbe Transaktionsgrenze
-für alte und portable Versuche. Die vorhandene Mandantenlöschung verwendet den bestehenden Schlüsselpfad.
+Der neue Port hält Schlüssel, Version und Transaktionskontext der bisherigen Operationen. Die JSON-Kodierung
+unterscheidet Altformen und getaggte portable Werte. SQL-NULL bezeichnet einen fehlenden Ausgangswert.
+Die Altform erhält auf nicht darstellbaren Werten einen ausdrücklichen Fehler. Der produktive
+Scheduler und die Erstberechnungsprüfung nutzen die portable Sicht, wenn der Adapter sie bereitstellt.
+
+Die Fälle prüfen einen ungültigen Formtag, eine unbestimmte Eingabe, einen Scope-Fehler, einen veralteten
+Schreibstand, die Seite hinter einem gelöschten Schlüssel und das Mengenlimit bei der Mandantenbereinigung.
+Rechtewirkung und Aufhebung eines Vermerks gehören zum Folge-Slice aus §1.
 
 ## 4. Trigger
 
