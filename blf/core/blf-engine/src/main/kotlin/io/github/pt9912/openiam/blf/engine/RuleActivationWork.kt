@@ -44,9 +44,7 @@ class RuleActivationWork(
     private val groupSize: Int = DEFAULT_GROUP_SIZE,
 ) : BackgroundWorkPort {
     init {
-        require(groupSize in 1 until Int.MAX_VALUE) {
-            "Die Gruppengröße ist positiv und lässt einen Platz für die Vorschau"
-        }
+        validateGroupSize(groupSize)
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
@@ -98,11 +96,11 @@ class RuleActivationWork(
     private fun materialize(tx: Transaction, activation: ActivationJob): WorkResult {
         val tenantId = activation.tenantId
         val stand = verifiedStand(tx, activation)
-        val page = objects.page(tx, tenantId, activation.typeId, activation.cursor, groupSize + 1)
-        val group = page.take(groupSize)
-        val completed = page.size <= groupSize
+        val group = objects.page(tx, tenantId, activation.typeId, activation.cursor, groupSize)
+        val cursor = group.lastOrNull()?.id ?: activation.cursor
+        val completed = group.size < groupSize || objects.page(tx, tenantId, activation.typeId, cursor, 1).isEmpty()
         val next = activation.copy(
-            cursor = group.lastOrNull()?.id ?: activation.cursor,
+            cursor = cursor,
             completed = completed,
             version = activation.version + 1,
         )
@@ -147,8 +145,15 @@ class RuleActivationWork(
     }
 
     companion object {
-        /** Höchstzahl der Objektaufträge je Gruppe (E2E-053). */
+        /** `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420), Höchstzahl der Objektaufträge einer Gruppe. */
         const val DEFAULT_GROUP_SIZE = 500
+
+        /** Prüft die Gruppengröße beim Aufbau der Komposition (SPEC-420). */
+        fun validateGroupSize(groupSize: Int) {
+            if (groupSize < 1) {
+                throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_BATCH_SIZE")
+            }
+        }
 
         private val activationOrder = compareBy(ActivationJob::version, ActivationJob::sequence, ActivationJob::typeId)
         private val catalogFailures = setOf(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
