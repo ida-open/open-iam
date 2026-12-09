@@ -146,10 +146,11 @@ class RuleActivationWork(
         error("Die Anzahl der Transaktionsversuche ist positiv")
     }
 
-    private companion object {
+    companion object {
+        /** Höchstzahl der Objektaufträge je Gruppe (E2E-053). */
         const val DEFAULT_GROUP_SIZE = 500
 
-        val activationOrder = compareBy(ActivationJob::version, ActivationJob::sequence, ActivationJob::typeId)
-        val catalogFailures = setOf(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
+        private val activationOrder = compareBy(ActivationJob::version, ActivationJob::sequence, ActivationJob::typeId)
+        private val catalogFailures = setOf(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
     }
 }
