@@ -32,15 +32,19 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Referenzanwendung autorisiert über die ausgelieferte Policy aus `blf-policy`, die ein Berechtigungsmodell
+**Ziel:** Die Referenzanwendung autorisiert über die ausgelieferte Policy aus `blf-policy` , die ein
+Berechtigungsmodell
 auswertet (`SPEC-384`); ohne aktives Modell verweigert sie alles, worüber sie entscheidet
-([ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4). Die feste Zuteilung `GrantPolicy`
-ist heute deny-by-default, also kein Rechte-Loch, aber nicht die ausgelieferte Policy. Der Slice gehört zum Umfang von
+([ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4). Die feste Zuteilung
+`GrantPolicy`
+ist heute deny-by-default, also kein Rechte-Loch, aber nicht die ausgelieferte Policy. Der Slice gehört zum Umfang
+von
 `wave-004-kern`, die die Policy baut; die Roadmap führt ihn dort.
 
 Wave 003 liefert die Modellaktivierung für das Messprofil in
 [slice-267](../done/wave-003-persistenz/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
-[slice-268](../done/wave-003-persistenz/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an Policy und Worker.
+[slice-268](../done/wave-003-persistenz/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an
+Policy und Worker.
 Dieser Slice übernimmt diese Grundlage und stellt die vollständige Referenzkomposition mit den weiteren Modellformen
 und dem allgemeinen
 Vorteils- und Autorisierungsweg um. Vor dem Start der Referenzkomposition mit Identity-Typartefakt
@@ -64,14 +68,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Policy aus `blf-policy` wertet das aktive Modell nach `SPEC-384` aus und verweigert ohne Modell alles,
       worüber sie entscheidet; Fall ohne Modell, rot unter Mutation.
 - [ ] Die Referenzanwendung liefert ein Modell für die Berechtigungen des Wegs und aktiviert es; `GrantPolicy` steht
-      in keiner Komposition mehr; `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` grün.
+      in keiner Komposition mehr; `make durchstich` , `make durchstich-keycloak` und `make durchstich-ganzer-weg`
+      grün.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
+  eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).

@@ -4,7 +4,8 @@
 
 **Datum angelegt:** 2026-12-02. **Letzte Prüfung:** 2026-12-09.
 
-**Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation. Die
+**Betroffenes Gate:** keines; kein Gate ist rot. Ausgenommen ist die Konformität des Codes gegen die Spezifikation.
+Die
 Abweichung fangen heute allein Review und Verifikation (`.harness/skills/reviewer.md`); kein Gate hält sie.
 
 **Geltungsbereich:** Teil 4b. Einbindung des Audit-Verifiers und Lesart leerer Strukturen.
@@ -19,14 +20,17 @@ des Verifiers und die Governance-Hashform in `wave-004-kern`.
 [slice-053](../planning/done/wave-003-persistenz/slice-053-commandledger-verletzungen-und-schemaressource.md)
 §7 und [Verifikation](../../reviews/2026-12-08-wave-003-hauptstand-verifikation.md).
 
-**Abgedeckte Befunde:** [`slice-039`](../planning/done/wave-010-durchstich/slice-039-identitaet-bis-zur-datenbank.md)
+**Abgedeckte Befunde:**
+[`slice-039`](../planning/done/wave-010-durchstich/slice-039-identitaet-bis-zur-datenbank.md)
 §7, Liste Nr. 1, und [Review](../planning/done/wave-010-durchstich/archive.zip) F-13; [Review von
 `slice-040`](../planning/done/wave-010-durchstich/archive.zip) F-8,
 [Verifikation](../planning/done/wave-010-durchstich/archive.zip) V-1,
 [Nachschau](../planning/done/wave-010-durchstich/archive.zip) N-2;
 [`slice-041`](../planning/done/wave-010-durchstich/slice-041-rolle-in-keycloak.md) §3 Nr. 10 (Schemaressource);
-[`slice-042`](../planning/done/wave-010-durchstich/slice-042-prozess-weist-rolle-zu-und-entzieht.md) §3 zu `SPEC-401`
-Nr. 3 (kein `CommandLedger`); [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-3; Audit-Form:
+[`slice-042`](../planning/done/wave-010-durchstich/slice-042-prozess-weist-rolle-zu-und-entzieht.md) §3 zu
+`SPEC-401`
+Nr. 3 (kein `CommandLedger` ); [Review der Carveouts](../../reviews/2026-12-02-carveouts-wave-010.md) F-3;
+Audit-Form:
 [Review von `slice-039`](../planning/done/wave-010-durchstich/archive.zip) F-10, [Verifikation von
 `slice-042`](../planning/done/wave-010-durchstich/archive.zip) V-1 und V-2, [Verifikation von
 `slice-044`](../planning/done/wave-010-durchstich/archive.zip) V-1 und V-2, [Review von
@@ -53,7 +57,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-07-carveouts.md`
 §Ziel-Form: Carveout — konkret und prüfbar. „Wenn Zeit ist" ist kein Trigger.
 
 Der Carveout hat vier Teile und den Rest 4b mit je eigenem Trigger. Ein Teil ist aufgelöst, wenn sein Trigger
-eingetreten und im Review des tragenden Slice belegt ist; die Geschichte vermerkt es. Nach `done/` geht der Carveout,
+eingetreten und im Review des tragenden Slice belegt ist; die Geschichte vermerkt es. Nach `done/` geht der
+Carveout,
 wenn alle Teile aufgelöst sind.
 
 1. **`CommandLedger`** (Träger `slice-053`): `blf-api` deklariert `lookup` und `record`. Principal-Anlage
@@ -62,11 +67,13 @@ wenn alle Teile aufgelöst sind.
    Der Nachweis unterscheidet Principal-Replay mit Inhaltsvergleich und erneuter Erlaubnis vom Replay eines
    Prozessbefehls mit seinem ersten Ergebnis auch bei geändertem Inhalt.
 2. **`RecordViolation`** (Träger `slice-053`): Die Datenbankbelege halten die Namen nach SPEC-446 Nr. 3 g),
-   einschließlich des Teilfalls zum eindeutigen Index aus `PERS-CT-09`. `insert` gegen einen belegten Primärschlüssel
+   einschließlich des Teilfalls zum eindeutigen Index aus `PERS-CT-09` . `insert` gegen einen belegten
+   Primärschlüssel
    liefert `RecordViolation(primary_key)`, bei einem vorab festgeschriebenen Datensatz wie innerhalb derselben
    Transaktion. `insertIfAbsent` liefert bei Belegung `false`. Konkurrierende Neuanlagen liefern das
    Belegungsergebnis der jeweiligen Operation oder `CONFLICT`.
-   [slice-059](../planning/done/wave-003-persistenz/slice-059-werte-und-typen-der-datenhaltung.md) trägt die Schlüsselsperren
+   [slice-059](../planning/done/wave-003-persistenz/slice-059-werte-und-typen-der-datenhaltung.md) trägt die
+   Schlüsselsperren
    von `PERS-CT-09` nach CO-008 R-7.
 3. **Schemaressourcen** (Träger `slice-053`): Der produktive Durchstich installiert alle fünf IAM-Tabellen aus
    den Ressourcen ihrer Module. Ihre fünf Definitionen entfallen in `durchstich.sql`.
