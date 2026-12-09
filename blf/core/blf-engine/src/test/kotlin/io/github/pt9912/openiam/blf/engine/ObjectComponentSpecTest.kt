@@ -1,13 +1,20 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.AttributeDeclaration
-import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectWriteChange
+import io.github.pt9912.openiam.blf.api.ObjectWriter
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
@@ -17,6 +24,10 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WriteContext
+import io.github.pt9912.openiam.blf.api.WritePath
+import io.github.pt9912.openiam.blf.api.WriteValidations
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -35,8 +46,10 @@ class ObjectComponentSpecTest {
         if (typeId != "identity") {
             null
         } else {
-            val given = AttributeDeclaration("given_name", AttributeType.TEXT, required = true)
-            SchemaSnapshot("identity", mapOf(given.attributeId to given)).copy(version = "sha256:one")
+            SchemaSnapshot("identity", "sha256:one", listOf(
+                PropertyDefinition("given_name", DataType.TEXT, required = true),
+                PropertyDefinition("due_at", DataType.DATETIME),
+            ), emptyList())
         }
     }
     private val component = ObjectComponent(
@@ -61,6 +74,45 @@ class ObjectComponentSpecTest {
         assertEquals(TenantId("a"), read.tenantId)
         assertEquals(created.objectId, read.id)
         assertEquals("sha256:one", read.schemaVersion)
+    }
+
+    @Test
+    fun `der Writer gibt Subjekt, Aenderung und Auditentwurf vor dem Append an den Aufrufer`() {
+        val tenant = TenantId("a")
+        val actor = ActorRecord(writer.issuer, writer.principalId)
+        val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor))
+        val now = Instant.parse("2026-12-01T10:00:00Z")
+        val context = WriteContext(tenant, causes, listOf(actor), writer.correlationId,
+            WritePath.OBJECT_COMMAND, WriteValidations.APPLY)
+        val target: ObjectWriter = EngineObjectWriter(InMemoryObjects(state), catalog,
+            OutboxEventWriter(InMemoryOutbox(state)), { now }, UUID::randomUUID, recalculation = null)
+        val firstTime = ObjectValue.DateTime(Instant.parse("2026-12-01T10:00:00.123456135Z"))
+        val changes = listOf(ObjectWriteChange.Create("identity", null, name + ("due_at" to firstTime)))
+
+        InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(CounterMode.SHARED, target.prepare(tx, tenant, changes))
+            val handle = target.open(tx, context, changes)
+            assertEquals(null, handle.before)
+            val applied = target.apply(handle)
+            val result = applied.results.single()
+            val event = applied.auditEvents.single()
+            assertTrue(result.changed)
+            assertEquals(listOf(result.result.objectId), applied.subjects)
+            assertEquals(result.result.objectId, applied.changes.single().after.id)
+            assertEquals(listOf("OBJECT_CREATE", result.result.objectId.toString(), writer.correlationId),
+                listOf(event.action, event.objectRef.id, event.correlationId))
+            assertTrue(state.audit.isEmpty() && state.commands.isEmpty() && state.participated.isEmpty())
+            assertEquals(listOf("object", "outbox"), state.writes)
+            assertThrows<IllegalArgumentException> { target.apply(handle) }
+
+            val sameTime = ObjectValue.DateTime(Instant.parse("2026-12-01T10:00:00.123456987Z"))
+            val update = ObjectWriteChange.Update("identity", result.result.objectId, 1, null,
+                mapOf("due_at" to sameTime))
+            val noOp = target.apply(target.open(tx, context, listOf(update)))
+            assertEquals(false, noOp.results.single().changed)
+            assertEquals(result.result, noOp.results.single().result)
+            assertEquals(listOf("object", "outbox"), state.writes)
+        }
     }
 
     @Test

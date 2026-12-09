@@ -90,6 +90,8 @@ class ModelRecalculationPostgresTest {
         val pending = listed()
         val open = causes(id)
         val before = events()
+        val ledgerBefore = commandCount()
+        val storedBefore = app.unitOfWork.execute(scope) { store.find(it, tenant, TYPE, id, false) }
         val update = ObjectUpdate("aenderung", TYPE, id, 1, mapOf("x_given_name" to TypedValue.Text("Ada")))
         assertRejectionLocks(update, context)
         val direct = update.copy(commandId = "direkt", properties = mapOf(
@@ -102,11 +104,15 @@ class ModelRecalculationPostgresTest {
         val rejected = audits().filter { it.reasonCode == ErrorCode.POLICY_UNAVAILABLE.name }
         assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE", "OBJECT_UPDATE"), rejected.map { it.action }.sorted())
         assertTrue(rejected.all { it.outcome == "REJECTED" && it.rightsChange == null })
+        assertEquals(ledgerBefore, commandCount())
+        val storedAfterDenials = app.unitOfWork.execute(scope) { store.find(it, tenant, TYPE, id, false) }
+        assertEquals(storedBefore, storedAfterDenials)
         val noOp = update.copy(commandId = "identisch", properties = mapOf("x_given_name" to TypedValue.Text("Vorname1")))
         val noOpResult = app.objects.update(context, noOp)
         val afterNoOp = audits()
         assertEquals(noOpResult, app.objects.update(context, noOp))
         assertEquals(afterNoOp, audits())
+        assertEquals(ledgerBefore + 1, commandCount())
         assertEquals(1L, version(id))
         assertEquals(1L, noOpResult.version)
         assertEquals(beforeRevision, revision())
@@ -406,6 +412,16 @@ class ModelRecalculationPostgresTest {
         "anlage-$index", TYPE, mapOf("x_given_name" to TypedValue.Text("Vorname$index"),
             "x_family_name" to TypedValue.Text("Familie$index")),
     )
+
+    private fun commandCount(): Int = connect().use { connection ->
+        connection.prepareStatement("SELECT count(*) FROM blf_command WHERE tenant_id = ?").use { statement ->
+            statement.setString(1, tenant.value)
+            statement.executeQuery().use { rows ->
+                check(rows.next())
+                rows.getInt(1)
+            }
+        }
+    }
 
     private fun connect() = DriverManager.getConnection(url)
 

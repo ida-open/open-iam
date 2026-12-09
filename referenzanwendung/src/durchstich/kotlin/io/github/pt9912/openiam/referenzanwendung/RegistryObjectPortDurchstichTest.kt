@@ -1,11 +1,17 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -16,7 +22,15 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
+import io.github.pt9912.openiam.blf.api.WriteContext
+import io.github.pt9912.openiam.blf.api.WriteHandle
+import io.github.pt9912.openiam.blf.api.WritePath
+import io.github.pt9912.openiam.blf.api.WriteValidations
+import io.github.pt9912.openiam.blf.engine.EngineObjectWriter
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
@@ -26,6 +40,9 @@ import java.sql.DriverManager
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -80,6 +97,41 @@ class RegistryObjectPortDurchstichTest {
             }
             app.unitOfWork.execute(TransactionScope.Tenant(other)) { tx -> assertNull(objects.typeOf(tx, other, v1.id)) }
             assertHistoryShape(url, v1.id)
+        }
+    }
+
+    @Test
+    fun `ein unveraendertes Update haelt Thread und laufende Transaktion am Writer fest`() {
+        val url = database("registry_writer_boundary")
+        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
+            tenants(app)
+            val properties = mapOf("name" to TypedValue.Text("probe"))
+            val created = app.commands.create(context, ObjectCreation("writer-boundary", OBJECT, properties))
+            val writerPort = EngineObjectWriter(objects, CatalogView(registry::snapshot),
+                OutboxEventWriter(PostgresOutboxStore()), { Instant.now() }, UUID::randomUUID, recalculation = null)
+            val actor = ActorRecord(context.issuer, context.principalId)
+            val writeContext = WriteContext(tenant, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor)),
+                listOf(actor), context.correlationId, WritePath.OBJECT_COMMAND, WriteValidations.APPLY)
+            val changes = listOf(ObjectWriteChange.Update(OBJECT, created.objectId, created.version, null, properties))
+            val scope = TransactionScope.Tenant(tenant)
+            val counter = PostgresCounterStore()
+            fun open(tx: Transaction): WriteHandle {
+                counter.lock(tx, tenant, CounterKey.Rights, writerPort.prepare(tx, tenant, changes))
+                return writerPort.open(tx, writeContext, changes)
+            }
+
+            app.unitOfWork.execute(scope) { tx ->
+                val handle = open(tx)
+                Executors.newSingleThreadExecutor().use { executor ->
+                    val foreign = executor.submit(Callable { runCatching { writerPort.apply(handle) }.exceptionOrNull() })
+                    assertTrue(foreign.get(5, TimeUnit.SECONDS) is IllegalArgumentException)
+                }
+                assertEquals(false, writerPort.apply(handle).results.single().changed)
+            }
+            val ended = app.unitOfWork.execute(scope, ::open)
+            val closed = assertThrows<IllegalStateException> { writerPort.apply(ended) }
+            assertEquals("die Transaktion ist beendet", closed.message)
+            assertEquals(created.version, app.queries.get(context, OBJECT, created.objectId).version)
         }
     }
 

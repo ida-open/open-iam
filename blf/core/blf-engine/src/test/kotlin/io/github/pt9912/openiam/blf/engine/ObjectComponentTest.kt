@@ -339,7 +339,7 @@ class ObjectComponentTest {
     fun `Anlage schreibt Objekt, Outbox, Mitschreibende und zuletzt das Audit`() {
         val result = create()
         assertEquals(1, result.version)
-        assertEquals(listOf("object", "outbox", "participant", "audit"), state.writes)
+        assertEquals(listOf("object", "outbox", "participant", "ledger", "audit"), state.writes)
         val (tenant, entry) = state.outbox.single()
         assertEquals(TenantId("a"), tenant)
         assertEquals("ObjectChanged.v2", entry.type)
@@ -447,7 +447,7 @@ class ObjectComponentTest {
         val writes = state.writes.size
         val same = component.update(writer, ObjectUpdate("c-4", "identity", created.objectId, 3, mapOf("given_name" to TypedValue.Text("Ada"))))
         assertEquals(3, same.version)
-        assertEquals(writes, state.writes.size)
+        assertEquals(listOf("ledger"), state.writes.drop(writes))
         assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE", "OBJECT_UPDATE"), state.audit.map { it.action })
         assertEquals(mapOf("given_name" to TypedValue.Text("Ada")), component.get(writer, "identity", created.objectId).properties)
     }

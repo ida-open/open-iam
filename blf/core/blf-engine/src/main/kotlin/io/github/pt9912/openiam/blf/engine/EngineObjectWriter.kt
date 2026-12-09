@@ -1,0 +1,271 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AppliedObjectWrite
+import io.github.pt9912.openiam.blf.api.AppliedWrite
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditRightsChange
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventWriter
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectWriteChange
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.ObjectWriter
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.WriteContext
+import io.github.pt9912.openiam.blf.api.WriteHandle
+import io.github.pt9912.openiam.blf.api.WritePath
+import io.github.pt9912.openiam.blf.api.WriteValidations
+import java.util.UUID
+
+/** Create/Update des Objektports. Modellrelevante Eingaben erfordern die produktive Vorschau und werden abgewiesen. */
+class EngineObjectWriter(
+    private val objects: ObjectStore,
+    private val catalog: CatalogView,
+    events: EventWriter,
+    clock: Clock,
+    private val ids: () -> UUID,
+    private val recalculation: RecalculationScheduler?,
+) : ObjectWriter {
+    internal val effects = ObjectWriteEffects(events, clock, ids, recalculation)
+
+    override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode {
+        if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
+        require(changes.size == 1) { "Der Objektpfad schreibt je Aufruf genau eine Änderung" }
+        return CounterMode.SHARED
+    }
+
+    override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle {
+        if (tx.scope != TransactionScope.Tenant(write.tenantId)) throw ScopeViolation()
+        require(write.path == WritePath.OBJECT_COMMAND && write.validations == WriteValidations.APPLY)
+        require(write.actors.size == 1)
+        val change = when (val input = changes.single()) {
+            is ObjectWriteChange.Create -> input.copy(properties = input.properties.mapValues { (_, value) ->
+                checkNotNull(normalizeObjectValue(value))
+            })
+            is ObjectWriteChange.Update -> input.copy(properties = input.properties.mapValues { (_, value) ->
+                normalizeObjectValue(value)
+            })
+        }
+        val snapshot = catalog.snapshot(change.typeId)
+        val before = if (snapshot != null && change is ObjectWriteChange.Update) {
+            objects.find(tx, write.tenantId, change.typeId, change.objectId, forUpdate = true)
+        } else null
+        val context = write.copy(actors = write.actors.toList(), evaluations = write.evaluations?.toList())
+        return Handle(this, tx, context, change, snapshot, before)
+    }
+
+    /** Führt die Prüfung für den Befehls-MAC vor der eigentlichen Schreibwirkung aus. */
+    internal fun validate(handle: WriteHandle) {
+        owned(handle).validated
+    }
+
+    override fun apply(handle: WriteHandle): AppliedWrite {
+        val bound = owned(handle)
+        val (snapshot, values) = bound.validated
+        bound.used = true
+        if (snapshot.propertyDefinitions.any {
+                it.pseudonymization != Pseudonymization.NONE && it.attributeId in bound.change.properties
+            }
+        ) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        val before = bound.before
+        if (before != null && before.properties == values) {
+            val persisted = objects.find(bound.tx, before.tenantId, before.typeId, before.id, forUpdate = false)
+            if (persisted?.version != before.version) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+            return AppliedWrite(
+                listOf(AppliedObjectWrite(false, objectWriteResult(before))),
+                emptyList(), listOf(before.id), emptyList(),
+            )
+        }
+        val after = before?.copy(schemaVersion = snapshot.version, version = before.version + 1, properties = values)
+            ?: ObjectInstance(bound.write.tenantId, ids(), snapshot.typeId, snapshot.version, 1, values)
+        if (recalculation?.changesModelInput(bound.tx, before, after) == true) {
+            throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
+        }
+        storeObject(bound.tx, snapshot, before, after)
+        val actor = bound.write.actors.single()
+        val event = effects.write(
+            bound.tx, before, after, Actor(actor.issuer, actor.principalId),
+            bound.write.correlationId, bound.write.causes,
+            evaluations = bound.write.evaluations,
+        )
+        return AppliedWrite(
+            listOf(AppliedObjectWrite(true, objectWriteResult(after))), listOf(event), listOf(after.id),
+            listOf(ObjectChange(before, after)),
+        )
+    }
+
+    private fun owned(handle: WriteHandle): Handle {
+        require(handle is Handle && handle.owner === this) { "Schreibhandle gehört zum öffnenden Writer" }
+        handle.requireOpeningThread()
+        require(!handle.used) { "Schreibhandle wurde bereits verwendet" }
+        return handle
+    }
+
+    private fun validated(handle: Handle): Validated {
+        val snapshot = handle.snapshot ?: throw AuditableObjectWriteRejection(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        val change = handle.change
+        val values = when (change) {
+            is ObjectWriteChange.Create -> validateCreate(snapshot, change)
+            is ObjectWriteChange.Update -> validateUpdate(snapshot, change, handle.before)
+        }
+        return Validated(snapshot, values)
+    }
+
+    private fun validateCreate(snapshot: SchemaSnapshot, change: ObjectWriteChange.Create): Map<String, ObjectValue> {
+        checkKnown(snapshot, change.properties.keys)
+        checkCommandValues(change.properties)
+        checkObjectWriteValues(snapshot, change.properties)
+        checkSchemaVersion(snapshot, change.schemaVersion)
+        return change.properties
+    }
+
+    private fun validateUpdate(
+        snapshot: SchemaSnapshot, change: ObjectWriteChange.Update, before: ObjectInstance?,
+    ): Map<String, ObjectValue> {
+        val stored = before ?: throw AuditableObjectWriteRejection(ErrorCode.OBJECT_NOT_FOUND)
+        if (stored.version != change.expectedVersion) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+        checkKnown(snapshot, change.properties.keys)
+        checkSchemaVersion(snapshot, change.schemaVersion)
+        checkCommandValues(change.properties)
+        val merged = stored.properties.toMutableMap()
+        change.properties.forEach { (id, value) -> if (value == null) merged.remove(id) else merged[id] = value }
+        checkObjectWriteValues(snapshot, merged)
+        return merged
+    }
+
+    private fun checkKnown(snapshot: SchemaSnapshot, ids: Set<String>) {
+        val writable = snapshot.propertyDefinitions.filterNot { it.calculated }.map { it.attributeId }.toSet()
+        if (!writable.containsAll(ids)) throw AuditableObjectWriteRejection(ErrorCode.SCHEMA_VALIDATION_FAILED)
+    }
+
+    private fun checkSchemaVersion(snapshot: SchemaSnapshot, requested: String?) {
+        if (requested != null && requested != snapshot.version) {
+            throw AuditableObjectWriteRejection(ErrorCode.UNSUPPORTED_CONTRACT_VERSION)
+        }
+    }
+
+    private fun checkCommandValues(values: Map<String, ObjectValue?>) {
+        if (values.values.any { it is PseudonymizedValue || it is UndeterminedValue }) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+    }
+
+    private fun storeObject(tx: Transaction, snapshot: SchemaSnapshot, before: ObjectInstance?, after: ObjectInstance) {
+        try {
+            if (before == null) objects.insert(tx, after.tenantId, after)
+            else if (!objects.update(tx, after.tenantId, after, before.version)) {
+                throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+            }
+        } catch (failure: StoreViolation) {
+            if (failure.code != StoreViolationCode.UNIQUENESS_VIOLATED) throw failure
+            val code = ErrorCode.UNIQUENESS_VIOLATED
+            val attribute = snapshot.propertyDefinitions.firstOrNull { it.attributeId == failure.attributeId }
+            throw BlfException(code, attribute?.let { "properties.${it.attributeId}" } ?: code.name)
+        }
+    }
+
+    private class Handle(
+        val owner: EngineObjectWriter,
+        val tx: Transaction,
+        val write: WriteContext,
+        val change: ObjectWriteChange,
+        val snapshot: SchemaSnapshot?,
+        private val stored: ObjectInstance?,
+    ) : WriteHandle {
+        private val openingThread = Thread.currentThread()
+        var used = false
+        val validated by lazy(LazyThreadSafetyMode.NONE) { owner.validated(this) }
+        override val before: ObjectInstance?
+            get() {
+                requireOpeningThread()
+                return stored
+            }
+
+        fun requireOpeningThread() {
+            require(Thread.currentThread() === openingThread) { "Schreibhandle gehört zum öffnenden Thread" }
+        }
+    }
+
+    private data class Validated(val snapshot: SchemaSnapshot, val values: Map<String, ObjectValue>)
+}
+
+/** Der Aufrufer legt das Audit der Abweisung in seiner Folgetransaktion an (SPEC-442). */
+internal class AuditableObjectWriteRejection(code: ErrorCode) : BlfException(code)
+
+internal fun checkObjectWriteValues(snapshot: SchemaSnapshot, values: Map<String, ObjectValue>) {
+    val finding = objectValueFindings(snapshot, values).firstOrNull() ?: return
+    throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "${finding.path}: ${finding.code}")
+}
+
+internal fun objectWriteResult(stored: ObjectInstance) =
+    ObjectWriteResult(stored.id, stored.version, stored.schemaVersion, emptyList(), emptyList())
+
+/** Hält die gemeinsamen Outbox- und Aufgabenwirkungen mit dem Audit-Entwurf zusammen (SPEC-440 Nr. 5 l)). */
+internal class ObjectWriteEffects(
+    private val events: EventWriter,
+    private val clock: Clock,
+    private val ids: () -> UUID,
+    private val recalculation: RecalculationScheduler?,
+) {
+    fun write(
+        tx: Transaction, before: ObjectInstance?, after: ObjectInstance, actor: Actor, correlationId: String,
+        causes: CauseSet, ruleVersion: RuleVersion? = null, rightsChange: AuditRightsChange? = null,
+        evaluations: List<AuditEvaluation>? = null,
+    ): AuditEventDraft {
+        val now = clock.now()
+        val change = if (before == null) "CREATED" else "UPDATED"
+        val eventId = ids()
+        events.append(
+            tx,
+            after.tenantId,
+            EventDraft(
+                eventId = eventId,
+                type = ObjectComponent.OBJECT_CHANGED,
+                aggregateId = after.id,
+                aggregateVersion = after.version,
+                occurredAt = now,
+                correlationId = correlationId,
+                key = after.id.toString(),
+                payload = mapOf("typeId" to after.typeId, "change" to change),
+                causes = causes,
+            ),
+        )
+        recalculation?.schedule(tx, after.tenantId, before, after, causes, eventId)
+        return AuditEventDraft(
+            tenantId = after.tenantId,
+            auditId = ids(),
+            actor = actor,
+            action = if (before == null) ObjectComponent.AUDIT_CREATE else ObjectComponent.AUDIT_UPDATE,
+            objectRef = ObjectRef("OBJECT", after.typeId, after.id.toString(), after.version),
+            occurredAt = now,
+            correlationId = correlationId,
+            outcome = "EXECUTED",
+            rulePackageId = ruleVersion?.packageId,
+            rulePackageVersion = ruleVersion?.version,
+            rightsChange = rightsChange,
+            evaluations = evaluations,
+        )
+    }
+}
