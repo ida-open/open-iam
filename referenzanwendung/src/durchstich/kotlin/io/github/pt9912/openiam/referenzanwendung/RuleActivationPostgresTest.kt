@@ -259,7 +259,7 @@ class RuleActivationPostgresTest {
     private fun assertLoadedRejection(stand: RuleStand, event: AuditEventDraft) {
         assertEquals(Actor("system", "catalog"), event.actor)
         assertEquals("RULE_PACKAGE_CHANGE", event.action)
-        assertEquals(stand.packageId, event.objectRef?.id)
+        assertEquals(stand.packageId, event.objectRef.id)
         assertEquals("REJECTED", event.outcome)
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.reasonCode)
         assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, stand.version, stand.digest), event.ruleApproval)

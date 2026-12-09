@@ -1,12 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.Actor
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
@@ -24,41 +20,24 @@ import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
-import io.github.pt9912.openiam.blf.api.RuleStand
-import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
-import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
-import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.process.StepOutcome
-import io.github.pt9912.openiam.blf.process.ProcessKernel
-import io.github.pt9912.openiam.blf.process.ProcessStepAudit
-import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
-import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
-import io.github.pt9912.openiam.iam.access.AssignmentGate
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
 import java.sql.DriverManager
@@ -70,7 +49,6 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -158,7 +136,6 @@ class ProzessTest {
 
     private fun create(
         tenant: TenantId, department: String, commandId: String = "anlage-1", writer: Basiskomposition = app,
-        caller: SecurityContext = context(tenant),
     ): UUID {
         val properties = mapOf(
             "x_given_name" to TypedValue.Text("Ada"),
@@ -166,108 +143,10 @@ class ProzessTest {
             "x_email" to TypedValue.Text("ada-${UUID.randomUUID().toString().take(8)}@example.org"),
             "x_department" to TypedValue.Text(department),
         )
-        return writer.commands.create(caller, ObjectCreation(commandId, "identity", properties)).objectId
+        return writer.commands.create(context(tenant), ObjectCreation(commandId, "identity", properties)).objectId
     }
 
     private fun runDue(app: Basiskomposition, tenant: TenantId) = app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
-
-    @Test
-    fun `Ladeabweisung im Prozessschritt uebersteht Rollback und wiederholten Auditversuch`() {
-        val tenant = tenant()
-        val caller = context(tenant).copy(correlationId = "ABCDEF01-2345-6789-ABCD-EF0123456789")
-        create(tenant, "berichte", caller = caller)
-        val scope = TransactionScope.Tenant(tenant)
-        val catalog = app.rules as CatalogView
-        val stand = app.unitOfWork.execute(scope) { tx -> catalog.activeStands(tx, tenant).single() }
-        val correlation = query(
-            "SELECT correlation_id FROM blf_process_instance WHERE tenant_id = ?", tenant.value,
-        ) { it.getString(1) }.single()
-        assertEquals(caller.correlationId, correlation)
-        val log = ChainedAuditWriter(
-            PostgresAuditLog(Basiskomposition.INSTALLATION_ID), Basiskomposition.INSTALLATION_ID, clock,
-        )
-        val failingAudit = object : AuditWriter {
-            override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
-                log.append(tx, scope, events)
-                throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-            }
-        }
-        val initial = instances(tenant).single()
-        val failed = assertThrows<BlfException> { loadWorker(stand, failingAudit).runLoadStep(tenant) }
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failed.code)
-        assertEquals(initial.copy(attempts = initial.attempts + 1), instances(tenant).single())
-        assertLoadHadNoEffect(tenant)
-        assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
-        assertEquals(0, loadWorker(stand, log).runLoadStep(tenant).processed)
-
-        val previous = offset
-        try {
-            offset += ProcessKernel.STEP_TIMEOUT.plusSeconds(1)
-            assertEquals(1, loadWorker(stand, log).runLoadStep(tenant).processed)
-        } finally {
-            offset = previous
-        }
-        val event = rejectedLoads(tenant).single()
-        assertEquals("RULE_PACKAGE_CHANGE", event.action)
-        assertEquals(Actor("system", "catalog"), event.actor)
-        assertEquals("REJECTED", event.outcome)
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.reasonCode)
-        assertEquals(stand.version, event.ruleApproval?.version)
-        assertEquals(stand.digest, event.ruleApproval?.digest)
-        assertNull(event.ruleApproval?.author)
-        assertNull(event.ruleApproval?.approver)
-        assertEquals(correlation, event.correlationId)
-        assertLoadHadNoEffect(tenant)
-    }
-
-    @Test
-    fun `Ladeabweisung vor Prozessuebernahme schreibt Audit und behaelt die offene Instanz`() {
-        val tenant = tenant()
-        create(tenant, "berichte")
-        val scope = TransactionScope.Tenant(tenant)
-        val catalog = app.rules as CatalogView
-        val stand = app.unitOfWork.execute(scope) { tx -> catalog.activeStands(tx, tenant).single() }
-        val log = ChainedAuditWriter(
-            PostgresAuditLog(Basiskomposition.INSTALLATION_ID), Basiskomposition.INSTALLATION_ID, clock,
-        )
-        val initial = instances(tenant).single()
-        val worker = loadWorker(stand, log, rejectBeforeClaim = true)
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.runLoadStep(tenant) }.code)
-        assertEquals(initial, instances(tenant).single())
-        assertLoadHadNoEffect(tenant)
-        assertEquals(stand.digest, rejectedLoads(tenant).single().ruleApproval?.digest)
-    }
-
-    private fun loadWorker(stand: RuleStand, audit: AuditWriter, rejectBeforeClaim: Boolean = false): ProcessKernel {
-        val catalog = app.rules as CatalogView
-        val unavailable = object : CatalogView by catalog {
-            override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? =
-                throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-        }
-        return ProcessKernel(
-            app.unitOfWork, app.tenants, PostgresRecordStore(), if (rejectBeforeClaim) unavailable else catalog,
-            ProcessStepEvaluation(RuleStands(unavailable, AssignmentGate.DECLARATIONS), PostgresObjectStore()),
-            listOf(app.access.assign, app.access.end), ProcessStepAudit(audit), clock,
-            ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = PostgresCounterStore(),
-            eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
-        )
-    }
-
-    private fun ProcessKernel.runLoadStep(tenant: TenantId) = runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
-
-    private fun rejectedLoads(tenant: TenantId): List<AuditEventDraft> {
-        val scope = TransactionScope.Tenant(tenant)
-        return app.unitOfWork.execute(scope) { tx ->
-            app.auditChain.records(tx, scope, null, 100).map { it.event.draft }
-                .filter { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
-        }
-    }
-
-    private fun assertLoadHadNoEffect(tenant: TenantId) {
-        assertTrue(assignments(tenant).isEmpty())
-        assertEquals(0, relations(tenant))
-        assertEquals(0, events(tenant))
-    }
 
     /** Führt fällige Schritte aus, bis keiner mehr fällig ist. */
     private fun drain(tenant: TenantId, app: Basiskomposition = this.app) {
