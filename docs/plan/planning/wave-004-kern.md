@@ -88,6 +88,7 @@ vergessen wird.
 | [slice-288](open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-289](open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
+| [slice-291](open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
 
 ### Anschlussbedingungen aus der Roadmap
 
