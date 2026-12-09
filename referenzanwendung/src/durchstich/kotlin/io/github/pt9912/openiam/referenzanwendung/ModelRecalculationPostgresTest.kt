@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
@@ -15,13 +16,17 @@ import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
+import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.engine.RecalculationRunner
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
@@ -341,6 +346,51 @@ class ModelRecalculationPostgresTest {
             assertEquals(0, job.attempts)
             assertEquals(RecalculationStatus.PENDING, job.status)
         }
+    }
+
+    @Test
+    fun `letzte Lease macht Quarantaene und regulaeres Ladeaudit in PostgreSQL gemeinsam sichtbar`() {
+        setup.initialize()
+        val id = create(1)
+        val queued = listed().single { it.objectId == id }
+        val max = RecalculationRunner.MAX_RECALC_ATTEMPTS
+        val stand = app.unitOfWork.execute(scope) { tx ->
+            val packageStand = app.catalog.activeStands(tx, tenant).single()
+            assertTrue(jobs.update(tx, tenant, queued.copy(attempts = max - 1), queued.leaseVersion))
+            packageStand
+        }
+        var now = queued.nextRunAt.plusSeconds(1)
+        BlfModelComposition(::connect, BlfModelMeasurement.INSTALLATION,
+            workerCatalog = { failureAtStand(it, stand) }) { now }.use { worker ->
+            worker.attach(tenant)
+            val taken = requireNotNull(worker.recalculation.claim(tenant)).single()
+            assertEquals(max, taken.attempts)
+            val blocked = "NOT (tenant_id = '${tenant.value}' AND action = 'RULE_PACKAGE_CHANGE' AND outcome = 'REJECTED')"
+            blockedAudit(blocked) {
+                assertEquals(JobOutcome.DISCARDED, worker.recalculation.process(taken))
+                now = requireNotNull(taken.leaseUntil).plusSeconds(1)
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+                    worker.recalculation.claim(tenant)
+                }.code)
+                assertEquals(taken, listed().single())
+                assertTrue(audits().none { it.ruleApproval?.transition == RuleApprovalTransition.LOADED })
+            }
+            assertEquals(emptyList<RecalculationJob>(), worker.recalculation.claim(tenant))
+            assertEquals(taken.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null), listed().single())
+            assertEquals(JobOutcome.DISCARDED, worker.recalculation.process(taken))
+            val loaded = audits().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
+            assertEquals(taken.jobId.toString(), loaded.correlationId)
+            assertEquals(stand.digest, loaded.ruleApproval?.digest)
+            assertEquals(1L, version(id))
+            assertEquals(3, causes(id).size)
+        }
+    }
+
+    private fun failureAtStand(catalog: CatalogView, stand: RuleStand): CatalogView = object : CatalogView by catalog {
+        override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
+            if (tenantId == tenant && packageId == stand.packageId && version == stand.version) {
+                throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+            } else catalog.standContent(tx, tenantId, packageId, version)
     }
 
     @Test
