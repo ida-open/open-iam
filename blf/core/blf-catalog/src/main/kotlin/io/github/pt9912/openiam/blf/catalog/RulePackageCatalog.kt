@@ -450,7 +450,9 @@ class RulePackageCatalog private constructor(
             RuleChecker.checkTogether(others + RuleChecker.check(read.content, ::snapshot, declarations))
             val affected = affectedTypes(tx, tenantId, read, state)
             val causes = activationCauses(caller, signers)
-            affected.map { typeId -> ActivationJob(tenantId, stand.packageId, stand.sequence, typeId, causes, null, false, 1) }
+            affected.map { typeId ->
+                ActivationJob(tenantId, stand.packageId, stand.sequence, typeId, causes, null, false, 1)
+            }
         }
     }
 
@@ -458,8 +460,10 @@ class RulePackageCatalog private constructor(
         val calculated = read.content.rules.filter { it.effect is Effect.SetCalculated }
         if (calculated.isEmpty()) return emptySet()
         val old = previous?.let { state ->
-            val stand = RuleStand(text(state, "package_id"), text(state, "active_version"), text(state, "active_digest"),
-                long(state, "active_sequence"))
+            val stand = RuleStand(
+                text(state, "package_id"), text(state, "active_version"), text(state, "active_digest"),
+                long(state, "active_sequence"),
+            )
             val receipt = standReceipt(tx, tenantId, stand)
             readStand(tx, tenantId, stand, receipt).content.rules.toSet()
         }.orEmpty()
@@ -598,8 +602,10 @@ class RulePackageCatalog private constructor(
         RecordQuery(equals = listOf(text(packageId), text(version)), limit = LIMIT)
             .let { records.find(tx, tenantId, LIFECYCLE, it).records }
 
-    private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> =
-        RuleChecker.check(readStand(tx, tenantId, stand, standReceipt(tx, tenantId, stand)).content, ::snapshot, declarations)
+    private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> {
+        val read = readStand(tx, tenantId, stand, standReceipt(tx, tenantId, stand))
+        return RuleChecker.check(read.content, ::snapshot, declarations)
+    }
 
     private fun standReceipt(tx: Transaction, tenantId: TenantId, stand: RuleStand): Record = records.get(
         tx, tenantId, RECEIPT, listOf(text(stand.packageId), text(stand.version), text(stand.digest)), LockMode.NONE,
@@ -615,7 +621,9 @@ class RulePackageCatalog private constructor(
                 else ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
             throw BlfException(code, "${stand.packageId}: ${failure.message}")
         }
-        if (read.digest != stand.digest || read.content.packageId != stand.packageId || read.content.version != stand.version) {
+        if (read.digest != stand.digest || read.content.packageId != stand.packageId ||
+            read.content.version != stand.version
+        ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
         }
         if (activating && declarations == null && read.content.processes.isNotEmpty()) {

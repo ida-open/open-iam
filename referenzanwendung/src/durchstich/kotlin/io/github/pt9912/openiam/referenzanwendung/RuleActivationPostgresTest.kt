@@ -10,6 +10,9 @@ import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectEntry
@@ -27,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -163,6 +167,51 @@ class RuleActivationPostgresTest {
         assertTrue(listed().all { it.causeVersion == first.sequence })
     }
 
+    @Test
+    fun `die Referenzkompositionen binden den Aktivierungsport an ihre Initialisierung`() {
+        val scope = WorkScope.Tenant(TenantId("activation-initialized"))
+        val model = BlfModelComposition({ DriverManager.getConnection(url) }, INSTALLATION)
+        model.use { app ->
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+                app.ruleActivation.runDue(BackgroundWork.CLEANUP, scope)
+            }.code)
+            app.initialize(Tenant(scope.tenantId, TenantState.ACTIVE, 1, Instant.now()))
+            assertEquals(WorkResult(0, false), app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope))
+        }
+        assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+            model.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope)
+        }.code)
+        val basis = Basiskomposition({ DriverManager.getConnection(url) })
+        basis.use { app ->
+            assertEquals(WorkResult(0, false), app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope))
+        }
+        assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+            basis.ruleActivation.runDue(BackgroundWork.CLEANUP, WorkScope.Installation)
+        }.code)
+    }
+
+    @Test
+    fun `teilt den Rechtezaehler vor Mandant und Aktivierungsauftrag`() = with(Scene("activation-lock-order")) {
+        activate(submit("1"))
+        assertEquals(listOf("rights:SHARED", "tenant:SHARED", "jobs", "stand"), observeGroupLockOrder())
+    }
+
+    @Test
+    fun `veraenderte historische Quittung stoppt die Gruppe ohne Cursorfortschritt`() = with(Scene("activation-bad-receipt")) {
+        val first = activate(submit("1"))
+        assertEquals(WorkResult(groupSize, true), group(worker()))
+        val second = activate(submit("2", firstValue = "new"))
+        assertEquals(second, read { catalog.activeStands(it, tenant).single() })
+        val openBefore = open()
+        val jobsBefore = listed()
+        corruptReceipt(first)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+            group(worker(catalog = newCatalog()))
+        }.code)
+        assertEquals(openBefore, open())
+        assertEquals(jobsBefore, listed())
+    }
+
     private inner class Scene(name: String) {
         val tenant = TenantId(name)
         val firstObjects = List(2 * groupSize + 1) { UUID(0, it + 1L) }
@@ -171,6 +220,7 @@ class RuleActivationPostgresTest {
         private val clock = Clock(Instant::now)
         private val db = PostgresUnitOfWork { DriverManager.getConnection(url) }
         private val tenants = PostgresTenantRegistry()
+        private val counters = PostgresCounterStore()
         private val objects = PostgresRegisteredObjectStore(registry.snapshots)
         private val records = PostgresRecordStore(javaClass.classLoader, listOf("blf-catalog"))
         val store = PostgresRecalculationStore()
@@ -203,11 +253,13 @@ class RuleActivationPostgresTest {
 
         fun newCatalog() = RulePackageCatalog(
             unit, records, AllowActivation, audit, registry.snapshots, declarations, clock, INSTALLATION,
-            keys.allowlist, PostgresCounterStore(), activationJobs = store::insertActivation,
+            keys.allowlist, counters, activationJobs = store::insertActivation,
         )
 
         fun worker(jobs: RecalculationStore = store, catalog: RulePackageCatalog = this.catalog) =
-            RuleActivationWork(db, tenants, jobs, objects, catalog::activationStand, clock, groupSize)
+            RuleActivationWork(
+                db, tenants, jobs, objects, catalog::activationStand, clock, counters, { true }, groupSize,
+            )
 
         fun racingWorker(): RuleActivationWork {
             val ready = CountDownLatch(2)
@@ -223,7 +275,42 @@ class RuleActivationPostgresTest {
                     return page
                 }
             }
-            return RuleActivationWork(db, tenants, store, racing, catalog::activationStand, clock, groupSize)
+            return RuleActivationWork(
+                db, tenants, store, racing, catalog::activationStand, clock, counters, { true }, groupSize,
+            )
+        }
+
+        fun observeGroupLockOrder(): List<String> {
+            val calls = mutableListOf<String>()
+            val observedCounters = object : CounterStore by counters {
+                override fun lock(
+                    tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+                ): Long {
+                    assertEquals(CounterKey.Rights, counter)
+                    calls += "rights:$mode"
+                    return counters.lock(tx, tenantId, counter, mode, expected)
+                }
+            }
+            val observedTenants = object : TenantRegistry by tenants {
+                override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+                    calls += "tenant:$lock"
+                    return tenants.find(tx, tenantId, lock)
+                }
+            }
+            val observedJobs = object : RecalculationStore by store {
+                override fun openActivations(tx: Transaction, tenantId: TenantId) =
+                    store.openActivations(tx, tenantId).also { calls += "jobs" }
+            }
+            val worker = RuleActivationWork(
+                db, observedTenants, observedJobs, objects,
+                { tx, tenantId, packageId, sequence ->
+                    calls += "stand"
+                    catalog.activationStand(tx, tenantId, packageId, sequence)
+                },
+                clock, observedCounters, { true }, groupSize,
+            )
+            assertEquals(WorkResult(groupSize, true), group(worker))
+            return calls
         }
 
         private fun context() = SecurityContext(
@@ -249,6 +336,22 @@ class RuleActivationPostgresTest {
         fun open() = read { store.openActivations(it, tenant) }
 
         fun listed() = read { store.list(it, tenant, null, null, null, 100) }
+
+        fun corruptReceipt(stand: RuleStand) {
+            DriverManager.getConnection(url).use { connection ->
+                connection.prepareStatement(
+                    "UPDATE blf_rule_package_receipt SET content = content || ' ' " +
+                        "WHERE tenant_id = ? AND package_id = ? AND version = ? AND digest = ? AND sequence = ?",
+                ).use { statement ->
+                    statement.setString(1, tenant.value)
+                    statement.setString(2, stand.packageId)
+                    statement.setString(3, stand.version)
+                    statement.setString(4, stand.digest)
+                    statement.setLong(5, stand.sequence)
+                    assertEquals(1, statement.executeUpdate())
+                }
+            }
+        }
 
         fun audits(): Int = DriverManager.getConnection(url).use { connection ->
             connection.prepareStatement("SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND action = 'RULE_PACKAGE_CHANGE'").use {
