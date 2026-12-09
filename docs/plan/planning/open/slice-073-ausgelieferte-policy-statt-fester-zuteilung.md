@@ -89,6 +89,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ein tatsächlicher Relationswechsel ändert den berechneten Wert. Zuweisung und Entzug der Rolle werden für
       denselben Mandanten in PostgreSQL, im Policy-Entscheid und am Ziel Keycloak sichtbar. Ein fehlender aktiver
       Modellstand sowie eine fehlende Pflichtbindung haben ihren eigenen Abweisungsfall.
+- [ ] E2E-042 belegt im verteilten Weg die Nachholarbeit aus Slice 284 und die Rechtewirkung des aktiven Modells.
+      Nach Änderung eines Eingabewerts und Löschung einer gelesenen Relation laufen Aufgaben mit und ohne noch
+      vorhandene abgelaufene Outbox-Zeile genau einmal. Das Recht entfällt. Die verspäteten Ereignisse enden
+      mit `CAUSES_MISSING` und legen keine Prozessinstanz an.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -123,7 +127,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299, 300 und 301 liegen in `done/`.
 Die Teilnehmer nach SPEC-341 Nr. 1 und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
-Referenzkomposition bindbar. Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
+Referenzkomposition bindbar. Slice 284 und der für E2E-042 verwendete Prozesspfad sind produktiv gebunden.
+Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
 aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, ist auch dessen in Slice 057
 nachgewiesener Kandidatenweg aufrufbar.
 
