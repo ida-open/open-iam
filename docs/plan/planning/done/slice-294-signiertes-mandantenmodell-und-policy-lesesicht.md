@@ -46,7 +46,7 @@ Modellstände und das Messprofil aus Slice 267 und 268 sowie die Objekt- und Rel
 - Slice 073 ersetzt die feste Zuteilung in der Referenzkomposition erst nach Anbindung der Pflichtverträge und
   belegt den Rollenweg. Dieser Slice liefert den lesenden Port auf PostgreSQL separat, ohne die produktive
   Startfreigabe der identitätsführenden Anwendung oder neue Schreibrechte.
-- [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) trägt `RightsChangeGuard`,
+- [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) trägt `RightsChangeGuard`,
   Vorschau, Sperrwahl und Prüfung von Objektmutationen. Die IAM-Mitschreiber und fachlichen Schutzregeln bleiben
   bei den zuständigen Modulen nach SPEC-341 Nr. 1 und SPEC-366 Nr. 1. Das Installationsmodell bleibt bei Wave 005.
 - Die Policy nutzt die für ihre Entscheidungen relevanten Leseverträge. Offene Anträge und vorgemerkte Zugriffe
@@ -190,7 +190,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-294.md).
 - **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-294-verifikation.md).
-- **Folge-Slices:** [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+- **Folge-Slices:** [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
   [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - **Risiken aus §6:**
   Beide Risiken entfallen durch die beobachteten Mandanten- und Richtungstests sowie den PostgreSQL-Snapshot nach
