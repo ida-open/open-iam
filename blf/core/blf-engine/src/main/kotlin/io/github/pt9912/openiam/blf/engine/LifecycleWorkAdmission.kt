@@ -3,8 +3,8 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.LifecycleState
 
 /**
- * Gemeinsamer Zustand für FrameworkLifecycle und die Arbeitsaufnahme gebundener Teilnehmer (SPEC-428 Nr. 1 und 7).
- * Der Lebenszyklus liest und setzt hier seinen tatsächlichen Zustand. Er verantwortet die erlaubten Übergänge.
+ * Gemeinsamer Zustand für FrameworkLifecycle, Arbeitsaufnahme und Quittung (SPEC-428 Nr. 1 und 7).
+ * Der Lebenszyklus setzt hier seine Übergänge. Mit CLOSED endet die Frist für noch offene Entscheidungen.
  */
 class LifecycleWorkAdmission {
     private val monitor = Any()

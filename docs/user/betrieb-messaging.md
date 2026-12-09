@@ -251,7 +251,10 @@ Der Adapter startet den Empfang nach `VERIFIED`. Der Kernport nimmt ihn mit `VER
 `READY` und dem lokalen Startsignal des Lebenszyklus an. Der Übergang nach
 `SHUTTING_DOWN` sperrt weitere Annahmen im selben Zustandswechsel. Bereits angenommene
 Zustellungen laufen innerhalb der Frist des Lebenszyklus weiter. Die dabei noch offenen
-Zustellungen sind über `pendingDeliveries()` beobachtbar.
+Zustellungen sind über `pendingDeliveries()` beobachtbar. Der Lebenszyklus setzt am Fristende
+`CLOSED` in derselben Zustandszelle. Ein dann noch offener Zustellversuch liefert `RETRY`.
+Ein später bestätigter Datenbank-Commit bleibt bestehen. Bei der Wiederholung schützt die
+Idempotenz des Empfängers vor einer doppelten Wirkung.
 
 Der Port liest Urheber und Zeit aus der Outbox im Mandanten des empfangenen Headers. Er prüft die
 Aufbewahrungsfrist und anschließend den Digest über Typ, die beiden Identifikationsheader und den

@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.BrokerConsumers
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.BrokerVerification
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InboundMessage
@@ -20,11 +22,13 @@ import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
-import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
+import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
+import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CAUSES
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CONSUMER
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.DECLARED
@@ -258,14 +262,7 @@ class BrokerIntakePostgresTest {
         val lifecycle = LifecycleWorkAdmission()
         val work = PostgresUnitOfWork {
             check(borrowed.incrementAndGet() == 1) { "Keine weitere Transaktion nach dem Aufnahmestopp" }
-            val connection = fixture.connection()
-            object : Connection by connection {
-                override fun commit() {
-                    enteredCommit.countDown()
-                    check(finishCommit.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
-                    connection.commit()
-                }
-            }
+            holdCommit(fixture.connection(), enteredCommit, finishCommit)
         }
         val port = fixture.port(
             mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")), work = work, lifecycle = lifecycle,
@@ -300,6 +297,55 @@ class BrokerIntakePostgresTest {
         assertEquals(0, port.pendingDeliveries())
         assertEquals(1L, fixture.committed("process"))
         assertTrue(fixture.observed.counts.isEmpty())
+    }
+
+    @Test
+    fun `Commit nach der Abschaltfrist bleibt ohne Quittung und die Wiederholung wirkt einmal`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-closed")
+        val message = fixture.message()
+        val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
+        val enteredCommit = CountDownLatch(1)
+        val finishCommit = CountDownLatch(1)
+        val work = PostgresUnitOfWork {
+            holdCommit(fixture.connection(), enteredCommit, finishCommit)
+        }
+        val counters = PostgresCounterStore()
+        val receipt = CounterKey.Package("receipt-${eventId(message)}")
+        fun committed() = fixture.unit.execute(fixture.scope) {
+            counters.lock(it, fixture.tenant, receipt, CounterMode.READ)
+        }
+        val handlers = mapOf(BrokerKernelRole.PROCESS to BrokerRoleHandler { tx, event ->
+            assertEquals(eventId(message), event.eventId)
+            if (counters.lock(tx, event.tenantId, receipt, CounterMode.EXCLUSIVE) == 0L) {
+                counters.lock(tx, event.tenantId, receipt, CounterMode.ADVANCE)
+            }
+            IntakeResult.ACKNOWLEDGE
+        })
+
+        val port = fixture.port(handlers, work = work, lifecycle = lifecycle)
+        port.startWorkers()
+        Executors.newSingleThreadExecutor().use { worker ->
+            val response = worker.submit<IntakeResult> { port.receive(PROCESS, message) }
+            try {
+                assertTrue(enteredCommit.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                lifecycle.transitionTo(LifecycleState.SHUTTING_DOWN)
+                port.stopWorkers()
+                lifecycle.transitionTo(LifecycleState.CLOSED)
+                assertFalse(response.isDone)
+                assertEquals(1, port.pendingDeliveries())
+                assertEquals(0L, committed())
+            } finally {
+                finishCommit.countDown()
+            }
+            assertEquals(IntakeResult.RETRY, response.get(COMMIT_DEADLINE, TimeUnit.SECONDS))
+        }
+        assertEquals(0, port.pendingDeliveries())
+        assertEquals(1L, committed())
+
+        val restarted = fixture.port(handlers)
+        restarted.startWorkers()
+        assertEquals(IntakeResult.ACKNOWLEDGE, restarted.receive(PROCESS, message))
+        assertEquals(1L, committed())
     }
 
     @Test
@@ -410,6 +456,15 @@ class BrokerIntakePostgresTest {
         }
     }
 
+
+    private fun holdCommit(connection: Connection, entered: CountDownLatch, finish: CountDownLatch): Connection =
+        object : Connection by connection {
+            override fun commit() {
+                entered.countDown()
+                check(finish.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                connection.commit()
+            }
+        }
 
     private fun rejection(
         fixture: BrokerIntakePostgresFixture,

@@ -86,8 +86,11 @@ Initialisierung erklärten Verbraucher. Der Prozessfilter übernimmt die Grundty
 Modul- und Anwendungsdeklarationen für Trigger und Warteschritte nach SPEC-005 Nr. 5. Der Nachrichtenport
 nimmt neue Arbeit nach erfolgreicher Brokerprüfung und dem Lebenszyklussignal in `READY` an. Intake
 und Lebenszyklus verwenden dieselbe Zustandszelle. Ein Zustellversuch nach dem Zustandswechsel zu
-`SHUTTING_DOWN` muss auch vor `stopWorkers` ohne neue Transaktion bleiben. Die konkurrierende und
-wiederholte Ansteuerung derselben erfolgreichen Brokerprüfung ruft den Adapter insgesamt einmal auf.
+`SHUTTING_DOWN` muss auch vor `stopWorkers` ohne neue Transaktion bleiben. Erreicht der Lebenszyklus
+`CLOSED` bei gehaltenem Commit, führt der anschließende Commit zu `RETRY`. Bei der Wiederholung bleibt
+die festgeschriebene Wirkung einmalig. Vor `CLOSED` darf eine bereits angenommene und erfolgreich
+festgeschriebene Zustellung quittiert werden. Die konkurrierende und wiederholte Ansteuerung derselben
+erfolgreichen Brokerprüfung ruft den Adapter insgesamt einmal auf.
 Die neutrale Testkomposition verwendet dieselbe Bindung und den produktiven Writer.
 
 Kernhandler erhalten Mandant, Ereigniskennung, bestätigte Zeit und Urheber in der Transaktion der

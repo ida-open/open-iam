@@ -47,11 +47,13 @@ class BrokerMessageIntake(
 
     override fun receive(subscription: String, message: InboundMessage): IntakeResult {
         if (!admission.enter()) return IntakeResult.RETRY
-        return try {
-            receiveAdmitted(subscription, message)
+        var result = IntakeResult.RETRY
+        try {
+            result = receiveAdmitted(subscription, message)
         } finally {
-            admission.leave()
+            result = admission.finish(result)
         }
+        return result
     }
 
     private fun receiveAdmitted(subscription: String, message: InboundMessage): IntakeResult {
@@ -117,7 +119,7 @@ class BrokerMessageIntake(
     private class RetryDelivery : RuntimeException()
 }
 
-/** Aufnahme, lokale Signale und der Zustand des FrameworkLifecycle verwenden dieselbe Sperre. */
+/** Aufnahme, Quittungsentscheid und Lifecycle-Wechsel verwenden dieselbe Sperre. */
 private class BrokerIntakeAdmission(private val lifecycle: LifecycleWorkAdmission) {
     private var started = false
     private var stopped = false
@@ -144,8 +146,9 @@ private class BrokerIntakeAdmission(private val lifecycle: LifecycleWorkAdmissio
         true
     }
 
-    fun leave() {
-        lifecycle.coordinate { count-- }
+    fun finish(result: IntakeResult): IntakeResult = lifecycle.coordinate { state ->
+        count--
+        if (state == LifecycleState.CLOSED) IntakeResult.RETRY else result
     }
 
     fun pending(): Int = lifecycle.coordinate { count }
