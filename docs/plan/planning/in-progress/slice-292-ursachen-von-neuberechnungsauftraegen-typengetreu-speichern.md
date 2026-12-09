@@ -127,7 +127,10 @@ die Änderungsvariante, bevor sie eine UUID liest. Die Registry-Fixture und der 
 gegen erzeugte Kataloge geprüft. Die Fälle unterscheiden getrennte Ursachentupel, die Konfliktgrenze der Jobkennung,
 eine fehlerhafte gespeicherte Ausprägung und transaktionalen Rollback. Die Fälle zu Graphzyklen und zur fachlichen
 Ausführung der Aktivierungsjobs bleiben beim jeweiligen Laufzeitpfad. Die generierte sechste Destrukturierungsposition
-liefert jetzt die typisierte Ursache. Der Port-Signaturstand zeigt die Quelländerung gemäß ADR-0091.
+liefert jetzt die typisierte Ursache. Im Bestand verwenden die Kotlin-Aufrufer Konstruktor, Getter, UUID-Suche und
+benanntes `copy(causeId = …)`. Die Suche nach Java-Aufrufen, `component6()` und Destrukturierungen von Aufträgen
+ergab keine Aufrufer dieser Position. Der Port-Signaturstand zeigt die Quelländerung gemäß
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
 
 ## 4. Trigger
 
