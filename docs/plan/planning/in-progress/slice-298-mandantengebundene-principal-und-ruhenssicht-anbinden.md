@@ -41,25 +41,25 @@ Slice 299 kann daraus Rollenverantwortung und ruhende Stellungen im Lesestand de
 
 ## 2. Definition of Done
 
-- [ ] `PrincipalIdentity` löst die Principal-Zuordnung im tatsächlichen Mandantenbestand auf und liefert
+- [x] `PrincipalIdentity` löst die Principal-Zuordnung im tatsächlichen Mandantenbestand auf und liefert
       `ActorRecord` und die Bedingung für entscheidende Handlungen. PostgreSQL belegt direkte und
       anonymisierte Zuordnungen, abweichende Identitätsangabe vor Objektprüfung, fehlendes oder gelöschtes
       Ziel, fehlenden Suchschlüssel, inaktive Identität, fälligen Austritt und Mandantengrenze.
-- [ ] Personenvergleich und `identitiesOfActors` belegen Vergangenheit, aktuellen Stand und Projektion
+- [x] Personenvergleich und `identitiesOfActors` belegen Vergangenheit, aktuellen Stand und Projektion
       nach SPEC-348. PostgreSQL beobachtet die konkurrierende Transaktion an `iam_principal_state.revision`
       und die zur Person gehörige Dienstidentität über `identity_responsible`.
-- [ ] `RestrictedRelationSource` und die Stellungssicht für Slice 299 lesen `iam_dormant_link` in derselben
+- [x] `RestrictedRelationSource` und die Stellungssicht für Slice 299 lesen `iam_dormant_link` in derselben
       Transaktion. PostgreSQL belegt Ergebnisreihenfolge, ruhende Stellung nach einer Änderung der Zuordnung
       und die Trennung von leerem Bestand und Lesefehler.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
       `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Bei Abschluss steht der Ausgang in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -94,9 +94,9 @@ und Verifikation belegen die Zusagen. §7 verankert Lerneintrag und die Folge-Sl
 ## 6. Risiken und offene Punkte
 
 - Die Personenprüfung könnte nach einem parallelen Zuordnungswechsel Kennungen aus zwei Ständen verwenden.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Der konkurrierende Schreiber wartet in PostgreSQL an der Revisionszeile.
 - Die Ruhenssicht könnte eine fehlende Schlüsselbindung als leeren fachlichen Bestand weitergeben.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Die PostgreSQL-Lesefälle unterscheiden den leeren Bestand vom fehlenden Suchschlüssel.
 
 ## 7. Closure-Notiz
 
@@ -112,13 +112,24 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Principal- und Ruhenssicht verwendet die persistierte Mandantenzone
+  und den Suchschlüsselanbieter des Betreibers. Personenprojektion und Ruhenssicht lesen im selben Mandanten.
+- **Was ging anders als geplant:** Der Austritt verwendet den absoluten Beginn des Folgetags als Frist.
+  Bei einer Rückstellung über Mitternacht bleibt die Identität ab diesem Zeitpunkt inaktiv.
+  Die Referenz-Lesesicht verlangt ihre Typregistratur vor der Portbindung.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-298-code.md),
+  [Nachschau R4](../../../reviews/2026-12-09-slice-298-code-r2.md) und
+  [Nachschau R5](../../../reviews/2026-12-09-slice-298-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-298-verifikation.md).
+  Prüfstand `417560c3`, integriert in `df8e846fd` mit identischem Produktbaum.
+- **Steering-Loop-Eintrag:** Die gleiche Frist unmittelbar vor, genau an und nach einer Rückstellung prüfen.
+  Im PostgreSQL-Schema zwei getrennte lange Principal-Paare und die alternative Kodierung desselben Paars prüfen.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-298.md).
 - **Folge-Slices:** [Slice 299](../open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) und
   [Slice 301](../open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md).
-- **Risiken aus §6:** offen bis zur Closure.
+- **Risiken aus §6:** Die PostgreSQL-Warteprobe belegt den getrennten Zustandswechsel am Zuordnungszähler.
+  Die Lesefälle unterscheiden fachlich leeren Bestand von fehlender Schlüssel- oder Zeitzonenbindung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
