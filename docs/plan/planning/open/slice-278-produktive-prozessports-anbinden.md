@@ -35,7 +35,7 @@ Lesen über `ProcessInstanceQueryPort` aus demselben persistenten Prozesszustand
 Rückruf des Prozess-Adapters. Die benannten Szenarien `REG-E2E-018`, `SEC-95`, `E2E-040` und `SEC-93`
 bindet [slice-153](slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) an die Kernports.
 Den Rollen-Dispatch zum Prozesseingang trägt
-[slice-277](../in-progress/slice-277-produktiven-nachrichteneingang-anbinden.md). Die gemeinsame Aufnahme und
+[slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md). Die gemeinsame Aufnahme und
 Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dieses Slice.
 
 ## 2. Definition of Done

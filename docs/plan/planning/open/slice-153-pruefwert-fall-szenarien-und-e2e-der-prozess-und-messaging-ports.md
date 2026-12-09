@@ -100,7 +100,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [`slice-139`](../done/wave-002-ports/slice-139-prozess-messaging-und-observability-ports.md)
-liegt in `done/`. [slice-277](../in-progress/slice-277-produktiven-nachrichteneingang-anbinden.md) und
+liegt in `done/`. [slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md) und
 [slice-278](slice-278-produktive-prozessports-anbinden.md) liegen in `done/` und liefern `MessageIntakePort` in
 `blf-engine` sowie `ProcessStepPort` und `ProcessInstanceQueryPort` in `blf-process`. Kein Slice in `in-progress/`
 ändert `MessagingContract` oder die Szenarien.

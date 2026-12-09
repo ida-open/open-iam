@@ -43,7 +43,7 @@ Der Nachweis gilt für die Instanzanlage mit passender wirksamer Definition.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Den Start über `MessageIntakePort` trägt
-  [slice-277](../in-progress/slice-277-produktiven-nachrichteneingang-anbinden.md). Die Brokerprodukte folgen in der
+  [slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md). Die Brokerprodukte folgen in der
   Adapterwelle. R-31b betrifft den Aufruf des `ProcessStarter` durch `EventWriter` in der Transaktion ohne
   Messaging-Adapter.
 - Die übrigen Ereignistypen und ihre Filter, die Felder `schemaVersion` und `validTo?` aus R-44 sowie allgemeine
@@ -191,7 +191,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register (`../observations/`):**
   [Beleg] per `BEO-ALL/pruefumfang-kleiner-als-die-zusage`.
 - **Folge-Slices:**
-  [slice-277](../in-progress/slice-277-produktiven-nachrichteneingang-anbinden.md) für den Nachrichteneingang.
+  [slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md) für den Nachrichteneingang.
   [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   für die Prozesswirkung der Paketaktivierung.
 - **Risiken aus §6:** Die Ausgänge stehen bei den beiden Risiken.
