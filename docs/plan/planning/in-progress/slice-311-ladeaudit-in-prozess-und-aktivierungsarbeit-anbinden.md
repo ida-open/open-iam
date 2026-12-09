@@ -50,24 +50,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der produktive Prozessschritt erhält den Ladefehler des gebundenen Stands. Die fehlgeschlagene
+- [x] Der produktive Prozessschritt erhält den Ladefehler des gebundenen Stands. Die fehlgeschlagene
       Fachwirkung bleibt aus. Der Ende-zu-Ende-Fall liest die nach SPEC-442 festgeschriebene Abweisung
       mit Paketversion, Digest, Fehlercode und unveränderter Korrelationskennung.
-- [ ] Der Aktivierungsauftrag erhält beim Laden seines gebundenen Stands einen Ladefehler. PostgreSQL belegt
+- [x] Der Aktivierungsauftrag erhält beim Laden seines gebundenen Stands einen Ladefehler. PostgreSQL belegt
       den bereits vorhandenen Arbeitsstand ohne zusätzlichen Neuberechnungsauftrag und ohne fortgeschriebenen
       Cursor. Die erhaltene Abweisung trägt die Korrelationskennung des Vorgangs.
-- [ ] Beide Laufwege erfassen je abgewiesenem Vorgang einmal `RULE_PACKAGE_CHANGE` mit `REJECTED` und
+- [x] Beide Laufwege erfassen je abgewiesenem Vorgang einmal `RULE_PACKAGE_CHANGE` mit `REJECTED` und
       `LOADED`, Systemakteur `catalog` und den spezifizierten Feldern. Ein Audit-Speicherfehler bleibt
       nach SPEC-442 ein Fehler der Datenhaltung und der Vorgang verwendet seinen vorgesehenen Wiederholungsweg.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -132,8 +132,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Fachtransaktion könnte die mitgeführte Audit-Abweisung mit zurückrollen. **Ausgang:** bei Closure.
-- Ein abgewiesener Ladevorgang könnte doppelt auditiert werden. **Ausgang:** bei Closure.
+- Die Fachtransaktion könnte die mitgeführte Audit-Abweisung mit zurückrollen.
+  **Ausgang:** entfallen. Die abgewiesene Fachtransaktion endet zuerst. Die Folgetransaktion schreibt Audit und
+  Endzustand gemeinsam.
+- Ein abgewiesener Ladevorgang könnte doppelt auditiert werden.
+  **Ausgang:** entfallen. Audit-Ausfall, letzte Lease und Commit-Konflikt sind mit genau einem festgeschriebenen
+  Ereignis belegt.
 
 ## 7. Closure-Notiz
 
@@ -149,12 +153,26 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Bei einer abgewiesenen Ladung schreibt die Folge-Transaktion das Audit mit
+  Paketversion, Digest, Fehlercode und unveränderter Prozesskorrelation. Ein erfolgreich festgeschriebenes
+  Audit erhält bei `advance` den ursprünglichen Fehlercode. Der Aktivierungsauftrag führt die vom System
+  aus seiner Auftragskennung abgeleitete Korrelation.
+- **Was ging anders als geplant:** Der Review ergänzte den Fall am letzten Schrittversuch. Nach einem
+  vorübergehenden Auditausfall prüft der neue Versuch den gebundenen Regelstand im Lesepfad. Bleibt die
+  Abweisung bestehen, werden Endzustand und Audit zusammen festgeschrieben. Ein regulärer Auswertungstimeout
+  erreicht den vorgesehenen Budgetabschluss ohne zusätzliches Ladeaudit.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-09-slice-311-code.md) ·
+  [Erste Nachschau](../../../reviews/2026-12-09-slice-311-code-r2.md) ·
+  [Zweite Nachschau](../../../reviews/2026-12-09-slice-311-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-311-verifikation.md).
+- **Steering-Loop-Eintrag:** Die Gegenprobe für den letzten Versuch verbindet einen vorübergehenden
+  Auditausfall mit einer erneuten Abweisung und liest anschließend Lease, Arbeitszähler und Audit aus PostgreSQL.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-311.md).
+- **Folge-Slices:** [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt
+  den Audit-Nachweis am Runtime-Einstieg für Abhängigkeiten. Die produktive Standwahl liegt bei
+  [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+- **Risiken aus §6:** Die zugehörigen Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -39,20 +39,20 @@ Der Aufrufer liest ihn mit demselben Typ und Wert aus der persistenten Zeile.
 
 ## 2. Definition of Done
 
-- [ ] Der Blockspeicher liefert bestimmte Ausgangswerte als `ObjectValue`. Darstellbare Skalaraufrufe und
+- [x] Der Blockspeicher liefert bestimmte Ausgangswerte als `ObjectValue`. Darstellbare Skalaraufrufe und
       Altzeilen behalten ihre bisherigen Formen. SQL-NULL und pseudonymisierte Bestandsformen bleiben lesbar.
       Ein Wert außerhalb der alten Skalarform wird am alten Leseeinstieg ausdrücklich abgewiesen.
-- [ ] PostgreSQL prüft Einfügen, Lesen, Compare-and-Set, Blättern und Entfernen für die
+- [x] PostgreSQL prüft Einfügen, Lesen, Compare-and-Set, Blättern und Entfernen für die
       zusätzlichen Wertformen. Die Probe belegt fehlerfreies Lesen historischer Zeilen und
       Wertgleichheit für zwei zulässige Darstellungen desselben Dezimalwerts.
-- [ ] Die aktiven Blockleser für Ausgangswerte und reine Metadaten verarbeiten den vollständigen Vermerk.
+- [x] Die aktiven Blockleser für Ausgangswerte und reine Metadaten verarbeiten den vollständigen Vermerk.
       Der produktive Löschpfad entfernt ihn auch für portable Werte innerhalb der aufrufenden Transaktion.
-- [ ] `make gates` grün.
-- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` verankert.
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] `make gates` grün.
+- [x] Unabhängiger Review und Verifikation unter `docs/reviews/` verankert.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -92,18 +92,31 @@ und Verifikation bestehen. §7 hält den Lerneintrag und die Folgebeziehung zu S
 ## 6. Risiken und offene Punkte
 
 - Ein Leser könnte einen gespeicherten Wert, dessen Form er nicht kennt, als fehlenden Wert behandeln.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Der alte Leser weist die nicht darstellbare Zeile ausdrücklich ab und der portable Leser
+  erhält sie.
 - Eine gespeicherte Dezimalform könnte beim Lesen eine andere Vergleichssemantik erhalten.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. PostgreSQL belegt gleiche Fachwerte für zulässige verschiedene Dezimaldarstellungen.
 
 ## 7. Closure-Notiz
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slice:** [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der portable Speichervertrag hält Objektwerttypen und Wertsemantik
+  in der bestehenden Spalte fest. PostgreSQL belegt historische und neue Formen, bedingtes
+  Ersetzen, Blättern, Rollback und das Löschen von Vermerken.
+- **Was ging anders als geplant:** Die Nachschau ergänzte die Prüfung der UTF-16-Gültigkeit
+  skalarer Texte in beiden Richtungen. Die Spezifikation und die Betriebsdoku beschreiben,
+  wann der portable Port gilt und wie die Leser vor den Schreibern umgestellt werden.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-09-slice-319-code.md) ·
+  [Nachschau](../../../reviews/2026-12-09-slice-319-code-r2.md) ·
+  [Löschprobe](../../../reviews/2026-12-09-slice-319-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-319-verifikation.md).
+- **Steering-Loop-Eintrag:** Bei zusätzlicher persistenter Wertform alte Zeilen, neue Zeilen
+  und alte Leseaufrufe gemeinsam prüfen. Die Leseprobe unterscheidet einen fehlenden
+  Ausgangswert von einem vorhandenen Wert außerhalb des alten Wertebereichs.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-319.md).
+- **Folge-Slice:** [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
+  bindet die portable Baseline an die Rechteprüfung bei Vorschau und Rückschreibung.
+- **Risiken aus §6:** Die zugehörigen Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
