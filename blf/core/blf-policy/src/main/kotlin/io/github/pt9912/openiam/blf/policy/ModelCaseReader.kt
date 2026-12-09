@@ -176,11 +176,27 @@ internal class ModelCaseReader(
         val attribute = request.optional("attributeId")
         if ((snapshot == null) != (kind == ResourceKind.TENANT)) malformed(field.path, "unpassender Typbezug")
         if ((objectId != null) != (kind == ResourceKind.OBJECT)) malformed(field.path, "unpassender Objektbezug")
-        if (objectId != null && (snapshot?.typeId to objectId) !in objects) malformed(field.path, "unbekanntes Objekt")
+        requireObject(field, snapshot, objectId, objects)
         if (proposed != null && kind != ResourceKind.NEW) malformed(proposed.path, "Vorschlag nur bei NEW")
         val attrId = attribute?.let {
             property(snapshot ?: malformed(it.path, "Ressource führt keine Attribute"), it.text(), it.path).attributeId
         }
+        val (relationId, targetId) = relationQuestion(request, snapshot, objects)
+        val proposedRelations = proposedRelations(field, kind, snapshot?.typeId, objects)
+        return Resource(kind, snapshot?.typeId, objectId,
+            proposed = proposed?.let { attributes(it, checkNotNull(snapshot)) }, proposedRelations = proposedRelations,
+            attributeId = attrId, relationTypeId = relationId, targetId = targetId)
+    }
+
+    private fun requireObject(
+        field: ModelField, snapshot: SchemaSnapshot?, id: UUID?, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
+    ) {
+        if (id != null && (snapshot?.typeId to id) !in objects) malformed(field.path, "unbekanntes Objekt")
+    }
+
+    private fun relationQuestion(
+        request: ModelField, snapshot: SchemaSnapshot?, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
+    ): Pair<String?, UUID?> {
         val relation = request.optional("relationTypeId")
         val target = request.optional("targetRef")
         if ((relation != null) != (target != null)) {
@@ -191,10 +207,7 @@ internal class ModelCaseReader(
         if (targetId != null && (relations.targetTypes[relationId] to targetId) !in objects) {
             malformed(request.path, "unbekanntes Relationsziel")
         }
-        val proposedRelations = proposedRelations(field, kind, snapshot?.typeId, objects)
-        return Resource(kind, snapshot?.typeId, objectId,
-            proposed = proposed?.let { attributes(it, checkNotNull(snapshot)) }, proposedRelations = proposedRelations,
-            attributeId = attrId, relationTypeId = relationId, targetId = targetId)
+        return relationId to targetId
     }
 
     private fun proposedRelations(

@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -33,53 +34,61 @@ internal data class ModelRules(
     val relationTargets: Map<String, String>,
 ) {
     fun decide(request: PolicyRequest, view: PolicyReadView): Outcome {
-        if (request.subject.identity?.active == false) return Outcome.DENY
-        val identity = request.subject.identity?.let { UUID.fromString(it.identityId) }
-        val subject = identity?.let { view.find("identity", it) }
-        if (identity != null && subject == null) return Outcome.DENY
-        val resource = request.resource
-        val stored = if (resource.kind == ResourceKind.OBJECT) {
-            view.find(checkNotNull(resource.typeId), checkNotNull(resource.objectId)) ?: return Outcome.DENY
-        } else null
-        val targetType = relationTargets[resource.relationTypeId]
-        if (request.action.startsWith("relation.") && (targetType == null || resource.targetId == null)) {
-            return Outcome.DENY
-        }
-        val target = targetType?.let { type -> resource.targetId?.let { view.find(type, it) } }
-        if (resource.targetId != null && target == null) return Outcome.DENY
-        val values = ModelValues(
-            stored?.properties ?: resource.proposed.orEmpty(), subject?.properties, target?.properties,
-        )
-        val evaluation = ModelEvaluation(request, view, values, true)
-        val withDormant = decide(evaluation, request, identity, targetType)
+        val inputs = inputs(request, view) ?: return Outcome.DENY
+        val evaluation = ModelEvaluation(request, view, inputs.values, true)
+        val withDormant = decide(evaluation, request, inputs)
         if (!evaluation.graph.sawDormant) return withDormant
-        val withoutDormant = decide(ModelEvaluation(request, view, values, false), request, identity, targetType)
-        return if (withDormant == withoutDormant) withDormant
-            else if (withDormant == Outcome.DENY || withoutDormant == Outcome.DENY) Outcome.DENY else Outcome.HIDE
+        val withoutDormant = decide(ModelEvaluation(request, view, inputs.values, false), request, inputs)
+        if (withDormant == withoutDormant) return withDormant
+        return if (withDormant == Outcome.DENY || withoutDormant == Outcome.DENY) Outcome.DENY else Outcome.HIDE
     }
 
-    private fun decide(
-        evaluation: ModelEvaluation, request: PolicyRequest, identity: UUID?, targetType: String?,
-    ): Outcome {
+    private fun inputs(request: PolicyRequest, view: PolicyReadView): ModelInputs? {
+        val caller = request.subject.identity
+        if (caller?.active == false) return null
+        val identity = caller?.let { UUID.fromString(it.identityId) }
+        val subject = identity?.let { view.find("identity", it) ?: return null }
         val resource = request.resource
+        val resourceValues = resourceValues(view, resource) ?: return null
+        val targetType = relationTargets[resource.relationTypeId]
+        if (request.action.startsWith("relation.") && (targetType == null || resource.targetId == null)) return null
+        val target = resource.targetId?.let { view.find(targetType ?: return null, it) ?: return null }
+        return ModelInputs(identity, targetType, ModelValues(resourceValues, subject?.properties, target?.properties))
+    }
+
+    private fun resourceValues(view: PolicyReadView, resource: Resource): Map<String, ObjectValue>? =
+        if (resource.kind == ResourceKind.OBJECT) {
+            view.find(checkNotNull(resource.typeId), checkNotNull(resource.objectId))?.properties
+        } else resource.proposed.orEmpty()
+
+    private fun decide(evaluation: ModelEvaluation, request: PolicyRequest, inputs: ModelInputs): Outcome {
         val allowed = ArrayList<ModelRule>()
         var prohibited = false
         for (rule in rules) {
-            if (request.action !in rule.actions || !matchesResource(rule, request)) continue
-            if (rule.attributes != null && resource.attributeId !in rule.attributes) continue
-            if (rule.relationTypes != null && resource.relationTypeId !in rule.relationTypes) continue
-            if (!rule.prohibited && request.subject.process != null) continue
-            val permission = rule.permission == null || (identity != null && request.subject.roles.any {
-                rule.permission in it.permissions
-            })
-            val path = evaluation.path(rule.path, identity, rule.prohibited)
-            val condition = evaluation.matches(rule.condition, rule.prohibited)
-            val target = evaluation.target(rule.target, targetType, identity, rule.prohibited)
-            if (permission && path && condition && target) {
-                if (rule.prohibited) prohibited = true else allowed.add(rule)
-            }
+            if (!applies(rule, request) || !matches(rule, evaluation, request, inputs)) continue
+            if (rule.prohibited) prohibited = true else allowed.add(rule)
         }
         return result(request, prohibited, allowed)
+    }
+
+    private fun applies(rule: ModelRule, request: PolicyRequest): Boolean {
+        val resource = request.resource
+        if (request.action !in rule.actions || !matchesResource(rule, request)) return false
+        if (rule.attributes != null && resource.attributeId !in rule.attributes) return false
+        if (rule.relationTypes != null && resource.relationTypeId !in rule.relationTypes) return false
+        return rule.prohibited || request.subject.process == null
+    }
+
+    private fun matches(
+        rule: ModelRule, evaluation: ModelEvaluation, request: PolicyRequest, inputs: ModelInputs,
+    ): Boolean {
+        val permission = rule.permission == null || (inputs.identity != null && request.subject.roles.any {
+            rule.permission in it.permissions
+        })
+        val path = evaluation.path(rule.path, inputs.identity, rule.prohibited)
+        val condition = evaluation.matches(rule.condition, rule.prohibited)
+        val target = evaluation.target(rule.target, inputs.targetType, inputs.identity, rule.prohibited)
+        return permission && path && condition && target
     }
 
     private fun result(request: PolicyRequest, prohibited: Boolean, allowed: List<ModelRule>): Outcome {
@@ -103,6 +112,8 @@ internal data class ModelRules(
         if (rule.typeId == null) request.resource.kind == ResourceKind.TENANT
         else rule.typeId == request.resource.typeId
 }
+
+private data class ModelInputs(val identity: UUID?, val targetType: String?, val values: ModelValues)
 
 private data class ModelValues(
     val resource: Map<String, ObjectValue>,
