@@ -39,7 +39,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Abgrenzung**
 
-- Der normale Consumer und die Ermittlung der betroffenen Objekte gehören zu Slice 282.
+- [Slice 282](../done/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) liefert die Rückwärtssuche.
+  [Slice 277](slice-277-produktiven-nachrichteneingang-anbinden.md) bindet den Nachrichteneingang,
+  [Slice 288](slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) bindet den
+  normalen Calculation-Consumer und die Steuerdaten aus Relationsänderungen.
 
 ## 2. Definition of Done
 
@@ -52,7 +55,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ungesendete Zeilen und gesperrte Mandanten sind Gegenfälle.
 - [ ] Aufträge mit vereinigten Urhebern werden im selben Commit an die offenen Einträge gebunden. Wiederholung und
       verspätete Zustellung bleiben ohne doppelte Fachwirkung.
-- [ ] E2E-042 belegt den Entzug und die Abweisung `CAUSES_MISSING` .
+- [ ] E2E-042 belegt den Entzug, die Abweisung `CAUSES_MISSING` und das Ausbleiben des Prozessstarts.
+      Der gemeinsame Lauf verwendet den gebundenen Nachrichteneingang, die Relationsänderung und das aktive
+      Berechtigungsmodell. Davor lassen sich Auswahl, Transaktion und Wiederholung ohne Broker belegen.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

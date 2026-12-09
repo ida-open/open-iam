@@ -78,6 +78,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der skalare Relationslesepfad aus Slice 281 ist eingebaut.
+Die portable Wertart, die Typdeklaration und der Snapshot für Dezimallisten sind mit
+`REG-E2E-016` abgeglichen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -99,7 +101,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die produktive Wertform der Dezimalliste muss den Weg durch Laufzeit und Speicherung durchgängig tragen.
+- `REG-E2E-016` (SPEC-466) verlangt ein persistiertes berechnetes Dezimallistenattribut. Die geschlossenen
+  Listenformen in SPEC-001, SPEC-254 und SPEC-255 Nr. 1 führen bislang Text und Ganzzahlen. Der Architect
+  gleicht die drei Verträge ab und legt die Geltung von Präzision und Scale für Dezimalelemente fest.
+  Die produktive Probe verwirft Typersatz oder Werteverlust bei Rücklesen, Historie und Neuberechnung.
+- Der Positionsvergleich zählt jeden erreichten Weg, auch wenn zwei Wege dasselbe Objekt erreichen.
+  Eine vertauschte Kennungsvergabe, numerisch verschieden sortierte Texte und derselbe Wert über zwei
+  Pfade machen die Reihenfolge und die erhaltenen Duplikate prüfbar.
 
 ## 7. Closure-Notiz
 
