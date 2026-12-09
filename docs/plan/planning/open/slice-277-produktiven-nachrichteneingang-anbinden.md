@@ -105,6 +105,16 @@ Der Planstatus allein ersetzt den Beleg nicht.
   Broker-Rückstand. Bei nicht belegbarer Abarbeitung braucht die Bestandsübernahme einen eigenen fachlichen
   Wiederanlaufentscheid. SPEC-402 Nr. 3 g) und h) gilt ohne Umschreiben historischer Prüfwerte.
 
+**Vorabbeleg für das Erstprofil (2026-12-09):** `make durchstich` bestand auf Hauptstand `e6e48b4a6` mit
+der isolierten Ergänzung `MessageIntakeTransitionProbe`. Beide PostgreSQL-Fälle bestanden. Der erste Fall
+erzeugte das Schema mit `Referenzschema.registry(Basiskomposition.registry())` und las vor Anlage eines
+Mandanten oder Writers installationsweit null Outbox-Zeilen. Der zweite ließ den bestehenden Writer zwei
+Altzeilen mit dem Digest über den Body schreiben. Nach `markHandled` blieben beide ausstehend. `markSent`
+nahm genau die zweite Zeile aus der Auswahl. `trace` lieferte für beide den ursprünglichen Digest.
+Der Beleg gilt für das neu eingerichtete Profil. Die Übernahme eines Betreiberbestands folgt der gesonderten
+Freigabeprüfung oben. Die spätere Intake-Abweisung und die eventuelle Verarbeitung der Neuzeile werden mit
+dem Produktport geprüft.
+
 **Rückführungen:**
 
 - `in-progress` → `next`: Es zeigt sich, dass fachliche Rollenhandler oder eine Bestandsübernahme einen eigenen
