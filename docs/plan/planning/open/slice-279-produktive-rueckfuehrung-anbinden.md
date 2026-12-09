@@ -105,6 +105,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `blf-security`-Moduls und der Plan weist die realen Zugänge zu Policy, pseudonymisiertem Objekt, Tresor, Schlüsseln
 und Principal-Zuordnung aus. Der Fall ohne eingebundene Identitätsverwaltung verwendet den Principal aus dem
 Sicherheitskontext.
+Die produktiven Objekt- und Tresorwerte liefert
+[Slice 317](slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 
 **Rückführungen**
 

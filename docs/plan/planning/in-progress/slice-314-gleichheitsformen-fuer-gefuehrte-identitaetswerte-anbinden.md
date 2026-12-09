@@ -41,6 +41,9 @@ des Mandanten. Der Guard entscheidet über die registrierten Werte und die im se
   Mutationsphase, übrigen Quellschutz und Audit. Die Bindung der Gleichheitsformen steht diesem Slice
   und der Gleichheitsauswahl aus [Slice 305](../open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) zur Verfügung.
 - Vollständige Quellenläufe und ihre legitimen Schreibanlässe gehören nach SPEC-359 Nr. 7 zum IAM-Umfang der Welle 005.
+- Der [erfasste Schlüsselbestand](../open/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) ist
+  Bestandteil der produktiven Gleichheitsbindung. Reguläre Schreibvorgänge pseudonymisierter Werte trägt
+  [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 
 ## 2. Definition of Done
 
@@ -50,7 +53,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die produktive Mandantenbindung verwendet die spezifizierten Gleichheitsformen für die lesbaren
-      Schlüssel. Die Fälle tragen eine gespeicherte aktuelle und eine noch lesbare frühere Form desselben Werts.
+      Schlüssel aus dem erfassten Bestand. Die Fälle tragen eine gespeicherte aktuelle und eine noch lesbare
+      frühere Form desselben Werts.
 - [ ] Der fachliche Guard akzeptiert denselben geführten Wert. Eine Änderung oder Entfernung weist er mit
       `ATTRIBUTE_SOURCE_MANAGED` ab. PostgreSQL belegt Abweisungs-Audit und erhaltenen Fachbestand.
 - [ ] Fehlende oder nicht lesbare Schlüsselbindung liefert den vorgesehenen Fehler ohne geänderten
