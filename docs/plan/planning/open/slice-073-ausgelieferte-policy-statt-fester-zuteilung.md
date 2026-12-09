@@ -51,7 +51,7 @@ Compiler und lesende Policy am PostgreSQL-Bestand.
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
-[Slice 298](../next/slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) und
+[Slice 298](../in-progress/slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) und
 [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) liefern Principal, Schutz und
 produktive Access-Quellen. [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
 führt die geschützte Prozesszuweisung und den Entzug aus. Welle 004 nutzt dafür die Referenzinstallation ohne
