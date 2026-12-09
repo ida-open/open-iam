@@ -1,8 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.Principal
-import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
@@ -78,6 +77,8 @@ import io.github.pt9912.openiam.blf.api.WriteHandle
 import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.api.WrittenRelation
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.math.BigDecimal
@@ -122,6 +123,7 @@ class ObjectComponent(
     deletionVault: PseudonymVault? = null,
     private val readUnitOfWork: UnitOfWork = unitOfWork,
     versionProvenance: ObjectVersionProvenanceStore? = null,
+    private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
 ) : ObjectCommandPort, ObjectQueryPort {
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
     private val commands = ObjectCommandLedger(
@@ -147,7 +149,7 @@ class ObjectComponent(
             "typeId" to command.typeId, "schemaVersion" to command.schemaVersion,
             "relations" to command.relations.map(::additionContent),
         ), properties, command.relations.map { ProposedRelation(it.relationTypeId, it.targetId) })
-        return mutation(tenantId, ObjectCommandResultJson::read) { tx ->
+        return mutation(tenantId, context.correlationId, ObjectCommandResultJson::read) { tx ->
             val caller = resolveWriter(tx, context, tenantId, changes)
             val key = key(caller, "ObjectCommandPort.create", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
@@ -191,7 +193,7 @@ class ObjectComponent(
                     "expectedVersion" to it.expectedVersion)
             },
         ), properties)
-        return mutation(tenantId, ObjectCommandResultJson::read) { tx ->
+        return mutation(tenantId, context.correlationId, ObjectCommandResultJson::read) { tx ->
             val caller = resolveWriter(tx, context, tenantId, changes)
             val key = key(caller, "ObjectCommandPort.update", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
@@ -328,9 +330,9 @@ class ObjectComponent(
     }
 
     private fun <T> mutation(
-        tenantId: TenantId, readReplay: (String) -> T, work: (Transaction) -> T,
+        tenantId: TenantId, correlationId: String, readReplay: (String) -> T, work: (Transaction) -> T,
     ): T = try {
-        transaction(tenantId, work = work)
+        transaction(tenantId, correlationId, work = work)
     } catch (replay: ObjectCommandLedger.Replayed) {
         readReplay(replay.result)
     }
@@ -364,7 +366,7 @@ class ObjectComponent(
 
     override fun delete(context: SecurityContext, command: ObjectDeletion): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, emptySet())
-        return mutation(tenantId, ObjectCommandResultJson::read) { tx ->
+        return mutation(tenantId, context.correlationId, ObjectCommandResultJson::read) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.delete", command.commandId)
             val content = ObjectCommandContent(tenantId, command.typeId, mapOf(
@@ -417,7 +419,7 @@ class ObjectComponent(
 
     override fun createRelation(context: SecurityContext, command: RelationCreation): RelationWriteResult {
         val tenantId = checkForm(context, command.commandId, command.relationTypeId, emptySet())
-        return mutation(tenantId, ObjectCommandResultJson::readRelation) { tx ->
+        return mutation(tenantId, context.correlationId, ObjectCommandResultJson::readRelation) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.createRelation", command.commandId)
             val requested = RelationAddition(command.relationTypeId, command.targetId)
@@ -448,7 +450,7 @@ class ObjectComponent(
 
     override fun deleteRelation(context: SecurityContext, command: RelationDeletion): RelationWriteResult {
         val tenantId = checkForm(context, command.commandId, command.relationTypeId, emptySet())
-        return mutation(tenantId, ObjectCommandResultJson::readRelation) { tx ->
+        return mutation(tenantId, context.correlationId, ObjectCommandResultJson::readRelation) { tx ->
             val caller = resolveWriter(tx, context, tenantId)
             val key = key(caller, "ObjectCommandPort.deleteRelation", command.commandId)
             val content = ObjectCommandContent(tenantId, command.relationTypeId, mapOf(
@@ -535,7 +537,7 @@ class ObjectComponent(
     }
 
     private fun <T> readTransaction(context: SecurityContext, tenantId: TenantId, read: (Transaction, Caller) -> T): T =
-        transaction(tenantId, readUnitOfWork) { tx ->
+        transaction(tenantId, context.correlationId, readUnitOfWork) { tx ->
             if (modelAttributeChecks) counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             read(tx, authorization.resolve(tx, context, LockMode.SHARED))
         }
@@ -543,10 +545,8 @@ class ObjectComponent(
     /**
      * Prüft ohne Zugriff auf die Datenhaltung: Mandantenkontext und Form der Kennungen (SPEC-440 Nr. 5). Eine `typeId`
      * oder `attributeId` außerhalb der Form nach SPEC-253 Nr. 2 weist ohne Audit-Ereignis ab; in ein Ereignis gelangt
-     * damit allein eine Kennung dieser Form (SPEC-123 f)). Die `correlationId` ist eine UUID in Kleinschreibung
-     * (SPEC-042 h), SPEC-460 Nr. 4); eine andere Form weist ebenso ab, und ihr Wert steht in keiner Meldung.
-     *
-     * Grenze: ohne die Form nach `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494).
+     * damit allein eine Kennung dieser Form (SPEC-123 f)). Die Korrelationskennung folgt der installierten Form
+     * (SPEC-042 h), SPEC-494); ihr Wert steht in keiner Fehlermeldung.
      */
     private fun checkForm(
         context: SecurityContext,
@@ -557,9 +557,7 @@ class ObjectComponent(
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
-        if (!CORRELATION_ID.matches(context.correlationId)) {
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "correlationId hat nicht die Form nach SPEC-042 h)")
-        }
+        correlationIds.check(context.correlationId)
         if (commandId != null && !COMMAND_ID.matches(commandId)) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "commandId hat nicht die Form nach SPEC-443 Nr. 1")
         }
@@ -598,11 +596,8 @@ class ObjectComponent(
         ) { finish() }
     }
 
-    internal fun auditRejectedModel(tx: Transaction, job: RecalculationJob, failure: RejectedModelLoad) {
-        val now = clock.now()
-        val caller = Caller(job.tenantId, Principal("system", "recalculation", null),
-            Call(now, emptySet(), job.jobId.toString()))
-        val event = failure.stand.loadRejection(caller, failure.code, now, ids())
+    internal fun auditRejectedStand(tx: Transaction, job: RecalculationJob, stand: RejectedStand, code: ErrorCode) {
+        val event = stand.loadRejection(job.tenantId, job.jobId.toString(), code, clock.now(), ids())
         audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(event))
     }
 
@@ -662,9 +657,12 @@ class ObjectComponent(
      * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
      */
     private fun <T> transaction(
-        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+        tenantId: TenantId, correlationId: String, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
     ): T = try {
         attempts(tenantId, source, work)
+    } catch (failure: RejectedRulePackageLoad) {
+        reject(tenantId, failure.code,
+            failure.rejectedStand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
     } catch (rejection: AuditedAuthorizationRejection) {
         reject(tenantId, rejection.code, rejection.event)
     } catch (rejection: AuditedRejection) {
@@ -736,7 +734,6 @@ class ObjectComponent(
         val RECALCULATION_ACTOR = Actor("system", "recalculation")
 
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
-        private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
         /** Kennungen nach SPEC-253 Nr. 2 mit der Zeichengrenze nach SPEC-262. */
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")

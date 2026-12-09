@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
+import io.github.pt9912.openiam.blf.api.SchemaQueryPort
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
@@ -42,6 +43,7 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
+import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
@@ -54,6 +56,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
@@ -141,6 +144,8 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
  * (SPEC-441 Nr. 2 h)); [connections] öffnet eine neue Verbindung, [close] schließt den Vorrat, und [lease] umhüllt die
  * Leihe, etwa für eine Messung.
+ * [correlationIdTokenMaxLength] nimmt die optionale installationsweite Einstellung
+ * `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494). Ohne Angabe gilt die UUID-Form.
  * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
  * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
  * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
@@ -170,6 +175,7 @@ class Basiskomposition(
     private val processEventsFromBroker: Boolean = false,
     calculationMessaging: CalculationMessaging? = null,
     private val eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
+    correlationIdTokenMaxLength: String? = null,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
 
@@ -185,6 +191,8 @@ class Basiskomposition(
             throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
         }
     }
+
+    private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
 
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
@@ -234,6 +242,11 @@ class Basiskomposition(
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
+        correlationIds = correlationIds,
+    )
+    val schemaQueries: SchemaQueryPort = SchemaQuery(
+        unitOfWork, authorization, { typeRegistry.takeIf { initialized.get() } }, audit, counters,
+        correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
@@ -327,6 +340,7 @@ class Basiskomposition(
         relationAccess = typeRegistry.markings::portAccess,
         initialized = initialized::get,
         deletionVault = pseudonymVault,
+        correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
     )
 

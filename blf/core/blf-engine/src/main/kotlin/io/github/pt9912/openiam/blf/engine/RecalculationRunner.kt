@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
@@ -26,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.time.Duration
 import kotlin.random.Random
 
@@ -141,12 +143,7 @@ class RecalculationRunner(
             val now = clock.now()
             jobs.due(tx, tenantId, now, claimSize).mapNotNull { job ->
                 if (job.attempts >= maxAttempts) {
-                    jobs.update(
-                        tx,
-                        tenantId,
-                        job.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null),
-                        job.leaseVersion,
-                    )
+                    recoverExhausted(tx, job)
                     null
                 } else {
                     val taken = job.copy(
@@ -158,6 +155,27 @@ class RecalculationRunner(
                     taken.takeIf { jobs.update(tx, tenantId, it, job.leaseVersion) }
                 }
             }
+        }
+    }
+
+    /** Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). */
+    private fun recoverExhausted(tx: Transaction, job: RecalculationJob) {
+        val failure = if (job.status == RecalculationStatus.IN_PROGRESS) expireFailure(tx, job) else JobFailure()
+        if (failure != null) recordFailure(tx, job, failure)
+    }
+
+    private fun expireFailure(tx: Transaction, job: RecalculationJob): JobFailure? = try {
+        preparation.checkReloads(tx, job)
+        JobFailure()
+    } catch (failure: RejectedModelLoad) {
+        modelFailure(failure)
+    } catch (failure: RejectedRulePackageLoad) {
+        ruleFailure(failure)
+    } catch (failure: BlfException) {
+        when (failure.code) {
+            ErrorCode.RULE_SNAPSHOT_UNAVAILABLE -> JobFailure()
+            ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED -> null
+            else -> throw failure
         }
     }
 
@@ -178,11 +196,13 @@ class RecalculationRunner(
     } catch (fenced: Fenced) {
         JobOutcome.DISCARDED
     } catch (failure: RejectedModelLoad) {
-        fail(job, countsAttempt = false, rejectedModel = failure)
+        fail(job, modelFailure(failure))
+    } catch (failure: RejectedRulePackageLoad) {
+        fail(job, ruleFailure(failure))
     } catch (failure: RuntimeException) {
         if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
             JobOutcome.DISCARDED
-        else fail(job, countsAttempt = countsAttempt(failure))
+        else fail(job, JobFailure(countsAttempt(failure)))
     }
 
     private fun prepare(tx: Transaction, job: RecalculationJob): RecalculationPreparation.Prepared? {
@@ -255,36 +275,46 @@ class RecalculationRunner(
         else -> true
     }
 
-    /**
-     * Setzt den Auftrag nach `PENDING` mit Backoff bzw. nach `QUARANTINED`, per Compare-and-Set auf die `leaseVersion`
-     * der Übernahme. Ein ungezählter Fehler nimmt die Erhöhung dieser Übernahme zurück.
-     */
-    private fun fail(
-        job: RecalculationJob, countsAttempt: Boolean, rejectedModel: RejectedModelLoad? = null,
-    ): JobOutcome = try {
+    private data class JobFailure(
+        val countsAttempt: Boolean = true,
+        val rejection: Pair<RejectedStand, ErrorCode>? = null,
+    )
+
+    private fun modelFailure(failure: RejectedModelLoad) =
+        JobFailure(countsAttempt = false, rejection = failure.stand to failure.code)
+
+    private fun ruleFailure(failure: RejectedRulePackageLoad) =
+        JobFailure(countsAttempt(failure), failure.rejectedStand to failure.code)
+
+    private fun fail(job: RecalculationJob, result: JobFailure): JobOutcome = try {
         retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
             counters.lock(tx, job.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, job.tenantId)) return@retrying JobOutcome.RESTING
             val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
             if (current == null || !held(job, current)) return@retrying JobOutcome.DISCARDED
-            val next = if (countsAttempt && current.attempts >= maxAttempts) {
-                current.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
-            } else {
-                current.copy(
-                    status = RecalculationStatus.PENDING,
-                    attempts = if (countsAttempt) current.attempts else current.attempts - 1,
-                    leaseUntil = null,
-                    nextRunAt = clock.now().plus(backoff(current.attempts)),
-                )
-            }
-            if (!jobs.update(tx, job.tenantId, next, expectedLeaseVersion = job.leaseVersion)) {
-                return@retrying JobOutcome.DISCARDED
-            }
-            if (rejectedModel != null) writer.auditRejectedModel(tx, job, rejectedModel)
-            if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
+            recordFailure(tx, current, result)
         }
     } catch (failure: RuntimeException) {
         JobOutcome.DISCARDED
+    }
+
+    /** Schreibt Status per Lease-CAS und Ladeaudit atomar. Ein ungezählter Fehler nimmt die Erhöhung zurück. */
+    private fun recordFailure(tx: Transaction, current: RecalculationJob, result: JobFailure): JobOutcome {
+        val next = if (result.countsAttempt && current.attempts >= maxAttempts) {
+            current.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
+        } else {
+            current.copy(
+                status = RecalculationStatus.PENDING,
+                attempts = if (result.countsAttempt) current.attempts else current.attempts - 1,
+                leaseUntil = null,
+                nextRunAt = clock.now().plus(backoff(current.attempts)),
+            )
+        }
+        if (!jobs.update(tx, current.tenantId, next, expectedLeaseVersion = current.leaseVersion)) {
+            return JobOutcome.DISCARDED
+        }
+        result.rejection?.let { (stand, code) -> writer.auditRejectedStand(tx, current, stand, code) }
+        return if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
     }
 
     /** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Versuch − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
