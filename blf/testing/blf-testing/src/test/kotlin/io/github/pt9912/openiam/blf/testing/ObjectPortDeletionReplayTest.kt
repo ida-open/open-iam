@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -9,8 +9,6 @@ import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.testing.ObjectRights
-import io.github.pt9912.openiam.blf.testing.RelationDeclaration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -66,7 +64,7 @@ class ObjectPortDeletionReplayTest {
         component.update(context, empty)
         val legacyKey = state.commands.keys.single { it.commandId == empty.commandId }
         val legacy = state.commands.getValue(legacyKey).copy(subjects = listOf(id))
-        state.commands[legacyKey] = legacy
+        fixture.inTenant(tenant) { tx -> fixture.commands.put(tx, tenant, legacy) }
         component.delete(context, ObjectDeletion("delete", "item", id, 1))
 
         conflict { component.update(context, empty) }

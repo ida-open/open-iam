@@ -4,7 +4,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
-import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -120,7 +120,7 @@ class ObjectComponentTest {
             """"key":"00000000-0000-0000-0000-000000000001","labels":{"textList":["alpha-neu","beta-neu"]},""" +
             """"numbers":{"integerList":[6,7]},"phase":"OPEN","scheduledAt":{"dateTime":"2026-01-03T08:30:45.123456Z"}},""" +
             """"relations":[],"schemaVersion":null,"typeId":"identity"}"""
-        assertEquals(Sha256.hex(expected), state.commands.values.single().digest)
+        assertEquals(Sha256.hex(expected), state.commands.values.single().first.digest)
     }
 
     @Test
@@ -251,11 +251,8 @@ class ObjectComponentTest {
             "ObjectCommandPort.create", command.commandId)
         val previous = ObjectWriteResult(UUID.randomUUID(), 1, snapshot.version, emptyList(), emptyList())
         val recorded = Question("object.create", Resource(ResourceKind.NEW, "identity"))
-        val digest = content.fresh(setOf("secret"), keys)
-        state.commands[key] = CommandRecord(
-            key, Instant.EPOCH, digest.digest, digest.macKeyId, listOf(recorded),
-            ObjectCommandResultJson.write(previous), listOf(previous.objectId),
-        )
+        state.commands[key] = content.fresh(setOf("secret"), keys) to
+            CommandReplay(listOf(recorded), ObjectCommandResultJson.write(previous))
 
         assertEquals(previous, guarded.create(writer, command))
         val question = authorization.questions.last().resource
@@ -323,7 +320,7 @@ class ObjectComponentTest {
     fun `der Digest fuer einen alten skalaren Befehl behaelt seine Byteform`() {
         create()
         val oldJson = """{"properties":{"given_name":"Ada"},"relations":[],"schemaVersion":null,"typeId":"identity"}"""
-        assertEquals(Sha256.hex(oldJson), state.commands.values.single().digest)
+        assertEquals(Sha256.hex(oldJson), state.commands.values.single().first.digest)
     }
 
     @Test

@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -27,8 +28,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.testing.ObjectRights
-import io.github.pt9912.openiam.blf.testing.RelationDeclaration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -109,11 +108,13 @@ class ObjectPortMutationBoundaryTest {
 
     @Test
     fun `ein Tresorwert in einer älteren Objektversion bleibt bis zur Löschbereinigung erhalten`() {
-        val id = component.create(admin, ObjectCreation("source", "item", values)).objectId
-        val (key, stored) = state.objects.entries.single()
-        state.history[0] = tenant to stored.copy(properties = values + ("note" to PseudonymizedValue("ref")))
-        state.objects[key] = stored.copy(version = 2)
-        state.history += tenant to checkNotNull(state.objects[key])
+        val id = UUID.randomUUID()
+        val initial = ObjectInstance(tenant, id, "item", fixture.schemaVersion, 1,
+            values + ("note" to PseudonymizedValue("ref")))
+        fixture.inTenant(tenant) { tx ->
+            fixture.storage.insert(tx, tenant, initial)
+            assertTrue(fixture.storage.update(tx, tenant, initial.copy(version = 2, properties = values), 1))
+        }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
             component.delete(admin, ObjectDeletion("delete", "item", id, 2))
         }
@@ -166,11 +167,12 @@ class ObjectPortMutationBoundaryTest {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
         val other = component.create(admin, ObjectCreation("other", "item", values)).objectId
         val jobId = UUID.randomUUID()
-        state.jobs[tenant to jobId] = RecalculationJob(
+        val job = RecalculationJob(
             tenant, jobId, source, "item", RuleVersion("rules", "1.0.0"), source, 1,
             CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(admin.issuer, admin.principalId))),
             RecalculationStatus.PENDING, 0, Instant.EPOCH, 0, null,
         )
+        fixture.inTenant(tenant) { tx -> fixture.jobs.insert(tx, tenant, job) }
         rejected(ErrorCode.POLICY_UNAVAILABLE) {
             component.delete(admin, ObjectDeletion("delete-source", "item", source, 1))
         }
@@ -187,11 +189,11 @@ class ObjectPortMutationBoundaryTest {
             tenant, changeId, id, "name", null, null, id, 1, changeId,
             CauseSet.of(setOf(CauseOrigin.COMMAND), actors), jobs = null,
         )
-        state.openCauses += cause
+        fixture.inTenant(tenant) { tx -> fixture.jobs.addOpenCause(tx, tenant, cause) }
         val deletion = ObjectDeletion("delete", "item", id, 1)
         rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, deletion) }
         assertEquals(listOf(cause), state.openCauses)
-        state.openCauses.clear()
+        fixture.inTenant(tenant) { tx -> fixture.jobs.removeOpenCauses(tx, tenant, id) }
         assertEquals(2L, component.delete(admin, deletion).version)
     }
 
@@ -201,11 +203,11 @@ class ObjectPortMutationBoundaryTest {
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(admin.issuer, admin.principalId)))
         val block = RecalculationBlock(tenant, id, "note", TypedValue.Text("baseline"), emptyList(),
             causes, Instant.EPOCH, 1)
-        state.blocks += block
+        fixture.inTenant(tenant) { tx -> assertTrue(fixture.jobs.putBlock(tx, tenant, block, expectedVersion = null)) }
         val deletion = ObjectDeletion("delete", "item", id, 1)
         rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, deletion) }
         assertEquals(listOf(block), state.blocks)
-        state.blocks.clear()
+        fixture.inTenant(tenant) { tx -> assertTrue(fixture.jobs.removeBlock(tx, tenant, id, "note", 1)) }
         assertEquals(2L, component.delete(admin, deletion).version)
     }
 
@@ -329,10 +331,10 @@ class ObjectPortMutationBoundaryTest {
         assertEquals("audit", state.writes.last())
         assertEquals(listOf(source), state.deletions.map { it.objectId })
         assertEquals(setOf("OBJECT_DELETE", "RELATION_DELETE"), state.audit.takeLast(2).map { it.action }.toSet())
-        val removed = state.outbox.drop(start).map { it.second }.single { it.type == "RelationChanged.v2" }
+        val removed = state.outbox.drop(start).single { it.type == "RelationChanged.v2" }
         assertEquals(source.toString(), removed.key)
         assertEquals(relation.relationId, removed.aggregateId)
-        val body = JsonReader.read(removed.body.toString(Charsets.UTF_8)) as Map<*, *>
+        val body = JsonReader.read(removed.body) as Map<*, *>
         val payload = body["payload"] as Map<*, *>
         assertEquals("DELETED", payload["change"])
         assertEquals("2", payload["version"].toString())
