@@ -35,7 +35,9 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Ein wartender wertfreier Auftrag
-schließt anschließend ohne Rückschreibung ab.
+schließt anschließend ohne Rückschreibung ab. Eine PostgreSQL-Sperrprobe hält die spätere von zwei Urheberzeilen.
+Sie beobachtet, dass die Löschung an dieser Zeile wartet und der Workerabschluss am anderen Objekt an der früheren
+Zeile auf die Löschung wartet. Anschließend schließen beide ihre Transaktionen ab.
 
 Die lokale Neuberechnung ändert ein Endattribut über den öffentlichen Objektport. Der Vorwärtsscan des
 Testaufbaus belegt die Sollmenge der Aufträge über mehrere Seiten eingehender Kanten. Der Lauf prüft

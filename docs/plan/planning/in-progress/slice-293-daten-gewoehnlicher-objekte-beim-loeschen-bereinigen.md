@@ -46,6 +46,7 @@ Rechteprüfung und der atomare Entzug werttragender Befehlsdigests kommen aus
 - [ ] PostgreSQL belegt den Kernanteil von E2E-011 mit synthetischen Personendaten, einem noch geteilten Token
       und einer bereits bestehenden Outbox-Zeile. Die Gegenprobe erzwingt nach der Bereinigung einen Fehler
       und prüft nach dem Rollback denselben Ausgangsstand sowie die erfolgreiche Wiederholung.
+      Eine Sperrprobe beobachtet die gemeinsame Reihenfolge bei Löschung und Abschluss für verschiedene Objekte.
 - [ ] `make gates` und die drei Durchstichtests auf geprüftem Stand grün.
 - [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` belegt.
 - [ ] Betroffene Verträge und Sensorbindung nachgezogen.
@@ -73,6 +74,9 @@ mit einer Freigabe je gespeicherter Referenz. `D1`-Formen und deren Gleichheitst
 zum Objektspeicher. Eine fehlende Tresorbindung blockiert historische `T1`-Referenzen.
 Der Audit-Fehlerfall prüft Historie, Formen, Tresorzähler, Neuberechnungsdaten, alte Outbox,
 neues Ereignis, Löschprotokoll und Befehlsdigests in derselben PostgreSQL-Transaktion.
+Für die Sperrprobe hängt derselbe Auftrag für Objekt B an zwei Urhebern von Objekt A. Eine dritte Transaktion
+hält die spätere Zeile. Die Löschung von A hält dabei bereits die frühere, an der der Worker von B wartet.
+PostgreSQL meldet beide Wartebeziehungen vor der Freigabe der späteren Zeile.
 
 ## 4. Trigger
 
