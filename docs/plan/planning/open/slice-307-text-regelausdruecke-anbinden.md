@@ -39,7 +39,7 @@ Kanonisierungsregeln aus.
 
 - Die Operationen arbeiten mit Unicode-Codepunkten auf dem gegebenen Wert. Bei `toText` dient
   die kanonische Wertform des jeweiligen Typs nach SPEC-460 Nr. 4 und SPEC-443 Nr. 3.
-- Zahlkonvertierung trägt [Slice 306](../next/slice-306-numerische-regelausdruecke-anbinden.md).
+- Zahlkonvertierung trägt [Slice 306](../in-progress/slice-306-numerische-regelausdruecke-anbinden.md).
 
 ## 2. Definition of Done
 
