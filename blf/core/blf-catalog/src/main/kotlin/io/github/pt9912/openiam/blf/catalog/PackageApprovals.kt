@@ -191,7 +191,7 @@ internal class PackageApprovals(
         stand: RuleStand,
         received: ReceivedApproval,
         now: Instant,
-    ) {
+    ): Set<Actor> {
         checkBinding(tenantId, received)
         val (author, approver) = ApprovalRole.entries.map { role ->
             received.signatures.lastOrNull { it.role == role }
@@ -219,13 +219,12 @@ internal class PackageApprovals(
         fun principals(role: ApprovalRole, entry: AllowlistEntry) =
             received.signatures.filter { it.role == role && it.keyId == entry.keyId }.map { it.principal }.toSet() +
                 checkNotNull(entry.principal)
-        if (
-            principals(ApprovalRole.AUTHOR, authorKey).intersect(
-                principals(ApprovalRole.APPROVER, approverKey),
-            ).isNotEmpty()
-        ) {
+        val authors = principals(ApprovalRole.AUTHOR, authorKey)
+        val approvers = principals(ApprovalRole.APPROVER, approverKey)
+        if (authors.intersect(approvers).isNotEmpty()) {
             throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "derselbe Principal für beide Rollen")
         }
+        return authors + approvers
     }
 
     /**

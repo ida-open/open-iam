@@ -8,7 +8,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Worker der Neuberechnung im Prozess der Anwendung (SPEC-026, SPEC-279 Nr. 2 d)): [threads] Fäden rufen
- * `BackgroundWorkPort.runDue(RECALCULATION, ALL_TENANTS)`, bis nichts mehr fällig ist, und warten dann [idleWait]
+ * je eine Gruppe Aktivierungsaufträge und Neuberechnungen für `ALL_TENANTS` ab und warten dann [idleWait], wenn
+ * keine weitere Arbeit fällig ist
  * (mehr als 0; ein anderer Wert weist der Bau mit `IllegalArgumentException` ab). Ein
  * Fehler eines Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
  */
@@ -16,6 +17,7 @@ class RecalculationWorker(
     private val port: BackgroundWorkPort,
     private val threads: Int = RECALCULATION_WORKER_THREADS,
     private val idleWait: Duration = RECALCULATION_IDLE_WAIT,
+    private val activation: BackgroundWorkPort? = null,
 ) : AutoCloseable {
     private val running = mutableListOf<Thread>()
 
@@ -44,13 +46,9 @@ class RecalculationWorker(
 
     private fun loop() {
         while (!stopped) {
-            val more = try {
-                port.runDue(BackgroundWork.RECALCULATION, WorkScope.AllTenants).more
-            } catch (failure: RuntimeException) {
-                lastFailure.set(failure)
-                false
-            }
-            if (!more) {
+            val moreActivations = activation?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false
+            val moreRecalculations = run(port, BackgroundWork.RECALCULATION)
+            if (!moreActivations && !moreRecalculations) {
                 try {
                     Thread.sleep(idleWait.toMillis())
                 } catch (interrupted: InterruptedException) {
@@ -59,6 +57,13 @@ class RecalculationWorker(
                 }
             }
         }
+    }
+
+    private fun run(workPort: BackgroundWorkPort, work: BackgroundWork): Boolean = try {
+        workPort.runDue(work, WorkScope.AllTenants).more
+    } catch (failure: RuntimeException) {
+        lastFailure.set(failure)
+        false
     }
 
     /** Hält die Fäden an und wartet, bis jeder seinen laufenden Aufruf beendet hat. */
