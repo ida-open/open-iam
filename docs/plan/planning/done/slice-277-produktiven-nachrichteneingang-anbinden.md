@@ -34,7 +34,7 @@ Prüfwert und Urhebern und quittiert gegenüber dem Adapter zum spezifizierten Z
 **Abgrenzung:** [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) baut
 `MSG-CT-15` mit dem Mittel für eine ausstehende Verarbeitung und
 bindet den Fall an die Kernumsetzung. Dieser Slice liefert den transaktionalen Rollenanschluss für
-`recalculation`. [Slice 288](../next/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
+`recalculation`. [Slice 288](../in-progress/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
 verwendet ihn für den fachlichen Calculation-Consumer und belegt die gemeinsame Rückwärtssuche mit `E2E-002`.
 [Slice 278](../open/slice-278-produktive-prozessports-anbinden.md) trägt die
 `ExpectedEvent`-Vormerkung beim Prozesseingang und ihre Wiedervorlage an wartende Instanzen. Slice 289 trägt
