@@ -61,7 +61,8 @@ schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeu
 d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
 Der Quellschutzfall prüft Wertgleichheit und wertfreies Audit. Der fachliche Urheber steht in
 Versionsherkunft und Outbox. Die pseudonymisierte Abfrage prüft deterministische Form und Token mit
-beibehaltenem Objektstand, Tresorverweis und Befehls-Replay. Ein beim Provider fehlender erfasster
+beibehaltenem Objektstand, Tresorverweis und Befehls-Replay. Eine gewöhnliche Änderung führt das vorhandene
+Token mit einem zusätzlichen Versionsverweis fort. Ein beim Provider fehlender erfasster
 MAC-Schlüssel beendet den Vergleich wertfrei, auch wenn die gespeicherte Form weiterhin berechenbar ist.
 
 Die Schlüsselbestandsprobe liest erfasste gebrauchte MAC-Schlüssel auch nach erneuter Komposition.
@@ -85,7 +86,9 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
 offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Ein wartender wertfreier Auftrag
-schließt anschließend ohne Rückschreibung ab. Eine PostgreSQL-Sperrprobe hält die spätere von zwei Urheberzeilen.
+schließt anschließend ohne Rückschreibung ab. Beim Rückschreiben auf ein bestehendes Objekt zählt der Worker
+das beibehaltene Token in derselben Transaktion als weiteren Versionsverweis.
+Eine PostgreSQL-Sperrprobe hält die spätere von zwei Urheberzeilen.
 Sie beobachtet, dass die Löschung an dieser Zeile wartet und der Workerabschluss am anderen Objekt an der früheren
 Zeile auf die Löschung wartet. Anschließend schließen beide ihre Transaktionen ab.
 

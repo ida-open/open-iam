@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ObjectWriter
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -38,6 +39,7 @@ import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -57,6 +59,7 @@ class EngineObjectWriter(
     eventIds: () -> UUID = ids,
     versionProvenance: ObjectVersionProvenanceStore? = null,
     private val pseudonymEquality: PseudonymValueEquality? = null,
+    private val vault: PseudonymVault? = null,
 ) : ObjectWriter {
     internal val effects = ObjectWriteEffects(
         events, clock, eventIds, recalculation, versionProvenance,
@@ -103,8 +106,10 @@ class EngineObjectWriter(
     /** Die Vorschau führt bestätigte unveränderte Quellwerte in ihrer gespeicherten Form. */
     internal fun plan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
-        return PlannedObjectChange(bound.before, bound.proposed, bound.validated.comparedPseudonyms)
+        return PlannedObjectChange(bound.before, bound.proposed)
     }
+
+    internal fun comparedPseudonyms(handle: WriteHandle): Set<String> = owned(handle).validated.comparedPseudonyms
 
     internal fun unchangedPseudonyms(handle: WriteHandle): Set<String> = owned(handle).validated.unchangedPseudonyms
 
@@ -130,15 +135,11 @@ class EngineObjectWriter(
             ) to related(before.id)
         }
         val after = bound.proposed
-        if (unchangedPseudonyms.isNotEmpty() && snapshot.propertyDefinitions.any {
-                it.pseudonymization == Pseudonymization.TOKENIZED &&
-                    before?.properties?.get(it.attributeId) is PseudonymizedValue
-            }
-        ) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         if (recalculation?.changesModelInput(bound.tx, before, after) == true) {
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
         storeObject(bound.tx, snapshot, before, after)
+        addTokenReferences(bound.tx, after)
         val relations = related(after.id)
         val actor = bound.write.actors.single()
         val event = effects.write(
@@ -246,6 +247,27 @@ class EngineObjectWriter(
     private fun checkCommandValues(values: Map<String, ObjectValue?>) {
         if (values.values.any { it is PseudonymizedValue || it is UndeterminedValue }) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+    }
+
+    /** Jede geschriebene Version zählt ein beibehaltenes Token in derselben Transaktion (SPEC-236 Nr. 2). */
+    internal fun addTokenReferences(tx: Transaction, after: ObjectInstance) {
+        if (tx.scope != TransactionScope.Tenant(after.tenantId)) throw ScopeViolation()
+        val references = after.properties.mapNotNull { (attributeId, value) ->
+            val form = (value as? PseudonymizedValue)?.form ?: return@mapNotNull null
+            objectToken(form) { throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) }
+                ?.let { attributeId to it }
+        }
+        for ((attributeId, token) in references.sortedBy { it.first }) {
+            val store = vault ?: throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+            val context = AttributeContext(after.tenantId, after.typeId, attributeId)
+            try {
+                store.addRef(tx, after.tenantId, context, token)
+            } catch (failure: RuntimeException) {
+                if (failure is ScopeViolation) throw failure
+                if (failure is TransactionFailed && failure.kind != TransactionFailed.Kind.UNAVAILABLE) throw failure
+                throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+            }
         }
     }
 

@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationVerdict
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.WriteContext
@@ -27,14 +28,15 @@ class IdentityMutationGuard(records: RecordStore) : MutationGuard {
         if (context.path == WritePath.OBJECT_COMMAND && touchesManagedData(change)) {
             return MutationVerdict.Reject(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
         }
-        for ((before, after, comparedPseudonyms) in change.objects) {
+        for ((before, after) in change.objects) {
             if (before == null || after == null || before.typeId != "identity") continue
             val led = sources.led(tx, context.tenantId, before.id)
+            val compared = change.comparedPseudonymAttributes[MutationObjectReference(before.typeId, before.id)].orEmpty()
             for (id in led) {
                 val former = before.properties[id]
                 val proposed = after.properties[id]
                 if (former == proposed) continue
-                if (former is PseudonymizedValue && proposed != null && id !in comparedPseudonyms) {
+                if (former is PseudonymizedValue && proposed != null && id !in compared) {
                     return MutationVerdict.Reject(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
                 }
                 return MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED)

@@ -88,7 +88,8 @@ class ObjectDeletionCleanupDurchstichTest {
                 "retained", TYPE, mapOf("name" to TypedValue.Text("Fortbestehend")),
             )).objectId
             val change = UUID.randomUUID()
-            val job = waitingJob(removed, change, activateDeletionRule(app, tenant, caller, TYPE))
+            val stand = activateDeletionRule(app, tenant, caller, TYPE)
+            val job = waitingJob(removed, change, stand)
             seed(app, removed, retained, change, job)
             val deletion = ObjectDeletion("delete", TYPE, removed, 4)
 
@@ -127,8 +128,9 @@ class ObjectDeletionCleanupDurchstichTest {
             }.code)
 
             assertWorkerCompletesWithoutRestoringDeletedData(app, url, job.jobId)
+            assertWorkerRetainsToken(app, retained, stand)
 
-            assertEquals(3L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 2)).version)
+            assertEquals(4L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 3)).version)
             assertEquals(listOf(null, null), references(app))
         }
     }
@@ -153,6 +155,21 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(RecalculationStatus.COMPLETED, jobs.find(it, tenant, jobId, false)?.status)
         }
         assertEquals(beforeWork - JOBS, snapshot(url) - JOBS)
+    }
+
+    private fun assertWorkerRetainsToken(app: Basiskomposition, id: UUID, stand: RuleVersion) {
+        val job = waitingJob(id, id, stand)
+        app.unitOfWork.execute(scope) { jobs.insert(it, tenant, job) }
+        val claim = checkNotNull(app.recalculation.claim(tenant)).single()
+        assertEquals(job.jobId, claim.jobId)
+        assertEquals(JobOutcome.COMPLETED, app.recalculation.process(claim))
+        app.unitOfWork.execute(scope) { tx ->
+            val stored = checkNotNull(objects.find(tx, tenant, TYPE, id, false))
+            assertEquals(3L, stored.version)
+            assertTrue(stored.properties["summary"] == stored.properties["name"])
+            assertTrue(stored.properties["phone"] == PseudonymizedValue("T1.$SHARED"))
+        }
+        assertEquals(listOf(2L, null), references(app))
     }
 
     private fun assertFailedDeletes(

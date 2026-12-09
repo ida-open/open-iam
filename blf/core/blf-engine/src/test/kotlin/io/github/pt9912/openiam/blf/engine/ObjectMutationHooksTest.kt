@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
@@ -10,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
+import io.github.pt9912.openiam.blf.api.MutationCaller
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
@@ -43,10 +45,10 @@ class ObjectMutationHooksTest {
             return base.resolve(tx, context, LockMode.SHARED)
         }
 
-        override fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): Caller {
+        override fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller {
             phases += "Principal"
             if (contextRejected) throw BlfException(ErrorCode.IDENTITY_CONTEXT_MISMATCH)
-            return caller
+            return MutationCaller(caller, ActorRecord(caller.principal.issuer, caller.principal.principalId))
         }
     }
 
