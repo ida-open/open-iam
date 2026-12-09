@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.PackageSignature
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -14,6 +15,7 @@ import io.github.pt9912.openiam.blf.catalog.CatalogFixture.Companion.ISSUER
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Instant
@@ -279,6 +281,30 @@ class FreigabenachweisTest {
         fixture.records.rows = saved
         fixture.allowlist = fixture.allowlist.filter { it.keyId != "k-author" }
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { load(stand) })
+    }
+
+    @Test
+    fun `Aktivierung mit beschaedigtem Vorgaenger erfasst den versuchten Ladevorgang`() {
+        val (first, next) = second()
+        tamper("content") { body ->
+            if ("\"version\":\"1\"" in body) body.replace("\"trim\"", "\"lower\"") else body
+        }
+        val caller = fixture.context()
+
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code {
+            catalog.activate(caller, next.packageId, next.version, next.digest)
+        })
+        assertEquals(listOf(first), active())
+        val event = fixture.audit.last()
+        assertEquals("RULE_PACKAGE_CHANGE", event.action)
+        assertEquals(Actor("system", "catalog"), event.actor)
+        assertEquals("REJECTED" to ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.outcome to event.reasonCode)
+        assertEquals(caller.correlationId, event.correlationId)
+        val approval = checkNotNull(event.ruleApproval)
+        assertEquals(RuleApprovalTransition.LOADED, approval.transition)
+        assertEquals(first.version to first.digest, approval.version to approval.digest)
+        assertNull(approval.author)
+        assertNull(approval.approver)
     }
 
     private fun tamperSignature(role: ApprovalRole, earliest: Boolean) = tamper("signatures") {

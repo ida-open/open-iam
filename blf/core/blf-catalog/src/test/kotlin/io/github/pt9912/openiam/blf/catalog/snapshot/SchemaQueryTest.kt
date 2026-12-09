@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.ScalarsModule
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -132,6 +133,15 @@ class SchemaQueryTest {
         assertEquals(ErrorCode.TENANT_UNKNOWN, code { query.getType(context(tenantId = ""), "scalars") })
         assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code { query.listTypes(context(correlationId = "x")) })
         assertEquals(0, executions)
+    }
+
+    @Test
+    fun `der Schemaport nutzt die installierte Kennungsform vor dem Lesezugriff`() {
+        val tokenQuery = SchemaQuery(unitOfWork, authorization, { current }, correlationIds = CorrelationIdForm("36"))
+        val boundary = "A".repeat(36)
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code { tokenQuery.listTypes(context(correlationId = "$boundary:")) })
+        assertEquals(0, executions)
+        assertEquals(registry.snapshots, tokenQuery.listTypes(context(correlationId = boundary)))
     }
 
     @Test

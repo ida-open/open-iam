@@ -38,6 +38,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
@@ -63,7 +64,11 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Eigenständiger BLF-Einstieg mit echtem Modellkatalog und einer Registrierung ohne IAM-Identitätstyp. */
+/**
+ * Eigenständiger BLF-Einstieg mit Modellkatalog und einer Registrierung ohne IAM-Identitätstyp.
+ * [correlationIdTokenMaxLength] nimmt `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494).
+ * Ohne Angabe gilt die UUID-Form.
+ */
 class BlfModelComposition(
     connections: () -> Connection,
     val installationId: String,
@@ -72,10 +77,13 @@ class BlfModelComposition(
     workerCatalog: (CatalogView) -> CatalogView = { it },
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     clock: Clock = Clock(Instant::now),
+    correlationIdTokenMaxLength: String? = null,
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
     }
+
+    private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
 
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
@@ -105,6 +113,7 @@ class BlfModelComposition(
         clock, installationId, allowlist, counters, modelCompiler = policy,
         registry = REGISTRY,
         activationJobs = jobs::insertActivation,
+        correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,
@@ -128,6 +137,7 @@ class BlfModelComposition(
         initialized = initialized::get,
         deletionVault = pseudonymVault,
         readUnitOfWork = policyReads,
+        correlationIds = correlationIds,
         versionProvenance = store,
     )
     val recalculation = RecalculationRunner(

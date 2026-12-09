@@ -24,6 +24,8 @@ import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
+import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -83,9 +85,10 @@ class RecalculationTest {
         maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
         rights: RecalculationRightsSource = noRights,
         counter: CounterStore = SharedCounter,
+        ruleStands: RuleStands = stands,
         beforeFind: (TenantId) -> Unit = {},
     ) = RecalculationRunner(
-        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, stands, component, clock, counter, rights,
+        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, ruleStands, component, clock, counter, rights,
         leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
     )
 
@@ -416,23 +419,63 @@ class RecalculationTest {
     }
 
     @Test
-    fun `eine andere Arbeit und der Geltungsraum der Installation sind SCHEMA_VALIDATION_FAILED`() {
-        val codes = listOf(
-            { runner().runDue(BackgroundWork.CLEANUP, WorkScope.Tenant(a)) },
-            { runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Installation) },
-            { runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId("x"))) },
-        ).map { assertThrows<BlfException> { it() }.code }
-        assertEquals(listOf(ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.TENANT_UNKNOWN), codes)
+    fun `jede fremde Arbeit ist fuer die Umsetzung der Neuberechnung SCHEMA_VALIDATION_FAILED`() {
+        val worker = runner()
+        BackgroundWork.entries.filter { it != BackgroundWork.RECALCULATION }.forEach { work ->
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED,
+                assertThrows<BlfException> { worker.runDue(work, WorkScope.Tenant(a)) }.code, work.name)
+        }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED,
+            assertThrows<BlfException> { worker.runDue(BackgroundWork.RECALCULATION, WorkScope.Installation) }.code)
+        assertEquals(0, unitOfWork.attempts)
+        assertEquals(ErrorCode.TENANT_UNKNOWN,
+            assertThrows<BlfException> { worker.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId("x"))) }.code)
     }
 
     @Test
-    fun `ein Stand, dessen Inhalt nicht zum Digest passt, bricht die Mutation ab`() {
+    fun `falscher Digest verwirft die Mutation und erfasst den Stand mit der Korrelationskennung`() {
         val stand = catalog.activate(a, anzeige)
-        val list = catalog.active.getValue(a)
-        list[0] = list[0].copy(canonical = list[0].canonical.replace("\" \"", "\"-\""))
-        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { create() }.code)
-        assertEquals(0, state.objects.size)
-        check(stand.sequence == 1L)
+        damageCanonical()
+        val caller = context(a)
+        val command = ObjectCreation("c-1", "identity", names("Ada", "Lovelace"))
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+            assertThrows<BlfException> { component.create(caller, command) }.code)
+
+        assertTrue(state.objects.isEmpty() && state.outbox.isEmpty() && state.commands.isEmpty())
+        assertLoadRejection(stand, caller.correlationId)
+    }
+
+    @Test
+    fun `Neuberechnung mit falschem Digest belaesst den Wert und erfasst den fehlgeschlagenen Stand`() {
+        val stand = catalog.activate(a, anzeige)
+        val created = create()
+        damageCanonical()
+        val worker = runner(ruleStands = RuleStands(catalog, ProcessDeclarations(emptyList())))
+        val job = checkNotNull(worker.claim(a)).single()
+
+        assertEquals(JobOutcome.RETRY, worker.process(job))
+        assertEquals(1L, stored(created).version)
+        assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
+        assertLoadRejection(stand, job.jobId.toString())
+    }
+
+    private fun damageCanonical() {
+        val active = catalog.active.getValue(a)
+        active[0] = active[0].copy(canonical = active[0].canonical.replace("\" \"", "\"-\""))
+    }
+
+    private fun assertLoadRejection(stand: RuleStand, correlationId: String) {
+        val event = state.audit.filter { it.action == "RULE_PACKAGE_CHANGE" }.single()
+        assertEquals("REJECTED", event.outcome)
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.reasonCode)
+        assertEquals("system" to "catalog", event.actor.issuer to event.actor.principalId)
+        assertEquals(stand.packageId, event.objectRef.id)
+        assertEquals(correlationId, event.correlationId)
+        val approval = checkNotNull(event.ruleApproval)
+        assertEquals(RuleApprovalTransition.LOADED, approval.transition)
+        assertEquals(stand.version to stand.digest, approval.version to approval.digest)
+        assertNull(approval.author)
+        assertNull(approval.approver)
     }
 
     @Test

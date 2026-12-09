@@ -50,6 +50,8 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.ReadPackage
@@ -106,6 +108,7 @@ class RulePackageCatalog private constructor(
     private val modelCompiler: PolicyModelCompiler? = null,
     private val activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
     registry: TypeRegistry? = null,
+    private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
 ) : RuleCatalogPort, CatalogView {
     private val types = StaticCatalog(snapshots, registry)
     private val content = PackageContentReader(approvals, declarations)
@@ -123,9 +126,11 @@ class RulePackageCatalog private constructor(
         ids: () -> UUID = UUID::randomUUID,
         maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
         activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
+        correlationIds: CorrelationIdForm = CorrelationIdForm(),
     ) : this(
         unitOfWork, records, authorization, audit, snapshots, declarations, clock,
         PackageApprovals(installationId, allowlist), counters, ids, maxAttempts, activationJobs = activationJobs,
+        correlationIds = correlationIds,
     )
 
     /** Verwendet den übernommenen Stand für Empfang und Aktivierung, [legacyKeys] für unversionierte Belege. */
@@ -144,11 +149,13 @@ class RulePackageCatalog private constructor(
         modelCompiler: PolicyModelCompiler? = null,
         activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
         registry: TypeRegistry? = null,
+        correlationIds: CorrelationIdForm = CorrelationIdForm(),
     ) : this(
         unitOfWork, records, authorization, audit, snapshots, declarations, clock,
         PackageApprovals(installationId, legacyKeys, allowlist), counters, modelCompiler = modelCompiler,
         registry = registry,
         activationJobs = activationJobs,
+        correlationIds = correlationIds,
     )
 
     init {
@@ -472,8 +479,9 @@ class RulePackageCatalog private constructor(
                 text(state, "package_id"), text(state, "active_version"), text(state, "active_digest"),
                 long(state, "active_sequence"),
             )
-            val receipt = standReceipt(tx, tenantId, stand)
-            content.regular(tx, tenantId, stand, receipt).content.rules.toSet()
+            checkedLoad(stand) {
+                content.regular(tx, tenantId, stand, standReceipt(tx, tenantId, stand)).content.rules.toSet()
+            }
         }.orEmpty()
         return calculated.filterNot(old::contains).mapTo(sortedSetOf()) { it.typeId }
     }
@@ -510,14 +518,13 @@ class RulePackageCatalog private constructor(
         version: String,
     ): RuleStandContent? {
         if (isModel(tx, tenantId, packageId)) return null
-        val digest = lifecycleOf(tx, tenantId, packageId, version)
-            .singleOrNull { it.fields["status"] != text(DRAFT) }
-            ?.let { text(it, "digest") } ?: return null
-        val receipt =
-            records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
-            ?: return null
+        val lifecycle = lifecycleOf(tx, tenantId, packageId, version)
+            .singleOrNull { it.fields["status"] != text(DRAFT) } ?: return null
+        val digest = text(lifecycle, "digest")
+        val receipt = records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
+            ?: throw RejectedRulePackageLoad(RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         val stand = RuleStand(packageId, version, digest, long(receipt, "sequence"))
-        return RuleStandContent(stand, content.canonical(tx, tenantId, stand, receipt))
+        return checkedLoad(stand) { RuleStandContent(stand, content.canonical(tx, tenantId, stand, receipt)) }
     }
 
     /** Verifizierter veröffentlichter oder abgelöster Stand zur Sequenz eines Aktivierungsauftrags. */
@@ -590,8 +597,16 @@ class RulePackageCatalog private constructor(
             .let { records.find(tx, tenantId, LIFECYCLE, it).records }
 
     private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> {
-        val read = content.regular(tx, tenantId, stand, standReceipt(tx, tenantId, stand))
+        val read = checkedLoad(stand) { content.regular(tx, tenantId, stand, standReceipt(tx, tenantId, stand)) }
         return RuleChecker.check(read.content, ::snapshot, declarations)
+    }
+
+    private fun <T> checkedLoad(stand: RuleStand, load: () -> T): T = try {
+        load()
+    } catch (failure: BlfException) {
+        throw RejectedRulePackageLoad(stand, failure.code)
+    } catch (_: IllegalArgumentException) {
+        throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
     }
 
     private fun standReceipt(tx: Transaction, tenantId: TenantId, stand: RuleStand): Record = records.get(
@@ -638,9 +653,7 @@ class RulePackageCatalog private constructor(
     private fun checkForm(context: SecurityContext): TenantId {
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
-        if (!CORRELATION_ID.matches(context.correlationId)) {
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "correlationId hat nicht die Form nach SPEC-042 h)")
-        }
+        correlationIds.check(context.correlationId)
         return TenantId(tenant)
     }
 
@@ -673,6 +686,8 @@ class RulePackageCatalog private constructor(
         /** [work], eine [BlfException] daraus als Abweisung mit ihrem Code. */
         fun <T> unless(work: () -> T): T = try {
             work()
+        } catch (failure: RejectedRulePackageLoad) {
+            throw AuditedRejection(failure, failure.rejectedStand.loadRejection(caller, failure.code, clock.now(), ids()))
         } catch (failure: RejectedModelLoad) {
             throw AuditedRejection(failure, failure.stand.loadRejection(caller, failure.code, clock.now(), ids()))
         } catch (failure: BlfException) {
@@ -755,7 +770,6 @@ class RulePackageCatalog private constructor(
         private const val RETIRED = "RETIRED"
         private const val LIMIT = 1000
         private val DIGEST = Regex("sha256:[0-9a-f]{64}")
-        private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     }
 }
 

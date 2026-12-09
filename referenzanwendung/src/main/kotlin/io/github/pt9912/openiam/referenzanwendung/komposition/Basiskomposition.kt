@@ -44,6 +44,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
@@ -117,6 +118,8 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
  * Die Verbindungen zur Datenhaltung kommen aus einem Vorrat je Replikat in der Grundeinstellung [persistence]
  * (SPEC-441 Nr. 2 h)); [connections] öffnet eine neue Verbindung, [close] schließt den Vorrat, und [lease] umhüllt die
  * Leihe, etwa für eine Messung.
+ * [correlationIdTokenMaxLength] nimmt die optionale installationsweite Einstellung
+ * `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494). Ohne Angabe gilt die UUID-Form.
  * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
  * Mit [calculationMessaging] legt der verifizierte Nachrichteneingang die Neuberechnungsaufträge an. Die
  * Objektmutation hält dafür die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe
@@ -143,10 +146,13 @@ class Basiskomposition(
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
     calculationMessaging: CalculationMessaging? = null,
+    correlationIdTokenMaxLength: String? = null,
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
     }
+
+    private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
 
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
@@ -195,6 +201,7 @@ class Basiskomposition(
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
+        correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
@@ -255,6 +262,7 @@ class Basiskomposition(
         relationAccess = typeRegistry.markings::portAccess,
         initialized = initialized::get,
         deletionVault = pseudonymVault,
+        correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
     )
 

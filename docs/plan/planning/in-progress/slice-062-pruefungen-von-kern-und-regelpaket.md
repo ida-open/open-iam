@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) (Scope);
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
 
-**Berührte Spec-Stellen:** `SPEC-494` · `SPEC-460` · `SPEC-461` · `SPEC-041` · `SPEC-486`
+**Berührte Spec-Stellen:** `SPEC-042` · `SPEC-442` · `SPEC-494` · `SPEC-460` · `SPEC-461` · `SPEC-041` · `SPEC-486`
 
 **Verantwortlich:** Codex (Zweig `slice-062`).
 
@@ -79,9 +79,20 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-engine` (`ObjectComponent`, `RecalculationRunner`) | update | Form der Korrelationskennung, andere Arbeit |
-| `blf-rules` (`RuleChecker`), `blf-catalog` (`RulePackageCatalog`) | update | Prüfung nach der Sprache, Ereignis beim Laden |
-| Tests | neu / update | je Zusage ein Fall |
+| `blf-model`, `blf-engine`, `blf-catalog`, Referenzkompositionen | update | Ein installierter Parameter legt die Kennungsform für Objekt-, Schema- und Katalogports fest. Falsch konfigurierte Grenzen scheitern vor Datenzugriff. |
+| `blf-catalog`, `blf-engine` | update | Laden regulärer Stände reicht Stand und Fehler an den Transaktionseigner weiter. Objektmutation, Katalogaktivierung und Neuberechnung schreiben das Ladeereignis nach dem Rückrollen. |
+| Tests | update | Gemischte UUID, Token an der Grenze, ungültige Konfiguration, Ladefehler mit unverändertem Zustand, fremde Arbeit je Art. |
+
+Der Läufer der Neuberechnung implementiert nur `RECALCULATION`. Die Abweisung anderer Arten entspricht
+`SPEC-486` Nr. 3. Der Fall prüft jede übrige Art, den unzulässigen Geltungsraum und den unbekannten Mandanten.
+
+Die Prüfung der Regelsprache hängt an der Auswertung. Der Leser kennt derzeit `SET_CALCULATED_ATTRIBUTE` und
+`DECIDE`. Für `REJECT` fehlt die synchrone Validierung der betroffenen Schreibpfade. Für `REQUEST_ACTION` fehlen
+die Dekodierung, die Auswertung und die Wirkung im Ergebnis. Die Lieferpunkte bleiben bis zur Zerlegung offen.
+
+Die Katalognutzung durch Objektmutation, Katalogaktivierung und Neuberechnung trägt den Ladefehler zum jeweiligen
+Transaktionseigner. Offen sind die Ladewege von Prozessschritten und Aktivierungsaufträgen, die produktiven
+Runtime-Operationen sowie der flächendeckende Einsatz der Kennungsform an weiteren Driving Ports.
 
 ## 4. Trigger
 

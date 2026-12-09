@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -77,6 +78,19 @@ class BasiskompositionTest {
         }
         assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, basis.code)
         assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, model.code)
+    }
+
+    @Test
+    fun `beide Kompositionen weisen eine fehlerhafte Tokenhoechstlaenge vor der Datenhaltung ab`() {
+        val basis = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, correlationIdTokenMaxLength = "35")
+        }
+        val model = assertThrows<InitializationFailed> {
+            BlfModelComposition(untouched, "test", correlationIdTokenMaxLength = "129")
+        }
+        assertEquals(listOf(basis.code, basis.parameter), listOf(model.code, model.parameter))
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, basis.code)
+        assertEquals("CORRELATION_ID_TOKEN_MAX_LENGTH", basis.parameter)
     }
 
     @Test

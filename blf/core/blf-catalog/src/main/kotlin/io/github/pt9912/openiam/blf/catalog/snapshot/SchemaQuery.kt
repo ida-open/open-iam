@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 
 /**
  * Umsetzung von [SchemaQueryPort] über der Typregistratur (SPEC-255 Nr. 5). [registry] liefert die Registratur, sobald
@@ -34,6 +35,7 @@ class SchemaQuery(
     private val authorization: AuthorizationStep,
     private val registry: () -> TypeRegistry?,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
+    private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
 ) : SchemaQueryPort {
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -57,9 +59,7 @@ class SchemaQuery(
     private fun checkForm(context: SecurityContext): TenantId {
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
-        if (!CORRELATION_ID.matches(context.correlationId)) {
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "correlationId hat nicht die Form nach SPEC-042 h)")
-        }
+        correlationIds.check(context.correlationId)
         return TenantId(tenant)
     }
 
@@ -82,6 +82,5 @@ class SchemaQuery(
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         const val TRANSACTION_MAX_ATTEMPTS = 5
         private const val SCHEMA_READ = "schema.read"
-        private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     }
 }

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
@@ -26,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.time.Duration
 import kotlin.random.Random
 
@@ -178,7 +180,9 @@ class RecalculationRunner(
     } catch (fenced: Fenced) {
         JobOutcome.DISCARDED
     } catch (failure: RejectedModelLoad) {
-        fail(job, countsAttempt = false, rejectedModel = failure)
+        fail(job, countsAttempt = false, rejection = failure.stand to failure.code)
+    } catch (failure: RejectedRulePackageLoad) {
+        fail(job, countsAttempt = countsAttempt(failure), rejection = failure.rejectedStand to failure.code)
     } catch (failure: RuntimeException) {
         if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
             JobOutcome.DISCARDED
@@ -260,7 +264,7 @@ class RecalculationRunner(
      * der Übernahme. Ein ungezählter Fehler nimmt die Erhöhung dieser Übernahme zurück.
      */
     private fun fail(
-        job: RecalculationJob, countsAttempt: Boolean, rejectedModel: RejectedModelLoad? = null,
+        job: RecalculationJob, countsAttempt: Boolean, rejection: Pair<RejectedStand, ErrorCode>? = null,
     ): JobOutcome = try {
         retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
             counters.lock(tx, job.tenantId, CounterKey.Rights, CounterMode.SHARED)
@@ -280,7 +284,7 @@ class RecalculationRunner(
             if (!jobs.update(tx, job.tenantId, next, expectedLeaseVersion = job.leaseVersion)) {
                 return@retrying JobOutcome.DISCARDED
             }
-            if (rejectedModel != null) writer.auditRejectedModel(tx, job, rejectedModel)
+            rejection?.let { (stand, code) -> writer.auditRejectedStand(tx, job, stand, code) }
             if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
         }
     } catch (failure: RuntimeException) {
