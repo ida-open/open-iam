@@ -41,7 +41,7 @@ des Mandanten. Der Guard entscheidet über die registrierten Werte und die im se
   Mutationsphase, übrigen Quellschutz und Audit. Die Bindung der Gleichheitsformen steht diesem Slice
   und der Gleichheitsauswahl aus [Slice 305](../open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) zur Verfügung.
 - Vollständige Quellenläufe und ihre legitimen Schreibanlässe gehören nach SPEC-359 Nr. 7 zum IAM-Umfang der Welle 005.
-- Der [erfasste Schlüsselbestand](../in-progress/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) ist
+- Der [erfasste Schlüsselbestand](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) ist
   Bestandteil der produktiven Gleichheitsbindung. Reguläre Schreibvorgänge pseudonymisierter Werte trägt
   [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 
@@ -90,7 +90,7 @@ Writer-Vorschau. Der Befehlsdigest bezieht sich weiterhin auf die übergebenen W
 
 Der Vergleich prüft den am gespeicherten Wert oder an seinen Tresorsuchschlüsseln erkennbaren Bestand sowie
 den mandantenweit als gebraucht erfassten MAC-Schlüsselbestand nach SPEC-236 Nr. 4 und 5.
-[Slice 318](slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert dessen persistente Lesebindung.
+[Slice 318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert dessen persistente Lesebindung.
 Die Bindung setzt Schlüsselprovider und Persistenz voraus.
 [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 führt den Bestand im produktiven Pseudonymisierungslauf nach.
