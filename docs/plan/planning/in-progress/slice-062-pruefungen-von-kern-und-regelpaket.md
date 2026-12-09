@@ -126,8 +126,8 @@ dasteht.
   **Ausgang:** bei Closure.
 - Die Spezifikation sagt nicht, was ein Worker nach `SPEC-486` mit einem Fehler der Laufzeit (`java.lang.Error`) tut,
   der nach `SPEC-382` Nr. 1 b) den Aufrufer unverändert erreicht: weiterlaufen, Faden verlieren oder den Prozess
-  beenden. Richtung, wenn der Slice den Läufer berührt: Der Prozess endet, der Betrieb startet neu (fail-closed); den
-  Satz trägt dann `SPEC-486` bzw. `SPEC-531`, nicht der Code allein — **Ausgang:** bei Closure.
+  beenden. [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
+  trägt die offene Festlegung mit Betreiber und Architect. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
