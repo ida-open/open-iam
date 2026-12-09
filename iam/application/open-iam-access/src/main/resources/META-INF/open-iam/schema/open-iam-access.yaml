@@ -17,10 +17,40 @@ tables:
       state: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
       valid_from: { required: true, type: text }
+      valid_to: { timezone: true, type: datetime }
       version: { required: true, type: biginteger }
     indices:
       - { columns: [tenant_id, identity_id], name: iam_role_assignment_identity_id }
       - { columns: [tenant_id, live_key], name: iam_role_assignment_live_key, unique: true }
       - { columns: [tenant_id, role_id], name: iam_role_assignment_role_id }
+      - { columns: [tenant_id, state, valid_from], name: iam_role_assignment_start }
+      - { columns: [tenant_id, state, valid_to], name: iam_role_assignment_end }
     primary_key: [tenant_id, assignment_id]
+  iam_access_grant:
+    columns:
+      grant_id: { required: true, type: text }
+      end_reason: { type: text }
+      identity_id: { required: true, type: text }
+      live_key: { type: text }
+      offer_id: { required: true, type: text }
+      origin_causes: { required: true, type: text }
+      origin_kind: { required: true, type: text }
+      origin_principal: { type: text }
+      origin_request_id: { type: text }
+      relation_type_id: { required: true, type: text }
+      setters: { type: text }
+      state: { required: true, type: text }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      valid_from: { required: true, timezone: true, type: datetime }
+      valid_to: { timezone: true, type: datetime }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, identity_id], name: iam_access_grant_identity_id }
+      - { columns: [tenant_id, live_key], name: iam_access_grant_live_key, unique: true }
+      - { columns: [tenant_id, relation_type_id], name: iam_access_grant_relation_type_id }
+      - { columns: [tenant_id, target_id], name: iam_access_grant_target_id }
+      - { columns: [tenant_id, state, valid_from], name: iam_access_grant_start }
+      - { columns: [tenant_id, state, valid_to], name: iam_access_grant_end }
+    primary_key: [tenant_id, grant_id]
 version: '1.0.0'

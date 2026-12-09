@@ -159,3 +159,15 @@ belegt am zuvor konvertierten Bestand, dass die bestehenden Instanzwerte erhalte
 die neuen Frist-, Vormerkungs- und Auftragsfelder mit SQL-NULL beginnen. Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
 die übrigen Tabellen des Vorschritts. Starten Sie die neue Anwendung nach bestätigtem Commit.
+
+## Access-Daten für Policy-Leser ergänzen
+
+Erzeugen Sie das neutrale Access-Schema aus den Modulressourcen des installierten und des neuen Stands.
+Für dieses Paar verwenden Sie denselben Datei-gegen-Datei-Aufruf von d-migrate wie bei den
+Neuberechnungsaufträgen. Der Vorwärtsplan ergänzt `iam_role_assignment.valid_to`, die Zeitindizes und
+`iam_access_grant`. Bestehende Zuweisungen behalten ihre Version und bleiben mit `valid_to = NULL` unbefristet.
+
+Halten Sie die Access-Schreiber und Replikate vor der Anwendung des erzeugten Skripts an. Prüfen Sie
+den Plan an einer Kopie der Ausgangsdatenbank und wenden Sie das Skript in einer Transaktion an.
+Nach erfolgreichem Commit kann die neue Komposition die Access-Datenquellen binden.
+Die PostgreSQL-Integrationsprüfung beobachtet den Zugriff auf einen bereits vor der Ergänzung vorhandenen Satz.

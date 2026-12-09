@@ -39,6 +39,13 @@ class RecordPrincipalIdentity(
             ?: throw BlfException(ErrorCode.ACCESS_DENIED)
     }
 
+    /** Aktuelle Zuordnung für Stellungen im Katalog, einschließlich vorübergehend inaktiver Identitäten. */
+    fun assignedIdentity(tx: Transaction, tenantId: TenantId, principal: Actor): UUID? {
+        links.lock(tx, tenantId)
+        val link = links.find(tx, tenantId, principal)?.takeIf { it.formerPersonId == null } ?: return null
+        return link.identityId.takeIf { directory.includes(tx, tenantId, it) }
+    }
+
     override fun actorRecord(tx: Transaction, tenantId: TenantId, principal: Actor, at: Instant): ActorRecord {
         val identityId = resolve(tx, tenantId, principal, null, at)?.let { UUID.fromString(it.identityId) }
         return ActorRecord(principal.issuer, principal.principalId, identityId,

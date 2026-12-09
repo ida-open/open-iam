@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.Responsible
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
@@ -82,6 +83,11 @@ import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
+import io.github.pt9912.openiam.iam.access.OpenAccessRequests
+import io.github.pt9912.openiam.iam.access.RecordEffectiveRoles
+import io.github.pt9912.openiam.iam.access.RecordPlannedAccess
+import io.github.pt9912.openiam.iam.access.RoleResponsibilities
+import io.github.pt9912.openiam.iam.access.RoleOwnerSource
 import io.github.pt9912.openiam.iam.access.AssignmentGate
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
@@ -97,6 +103,7 @@ import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
+import io.github.pt9912.openiam.iam.identity.DormantPosition
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
@@ -109,6 +116,7 @@ import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import java.time.Instant
 import java.util.UUID
@@ -329,12 +337,40 @@ class Basiskomposition(
     /** Bindet die Principal- und Ruhenssicht mit Typregistratur und Schlüsselverwahrung des Betreibers. */
     fun identityReads(lookupKeys: LookupKeyProvider): ReferenceIdentityReads {
         if (registry?.snapshot("identity") == null) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
-        val identityRecords = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-identity"))
-        val directory = RecordIdentityDirectory(identityRecords, relations)
-        val principals = RecordPrincipalIdentity(identityRecords, directory, lookupKeys)
+        val (principals, dormancy) = identitySources(lookupKeys)
         val queries: ObjectQueryPort = objectPorts(IdentityReadAuthorization(authorization, principals))
-        return ReferenceIdentityReads(principals, RecordDormancy(identityRecords, lookupKeys),
-            object : ObjectQueryPort by queries {})
+        return ReferenceIdentityReads(principals, dormancy, object : ObjectQueryPort by queries {})
+    }
+
+    /** Bindet die Datenquellen für eine Policy-Komposition mit Access und der registrierten Identität. */
+    fun accessReads(
+        lookupKeys: LookupKeyProvider,
+        governance: Boolean = false,
+        requests: OpenAccessRequests? = null,
+    ): ReferenceAccessReads {
+        if (registry?.snapshot("identity") == null || registry.snapshot("role") == null ||
+            governance != (requests != null)
+        ) {
+            throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+        }
+        val accessRecords = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-access"))
+        val (principals, dormancy) = identitySources(lookupKeys)
+        val owners = RoleOwnerSource { tx, tenantId, roleId, principal ->
+            principals.assignedIdentity(tx, tenantId, principal)?.let { identityId ->
+                Responsible(identityId, dormancy.isDormant(tx, tenantId, DormantPosition.ROLE_OWNER, roleId, principal))
+            }
+        }
+        return ReferenceAccessReads(
+            RecordEffectiveRoles(accessRecords, objectStore, requests),
+            RecordPlannedAccess(accessRecords, objectStore, clock, requests),
+            RoleResponsibilities(objectStore, owners),
+        )
+    }
+
+    private fun identitySources(lookupKeys: LookupKeyProvider): Pair<RecordPrincipalIdentity, RecordDormancy> {
+        val records = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-identity"))
+        val directory = RecordIdentityDirectory(records, relations)
+        return RecordPrincipalIdentity(records, directory, lookupKeys) to RecordDormancy(records, lookupKeys)
     }
 
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */

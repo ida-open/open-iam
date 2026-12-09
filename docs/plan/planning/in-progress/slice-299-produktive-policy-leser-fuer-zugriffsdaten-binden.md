@@ -12,15 +12,18 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) ·
+[LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) ·
 [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
+[ADR-0028](../../adr/0028-persistenzschema-ableitung-der-schemadatei.md) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-308` Nr. 1 · `SPEC-314` Nr. 1 · `SPEC-315` Nr. 1 · `SPEC-316` · `SPEC-340` Nr. 2–3 ·
-`SPEC-382` Nr. 1 c) · `SPEC-386` Nr. 4 c) · `SPEC-388` Nr. 1 e) · `SPEC-446` Nr. 1–2.
+`SPEC-382` Nr. 1 c) · `SPEC-386` Nr. 4 c) · `SPEC-388` Nr. 1 e) · `SPEC-424` Nr. 1 · `SPEC-446` Nr. 1–2.
 
 **Verantwortlich:** Codex (Zweig `slice-299`).
 
@@ -87,7 +90,10 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `open-iam-access`, Schemaressource | Neu / Update | Access-eigene Rollen- und Zugriffsdaten. |
 | `open-iam-identity`-Lesebindung | Update | Mandantenbindung von Owner-Principal und Ruhenssicht aus 298. |
-| PostgreSQL-Durchstich und drei Port-Fallkataloge | Update | SPEC-388 Nr. 1 f), Isolation und Zeitgrenzen. |
+| `open-iam-domain` | Neu | Dekodierung der kanonischen Owner-Paare. |
+| Referenzkomposition und PostgreSQL-Durchstich | Update | Bindung, Isolation, Zeitgrenzen und neutrales Upgrade. |
+| BLF-Testkit | Update | Rollenkennungen der ISO-01-Fixtures passen zum registrierten Typ. |
+| Referenzdokumentation zum Schema-Upgrade | Update | Anlegen der nullable Endzeit für den bestehenden Bestand. |
 
 Der Reader nutzt `iam_role_assignment`, die freigegebene Rolle und die Access-eigene, neutrale
 Ressource `iam_access_grant` aus SPEC-316. `RoleGrant` folgt `Subject.roles`. `role_assignment` ist
@@ -96,6 +102,26 @@ kanonischen Form nach SPEC-308. Eine Ausfallantwort wird nach SPEC-441 weitergeg
 Governance-Antragsbeitrag wird über einen Vertrag in der Komposition gebunden. Der Governance-eigene
 RecordStore-Bestand bleibt dort. Die spätere Projektion schließt bei `planned` die bezeichnete
 Anfrage vor der Deduplikation aus.
+
+**Ist-Abgleich und Prüfplan**
+
+- Die Access-Ressource ergänzt `valid_to` und `iam_access_grant` in neutraler Form. Ein vorhandener
+  Zuweisungssatz ohne Endzeit bleibt unbefristet. Der Leser nutzt weder die Zuweisungsrelation noch den
+  Ausführungszeitpunkt des Arbeiters. PostgreSQL prüft Beginn und Ende mit einem noch vorgemerkten Satz.
+  Eine vor dem generierten Upgrade angelegte Zuweisung behält Beginndatum, Version und fehlendes Ende.
+- Die Zuordnungssicht übernimmt aus der Identity-Komposition aktuelle Principal-Zuordnungen und
+  Ruheeinträge. Mehrere Zuordnungen zu derselben Identität ergeben ein Paar. Der PostgreSQL-Aufbau
+  prüft einen Wechsel der Zuordnung, einen ruhenden und einen wirksamen Beitrag sowie den Lesefehler.
+- Die Scope-Prüfung läuft vor dem Lesen. PostgreSQL belegt gleiche Kennungen mit unterschiedlichen
+  Daten, in einem Mandanten unbekannte Kennungen und die Herkunft der ausstehenden Tripel.
+  Die Initialisierungsprüfung unterscheidet das Governance-freie Profil vom Profil mit Antragsquelle.
+  Die drei benannten ISO-01-Kataloge arbeiten mit PostgreSQL für Access- und Identity-Sätze. Am
+  Antragsvertrag liefert die Fixture offene Anträge beider Mandanten. Der JDBC-Zähler beobachtet jeden
+  Statement-Einstieg der geprüften Transaktion und damit den Scope-Wächter vor Datenzugriff.
+
+**Benannt statt gebaut:** Antragsdaten und die vier zugehörigen Datensatzpfade, Ablaufbearbeitung der Zugriffe,
+Schreibpfad für das Gültigkeitsende und produktiver Einsatz der ausgelieferten Policy.
+Letzteren übernimmt [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
 ## 4. Trigger
 
