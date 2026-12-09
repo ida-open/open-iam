@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-041 · SPEC-401 · SPEC-457 · SPEC-462.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-313`).
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
