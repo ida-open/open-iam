@@ -198,7 +198,9 @@ class RulePackageCatalog private constructor(
         try {
             val read = head.getOrThrow()
             if (!read.isModel) rejection.unless {
-                RuleChecker.check(RulePackageReader.read(read, declarations).content, ::snapshot, declarations)
+                val content = RulePackageReader.read(read, declarations).content
+                RuleChecker.checkCreationPaths(content)
+                RuleChecker.check(content, ::snapshot, declarations)
             }
             return read
         } catch (failure: PackageFormatException) {
@@ -455,6 +457,7 @@ class RulePackageCatalog private constructor(
                 .filter { it.packageId != stand.packageId }
                 .flatMap { graphOf(tx, tenantId, it) }
             val read = content.regular(tx, tenantId, stand, receipt, activating = true)
+            RuleChecker.checkCreationPaths(read.content)
             RuleChecker.checkTogether(others + RuleChecker.check(read.content, ::snapshot, declarations))
             val affected = affectedTypes(tx, tenantId, read, state)
             val causes = activationCauses(caller, signers)
