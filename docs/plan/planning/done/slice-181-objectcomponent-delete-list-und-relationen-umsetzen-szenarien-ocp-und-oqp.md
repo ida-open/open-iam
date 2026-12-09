@@ -71,7 +71,7 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
   `POLICY_UNAVAILABLE` ab. Werte im Tresor, auch in älteren Versionen, führen zu `PSEUDONYMIZATION_UNAVAILABLE`.
   Berechnungsvermerke mit ihrem Basiswert halten das Objekt ebenfalls im Bestand. Die Bereinigung der Aufträge,
   Urheber, Vermerke und Tresorreferenzen trägt
-  [Slice 293](../in-progress/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) nach SPEC-125 d).
+  [Slice 293](../done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) nach SPEC-125 d).
   Die Modulfolgen der Identitätslöschung trägt der Lebenszyklus.
 - Die allgemeinen OCP/OQP-Szenarien verwenden Speicher im Speicher. PostgreSQL-Durchstiche beobachten
   die Sperrfolge, den Digest-Entzug und die Initialisierungsgrenzen der gebundenen Kompositionen.
@@ -228,7 +228,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** [Slice 288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
   bindet Relationsänderungen an die Neuberechnung.
   [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) ergänzt die Rechteprüfung
-  für aktive Modelle. [Slice 293](../in-progress/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md)
+  für aktive Modelle. [Slice 293](../done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md)
   schließt die Bereinigung gespeicherter Neuberechnungsdaten und Tresorreferenzen an.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
