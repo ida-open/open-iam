@@ -343,7 +343,10 @@ class ObjectComponentTest {
         val (tenant, entry) = state.outbox.single()
         assertEquals(TenantId("a"), tenant)
         assertEquals("ObjectChanged.v2", entry.type)
-        assertEquals(Sha256.hex(entry.body), entry.messageDigest)
+        assertEquals(
+            OutboxMessageDigest.hex(entry.type, tenant.value, entry.eventId.toString(), entry.body),
+            entry.messageDigest,
+        )
         assertEquals("OBJECT_CREATE", state.audit.single().action)
         assertEquals(ResourceKind.NEW, authorization.questions.single().resource.kind)
     }

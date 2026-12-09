@@ -635,6 +635,11 @@ fun publish(message: OutboundMessage)
 fun interface MessageIntakePort {
 fun receive(subscription: String, message: InboundMessage): IntakeResult
 }
+interface LocalEventConsumer {
+val consumerId: String
+val types: Set<String>
+fun receive(message: InboundMessage): IntakeResult
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectValue.kt
 package io.github.pt9912.openiam.blf.api
 import java.math.BigDecimal

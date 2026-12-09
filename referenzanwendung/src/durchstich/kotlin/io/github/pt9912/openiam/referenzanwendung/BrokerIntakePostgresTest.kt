@@ -1,0 +1,333 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BrokerConsumers
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InitializationRequest
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LocalEventConsumer
+import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CAUSES
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CONSUMER
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.OBJECT
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.OCCURRED
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.OTHER
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.PROCESS
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.RECALCULATION
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.RELATION
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.eventId
+import java.nio.file.Path
+import java.sql.Connection
+import java.sql.DriverManager
+import java.sql.SQLException
+import java.time.Duration
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+
+/** Empfang am Driving Port mit produktivem Writer, realem Trace und transaktionalen Test-Rollen. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class BrokerIntakePostgresTest {
+    private lateinit var url: String
+
+    @BeforeAll
+    fun schema(@TempDir work: Path) {
+        url = installDerivedSchema("broker_intake", Referenzschema.registry(Basiskomposition.registry()), work)
+        DriverManager.getConnection(url).use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT count(*) FROM blf_outbox").use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals(0L, rows.getLong(1))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `vor Versand und nach Nutzinhaltentfall bis zur exakten Frist rollenbezogen zustellen`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-priority")
+        val message = fixture.message()
+        val expected = independentBrokerDigest(OBJECT, fixture.tenant.value, eventId(message).toString(), message.body)
+        assertEquals(expected, fixture.trace(message)?.messageDigest)
+        val port = fixture.port(mapOf(
+            BrokerKernelRole.PROCESS to fixture.handler("process") { delivery ->
+                assertEquals(CAUSES, delivery.causes)
+                assertEquals(OCCURRED, delivery.occurredAt)
+                assertEquals(eventId(message), delivery.eventId)
+                assertArrayEquals(message.body, delivery.body)
+                IntakeResult.ACKNOWLEDGE
+            },
+            BrokerKernelRole.RECALCULATION to fixture.handler("recalculation"),
+        ))
+        port.startWorkers()
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, message))
+        assertEquals(OCCURRED, fixture.trace(message)?.occurredAt)
+        assertNull(fixture.trace(message)?.sentAt)
+        assertEquals(1L, fixture.committed("process"))
+        fixture.markSent(message)
+        fixture.unit.execute(fixture.scope) { tx -> assertTrue(fixture.outbox.unsent(tx, fixture.tenant, null, 100).isEmpty()) }
+
+        fixture.now = OCCURRED.plus(Duration.ofDays(30)).minusNanos(1)
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(RECALCULATION, message))
+        assertEquals(1L, fixture.committed("recalculation"))
+        fixture.now = fixture.now.plusNanos(1)
+        rejection(fixture, port, RECALCULATION, message, "CAUSES_MISSING", OBJECT)
+        assertEquals(1L, fixture.committed("recalculation"))
+        assertEquals(1L, fixture.committed("process"))
+        assertEquals(expected, fixture.trace(message)?.messageDigest)
+        assertEquals(OCCURRED, fixture.trace(message)?.sentAt)
+    }
+
+    @Test
+    fun `Transportfelder Urheber und Mandant bestimmen die Reihenfolge der Abweisung`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-check")
+        val foreign = BrokerIntakePostgresFixture(url, "intake-foreign")
+        val message = fixture.message(id = UUID.fromString("abcdef00-0000-0000-0000-000000000001"))
+        val port = fixture.port(mapOf(
+            BrokerKernelRole.PROCESS to fixture.handler("process"),
+            BrokerKernelRole.RECALCULATION to fixture.handler("recalculation"),
+        ))
+        port.startWorkers()
+        val altered = message.body.copyOf().also { it[0] = 0 }
+        rejection(fixture, port, PROCESS, InboundMessage(OBJECT, message.headers, altered), "EVENT_MESSAGE_MISMATCH", OBJECT)
+        rejection(fixture, port, PROCESS, InboundMessage(RELATION, message.headers, message.body),
+            "EVENT_MESSAGE_MISMATCH", RELATION)
+        val upper = message.headers + ("messageId" to eventId(message).toString().uppercase())
+        rejection(fixture, port, PROCESS, InboundMessage(OBJECT, upper, message.body), "EVENT_MESSAGE_MISMATCH", OBJECT)
+        val wrongTenant = message.headers + ("tenantId" to foreign.tenant.value)
+        rejection(fixture, port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "CAUSES_MISSING", OBJECT)
+
+        val foreignSameId = foreign.message(id = eventId(message))
+        foreign.storedDigest(foreignSameId, fixture.trace(message)?.messageDigest)
+        rejection(fixture, port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "EVENT_MESSAGE_MISMATCH", OBJECT)
+        rejection(fixture, port, PROCESS, InboundMessage(OBJECT, message.headers - "tenantId", message.body),
+            "TENANT_CONTEXT_MISSING", OBJECT)
+        rejection(fixture, port, PROCESS, InboundMessage(OBJECT, message.headers + ("messageId" to "1-0-0-0-1"), message.body),
+            "unreadable", "unreadable")
+        rejection(fixture, port, PROCESS, InboundMessage("unregistered-type", message.headers, message.body),
+            "unreadable", "unreadable")
+
+        fixture.storedDigest(message, null)
+        rejection(fixture, port, PROCESS, message, "EVENT_MESSAGE_MISMATCH", OBJECT)
+        fixture.unreadableCauses(message)
+        rejection(fixture, port, PROCESS, InboundMessage(OBJECT, message.headers, altered), "CAUSES_MISSING", OBJECT)
+        assertEquals(0L, fixture.committed("process"))
+        assertEquals(0L, fixture.committed("recalculation"))
+        val before = fixture.observed.counts.size
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(RECALCULATION, InboundMessage(OTHER, emptyMap(), altered)))
+        assertEquals(IntakeResult.RETRY, port.receive("blf_wrong_process", message))
+        assertEquals(before, fixture.observed.counts.size)
+    }
+
+    @Test
+    fun `historischer Body Digest bleibt erhalten und wird im Intake abgewiesen`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-legacy")
+        val pending = fixture.message()
+        val sent = fixture.message()
+        val current = fixture.message()
+        for (old in listOf(pending, sent)) {
+            fixture.storedDigest(old, Sha256.hex(old.body))
+            fixture.unit.execute(fixture.scope) { tx ->
+                assertTrue(fixture.outbox.markHandled(tx, fixture.tenant, eventId(old), fixture.now))
+            }
+        }
+        fixture.markSent(sent)
+        val port = fixture.port(mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")))
+        port.startWorkers()
+        for (old in listOf(pending, sent)) {
+            rejection(fixture, port, PROCESS, old, "EVENT_MESSAGE_MISMATCH", OBJECT)
+            assertEquals(Sha256.hex(old.body), fixture.trace(old)?.messageDigest)
+        }
+        assertNull(fixture.trace(pending)?.sentAt)
+        assertEquals(OCCURRED, fixture.trace(sent)?.sentAt)
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, current))
+        assertEquals(1L, fixture.committed("process"))
+    }
+
+    @Test
+    fun `erklaerte Verbraucher erhalten eigene gepruefte Huellen und koennen eigene Transaktionen oeffnen`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-consumers")
+        val message = fixture.message()
+        val firstFails = AtomicBoolean(true)
+        val calls = mutableListOf<String>()
+        val traceparent = "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01"
+        val first = consumer("first", setOf(OBJECT)) { received ->
+            assertEquals(traceparent, received.headers["traceparent"])
+            assertEquals(setOf("tenantId", "messageId", "traceparent"), received.headers.keys)
+            assertArrayEquals(message.body, received.body)
+            received.body[0] = 0
+            calls += "first"
+            if (firstFails.getAndSet(false)) IntakeResult.RETRY else IntakeResult.ACKNOWLEDGE
+        }
+        val second = consumer("second", setOf(OBJECT, OTHER)) {
+            assertArrayEquals(message.body, it.body)
+            fixture.unit.execute(fixture.scope) { assertEquals(fixture.scope, it.scope) }
+            calls += "second"
+            IntakeResult.ACKNOWLEDGE
+        }
+        val valid = InitializationRequest(brokerConsumers = BrokerConsumers(listOf("first", "second")))
+        val binding = BrokerIntakePostgresFixture.binding(emptyMap(), valid, listOf(first, second))
+        assertEquals(mapOf(CONSUMER to listOf(OBJECT, OTHER).sorted()),
+            binding.subscriptions().associate { it.name to it.types })
+        val invalid = listOf(null, listOf("first"), listOf("first", "unexpected"), listOf("first", "first"))
+        for (ids in invalid) {
+            val request = InitializationRequest(brokerConsumers = ids?.let(::BrokerConsumers))
+            assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, assertThrows<InitializationFailed> {
+                BrokerIntakePostgresFixture.binding(emptyMap(), request, listOf(first, second))
+            }.code)
+        }
+        val port = fixture.port(emptyMap(), valid, listOf(first, second))
+        port.startWorkers()
+        val received = InboundMessage(OBJECT, message.headers + mapOf(
+            "traceparent" to traceparent, "untrusted-cause" to "fixture-secret",
+        ), message.body)
+        assertEquals(IntakeResult.RETRY, port.receive(CONSUMER, received))
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(CONSUMER, received))
+        assertEquals(listOf("first", "second", "first", "second"), calls)
+        assertEquals(listOf(BrokerSignalsProbe.Count("blf.events.delivery.failed",
+            mapOf("consumer" to "first", "event_type" to OBJECT))), fixture.observed.counts)
+        assertEquals("fixture-correlation", fixture.observed.logs.single().fields["correlation_id"])
+        assertNull(fixture.trace(message)?.sentAt)
+    }
+
+    @Test
+    fun `Speicherfehler bleibt wiederholbar und erreicht keinen Rollenhandler`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-read-failure")
+        val message = fixture.message()
+        val broken = object : OutboxStore by fixture.outbox {
+            override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID) =
+                throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        }
+        val port = fixture.port(mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")), adapter = broken)
+        port.startWorkers()
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        assertTrue(fixture.observed.counts.isEmpty())
+        assertEquals(0L, fixture.committed("process"))
+    }
+
+    @Test
+    fun `Annahme wartet auf Commit und der Stopp laesst laufende Zustellung zu Ende gehen`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-commit")
+        val message = fixture.message()
+        val enteredCommit = CountDownLatch(1)
+        val finishCommit = CountDownLatch(1)
+        val borrowed = AtomicInteger()
+        val work = PostgresUnitOfWork {
+            borrowed.incrementAndGet()
+            val connection = fixture.connection()
+            object : Connection by connection {
+                override fun commit() {
+                    enteredCommit.countDown()
+                    check(finishCommit.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                    connection.commit()
+                }
+            }
+        }
+        val port = fixture.port(mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")), work = work)
+        val malformed = InboundMessage("missing", emptyMap(), byteArrayOf())
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, malformed))
+        assertEquals(0, borrowed.get())
+        assertTrue(fixture.observed.counts.isEmpty())
+
+        port.startWorkers()
+        Executors.newSingleThreadExecutor().use { worker ->
+            val response = worker.submit<IntakeResult> { port.receive(PROCESS, message) }
+            try {
+                assertTrue(enteredCommit.await(COMMIT_DEADLINE, TimeUnit.SECONDS))
+                assertFalse(response.isDone)
+                assertEquals(0L, fixture.committed("process"))
+                assertEquals(1, port.pendingDeliveries())
+                port.stopWorkers()
+                port.startWorkers()
+                assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+                assertEquals(1, borrowed.get())
+            } finally {
+                finishCommit.countDown()
+            }
+            assertEquals(IntakeResult.ACKNOWLEDGE, response.get(COMMIT_DEADLINE, TimeUnit.SECONDS))
+        }
+        assertEquals(0, port.pendingDeliveries())
+        assertEquals(1L, fixture.committed("process"))
+        assertTrue(fixture.observed.counts.isEmpty())
+    }
+
+    @Test
+    fun `Rollen RETRY rollt zurueck und ein unbekannter Commit bleibt wiederholbar`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-rollback")
+        val message = fixture.message()
+        val firstFails = AtomicBoolean(true)
+        val handlers = mapOf(BrokerKernelRole.PROCESS to fixture.handler("process") {
+            if (firstFails.getAndSet(false)) IntakeResult.RETRY else IntakeResult.ACKNOWLEDGE
+        })
+        val lostConfirmation = AtomicBoolean(true)
+        val work = PostgresUnitOfWork {
+            val connection = fixture.connection()
+            object : Connection by connection {
+                override fun commit() {
+                    connection.commit()
+                    if (lostConfirmation.getAndSet(false)) throw SQLException("Commit-Bestätigung entzogen", "08006")
+                }
+            }
+        }
+        val port = fixture.port(handlers, work = work)
+        port.startWorkers()
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        assertEquals(0L, fixture.committed("process"))
+        assertEquals(IntakeResult.RETRY, port.receive(PROCESS, message))
+        assertEquals(1L, fixture.committed("process"))
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, message))
+        assertEquals(2L, fixture.committed("process"))
+        assertTrue(fixture.observed.counts.isEmpty())
+    }
+
+
+    private fun rejection(
+        fixture: BrokerIntakePostgresFixture,
+        port: BrokerMessageIntake,
+        subscription: String,
+        message: InboundMessage,
+        code: String,
+        label: String,
+    ) {
+        val before = fixture.observed.counts.size
+        assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(subscription, message))
+        val expected = mapOf("code" to code, "event_type" to label)
+        assertEquals(listOf(BrokerSignalsProbe.Count("blf.events.rejected", expected)),
+            fixture.observed.counts.drop(before))
+        assertEquals(expected, fixture.observed.logs.last().fields)
+        assertEquals(LogLevel.WARN, fixture.observed.logs.last().level)
+    }
+
+    private fun consumer(id: String, accepted: Set<String>, call: (InboundMessage) -> IntakeResult) =
+        object : LocalEventConsumer {
+            override val consumerId = id
+            override val types = accepted
+            override fun receive(message: InboundMessage) = call(message)
+        }
+    private companion object {
+        const val COMMIT_DEADLINE = 12L
+    }
+
+}

@@ -1,0 +1,133 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.InitializationParticipant
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.MessageIntakePort
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.util.UUID
+
+/** Nachrichteneingang nach SPEC-429 Nr. 6 und SPEC-402 Nr. 3. */
+class BrokerMessageIntake(
+    private val binding: BrokerIntakeBinding,
+    private val unitOfWork: UnitOfWork,
+    private val outbox: OutboxStore,
+    private val clock: Clock,
+    observability: ObservabilityPort,
+) : MessageIntakePort, InitializationParticipant {
+    private val admission = BrokerIntakeAdmission()
+    private val signals = BrokerIntakeSignals(observability, clock)
+
+    override fun startWorkers() = admission.start()
+
+    override fun stopWorkers() = admission.stop()
+
+    /** Annahmen, die nach einem Aufnahmestopp noch zu Ende laufen. */
+    fun pendingDeliveries(): Int = admission.pending()
+
+    override fun receive(subscription: String, message: InboundMessage): IntakeResult {
+        if (!admission.enter()) return IntakeResult.RETRY
+        return try {
+            receiveAdmitted(subscription, message)
+        } finally {
+            admission.leave()
+        }
+    }
+
+    private fun receiveAdmitted(subscription: String, message: InboundMessage): IntakeResult {
+        val role = binding.roles[subscription] ?: return IntakeResult.RETRY
+        return try {
+            if (message.type !in binding.knownTypes) reject(IntakeRejection.UNREADABLE)
+            if (message.type !in role.types) return IntakeResult.ACKNOWLEDGE
+            val delivery = BrokerDelivery.read(message)
+            val checked = unitOfWork.execute(TransactionScope.Tenant(delivery.tenantId)) { tx ->
+                if (role is IntakeRoleBinding.Kernel) role.handler.beforeTrace(tx, delivery.tenantId)
+                val event = verify(tx, delivery)
+                if (role is IntakeRoleBinding.Kernel && role.handler.receive(tx, event) != IntakeResult.ACKNOWLEDGE) {
+                    throw RetryDelivery()
+                }
+                event
+            }
+            if (role is IntakeRoleBinding.Consumers) deliverToConsumers(role, delivery, checked)
+            else IntakeResult.ACKNOWLEDGE
+        } catch (rejection: RejectedDelivery) {
+            val type = if (rejection.reason == IntakeRejection.UNREADABLE) "unreadable" else message.type
+            signals.rejected(type, rejection.reason)
+            IntakeResult.ACKNOWLEDGE
+        } catch (failure: RuntimeException) {
+            IntakeResult.RETRY
+        }
+    }
+
+    private fun verify(tx: Transaction, delivery: BrokerDelivery): VerifiedBrokerEvent {
+        val trace = outbox.trace(tx, delivery.tenantId, delivery.eventId) ?: reject(IntakeRejection.CAUSES_MISSING)
+        val causes = trace.causes ?: reject(IntakeRejection.CAUSES_MISSING)
+        if (trace.sentAt?.let { clock.now() >= it.plus(binding.retention) } == true) {
+            reject(IntakeRejection.CAUSES_MISSING)
+        }
+        if (trace.messageDigest == null || trace.messageDigest != delivery.digest()) {
+            reject(IntakeRejection.EVENT_MESSAGE_MISMATCH)
+        }
+        return VerifiedBrokerEvent(
+            delivery.tenantId, delivery.eventId, delivery.type, delivery.body, trace.occurredAt, causes,
+        )
+    }
+
+    private fun deliverToConsumers(
+        role: IntakeRoleBinding.Consumers,
+        delivery: BrokerDelivery,
+        checked: VerifiedBrokerEvent,
+    ): IntakeResult {
+        var complete = true
+        for (consumer in role.participants) {
+            if (checked.type !in consumer.types) continue
+            val result = try {
+                consumer.port.receive(delivery.hull())
+            } catch (failure: RuntimeException) {
+                IntakeResult.RETRY
+            }
+            if (result != IntakeResult.ACKNOWLEDGE) {
+                signals.deliveryFailed(consumer.id, checked)
+                complete = false
+            }
+        }
+        return if (complete) IntakeResult.ACKNOWLEDGE else IntakeResult.RETRY
+    }
+
+    private class RetryDelivery : RuntimeException()
+}
+
+/** Lokales Aufnahmesignal der Initialisierung. Ein Stopp bleibt auch bei verspätetem Startsignal wirksam. */
+private class BrokerIntakeAdmission {
+    private enum class State { WAITING, ACCEPTING, STOPPED }
+
+    private val monitor = Any()
+    private var state = State.WAITING
+    private var count = 0
+
+    fun start() = synchronized(monitor) {
+        if (state == State.WAITING) state = State.ACCEPTING
+    }
+
+    fun stop() = synchronized(monitor) {
+        state = State.STOPPED
+    }
+
+    fun enter(): Boolean = synchronized(monitor) {
+        if (state != State.ACCEPTING) return false
+        count++
+        true
+    }
+
+    fun leave() {
+        synchronized(monitor) { count-- }
+    }
+
+    fun pending(): Int = synchronized(monitor) { count }
+}

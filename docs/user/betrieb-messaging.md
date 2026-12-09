@@ -228,6 +228,21 @@ abzuholen und zu bestätigen, und dass keine andere Dienstidentität die Antwort
 | Logeintrag `WARN` mit Ziel und Einstellung, Anwendung bereit | Die nachgeholte Prüfung scheitert und wird wiederholt | Die genannte Einstellung korrigieren |
 | `MESSAGING_CONFIGURATION_INVALID` | Zwei Messaging-Adapter sind gebunden | Nur einen binden |
 
+### Nachrichteneingang im Kern
+
+Eine Brokerkomposition bindet `BrokerIntakeBinding` zur Konfigurationsphase und
+`BrokerMessageIntake` als `MessageIntakePort` und `InitializationParticipant`. Die Bindung liefert dem
+Adapter die Abonnementnamen und Typmengen zur Prüfung. Sie führt `process` und `recalculation`
+ausschließlich für gebundene Fachhandler. Der Start und Stopp der Aufnahme folgen den Lebenszyklussignalen.
+Der Adapter beginnt den Empfang nach erfolgreicher Brokerprüfung.
+
+Der Port liest Urheber und Zeit aus der Outbox im Mandanten des empfangenen Headers. Er prüft die
+Aufbewahrungsfrist und anschließend den Digest über Typ, die beiden Identifikationsheader und den
+unveränderten Body. Beim Kernhandler gehören Prüfung und Wirkung in dieselbe Transaktion. Erklärte
+Verbraucher erhalten die geprüfte Hülle nach diesem Prüfcommit und dürfen eigene Driving Ports aufrufen.
+Der Adapter quittiert erst nach `ACKNOWLEDGE` des Ports. Bei einer erneuten Zustellung können auch
+bereits erfolgreiche Verbraucher wieder aufgerufen werden.
+
 ## Zur Zustellung im Prozess zurückkehren
 
 **Wann:** Die Installation gilt als Broker nutzend, weil `initialize` eines Prozesses mit Messaging-Adapter erfolgreich
