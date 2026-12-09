@@ -4,8 +4,10 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -36,6 +38,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 internal class CalculationGraphFixture(
     database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false, leafRule: Boolean = false,
     private val processEventsFromBroker: Boolean = false,
+    clock: Clock = Clock(Instant::now), cleanupBatchSize: Int = 500,
 ) : AutoCloseable {
     private val registry = Basiskomposition.registry(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -44,13 +47,15 @@ internal class CalculationGraphFixture(
     private val outbox = PostgresOutboxStore()
     private val url = installDerivedSchema(database, Referenzschema.registry(registry), work)
     val publisher = ProbeBrokerPublisher()
+    val signals = BrokerSignalsProbe()
     val app = Basiskomposition(
         { DriverManager.getConnection(url) },
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
             if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
         registry = registry, processEventsFromBroker = processEventsFromBroker,
-        calculationMessaging = if (broker) CalculationMessaging(publisher, BrokerSignalsProbe()) else null,
+        calculationMessaging = if (broker) CalculationMessaging(publisher, signals) else null,
+        clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
     )
     val commands = app.commands
 
@@ -103,6 +108,17 @@ internal class CalculationGraphFixture(
 
     fun processes(tenant: TenantId = TENANT) =
         app.processQueries.list(caller(tenant = tenant), ProcessInstanceFilter(definitionId = PROCESS)).items
+
+    fun markSent(row: OutboxEntry, sentAt: Instant) = inTenant(TENANT) { tx ->
+        outbox.markSent(tx, TENANT, row.eventId, sentAt)
+    }
+
+    fun purgeSent(sentUntil: Instant) = inTenant(TENANT) { tx -> outbox.purgeSent(tx, TENANT, sentUntil, 100) }
+
+    fun suspendTenant(tenant: TenantId) = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+        val current = checkNotNull(app.tenants.find(tx, tenant, LockMode.EXCLUSIVE))
+        app.tenants.update(tx, current.copy(state = TenantState.SUSPENDED, version = current.version + 1), current.version)
+    }
 
     fun list(tenant: TenantId = TENANT) = inTenant(tenant) { tx -> jobs.list(tx, tenant, null, null, null, 100) }
 

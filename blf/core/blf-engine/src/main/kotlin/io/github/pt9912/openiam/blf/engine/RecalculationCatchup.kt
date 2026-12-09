@@ -1,0 +1,133 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/** Holt Änderungen nach, deren Outbox-Ereignis nicht mehr wirken kann (SPEC-402 Nr. 3 c), SPEC-486). */
+class RecalculationCatchup(
+    private val unitOfWork: UnitOfWork,
+    private val tenants: TenantRegistry,
+    private val counters: CounterStore,
+    private val jobs: RecalculationStore,
+    private val outbox: OutboxStore,
+    private val objects: ObjectStoreReads,
+    private val scheduler: RecalculationScheduler,
+    private val clock: Clock,
+    private val initialized: () -> Boolean,
+    private val retention: Duration,
+    private val groupSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
+    private val objectType: (Transaction, TenantId, UUID) -> String? = objects::typeOf,
+) : BackgroundWorkPort {
+    init {
+        RuleActivationWork.validateGroupSize(groupSize)
+    }
+
+    override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        if (work != BackgroundWork.RECALCULATION_CATCHUP) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
+        }
+        return when (scope) {
+            is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
+            WorkScope.AllTenants -> allTenants()
+            WorkScope.Installation ->
+                throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
+        }
+    }
+
+    private fun allTenants(): WorkResult {
+        val listed = execute(TransactionScope.Installation) { tenants.list(it, TenantState.ACTIVE) }
+        var processed = 0
+        var more = false
+        var failed = false
+        for (tenant in listed.sortedBy { it.tenantId.value }) {
+            try {
+                val result = runTenant(tenant.tenantId, unknownIsError = false)
+                processed += result.processed
+                more = more || result.more
+            } catch (failure: BlfException) {
+                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
+                failed = true
+            }
+        }
+        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        return WorkResult(processed, more)
+    }
+
+    private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult =
+        execute(TransactionScope.Tenant(tenantId)) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
+            if (unknownIsError && (tenant == null || tenant.state == TenantState.DELETED)) {
+                throw BlfException(ErrorCode.TENANT_UNKNOWN)
+            }
+            if (tenant?.state != TenantState.ACTIVE) return@execute WorkResult(0, false)
+            val due = select(tx, tenantId, clock.now())
+            val processed = due.take(groupSize).sortedBy { it.objectId.toString() }.count {
+                scheduler.catchUp(tx, tenantId, it, objects, objectType)
+            }
+            WorkResult(processed, due.size > groupSize)
+        }
+
+    /** Ein Arbeitselement bindet alle Eingaben derselben Änderung in einem Commit. */
+    private fun select(tx: Transaction, tenantId: TenantId, now: Instant): List<OpenInputCause> {
+        val due = mutableListOf<OpenInputCause>()
+        var after: OpenInputCause? = null
+        var previous: UUID? = null
+        do {
+            val page = jobs.unattachedCauses(tx, tenantId, after, groupSize)
+            for (input in page) {
+                if (input.changeId == previous) continue
+                previous = input.changeId
+                if (expired(tx, tenantId, input.eventId, now)) {
+                    due += input
+                    if (due.size > groupSize) return due
+                }
+            }
+            after = page.lastOrNull()
+        } while (page.size == groupSize)
+        return due
+    }
+
+    private fun expired(tx: Transaction, tenantId: TenantId, eventId: UUID?, now: Instant): Boolean {
+        val trace = eventId?.let { outbox.trace(tx, tenantId, it) } ?: return true
+        return trace.sentAt?.let { now >= it.plus(retention) } ?: false
+    }
+
+    private fun <T> execute(scope: TransactionScope, action: (Transaction) -> T): T {
+        val maximum = ObjectComponent.TRANSACTION_MAX_ATTEMPTS
+        repeat(maximum) { attempt ->
+            try {
+                return unitOfWork.execute(scope, action)
+            } catch (failure: TransactionFailed) {
+                if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt + 1 == maximum) {
+                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+                }
+            }
+        }
+        error("Die Anzahl der Transaktionsversuche ist positiv")
+    }
+}
