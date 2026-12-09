@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
@@ -403,6 +404,36 @@ class AuditVerifierDurchstichTest {
             it.contains("\"tenantId\":\"audit-records\"") && it.contains("\"result\":\"NOT_EXECUTED\"")
         })
         assertFalse(sqlFailure.second.contains("HASH_MISMATCH"))
+    }
+
+    @Test
+    fun `Operator-JVM meldet allein die Prüfpunktverspätung mit Fenster und Exit 0`() {
+        val db = derived("audit_verify_operator_notice")
+        db.tenant(tenant, TenantState.ACTIVE)
+        db.append(db.draft(scope, 1), auditVerifyTime)
+        val first = db.appendCheckpoint(scope, auditVerifyTime.plusSeconds(5))
+        val next = db.appendCheckpoint(scope, first.signedAt.plus(Duration.ofHours(24)).plusNanos(1))
+        val keyFile = work.resolve("operator-notice-keys.tsv")
+        val scopes = "scope\tINSTALLATION\t-\t-\nscope\tTENANT\t${tenant.value}\t${next.sequence}\n"
+        Files.writeString(keyFile, scopes + keyLine(db.keys.keys(scope).single()))
+
+        val (exit, output) = operator(db, keyFile)
+        assertEquals(0, exit, output)
+        val reports = output.lineSequence().filter { it.isNotBlank() }.map { JsonReader.read(it) as Map<*, *> }.toList()
+        assertEquals(listOf("tenant", "installation"), reports.map { it["scope"] })
+        val (tenantReport, installationReport) = reports
+        assertEquals(tenant.value, tenantReport["tenantId"])
+        assertEquals("FINDINGS", tenantReport["result"])
+        assertEquals(listOf(mapOf(
+            "auditId" to next.headAuditId.toString(),
+            "code" to "CHECKPOINT_OVERDUE",
+            "sequence" to next.sequence,
+            "severity" to "NOTICE",
+            "windowFrom" to first.signedAt.toString(),
+            "windowTo" to next.signedAt.toString(),
+        )), tenantReport["findings"])
+        assertEquals("OK", installationReport["result"])
+        assertEquals(emptyList<Any>(), installationReport["findings"])
     }
 
     private fun keyLine(key: io.github.pt9912.openiam.blf.api.AuditSigningKey): String =

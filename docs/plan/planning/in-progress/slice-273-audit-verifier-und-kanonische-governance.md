@@ -113,6 +113,8 @@ den gleichen Prüfpfad.
   Die getrennte Scope-Probe belegt die Schlüsselauswahl. Ein gültiger mehrbyteiger Schlüsselname wird
   unverändert kodiert; ein isoliertes Surrogat scheitert vor UTF-8, bei lesbarem Prüfpunkt mit
   `CHECKPOINT_SIGNATURE_INVALID`. Anwendung und späterer Signer teilen diese Byteform.
+  Derselbe feste Korpus läuft durch PostgreSQL und den produktiven Verifier. Eine um eine Nanosekunde
+  veränderte Signaturzeit wird mit der unveränderten ursprünglichen Signatur abgewiesen.
   Die Signaturerzeugung bleibt ein separater Lieferpunkt.
 
 - Feste Governance-Vektoren mit fehlendem und leerem optionalem Feld, rekursiv leerem Objekt, leeren Listen
