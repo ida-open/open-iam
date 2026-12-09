@@ -69,7 +69,7 @@ class ObjectDeletionCauseLockDurchstichTest {
             }
             val a = app.commands.create(caller, ObjectCreation("a", TYPE, mapOf("name" to value))).objectId
             val b = app.commands.create(caller, ObjectCreation("b", TYPE, mapOf("name" to value))).objectId
-            val job = seed(app, a, b, activate(app))
+            val job = seed(app, a, b, activateDeletionRule(app, tenant, caller, TYPE))
             val runner = runner(url, app)
             val claimed = checkNotNull(runner.claim(tenant)).single()
             assertEquals(job.jobId, claimed.jobId)
@@ -104,20 +104,6 @@ class ObjectDeletionCauseLockDurchstichTest {
             assertEquals(listOf(EARLY, LATE), jobs.openCauses(tx, tenant, listOf(a)).map { it.changeId })
             job
         }
-
-    private fun activate(app: Basiskomposition): RuleVersion {
-        val keys = Freigabe()
-        app.allowlistPort.apply(scope, keys.eintraege)
-        val file = """
-            {"formatVersion":"1","packageId":"cause_probe","version":"1","schemaRefs":["$TYPE"],
-             "rules":[{"ruleId":"summary","typeId":"$TYPE","effect":{
-                "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
-                "value":{"op":"attr","source":"resource","name":"name"}}}]}
-        """.trimIndent().encodeToByteArray()
-        val submitted = app.rules.submit(caller, file, keys.nachweis(tenant, file)).stand
-        val active = app.rules.activate(caller, submitted.packageId, submitted.version, submitted.digest)
-        return RuleVersion(active.packageId, active.version)
-    }
 
     private fun runner(url: String, app: Basiskomposition) = RecalculationRunner(
         PostgresUnitOfWork { connection(url, COMPLETE) }, app.tenants, jobs, objects,

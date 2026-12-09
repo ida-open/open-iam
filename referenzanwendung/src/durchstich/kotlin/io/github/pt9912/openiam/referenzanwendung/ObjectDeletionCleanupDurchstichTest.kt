@@ -54,7 +54,7 @@ import org.junit.jupiter.api.io.TempDir
 class ObjectDeletionCleanupDurchstichTest {
     private val tenant = TenantId("deletion-probe")
     private val scope = TransactionScope.Tenant(tenant)
-    private val now = Instant.parse("2030-01-01T00:00:00Z")
+    private val now = Instant.now()
     private val caller = SecurityContext(
         "operator", "USER", "https://idp.example", tenant.value, null, setOf("write"),
         now, UUID.randomUUID().toString(),
@@ -78,7 +78,8 @@ class ObjectDeletionCleanupDurchstichTest {
             }
         }
         val failNext = AtomicReference<String>()
-        val grants = listOf("object.create", "object.delete", "object.read").map { Grant("write", it, TYPE) }
+        val grants = listOf("object.create", "object.delete", "object.read").map { Grant("write", it, TYPE) } +
+            listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
         Basiskomposition(
             { DriverManager.getConnection(url.substringBefore('?'), "deletion_app", "") },
             grants = grants, registry = registry, clock = { now },
@@ -93,7 +94,7 @@ class ObjectDeletionCleanupDurchstichTest {
                 "retained", TYPE, mapOf("name" to TypedValue.Text("Fortbestehend")),
             )).objectId
             val change = UUID.randomUUID()
-            val job = waitingJob(removed, change)
+            val job = waitingJob(removed, change, activateDeletionRule(app, tenant, caller, TYPE))
             seed(app, removed, retained, change, job)
             val deletion = ObjectDeletion("delete", TYPE, removed, 4)
 
@@ -187,8 +188,8 @@ class ObjectDeletionCleanupDurchstichTest {
     private fun openCause(id: UUID, change: UUID, work: List<UUID>?) =
         OpenInputCause(tenant, change, id, "name", null, null, change, 1, change, causes, work)
 
-    private fun waitingJob(id: UUID, change: UUID) = RecalculationJob(
-        tenant, UUID.randomUUID(), id, TYPE, RuleVersion("rules", "1.0.0"), change, 1, causes,
+    private fun waitingJob(id: UUID, change: UUID, version: RuleVersion) = RecalculationJob(
+        tenant, UUID.randomUUID(), id, TYPE, version, change, 1, causes,
         RecalculationStatus.PENDING, 0, now, 0, null,
     )
 
