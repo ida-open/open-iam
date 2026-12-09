@@ -97,6 +97,22 @@ Governance-Antragsbeitrag wird über einen Vertrag in der Komposition gebunden. 
 RecordStore-Bestand bleibt dort. Die spätere Projektion schließt bei `planned` die bezeichnete
 Anfrage vor der Deduplikation aus.
 
+**Ist-Abgleich und Prüfplan**
+
+- Die Access-Ressource ergänzt `valid_to` und `iam_access_grant` in neutraler Form. Ein vorhandener
+  Zuweisungssatz ohne Endzeit bleibt unbefristet. Der Leser nutzt weder die Zuweisungsrelation noch den
+  Ausführungszeitpunkt des Arbeiters. PostgreSQL prüft Beginn und Ende mit einem noch vorgemerkten Satz.
+- Die Zuordnungssicht übernimmt aus der Identity-Komposition aktuelle Principal-Zuordnungen und
+  Ruheeinträge. Mehrere Zuordnungen zu derselben Identität ergeben ein Paar. Der PostgreSQL-Aufbau
+  prüft einen Wechsel der Zuordnung, einen ruhenden und einen wirksamen Beitrag sowie den Lesefehler.
+- Die Scope-Prüfung läuft vor dem Lesen. PostgreSQL belegt gleiche Kennungen mit unterschiedlichen
+  Daten, in einem Mandanten unbekannte Kennungen und die Herkunft der ausstehenden Tripel.
+  Die Initialisierungsprüfung unterscheidet das Governance-freie Profil vom Profil mit Antragsquelle.
+
+**Benannt statt gebaut:** Antragsdaten und die vier zugehörigen Datensatzpfade, Ablaufbearbeitung der Zugriffe,
+Schreibpfad für das Gültigkeitsende und produktiver Einsatz der ausgelieferten Policy.
+Letzteren übernimmt [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
