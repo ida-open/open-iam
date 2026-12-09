@@ -94,10 +94,11 @@ Der typisierte Port `RecalculationStoreStands` bindet diesen Schritt. Beide Post
 entfernen die Marker in derselben Transaktion wie das Objekt. Der bisherige Zählvertrag der
 Auftragstilgung bleibt erhalten, weil die Marker zum Objekt gehören.
 
-Der Schema-Übergang beginnt mit leeren Berechnungsstand-Markern. Ein Übergangsbeleg prüft noch offene
-Aufträge mit erhaltener Quittung und die ausdrücklich abgewiesene fehlende Quittung. Vor Übernahme
-laufender Aufträge aus einer Installation belegt der Rollout den Umgang mit alten abgeschlossenen
-Berechnungen, deren Attributfolge noch nicht gespeichert wurde.
+Der Schema-Übergang beginnt mit leeren Berechnungsstand-Markern. Der Upgrade-Einstieg prüft unter
+Tabellensperren mögliche Überschneidungen zwischen alten offenen Aufträgen oder Aktivierungscursorn
+und höheren Abschlüssen. Bei Überschneidung oder nicht belegbarer Folge nennt er den Konflikt und
+bricht vor dem DDL ab. Ein sicherer Altbestand behält seine Aufträge. Der Übergangsbeleg prüft
+erhaltene und fehlende Quittungen sowie die Abweisung einer bereits vorhandenen Zieltabelle.
 
 ## 4. Trigger
 

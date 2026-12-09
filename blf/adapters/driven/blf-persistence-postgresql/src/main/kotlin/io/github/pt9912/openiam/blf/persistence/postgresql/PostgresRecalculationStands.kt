@@ -37,8 +37,17 @@ internal class PostgresRecalculationStands : RecalculationStoreStands {
         if (attributes.isEmpty()) return
         val updated = connection.prepareStatement(
             """
+            WITH proposed AS (
+                SELECT ?::text AS tenant_id, ?::uuid AS object_id, ?::text AS package_id,
+                    ?::bigint AS sequence, unnest(?::text[]) AS attribute_id
+            )
             INSERT INTO blf_recalculation_stand (tenant_id, object_id, package_id, attribute_id, sequence)
-            SELECT ?, ?, ?, calculated.attribute_id, ? FROM unnest(?::text[]) AS calculated(attribute_id)
+            SELECT tenant_id, object_id, package_id, attribute_id, sequence FROM proposed
+            WHERE NOT EXISTS (
+                SELECT 1 FROM proposed
+                JOIN blf_recalculation_stand AS persisted USING (tenant_id, object_id, package_id, attribute_id)
+                WHERE persisted.sequence > proposed.sequence
+            )
             ON CONFLICT (tenant_id, object_id, package_id, attribute_id) DO UPDATE SET sequence = excluded.sequence
             WHERE blf_recalculation_stand.sequence <= excluded.sequence
             """.trimIndent(),

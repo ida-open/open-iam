@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStandUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import java.nio.file.Files
 import java.nio.file.Path
+import java.sql.Connection
 import java.sql.DriverManager
 
 /** Schemaquellen des gemeinsamen Aufbaus für Durchstich und Messung. */
@@ -16,6 +18,14 @@ object Referenzschema {
     /** Vollständiges Schema für dieselbe Registry, die die produktive Komposition bindet. */
     fun registry(registry: TypeRegistry): PostgresSchemaFile =
         PostgresSchema.derive(registry.snapshots, javaClass.classLoader, module)
+
+    internal fun recalculationStands(): PostgresSchemaFile =
+        PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf("blf_recalculation_stand"))
+
+    internal fun installRecalculationStands(ddl: Path, connections: () -> Connection) {
+        val generated = Files.readString(ddl)
+        connections().use { PostgresRecalculationStandUpgrade.install(it, generated) }
+    }
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -32,12 +42,19 @@ object Referenzschema {
             }
             return
         }
+        if (profile == "recalculation-stand-upgrade") {
+            installRecalculationStands(Path.of(args.first())) {
+                DriverManager.getConnection(requiredEnv("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))
+            }
+            return
+        }
         val schema = when (profile) {
             "legacy" -> PostgresSchema.deriveExtension(
                 javaClass.classLoader, module,
                 setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand"),
             )
             "modell" -> BlfModelComposition.schema()
+            "recalculation-stand" -> recalculationStands()
             else -> error("Unbekanntes Schemaprofil")
         }
         Files.write(Path.of(args.first()), schema.toByteArray())

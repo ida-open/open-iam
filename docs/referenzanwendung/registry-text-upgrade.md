@@ -69,12 +69,26 @@ seine Transaktion ab, bevor sie eine Auftragszeile verändern kann. Die Aufträg
 
 ## Versionswechsel mit Berechnungsständen
 
-Das neutrale Zielschema ergänzt die Tabelle für festgeschriebene Berechnungsstände. Verwenden Sie für die Migration
-das neutrale Ausgangsschema Ihrer Installation und das aktuelle abgeleitete Zielschema. Stoppen Sie alle Replikate,
-die Aufträge verarbeiten, bis das Schema eingespielt und der neue Worker auf allen Replikaten verfügbar ist.
+Halten Sie die alte Referenzanwendung einschließlich aller schreibenden Replikate, Worker und angebundenen
+Verbraucher an. Setzen Sie `OPENIAM_RECALCULATION_UPGRADE_JDBC_URL` auf die PostgreSQL-Datenbank und führen Sie
+`make recalculation-stand-upgrade` aus. Der Einstieg leitet die neutrale Tabellenergänzung aus dem Adapter ab
+und lässt das gepinnte d-migrate das SQL erzeugen. Der Installer sperrt Auftrags-, Aktivierungs- und
+Quittungstabellen gegen Schreiber. Er prüft den Altbestand und installiert die Ergänzung in derselben
+Transaktion. Nach dem erfolgreichen Commit starten ausschließlich Replikate der neuen Version.
 
-Die neue Tabelle ist anfangs leer. Vor der Übernahme offener Aufträge prüfen Sie je Mandant, Objekt und Paket, ob
-bereits abgeschlossene Aufträge mit höherer Aktivierungsfolge bestehen. Die Folge stammt aus der Quittung der
-gepinnten Paketversion. In diesen Fällen muss zuerst das tatsächlich bestätigte Ergebnis je Attribut feststehen und
-im neuen Worker nachvollzogen werden. Ein Auftragsstatus allein belegt den Stand eines Attributs nicht.
-Fehlt zu einem offenen Auftrag die historische Paketquittung, folgt er dem regulären Fehlerpfad der Neuberechnung.
+Die neue Tabelle ist anfangs leer. Ein älterer offener Auftrag und ein bereits höher abgeschlossener Auftrag
+für dasselbe Objekt und Paket blockieren die Installation. Das gilt auch für eine noch offene ältere
+Aktivierungsgruppe, deren Cursor das Objekt des neueren Abschlusses noch erreichen kann. Lässt sich die Folge
+eines möglicherweise konkurrierenden Auftrags aus seinem Paketstand nicht eindeutig bestimmen, stoppt die
+Prüfung ebenfalls. Der Installer nennt den Mandanten und die beteiligten Auftragskennungen oder die
+Aktivierungsgruppe. Aufträge, Cursor, offene Urheber und Objektwerte bleiben erhalten.
+
+Ermitteln Sie für die gemeldeten Kennungen die Paketquittungen, die offenen Eingaben und den zuletzt bestätigten
+Wert je Attribut. Der erfolgreiche Auftragsabschluss allein belegt den Stand eines einzelnen Attributs nicht.
+Solange der Konflikt besteht oder die Quellen den Stand nicht klären, bleibt die neue Worker-Version angehalten.
+Fehlt zu einem offenen Auftrag ohne konkurrierenden Abschluss die Paketquittung, folgt er nach dem Upgrade dem
+regulären Fehlerpfad der Neuberechnung.
+
+Eine Wiederholung mit bereits vorhandener Zieltabelle meldet diesen Zustand und beendet den Lauf. Das gilt auch
+für ein teilweise vorbereitetes Schema mit einem Objekt unter diesem Namen. Prüfen Sie in diesem Fall den
+Katalog gegen das aus der aktuellen neutralen Quelle erzeugte Zielschema, bevor Sie die Worker starten.

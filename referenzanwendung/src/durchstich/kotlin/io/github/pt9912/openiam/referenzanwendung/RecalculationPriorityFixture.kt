@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -13,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -31,6 +33,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.assertThrows
 
 /** Zwei Produktionsreplikate mit dem gleichen neutral abgeleiteten PostgreSQL-Schema. */
 internal class RecalculationPriorityFixture(private val url: String, name: String) : AutoCloseable {
@@ -92,6 +95,32 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
         return job
     }
 
+    fun legacyState(job: RecalculationJob, status: RecalculationStatus) = read {
+        val stored = checkNotNull(jobs.find(it, tenant, job.jobId, true))
+        val lease = Instant.now().plusSeconds(120).takeIf { status == RecalculationStatus.IN_PROGRESS }
+        assertTrue(jobs.update(it, tenant, stored.copy(status = status, leaseUntil = lease), stored.leaseVersion))
+        if (status == RecalculationStatus.COMPLETED) jobs.completeJob(it, tenant, job.jobId)
+    }
+
+    fun removeReceipt(stand: RuleStand) {
+        connection().use { database ->
+            database.prepareStatement(
+                "DELETE FROM blf_rule_package_receipt WHERE tenant_id = ? AND package_id = ? AND version = ?",
+            ).use {
+                it.setString(1, tenant.value)
+                it.setString(2, stand.packageId)
+                it.setString(3, stand.version)
+                assertEquals(1, it.executeUpdate())
+            }
+        }
+    }
+
+    fun activations(): List<ActivationJob> = read { jobs.openActivations(it, tenant) }
+
+    fun moveLegacyCursor(group: ActivationJob, id: UUID) = read {
+        assertTrue(jobs.updateActivation(it, tenant, group.copy(cursor = id, version = group.version + 1), group.version))
+    }
+
     fun claim(): Map<UUID, RecalculationJob> = requireNotNull(app.recalculation.claim(tenant)).associateBy { it.jobId }
 
     fun run(job: RecalculationJob) = app.recalculation.process(job)
@@ -103,6 +132,15 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
     fun values(id: UUID) = read { checkNotNull(store.find(it, tenant, TYPE, id, false)) }
 
     fun markers(id: UUID) = read { jobs.completedSequences(it, tenant, id, PACKAGE) }
+
+    fun rejectStaleMarkers(id: UUID, sequence: Long): Map<String, Long> = read {
+        checkNotNull(store.find(it, tenant, TYPE, id, true))
+        val conflict = assertThrows<TransactionFailed> {
+            jobs.recordCompletedSequence(it, tenant, id, PACKAGE, setOf(FIRST, SECOND), sequence)
+        }
+        assertEquals(TransactionFailed.Kind.CONFLICT, conflict.kind)
+        jobs.completedSequences(it, tenant, id, PACKAGE)
+    }
 
     fun events() = read { PostgresOutboxStore().unhandled(it, tenant, 100).map { e -> e.eventId } }
 

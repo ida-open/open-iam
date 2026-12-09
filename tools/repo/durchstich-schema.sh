@@ -14,7 +14,7 @@ bash "$root/tools/repo/gradle.sh" schema "$work/schema.yaml" "$profil" >&2
 docker run --rm --pull never --network none --user "$(id -u):$(id -g)" \
 	--mount "type=bind,source=$work,target=/schema" -w /schema "$generator" schema generate \
 	--source /schema/schema.yaml --target postgresql --output /schema/ergaenzung.sql --deterministic --strict >&2
-if [ "$profil" = modell ]; then
+if [ "$profil" != legacy ]; then
     cp "$work/ergaenzung.sql" "$work/durchstich.sql"
 else
     cat "$root/referenzanwendung/src/main/resources/schema/durchstich.sql" "$work/ergaenzung.sql" >"$work/durchstich.sql"

@@ -43,7 +43,10 @@ den Erhalt alter UUID-Aufträge und den vollständigen Abbruch eines Rollbacks m
 Der Rückschreibvorrang prüft zwei Replikate mit PostgreSQL. Die Probe belegt die Bestätigung desselben Werts bei
 wartender alter Vorbereitung, den alten Auftrag bei ausstehendem Nachfolger und die Grenze durch eine entfallene
 Regel. Sie prüft außerdem Marker-Tilgung bei Objektlöschung, Rollback beim Lease-CAS und die Verarbeitung alter
-Aufträge mit erhaltener oder fehlender Quittung nach dem neutralen Schema-Upgrade.
+Aufträge mit erhaltener oder fehlender Quittung nach dem neutralen Schema-Upgrade. Der produktive
+Upgrade-Einstieg weist überlappende Altaufträge, historische Cursor und einen vorhandenen Zielnamen
+im Schema ab. Der direkte Portfall fängt den Konflikt noch unter der Objektsperre ab und liest die Marker
+vor und nach Commit.
 
 Der Audit-Verifier prüft Ketten und Schlüssel je Geltungsraum mit einem schreibfreien Datenbank-Lesebild.
 Die Fälle prüfen Altwerte, feste Signaturvektoren nach PostgreSQL-Rücklesen, signierte Anker nach Kürzung,
