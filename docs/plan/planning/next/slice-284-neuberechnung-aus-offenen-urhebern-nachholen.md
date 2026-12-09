@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-386 · SPEC-402 · SPEC-419 · SPEC-420 · SPEC-486
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-284`).
 
 **Autor:** Codex. **Datum:** 2026-12-09.
 
