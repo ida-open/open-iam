@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackage
+import io.github.pt9912.openiam.blf.model.RulePackageReader.OBJECT_CHANGED
 import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_CHANGED
 import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_SUBJECT_TYPE
 import io.github.pt9912.openiam.blf.model.Step
@@ -96,6 +97,46 @@ object RuleChecker {
         }
         checkTogether(graph)
         return graph
+    }
+
+    /** Sobald ein erreichbarer Branch zurückkehren kann, bleibt seine Fortsetzung frei von CREATE_OBJECT. */
+    fun checkCreationPaths(pkg: RulePackage) {
+        pkg.processes.forEachIndexed { index, definition ->
+            if (definition.trigger.eventType == OBJECT_CHANGED) {
+                val step = firstCreateAfterBranch(definition.steps)
+                if (step != null) {
+                    throw BlfException(
+                        ErrorCode.PROCESS_DEFINITION_INVALID,
+                        "${pkg.packageId}/${definition.id} $.processes[$index].steps[$step].commandType: " +
+                            "CREATE_OBJECT ist von einem Branch-Ziel erreichbar",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun firstCreateAfterBranch(steps: List<Step>): Int? {
+        val reachable = mutableMapOf(steps.first().stepId to false)
+        for ((index, step) in steps.withIndex()) {
+            val afterBranch = reachable[step.stepId] ?: continue
+            val explicitNext = when (step) {
+                is Step.Branch -> {
+                    reachable[step.then] = true
+                    reachable[step.otherwise] = true
+                    continue
+                }
+                is Step.ApplyCommand -> {
+                    if (afterBranch && step.commandType == "CREATE_OBJECT") return index
+                    step.next
+                }
+                is Step.EvaluateRule -> step.next
+                is Step.WaitForEvent -> step.next
+                is Step.WaitForTimer -> step.next
+            }
+            val next = explicitNext ?: steps.getOrNull(index + 1)?.stepId ?: ProcessDefinition.END
+            reachable[next] = afterBranch || reachable[next] == true
+        }
+        return null
     }
 
     private fun assignable(actual: ValueType, target: ValueType): Boolean =

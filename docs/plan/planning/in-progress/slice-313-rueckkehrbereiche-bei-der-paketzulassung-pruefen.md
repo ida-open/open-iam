@@ -79,6 +79,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-catalog` und `blf-rules` | Update | Prüfung am Übergabe- und Aktivierungseinstieg. |
 | Katalog- und Durchstichfälle | Update | Pfadvarianten, vorhandener Entwurf und historischer Lesestand. |
 
+**Ist-Abgleich und Prüfplan**
+
+- Der allgemeine Katalogleser prüft weiterhin Struktur, Ausdruckstypen, Signaturen und Abhängigkeiten.
+  Die zusätzliche Prüfung der Rückkehrbereiche bleibt an Übergabe und Aktivierung. Sie folgt den
+  erreichbaren Schritten des Ereignisprofils nach SPEC-401 Nr. 4.
+- Die Katalogfälle prüfen Ziele, explizite und implizite Fortsetzungen, verschachtelte Branches und
+  eine erlaubte Anlage vor dem Rückkehrbereich. Der PostgreSQL-Aufbau beginnt mit einem gespeicherten
+  Entwurf mit gültigen Unterschriften. Ein regulärer Aktivierungsaufruf weist ihn ab, erhält
+  Entwurf und aktiven Stand und erfasst die Abweisung. Eine vorhandene aktive Fassung bleibt lesbar.
+
+**Benannt statt gebaut:** Standwahl, Befehlswirkung und Behandlung offener Altinstanzen bleiben
+bei [Slice 057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

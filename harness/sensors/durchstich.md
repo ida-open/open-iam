@@ -32,6 +32,10 @@ sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer 
 mehrfach erreichter Ziele. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
 Die Prozessprobe belegt für ein unbestimmtes Attribut `EVALUATION_BASIS_DORMANT` und das Ende vor dem Folgekommando.
 
+Die Zulassungsprobe weist die Aktivierung eines vorbestehenden Entwurfs mit unzulässigem Rückkehrbereich ab.
+Der Katalog erhält aktiven Stand und Entwurf, erfasst die Abweisung und berücksichtigt weiterhin den
+Abhängigkeitsgraph des bereits aktiven Stands.
+
 Der BLF-Modellfall startet mit einem neutralen registrierten Typ, übernimmt die Freigeberliste und aktiviert signierte
 Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschutz, Abweisungen und Lade-Audit.
 
