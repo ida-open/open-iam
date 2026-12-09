@@ -41,13 +41,14 @@ internal object TypeMapping {
         return MappedType(dataType, null, type.takeIf { dataType == DataType.ENUM })
     }
 
-    /** `List<String>` und `List<Long>`; die Variante `? extends` setzt Kotlin bei einem Typ, der nicht `final` ist. */
+    /** Portable Listen von Text und Zahlen. Kotlin verwendet bei `BigDecimal` auch `? extends`. */
     private fun list(type: ParameterizedType): MappedType? {
         if (type.rawType != java.util.List::class.java) return null
         val argument = type.actualTypeArguments.single().let { if (it is WildcardType) it.upperBounds.single() else it }
         val element = when (argument) {
             String::class.java -> DataType.TEXT
             Long::class.javaObjectType -> DataType.INTEGER
+            BigDecimal::class.java -> DataType.DECIMAL
             else -> return null
         }
         return MappedType(DataType.LIST, element, null)

@@ -115,9 +115,21 @@ internal class PostgresRecalculationInputs : RecalculationStoreInputs {
         }
     }
 
+    /** Die Zeilenfolge entspricht dem Abschluss eines Auftrags, der diese Urheber ebenfalls berührt. */
     override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) {
         tx.jdbc(tenantId).prepareStatement(
-            "DELETE FROM blf_open_input_cause WHERE tenant_id = ? AND object_id = ?",
+            """
+            WITH affected AS MATERIALIZED (
+                SELECT tenant_id, change_id, object_id, input_key
+                FROM blf_open_input_cause
+                WHERE tenant_id = ? AND object_id = ?
+                ORDER BY change_id, object_id, input_key COLLATE "C"
+                FOR UPDATE
+            )
+            DELETE FROM blf_open_input_cause AS entry USING affected
+            WHERE entry.tenant_id = affected.tenant_id AND entry.change_id = affected.change_id
+              AND entry.object_id = affected.object_id AND entry.input_key = affected.input_key
+            """.trimIndent(),
         ).use {
             it.setString(1, tenantId.value)
             it.setObject(2, objectId)

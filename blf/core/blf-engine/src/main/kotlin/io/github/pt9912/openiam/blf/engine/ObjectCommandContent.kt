@@ -97,27 +97,32 @@ internal class ObjectCommandContent(
 
     private fun canonicalValue(value: ObjectValue?, encodingError: ErrorCode): Any? = when (value) {
         is TypedValue.Text -> {
-            if (!value.value.isWellFormedUtf16()) throw BlfException(encodingError)
+            requireEncoding(value.value.isWellFormedUtf16(), encodingError)
             value.value
         }
         is TypedValue.Bool -> value.value
         is TypedValue.Integer -> value.value
         is ObjectValue.Decimal -> mapOf("decimal" to value.value)
         is ObjectValue.Date -> {
-            if (!value.value.inObjectDateRange()) throw BlfException(encodingError)
+            requireEncoding(value.value.inObjectDateRange(), encodingError)
             mapOf("date" to value.value.toString())
         }
         is ObjectValue.DateTime -> {
-            if (!value.value.inObjectDateTimeRange()) throw BlfException(encodingError)
+            requireEncoding(value.value.inObjectDateTimeRange(), encodingError)
             mapOf("dateTime" to dateTime.format(value.value))
         }
         is ObjectValue.TextList -> {
-            if (value.values.any { !it.isWellFormedUtf16() }) throw BlfException(encodingError)
+            requireEncoding(value.values.all { it.isWellFormedUtf16() }, encodingError)
             mapOf("textList" to value.values)
         }
         is ObjectValue.IntegerList -> mapOf("integerList" to value.values)
+        is ObjectValue.DecimalList -> mapOf("decimalList" to value.values)
         is PseudonymizedValue, UndeterminedValue -> throw BlfException(encodingError)
         null -> null
+    }
+
+    private fun requireEncoding(valid: Boolean, error: ErrorCode) {
+        if (!valid) throw BlfException(error)
     }
 
     private companion object {

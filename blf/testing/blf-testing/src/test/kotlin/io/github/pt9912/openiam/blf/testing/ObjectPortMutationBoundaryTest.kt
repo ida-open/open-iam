@@ -107,10 +107,10 @@ class ObjectPortMutationBoundaryTest {
     }
 
     @Test
-    fun `ein Tresorwert in einer älteren Objektversion bleibt bis zur Löschbereinigung erhalten`() {
+    fun `eine historische Tokenreferenz braucht beim Löschen einen gebundenen Tresor`() {
         val id = UUID.randomUUID()
         val initial = ObjectInstance(tenant, id, "item", fixture.schemaVersion, 1,
-            values + ("note" to PseudonymizedValue("ref")))
+            values + ("note" to PseudonymizedValue("T1.${"A".repeat(43)}")))
         fixture.inTenant(tenant) { tx ->
             fixture.storage.insert(tx, tenant, initial)
             assertTrue(fixture.storage.update(tx, tenant, initial.copy(version = 2, properties = values), 1))
@@ -163,9 +163,8 @@ class ObjectPortMutationBoundaryTest {
     }
 
     @Test
-    fun `ein offener Auftrag stoppt das Löschen genau seines Objekts`() {
+    fun `ein wertfreier ausstehender Auftrag bleibt nach Löschung seines Objekts erhalten`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
-        val other = component.create(admin, ObjectCreation("other", "item", values)).objectId
         val jobId = UUID.randomUUID()
         val job = RecalculationJob(
             tenant, jobId, source, "item", RuleVersion("rules", "1.0.0"), source, 1,
@@ -173,15 +172,12 @@ class ObjectPortMutationBoundaryTest {
             RecalculationStatus.PENDING, 0, Instant.EPOCH, 0, null,
         )
         fixture.inTenant(tenant) { tx -> fixture.jobs.insert(tx, tenant, job) }
-        rejected(ErrorCode.POLICY_UNAVAILABLE) {
-            component.delete(admin, ObjectDeletion("delete-source", "item", source, 1))
-        }
-        assertEquals(2L, component.delete(admin, ObjectDeletion("delete-other", "item", other, 1)).version)
-        assertEquals(RecalculationStatus.PENDING, state.jobs[tenant to jobId]?.status)
+        assertEquals(2L, component.delete(admin, ObjectDeletion("delete-source", "item", source, 1)).version)
+        assertEquals(job, state.jobs[tenant to jobId])
     }
 
     @Test
-    fun `ein offener Urheber blockiert das Löschen auch ohne Auftrag am Objekt`() {
+    fun `Löschen entfernt eigene offene Urheber auch ohne gebundenen Auftrag`() {
         val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
         val changeId = UUID.randomUUID()
         val actors = setOf(ActorRecord(admin.issuer, admin.principalId))
@@ -189,26 +185,26 @@ class ObjectPortMutationBoundaryTest {
             tenant, changeId, id, "name", null, null, id, 1, changeId,
             CauseSet.of(setOf(CauseOrigin.COMMAND), actors), jobs = null,
         )
-        fixture.inTenant(tenant) { tx -> fixture.jobs.addOpenCause(tx, tenant, cause) }
-        val deletion = ObjectDeletion("delete", "item", id, 1)
-        rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, deletion) }
-        assertEquals(listOf(cause), state.openCauses)
-        fixture.inTenant(tenant) { tx -> fixture.jobs.removeOpenCauses(tx, tenant, id) }
-        assertEquals(2L, component.delete(admin, deletion).version)
+        val other = component.create(admin, ObjectCreation("other", "item", values)).objectId
+        val otherCause = cause.copy(objectId = other)
+        fixture.inTenant(tenant) { tx ->
+            fixture.jobs.addOpenCause(tx, tenant, cause)
+            fixture.jobs.addOpenCause(tx, tenant, otherCause)
+        }
+        assertEquals(2L, component.delete(admin, ObjectDeletion("delete", "item", id, 1)).version)
+        assertEquals(listOf(otherCause), state.openCauses)
     }
 
     @Test
-    fun `ein gespeicherter Berechnungsvermerk schützt seinen Basiswert ohne offene Arbeit`() {
+    fun `Löschen entfernt den Vermerk mit seinem Basiswert auch ohne offene Arbeit`() {
         val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(admin.issuer, admin.principalId)))
         val block = RecalculationBlock(tenant, id, "note", TypedValue.Text("baseline"), emptyList(),
             causes, Instant.EPOCH, 1)
         fixture.inTenant(tenant) { tx -> assertTrue(fixture.jobs.putBlock(tx, tenant, block, expectedVersion = null)) }
         val deletion = ObjectDeletion("delete", "item", id, 1)
-        rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, deletion) }
-        assertEquals(listOf(block), state.blocks)
-        fixture.inTenant(tenant) { tx -> assertTrue(fixture.jobs.removeBlock(tx, tenant, id, "note", 1)) }
         assertEquals(2L, component.delete(admin, deletion).version)
+        assertTrue(state.blocks.isEmpty())
     }
 
     @Test

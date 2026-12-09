@@ -48,6 +48,7 @@ private fun PropertyDefinition.check(value: ObjectValue): String? {
         is ObjectValue.DateTime -> value.value.inObjectDateTimeRange()
         is ObjectValue.TextList -> size.contains(value.values.size)
         is ObjectValue.IntegerList -> size.contains(value.values.size)
+        is ObjectValue.DecimalList -> size.contains(value.values.size) && value.values.all { decimal.fits(it) }
         else -> true
     }
     return if (valid) null else "ATTRIBUTE_CONSTRAINT_VIOLATED"
@@ -69,6 +70,7 @@ private fun PropertyDefinition.matchesType(value: ObjectValue): Boolean = when (
     is ObjectValue.DateTime -> dataType == DataType.DATETIME
     is ObjectValue.TextList -> dataType == DataType.LIST && elementType == DataType.TEXT
     is ObjectValue.IntegerList -> dataType == DataType.LIST && elementType == DataType.INTEGER
+    is ObjectValue.DecimalList -> dataType == DataType.LIST && elementType == DataType.DECIMAL
     is PseudonymizedValue -> pseudonymization != Pseudonymization.NONE
     UndeterminedValue -> calculated
 }

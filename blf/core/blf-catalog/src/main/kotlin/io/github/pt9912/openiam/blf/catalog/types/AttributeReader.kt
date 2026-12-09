@@ -100,13 +100,13 @@ internal class AttributeReader(private val findings: Findings, private val typeI
 
     private fun decimal(path: String, mapped: MappedType, member: Member): DecimalDefinition? {
         val annotation = member.find<Decimal>()
-        val isDecimal = mapped.dataType == DataType.DECIMAL
+        val isDecimal = mapped.dataType == DataType.DECIMAL || mapped.elementType == DataType.DECIMAL
         if (annotation == null) {
-            if (isDecimal) findings.add(path, "@Decimal fehlt an einem DECIMAL")
+            if (isDecimal) findings.add(path, "@Decimal fehlt an DECIMAL oder LIST<DECIMAL>")
             return null
         }
         if (!isDecimal) {
-            findings.add(path, "@Decimal an einem Datentyp außer DECIMAL")
+            findings.add(path, "@Decimal an einem Datentyp außer DECIMAL und LIST<DECIMAL>")
         } else if (annotation.precision < 1 || annotation.scale < 0 || annotation.scale > annotation.precision) {
             findings.add(path, "@Decimal mit precision unter 1 oder scale außerhalb von 0 bis precision")
         }

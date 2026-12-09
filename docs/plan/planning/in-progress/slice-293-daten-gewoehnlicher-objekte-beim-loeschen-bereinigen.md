@@ -39,13 +39,14 @@ Rechteprüfung und der atomare Entzug werttragender Befehlsdigests kommen aus
 ## 2. Definition of Done
 
 - [ ] Der produktive Löschpfad gibt vor dem Entfernen der Historie jedes darin gehaltene Token einmal je
-      Referenz frei, entfernt die Gleichheitsformen und bereinigt die Vermerke und wartenden Kerndaten des Objekts.
+      Referenz frei. Er entfernt die Gleichheitsformen, offenen Urheber und Vermerke samt Basiswerten des Objekts.
 - [ ] Die erweiterte Bereinigung bleibt atomar mit Audit, Löschprotokoll, neuem Ereignis und dem vorhandenen
       Digest-Entzug. Der bestehende Löschbefehl bleibt soweit berechtigt wiederholbar. Ein Altbefehl mit Werten
       des gelöschten Objekts ergibt weiter `COMMAND_ID_CONFLICT`.
 - [ ] PostgreSQL belegt den Kernanteil von E2E-011 mit synthetischen Personendaten, einem noch geteilten Token
       und einer bereits bestehenden Outbox-Zeile. Die Gegenprobe erzwingt nach der Bereinigung einen Fehler
       und prüft nach dem Rollback denselben Ausgangsstand sowie die erfolgreiche Wiederholung.
+      Eine Sperrprobe beobachtet die gemeinsame Reihenfolge bei Löschung und Abschluss für verschiedene Objekte.
 - [ ] `make gates` und die drei Durchstichtests auf geprüftem Stand grün.
 - [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` belegt.
 - [ ] Betroffene Verträge und Sensorbindung nachgezogen.
@@ -56,12 +57,26 @@ Rechteprüfung und der atomare Entzug werttragender Befehlsdigests kommen aus
 
 | Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-engine`, Löschpfad und `ObjectWriter` | ergänzen | Historische Referenzen in derselben Transaktion als letzte Vorbedingung der Löschung lesen. |
-| Bestehende Ports und Adapter | anbinden | `RecalculationInputStore.removeOpenCauses`, `PseudonymVault.release` und vorhandene Ledger- und Löschprotokoll-Bindung wiederverwenden. |
-| Referenzanwendung, Sensorbeschreibung und Prüfaufbau | ergänzen | Vorgänge mit realem PostgreSQL, unverändertem alten Ereignis und einem konkurrierend gehaltenen Token belegen. |
+| `blf-engine`, Löschpfad | ergänzen | Historische Token je Version und Attributkontext vor Entfernen der Historie freigeben. |
+| Neuberechnung und PostgreSQL | ergänzen | Eigene offene Urheber in der Sperrfolge des Abschlusspfads entfernen, Vermerke über Versionsvergleich entfernen. |
+| Referenzkompositionen und Durchstich | ergänzen | Gebundenen Tresor, geteilte und letzte Referenz und Rollback am Audit-Append über PostgreSQL belegen. |
 
-Vor der Implementierung klären, welche wartenden Kerndatensätze eigene Werte oder Tokenreferenzen tragen.
-Adapter-spezifische Datenzugriffe bleiben hinter den vorhandenen Ports oder einem fachlichen Speichervertrag.
+`RecalculationJob` speichert Stand, Lease, Kennungen und Urheber. Laufende und wartende wertfreie
+Aufträge schließen nach Löschung ihres Zielobjekts im Worker ohne Rückschreiben ab.
+`OpenInputCause` speichert Kennungen und Urheber, `RecalculationBlock` zusätzlich den letzten
+bestimmten Wert in `baseline`. Die Löschung entfernt die eigenen offenen Urheber und Vermerke samt Baseline.
+Werttragende IAM-Zielaufträge liegen im Zuständigkeitsbereich von Wave 005. Die Berechnungsstandmarker
+aus [Slice 286](slice-286-vorrang-von-berechnungsstaenden-sichern.md) tragen eine eigene Speicherbindung
+mit dem Löschpfad dieses Slice als Anschluss für ihre Entfernung.
+
+Nach Objekt- und Relationsprüfung werden `T1`-Verweise nach Attributkennung und Token sortiert,
+mit einer Freigabe je gespeicherter Referenz. `D1`-Formen und deren Gleichheitstabellen gehören
+zum Objektspeicher. Eine fehlende Tresorbindung blockiert historische `T1`-Referenzen.
+Der Audit-Fehlerfall prüft Historie, Formen, Tresorzähler, Neuberechnungsdaten, alte Outbox,
+neues Ereignis, Löschprotokoll und Befehlsdigests in derselben PostgreSQL-Transaktion.
+Für die Sperrprobe hängt derselbe Auftrag für Objekt B an zwei Urhebern von Objekt A. Eine dritte Transaktion
+hält die spätere Zeile. Die Löschung von A hält dabei bereits die frühere, an der der Worker von B wartet.
+PostgreSQL meldet beide Wartebeziehungen vor der Freigabe der späteren Zeile.
 
 ## 4. Trigger
 

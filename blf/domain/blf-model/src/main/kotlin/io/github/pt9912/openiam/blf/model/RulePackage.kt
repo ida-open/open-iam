@@ -1,12 +1,16 @@
 package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
+import java.math.BigDecimal
 
 /** Ausdruck (SPEC-460 Nr. 2) in der Teilmenge, die [RulePackageReader] liest. */
 sealed interface Expr {
     data class Literal(val type: AttributeType, val value: TypedValue) : Expr
+
+    data class DecimalLiteral(val value: ObjectValue.Decimal) : Expr
 
     /** `attr` liest am ausgewerteten Objekt oder am Ende des [path]; [ID] bezeichnet die Objektkennung. */
     data class Attr @JvmOverloads constructor(val name: String, val path: List<String> = emptyList()) : Expr {
@@ -86,7 +90,8 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
  * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
- * außer bei `DECIDE`, `attr` mit `path`, die Literaltypen außer `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`, die Funktionen
+ * außer bei `DECIDE`, Relationspfade außerhalb von `SET_CALCULATED_ATTRIBUTE` und Literaltypen außerhalb
+ * von `TEXT`, `BOOLEAN`, `INTEGER`, `DECIMAL` und `UUID`, die Funktionen
  * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
  * `EVALUATE_RULE`, `BRANCH` und `APPLY_COMMAND` sowie Befehle außerhalb der `ProcessDeclarations` oder mit
  * `validFrom` oder `validTo` weisen das Lesen ab.
@@ -132,6 +137,7 @@ object RulePackageReader {
     private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
     private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "WAIT_FOR_EVENT", "WAIT_FOR_TIMER", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
+    private val DECIMAL = Regex("-?(0|[1-9][0-9]*)([.][0-9]+)?")
     private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     private val CONSTANT = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
     private val COUNT = Regex("[1-9][0-9]{0,8}")
@@ -273,6 +279,7 @@ object RulePackageReader {
                     str(fields, "type", path),
                     fields["value"] ?: throw PackageFormatException("$path.value", "fehlt"),
                     path,
+                    allowDecimal = allowRelationPaths,
                 )
             }
             "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths)
@@ -315,32 +322,44 @@ object RulePackageReader {
         }
     }
 
-    private fun literal(type: String, value: JsonValue, path: String): Expr.Literal = when (type) {
-        "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, "$path.value")))
-        "BOOLEAN" -> Expr.Literal(
-            AttributeType.BOOLEAN,
-            TypedValue.Bool(
-                (value as? JsonValue.Bool)?.value ?: throw PackageFormatException("$path.value", "kein Wahrheitswert"),
-            ),
-        )
-        "INTEGER" -> {
-            val text = strValue(value, "$path.value")
-            val number = text.takeIf { INTEGER.matches(it) }?.toLongOrNull()
-                ?: throw PackageFormatException("$path.value", "keine Ganzzahl im Bereich von 64 Bit")
-            Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(number))
+    private fun literal(type: String, value: JsonValue, path: String, allowDecimal: Boolean): Expr =
+        when (type) {
+            "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, "$path.value")))
+            "BOOLEAN" -> Expr.Literal(
+                AttributeType.BOOLEAN,
+                TypedValue.Bool(
+                    (value as? JsonValue.Bool)?.value
+                        ?: throw PackageFormatException("$path.value", "kein Wahrheitswert"),
+                ),
+            )
+            "INTEGER" -> {
+                val text = strValue(value, "$path.value")
+                val number = text.takeIf { INTEGER.matches(it) }?.toLongOrNull()
+                    ?: throw PackageFormatException("$path.value", "keine Ganzzahl im Bereich von 64 Bit")
+                Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(number))
+            }
+            "UUID" -> {
+                val text = strValue(value, "$path.value")
+                if (!UUID_FORM.matches(text)) {
+                    throw PackageFormatException("$path.value", "keine UUID in Kleinschreibung")
+                }
+                Expr.Literal(AttributeType.UUID, TypedValue.Text(text))
+            }
+            "DECIMAL" -> decimalLiteral(value, path, allowDecimal)
+            "DATE", "DATETIME", "ENUM" ->
+                throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
+            else -> if (type.startsWith("LIST<")) {
+                throw PackageFormatException("$path.type", "LIST ist auf diesem Weg nicht unterstützt")
+            } else {
+                throw PackageFormatException("$path.type", "unbekannter Typ")
+            }
         }
-        "UUID" -> {
-            val text = strValue(value, "$path.value")
-            if (!UUID_FORM.matches(text)) throw PackageFormatException("$path.value", "keine UUID in Kleinschreibung")
-            Expr.Literal(AttributeType.UUID, TypedValue.Text(text))
-        }
-        "DECIMAL", "DATE", "DATETIME", "ENUM" ->
-            throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
-        else -> if (type.startsWith("LIST<")) {
-            throw PackageFormatException("$path.type", "LIST ist auf diesem Weg nicht unterstützt")
-        } else {
-            throw PackageFormatException("$path.type", "unbekannter Typ")
-        }
+
+    private fun decimalLiteral(value: JsonValue, path: String, allowed: Boolean): Expr.DecimalLiteral {
+        if (!allowed) throw PackageFormatException("$path.type", "DECIMAL ist auf diesem Weg nicht unterstützt")
+        val text = strValue(value, "$path.value")
+        if (!DECIMAL.matches(text)) throw PackageFormatException("$path.value", "kein Dezimaltext")
+        return Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal(text)))
     }
 
     /** Prozessdefinition nach SPEC-462 in der Teilmenge des Wegs; Sprünge nennen einen späteren Schritt oder `END`. */
@@ -485,7 +504,7 @@ object RulePackageReader {
 
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */
     fun depth(expr: Expr): Int = when (expr) {
-        is Expr.Literal -> 1
+        is Expr.Literal, is Expr.DecimalLiteral -> 1
         is Expr.Attr -> 1 + expr.path.size
         is Expr.Call -> 1 + expr.args.maxOf(::depth)
     }

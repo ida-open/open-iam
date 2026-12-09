@@ -168,7 +168,7 @@ class RulePackageReaderTest {
             variant("{\"op\": \"concat\"", "{\"op\": \"eval\"") to "$.rules[0].effect.value.op",
             variant("\"name\": \"given_name\"", "\"name\": \"given_name\", \"path\": []") to
                 "$.rules[0].effect.value.args[0].path",
-            variant("\"type\": \"TEXT\", \"value\": \" \"", "\"type\": \"DECIMAL\", \"value\": \"1\"") to
+            variant("\"type\": \"TEXT\", \"value\": \" \"", "\"type\": \"DATE\", \"value\": \"1\"") to
                 "$.rules[0].effect.value.args[1].type",
             variant("\"typeId\": \"identity\",", "\"typeId\": \"identity\", \"when\": {},") to "$.rules[0].when",
         )

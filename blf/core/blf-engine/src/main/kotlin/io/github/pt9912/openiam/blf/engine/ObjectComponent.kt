@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -39,11 +40,12 @@ import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.ProposedRelation
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -68,7 +70,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
@@ -76,6 +77,8 @@ import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.loadRejection
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.math.BigDecimal
 import java.util.UUID
 
 /**
@@ -90,7 +93,7 @@ import java.util.UUID
  *
  * Grenze: Geschützte Schreibwerte, synchrone Validierungsregeln und die Prüfung auf eigene Vorteile aus
  * Objektlöschungen und Relationsänderungen liegen außerhalb des geteilten Schreibpfads (SPEC-440 Nr. 5).
- * Die generische Löschung weist Typen mit Pflichtteilnehmer, Tresorwerten in der Historie oder offenen Aufgaben ab.
+ * Die generische Löschung weist Typen mit Pflichtteilnehmer ab und räumt gebundene Speicher nach SPEC-125 d) auf.
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
 class ObjectComponent(
@@ -114,7 +117,9 @@ class ObjectComponent(
     relationAccess: (String, String) -> RelationPortAccess? = { _, _ -> null },
     private val initialized: () -> Boolean = { true },
     private val effectIds: () -> UUID = ids,
+    deletionVault: PseudonymVault? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
+    private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
     private val commands = ObjectCommandLedger(
         ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), objects, authorization, pseudonymKeys,
     )
@@ -359,7 +364,11 @@ class ObjectComponent(
             if (deletion.participantRequired) throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
             val relations = relationWriter.objectRemovalRelations(tx, before, snapshot, removal)
             checkActiveModel(tx, caller, rejection)
-            checkDeletionCleanup(tx, before, rejection)
+            try {
+                deletionCleanup.remove(tx, tenantId, before)
+            } catch (failure: AuditableObjectWriteRejection) {
+                throw rejection.of(failure.code)
+            }
             val removed = relationWriter.apply(tx, tenantId, before.id, RelationPlan(relations, emptyList()))
             deleteObjectRow(tx, before)
             objects.recordDeletion(tx, tenantId, DeletionEntry(tenantId, before.id, clock.now()))
@@ -382,16 +391,6 @@ class ObjectComponent(
         } catch (conflict: StoreViolation) {
             if (conflict.code != StoreViolationCode.OBJECT_REFERENCED) throw conflict
             throw BlfException(ErrorCode.OBJECT_REFERENCED)
-        }
-    }
-
-    private fun checkDeletionCleanup(tx: Transaction, stored: ObjectInstance, rejection: RejectionTarget) {
-        if (objects.versions(tx, stored.tenantId, stored.typeId, stored.id).any { version ->
-                version.properties.values.any { it is PseudonymizedValue }
-            }
-        ) throw rejection.of(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
-        if (recalculation?.deletionNeedsCleanup(tx, stored) == true) {
-            throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
         }
     }
 
@@ -585,15 +584,22 @@ class ObjectComponent(
         audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(event))
     }
 
-    internal fun calculatedChange(stored: ObjectInstance, values: Map<String, TypedValue?>): ObjectInstance? {
+    internal fun calculatedChange(stored: ObjectInstance, values: Map<String, ObjectValue?>): ObjectInstance? {
         val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
-        val calculated = snapshot.propertyDefinitions.filter { it.calculated }.map { it.attributeId }.toSet()
-        check(calculated.containsAll(values.keys)) { "allein berechnete Attribute" }
+        val calculated = snapshot.propertyDefinitions.filter { it.calculated }.associateBy { it.attributeId }
+        check(calculated.keys.containsAll(values.keys)) { "allein berechnete Attribute" }
         val merged = stored.properties.toMutableMap()
-        values.forEach { (attributeId, value) ->
-            if (value == null) merged.remove(attributeId) else merged[attributeId] = value
+        for ((attributeId, value) in values) {
+            when {
+                value == null -> merged.remove(attributeId)
+                value is TypedValue.Integer && calculated.getValue(attributeId).dataType == DataType.DECIMAL ->
+                    merged[attributeId] = ObjectValue.Decimal(BigDecimal.valueOf(value.value))
+                else -> merged[attributeId] = value
+            }
         }
-        checkObjectWriteValues(snapshot, merged)
+        objectValueFindings(snapshot, merged).firstOrNull()?.let { finding ->
+            throw BlfException(ErrorCode.EVALUATION_ERROR, "${finding.path}: ${finding.code}")
+        }
         if (merged == stored.properties) return null
         return stored.copy(schemaVersion = snapshot.version, version = stored.version + 1, properties = merged)
     }
