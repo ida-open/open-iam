@@ -13,9 +13,7 @@ import io.github.pt9912.openiam.blf.api.ResponsibleRole
 import io.github.pt9912.openiam.blf.api.RolesOfIdentity
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
+import io.github.pt9912.openiam.iam.domain.RoleOwnerPrincipal
 import java.util.UUID
 
 /** Zuordnung eines Owner-Principals und Ruhen seiner Stellung im selben Lesestand. */
@@ -61,24 +59,11 @@ class RoleResponsibilities(
     private fun owners(tx: Transaction, tenantId: TenantId, role: ObjectInstance): List<Responsible> {
         val values = (role.properties["owners"] as? ObjectValue.TextList)?.values
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-        return values.mapNotNull { principals.owner(tx, tenantId, role.id.toString(), principal(it)) }
+        return values.mapNotNull { value ->
+            val owner = RoleOwnerPrincipal.read(value) ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            principals.owner(tx, tenantId, role.id.toString(), owner)
+        }
             .groupBy { it.identityId }
             .map { (identityId, entries) -> Responsible(identityId, entries.all(Responsible::dormant)) }
-    }
-
-    private fun principal(text: String): Actor {
-        val pair = try {
-            JsonReader.read(text) as? List<*>
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-        val issuer = pair?.getOrNull(0) as? String
-        val id = pair?.getOrNull(1) as? String
-        if (pair?.size != 2 || issuer == null || id == null ||
-            !issuer.isWellFormedUtf16() || !id.isWellFormedUtf16() || CanonicalJson.write(pair) != text
-        ) {
-            throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-        }
-        return Actor(issuer, id)
     }
 }

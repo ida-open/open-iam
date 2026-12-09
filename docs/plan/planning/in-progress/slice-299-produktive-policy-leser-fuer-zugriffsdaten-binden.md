@@ -90,6 +90,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `open-iam-access`, Schemaressource | Neu / Update | Access-eigene Rollen- und Zugriffsdaten. |
 | `open-iam-identity`-Lesebindung | Update | Mandantenbindung von Owner-Principal und Ruhenssicht aus 298. |
+| `open-iam-domain` | Neu | Dekodierung der kanonischen Owner-Paare. |
 | Referenzkomposition und PostgreSQL-Durchstich | Update | Bindung, Isolation, Zeitgrenzen und neutrales Upgrade. |
 | Referenzdokumentation zum Schema-Upgrade | Update | Anlegen der nullable Endzeit für den bestehenden Bestand. |
 
