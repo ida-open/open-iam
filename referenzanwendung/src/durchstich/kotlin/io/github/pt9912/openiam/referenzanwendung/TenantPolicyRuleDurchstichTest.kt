@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Compa
 import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Companion.DOCUMENT_ID
 import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Companion.DOCUMENT_LINK
 import io.github.pt9912.openiam.referenzanwendung.TenantPolicyGraphFixture.Companion.PARENT
+import java.math.BigDecimal
 import java.nio.file.Path
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -60,6 +61,20 @@ class TenantPolicyRuleDurchstichTest {
         assertEquals(Outcome.ALLOW, app.decide(at = Instant.parse("2099-01-01T00:00:00.100000Z")).outcome)
         assertEquals(Outcome.ALLOW, app.decide(at = Instant.parse("2099-01-01T00:00:00.100001Z")).outcome)
         assertEquals(Outcome.DENY, app.decide().outcome)
+    }
+
+    @Test
+    fun `signiertes Modell vergleicht Dezimalwerte aus PostgreSQL nach ihrem Zahlenwert`() {
+        val model = RuleExamples.numericModel()
+        for ((key, amount, expected) in listOf(
+            Triple("numeric-equal", "0.00", Outcome.ALLOW),
+            Triple("numeric-distinct", "0.01", Outcome.DENY),
+        )) {
+            val fixture = TenantPolicyGraphFixture(url, TenantId(key))
+            fixture.prepare(BigDecimal(amount))
+            fixture.install(model)
+            assertEquals(expected, fixture.decide().outcome)
+        }
     }
 
     @Test
@@ -113,6 +128,18 @@ private object RuleExamples {
         return encode("time-profile", listOf(rule("clock", "object.read") + ("condition" to condition)), listOf(before, equal))
     }
 
+    fun numericModel(): ByteArray {
+        val value = mapOf("op" to "attr", "source" to "resource", "name" to "amount")
+        val one = mapOf("op" to "literal", "type" to "INTEGER", "value" to "1")
+        val equal = mapOf("op" to "literal", "type" to "DECIMAL", "value" to "1.00")
+        val sum = mapOf("op" to "add", "args" to listOf(value, one))
+        val condition = mapOf("op" to "eq", "args" to listOf(sum, equal))
+        return encode("numeric-profile", listOf(rule("amount", "object.read") + ("condition" to condition)), listOf(
+            case("numeric-equal", "ALLOW", "object.read", amount = "0.00"),
+            case("numeric-distinct", "DENY", "object.read", amount = "0.01"),
+        ))
+    }
+
     fun incompleteTarget(target: Map<String, Any>?): ByteArray {
         val descriptor = rule("incomplete", "relation.create")
         val rule = if (target == null) descriptor else descriptor + ("target" to target)
@@ -135,9 +162,13 @@ private object RuleExamples {
         mapOf("op" to "literal", "type" to "TEXT", "value" to value),
     ))
 
-    private fun case(id: String, expected: String, action: String, process: Map<String, String>? = null, at: String? = null):
-        Map<String, Any> {
-        val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to mapOf("name" to "sichtbar"))
+    private fun case(
+        id: String, expected: String, action: String, process: Map<String, String>? = null, at: String? = null,
+        amount: String? = null,
+    ): Map<String, Any> {
+        val attributes = mutableMapOf("name" to "sichtbar")
+        if (amount != null) attributes["amount"] = amount
+        val obj = mapOf("typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString(), "attributes" to attributes)
         val target = mapOf("typeId" to "org_unit", "objectId" to PARENT.toString(), "attributes" to mapOf("name" to "oben"))
         val resource = mapOf("kind" to "OBJECT", "typeId" to DOCUMENT, "objectId" to DOCUMENT_ID.toString())
         val request = mutableMapOf<String, Any>("resource" to resource, "action" to action)

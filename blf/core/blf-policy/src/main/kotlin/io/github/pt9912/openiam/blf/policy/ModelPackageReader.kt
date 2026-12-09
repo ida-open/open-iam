@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.PackageFormatException
@@ -166,9 +167,10 @@ internal class ModelPackageReader(
         is Expr.Literal -> when (expr.type) {
             AttributeType.TEXT -> ExpressionType.TEXT
             AttributeType.BOOLEAN -> ExpressionType.BOOLEAN
+            AttributeType.INTEGER -> ExpressionType.INTEGER
             else -> malformed(path, "Literaltyp im Profil unzulässig")
         }
-        is Expr.DecimalLiteral -> malformed(path, "Literaltyp im Profil unzulässig")
+        is Expr.DecimalLiteral -> ExpressionType.DECIMAL
         is Expr.DateTimeLiteral -> ExpressionType.DATETIME
         is Expr.Attr -> sourceType(expr, type, target, path)
         is Expr.Call -> callType(expr, type, target, path)
@@ -195,6 +197,13 @@ internal class ModelPackageReader(
             DataType.TEXT -> ExpressionType.TEXT
             DataType.BOOLEAN -> ExpressionType.BOOLEAN
             DataType.DATETIME -> ExpressionType.DATETIME
+            DataType.INTEGER -> ExpressionType.INTEGER
+            DataType.DECIMAL -> ExpressionType.DECIMAL
+            DataType.LIST -> when (property.elementType) {
+                DataType.INTEGER -> ExpressionType.INTEGER_LIST
+                DataType.DECIMAL -> ExpressionType.DECIMAL_LIST
+                else -> malformed(path, "Attributtyp im Profil unzulässig")
+            }
             else -> malformed(path, "Attributtyp im Profil unzulässig")
         }
     }
@@ -203,13 +212,20 @@ internal class ModelPackageReader(
         expr: Expr.Call, type: SchemaSnapshot?, target: SchemaSnapshot?, path: String,
     ): ExpressionType {
         val args = expr.args.mapIndexed { i, arg -> expressionType(arg, type, target, "$path.args[$i]") }
+        if (expr.op in NumericExpressions.arithmetic) {
+            val result = NumericExpressions.resultType(
+                expr, args.map { it.dataType }, args.singleOrNull()?.elementType,
+            ) { suffix, reason -> malformed("$path$suffix", reason) }
+            return ExpressionType.valueOf(result.name)
+        }
+        val bothNumbers = args.all { NumericExpressions.isNumber(it.dataType) }
         val valid = when (expr.op) {
             "containsItem" -> args == listOf(ExpressionType.TEXT_LIST, ExpressionType.TEXT)
             "exists" -> expr.args.single() is Expr.Attr
             "isNull" -> true
             "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
-            "eq", "ne" -> args.toSet().size == 1 && ExpressionType.TEXT_LIST !in args
-            "lt", "le", "gt", "ge" -> args.toSet().size == 1 && args.first() in ORDERED_TYPES
+            "eq", "ne" -> bothNumbers || args.toSet().size == 1 && args.none { it.dataType == DataType.LIST }
+            in NumericExpressions.ordering -> bothNumbers || args.toSet().size == 1 && args.first() in ORDERED_TYPES
             "coalesce" -> args.toSet().size == 1
             else -> false
         }
@@ -220,7 +236,11 @@ internal class ModelPackageReader(
     private fun type(id: String, path: String): SchemaSnapshot =
         snapshot(id) ?: malformed(path, "unbekannter Typ")
 
-    private enum class ExpressionType { TEXT, BOOLEAN, TEXT_LIST, DATETIME }
+    private enum class ExpressionType(val dataType: DataType, val elementType: DataType? = null) {
+        TEXT(DataType.TEXT), BOOLEAN(DataType.BOOLEAN), DATETIME(DataType.DATETIME),
+        INTEGER(DataType.INTEGER), DECIMAL(DataType.DECIMAL), TEXT_LIST(DataType.LIST, DataType.TEXT),
+        INTEGER_LIST(DataType.LIST, DataType.INTEGER), DECIMAL_LIST(DataType.LIST, DataType.DECIMAL),
+    }
 
     companion object {
         private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")

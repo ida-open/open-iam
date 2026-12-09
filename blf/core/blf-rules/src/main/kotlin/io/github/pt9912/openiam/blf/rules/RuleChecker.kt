@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackage
@@ -292,6 +293,15 @@ object RuleChecker {
         "isNull" -> args().let { boolean }
         "exists" -> existsType(call, args, fail)
         "eq", "ne" -> comparisonType(args(), fail)
+        in NumericExpressions.ordering -> {
+            if (args().any { !NumericExpressions.isNumber(it.type) }) fail("", "Vergleich verlangt zwei Zahlen")
+            boolean
+        }
+        in NumericExpressions.arithmetic -> {
+            val types = args()
+            val elementType = types.singleOrNull()?.elementType
+            ValueType(NumericExpressions.resultType(call, types.map { it.type }, elementType, fail))
+        }
         "coalesce" -> coalesceType(args(), fail)
         "if" -> ifType(args(), fail)
         else -> fail("", "unbekannte Operation")
@@ -312,7 +322,9 @@ object RuleChecker {
 
     private fun comparisonType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
         val (left, right) = types
-        if (left != right) fail("", "Argumente verschiedenen Typs")
+        if (left != right && !(NumericExpressions.isNumber(left.type) && NumericExpressions.isNumber(right.type))) {
+            fail("", "Argumente verschiedenen Typs")
+        }
         if (left.type == DataType.LIST) fail("", "Vergleich verlangt zwei Einzelwerte")
         return boolean
     }

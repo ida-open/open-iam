@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TestExpectation
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.util.UUID
 
@@ -250,8 +251,20 @@ internal class ModelCaseReader(
 
     private fun attributes(field: ModelField, type: SchemaSnapshot): Map<String, ObjectValue> =
         field.children().mapValues { (id, value) ->
-            when (property(type, id, value.path).dataType) {
+            val property = property(type, id, value.path)
+            when (property.dataType) {
                 DataType.TEXT -> TypedValue.Text(value.text())
+                DataType.INTEGER -> NumericExpressions.integerLiteral(value.text(), value.path)
+                DataType.DECIMAL -> NumericExpressions.decimalLiteral(value.text(), value.path)
+                DataType.LIST -> when (property.elementType) {
+                    DataType.INTEGER -> ObjectValue.IntegerList(value.list().map {
+                        NumericExpressions.integerLiteral(it.text(), it.path).value
+                    })
+                    DataType.DECIMAL -> ObjectValue.DecimalList(value.list().map {
+                        NumericExpressions.decimalLiteral(it.text(), it.path).value
+                    })
+                    else -> malformed(value.path, "Attributtyp im Prüffall unzulässig")
+                }
                 DataType.DATETIME -> RulePackageReader.policyDateTime(value.text(), value.path)
                 DataType.BOOLEAN -> when (value.text()) {
                     "true" -> TypedValue.Bool(true)
