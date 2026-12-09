@@ -38,19 +38,19 @@ Rechteprüfung und der atomare Entzug werttragender Befehlsdigests kommen aus
 
 ## 2. Definition of Done
 
-- [ ] Der produktive Löschpfad gibt vor dem Entfernen der Historie jedes darin gehaltene Token einmal je
+- [x] Der produktive Löschpfad gibt vor dem Entfernen der Historie jedes darin gehaltene Token einmal je
       Referenz frei. Er entfernt die Gleichheitsformen, offenen Urheber und Vermerke samt Basiswerten des Objekts.
-- [ ] Die erweiterte Bereinigung bleibt atomar mit Audit, Löschprotokoll, neuem Ereignis und dem vorhandenen
+- [x] Die erweiterte Bereinigung bleibt atomar mit Audit, Löschprotokoll, neuem Ereignis und dem vorhandenen
       Digest-Entzug. Der bestehende Löschbefehl bleibt soweit berechtigt wiederholbar. Ein Altbefehl mit Werten
       des gelöschten Objekts ergibt weiter `COMMAND_ID_CONFLICT`.
-- [ ] PostgreSQL belegt den Kernanteil von E2E-011 mit synthetischen Personendaten, einem noch geteilten Token
+- [x] PostgreSQL belegt den Kernanteil von E2E-011 mit synthetischen Personendaten, einem noch geteilten Token
       und einer bereits bestehenden Outbox-Zeile. Die Gegenprobe erzwingt nach der Bereinigung einen Fehler
       und prüft nach dem Rollback denselben Ausgangsstand sowie die erfolgreiche Wiederholung.
       Eine Sperrprobe beobachtet die gemeinsame Reihenfolge bei Löschung und Abschluss für verschiedene Objekte.
-- [ ] `make gates` und die drei Durchstichtests auf geprüftem Stand grün.
-- [ ] Unabhängiger Review und Verifikation unter `docs/reviews/` belegt.
-- [ ] Betroffene Verträge und Sensorbindung nachgezogen.
-- [ ] Closure-Notiz mit Steering-Loop-Eintrag, Registersichtung und Risikoausgängen liegt vor.
+- [x] `make gates` und die drei Durchstichtests auf geprüftem Stand grün.
+- [x] Unabhängiger Review und Verifikation unter `docs/reviews/` belegt.
+- [x] Betroffene Verträge und Sensorbindung nachgezogen.
+- [x] Closure-Notiz mit Steering-Loop-Eintrag, Registersichtung und Risikoausgängen liegt vor.
 - [ ] Die Wellen-Closure prüft Anker-, Folge-Slice- und Register-Paarung.
 
 ## 3. Plan (vor Code)
@@ -95,14 +95,36 @@ führen den geprüften Stand. Die Closure-Notiz verankert Beobachtungen und die 
 
 - Die Historie kann dasselbe Token in mehreren Versionen und mehreren Objekten referenzieren. Der Fall
   unterscheidet die Freigabe je Referenz vom endgültigen Entfernen bei Zähler null.
+  **Ausgang: entfallen.**
+  PostgreSQL belegt Freigaben pro Version, einen verbleibenden geteilten Verweis und den Zähler null.
 - Die zusätzliche Bereinigung kann mit dem vorhandenen Digest-Entzug überlappen. Der Gegenfall verwendet
   den Wertbefehl erneut und prüft, dass der Löschbefehl selbst wiederholbar bleibt.
+  **Ausgang: entfallen.**
+  Der Nachweis unterscheidet den Konflikt des Wertbefehls von der wiederholbaren Löschung.
 - Ausgelöste Nebenwirkungen müssen mit der Löschung zurückrollen. Ein Fehler im letzten Schreibschritt prüft
   die veränderten Speicher gemeinsam.
+  **Ausgang: entfallen.**
+  Zwei getrennte Fehlerfälle belegen den Rollback bis zur letzten Audit-Operation und die Wiederholung.
 
 ## 7. Closure-Notiz
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Prüfstand:** `ba8ca8ee` bestand das Vollgate und die drei Durchstiche. Der PostgreSQL-Nachweis
+  beobachtet Rollback nach Tresor- und Auditfehlern, den regulären Workerabschluss eines wertfreien
+  Auftrags und die Konkurrenz zwischen Löschung und Workerabschlusstransaktion.
+- **Was hat funktioniert:** Der Lösch-Commit gibt jede gezählte historische Tresorreferenz frei,
+  entfernt Historie, Gleichheitsformen, offene Urheber und Baselines und erhält die atomare Bindung
+  von Digest-Entzug, Löschprotokoll, Ereignis und Audit. Ein anderswo genutztes Token bleibt bestehen.
+- **Was ging anders als geplant:** Für den gleichzeitigen Workerabschluss reichen sequenzielle Fälle
+  mit getrennten Transaktionen nicht aus. Die Zusatzprobe beobachtet beide PostgreSQL-Wartekanten und
+  kontrolliert die erste Urheberzeile mit `NOWAIT`.
+- **Steering-Loop-Eintrag:** Eine Behauptung über Mehrzeilensperren braucht eine Probe, die die zuerst
+  gehaltene und die wartende Zeile am realen Datenspeicher jeweils beobachtet.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-293-code.md),
+  [Nachschau](../../../reviews/2026-12-09-slice-293-code-r2.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-293-verifikation.md).
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-293.md).
+- **Fachliche Folgearbeit:** Laufende Ziel- und Identitätsfolgen bleiben bei Wave 005. Die Löschprobe für
+  den Berechnungsstandmarker gehört zum Kandidaten von Slice 286.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

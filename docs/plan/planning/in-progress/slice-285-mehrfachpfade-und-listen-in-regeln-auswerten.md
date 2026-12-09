@@ -49,20 +49,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Ausdruckstyp bildet Kardinalität und Elementtyp ab. Die Auswertung liefert die vorgegebene Sortierung
+- [x] Der Ausdruckstyp bildet Kardinalität und Elementtyp ab. Die Auswertung liefert die vorgegebene Sortierung
       und erhält Duplikate.
-- [ ] REG-E2E-016 belegt am produktiven PostgreSQL-Pfad leere und mehrfach belegte Pfade einschließlich
+- [x] REG-E2E-016 belegt am produktiven PostgreSQL-Pfad leere und mehrfach belegte Pfade einschließlich
       Dezimalwerten. Nach dem Schreiben liest der Fall den aktuellen Wert und die Historie mit dem Adapter,
       stößt eine Neuberechnung durch eine Änderung an und liest anschließend beide Versionen.
-- [ ] Die Fälle in §6 belegen Grenzen, Decoderabweisung und unveränderte Text- und Ganzzahllisten.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Die Fälle in §6 belegen Grenzen, Decoderabweisung und unveränderte Text- und Ganzzahllisten.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -128,15 +128,24 @@ dasteht.
   mit 38 Stellen den zulässigen Ausdruck. Eines mit 39 Stellen ohne führende oder abschließende Nullen belegt
   die unabhängige Ausdrucksgrenze. Der Port unterscheidet `[]` vom fehlenden Attribut. Bei geeigneter Deklaration
   belegen `9007199254740992.01` und `9007199254740992.02` den exakten Codec.
+  **Ausgang: entfallen.**
+  Die Grenzfälle und der produktive Leseweg belegen exakte Werte und vollständigen Rollback bei Grenzverletzung.
 - Die Decoderprobe prüft Objektspalte und Historie. `"0"` und `"1E+3"` werden exakt gelesen. Die nichtkanonischen
   Strings `"-0"`, `"1000"` und `"-2.50"` sowie eine JSON-Zahl und `null` weisen jeweils die ganze Liste ab.
+  **Ausgang: entfallen.**
+  Beide Lesewege weisen fehlerhafte Dezimalformen je Zeile ab. Die Decoder-Mutation färbt den Fall rot.
 - Verschieden vergebene Kennungen und numerisch verschieden sortierte Texte machen die Wertordnung prüfbar.
   Ein gemeinsames Ziel trägt über zwei Wege zweimal bei. Der positionsweise Vergleich behandelt `1.0` und `1`
   gleich. Die Digestprobe unterscheidet Elementfolge und Anzahl sowie die drei typisierten Leerlisten.
+  **Ausgang: entfallen.**
+  PostgreSQL belegt gleiche Ziele über mehrere Wege und die Sortierung der gelesenen Werte.
+  Die Sortiermutation färbt ihn rot.
 - Je ein fester Bestandsvektor für Text- und Ganzzahllisten belegt denselben Snapshot-Digest und dieselbe
   Listenform in der Objektspalte und der Historie einschließlich typisiertem Rücklesen. Kanonische Befehlsbytes
   und Inhalts-Digest bleiben für beide Vektoren gleich. Der Wechsel eines bestehenden Attributs auf einen anderen
   Elementtyp liefert `INCOMPATIBLE`, obwohl die Spalte bei allen drei Typen `type: json` führt.
+  **Ausgang: entfallen.**
+  Unabhängig berechnete Bestandsdigests und der Kompatibilitätsfall belegen die alten Formen und den Typwechsel.
 
 ## 7. Closure-Notiz
 
@@ -152,7 +161,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Prüfstand:** `ba8ca8ee` bestand das Vollgate und die drei Durchstiche. Der separate Prüfstand
+  `6d15595c` belegt im PostgreSQL-Durchstich REG-E2E-016 und die beiden ergänzenden Gegenfälle.
+- **Was hat funktioniert:** Die Mehrfachpfade behalten ihren Elementtyp und ihre Mehrfachtreffer. Der
+  Worker schreibt geordnete Listen sowie genau umgewandelte Dezimalwerte. PostgreSQL liest aktuelle und
+  historische Werte exakt zurück. Beide Bestandsdigests und der skalare Pfadzähler sind belegt.
+- **Was ging anders als geplant:** Ein unbestimmter Endwert macht die ganze Sammlung unbestimmt. Ein
+  `DECIDE` auf unbestimmter Grundlage endet mit `EVALUATION_BASIS_DORMANT` vor dem Folgebefehl.
+  Der Adapter liest fehlerhafte gespeicherte Dezimalformen als wertfreie Abweisung.
+- **Steering-Loop-Eintrag:** Ein Dezimal-Codec-Fall vergleicht Objektspalte und Historie und liest beide
+  über denselben produktiven Adapter. Der Prozessfall koppelt den Fehlercode an das Ausbleiben des
+  Folgebefehls.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-285-code.md),
+  [Nachschau](../../../reviews/2026-12-09-slice-285-code-r3.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-285-verifikation.md).
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-285.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
