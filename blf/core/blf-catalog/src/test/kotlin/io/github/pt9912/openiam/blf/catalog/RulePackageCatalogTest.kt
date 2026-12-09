@@ -1,9 +1,14 @@
 package io.github.pt9912.openiam.blf.catalog
 
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.rules.RuleChecker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -98,6 +103,68 @@ class RulePackageCatalogTest {
             bound.activate(context(), stand.packageId, stand.version, stand.digest)
         })
         fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
+    }
+
+    private val createDeclaration = ProcessDeclarations(listOf(CommandDeclaration(
+        "CREATE_OBJECT", listOf(FieldDeclaration("typeId", AttributeType.TEXT, true)),
+    )))
+
+    private val createNote = """{"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT",
+        "fields":{"typeId":{"op":"literal","type":"TEXT","value":"note"}}}"""
+
+    private val checkNote = """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"check"}"""
+
+    private fun noteCreationPlan(vararg steps: String): ByteArray = """
+        {"formatVersion":"1","packageId":"notes","version":"1","schemaRefs":["identity"],
+         "rules":[{"ruleId":"check","typeId":"identity",
+           "effect":{"kind":"DECIDE","decision":"READY","explanation":"Hinweis"}}],
+         "processes":[{"id":"note","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity"},
+           "steps":[${steps.joinToString()}]}]}
+    """.trimIndent().toByteArray()
+
+    private fun noteBranch(target: String) =
+        """{"stepId":"route","type":"BRANCH","on":"check","then":"$target","otherwise":"END"}"""
+
+    @Test
+    fun `Paketuebergabe weist erreichbare Anlage im Rueckkehrbereich mit Audit ab`() {
+        val bound = fixture.catalog(declarations = createDeclaration)
+        val wait = """{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"1"}"""
+        val withNext = """{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"1","next":"create"}"""
+        val skipped = """{"stepId":"skip","type":"WAIT_FOR_TIMER","durationSeconds":"1","next":"END"}"""
+        val nested = """{"stepId":"nested","type":"BRANCH","on":"check","then":"END","otherwise":"create"}"""
+        val rejected = listOf(
+            noteCreationPlan(checkNote, noteBranch("create"), createNote),
+            noteCreationPlan(checkNote, noteBranch("wait"), withNext, skipped, createNote),
+            noteCreationPlan(checkNote, noteBranch("wait"), wait, createNote),
+            noteCreationPlan(checkNote, noteBranch("nested"), nested, createNote),
+        )
+        for (file in rejected) {
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+                bound.submit(context(), file, fixture.approval(file))
+            })
+        }
+        assertEquals(0, fixture.stored())
+        assertEquals(rejected.map { "REJECTED" to "PROCESS_DEFINITION_INVALID" },
+            fixture.audit.map { it.outcome to it.reasonCode })
+    }
+
+    @Test
+    fun `der Graph einer alten Definition bleibt lesbar`() {
+        val bound = fixture.catalog(declarations = createDeclaration)
+        val old = noteCreationPlan(checkNote, noteBranch("create"), createNote)
+        val saved = RulePackageReader.read(old, createDeclaration).content
+        assertEquals("create", saved.processes.single().steps.last().stepId)
+        assertEquals(emptyList<Any>(), RuleChecker.check(saved, bound::snapshot, createDeclaration))
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.checkCreationPaths(saved) })
+    }
+
+    @Test
+    fun `Paketuebergabe laesst Anlage vor dem Rueckkehrbereich zu`() {
+        val bound = fixture.catalog(declarations = createDeclaration)
+        val file = noteCreationPlan(createNote, checkNote, noteBranch("END"))
+        val stand = bound.submit(context(), file, fixture.approval(file)).stand
+        bound.activate(context(), stand.packageId, stand.version, stand.digest)
+        fixture.read { tx -> assertEquals(listOf(stand), bound.activeStands(tx, tenant)) }
     }
 
     @Test
