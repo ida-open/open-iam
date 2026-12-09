@@ -256,7 +256,9 @@ object ProcessExecutionContract {
         val long = rig.timing.deadline.multipliedBy(LONG_DELAY_FACTOR)
         rig.answers(woken, waitOnceFor(long))
         rig.wake(woken)
-        rig.awaitSteps(woken, 1, "WAIT mit langem delay")
+        oracle(awaitTrue(rig.timing) { rig.steps.answers(woken.instanceId).isNotEmpty() }) {
+            "WAIT mit langem delay: advance liefert innerhalb der Frist keine Antwort"
+        }
         val longAnswer = rig.steps.answers(woken.instanceId).first()
         settle(rig.timing)
         oracle(rig.callsSince(woken, longAnswer).isEmpty()) {
