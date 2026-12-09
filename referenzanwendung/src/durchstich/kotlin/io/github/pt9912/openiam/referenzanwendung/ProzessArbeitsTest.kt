@@ -224,7 +224,9 @@ class ProzessArbeitsTest {
                     val page = records.find(tx, tenantId, table, query)
                     if (postpone && page.records.isNotEmpty()) {
                         postpone = false
-                        postponeWake(ref, records)
+                        Executors.newSingleThreadExecutor().use { writer ->
+                            writer.submit { postponeWake(ref, records) }.get(5, TimeUnit.SECONDS)
+                        }
                     }
                     return page
                 }
