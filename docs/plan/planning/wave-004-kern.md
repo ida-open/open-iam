@@ -68,7 +68,7 @@ vergessen wird.
 |---|---|---|
 | [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Entscheiden auf dem Stand des Ereignisses | SPEC-386, SPEC-402 |
 | [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und weitere Auslöser | SPEC-402, SPEC-459 |
-| [slice-062](open/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
+| [slice-062](next/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
 | [slice-153](open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) | Prüfwert und Szenarien der Prozess- und Messaging-Ports | SPEC-429, SPEC-454 |
 | [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
