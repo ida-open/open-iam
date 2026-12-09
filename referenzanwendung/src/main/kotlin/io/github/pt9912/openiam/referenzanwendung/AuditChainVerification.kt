@@ -78,7 +78,7 @@ object AuditChainVerification {
                 put("code", finding.code.name)
                 put("severity", finding.severity.name)
                 finding.auditId?.let { put("auditId", it.toString()) }
-                finding.sequence?.let { put("sequence", it.toString()) }
+                finding.sequence?.let { put("sequence", it) }
                 finding.windowFrom?.let { put("windowFrom", it.toString()) }
                 finding.windowTo?.let { put("windowTo", it.toString()) }
             }

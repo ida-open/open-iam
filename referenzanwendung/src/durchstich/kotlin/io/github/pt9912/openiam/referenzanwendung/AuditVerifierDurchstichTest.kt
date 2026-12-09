@@ -284,10 +284,15 @@ class AuditVerifierDurchstichTest {
         assertTrue(unavailable.second.lineSequence().any {
             it.contains("\"tenantId\":\"audit-records\"") && it.contains("\"result\":\"NOT_EXECUTED\"")
         })
-        Files.writeString(keyFile, emptyScopes + tenantConfig + keyLine(db.keys.keys(scope).single()))
+        val newestExpected = checkpoint.sequence + 1
+        val newerScope = "scope\tTENANT\t${tenant.value}\t$newestExpected\n"
+        Files.writeString(keyFile, emptyScopes + newerScope + keyLine(db.keys.keys(scope).single()))
         db.execute("UPDATE blf_audit SET correlation_id='synthetic-rewritten' WHERE tenant_id='audit-records' AND sequence=1")
         val damaged = operator(db, keyFile)
         assertEquals(1, damaged.first, damaged.second)
+        assertTrue(damaged.second.contains(
+            "\"code\":\"CHECKPOINT_NEWEST_MISSING\",\"sequence\":$newestExpected,\"severity\":\"MANIPULATION\"",
+        ))
         val findings = damaged.second.lineSequence().filter { it.contains("HASH_MISMATCH") }.toList()
         assertEquals(1, findings.size)
         assertTrue(findings.single().contains("\"tenantId\":\"audit-records\""))
