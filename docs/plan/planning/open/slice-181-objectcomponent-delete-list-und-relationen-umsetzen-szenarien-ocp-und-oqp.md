@@ -123,7 +123,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `slice-170` liegt in `done/`, die Welle `wave-004-kern` ist eröffnet, und die
 Spezifikation schließt die Frage `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender
 Quelle (`slice-180`, G-170-8; `slice-180` liegt in `done/`). Für den Schreibteil steht der gemeinsame
-`ObjectWriter` aus [slice-287](../in-progress/slice-287-objectwriter-und-autorisierung-trennen.md) bereit.
+`ObjectWriter` aus [slice-287](../done/slice-287-objectwriter-und-autorisierung-trennen.md) bereit.
 Kein anderer Slice in `in-progress/` ändert dieselben Produktionsdateien in `blf-engine`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -149,7 +149,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Komponente braucht `ObjectWriter` (`SPEC-440` Nr. 6 b)).
-  [slice-287](../in-progress/slice-287-objectwriter-und-autorisierung-trennen.md) liefert ihn für `create` und `update`.
+  [slice-287](../done/slice-287-objectwriter-und-autorisierung-trennen.md) liefert ihn für `create` und `update`.
   **Ausgang:** bei Closure.
 - Relationsschreiber sperren die Quellzeile vor der Mutation. Die Auswertung vorbereiteter Relationspfade
   liest ihre Grundlage unter derselben Sperre erneut (`SPEC-441` Nr. 4 b)). **Ausgang:** bei Closure.
