@@ -39,7 +39,7 @@ für ihre Änderungen. Der aufrufende Anwendungsfall führt die Transaktion, ste
 **Ausdrücklich NICHT in diesem Slice**
 
 - `delete`, direkte und eingebettete Relationsänderungen und Objekt- und Relationslisten liefert
-  [slice-181](../in-progress/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
+  [slice-181](../done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
   Die Schreibfälle ergänzen dort die passenden Wirkungen im Writer. Die Leseoperationen benötigen ihn nicht.
 - Die Umsetzung von Prozessbefehlen und die Nutzung des Writers aus IAM-Modulen folgen in deren Anwendungsfällen.
   Der Writer trägt den internen Vertrag, den sie verwenden. Die Auslieferung der Policy trägt
@@ -211,4 +211,4 @@ internen Kernvertrag und den bereits vorhandenen Sicherheitseinstieg.
 
 [Beleg]: ../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-287.md
 [rights]: ../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md
-[relations]: ../in-progress/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md
+[relations]: ../done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md

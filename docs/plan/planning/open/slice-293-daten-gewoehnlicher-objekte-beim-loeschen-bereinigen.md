@@ -28,7 +28,7 @@ SPEC-440 Nr. 2 · SPEC-443 Nr. 7 und 8.
 **Ziel:** Beim Löschen eines gewöhnlichen Objekts räumt der gebundene Kern im Lösch-Commit seine
 Versionsdaten, Gleichheitsformen, Tresorreferenzen, Neuberechnungsdaten und betroffenen Befehlsdigests auf.
 Die Operation und die Rechteprüfung kommen aus
-[Slice 181](../in-progress/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
+[Slice 181](../done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
 
 - Fachliche Folgezustände von Identitäten, Zielkonten und Provisionierungsaufträgen gehören zu
   [wave-005-iam](../in-progress/roadmap.md#nächste-wellen), weil deren zuständige Module die Aufträge und

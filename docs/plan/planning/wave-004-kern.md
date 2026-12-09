@@ -71,7 +71,7 @@ vergessen wird.
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
 | [slice-153](open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) | Prüfwert und Szenarien der Prozess- und Messaging-Ports | SPEC-429, SPEC-454 |
 | [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
-| [slice-181](in-progress/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md) | Objektbefehle und Abfragen einschließlich Relationen | SPEC-440, SPEC-441 |
+| [slice-181](done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md) | Objektbefehle und Abfragen einschließlich Relationen | SPEC-440, SPEC-441 |
 | [slice-244](done/slice-244-prozessstart-aus-rollenzuweisung.md) | Prozessstart aus Rollenzuweisung | SPEC-005, SPEC-462 |
 | [slice-273](in-progress/slice-273-audit-verifier-und-kanonische-governance.md) | AuditVerifier und kanonische Governance-Hashform | SPEC-123, SPEC-222 |
 | [slice-277](open/slice-277-produktiven-nachrichteneingang-anbinden.md) | Produktiver Nachrichteneingang | SPEC-402, SPEC-429 |
@@ -100,7 +100,7 @@ vergessen wird.
   [`slice-168`](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) (Prüfwert-Fall
   `MSG-CT-15` und Szenarien gegen die Umsetzungen von `MessageIntakePort`, `ProcessStepPort` und
   `ProcessInstanceQueryPort` ) und
-  [`slice-181`](in-progress/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
+  [`slice-181`](done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
   (Umsetzung von `delete`, `list` und den Relationen in `ObjectComponent`, Szenarien `OCP` und `OQP`, verwaltete
   Abweisungen bei Löschung sowie direkten und eingebetteten Relationsänderungen aus `SEC-103` (a)).
 - Fall `revokedAt` gleich dem Zeitpunkt der Aktivierung (`SPEC-041` e)); Freigabenachweis der Regelpakete:
