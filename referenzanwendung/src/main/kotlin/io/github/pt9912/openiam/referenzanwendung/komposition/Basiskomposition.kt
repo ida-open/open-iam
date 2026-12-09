@@ -66,6 +66,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistr
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
@@ -154,8 +155,13 @@ class Basiskomposition(
     private val processEventsFromBroker: Boolean = false,
     calculationMessaging: CalculationMessaging? = null,
 ) : AutoCloseable {
+    private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
+
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+        if (eventRetentionDays <= 0) {
+            throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
+        }
         if (processEventsFromBroker && calculationMessaging == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MessageIntakePort")
         }
@@ -235,7 +241,8 @@ class Basiskomposition(
     val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
         processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
-        eventTypes = AssignmentGate.DECLARATIONS.eventTypes, execution = processExecution,
+        eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
+        eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
     )
 
     /** Die Lesesicht sucht den Objekttyp in denselben Snapshots, die der Paketkatalog veröffentlicht. */

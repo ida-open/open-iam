@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -21,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
@@ -36,6 +38,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 internal class CalculationGraphFixture(
     database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false, leafRule: Boolean = false,
     private val processEventsFromBroker: Boolean = false,
+    private val clock: Clock = Clock(Instant::now),
+    retentionDays: Int = BrokerIntakeBinding.DEFAULT_RETENTION_DAYS,
 ) : AutoCloseable {
     private val registry = Basiskomposition.registry(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -44,13 +48,15 @@ internal class CalculationGraphFixture(
     private val outbox = PostgresOutboxStore()
     private val url = installDerivedSchema(database, Referenzschema.registry(registry), work)
     val publisher = ProbeBrokerPublisher()
+    val signals = BrokerSignalsProbe()
     val app = Basiskomposition(
         { DriverManager.getConnection(url) },
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
             if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
         registry = registry, processEventsFromBroker = processEventsFromBroker,
-        calculationMessaging = if (broker) CalculationMessaging(publisher, BrokerSignalsProbe()) else null,
+        calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
+        clock = clock,
     )
     val commands = app.commands
 
@@ -95,7 +101,7 @@ internal class CalculationGraphFixture(
     }
 
     fun deliver(row: OutboxEntry, sent: Boolean = true, subscription: String = SUBSCRIPTION): IntakeResult {
-        if (sent) inTenant(TENANT) { tx -> outbox.markSent(tx, TENANT, row.eventId, Instant.now()) }
+        if (sent) inTenant(TENANT) { tx -> outbox.markSent(tx, TENANT, row.eventId, clock.now()) }
         return checkNotNull(app.calculationIntake).receive(
             subscription, InboundMessage(row.type, row.headers, row.body),
         )

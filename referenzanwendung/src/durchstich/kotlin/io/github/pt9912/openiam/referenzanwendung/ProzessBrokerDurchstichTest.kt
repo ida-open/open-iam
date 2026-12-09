@@ -1,14 +1,20 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.SubscriptionRequest
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PROCESS_SUBSCRIPTION
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.SUBSCRIPTION
+import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.TENANT
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.id
 import java.nio.file.Path
+import java.time.Duration
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -44,6 +50,28 @@ class ProzessBrokerDurchstichTest {
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, sent = false))
             assertEquals(instance.instanceId, graph.processes().single().instanceId)
             assertEquals(1, graph.list().size)
+        }
+    }
+
+    @Test
+    fun `Eingang und Prozessbereinigung halten dieselbe Aufbewahrungsfrist`(@TempDir work: Path) {
+        var now = Instant.parse("2026-01-01T00:00:00Z")
+        CalculationGraphFixture(
+            "prozess_broker_frist", work, broker = true, processEventsFromBroker = true,
+            clock = Clock { now }, retentionDays = 1,
+        ).use { graph ->
+            graph.change(3, "durch Broker", "frist")
+            val row = graph.deliveries(id(3)).single()
+            assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, subscription = PROCESS_SUBSCRIPTION))
+            assertTrue(graph.signals.counts.isEmpty())
+            now = now.plus(Duration.ofDays(1)).minusSeconds(1)
+            assertEquals(0, graph.app.processes.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.Tenant(TENANT)).processed)
+
+            now = now.plusSeconds(1)
+            assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, sent = false, subscription = PROCESS_SUBSCRIPTION))
+            assertEquals("CAUSES_MISSING", graph.signals.counts.single().attributes["code"])
+            assertEquals(1, graph.app.processes.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.Tenant(TENANT)).processed)
+            assertEquals(1, graph.processes().size)
         }
     }
 

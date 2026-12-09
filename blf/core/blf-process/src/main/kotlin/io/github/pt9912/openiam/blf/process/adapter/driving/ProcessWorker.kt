@@ -44,16 +44,15 @@ class ProcessWorker(
         val activity = if (withAdapter) BackgroundWork.PROCESS_WAKE else BackgroundWork.PROCESS_STEP
         var nextCleanup = System.nanoTime()
         while (!stopped) {
-            val more = try {
-                val now = System.nanoTime()
-                if (now - nextCleanup >= 0L && !port.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.AllTenants).more) {
-                    nextCleanup = now + cleanupInterval.toNanos()
-                }
-                port.runDue(activity, WorkScope.AllTenants).more
-            } catch (failure: RuntimeException) {
-                lastFailure.set(failure)
+            val now = System.nanoTime()
+            val moreCleanup = if (now - nextCleanup >= 0L) {
+                val more = run(BackgroundWork.PROCESS_CLEANUP)
+                if (!more) nextCleanup = now + cleanupInterval.toNanos()
+                more
+            } else {
                 false
             }
+            val more = run(activity) || moreCleanup
             if (!more) {
                 try {
                     Thread.sleep(idleWait.toMillis())
@@ -62,6 +61,13 @@ class ProcessWorker(
                 }
             }
         }
+    }
+
+    private fun run(work: BackgroundWork): Boolean = try {
+        port.runDue(work, WorkScope.AllTenants).more
+    } catch (failure: RuntimeException) {
+        lastFailure.set(failure)
+        false
     }
 
     /** Hält den Faden an und wartet, bis er seinen laufenden Aufruf beendet hat. */
