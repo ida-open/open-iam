@@ -19,7 +19,8 @@ Neuberechnung, Rollback mit Outbox, Lesefehler, den getrennten Altbestand, Schut
 Legacy-Historien erhalten die Herkunftsspalte über die erzeugte Differenz ihrer neutralen Schema-Projektion.
 Der Upgrade-Nachweis prüft beide physischen Katalogprofile am gebundenen Installationseinstieg. Ein abweichender
 Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt mit delegiertem Objektspeicher über
-den ausdrücklich gebundenen Herkunftsport.
+den ausdrücklich gebundenen Herkunftsport. Der Typ `audit_history` lässt seine Objekttabelle unverändert.
+Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen.
 
 
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.

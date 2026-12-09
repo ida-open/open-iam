@@ -106,7 +106,8 @@ die Worker der neuen Version. Bei einem gemeldeten Vorrangkonflikt bleibt die St
 ## Upgrade der Versionsherkunft
 
 Die Herkunftsergänzung gehört vor die Initialisierung der Adapter mit dem neuen Versionsschreiber.
-Beenden Sie alte Replikate und sichern Sie die Datenbank vor der Installation. Der Plan bearbeitet
+Beenden Sie alte Replikate, setzen Sie parallele Schemaänderungen aus und sichern Sie die Datenbank vor
+der Installation. Der Plan bearbeitet
 einen Altstand, dessen gebundene Objekthistorien die Herkunftsspalte noch nicht führen.
 
 1. Wählen Sie ein neues Auftragsverzeichnis als `PROVENANCE_UPGRADE_DIR`. Setzen Sie
@@ -122,8 +123,9 @@ einen Altstand, dessen gebundene Objekthistorien die Herkunftsspalte noch nicht 
    Kataloge im Auftragsverzeichnis.
 3. Setzen Sie `OPENIAM_PROVENANCE_UPGRADE_JDBC_URL` auf die Zielinstallation des Upgrade-Laufs und
    rufen Sie `make object-version-provenance-upgrade` mit demselben Auftragsverzeichnis auf.
-   Der Aufruf sperrt die betroffenen Historientabellen, prüft den Ausgangskatalog, installiert das
-   gebundene DDL und prüft den Zielkatalog vor dem Commit. Alte Historienzeilen behalten SQL-NULL
+   Der Aufruf sperrt die vorhandenen und geplanten Historientabellen. Er vergleicht die vollständige
+   Historienmenge mit dem Plan, prüft den Ausgangskatalog, installiert das gebundene DDL und prüft
+   den Zielkatalog vor dem Commit. Alte Historienzeilen behalten SQL-NULL
    an der neuen Spalte. Eine Abweichung erzeugt einen Fehler und die Transaktion wird zurückgerollt.
 4. Geben Sie die Replikate nach bestätigtem Commit frei. Ist der Commit-Ausgang unbekannt, prüfen Sie
    den installierten Zielkatalog vor der Startfreigabe. Der Plan erwartet unverändert den gebundenen
