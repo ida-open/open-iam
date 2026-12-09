@@ -53,7 +53,7 @@ Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
 [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) führt ihn für `analyzeDependencies`.
 [Slice 311](../open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) übernimmt R-20
 für Prozessschritt und Aktivierungsarbeit.
-[Slice 310](../next/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) verbindet
+[Slice 310](../in-progress/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) verbindet
 die Aufrufform aus R-1 mit gespeicherten Kennungen und dem Prozesswiederanlauf in E2E-046.
 
 ## 2. Definition of Done
@@ -163,7 +163,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [offene Betriebsregel](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-062.md).
 - **Folge-Slices:** [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
   trägt die Betriebsregel für Laufzeitfehler.
-  [Slice 310](../next/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) trägt E2E-046 und
+  [Slice 310](../in-progress/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) trägt E2E-046 und
   [Slice 311](../open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) die übrigen
   Ladepfade des Prozessschritts und Aktivierungsauftrags. Die Regelsprache und Runtime-Leser folgen dem Wellenplan.
 - **Risiken aus §6:** Die Fälle beobachten die Formgrenze und den Audit-Ausfall am produktiven Pfad.
