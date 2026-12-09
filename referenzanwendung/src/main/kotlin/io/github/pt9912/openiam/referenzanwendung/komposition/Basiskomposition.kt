@@ -218,7 +218,7 @@ class Basiskomposition(
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, objectStore, stands, objects, clock, counters,
-        ReferenceRecalculationRights(targetBindings), claimSize, leaseDuration,
+        ReferenceRecalculationRights(targetBindings), claimSize, leaseDuration, relations = relations,
     )
 
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */

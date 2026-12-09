@@ -40,6 +40,8 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
     fun active(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
         catalog.activeStands(tx, tenantId).map { stand -> loaded[key(tenantId, stand)] ?: load(tx, tenantId, stand) }
 
+    internal fun snapshot(typeId: String) = catalog.snapshot(typeId)
+
     internal fun activeVersions(tx: Transaction, tenantId: TenantId) =
         catalog.activeStands(tx, tenantId).sortedBy { it.packageId }
 
