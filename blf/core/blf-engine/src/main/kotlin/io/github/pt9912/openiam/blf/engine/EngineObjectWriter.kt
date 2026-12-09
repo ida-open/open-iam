@@ -106,7 +106,8 @@ class EngineObjectWriter(
         storeObject(bound.tx, snapshot, before, after)
         val actor = bound.write.actors.single()
         val event = effects.write(
-            bound.tx, before, after, Actor(actor.issuer, actor.principalId), bound.write.correlationId, bound.write.causes,
+            bound.tx, before, after, Actor(actor.issuer, actor.principalId),
+            bound.write.correlationId, bound.write.causes,
             evaluations = bound.write.evaluations,
         )
         return AppliedWrite(
