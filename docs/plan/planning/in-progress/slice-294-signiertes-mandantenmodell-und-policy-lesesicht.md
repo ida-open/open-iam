@@ -38,8 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 persistierten Objekten und Relationswegen desselben Mandanten.
 
 **Übernimmt:** Den lesenden Modell- und Policy-Anteil aus
-[Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Grundlage sind die verifizierten Modellstände
-und das Messprofil aus Slice 267 und 268 sowie die Objekt- und Relationsspeicher aus Slice 257.
+[Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Grundlage sind die verifizierten
+Modellstände und das Messprofil aus Slice 267 und 268 sowie die Objekt- und Relationsspeicher aus Slice 257.
 
 **Abgrenzung**
 
