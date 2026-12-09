@@ -121,6 +121,7 @@ import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
+import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
