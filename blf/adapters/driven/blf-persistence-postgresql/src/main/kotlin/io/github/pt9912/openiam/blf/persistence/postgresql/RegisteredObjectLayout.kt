@@ -20,6 +20,9 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
     val byAttribute: Map<String, RegisteredObjectProperty> = properties.associateBy { it.attributeId }
     val formTables: List<String> = properties.mapNotNull { it.forms }
     val uniqueAttributes: Map<String, String> = uniqueAttributes()
+    val textExclusions: Map<String, String> = properties.filter { it.unique && it.equalityIndex }.associate {
+        RegisteredTableNames.index(table, it.column, true) to it.attributeId
+    }
     private val calculated = properties.any { it.calculated }
     val valueColumns: List<String> = properties.map { it.column } +
         if (calculated) listOf("undetermined_attributes") else emptyList()

@@ -84,6 +84,22 @@ class RegistryObjectPortDurchstichTest {
     }
 
     @Test
+    fun `der Objektport zählt Codepunkte vor der verlustfreien Textablage`() {
+        val url = database("registry_text_size")
+        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
+            tenants(app)
+            for ((name, value) in listOf("nullzeichen" to "\u0000", "zeichen" to "😀")) {
+                val properties = mapOf("name" to TypedValue.Text(name), "glyph" to TypedValue.Text(value))
+                val result = app.commands.create(context, ObjectCreation(name, OBJECT, properties))
+                assertEquals(TypedValue.Text(value), app.queries.get(context, OBJECT, result.objectId).properties["glyph"])
+            }
+            val tooLong = mapOf("name" to TypedValue.Text("zu-lang"), "glyph" to TypedValue.Text("😀\u0000"))
+            val denied = assertThrows<BlfException> { app.commands.create(context, ObjectCreation("zu-lang", OBJECT, tooLong)) }
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, denied.code)
+        }
+    }
+
+    @Test
     fun `verwaltetes Konto weist die geraden Befehle nach Berechtigung vor Version und Schema ab`() {
         val url = database("registry_managed_boundary")
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->

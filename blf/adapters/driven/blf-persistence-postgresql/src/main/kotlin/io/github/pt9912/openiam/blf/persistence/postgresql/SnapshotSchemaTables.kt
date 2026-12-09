@@ -42,7 +42,7 @@ internal object SnapshotSchemaTables {
                 "Schema enthält mehrere Spalten mit dem Namen $name.$column"
             }
             if (property.unique || property.indexed || property.pseudonymization != Pseudonymization.NONE) {
-                indices += index(name, column, property.unique)
+                indices += index(name, column, property.unique, property.usesJsonText)
             }
             if (property.dataType == DataType.ENUM) checks += enumCheck(column, checkNotNull(property.enumValues))
         }
@@ -97,13 +97,11 @@ internal object SnapshotSchemaTables {
 
     private val enumValueName = Regex("[A-Za-z][A-Za-z0-9_]*")
 
-    private fun index(table: String, column: String, unique: Boolean): SchemaIndex =
-        SchemaIndex(RegisteredTableNames.index(table, column, unique), listOf(TENANT, column), unique)
+    private fun index(table: String, column: String, unique: Boolean, equality: Boolean = false): SchemaIndex =
+        SchemaIndex(RegisteredTableNames.index(table, column, unique), listOf(TENANT, column), unique, equality)
 
     private fun PropertyDefinition.columnDefinition(): SchemaColumn = when (dataType) {
-        DataType.TEXT -> SchemaColumn(
-            SchemaColumnType.TEXT, required, size?.max.takeIf { pseudonymization == Pseudonymization.NONE },
-        )
+        DataType.TEXT -> SchemaColumn(if (usesJsonText) SchemaColumnType.JSON else SchemaColumnType.TEXT, required)
         DataType.ENUM -> SchemaColumn(SchemaColumnType.TEXT, required)
         DataType.INTEGER -> SchemaColumn(SchemaColumnType.BIGINTEGER, required)
         DataType.DECIMAL -> checkNotNull(decimal).let {

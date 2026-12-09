@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import java.nio.file.Files
 import java.nio.file.Path
+import java.sql.DriverManager
 
 /** Schemaquellen des gemeinsamen Aufbaus für Durchstich und Messung. */
 object Referenzschema {
@@ -18,7 +19,20 @@ object Referenzschema {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val schema = when (args.getOrElse(1) { "legacy" }) {
+        val profile = args.getOrElse(1) { "legacy" }
+        if (profile == "registry-upgrade-plan") {
+            RegistryTextUpgrade.prepare(Path.of(args.first()), requiredEnv("OPENIAM_REGISTRY_PLAN_REVISION"),
+                { DriverManager.getConnection(requiredEnv("OPENIAM_REGISTRY_PLAN_SOURCE_JDBC_URL")) },
+                { DriverManager.getConnection(requiredEnv("OPENIAM_REGISTRY_PLAN_TARGET_JDBC_URL")) })
+            return
+        }
+        if (profile == "registry-upgrade") {
+            RegistryTextUpgrade.install(Path.of(args.first())) {
+                DriverManager.getConnection(requiredEnv("OPENIAM_REGISTRY_UPGRADE_JDBC_URL"))
+            }
+            return
+        }
+        val schema = when (profile) {
             "legacy" -> PostgresSchema.deriveExtension(
                 javaClass.classLoader, module, setOf("blf_command", "blf_policy_revision"),
             )
@@ -27,4 +41,5 @@ object Referenzschema {
         }
         Files.write(Path.of(args.first()), schema.toByteArray())
     }
+    private fun requiredEnv(name: String): String = checkNotNull(System.getenv(name)) { "$name fehlt" }
 }

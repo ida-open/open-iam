@@ -55,10 +55,10 @@ class PostgresSchemaTest {
         val text = derive(listOf(snapshot(listOf("LOCKED", "ACTIVE")), destination), "module")
             .toByteArray().decodeToString()
         for (line in listOf(
-            "a_code: { max_length: 24, required: true, type: text }",
+            "a_code: { required: true, type: json }",
             "a_amount: { precision: 12, scale: 4, type: decimal }",
             "a_secret: { type: text }",
-            "a_computed: { type: text }",
+            "a_computed: { type: json }",
             "undetermined_attributes: { type: json }",
             "a_time: { timezone: true, type: datetime }",
             "a_day: { type: date }",
@@ -73,6 +73,8 @@ class PostgresSchemaTest {
             "expression: \"singleton = TRUE\", name: ck_blf_installation_audit_singleton",
             "  iam_test_record:",
         )) assertTrue(text.contains(line), line)
+        assertTrue(text.contains("schema_format: \"1.1\""))
+        assertTrue(text.contains("type: equality, unique: true"))
         assertTrue(text.endsWith("version: \"1.0.0\"\n"))
     }
 

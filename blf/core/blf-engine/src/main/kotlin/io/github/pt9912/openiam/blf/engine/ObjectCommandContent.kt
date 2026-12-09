@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.text.Normalizer
@@ -92,7 +93,10 @@ internal class ObjectCommandContent(
     }
 
     private fun canonicalValue(value: ObjectValue?, encodingError: ErrorCode): Any? = when (value) {
-        is TypedValue.Text -> value.value
+        is TypedValue.Text -> {
+            if (!value.value.isWellFormedUtf16()) throw BlfException(encodingError)
+            value.value
+        }
         is TypedValue.Bool -> value.value
         is TypedValue.Integer -> value.value
         is ObjectValue.Decimal -> mapOf("decimal" to value.value)
@@ -111,17 +115,6 @@ internal class ObjectCommandContent(
         is ObjectValue.IntegerList -> mapOf("integerList" to value.values)
         is PseudonymizedValue, UndeterminedValue -> throw BlfException(encodingError)
         null -> null
-    }
-
-    /** Einzelne Surrogate haben keine eindeutige UTF-8-Darstellung im Befehlsdigest. */
-    private fun String.isWellFormedUtf16(): Boolean {
-        var offset = 0
-        while (offset < length) {
-            val codePoint = codePointAt(offset)
-            if (codePoint in Char.MIN_SURROGATE.code..Char.MAX_SURROGATE.code) return false
-            offset += Character.charCount(codePoint)
-        }
-        return true
     }
 
     private companion object {

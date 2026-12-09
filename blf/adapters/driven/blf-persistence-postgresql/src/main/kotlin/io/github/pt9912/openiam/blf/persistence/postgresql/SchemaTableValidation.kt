@@ -17,6 +17,12 @@ internal object SchemaTableValidation {
                 checkName(index.name)
                 require(globalNames.add(index.name)) { "Doppelter Tabellen- oder Indexname: ${index.name}" }
                 require(table.hasColumns(index.columns)) { "Unbekannte Spalte im Index $name.${index.name}" }
+                if (index.equality) {
+                    val types = index.columns.map { table.columns.getValue(it).type }
+                    require(types == listOf(SchemaColumnType.TEXT, SchemaColumnType.JSON)) {
+                        "Ungültige Spalten der Gleichheitsregel $name.${index.name}"
+                    }
+                }
             }
             checkConstraints(name, table, tables)
         }

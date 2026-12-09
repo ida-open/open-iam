@@ -21224,7 +21224,8 @@ Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ
    aufeinanderfolgenden Nullzeichen und am Ende. Beim Lesen wird zwischen die Stücke je ein U+0000 gesetzt.
    Text, dessen Wortlaut einem solchen Objekt gleicht, bleibt ein JSON-String. Vorhandene JSON-Strings der
    Historie bleiben lesbar. Ein fehlender oder unbestimmter Wert folgt SPEC-256 Nr. 2.
-   `@Size` zählt die Codepunkte des fachlichen Werts (SPEC-460 Nr. 8).
+   Der Text besteht aus Unicode-Codepunkten. Einzelne UTF-16-Surrogate sind ungültig. `@Size` zählt die
+   Codepunkte des fachlichen Werts (SPEC-460 Nr. 8).
 
 ### SPEC-255 — Snapshot-Ableitung, Version und Vergleich
 1. **Ableitung:** Aus der Deklaration eines Typs entsteht je Typ ein `SchemaSnapshot` (SPEC-002). `propertyDefinitions`

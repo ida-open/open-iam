@@ -8,9 +8,12 @@ auf die Datenbank des Laufs an. Die Durchstichtests verwenden den veröffentlich
 Der [Skripteinstieg](../../tools/repo/durchstich.sh) hält Aufbau und Abbau der Umgebung zusammen.
 
 Das Modulschema des Katalogs liefert die Regelpakettabellen für den Bestandsaufbau und den Registry-Aufbau.
-Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Sie prüfen die Objekt- und
-Relationsports darin sowie einen Bestandsausschnitt aus dem ausdrücklichen Legacy-Aufbau. Textlisten speichern
-U+0000-haltige Elemente in PostgreSQL als JSON-Objekt mit Textstücken. Gewöhnliche Textelemente bleiben JSON-Strings.
+Die Registry-Proben installieren das aus den registrierten Snapshots erzeugte Schema. Der Text-Upgrade-Fall liest die
+geprüfte Ausgangsdatei der Registry ein, lässt d-migrate das Upgrade erzeugen und prüft Katalog und Altwerte nach
+einem Abbruch und nach erfolgreichem Commit. Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
+Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
+Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
+Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
 über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.
 

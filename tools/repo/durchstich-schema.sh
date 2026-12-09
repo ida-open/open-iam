@@ -5,7 +5,7 @@ set -euo pipefail
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 work="${1:?Verzeichnis des Laufs fehlt}"
 profil="${2:-legacy}"
-generator=ghcr.io/pt9912/d-migrate:1.17.0@sha256:ff2c2d8ce5f359ba0607d17ed3bd6d95b619941d31e456db7d557e5e75e39f2e
+generator=ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10
 
 if ! docker image inspect "$generator" >/dev/null 2>&1; then
 	docker pull "$generator" >&2

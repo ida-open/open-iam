@@ -52,7 +52,7 @@ build-checksums: ## Pruefsummen nach geaenderten Abhaengigkeiten ergaenzen (brau
 
 GATE_CHECKS += build-tools-verify test
 
-.PHONY: compose-pin-check durchstich durchstich-keycloak durchstich-ganzer-weg
+.PHONY: compose-pin-check durchstich durchstich-keycloak durchstich-ganzer-weg registry-text-upgrade registry-text-upgrade-plan
 
 compose-pin-check: ## Jedes Image der versionierten Compose-Dateien ist per Digest gepinnt — in gates
 	@bash tools/repo/compose-pin-check.sh
@@ -65,6 +65,16 @@ durchstich-keycloak: ## Provisionierung einer Rolle gegen PostgreSQL und Keycloa
 
 durchstich-ganzer-weg: ## Ganzer Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose: anlegen, Regel, Rolle, provisionieren, entziehen (Images beim ersten Lauf mit Netz) — KEIN Gate
 	@bash tools/repo/durchstich-keycloak.sh ganzer-weg
+
+export REGISTRY_UPGRADE_DIR
+
+registry-text-upgrade-plan: ## Kataloge und Generatorartefakte für den Registry-Text-Übergang binden
+	@test -n "$$REGISTRY_UPGRADE_DIR" || { echo "REGISTRY_UPGRADE_DIR fehlt" >&2; exit 2; }
+	@bash tools/repo/gradle.sh schema "$$REGISTRY_UPGRADE_DIR" registry-upgrade-plan
+
+registry-text-upgrade: ## Gebundenen Registry-Text-Übergang der Referenz installieren (REGISTRY_UPGRADE_DIR)
+	@test -n "$$REGISTRY_UPGRADE_DIR" || { echo "REGISTRY_UPGRADE_DIR fehlt" >&2; exit 2; }
+	@bash tools/repo/gradle.sh schema "$$REGISTRY_UPGRADE_DIR" registry-upgrade
 
 GATE_CHECKS += compose-pin-check
 

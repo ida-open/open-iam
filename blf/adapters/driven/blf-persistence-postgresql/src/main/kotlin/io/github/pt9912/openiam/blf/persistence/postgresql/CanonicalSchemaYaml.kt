@@ -4,7 +4,8 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 internal object CanonicalSchemaYaml {
     fun write(tables: Map<String, SchemaTable>): ByteArray = buildString {
         appendLine("name: \"open-iam\"")
-        appendLine("schema_format: \"1.0\"")
+        val format = if (tables.values.any { table -> table.indices.any(SchemaIndex::equality) }) "1.1" else "1.0"
+        appendLine("schema_format: \"$format\"")
         appendLine("tables:")
         for ((name, table) in tables.toSortedMap()) {
             appendLine("  $name:")
@@ -39,7 +40,10 @@ internal object CanonicalSchemaYaml {
     )
 
     private fun SchemaIndex.yaml(): String = flow(
-        "columns" to columns.yaml(), "name" to name, "unique" to "true".takeIf { unique },
+        "columns" to columns.yaml(),
+        "name" to name,
+        "type" to "equality".takeIf { equality },
+        "unique" to "true".takeIf { unique },
     )
 
     private fun SchemaConstraint.yaml(): String = when (this) {

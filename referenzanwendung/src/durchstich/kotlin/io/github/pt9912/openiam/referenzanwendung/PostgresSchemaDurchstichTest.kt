@@ -102,17 +102,20 @@ class PostgresSchemaDurchstichTest {
         val query = "SELECT tenant_id FROM obj_schema_device WHERE id = '$deviceId' ORDER BY tenant_id"
         assertEquals(listOf("a", "b"), connection.values(query))
         val duplicate = assertThrows(SQLException::class.java) { connection.execute(device("a", targetId)) }
-        assertEquals("23505", duplicate.sqlState)
+        assertEquals("23P01", duplicate.sqlState)
         assertEquals("23503", assertThrows(SQLException::class.java) { connection.execute(relation("a")) }.sqlState)
         connection.execute(relation("b"))
     }
 
     private fun checkIndex(connection: Connection) {
         val index = "ux_${Sha256.hex("obj_schema_device.a_code").take(16)}"
-        val query = "EXPLAIN SELECT id FROM obj_schema_device WHERE tenant_id = 'a' AND a_code = 'shared'"
+        val query = "EXPLAIN SELECT id FROM obj_schema_device WHERE tenant_id = 'a' " +
+            "AND tenant_id IS NOT NULL AND a_code IS NOT NULL " +
+            "AND JSON_ARRAY(tenant_id, a_code NULL ON NULL RETURNING jsonb) = " +
+            "JSON_ARRAY('a'::text, to_jsonb('shared'::text) NULL ON NULL RETURNING jsonb)"
         connection.execute("SET enable_seqscan = off")
         assertTrue(connection.values(query).any { index in it })
-        connection.execute("DROP INDEX $index")
+        connection.execute("ALTER TABLE obj_schema_device DROP CONSTRAINT $index")
         assertFalse(connection.values(query).any { index in it })
     }
 
@@ -147,7 +150,7 @@ class PostgresSchemaDurchstichTest {
 
     private fun device(tenant: String, id: String): String =
         "INSERT INTO obj_schema_device (tenant_id, id, schema_version, version, a_code, a_state) " +
-            "VALUES ('$tenant', '$id', 'v', 1, 'shared', 'ACTIVE')"
+            "VALUES ('$tenant', '$id', 'v', 1, to_jsonb('shared'::text), 'ACTIVE')"
 
     private fun relation(tenant: String): String =
         "INSERT INTO rel_schema_device_target (tenant_id, relation_id, source_id, target_id, version) " +

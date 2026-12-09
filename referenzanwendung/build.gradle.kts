@@ -8,6 +8,7 @@ plugins {
 
 dependencies {
     implementation(project(":blf-api"))
+    implementation(libs.snakeyaml.engine)
     implementation(project(":blf-model"))
     implementation(project(":blf-engine"))
     implementation(project(":blf-security"))

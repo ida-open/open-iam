@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.Pseudonymized
 import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.Size
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.Unique
 import java.math.BigDecimal
@@ -23,6 +24,7 @@ internal object RegistryStoreTestTypes : TypeModuleProvider {
 @Relation(id = "contract_relation_single", target = "contract_object", min = 0, max = 1)
 private data class RegistryObject(
     val name: String,
+    @Size(max = 1) val glyph: String?,
     @Unique val code: String?,
     @Unique @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val email: String?,
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val phone: String?,

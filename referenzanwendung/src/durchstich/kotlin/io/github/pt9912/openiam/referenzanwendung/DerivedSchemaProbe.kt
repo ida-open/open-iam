@@ -33,6 +33,13 @@ internal fun createProbeDatabase(database: String, template: String? = null): St
 
 internal fun generatePostgresDdl(work: Path, schema: ByteArray): String {
     Files.write(work.resolve("schema.yaml"), schema)
+    val status = runSchemaGenerator(work, "generate", "--source", "/probe/schema.yaml", "--target", "postgresql",
+        "--output", "/probe/schema.sql", "--deterministic", "--strict")
+    assertEquals(0, status, Files.readString(work.resolve("generator.log")))
+    return Files.readString(work.resolve("schema.sql"))
+}
+
+internal fun runSchemaGenerator(work: Path, vararg arguments: String): Int {
     val image = checkNotNull(System.getenv("OPENIAM_DURCHSTICH_SCHEMA_GENERATOR")) {
         "Der gepinnte Schema-Generator fehlt. Einstieg: make durchstich"
     }
@@ -40,13 +47,11 @@ internal fun generatePostgresDdl(work: Path, schema: ByteArray): String {
     val process = ProcessBuilder(
         "docker", "run", "--rm", "--pull", "never", "--network", "none", "--user", owner,
         "--mount", "type=bind,source=$work,target=/probe", "-w", "/probe", image,
-        "schema", "generate", "--source", "/probe/schema.yaml", "--target", "postgresql", "--output",
-        "/probe/schema.sql", "--deterministic", "--strict",
+        "schema", *arguments,
     ).redirectErrorStream(true).redirectOutput(work.resolve("generator.log").toFile()).start()
     if (!process.waitFor(60, TimeUnit.SECONDS)) {
         process.destroyForcibly()
         error("Schema-Generator hat seine Laufzeit überschritten")
     }
-    assertEquals(0, process.exitValue(), Files.readString(work.resolve("generator.log")))
-    return Files.readString(work.resolve("schema.sql"))
+    return process.exitValue()
 }

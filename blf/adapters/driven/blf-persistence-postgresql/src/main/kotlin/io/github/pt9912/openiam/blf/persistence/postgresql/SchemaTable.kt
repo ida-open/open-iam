@@ -18,7 +18,12 @@ internal enum class SchemaColumnType { TEXT, BIGINTEGER, DECIMAL, BOOLEAN, DATE,
 
 internal data class SchemaDecimal(val precision: Int, val scale: Int)
 
-internal data class SchemaIndex(val name: String, val columns: List<String>, val unique: Boolean)
+internal data class SchemaIndex(
+    val name: String,
+    val columns: List<String>,
+    val unique: Boolean,
+    val equality: Boolean = false,
+)
 
 internal sealed interface SchemaConstraint {
     val name: String

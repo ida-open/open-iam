@@ -1,0 +1,44 @@
+# Registry-Objekttext in PostgreSQL umstellen
+
+Dieser Ablauf betrifft gewöhnlichen skalaren Objekttext in der typregistrierten PostgreSQL-Komposition.
+Die Anwendung führt das Upgrade vor der Initialisierung durch. Der Persistenzadapter leitet die neutrale
+Schemadatei ab. d-migrate erzeugt die PostgreSQL-DDL.
+[ADR-0028](../plan/adr/0028-persistenzschema-ableitung-der-schemadatei.md) ·
+[ADR-0097](../plan/adr/0097-postgresql-hash-regeln-fuer-gewoehnlichen-objekttext.md)
+
+## Migrationspaket vorbereiten
+
+1. Das unveränderte Schema des installierten Registry-Stands als `source.yaml` ablegen. Das mit der neuen
+   Registry abgeleitete Schema daneben als `target.yaml` ablegen. Beide Stände führen dieselben Tabellen.
+2. Aus beiden Dateien mit dem JVM-Image-Pin aus `tools/repo/durchstich-schema.sh` je ein frisches
+   PostgreSQL-Skript mit `schema generate --strict --deterministic --target postgresql --target-version 19`
+   erzeugen. Jedes Skript in eine eigene leere Prüfdatenbank einspielen.
+3. Mit d-migrate den Vorwärtsplan Datei gegen Datei erzeugen. Beim betroffenen Typwechsel prüft der
+   Generator die Bindung eines neutralen `type-conversion`-Overlays. Für jede betroffene Spalte
+   deklariert das Overlay `text-to-json-string`. Den erwarteten Quell- und Ziel-Fingerabdruck sowie den
+   Overlay-Hash meldet der Generator. Das Overlay wird geprüft und unter `overlay.json` abgelegt.
+   [d-migrate-Migrationsleitfaden](https://github.com/pt9912/d-migrate/blob/v1.18.0/docs/user/migrations-leitfaden.md)
+
+   ```sh
+   d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
+     --source=target.yaml --target=file:source.yaml --migration-overlay=overlay.json \
+     --output=up.sql --report=report.json --report-format=json
+   ```
+
+4. `REGISTRY_UPGRADE_DIR` auf das Paketverzeichnis setzen. Die JDBC-Verbindungen der Prüfdatenbanken als
+   `OPENIAM_REGISTRY_PLAN_SOURCE_JDBC_URL` und `OPENIAM_REGISTRY_PLAN_TARGET_JDBC_URL` bereitstellen. Die
+   Migrationsrevision als `OPENIAM_REGISTRY_PLAN_REVISION` setzen. `make registry-text-upgrade-plan`
+   prüft die Generatorausgabe, erfasst die beiden Kataloge und erzeugt die gebundene `upgrade.properties`.
+
+## Migrationspaket installieren
+
+`OPENIAM_REGISTRY_UPGRADE_JDBC_URL` auf die betroffene Datenbank setzen und
+`make registry-text-upgrade REGISTRY_UPGRADE_DIR=/pfad/zum/paket` ausführen. Die Anwendung sperrt die
+von den Schemaartefakten benannten Tabellen exklusiv und vergleicht den physischen Ausgangskatalog.
+Nach der Anwendung des unveränderten Up-Skripts prüft dieselbe Transaktion den Zielkatalog. Abweichungen
+brechen die Installation ab. Nach erfolgreichem Commit kann die neue Registry-Komposition starten.
+
+Der physische Vergleich erfasst Tabellen, Spalten mit Typ und Kollation, Constraints und Indizes des
+Registry-Schemas im Namensraum `public`. Die zugehörigen Tabellen bleiben während der Ausführung gesperrt.
+Der Generator markiert den Rückweg der Textumwandlung als manuell. Ein Abbruch der Up-Transaktion erhält
+den Ausgangsstand.

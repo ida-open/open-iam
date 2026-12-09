@@ -107,3 +107,14 @@ object Sha256 {
 
     fun hex(text: String): String = hex(text.toByteArray(Charsets.UTF_8))
 }
+
+/** Prüft, dass jede UTF-16-Codeeinheit zu einem Unicode-Codepunkt gehört. */
+fun String.isWellFormedUtf16(): Boolean {
+    var offset = 0
+    while (offset < length) {
+        val codePoint = codePointAt(offset)
+        if (codePoint in Char.MIN_SURROGATE.code..Char.MAX_SURROGATE.code) return false
+        offset += Character.charCount(codePoint)
+    }
+    return true
+}

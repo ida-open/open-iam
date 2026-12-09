@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
 import java.math.BigDecimal
 import java.sql.ResultSet
 import java.time.Instant
@@ -23,13 +24,15 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     val column: String = RegisteredTableNames.column(attributeId)
     val calculated: Boolean = definition.calculated
     val unique: Boolean = definition.unique
+    val equalityIndex: Boolean = definition.usesJsonText && (definition.indexed || unique)
     val forms: String? = if (definition.pseudonymization == Pseudonymization.DETERMINISTIC) {
         RegisteredTableNames.forms(typeId, attributeId)
     } else null
 
     fun physical(value: ObjectValue): RecordValue? = when (value) {
         is TypedValue.Text -> when (definition.dataType) {
-            DataType.TEXT, DataType.ENUM -> value.takeIf { definition.pseudonymization == Pseudonymization.NONE }
+            DataType.TEXT -> if (definition.usesJsonText) RecordValue.Json(recordJson(jsonText(value.value))) else null
+            DataType.ENUM -> value.takeIf { definition.pseudonymization == Pseudonymization.NONE }
             DataType.UUID -> UUID.fromString(value.value).takeIf { it.toString() == value.value }?.let { RecordValue.Uuid(it) }
             else -> null
         }
@@ -39,7 +42,7 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         is ObjectValue.Decimal -> RecordValue.Decimal(value.value).takeIf { definition.dataType == DataType.DECIMAL }
         is ObjectValue.Date -> RecordValue.Date(value.value).takeIf { definition.dataType == DataType.DATE }
         is ObjectValue.DateTime -> RecordValue.DateTime(value.value).takeIf { definition.dataType == DataType.DATETIME }
-        is ObjectValue.TextList -> listValue(value.values.map(::jsonListText), DataType.TEXT)
+        is ObjectValue.TextList -> listValue(value.values.map(::jsonText), DataType.TEXT)
         is ObjectValue.IntegerList -> listValue(value.values, DataType.INTEGER)
         UndeterminedValue -> null
     }
@@ -51,7 +54,10 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     }
 
     fun live(rows: ResultSet): ObjectValue? = when (definition.dataType) {
-        DataType.TEXT, DataType.ENUM -> rows.getString(column)?.let(::text)
+        DataType.TEXT -> rows.getString(column)?.let { stored ->
+            if (definition.usesJsonText) TypedValue.Text(logicalText(JsonReader.read(stored))) else text(stored)
+        }
+        DataType.ENUM -> rows.getString(column)?.let(::text)
         DataType.INTEGER -> rows.scalar(Long::class.javaObjectType) { TypedValue.Integer(it) }
         DataType.BOOLEAN -> rows.scalar(Boolean::class.javaObjectType) { TypedValue.Bool(it) }
         DataType.DECIMAL -> rows.getBigDecimal(column)?.let { ObjectValue.Decimal(it) }
@@ -73,7 +79,8 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     }
 
     private fun knownHistoryValue(value: Any): ObjectValue = when (definition.dataType) {
-        DataType.TEXT, DataType.ENUM, DataType.UUID -> text(value as String)
+        DataType.TEXT -> if (definition.usesJsonText) TypedValue.Text(logicalText(value)) else text(value as String)
+        DataType.ENUM, DataType.UUID -> text(value as String)
         DataType.INTEGER -> TypedValue.Integer(value as Long)
         DataType.BOOLEAN -> TypedValue.Bool(value as Boolean)
         DataType.DECIMAL -> ObjectValue.Decimal(if (value is Long) BigDecimal.valueOf(value) else value as BigDecimal)
@@ -89,7 +96,7 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     }
 
     private fun list(values: List<*>): ObjectValue = when (definition.elementType) {
-        DataType.TEXT -> ObjectValue.TextList(values.map(::logicalListText))
+        DataType.TEXT -> ObjectValue.TextList(values.map(::logicalText))
         DataType.INTEGER -> ObjectValue.IntegerList(values.map { it as Long })
         else -> error("unbekannter registrierter Listentyp")
     }
@@ -100,30 +107,35 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
 }
 
 internal fun objectHistoryValue(value: ObjectValue): Any = when (value) {
-    is TypedValue.Text -> value.value
+    is TypedValue.Text -> jsonText(value.value)
     is TypedValue.Integer -> value.value
     is TypedValue.Bool -> value.value
     is PseudonymizedValue -> value.form
     is ObjectValue.Decimal -> value.value
     is ObjectValue.Date -> value.value.toString()
     is ObjectValue.DateTime -> value.value.truncatedTo(ChronoUnit.MICROS).toString()
-    is ObjectValue.TextList -> value.values.map(::jsonListText)
+    is ObjectValue.TextList -> value.values.map(::jsonText)
     is ObjectValue.IntegerList -> value.values
     UndeterminedValue -> undetermined
 }
 
 private val undetermined = mapOf("undetermined" to true)
 
-/** JSONB trägt U+0000 in Textlisten über ein Objekt aus den Textstücken zwischen Nullzeichen. */
-private fun jsonListText(value: String): Any =
-    if ('\u0000' in value) mapOf(TEXT_PARTS to value.split('\u0000')) else value
+/** JSONB trägt U+0000 über ein Objekt aus den Textstücken zwischen Nullzeichen. */
+private fun jsonText(value: String): Any {
+    require(value.isWellFormedUtf16()) { "Objekttext enthält ein einzelnes UTF-16-Surrogat" }
+    return if ('\u0000' in value) mapOf(TEXT_PARTS to value.split('\u0000')) else value
+}
 
-private fun logicalListText(value: Any?): String {
+private fun logicalText(value: Any?): String {
     if (value is String) return value
     val encoded = value as Map<*, *>
     val parts = encoded[TEXT_PARTS] as List<*>
     check(encoded.size == 1 && parts.size >= 2)
     return parts.joinToString("\u0000") { it as String }
 }
+
+internal val PropertyDefinition.usesJsonText: Boolean
+    get() = dataType == DataType.TEXT && pseudonymization == Pseudonymization.NONE
 
 private const val TEXT_PARTS = "textParts"

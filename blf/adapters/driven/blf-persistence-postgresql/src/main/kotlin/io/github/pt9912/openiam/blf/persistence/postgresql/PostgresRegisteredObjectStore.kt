@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
+import io.github.pt9912.openiam.blf.model.JsonReader
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.SQLException
@@ -81,7 +82,7 @@ class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
         val layout = layout(typeId)
         val property = layout.byAttribute[attributeId] ?: return emptyList()
         val selection = when (match) {
-            ValueMatch.COLUMN -> columnSelection(property, values)
+            ValueMatch.COLUMN -> columnSelection(tenantId, property, values)
             ValueMatch.FORM_TABLE -> formSelection(property, values)
         } ?: return emptyList()
         return page(connection, tenantId, layout, after, limit, selection)
@@ -89,10 +90,24 @@ class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
 
     private data class Selection(val predicate: String, val values: List<RecordValue>)
 
-    private fun columnSelection(property: RegisteredObjectProperty, candidates: List<ObjectValue>): Selection? {
+    private fun columnSelection(
+        tenantId: TenantId,
+        property: RegisteredObjectProperty,
+        candidates: List<ObjectValue>,
+    ): Selection? {
         val values = candidates.mapNotNull(property::searchable).distinct()
         if (values.isEmpty()) return null
-        return Selection(" AND o.${property.column} IN (${placeholders(values.size)})", values)
+        val column = "o.${property.column}"
+        if (!property.equalityIndex) return Selection(" AND $column IN (${placeholders(values.size)})", values)
+
+        // Ausdruck und Prädikat entsprechen der PostgreSQL-Regel für den neutralen Gleichheitsindex.
+        val key = "JSON_ARRAY(o.tenant_id, $column NULL ON NULL RETURNING jsonb)"
+        val matches = values.joinToString(" OR ") { "$key = ?" }
+        val keys = values.map { value ->
+            val json = (value as RecordValue.Json).value
+            RecordValue.Json(recordJson(listOf(tenantId.value, JsonReader.read(json))))
+        }
+        return Selection(" AND o.tenant_id IS NOT NULL AND $column IS NOT NULL AND ($matches)", keys)
     }
 
     private fun formSelection(property: RegisteredObjectProperty, candidates: List<ObjectValue>): Selection? {
@@ -294,8 +309,11 @@ class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
     private inline fun <T> uniqueViolations(layout: RegisteredObjectLayout, work: () -> T): T = try {
         work()
     } catch (failure: SQLException) {
-        if (failure.sqlState != "23505") throw failure
-        val attribute = layout.uniqueAttributes[failure.serverField("getConstraint")]
+        val attribute = when (failure.sqlState) {
+            "23505" -> layout.uniqueAttributes[failure.serverField("getConstraint")]
+            "23P01" -> layout.textExclusions[failure.serverField("getConstraint")] ?: throw failure
+            else -> throw failure
+        }
         throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, layout.typeId, attribute)
     }
 
