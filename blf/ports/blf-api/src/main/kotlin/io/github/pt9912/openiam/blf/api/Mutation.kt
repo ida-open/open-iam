@@ -32,15 +32,15 @@ fun interface MutationGuard {
 }
 
 /** Bindung eines Anwendungsfalls des führenden Moduls durch die Installationskomposition (SPEC-440 Nr. 6). */
-data class ManagedCreation(
+data class ModuleObjectCreation(
     val typeId: String,
     val operation: String,
-    val permission: String,
-    val auditDraft: (AuditEventDraft) -> AuditEventDraft,
-    val bind: (ManagedObjectCreator) -> Unit,
+    val managedPermission: String? = null,
+    val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
+    val bind: (BoundObjectCreator) -> Unit,
 )
 
 /** Der gebundene Eingang übernimmt die fachlichen Werte eines Anwendungsfalls des führenden Moduls. */
-fun interface ManagedObjectCreator {
+fun interface BoundObjectCreator {
     fun create(context: SecurityContext, commandId: String, values: Map<String, ObjectValue>): ObjectWriteResult
 }

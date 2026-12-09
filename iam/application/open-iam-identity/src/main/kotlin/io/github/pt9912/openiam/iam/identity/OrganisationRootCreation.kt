@@ -1,8 +1,8 @@
 package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.blf.api.AuditOrganisationChange
-import io.github.pt9912.openiam.blf.api.ManagedCreation
-import io.github.pt9912.openiam.blf.api.ManagedObjectCreator
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.UnitWriteResult
@@ -14,12 +14,12 @@ fun interface OrganisationRootCommands {
 }
 
 class OrganisationRootCreation : OrganisationRootCommands {
-    private lateinit var creator: ManagedObjectCreator
+    private lateinit var creator: BoundObjectCreator
 
-    fun binding() = ManagedCreation(
+    fun binding() = ModuleObjectCreation(
         typeId = "org_unit",
         operation = "OrganisationPort.createUnit",
-        permission = "organisation.manage",
+        managedPermission = "organisation.manage",
         auditDraft = { event ->
             val unitId = event.objectRef.id.takeIf { event.outcome == "EXECUTED" }?.let(UUID::fromString)
             event.copy(action = "ORGANISATION_CHANGE", organisation = AuditOrganisationChange("CREATE_UNIT", unitId = unitId))

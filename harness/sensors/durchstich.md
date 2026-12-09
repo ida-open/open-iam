@@ -48,7 +48,8 @@ die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist da
 auch mit einer zweiten äußeren JSON-Kodierung ab.
 Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
 Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei
-einem vorhandenen Vermerk, den initialen Lifecycle und die erfasste Abweisung einer
+einem vorhandenen Vermerk oder einer archivierten Löschung, die fachliche Personenanlage mit initialem
+Lifecycle und Replay sowie die erfasste Abweisung einer
 direkten Organisationsanlage und die Wartekante am Zähler. Der gebundene Anwendungsfall prüft die
 Berechtigung, erfasst die Anlage einer Wurzel und weist beim Replay eine einmalige Revision nach.
 Die erlaubte gewöhnliche Relation

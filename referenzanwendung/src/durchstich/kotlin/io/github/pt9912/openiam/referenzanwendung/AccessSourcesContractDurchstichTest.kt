@@ -107,7 +107,7 @@ private class AccessContractFixture(url: String, archive: PostgresArchive) : Rol
     val reads = PostgresUnitOfWork.rightsSnapshot { counter.observe(DriverManager.getConnection(url)) }
     private val keys = PgLookupKeys()
     private val app = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { time }, registry = registry,
-        identityLookupKeys = keys, identityArchive = archive)
+        identityLookupKeys = keys, identityDeletionArchive = archive, identityMarkArchive = archive)
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-access", "open-iam-identity"))
     private val requests = AccessContractRequests()

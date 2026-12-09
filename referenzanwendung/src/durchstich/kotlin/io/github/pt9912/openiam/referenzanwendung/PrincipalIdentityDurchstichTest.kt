@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -88,9 +89,9 @@ class PrincipalIdentityDurchstichTest {
         archive = ArchivePostgresFixture(work.resolve("identity-archive"))
         val checkedArchive = archive.archive()
         app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry,
-            identityLookupKeys = keys, identityArchive = checkedArchive)
+            identityLookupKeys = keys, identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
         withoutLookupKeys = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now },
-            registry = registry, identityLookupKeys = PgLookupKeys(), identityArchive = checkedArchive)
+            registry = registry, identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
     }
 
     @AfterAll
@@ -107,11 +108,19 @@ class PrincipalIdentityDurchstichTest {
         }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingKeys.code)
         assertEquals("LookupKeyProvider", missingKeys.port)
-        val missingArchive = assertThrows(InitializationFailed::class.java) {
-            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = registry, identityLookupKeys = keys)
+        val checked = archive.archive()
+        val missingDeletion = assertThrows(InitializationFailed::class.java) {
+            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = registry, identityLookupKeys = keys,
+                identityMarkArchive = checked)
         }
-        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingArchive.code)
-        assertEquals("DurableMarkArchive", missingArchive.port)
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingDeletion.code)
+        assertEquals("DeletionLogArchive", missingDeletion.port)
+        val missingMarks = assertThrows(InitializationFailed::class.java) {
+            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = registry, identityLookupKeys = keys,
+                identityDeletionArchive = checked)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingMarks.code)
+        assertEquals("DurableMarkArchive", missingMarks.port)
     }
 
     @Test
@@ -126,7 +135,7 @@ class PrincipalIdentityDurchstichTest {
         try {
             val missingRestore = assertThrows(InitializationFailed::class.java) {
                 Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                    identityLookupKeys = keys, identityArchive = checked)
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
             }
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
             assertEquals("ArchiveRestore", missingRestore.port)
@@ -142,11 +151,52 @@ class PrincipalIdentityDurchstichTest {
         try {
             val unavailable = assertThrows(InitializationFailed::class.java) {
                 Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                    identityLookupKeys = keys, identityArchive = checked)
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
             }
             assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, unavailable.code)
         } finally {
             archive.start()
+        }
+    }
+
+    @Test
+    fun `vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen`(@TempDir work: Path) {
+        val tenant = tenant()
+        ArchivePostgresFixture(work.resolve("deletion-archive")).use { archive ->
+            val checked = archive.archive()
+            checked.append(DeletionEntry(tenant, UUID.randomUUID(), now))
+            val missingRestore = assertThrows(InitializationFailed::class.java) {
+                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
+            assertEquals("ArchiveRestore", missingRestore.port)
+        }
+    }
+
+    @Test
+    fun `fachliche Personenanlage schreibt Objekt und Lifecycle einmalig`() {
+        val tenant = tenant()
+        val module = checkNotNull(app.personCreation)
+        val commandId = "fachliche-person"
+        val properties = mapOf("x_given_name" to TypedValue.Text("Rita"))
+        val permitted = context(tenant)
+        rejected(ErrorCode.ACCESS_DENIED) {
+            module.create(permitted.copy(permissions = emptySet()), commandId, properties)
+        }
+        val created = module.create(permitted, commandId, properties)
+        assertEquals(created, module.create(permitted, commandId, properties))
+        assertEquals(1L, created.version)
+        tx(tenant) { transaction ->
+            val store = PostgresRegisteredObjectStore(registry.snapshots)
+            val stored = checkNotNull(store.find(transaction, tenant, "identity", created.identityId, false))
+            assertEquals(properties, stored.properties)
+            val key = listOf(TypedValue.Text(created.identityId.toString()))
+            val lifecycle = records.get(transaction, tenant, "iam_identity_lifecycle", key, LockMode.NONE)
+            assertEquals(TypedValue.Text("PERSON"), lifecycle?.fields?.get("kind"))
+            assertEquals(TypedValue.Text("ACTIVE"), lifecycle?.fields?.get("state"))
+            assertEquals(TypedValue.Integer(1), lifecycle?.fields?.get("version"))
+            assertEquals(1, store.versions(transaction, tenant, "identity", created.identityId).size)
         }
     }
 

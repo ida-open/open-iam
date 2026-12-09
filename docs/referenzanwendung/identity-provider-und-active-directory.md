@@ -208,8 +208,10 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
 
 Die Basiskomposition bindet die Schlüsselverwahrung und das PostgreSQL-Archiv beim Start
 des registrierten Identity-Profils. Übergeben Sie einen `LookupKeyProvider` mit getrennten
-Schlüsseln je Mandant und ein konfiguriertes `PostgresArchive` mit geprüftem Zertifikat und
-Zugang aus dem `SecretProvider`. Eine fehlende Bindung führt zu `PORT_NOT_CONFIGURED`.
+Schlüsseln je Mandant. Binden Sie `DeletionLogArchive` und `DurableMarkArchive` über
+`identityDeletionArchive` und `identityMarkArchive`; denselben konfigurierten `PostgresArchive`
+können Sie für beide übergeben. Er verwendet das geprüfte TLS-Profil und Zugang aus dem
+`SecretProvider`. Eine fehlende Bindung führt zu `PORT_NOT_CONFIGURED`.
 Die Komposition setzt das abgeleitete Modulschema von `open-iam-identity` und erfasste
 Mandantenzeitzonen voraus. `identityReads()` gibt den gebundenen Objektleseport sowie
 die internen Principal- und Ruhensleser zurück.

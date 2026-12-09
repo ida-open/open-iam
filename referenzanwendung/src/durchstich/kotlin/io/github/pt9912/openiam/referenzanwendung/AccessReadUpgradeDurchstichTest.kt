@@ -52,8 +52,9 @@ class AccessReadUpgradeDurchstichTest {
         }
         checkAssignment(workUnit, former)
         ArchivePostgresFixture(work.resolve("access-upgrade-archive")).use { archive ->
+            val checked = archive.archive()
             Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                identityLookupKeys = PgLookupKeys(), identityArchive = archive.archive()).use { app ->
+                identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checked, identityMarkArchive = checked).use { app ->
                 val reads = app.accessReads()
                 workUnit.execute(scope) { tx ->
                     val expected = listOf(RoleGrant(role.toString(), assignment.toString(), setOf("p.legacy")))

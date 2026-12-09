@@ -82,6 +82,11 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 
 Die Objektkomponente kennt die generischen Verträge. Das zuständige IAM-Modul liefert die fachlichen Regeln und
 die Teilnehmer. Öffentliche generische Aufrufe auf geführte Merkmale behalten den vorgesehenen Abweisungsweg.
+Die fachliche Anlage bindet die Operation `IdentityPort.create` für eine Person ohne Datierung und
+Organisationsbezüge an denselben Objekt-Writer. Der Teilnehmer schreibt den initialen Lifecycle zusammen
+mit Objekt, Ereignis, Ledger und Audit. Die beiden aktiven Archivbindungen werden getrennt verlangt und vor
+der Freigabe mit dem konfigurierten PostgreSQL-Adapter geprüft. Der Start mit ausstehender Wirkung benötigt
+die Wiederanwendungsbindung aus Slice 315.
 Die Anlage einer wurzelständigen Organisationseinheit verwendet als gebundener Anwendungsfall des führenden
 Moduls denselben Transaktionsträger. Ihr Port nimmt Kennung und Namen an. Die Komposition bindet Typ und
 `organisation.manage`; der Ledger erfasst den Aufruf unter `OrganisationPort.createUnit`. Der Organisationszähler

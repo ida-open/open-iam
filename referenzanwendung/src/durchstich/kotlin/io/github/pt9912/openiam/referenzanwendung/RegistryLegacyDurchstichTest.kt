@@ -46,8 +46,9 @@ class RegistryLegacyDurchstichTest {
         val newUrl = installDerivedSchema("registry_legacy_output", Referenzschema.registry(registry), work)
         val newStore = PostgresRegisteredObjectStore(registry.snapshots)
         ArchivePostgresFixture(work.resolve("legacy-upgrade-archive")).use { archive ->
+            val checked = archive.archive()
             Basiskomposition({ DriverManager.getConnection(newUrl) }, registry = registry,
-                identityLookupKeys = PgLookupKeys(), identityArchive = archive.archive()).use { app ->
+                identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checked, identityMarkArchive = checked).use { app ->
                 app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, tenantRow()) }
                 app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
                     newStore.insert(tx, tenant, history.first())

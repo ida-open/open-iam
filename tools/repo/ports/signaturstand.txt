@@ -662,8 +662,8 @@ data class Reject(val code: ErrorCode) : MutationVerdict
 fun interface MutationGuard {
 fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
 }
-data class ManagedCreation( val typeId: String, val operation: String, val permission: String, val auditDraft: (AuditEventDraft) -> AuditEventDraft, val bind: (ManagedObjectCreator) -> Unit, )
-fun interface ManagedObjectCreator {
+data class ModuleObjectCreation( val typeId: String, val operation: String, val managedPermission: String? = null, val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null, val bind: (BoundObjectCreator) -> Unit, )
+fun interface BoundObjectCreator {
 fun create(context: SecurityContext, commandId: String, values: Map<String, ObjectValue>): ObjectWriteResult
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectValue.kt

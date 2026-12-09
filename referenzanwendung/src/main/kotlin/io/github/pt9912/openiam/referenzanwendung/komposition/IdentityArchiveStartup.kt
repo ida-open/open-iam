@@ -12,19 +12,21 @@ import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 
 /** Prüft die gebundene Ablage vor der Freigabe des registrierten Identity-Profils (SPEC-411 Nr. 7 und 8). */
 internal class IdentityArchiveStartup(
-    private val archive: PostgresArchive,
+    private val deletionArchive: PostgresArchive,
+    private val markArchive: PostgresArchive,
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
 ) {
     fun check() {
         try {
-            archive.checkConnection()
+            deletionArchive.checkConnection()
+            if (markArchive !== deletionArchive) markArchive.checkConnection()
             val active = unitOfWork.execute(TransactionScope.Installation) { tenants.list(it, null) }
                 .filter { it.state != TenantState.DELETED }
             for (tenant in active) {
                 val id = tenant.tenantId
-                if (archive.hasArchivedDeletions(id) ||
-                    MarkCategory.entries.any { archive.list(id, it, cursor = null, limit = 1).entries.isNotEmpty() }
+                if (deletionArchive.hasArchivedDeletions(id) ||
+                    MarkCategory.entries.any { markArchive.list(id, it, cursor = null, limit = 1).entries.isNotEmpty() }
                 ) {
                     throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
                 }

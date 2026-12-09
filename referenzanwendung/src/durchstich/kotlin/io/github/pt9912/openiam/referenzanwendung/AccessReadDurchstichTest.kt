@@ -67,9 +67,9 @@ class AccessReadDurchstichTest {
         archive = ArchivePostgresFixture(work.resolve("access-archive"))
         val checkedArchive = archive.archive()
         app = Basiskomposition(::connect, clock = Clock { now }, registry = registry,
-            identityLookupKeys = keys, identityArchive = checkedArchive)
+            identityLookupKeys = keys, identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
         withoutLookupKeys = Basiskomposition(::connect, clock = Clock { now }, registry = registry,
-            identityLookupKeys = PgLookupKeys(), identityArchive = checkedArchive)
+            identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
         reads = app.accessReads()
     }
 

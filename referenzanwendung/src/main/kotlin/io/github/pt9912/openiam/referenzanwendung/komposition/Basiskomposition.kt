@@ -113,6 +113,8 @@ import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
 import io.github.pt9912.openiam.iam.identity.DormantPosition
 import io.github.pt9912.openiam.iam.identity.OrganisationRootCommands
 import io.github.pt9912.openiam.iam.identity.OrganisationRootCreation
+import io.github.pt9912.openiam.iam.identity.PersonCreation
+import io.github.pt9912.openiam.iam.identity.PersonCreationCommands
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
@@ -184,7 +186,8 @@ class Basiskomposition(
     private val eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
     correlationIdTokenMaxLength: String? = null,
     identityLookupKeys: LookupKeyProvider? = null,
-    identityArchive: PostgresArchive? = null,
+    identityDeletionArchive: PostgresArchive? = null,
+    identityMarkArchive: PostgresArchive? = null,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val identityRegistered = registry?.snapshot("identity") != null
@@ -196,7 +199,10 @@ class Basiskomposition(
         if (identityRegistered && identityLookupKeys == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
         }
-        if (identityRegistered && identityArchive == null) {
+        if (identityRegistered && identityDeletionArchive == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
+        }
+        if (identityRegistered && identityMarkArchive == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
         }
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
@@ -219,7 +225,7 @@ class Basiskomposition(
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants: TenantRegistry = PostgresTenantRegistry()
     private val identityArchiveStartup = if (identityRegistered) {
-        IdentityArchiveStartup(checkNotNull(identityArchive), unitOfWork, tenants)
+        IdentityArchiveStartup(checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive), unitOfWork, tenants)
     } else null
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
     val auditChain: AuditChainStore = PostgresAuditChainStore(installationId)
@@ -348,6 +354,7 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
+    private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
         typeRegistry.snapshot("org_unit")?.let { OrganisationRootCreation() }
     }
@@ -377,7 +384,7 @@ class Basiskomposition(
         deletionVault = pseudonymVault,
         correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
-        managedCreation = organisationRoot?.binding(),
+        moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
     )
 
     val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
@@ -385,6 +392,8 @@ class Basiskomposition(
     /** Führender Anlagefall des registrierten Organisationsmoduls. */
     val organisationRootCreation: OrganisationRootCommands? =
         organisationRoot?.let { root -> OrganisationRootCommands(root::create) }
+    val personCreation: PersonCreationCommands? =
+        identityPerson?.let { person -> PersonCreationCommands(person::create) }
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
 

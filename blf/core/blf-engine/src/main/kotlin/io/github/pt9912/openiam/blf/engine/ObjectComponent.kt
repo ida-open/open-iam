@@ -30,8 +30,8 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
-import io.github.pt9912.openiam.blf.api.ManagedCreation
-import io.github.pt9912.openiam.blf.api.ManagedObjectCreator
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationObjectReference
@@ -129,7 +129,7 @@ class ObjectComponent(
     versionProvenance: ObjectVersionProvenanceStore? = null,
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
     guards: List<MutationGuard> = emptyList(),
-    managedCreation: ManagedCreation? = null,
+    moduleCreations: List<ModuleObjectCreation> = emptyList(),
 ) : ObjectCommandPort, ObjectQueryPort {
     private val mutations = ObjectMutationHooks(participants.toList(), guards.toList())
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
@@ -151,16 +151,16 @@ class ObjectComponent(
         create(context, command, leading = null)
 
     init {
-        managedCreation?.let { definition ->
-            require(isManagedType(definition.typeId))
-            definition.bind(ManagedObjectCreator { context, commandId, values ->
+        for (definition in moduleCreations) {
+            require(isManagedType(definition.typeId) == (definition.managedPermission != null))
+            definition.bind(BoundObjectCreator { context, commandId, values ->
                 create(context, ObjectCreation(commandId, definition.typeId, values), definition)
             })
         }
     }
 
     private fun create(
-        context: SecurityContext, command: ObjectCreation, leading: ManagedCreation?,
+        context: SecurityContext, command: ObjectCreation, leading: ModuleObjectCreation?,
     ): ObjectWriteResult {
         val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
         checkRelationForm(command.relations.map { it.relationTypeId })
@@ -187,16 +187,17 @@ class ObjectComponent(
                 proposedRelations = content.proposedRelations.takeIf { it.isNotEmpty() })
             val rejection = ObjectRejectionTarget(caller, clock, effectIds, AUDIT_CREATE, command.typeId,
                 objectId = null, auditDraft = leading?.auditDraft)
-            val question = Question(leading?.permission ?: OBJECT_CREATE, resource)
-            val questions = if (leading == null) writeQuestions(question, properties.keys) else listOf(question)
+            val managedPermission = leading?.managedPermission
+            val question = Question(managedPermission ?: OBJECT_CREATE, resource)
+            val questions = if (managedPermission == null) writeQuestions(question, properties.keys) else listOf(question)
             try {
                 authorization.authorize(tx, caller, questions)
             } catch (denied: BlfException) {
-                if (leading != null && denied.code == ErrorCode.ACCESS_DENIED) throw rejection.of(denied.code)
+                if (managedPermission != null && denied.code == ErrorCode.ACCESS_DENIED) throw rejection.of(denied.code)
                 throw denied
             }
             val relationAuth = command.relations.map { relationWriter.addition(tx, caller, resource, it) }
-            if (leading == null) checkManaged(snapshot?.typeId, relationAuth, rejection)
+            if (managedPermission == null) checkManaged(snapshot?.typeId, relationAuth, rejection)
             val recorded = (questions + relationAuth.flatMap { it.questions }).map {
                 it.copy(resource = it.resource.copy(
                     proposed = null, proposedProtected = null, proposedRelations = null,
