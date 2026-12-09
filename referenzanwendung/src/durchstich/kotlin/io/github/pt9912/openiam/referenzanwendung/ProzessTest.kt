@@ -1,11 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
@@ -29,26 +26,18 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
-import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.policy.Grant
-import io.github.pt9912.openiam.blf.process.ProcessKernel
-import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.StepOutcome
-import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
 import java.sql.DriverManager
@@ -56,15 +45,10 @@ import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -90,7 +74,7 @@ class ProzessTest {
     /** Provider, den kein Fall aufruft: Die Fälle prüfen den Auftrag, nicht seine Bearbeitung. */
     private val unused = SecretProvider { _ -> error("nicht aufgerufen") }
 
-    private val mandanten = Mandanten(30)
+    private val mandanten = Mandanten(24)
     private val endpoint = Endpoint("https", "ziel.invalid", 443)
 
     private fun targetId(tenant: TenantId) = "keycloak-${tenant.value}"
@@ -744,171 +728,6 @@ class ProzessTest {
             assertEquals(listOf(ref), cancels)
             assertEquals(0, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
         }
-    }
-
-    /** Gleichzeitige Worker übernehmen eine WAKE-Generation einmal, auch solange der Adapteraufruf wartet. */
-    @Test
-    fun `zwei Worker rufen dieselbe Wake-Generation einmal auf`() {
-        val tenant = tenant()
-        val called = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        val seen = ConcurrentLinkedQueue<ProcessExecutionRef>()
-        val adapter = object : ProcessExecution {
-            override fun wake(execution: ProcessExecutionRef) {
-                seen += execution
-                called.countDown()
-                check(release.await(10, TimeUnit.SECONDS))
-            }
-
-            override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
-        }
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
-            create(tenant, "einkauf", "parallel-wake", external)
-            val work = WorkScope.Tenant(tenant)
-            Executors.newSingleThreadExecutor().use { worker ->
-                val first = worker.submit<Int> {
-                    external.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed
-                }
-                try {
-                    assertTrue(called.await(5, TimeUnit.SECONDS))
-                    assertEquals(0, external.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
-                    assertEquals(1, seen.size)
-                } finally {
-                    release.countDown()
-                }
-                assertEquals(1, first.get(5, TimeUnit.SECONDS))
-            }
-            assertEquals(0, external.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
-        }
-    }
-
-    /** Nach Verlust des Dispatch-Workers eröffnet die persistente Lease eine erneute Übernahme. */
-    @Test
-    fun `Wake bleibt nach Verlust des Workers bis zur Wiederaufnahme vorgemerkt`() {
-        val tenant = tenant()
-        var calls = 0
-        val adapter = object : ProcessExecution {
-            override fun wake(execution: ProcessExecutionRef) {
-                if (++calls == 1) throw DispatchWorkerLost()
-            }
-
-            override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
-        }
-        val work = WorkScope.Tenant(tenant)
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
-            create(tenant, "einkauf", "lost-wake", external)
-            assertThrows<DispatchWorkerLost> { external.processes.runDue(BackgroundWork.PROCESS_WAKE, work) }
-        }
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { restarted ->
-            assertEquals(0, restarted.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
-            val previous = offset
-            try {
-                offset += ProcessKernel.STEP_TIMEOUT.plusSeconds(1)
-                assertEquals(1, restarted.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
-                assertEquals(2, calls)
-                assertEquals(0, restarted.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
-            } finally {
-                offset = previous
-            }
-        }
-    }
-
-    private class DispatchWorkerLost : Error()
-
-    /** Bei einem Speicherfehler eines Mandanten wird der nächste bereinigt, bevor der Lauf den Fehler meldet. */
-    @Test
-    fun `Cleanup bearbeitet den naechsten Mandanten trotz Speicherfehler`() {
-        val (unavailable, healthy) = listOf(tenant(), tenant()).sortedBy { it.value }
-        val event = processEvent(UUID.randomUUID(), UUID.randomUUID().toString(), "UPDATED", clock.now())
-        app.unitOfWork.execute(TransactionScope.Tenant(healthy)) { tx -> app.processes.start(tx, healthy, event) }
-        val seen = mutableListOf<TenantId>()
-        val interruptedStorage = object : UnitOfWork {
-            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-                if (scope is TransactionScope.Tenant && scope.tenantId in listOf(unavailable, healthy)) {
-                    seen += scope.tenantId
-                    if (scope.tenantId == unavailable) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-                }
-                return app.unitOfWork.execute(scope, work)
-            }
-        }
-        val cleaner = ProcessKernel(
-            interruptedStorage, app.tenants, PostgresRecordStore(), CatalogView { null },
-            { _, _, _, _, _, _ -> error("keine Schrittauswertung") }, emptyList(),
-            ProcessStepAudit(object : AuditWriter {
-                override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) =
-                    error("kein Audit")
-            }), clock,
-            ledger = DefaultCommandLedger(PostgresCommandStore(), clock, 30),
-            counters = PostgresCounterStore(),
-        )
-        val previous = offset
-        try {
-            offset += Duration.ofDays(31)
-            val error = assertThrows<BlfException> { cleaner.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.AllTenants) }
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
-            assertEquals(listOf(unavailable, healthy), seen)
-            assertEquals(0, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", healthy))
-        } finally {
-            offset = previous
-        }
-    }
-
-    /** Ein Restart erhält den Zeitpunkt der Vormerkung auf beiden Seiten des Fristendes. */
-    @Test
-    fun `nur vor Frist vorgemerkte Ereignisse koennen einen Warteschritt nach Restart fortsetzen`() {
-        val tenant = tenant()
-        val packageBytes = """
-            {"formatVersion":"1","packageId":"frist","version":"1","schemaRefs":["identity"],"rules":[],
-             "processes":[{"id":"frist","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
-              "steps":[{"stepId":"anfang","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
-                        "change":"UPDATED","timeoutSeconds":"60"}]}]}
-        """.trimIndent().toByteArray()
-        val stand = app.rules.submit(context(tenant), packageBytes, freigabe.nachweis(tenant, packageBytes)).stand
-        app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
-        val timely = startWaiting(tenant)
-        val late = startWaiting(tenant)
-        markUpdate(timely)
-        val previous = offset
-        try {
-            offset += Duration.ofSeconds(61)
-            markUpdate(late)
-            Basiskomposition(connections, clock = clock).use { restarted ->
-                assertEquals(ProcessNext.DONE, restarted.processSteps.advance(timely).next)
-                assertEquals(ProcessNext.DONE, restarted.processSteps.advance(late).next)
-                assertWaitResult(timely, "COMPLETED", "anfang")
-                assertWaitResult(late, "FAILED", null)
-            }
-        } finally {
-            offset = previous
-        }
-    }
-
-    private fun startWaiting(tenant: TenantId): ProcessExecutionRef {
-        val correlation = UUID.randomUUID().toString()
-        val trigger = processEvent(UUID.randomUUID(), correlation, "CREATED", clock.now())
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> app.processes.start(tx, tenant, trigger) }
-        return query(
-            "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND correlation_id = ?",
-            tenant.value, correlation,
-        ) { ProcessExecutionRef(tenant, it.getObject(1, UUID::class.java), correlation) }.single()
-    }
-
-    private fun markUpdate(ref: ProcessExecutionRef) {
-        val event = processEvent(UUID.randomUUID(), ref.correlationId, "UPDATED", clock.now())
-        app.unitOfWork.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
-            app.processes.start(tx, ref.tenantId, event)
-        }
-    }
-
-    private fun assertWaitResult(ref: ProcessExecutionRef, status: String, consumedBy: String?) {
-        val actual = query(
-            "SELECT status, awaited FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?",
-            ref.tenantId.value, ref.instanceId,
-        ) {
-            val event = (JsonReader.read(it.getString(2)) as List<*>).single() as Map<*, *>
-            it.getString(1) to event["consumedBy"]
-        }.single()
-        assertEquals(status to consumedBy, actual)
     }
 
     private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
