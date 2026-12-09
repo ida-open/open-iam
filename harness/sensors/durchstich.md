@@ -49,8 +49,9 @@ Testaufbaus belegt die Sollmenge der Aufträge über mehrere Seiten eingehender 
 Mandantentrennung, Ursachenversion, Urheber, Wiederholung, Rollback und das Rückschreiben des Workers.
 Der Calculation-Fall verwendet dieselbe PostgreSQL-Komposition ohne Messaging und mit verifiziertem
 Broker-Eingang. Er vergleicht Aufträge, offene Urheber, Ergebnisse und den wertfreien Rückschreib-Audit.
-Mehrfachzustellung, mehrere gemeinsam gelöschte Pfadschritte und eine vor der Zustellung gelöschte Quelle
-prüfen die Grenzen der beiden Betriebswege.
+Die gemeinsame Löschung mehrerer Schritte prüft die unterschiedlichen Auftragsmengen aus lokalem Vorherbild
+und Broker-Lesestand sowie das gleiche Endergebnis. Weitere Fälle prüfen Mehrfachzustellung und eine vor der
+Zustellung gelöschte Quelle.
 
 Der Auftragsspeicherfall verwendet UUID- und Paketursachen in derselben Tabelle. Er prüft ihre Trennung und die
 Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für diese Tabelle prüft den Zielkatalog,
