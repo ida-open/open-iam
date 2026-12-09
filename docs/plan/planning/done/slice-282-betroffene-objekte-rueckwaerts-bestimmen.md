@@ -155,7 +155,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** Ein Orakel für Auftragsbündelung verwendet verschiedene persistierte Kennungen
   und prüft Bindung und Vollständigkeit getrennt.
 - **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-282.md).
-- **Folge-Slices:** [Slice 284](../next/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) verwendet die
+- **Folge-Slices:** [Slice 284](../in-progress/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) verwendet die
   Suche für die Nachholung.
   [Slice 288](../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
   bindet Relationsmutationen, den Consumer und die wirksamen Eingaben.
