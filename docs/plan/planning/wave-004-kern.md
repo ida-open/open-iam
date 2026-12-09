@@ -78,7 +78,7 @@ vergessen wird.
 | [slice-278](open/slice-278-produktive-prozessports-anbinden.md) | Produktive Prozessports | SPEC-454, SPEC-491 |
 | [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |
 | [slice-280](open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Produktive Pseudonymisierungsläufe | SPEC-241, SPEC-484, SPEC-486 |
-| [slice-281](next/slice-281-skalare-relationspfade-in-regeln-auswerten.md) | Skalare Relationspfade in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
+| [slice-281](in-progress/slice-281-skalare-relationspfade-in-regeln-auswerten.md) | Skalare Relationspfade in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
 | [slice-282](open/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) | Betroffene Objekte rückwärts bestimmen | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-283](open/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) | Regelaktivierung in Gruppen abarbeiten | SPEC-004, SPEC-041, SPEC-441 |
 | [slice-284](open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) | Neuberechnung aus offenen Urhebern nachholen | SPEC-386, SPEC-402, SPEC-419 |
