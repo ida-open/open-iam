@@ -213,7 +213,9 @@ class RecalculationRunner(
         if (stored != null && prepared.changed != null) {
             if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
             val auditAttributes = if (proof == null) emptySet() else prepared.relevant
-            writer.writeBack(tx, current, stored, prepared.changed, auditAttributes) { finish(tx, current) }
+            writer.writeBack(tx, current, stored, prepared.changed, auditAttributes, prepared.evaluations) {
+                finish(tx, current)
+            }
         } else {
             finish(tx, current)
         }

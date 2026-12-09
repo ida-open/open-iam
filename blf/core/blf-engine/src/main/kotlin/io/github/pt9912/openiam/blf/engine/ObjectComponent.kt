@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
@@ -251,12 +252,12 @@ class ObjectComponent(
         if (plan.changes) checkActiveModel(tx, caller, rejection)
         val digest = digestForWrite(content, protected)
         val (applied, related) = writer.afterObjectWrite(handle) { id ->
-            relationWriter.apply(tx, key.tenantId, id, plan)
+            applyRelations(tx, caller, id, plan)
         }
         val objectResult = applied.results.single().result
         val events = applied.auditEvents + relationEvents(tx, caller, related)
         if (applied.changes.isNotEmpty()) participants.forEach { it.apply(tx, key.tenantId, applied.changes) }
-        val result = objectResult.copy(relations = related.requested.map {
+        val result = objectResult.copy(relations = related.relations.requested.map {
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)
         })
         val subjects = if (content.properties.values.any { it != null }) applied.subjects else emptyList()
@@ -267,11 +268,23 @@ class ObjectComponent(
         throw rejection.of(rejectionFromWriter.code)
     }
 
-    private fun relationEvents(tx: Transaction, caller: Caller, applied: AppliedRelations): List<AuditEventDraft> {
+    private fun applyRelations(
+        tx: Transaction, caller: Caller, source: UUID, plan: RelationPlan, deletedObject: UUID? = null,
+    ): RelationEffects {
         val write = writeContext(caller)
-        return applied.removed.map { writer.effects.relation(tx, it, write, deleted = true) } +
-            applied.added.map { writer.effects.relation(tx, it, write, deleted = false) }
+        val deletions = plan.removed.associateWith { writer.effects.beforeRelationDeletion(tx, it, write, deletedObject) }
+        return RelationEffects(relationWriter.apply(tx, caller.tenantId, source, plan), deletions)
     }
+
+    private fun relationEvents(tx: Transaction, caller: Caller, applied: RelationEffects): List<AuditEventDraft> {
+        val write = writeContext(caller)
+        return applied.relations.removed.map { writer.effects.relation(tx, it, write, applied.deletions.getValue(it)) } +
+            applied.relations.added.map { writer.effects.relation(tx, it, write) }
+    }
+
+    private data class RelationEffects(
+        val relations: AppliedRelations, val deletions: Map<RelationInstance, UUID>,
+    )
 
     private fun writeContext(caller: Caller): WriteContext {
         val actor = ActorRecord(caller.principal.issuer, caller.principal.principalId)
@@ -369,7 +382,7 @@ class ObjectComponent(
             } catch (failure: AuditableObjectWriteRejection) {
                 throw rejection.of(failure.code)
             }
-            val removed = relationWriter.apply(tx, tenantId, before.id, RelationPlan(relations, emptyList()))
+            val removed = applyRelations(tx, caller, before.id, RelationPlan(relations, emptyList()), before.id)
             deleteObjectRow(tx, before)
             objects.recordDeletion(tx, tenantId, DeletionEntry(tenantId, before.id, clock.now()))
             commands.dropDigests(tx, tenantId, before.id)
@@ -418,10 +431,10 @@ class ObjectComponent(
             val plan = relationWriter.plan(tx, tenantId, stored.id, listOf(declaration.definition), listOf(requested),
                 emptyList())
             if (plan.changes) checkActiveModel(tx, caller, rejection)
-            val applied = relationWriter.apply(tx, tenantId, stored.id, plan)
-            val relation = applied.requested.single()
+            val applied = applyRelations(tx, caller, stored.id, plan)
+            val relation = applied.relations.requested.single()
             val result = RelationWriteResult(relation.relationId, relation.version)
-            finishRelation(tx, caller, key, content, authorized.questions, result, applied)
+            finishRelation(tx, key, content, authorized.questions, result, relationEvents(tx, caller, applied))
         }
     }
 
@@ -455,17 +468,16 @@ class ObjectComponent(
             val plan = relationWriter.plan(tx, tenantId, relation.sourceId, listOf(declaration.definition),
                 emptyList(), listOf(relation))
             checkActiveModel(tx, caller, rejection)
-            val applied = relationWriter.apply(tx, tenantId, relation.sourceId, plan)
+            val applied = applyRelations(tx, caller, relation.sourceId, plan)
             val result = RelationWriteResult(relation.relationId, relation.version + 1)
-            finishRelation(tx, caller, key, content, authorized.questions, result, applied)
+            finishRelation(tx, key, content, authorized.questions, result, relationEvents(tx, caller, applied))
         }
     }
 
     private fun finishRelation(
-        tx: Transaction, caller: Caller, key: CommandKey, content: ObjectCommandContent, questions: List<Question>,
-        result: RelationWriteResult, applied: AppliedRelations,
+        tx: Transaction, key: CommandKey, content: ObjectCommandContent, questions: List<Question>,
+        result: RelationWriteResult, events: List<AuditEventDraft>,
     ): RelationWriteResult {
-        val events = relationEvents(tx, caller, applied)
         commands.record(
             tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
             ObjectCommandResultJson.writeRelation(result), emptyList(),
@@ -564,6 +576,7 @@ class ObjectComponent(
         stored: ObjectInstance,
         changed: ObjectInstance,
         relevant: Set<String> = emptySet(),
+        evaluations: List<AuditEvaluation> = emptyList(),
         finish: () -> Unit = {},
     ) {
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
@@ -573,6 +586,7 @@ class ObjectComponent(
             stored,
             changed,
             rightsChange = relevant.takeIf { it.isNotEmpty() }?.let { AuditRightsChange(it.sorted(), emptyList()) },
+            evaluations = evaluations.takeIf { it.isNotEmpty() },
         ) { finish() }
     }
 
@@ -620,10 +634,11 @@ class ObjectComponent(
         before: ObjectInstance?,
         after: ObjectInstance,
         rightsChange: AuditRightsChange? = null,
+        evaluations: List<AuditEvaluation>? = null,
         record: (ObjectWriteResult) -> Unit = {},
     ): ObjectWriteResult {
         val event = writer.effects.write(
-            tx, before, after, caller.actor, caller.correlationId, caller.causes, caller.ruleVersion, rightsChange,
+            tx, before, after, caller.actor, caller.correlationId, caller.causes, caller.ruleVersion, rightsChange, evaluations,
         )
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
         val result = objectWriteResult(after)
