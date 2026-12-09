@@ -825,7 +825,9 @@ init {}
 data class RecalculationJob( val tenantId: TenantId, val jobId: UUID, val objectId: UUID, val typeId: String, val ruleVersion: RuleVersion, val cause: RecalculationCause, val causeVersion: Long, val causes: CauseSet, val status: RecalculationStatus, val attempts: Int, val nextRunAt: Instant, val leaseVersion: Long, val leaseUntil: Instant?, ) {
 init {}
 val causeId: UUID
-get() = checkNotNull((cause as? RecalculationCause.Change)?.id) { "Die Aktivierungsursache führt eine Paketkennung" }
+get() = checkNotNull((cause as? RecalculationCause.Change)?.id) {
+"Die Aktivierungsursache führt eine Paketkennung"
+}
 constructor( tenantId: TenantId, jobId: UUID, objectId: UUID, typeId: String, ruleVersion: RuleVersion, causeId: UUID, causeVersion: Long, causes: CauseSet, status: RecalculationStatus, attempts: Int, nextRunAt: Instant, leaseVersion: Long, leaseUntil: Instant?, ) : this(tenantId, jobId, objectId, typeId, ruleVersion, RecalculationCause.Change(causeId), causeVersion, causes, status, attempts, nextRunAt, leaseVersion, leaseUntil)
 fun copy( tenantId: TenantId = this.tenantId, jobId: UUID = this.jobId, objectId: UUID = this.objectId, typeId: String = this.typeId, ruleVersion: RuleVersion = this.ruleVersion, causeId: UUID, causeVersion: Long = this.causeVersion, causes: CauseSet = this.causes, status: RecalculationStatus = this.status, attempts: Int = this.attempts, nextRunAt: Instant = this.nextRunAt, leaseVersion: Long = this.leaseVersion, leaseUntil: Instant? = this.leaseUntil, ): RecalculationJob = RecalculationJob(tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, status, attempts, nextRunAt, leaseVersion, leaseUntil)
 }

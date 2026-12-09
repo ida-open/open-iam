@@ -502,7 +502,9 @@ data class RecalculationJob(
 
     /** Die Ursachenkennung von Änderungsaufträgen. Für Aktivierungen liefert [cause] die Paketkennung. */
     val causeId: UUID
-        get() = checkNotNull((cause as? RecalculationCause.Change)?.id) { "Die Aktivierungsursache führt eine Paketkennung" }
+        get() = checkNotNull((cause as? RecalculationCause.Change)?.id) {
+            "Die Aktivierungsursache führt eine Paketkennung"
+        }
 
     constructor(
         tenantId: TenantId,

@@ -176,7 +176,9 @@ object RecalculationStoreContract {
         jobIdentity(subject)
     }
 
-    /** Gleiche Schreibweise der Ursachen erlaubt zwei Aufträge. Wiederholungen und belegte Jobkennungen ändern nichts. */
+    /**
+     * Gleiche Schreibweise der Ursachen erlaubt zwei Aufträge. Wiederholungen und belegte Jobkennungen ändern nichts.
+     */
     private fun jobIdentity(subject: RecalculationStoreSubject) = with(subject) {
         val initial = recalcJob(A, 901)
         val packageId = initial.causeId.toString()
