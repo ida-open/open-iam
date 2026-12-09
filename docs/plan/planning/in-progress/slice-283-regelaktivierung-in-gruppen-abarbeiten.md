@@ -83,6 +83,9 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Seite des Typs beginnt hinter dem gespeicherten Cursor. Compare-and-Set auf die Auftragsversion und die
   Einfügungen gehören zur selben Transaktion. Eine weitere gelesene Kennung entscheidet, ob die letzte Gruppe
   erreicht ist. Der Worker übernimmt den gespeicherten Urhebersatz und verwendet typisierte Textursachen.
+  Zwei Worker lesen in der Konkurrenzprobe denselben Startcursor. Nach dem verlorenen Compare-and-Set liest
+  der zweite die offenen Aufträge neu. In den Bestandsfällen zu Objektänderungen endet die erste Aktivierung
+  im leeren Mandanten vor der Objektanlage.
 - Die neutrale Komposition kennt die belegten Principals und trägt `onlyBy` erst bei historisch und aktuell
   belegter Personenbindung. Ein späterer Träger braucht die Bindung in den Freigabequittungen und die Auflösung
   beim Empfang und bei der Aktivierung. Ohne sie hält der Worker den gespeicherten `CauseSet` unverändert.
