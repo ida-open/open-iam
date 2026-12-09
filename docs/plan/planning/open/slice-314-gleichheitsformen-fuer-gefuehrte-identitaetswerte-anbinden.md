@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-236 · SPEC-238 · SPEC-356 · SPEC-366 · SPEC-440.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-314`).
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -83,8 +83,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Persistenz, portabler Wertvertrag und `Pseudonymizer`-Vertrag liegen vor.
-Der Slice kann die gemeinsame Gleichheitslesesicht vor Abschluss von Slice 301 aufbauen.
+**Start** (`next` → `in-progress`): Der Persistenzadapter liefert die Gleichheitsspeicherung und den Tresor.
+Der `Pseudonymizer`-Vertrag steht in SPEC-236. Dieser Slice bindet seine Gleichheitsfunktion für den
+Quellschutz vor dem Abschluss von Slice 301.
 
 **Rückführungen**
 
