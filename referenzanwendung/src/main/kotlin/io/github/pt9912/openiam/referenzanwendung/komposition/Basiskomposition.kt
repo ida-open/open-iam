@@ -337,12 +337,14 @@ class Basiskomposition(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
     ): RecalculationWorker = RecalculationWorker(
-        recalculation, threads, idleWait, ruleActivation, recalculationCatchup, catchupInterval,
+        recalculation, threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
     )
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
-        ProcessWorker(processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval)
+        ProcessWorker(
+            processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
+        )
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     val provisioningWork: IamBackgroundWorkPort =
