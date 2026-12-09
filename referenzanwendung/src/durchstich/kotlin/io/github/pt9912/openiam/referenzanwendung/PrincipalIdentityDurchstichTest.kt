@@ -10,11 +10,15 @@ import io.github.pt9912.openiam.blf.api.IdentityPersonChange
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordViolation
+import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationQuery
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -24,8 +28,10 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.identity.DormantPosition
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import java.nio.file.Path
@@ -58,7 +64,7 @@ class PrincipalIdentityDurchstichTest {
     private val principal = Actor("https://idp.example", "a-person")
     private val tenants = Mandanten(12)
     private val keys = PgLookupKeys()
-    private val registry = Basiskomposition.registry()
+    private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes))
     private val records = PostgresRecordStore()
     private lateinit var url: String
     private lateinit var app: Basiskomposition
@@ -66,7 +72,9 @@ class PrincipalIdentityDurchstichTest {
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("principal_identity_probe", Referenzschema.registry(registry), work)
-        app = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { now }, registry = registry)
+        val grants = Basiskomposition.GRANTS + listOf("object.create", "object.update", "object.read")
+            .map { Grant("iam-admin", it, "principal_probe") }
+        app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry)
     }
 
     @AfterAll
@@ -74,7 +82,7 @@ class PrincipalIdentityDurchstichTest {
 
     @Test
     fun `Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten`() {
-        val tenant = tenant()
+        val tenant = tenant(zone = "America/Los_Angeles")
         val person = create(tenant)
         val otherTenant = tenant()
         val otherPerson = create(otherTenant)
@@ -99,9 +107,51 @@ class PrincipalIdentityDurchstichTest {
         }
         lifecycle(tenant, person, Record(mapOf("state" to TypedValue.Text("DISABLED"))))
         rejected(ErrorCode.ACCESS_DENIED) { reads.objects.get(context(tenant, person), "identity", person) }
-        lifecycle(tenant, person, Record(mapOf("state" to TypedValue.Text("ACTIVE"),
-            "exit_date" to RecordValue.Date(LocalDate.parse("2099-12-10")))))
-        rejected(ErrorCode.ACCESS_DENIED) { reads.objects.get(context(tenant, person), "identity", person) }
+        val datedExit = Record(mapOf("state" to TypedValue.Text("ACTIVE"),
+            "exit_date" to RecordValue.Date(LocalDate.parse("2099-12-10"))))
+        lifecycle(tenant, person, datedExit)
+        lifecycle(otherTenant, otherPerson, datedExit)
+        assertEquals(person, reads.objects.get(context(tenant, person), "identity", person).id)
+        rejected(ErrorCode.ACCESS_DENIED) {
+            reads.objects.get(context(otherTenant, otherPerson), "identity", otherPerson)
+        }
+    }
+
+    @Test
+    fun `Objektlesepfad verlangt die erfasste Mandantenzeitzone`() {
+        val tenant = tenant(zone = null)
+        val person = create(tenant)
+        seedLink(tenant, principal, person)
+        val reads = app.identityReads(keys)
+        rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) {
+            reads.objects.get(context(tenant, person), "identity", person)
+        }
+    }
+
+    @Test
+    fun `Lesesicht bindet Typregistratur und listet die registrierte Relation`() {
+        Basiskomposition({ DriverManager.getConnection(url) }).use { legacy ->
+            rejected(ErrorCode.PORT_NOT_CONFIGURED) { legacy.identityReads(keys) }
+        }
+        val tenant = tenant()
+        val person = create(tenant)
+        seedLink(tenant, principal, person)
+        val caller = context(tenant, person)
+        val source = app.commands.create(caller, ObjectCreation(
+            UUID.randomUUID().toString(), "principal_probe", emptyMap(),
+        )).objectId
+        val target = app.commands.create(caller, ObjectCreation(
+            UUID.randomUUID().toString(), "principal_probe", emptyMap(),
+        )).objectId
+        val relation = app.commands.createRelation(caller, RelationCreation(
+            UUID.randomUUID().toString(), "principal_probe_link", source, target,
+        ))
+        val page = app.identityReads(keys).objects.listRelations(caller, RelationQuery(
+            "principal_probe_link", sourceId = source,
+        ))
+        assertEquals(RelationInstance(tenant, relation.relationId, "principal_probe_link", source, target, 1),
+            page.items.single())
+        assertNull(page.nextCursor)
     }
 
     @Test
@@ -132,7 +182,7 @@ class PrincipalIdentityDurchstichTest {
         val longPrincipal = largeUnicode(0x20000)
         val actor = Actor(longIssuer, longPrincipal)
         val other = Actor(longIssuer, longPrincipal.dropLast(2) + "ändern")
-        seedLink(tenant, actor, first)
+        seedLink(tenant, actor, first, escapedPair = true)
         seedLink(tenant, other, second)
         val identity = app.identityReads(keys).principals
         assertEquals(first.toString(), tx(tenant) { identity.resolve(it, tenant, actor, null, now)?.identityId })
@@ -232,9 +282,14 @@ class PrincipalIdentityDurchstichTest {
 
     private fun seedLink(
         tenant: TenantId, actor: Actor, identity: UUID, former: UUID? = null, keyId: String = "active",
+        escapedPair: Boolean = false,
     ): UUID {
         val link = UUID.randomUUID()
-        val pair = if (former == null) PrincipalPair.records(actor).fields else emptyMap()
+        val pair = if (former == null) PrincipalPair.records(actor).fields.toMutableMap() else mutableMapOf()
+        if (escapedPair) {
+            val encoded = (pair.getValue("principal_pair") as RecordValue.Json).value
+            pair["principal_pair"] = RecordValue.Json(encoded.replaceFirst("[", "\\u005b"))
+        }
         tx(tenant) { tx ->
             records.insert(tx, tenant, "iam_principal_link", Record(pair + mapOf(
                 "link_id" to RecordValue.Uuid(link), "identity_id" to RecordValue.Uuid(identity),
@@ -269,7 +324,7 @@ class PrincipalIdentityDurchstichTest {
         }
     }
 
-    private fun tenant(): TenantId = tenants.next().also { tenant ->
+    private fun tenant(zone: String? = "UTC"): TenantId = tenants.next().also { tenant ->
         app.unitOfWork.execute(TransactionScope.Installation) {
             app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
         }
@@ -278,6 +333,9 @@ class PrincipalIdentityDurchstichTest {
             records.insert(it, tenant, "iam_principal_state", Record(mapOf(
                 "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
             )))
+            if (zone != null) {
+                records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to TypedValue.Text(zone))))
+            }
         }
     }
 
@@ -315,6 +373,14 @@ class PrincipalIdentityDurchstichTest {
 
     private fun largeUnicode(start: Int): String =
         (0 until 900).map { offset -> String(Character.toChars(start + offset * 31)) }.joinToString("")
+}
+
+@ObjectType("principal_probe")
+@Relation(id = "principal_probe_link", target = "principal_probe", min = 0)
+private class PrincipalReadProbe
+
+private object PrincipalReadTestTypes : TypeModuleProvider {
+    override val types: List<Class<*>> = listOf(PrincipalReadProbe::class.java)
 }
 
 /** Die Probe hält separate 256-Bit-Schlüssel je Aufbau und Mandant. */

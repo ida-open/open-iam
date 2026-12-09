@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** SPEC-224 · SPEC-340 · SPEC-341 · SPEC-346 · SPEC-348 · SPEC-349.
+**Berührte Spec-Stellen:** SPEC-224 · SPEC-339 · SPEC-340 · SPEC-341 · SPEC-346 · SPEC-348 · SPEC-349 · SPEC-440.
 
 **Verantwortlich:** Codex (Zweig `slice-298`).
 

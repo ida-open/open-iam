@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CallerIdentity
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityKind as CallerKind
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
@@ -15,9 +17,10 @@ import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.domain.IdentityKind
+import java.time.DateTimeException
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.UUID
 
 /**
@@ -28,7 +31,6 @@ import java.util.UUID
 class RecordIdentityDirectory(
     private val records: RecordStore,
     private val relations: RelationStore,
-    private val initialZone: ZoneId = ZoneOffset.UTC,
 ) : IdentityDirectory {
     override fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID): DirectoryLifecycle? {
         val record = stored(tx, tenantId, identityId) ?: return null
@@ -51,9 +53,8 @@ class RecordIdentityDirectory(
 
     internal fun callerIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): CallerIdentity? {
         val record = present(tx, tenantId, identityId) ?: return null
-        val exitDate = (record.fields["exit_date"] as RecordValue.Date?)?.value
-        val exitDue = exitDate?.let { at.atZone(zone(tx, tenantId)).toLocalDate() > it } ?: false
-        val active = record.text("state") == DirectoryState.ACTIVE.name && !exitDue
+        val active = record.text("state") == DirectoryState.ACTIVE.name &&
+            activeOn(record, at.atZone(zone(tx, tenantId)).toLocalDate())
         return CallerIdentity(identityId.toString(), CallerKind.valueOf(record.text("kind")), active)
     }
 
@@ -82,9 +83,20 @@ class RecordIdentityDirectory(
             tx, tenantId, IdentityLifecycleRecorder.TABLE, listOf(TypedValue.Text(identityId.toString())), LockMode.NONE,
         )
 
-    private fun zone(tx: Transaction, tenantId: TenantId): ZoneId =
-        records.get(tx, tenantId, "iam_tenant_time_zone", emptyList(), LockMode.NONE)?.text("zone")
-            ?.let(ZoneId::of) ?: initialZone
+    private fun activeOn(record: Record, date: LocalDate): Boolean {
+        val exitDate = (record.fields["exit_date"] as RecordValue.Date?)?.value ?: return true
+        return date <= exitDate
+    }
+
+    private fun zone(tx: Transaction, tenantId: TenantId): ZoneId {
+        val stored = records.get(tx, tenantId, "iam_tenant_time_zone", emptyList(), LockMode.NONE)
+            ?: throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        return try {
+            ZoneId.of(stored.text("zone"))
+        } catch (_: DateTimeException) {
+            throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        }
+    }
 
     private companion object {
         const val IDENTITY_RESPONSIBLE = "identity_responsible"

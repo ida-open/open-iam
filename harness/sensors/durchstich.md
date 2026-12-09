@@ -42,8 +42,10 @@ Job-Bezüge. Ein erlaubter No-op und sein Replay erzeugen zusammen einen Ledger-
 Thread- und Transaktionsbindung des Handles für ein unverändertes Update.
 
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
-die Ruhenssicht und die Sperre am Zuordnungszähler. Der Installationslauf erzeugt die exakte
-Gleichheitsregel für lange Principal-Paare und weist ein doppeltes Tupel am RecordStore ab.
+die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die gespeicherte
+Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installationslauf erzeugt
+die exakte Gleichheitsregel für lange Principal-Paare. Der RecordStore weist das doppelte Tupel
+auch mit einer zweiten äußeren JSON-Kodierung ab.
 
 Die Lösch- und Relationsfälle beobachten PostgreSQL-Wartebeziehungen zweier Objektbefehle. Sie prüfen den
 Digest-Entzug für abgelaufene und während der Löschplanung geschriebene Wertbefehle sowie die erste

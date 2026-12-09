@@ -101,8 +101,6 @@ import java.time.Duration
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
@@ -147,7 +145,7 @@ class Basiskomposition(
     commandRetentionDays: Int = DefaultCommandLedger.DEFAULT_RETENTION_DAYS,
     sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
     targetRemoval: TargetRemovalParticipant? = null,
-    registry: TypeRegistry? = null,
+    private val registry: TypeRegistry? = null,
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
     calculationMessaging: CalculationMessaging? = null,
@@ -272,10 +270,11 @@ class Basiskomposition(
     val queries: ObjectQueryPort = objects
     val rules: RuleCatalogPort = catalog
 
-    /** Bindet die Principal- und Ruhenssicht am Objektlesepfad mit der Schlüsselverwahrung des Betreibers. */
-    fun identityReads(lookupKeys: LookupKeyProvider, initialZone: ZoneId = ZoneOffset.UTC): ReferenceIdentityReads {
+    /** Bindet die Principal- und Ruhenssicht mit Typregistratur und Schlüsselverwahrung des Betreibers. */
+    fun identityReads(lookupKeys: LookupKeyProvider): ReferenceIdentityReads {
+        if (registry?.snapshot("identity") == null) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
         val identityRecords = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-identity"))
-        val directory = RecordIdentityDirectory(identityRecords, relations, initialZone)
+        val directory = RecordIdentityDirectory(identityRecords, relations)
         val principals = RecordPrincipalIdentity(identityRecords, directory, lookupKeys)
         val queries: ObjectQueryPort = objectPorts(IdentityReadAuthorization(authorization, principals))
         return ReferenceIdentityReads(principals, RecordDormancy(identityRecords, lookupKeys),
