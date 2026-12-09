@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-224` · `SPEC-340` · `SPEC-341` Nr. 1 und 9 · `SPEC-346` Nr. 1–3 und 10 ·
-`SPEC-348` Nr. 4–7 · `SPEC-366` Nr. 1 · `SPEC-440` Nr. 5.
+`SPEC-348` Nr. 4–7 · `SPEC-366` Nr. 1 · `SPEC-411` Nr. 10 · `SPEC-440` Nr. 5.
 
 **Verantwortlich:** Codex (Zweig `slice-301`).
 
@@ -75,6 +75,24 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 Die Objektkomponente kennt die generischen Verträge. Das zuständige IAM-Modul liefert die fachlichen Regeln und
 die Teilnehmer. Öffentliche generische Aufrufe auf geführte Merkmale behalten den vorgesehenen Abweisungsweg.
 Der erlaubte Weg aus dem führenden Modul nutzt denselben Transaktionsträger.
+
+**Startabgleich.** Der Ledger entscheidet Wiederholungen vor der zusätzlichen Sperrphase.
+Danach erhalten Teilnehmer nur Typ- und Relationskennungen, bevor Objekte und Relationen
+gelesen werden. Die Wächter erhalten den geprüften Vorher- und Klartext-Nachherstand vor
+dem Schreiben. Die Mitschreibphase verwendet die ausgeführten Änderungen. Ein früherer
+Objekt-Mitschreiber erhält weiter seine bisherigen Anlage- und Änderungsfälle.
+
+Die Referenz prüft den teilnehmerpflichtigen Identity-Typ aus der ausdrücklich gebundenen
+Typregistratur. Der Legacy-Durchstich führt einen eigenen vorregistrierten Beispieldatensatz.
+Durchstiche zu anderen Typen registrieren die tatsächlich verwendeten Typen. Der
+Identity-Durchstich bindet die real geprüfte PostgreSQL-Ablage mit betreiberseitigen
+Zugangsdaten aus dem SecretProvider und die Schlüsselverwahrung aus der Principal-Probe.
+Die geschützte Referenz bündelt die lesende und schreibende Identity-Anbindung beim Start.
+
+Die Prüfungen unterscheiden Replay, einen unzulässigen Objekt- oder Relationsschreibversuch,
+den freigegebenen Pfad des führenden Moduls und den ersten Aufruf mit vollständiger Bindung.
+Die Datenbankprobe hält eine Sperre in einer Transaktion und beobachtet den wartenden
+Aufruf bis zur Freigabe. Der Datenbestand und die Audit-Gruppen werden getrennt gelesen.
 
 ## 4. Trigger
 
@@ -137,6 +155,6 @@ Hälften.
 Die Pfade gehören zum bestehenden BLF-Kern.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
-(ein Beleg). Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+Die Durchstichfälle prüfen Pflichtbindung, Guard-Abweisung, Sperren und die Mitschreibphase.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
