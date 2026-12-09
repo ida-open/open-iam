@@ -185,7 +185,7 @@ internal class CalculationGraphFixture(
         const val LEAF_LINK = "calc_leaf"
         const val SUBSCRIPTION = "blf_referenzanwendung_recalculation"
         const val PROCESS_SUBSCRIPTION = "blf_referenzanwendung_process"
-        private const val PROCESS = "route-broker"
+        private const val PROCESS = "route_broker"
         val TENANT = TenantId("berechnung")
         val FOREIGN = TenantId("andere_berechnung")
         private val OPERATIONS =
