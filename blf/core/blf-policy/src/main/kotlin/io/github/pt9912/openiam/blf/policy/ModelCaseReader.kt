@@ -189,7 +189,8 @@ internal class ModelCaseReader(
     }
 
     private fun requireObject(
-        field: ModelField, snapshot: SchemaSnapshot?, id: UUID?, objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
+        field: ModelField, snapshot: SchemaSnapshot?, id: UUID?,
+        objects: Map<Pair<String, UUID>, Map<String, ObjectValue>>,
     ) {
         if (id != null && (snapshot?.typeId to id) !in objects) malformed(field.path, "unbekanntes Objekt")
     }
