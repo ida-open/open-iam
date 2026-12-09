@@ -54,7 +54,7 @@ class RecordIdentityDirectory(
     internal fun callerIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): CallerIdentity? {
         val record = present(tx, tenantId, identityId) ?: return null
         val active = record.text("state") == DirectoryState.ACTIVE.name &&
-            activeOn(record, at.atZone(zone(tx, tenantId)).toLocalDate())
+            activeAt(record, at, zone(tx, tenantId))
         return CallerIdentity(identityId.toString(), CallerKind.valueOf(record.text("kind")), active)
     }
 
@@ -83,9 +83,9 @@ class RecordIdentityDirectory(
             tx, tenantId, IdentityLifecycleRecorder.TABLE, listOf(TypedValue.Text(identityId.toString())), LockMode.NONE,
         )
 
-    private fun activeOn(record: Record, date: LocalDate): Boolean {
+    private fun activeAt(record: Record, at: Instant, zone: ZoneId): Boolean {
         val exitDate = (record.fields["exit_date"] as RecordValue.Date?)?.value ?: return true
-        return date <= exitDate
+        return !exitIsDue(exitDate, zone, at)
     }
 
     private fun zone(tx: Transaction, tenantId: TenantId): ZoneId {
@@ -102,3 +102,7 @@ class RecordIdentityDirectory(
         const val IDENTITY_RESPONSIBLE = "identity_responsible"
     }
 }
+
+/** Die Austrittsfrist beginnt am ersten Zeitpunkt des Folgetags (SPEC-339 Nr. 2 und Nr. 3 a)). */
+internal fun exitIsDue(exitDate: LocalDate, zone: ZoneId, at: Instant): Boolean =
+    exitDate != LocalDate.MAX && !at.isBefore(exitDate.plusDays(1).atStartOfDay(zone).toInstant())

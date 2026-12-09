@@ -22,9 +22,13 @@ import io.github.pt9912.openiam.iam.domain.IdentityLifecycle
 import io.github.pt9912.openiam.iam.domain.LifecycleReason
 import io.github.pt9912.openiam.iam.domain.LifecycleState
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Zustand und Grund aus dem Datensatz des Lebenszyklus (SPEC-224 Nr. 1, SPEC-341 Nr. 1 a)). */
@@ -141,6 +145,28 @@ class RecordIdentityDirectoryTest {
             DirectoryLifecycle(DirectoryState.DELETED, DirectoryReason.LEFT),
             directory.lifecycle(tx, tenant, store(LifecycleState.DELETED, LifecycleReason.LEFT)),
         )
+    }
+
+    @Test
+    fun `Austritt bleibt nach der Rückstellung über Mitternacht fällig`() {
+        val zone = ZoneId.of("America/St_Johns")
+        val exitDate = LocalDate.of(2009, 10, 31)
+        val due = Instant.parse("2009-11-01T02:30:00Z")
+        val afterRollback = due.plusSeconds(60)
+
+        assertEquals(exitDate, afterRollback.atZone(zone).toLocalDate())
+        assertFalse(exitIsDue(exitDate, zone, due.minusNanos(1)))
+        assertTrue(exitIsDue(exitDate, zone, due))
+        assertTrue(exitIsDue(exitDate, zone, afterRollback))
+    }
+
+    @Test
+    fun `das größte darstellbare Austrittsdatum hat keinen darstellbaren Folgetag`() {
+        val zone = ZoneId.of("UTC")
+        val startOfLastDay = LocalDate.MAX.atStartOfDay(zone).toInstant()
+
+        assertTrue(exitIsDue(LocalDate.MAX.minusDays(1), zone, startOfLastDay))
+        assertFalse(exitIsDue(LocalDate.MAX, zone, startOfLastDay))
     }
 
     @Test
