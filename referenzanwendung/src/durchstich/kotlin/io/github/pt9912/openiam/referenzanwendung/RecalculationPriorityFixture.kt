@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -181,7 +182,7 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
         const val SECOND = "former"
         const val PACKAGE = "priority-rules"
         private const val CHANGE_VERSION = 71L
-        val registry = Basiskomposition.registry(listOf(Types()))
+        val registry = TypeRegistry.register(listOf(Types()))
     }
 }
 

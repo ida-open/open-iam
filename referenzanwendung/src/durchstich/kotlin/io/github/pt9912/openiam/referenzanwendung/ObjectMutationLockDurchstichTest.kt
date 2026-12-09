@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
@@ -45,7 +46,7 @@ class ObjectMutationLockDurchstichTest {
     private lateinit var setup: Basiskomposition
     private val tenant = TenantId("mutation-lock")
     private val scope = TransactionScope.Tenant(tenant)
-    private val registry = Basiskomposition.registry(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
     private val values = mapOf("name" to TypedValue.Text("unchanged"))
     private val context = SecurityContext(
         "operator", "USER", "https://idp.example", tenant.value, null, setOf("write"),

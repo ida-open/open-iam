@@ -23,7 +23,7 @@ sealed interface ObjectWriteChange {
     ) : ObjectWriteChange
 }
 
-enum class WritePath { OBJECT_COMMAND }
+enum class WritePath { OBJECT_COMMAND, LEADING_MODULE }
 
 enum class WriteValidations { APPLY, NONE }
 

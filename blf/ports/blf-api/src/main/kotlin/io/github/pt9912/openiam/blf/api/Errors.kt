@@ -74,6 +74,7 @@ enum class ErrorCode {
     OBJECT_REFERENCED,
     RELATION_INVALID,
     MANAGED_TYPE_WRITE_REJECTED,
+    ATTRIBUTE_SOURCE_MANAGED,
     UNIQUENESS_VIOLATED,
 
     /** Kontext und Eingabe nennen verschiedene Mandanten, oder der Mandantenclaim enthält mehrere Werte (SPEC-302). */

@@ -10,7 +10,11 @@ data class PlannedChange(
 )
 
 /** Anlage bei fehlendem Vorherstand, Wegfall bei fehlendem Nachherstand. Mandant, Typ und Kennung bleiben gleich. */
-data class PlannedObjectChange(val before: ObjectInstance?, val after: ObjectInstance?)
+data class PlannedObjectChange(
+    val before: ObjectInstance?,
+    val after: ObjectInstance?,
+    val comparedPseudonymAttributes: Set<String> = emptySet(),
+)
 
 /** Zustandsänderung am fachlichen Tripel, einschließlich Anlage, Wegfall oder Wechsel des Ruhens. */
 data class PlannedRelationChange(val relation: RelationRef, val before: RelationState?, val after: RelationState?)

@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
 **Berührte Spec-Stellen:** `SPEC-224` · `SPEC-340` · `SPEC-341` Nr. 1 und 9 · `SPEC-346` Nr. 1–3 und 10 ·
-`SPEC-348` Nr. 4–7 · `SPEC-366` Nr. 1 · `SPEC-440` Nr. 5.
+`SPEC-348` Nr. 4–7 · `SPEC-366` Nr. 1 · `SPEC-411` Nr. 10 · `SPEC-440` Nr. 5.
 
 **Verantwortlich:** Codex (Zweig `slice-301`).
 
@@ -82,7 +82,49 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 
 Die Objektkomponente kennt die generischen Verträge. Das zuständige IAM-Modul liefert die fachlichen Regeln und
 die Teilnehmer. Öffentliche generische Aufrufe auf geführte Merkmale behalten den vorgesehenen Abweisungsweg.
-Der erlaubte Weg aus dem führenden Modul nutzt denselben Transaktionsträger.
+Die fachliche Anlage bindet die Operation `IdentityPort.create` für eine Person ohne Datierung und
+Organisationsbezüge an denselben Objekt-Writer. Der Teilnehmer schreibt den initialen Lifecycle zusammen
+mit Objekt, Ereignis, Ledger und Audit. Die beiden aktiven Archivbindungen werden getrennt verlangt und vor
+der Freigabe mit dem konfigurierten PostgreSQL-Adapter geprüft. Der Start mit ausstehender Wirkung benötigt
+die Wiederanwendungsbindung aus Slice 315.
+Die Anlage einer wurzelständigen Organisationseinheit verwendet als gebundener Anwendungsfall des führenden
+Moduls denselben Transaktionsträger. Ihr Port nimmt Kennung und Namen an. Die Komposition bindet Typ und
+`organisation.manage`; der Ledger erfasst den Aufruf unter `OrganisationPort.createUnit`. Der Organisationszähler
+steigt vor der ersten Objektlesung. Das Audit führt `CREATE_UNIT` einschließlich Abweisung bei fehlender Berechtigung.
+Die vollständigen Organisations- und Quellenports fallen unter die IAM-Anwendungsfälle, darunter
+[Slice 190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
+
+**Startabgleich.** Der Ledger entscheidet Wiederholungen vor der zusätzlichen Sperrphase.
+Danach erhalten Teilnehmer nur Typ- und Relationskennungen, bevor Objekte und Relationen
+gelesen werden. Die Wächter erhalten den geprüften Vorher- und Klartext-Nachherstand vor
+dem Schreiben. Die Mitschreibphase verwendet die ausgeführten Änderungen. Ein früherer
+Objekt-Mitschreiber erhält weiter seine bisherigen Anlage- und Änderungsfälle.
+
+Die Referenz prüft den teilnehmerpflichtigen Identity-Typ aus der ausdrücklich gebundenen
+Typregistratur. Der Legacy-Durchstich führt einen eigenen vorregistrierten Beispieldatensatz.
+Durchstiche zu anderen Typen registrieren die tatsächlich verwendeten Typen. Der
+Identity-Durchstich bindet die real geprüfte PostgreSQL-Ablage mit betreiberseitigen
+Zugangsdaten aus dem SecretProvider und die Schlüsselverwahrung aus der Principal-Probe.
+Die geschützte Referenz bündelt die lesende und schreibende Identity-Anbindung beim Start.
+
+Der Review-Nachlauf bindet den fachlichen Aufruf vor der Initialisierung mit festen Typ-, Aktions-
+und Auditkennungen. Der Aufrufer erhält das Objektinterface und den gebundenen Organisationsaufruf.
+Die gespeicherten Ursachen führen den ActorRecord aus der gehaltenen Principal-Zuordnung.
+Der Writer übernimmt aus einer bestätigten Gleichheit die gespeicherte Pseudonymform. Der Ledger
+bildet den MAC aus der ursprünglichen Eingabe. Eine erforderliche neue Objektversion mit bestehendem
+Tresortoken setzt dessen Zählbindung voraus. Die produktive Gleichheitsbindung und der PostgreSQL-Beleg
+folgen mit Slice 314.
+Die Führung gewöhnlicher Identity-Werte liest die wirksame Quellverknüpfung und ihre Spalten unter
+dem Quellenzähler. Die Prüffälle beobachten Gleichheit, Änderung und Abweisung mit Audit.
+Die aktive Archivbindung liest den Zustand über den konfigurierten Adapter. Ein nicht erreichbares Archiv
+oder eine vorhandene Archivwirkung ohne Restore-Anbindung hält den Start geschlossen.
+Pseudonymisierte Gleichheitsformen und vollständig angewandte Archivbestände bleiben Teil der
+noch ausstehenden Belege für diesen Slice.
+
+Die Prüfungen unterscheiden Replay, einen unzulässigen Objekt- oder Relationsschreibversuch,
+den freigegebenen Pfad des führenden Moduls und den ersten Aufruf mit vollständiger Bindung.
+Die Datenbankprobe hält eine Sperre in einer Transaktion und beobachtet den wartenden
+Aufruf bis zur Freigabe. Der Datenbestand und die Audit-Gruppen werden getrennt gelesen.
 
 ## 4. Trigger
 
@@ -145,6 +187,6 @@ Hälften.
 Die Pfade gehören zum bestehenden BLF-Kern.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
-(ein Beleg). Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+Die Durchstichfälle prüfen Pflichtbindung, Guard-Abweisung, Sperren und die Mitschreibphase.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

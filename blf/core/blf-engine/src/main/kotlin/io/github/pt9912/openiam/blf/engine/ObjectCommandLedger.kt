@@ -25,12 +25,22 @@ internal class ObjectCommandLedger(
 ) {
     fun replay(
         tx: Transaction,
-        caller: Caller,
         key: CommandKey,
         content: ObjectCommandContent,
         protected: Set<String>,
+        callerAfterLock: () -> Caller,
     ) {
-        val replay = ledger.lookup(tx, key) { content.replay(protected, pseudonymKeys, it) } ?: return
+        val replay = try {
+            ledger.lookup(tx, key) {
+                callerAfterLock()
+                content.replay(protected, pseudonymKeys, it)
+            }
+        } catch (failure: BlfException) {
+            // Entzogene Inhaltsdigests können den Abgleich vor dem Callback beenden.
+            if (failure.code == ErrorCode.COMMAND_ID_CONFLICT) callerAfterLock()
+            throw failure
+        } ?: return
+        val caller = callerAfterLock()
         val questions = replay.questions.map { question ->
             val resource = question.resource
             val now = when (resource.kind) {

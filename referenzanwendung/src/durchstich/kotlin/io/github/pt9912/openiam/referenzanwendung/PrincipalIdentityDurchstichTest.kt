@@ -4,13 +4,20 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
 import io.github.pt9912.openiam.blf.api.IdentityPersonChange
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -30,7 +37,9 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.identity.DormantPosition
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
@@ -62,23 +71,292 @@ import org.junit.jupiter.api.io.TempDir
 class PrincipalIdentityDurchstichTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
     private val principal = Actor("https://idp.example", "a-person")
-    private val tenants = Mandanten(12)
+    private val tenants = Mandanten(16)
     private val keys = PgLookupKeys()
     private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes))
     private val records = PostgresRecordStore()
     private lateinit var url: String
+    private lateinit var archive: ArchivePostgresFixture
     private lateinit var app: Basiskomposition
+    private lateinit var withoutLookupKeys: Basiskomposition
 
     @BeforeAll
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("principal_identity_probe", Referenzschema.registry(registry), work)
         val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read", "relation.create")
-            .map { Grant("iam-admin", it, "principal_probe") }
-        app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry)
+            .map { Grant("iam-admin", it, "principal_probe") } + listOf(Grant("iam-admin", "object.create", "org_unit"),
+                Grant("organisation-admin", "organisation.manage", "org_unit"))
+        archive = ArchivePostgresFixture(work.resolve("identity-archive"))
+        val checkedArchive = archive.archive()
+        app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry,
+            identityLookupKeys = keys, identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
+        withoutLookupKeys = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now },
+            registry = registry, identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checkedArchive, identityMarkArchive = checkedArchive)
     }
 
     @AfterAll
-    fun closeApp() = app.close()
+    fun closeApp() {
+        if (::withoutLookupKeys.isInitialized) withoutLookupKeys.close()
+        if (::app.isInitialized) app.close()
+        if (::archive.isInitialized) archive.close()
+    }
+
+    @Test
+    fun `registrierte Identität verlangt Schlüssel und Archiv vor jeder Anfrage`() {
+        val missingKeys = assertThrows(InitializationFailed::class.java) {
+            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = registry)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingKeys.code)
+        assertEquals("LookupKeyProvider", missingKeys.port)
+        val checked = archive.archive()
+        val missingDeletion = assertThrows(InitializationFailed::class.java) {
+            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = registry, identityLookupKeys = keys,
+                identityMarkArchive = checked)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingDeletion.code)
+        assertEquals("DeletionLogArchive", missingDeletion.port)
+        val missingMarks = assertThrows(InitializationFailed::class.java) {
+            Basiskomposition({ error("Startprüfung vor PostgreSQL") }, registry = registry, identityLookupKeys = keys,
+                identityDeletionArchive = checked)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingMarks.code)
+        assertEquals("DurableMarkArchive", missingMarks.port)
+    }
+
+    @Test
+    fun `vorhandener Archivvermerk wird vor der Freigabe des registrierten Profils gelesen`() {
+        val tenant = tenant()
+        val checked = archive.archive()
+        val payload = CanonicalJson.write(mapOf(
+            "sourceId" to UUID.randomUUID().toString(), "identityId" to UUID.randomUUID().toString(),
+            "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(64),
+        ))
+        checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, UUID.randomUUID().toString(), MarkOp.SET, payload, now))
+        try {
+            val missingRestore = assertThrows(InitializationFailed::class.java) {
+                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
+            assertEquals("ArchiveRestore", missingRestore.port)
+        } finally {
+            checked.purge(tenant)
+        }
+    }
+
+    @Test
+    fun `bereits gebundene Ablage muss beim Start erreichbar sein`() {
+        val checked = archive.archive()
+        archive.stop()
+        try {
+            val unavailable = assertThrows(InitializationFailed::class.java) {
+                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+            }
+            assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, unavailable.code)
+        } finally {
+            archive.start()
+        }
+    }
+
+    @Test
+    fun `vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen`(@TempDir work: Path) {
+        val tenant = tenant()
+        ArchivePostgresFixture(work.resolve("deletion-archive")).use { archive ->
+            val checked = archive.archive()
+            checked.append(DeletionEntry(tenant, UUID.randomUUID(), now))
+            val missingRestore = assertThrows(InitializationFailed::class.java) {
+                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
+            assertEquals("ArchiveRestore", missingRestore.port)
+        }
+    }
+
+    @Test
+    fun `fachliche Personenanlage schreibt Objekt und Lifecycle einmalig`() {
+        val tenant = tenant()
+        val module = checkNotNull(app.personCreation)
+        val commandId = "fachliche-person"
+        val properties = mapOf("x_given_name" to TypedValue.Text("Rita"))
+        val permitted = context(tenant)
+        rejected(ErrorCode.ACCESS_DENIED) {
+            module.create(permitted.copy(permissions = emptySet()), commandId, properties)
+        }
+        val created = module.create(permitted, commandId, properties)
+        assertEquals(created, module.create(permitted, commandId, properties))
+        assertEquals(1L, created.version)
+        tx(tenant) { transaction ->
+            val store = PostgresRegisteredObjectStore(registry.snapshots)
+            val stored = checkNotNull(store.find(transaction, tenant, "identity", created.identityId, false))
+            assertEquals(properties, stored.properties)
+            val key = listOf(TypedValue.Text(created.identityId.toString()))
+            val lifecycle = records.get(transaction, tenant, "iam_identity_lifecycle", key, LockMode.NONE)
+            assertEquals(TypedValue.Text("PERSON"), lifecycle?.fields?.get("kind"))
+            assertEquals(TypedValue.Text("ACTIVE"), lifecycle?.fields?.get("state"))
+            assertEquals(TypedValue.Integer(1), lifecycle?.fields?.get("version"))
+            assertEquals(1, store.versions(transaction, tenant, "identity", created.identityId).size)
+        }
+    }
+
+    @Test
+    fun `direkte Organisationsanlage wird ohne Fachänderung erfasst`() {
+        val tenant = tenant()
+        val creation = ObjectCreation("managed-organisation", "org_unit", emptyMap())
+        rejected(ErrorCode.MANAGED_TYPE_WRITE_REJECTED) { app.commands.create(context(tenant), creation) }
+        tx(tenant) { transaction ->
+            assertNull(records.get(transaction, tenant, "iam_org_revision", emptyList(), LockMode.NONE))
+            val store = PostgresRegisteredObjectStore(registry.snapshots)
+            assertTrue(store.page(transaction, tenant, "org_unit", null, 2).isEmpty())
+        }
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement("SELECT action, outcome, reason_code FROM blf_audit WHERE tenant_id = ?").use {
+                it.setString(1, tenant.value)
+                it.executeQuery().use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals("ORGANISATION_CHANGE", rows.getString(1))
+                    assertEquals("REJECTED", rows.getString(2))
+                    assertEquals(ErrorCode.MANAGED_TYPE_WRITE_REJECTED.name, rows.getString(3))
+                    assertFalse(rows.next())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an`() {
+        val tenant = tenant()
+        val module = checkNotNull(app.organisationRootCreation)
+        val commandId = "organisation-root"
+        rejected(ErrorCode.ACCESS_DENIED) { module.create(context(tenant), commandId, "Betrieb") }
+        val allowed = context(tenant).copy(permissions = setOf("organisation-admin"))
+        val result = module.create(allowed, commandId, "Betrieb")
+        assertEquals(result, module.create(allowed, commandId, "Betrieb"))
+        tx(tenant) { transaction ->
+            val counter = records.get(transaction, tenant, "iam_org_revision", emptyList(), LockMode.NONE)
+            assertEquals(TypedValue.Integer(1), counter?.fields?.get("revision"))
+            val store = PostgresRegisteredObjectStore(registry.snapshots)
+            val root = store.find(transaction, tenant, "org_unit", result.unitId, false)
+            assertEquals(TypedValue.Text("Betrieb"), root?.properties?.get("name"))
+        }
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement(
+                "SELECT outcome, object_id FROM blf_audit WHERE tenant_id = ? AND action = 'ORGANISATION_CHANGE' ORDER BY sequence",
+            ).use {
+                it.setString(1, tenant.value)
+                it.executeQuery().use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals("REJECTED", rows.getString(1))
+                    assertTrue(rows.next())
+                    assertEquals("EXECUTED", rows.getString(1))
+                    assertEquals(result.unitId.toString(), rows.getString(2))
+                    assertFalse(rows.next())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab`() {
+        val tenant = tenant()
+        val actorIdentity = create(tenant)
+        val departed = create(tenant)
+        tx(tenant) { transaction ->
+            val initial = records.get(transaction, tenant, "iam_identity_lifecycle",
+                listOf(TypedValue.Text(departed.toString())), LockMode.NONE)
+            assertEquals(TypedValue.Text("ACTIVE"), initial?.fields?.get("state"))
+        }
+        seedLink(tenant, principal, actorIdentity)
+        lifecycle(tenant, departed, Record(mapOf(
+            "state" to TypedValue.Text("DISABLED"), "reason" to TypedValue.Text("LEFT"),
+        )))
+        val caller = context(tenant, actorIdentity)
+        val source = app.commands.create(caller, ObjectCreation(
+            UUID.randomUUID().toString(), "principal_probe", emptyMap(),
+        )).objectId
+        val link = RelationCreation(UUID.randomUUID().toString(), "incoming_identity_probe", source, departed)
+        val reference = RelationRef(link.relationTypeId, source, departed)
+        val key = listOf(RecordValue.Uuid(departed))
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val written = tx(tenant) { transaction ->
+                assertNull(records.get(transaction, tenant, "iam_assignment_revision", key, LockMode.EXCLUSIVE))
+                val pending = executor.submit<UUID> { app.commands.createRelation(caller, link).relationId }
+                assertTrue(waitingOnRevision())
+                assertFalse(pending.isDone)
+                assertEquals(listOf(false), app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
+                pending
+            }.get(5, TimeUnit.SECONDS)
+            tx(tenant) { transaction ->
+                val row = records.get(transaction, tenant, "iam_assignment_revision", key, LockMode.NONE)
+                assertEquals(TypedValue.Integer(1), row?.fields?.get("revision"))
+                assertEquals(listOf(true), app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
+                assertEquals(departed, app.relations.find(transaction, tenant, link.relationTypeId, written)?.targetId)
+            }
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `geführtes Attribut bleibt unverändert und die freie Änderung hält die Person des Principals fest`() {
+        val tenant = tenant()
+        val id = app.commands.create(context(tenant), ObjectCreation(
+            "source-protected-person", "identity", mapOf("x_given_name" to TypedValue.Text("Rita")),
+        )).objectId
+        seedLink(tenant, principal, id)
+        bindSource(tenant, id)
+        val caller = context(tenant, id)
+        val same = app.commands.update(caller, ObjectUpdate(
+            "source-same", "identity", id, 1, mapOf("x_given_name" to TypedValue.Text("Rita")),
+        ))
+        assertEquals(1L, same.version)
+        rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) {
+            app.commands.update(caller, ObjectUpdate(
+                "source-changed", "identity", id, 1, mapOf("x_given_name" to TypedValue.Text("Tina")),
+            ))
+        }
+        val allowed = app.commands.update(caller, ObjectUpdate(
+            "source-free", "identity", id, 1, mapOf("x_family_name" to TypedValue.Text("Muster")),
+        ))
+        assertEquals(2L, allowed.version)
+        val store = PostgresRegisteredObjectStore(registry.snapshots)
+        tx(tenant) { transaction ->
+            val saved = store.read(transaction, tenant, "identity", id, 2, 2).single()
+            assertEquals(TypedValue.Text("Rita"), saved.instance.properties["x_given_name"])
+            val provenance = checkNotNull(saved.provenance)
+            assertEquals(setOf(ActorRecord(principal.issuer, principal.principalId, id, id)), provenance.causes.actors)
+            val event = checkNotNull(provenance.objectEvent)
+            assertEquals(provenance.causes, PostgresOutboxStore().trace(transaction, tenant, event.eventId)?.causes)
+        }
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement("SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND reason_code = ?").use {
+                it.setString(1, tenant.value)
+                it.setString(2, ErrorCode.ATTRIBUTE_SOURCE_MANAGED.name)
+                it.executeQuery().use { rows -> rows.next(); assertEquals(1, rows.getInt(1)) }
+            }
+        }
+    }
+
+    private fun bindSource(tenant: TenantId, identity: UUID) = tx(tenant) { transaction ->
+        val source = RecordValue.Uuid(UUID.randomUUID())
+        val initial = TypedValue.Integer(1)
+        records.insert(transaction, tenant, "iam_source", Record(mapOf(
+            "source_id" to source, "state" to TypedValue.Text("ACTIVE"),
+            "version" to initial, "effective_version" to initial,
+        )))
+        records.insert(transaction, tenant, "iam_source_configuration", Record(mapOf(
+            "source_id" to source, "config_version" to initial, "columns" to RecordValue.Json(CanonicalJson.write(listOf(
+                mapOf("column" to "givenName", "attributeId" to "x_given_name", "led" to true),
+            ))),
+        )))
+        records.insert(transaction, tenant, "iam_source_link", Record(mapOf(
+            "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
+            "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("active"),
+            "correlation_mac" to TypedValue.Text("0".repeat(64)), "version" to initial,
+        )))
+    }
 
     @Test
     fun `Objektlesepfad verwendet die Zuordnung und erfasst Abweisungen am Mandanten`() {
@@ -88,7 +366,7 @@ class PrincipalIdentityDurchstichTest {
         val otherPerson = create(otherTenant)
         seedLink(tenant, principal, person)
         seedLink(otherTenant, principal, otherPerson)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         assertEquals(person, reads.objects.get(context(tenant, person), "identity", person).id)
         tx(tenant) {
             val unknown = Actor(principal.issuer, "unbound")
@@ -122,7 +400,7 @@ class PrincipalIdentityDurchstichTest {
         val tenant = tenant(zone = null)
         val person = create(tenant)
         seedLink(tenant, principal, person)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         rejected(ErrorCode.PERSISTENCE_UNAVAILABLE) {
             reads.objects.get(context(tenant, person), "identity", person)
         }
@@ -131,7 +409,7 @@ class PrincipalIdentityDurchstichTest {
     @Test
     fun `Lesesicht bindet Typregistratur und listet die registrierte Relation`() {
         Basiskomposition({ DriverManager.getConnection(url) }).use { legacy ->
-            rejected(ErrorCode.PORT_NOT_CONFIGURED) { legacy.identityReads(keys) }
+            rejected(ErrorCode.PORT_NOT_CONFIGURED) { legacy.identityReads() }
         }
         val tenant = tenant()
         val person = create(tenant)
@@ -146,7 +424,7 @@ class PrincipalIdentityDurchstichTest {
         val relation = app.commands.createRelation(caller, RelationCreation(
             UUID.randomUUID().toString(), "principal_probe_link", source, target,
         ))
-        val page = app.identityReads(keys).objects.listRelations(caller, RelationQuery(
+        val page = app.identityReads().objects.listRelations(caller, RelationQuery(
             "principal_probe_link", sourceId = source,
         ))
         assertEquals(RelationInstance(tenant, relation.relationId, "principal_probe_link", source, target, 1),
@@ -160,13 +438,13 @@ class PrincipalIdentityDurchstichTest {
         val objectId = create(tenant)
         val detached = UUID.randomUUID()
         seedLink(tenant, principal, detached, former = objectId)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         rejected(ErrorCode.IDENTITY_CONTEXT_MISMATCH) {
             reads.objects.get(context(tenant, objectId), "identity", objectId)
         }
         rejected(ErrorCode.ACCESS_DENIED) { reads.objects.get(context(tenant), "identity", objectId) }
         assertEquals(2, rejectedContexts(tenant))
-        val absentKeys = app.identityReads(PgLookupKeys())
+        val absentKeys = withoutLookupKeys.identityReads()
         rejected(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE) {
             absentKeys.objects.get(context(tenant), "identity", objectId)
         }
@@ -184,7 +462,7 @@ class PrincipalIdentityDurchstichTest {
         val other = Actor(longIssuer, longPrincipal.dropLast(2) + "ändern")
         seedLink(tenant, actor, first, escapedPair = true)
         seedLink(tenant, other, second)
-        val identity = app.identityReads(keys).principals
+        val identity = app.identityReads().principals
         assertEquals(first.toString(), tx(tenant) { identity.resolve(it, tenant, actor, null, now)?.identityId })
         assertEquals(second.toString(), tx(tenant) { identity.resolve(it, tenant, other, null, now)?.identityId })
         val collision = assertThrows(RecordViolation::class.java) {
@@ -206,7 +484,7 @@ class PrincipalIdentityDurchstichTest {
             ))
         }
         val link = seedLink(tenant, principal, service)
-        val readers = app.identityReads(keys)
+        val readers = app.identityReads()
         val prior = ActorRecord(principal.issuer, principal.principalId, service, person)
         val change = IdentityMembershipChange(
             listOf(IdentityPersonChange(service, person, other)),
@@ -244,7 +522,7 @@ class PrincipalIdentityDurchstichTest {
         val link = seedLink(tenant, principal, first)
         val relation = RelationRef("identity_responsible", first, second)
         val reversed = RelationRef("identity_responsible", second, first)
-        val reads = app.identityReads(keys)
+        val reads = app.identityReads()
         seedDormancy(tenant, first, relation)
         assertTrue(reassign(tenant, link, second, CountDownLatch(1)))
         tx(tenant) {
@@ -255,7 +533,7 @@ class PrincipalIdentityDurchstichTest {
             assertTrue(reads.dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal))
             assertFalse(reads.dormancy.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-b", principal))
             rejected(ErrorCode.PRINCIPAL_KEY_UNAVAILABLE) {
-                val unavailable = app.identityReads(PgLookupKeys()).dormancy
+                val unavailable = withoutLookupKeys.identityReads().dormancy
                 unavailable.isDormant(it, tenant, DormantPosition.ROLE_OWNER, "role-a", principal)
             }
         }
@@ -377,6 +655,7 @@ class PrincipalIdentityDurchstichTest {
 
 @ObjectType("principal_probe")
 @Relation(id = "principal_probe_link", target = "principal_probe", min = 0)
+@Relation(id = "incoming_identity_probe", target = "identity", min = 0)
 private class PrincipalReadProbe
 
 private object PrincipalReadTestTypes : TypeModuleProvider {

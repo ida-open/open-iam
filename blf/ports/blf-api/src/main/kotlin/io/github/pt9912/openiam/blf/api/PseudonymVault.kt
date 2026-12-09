@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.api
 
+import java.util.UUID
+
 /** Attributkontext: die Domäne, in der ein Pseudonym gilt (SPEC-235 Nr. 2). */
 data class AttributeContext(val tenantId: TenantId, val typeId: String, val attributeId: String)
 
@@ -72,4 +74,13 @@ interface PseudonymVault {
      * leeren Tresor des Mandanten. Ein [limit] unter 1 ergibt [IllegalArgumentException] vor Zugriff.
      */
     fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
+
+/** Vergleich für den Quellschutz im Lesestand des Schreibers (SPEC-236, SPEC-356 Nr. 7). */
+fun interface PseudonymValueEquality {
+    /** `null`, wenn der Quellwächter den Wert dieses Objekts nicht als geführt liest. */
+    fun matches(
+        tx: Transaction, attribute: AttributeContext, objectId: UUID, mode: Pseudonymization,
+        stored: PseudonymizedValue, proposed: TypedValue.Text,
+    ): Boolean?
 }
