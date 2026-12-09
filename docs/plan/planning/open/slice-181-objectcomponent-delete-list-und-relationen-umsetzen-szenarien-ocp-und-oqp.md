@@ -9,8 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-004-kern` (Zeile der [Roadmap](../in-progress/roadmap.md), noch nicht eröffnet; sie trägt die
-Umsetzung der Object-Komponente in `blf-engine`).
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:**
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);

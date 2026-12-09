@@ -3,7 +3,7 @@
 **Lifecycle:** Das Verzeichnis bezeichnet den Zustand. Ein Wechsel erfolgt durch reines `git mv`
 (Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine).
 
-**Welle:** `wave-004-kern` gemäß [Roadmap](../in-progress/roadmap.md), zur Eröffnung aufzunehmen.
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:**
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·

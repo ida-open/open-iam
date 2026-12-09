@@ -1,0 +1,181 @@
+# Slice slice-280: Produktive Pseudonymisierungsläufe anbinden
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-004` · `SPEC-213` · `SPEC-236` · `SPEC-239` · `SPEC-241` ·
+`SPEC-443` · `SPEC-484` · `SPEC-486` · `ARC-061`
+
+**Verantwortlich:** —
+**Autor:** Codex (Planner). **Datum:** 2026-12-09.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** `blf-security` setzt `PseudonymizationRunPort` und den produktiven Laufpfad für
+`REKEY_VAULT` und `PURGE_KEY_FORMS` um. Der aus dem Schlüsselbestand abgeleitete Auftrag läuft über
+`BackgroundWorkPort`; der Betreiber sieht Fortschritt und kann einen Lauf aus der Quarantäne wieder aufnehmen.
+
+**Ausdrücklich NICHT in diesem Slice**
+
+- Anforderung, Freigabe und ausdrückliche Ausführung einer einzelnen Rückführung gehören zu `slice-279`.
+  `REKEY_VAULT` nutzt den in der Spezifikation vorgesehenen eigenen Systemkontext.
+- Die breite Szenario-Fixture und der unabhängige 501-Objekt-Nachweis gehören zu
+  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md). Hier liegt der
+  ausführbare Mehrgruppenpfad mit gezielten Prüfungen von Fortschritt, Fehler und Wiederaufnahme.
+- Schlüsselverwahrung und Vernichtung durch den Betreiber richten sich nach dem bestehenden Port. Die
+  Laufimplementierung beobachtet den Schlüsselbestand und liefert die in der Spezifikation beschriebene Sicht.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] `list`, `read` und `resume` sind in der Basiskomposition produktiv gebunden. Die Fälle prüfen
+      Mandantenisolation, Sortierung und Cursor, Fortschritt, `sealKeyId`, Zugriffsreihenfolge und `commandId`.
+- [ ] Eine erfasste Schlüsseländerung erzeugt die vorgesehenen Läufe; der produktive Worker verarbeitet
+      Gruppen transaktional mit Cursor und Fencing. Gezielt belegt sind beide Laufarten, Wiederanlauf ab der
+      letzten festgeschriebenen Gruppe und die Unterscheidung zwischen verbrauchtem und freigegebenem Versuch.
+      Der Schlüsselabgleich bleibt in `SUSPENDED` und vor `erasureStartedAt` in `DELETION_PENDING` wirksam.
+      Fälle prüfen dort die erfasste Schlüsseländerung und das Ruhen der Laufgruppen (`SPEC-236`, `SPEC-486`).
+- [ ] Start, Ende und Wiederaufnahme sind auditierbar. Der mehrgruppige Lauf belegt die Migrationszählung nach
+      Quarantäne und Wiederaufnahme sowie den unveränderten Objektzustand; Audit und Sicht enthalten keine Werte.
+- [ ] `make gates` grün.
+- [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
+      Stand und die drei nach der ADR erforderlichen Durchstiche.
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
+- [ ] Doku-Update für die Referenzkomposition, falls sich die Bedienung ändert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung
+      anfällt, hält §7 das fest.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — die nächste Welle-Closure prüft sie.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-security` | neu | Fachzustand, Schlüsselabgleich mit eigener Zustandsprüfung und Laufansicht |
+| Schemaressource in `blf-security` | erweitern | Persistierter Fortsetzungsstand je Lauf |
+| `PseudonymKeyProvider` und `PseudonymVault` | anbinden | Schlüsselstand und Gruppenarbeit |
+| `RecordStore` und `UnitOfWork` | anbinden | Cursor und Fortschritt in der Transaktion |
+| `blf-security` · `adapter.driving` | anbinden | Lauf beanspruchen und abschließen |
+| Basiskomposition | anbinden | Art `PSEUDONYMIZATION_RUN` am `BackgroundWorkPort` |
+| PostgreSQL-Durchstich | erweitern | gezielte Gegenproben zu `PSEUDO-E2E-009`, `PSEUDO-E2E-020` und `SEC-116` |
+
+- Erfasse die Anlage der Läufe in der Schlüsselstand-Transaktion. Binde `sealKeyId` bei Anlage an die
+  erfasste Siegelzeile. Ein anderer Auslöser kann `REKEY_VAULT` unter derselben `sealKeyId` anlegen. Nur
+  `REKEY_VAULT` führt diese Kennung. Das Sichtmodell zeigt den Schlüsselbezeichner und keine Schlüsselbytes.
+- Setze Gruppenfortschritt und Audit an den festgeschriebenen Laufzustand. Verwende die vertragliche
+  Lease-Version bis zum Commit. Ein fehlender benötigter Schlüssel verbraucht einen Versuch auch bei zugleich
+  abweichender aktiver Sicht. Bei bloß abweichender aktiver Sicht stelle den Versuchszähler unter derselben
+  Lease-Version zurück. `resume` setzt `QUARANTINED` auf `PENDING`, lässt den Cursor stehen und wiederholt
+  bei gleicher `commandId` nach dem Ledger-Vertrag. `REKEY_VAULT` zählt Migration je beendeter Phase des
+  Auftrags anhand committeter Gruppen; `PURGE_KEY_FORMS` entfernt allein Formen des vernichteten MAC-Schlüssels.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet. Der produktive Schlüsselbestand,
+die erfasste Siegelzeile und der Zugriff auf Tresor und registrierte pseudonymisierte Attribute
+stehen im Plan mit ihren Trägern.
+`BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
+
+**Rückführungen**
+
+- `in-progress` → `next` (Zerlegung): Erfassung des Schlüsselbestands und Siegelzeile brauchen einen gesonderten
+  allgemein nutzbaren Lieferwert vor dem Laufpfad.
+- `in-progress` → `open` (blockiert): Der notwendige Schlüsselstand-, Objekt- oder Tresorzugang ist am produktiven
+  Kernpfad noch nicht bindbar und sein Träger offen.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Port und Worker sind in der Basiskomposition gebunden. Die gezielten Gegenproben und der Gate-Lauf sind grün.
+Unabhängiger Review und Verifikation nennen den geprüften Stand. Der Lerneintrag trägt die Übergabe an
+[`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md).
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Ein übernommener Lease-Verlust verdoppelt Fortschritt oder Migrationszählung. **Ausgang:** bei Closure.
+- Der beobachtete Abschluss eines Laufs wird mit einem Schlüsselwechsel verwechselt, obwohl seine `sealKeyId`
+  die frühere Siegelzeile zeigt. **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene Beobachtung **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** Übergabe bei Closure prüfen.
+  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md)
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (Default `ALL`, `harness/conventions.md`). Kernport,
+Referenzkomposition und Durchstich tragen denselben Fachvertrag.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/eingabepruefung-vor-berechtigung` (offen, zwei
+Belege): Zugriff auf Lauf und Cursor sowie Form und Wiederholung der `commandId` werden gegen die jeweils geltende
+Prüfreihenfolge belegt. `BEO-ALL/benannt-statt-gebaut-ohne-traeger` ist verkörpert; der produktive Worker und die
+nachfolgende breite Szenariosuite erscheinen mit getrennten Lieferpunkten.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

@@ -9,8 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-004-kern` (Zeile der [Roadmap](../in-progress/roadmap.md), noch nicht eröffnet; sie trägt die
-Umsetzungen von `MessageIntakePort`, `ProcessStepPort` und `ProcessInstanceQueryPort`).
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse);
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität);
@@ -101,8 +100,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [`slice-139`](../done/wave-002-ports/slice-139-prozess-messaging-und-observability-ports.md)
-liegt in `done/`, und `blf-engine` führt `MessageIntakePort`, `blf-process` `ProcessStepPort` und
-`ProcessInstanceQueryPort` als Umsetzung; kein Slice in `in-progress/` ändert `MessagingContract` oder die Szenarien.
+liegt in `done/`. [slice-277](slice-277-produktiven-nachrichteneingang-anbinden.md) und
+[slice-278](slice-278-produktive-prozessports-anbinden.md) liegen in `done/` und liefern `MessageIntakePort` in
+`blf-engine` sowie `ProcessStepPort` und `ProcessInstanceQueryPort` in `blf-process`. Kein Slice in `in-progress/`
+ändert `MessagingContract` oder die Szenarien.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

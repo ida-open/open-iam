@@ -9,8 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [`wave-004-kern`](../in-progress/roadmap.md) (Zeile der Wellentabelle; die Datei der Welle entsteht bei
-ihrer Eröffnung).
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute);
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung);
@@ -125,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/security/blf-security/src/main` | neu bzw. update | Rückführung und Läufe selbst baut der Slice der Welle, der sie anlegt; dieser Slice trägt die Szenarien |
+| `blf/core/blf-security` (`test`) | neu bzw. update | Kernszenarien gegen die Rückführung aus slice-279 und die Läufe aus slice-280 |
 | `blf/testing/blf-testing/src/main` | update | Szenarien der Driving Ports um die Kern-Anteile (Ereignis, Scanner, 501 Objekte, `REKEY_VAULT`, `SEC-24`) |
 | `blf/testing/blf-testing/src/test` | update | Fixture mit Leserecht je Attribut und mit Freigabe für ein anderes Objekt oder Attribut |
 | Primärer PostgreSQL-Durchstich | update | Zustandsnachweis für `PSEUDO-E2E-006.24` an `blf_reidentification_grant` |
@@ -136,16 +135,15 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Slice der Welle `wave-004-kern`, der `ReidentificationPort` und
-`PseudonymizationRunPort` in `blf-security` baut, liegt in `in-progress/` oder `done/`; `slice-138` liegt in `done/`.
-Ohne diesen Code hat der Slice nichts, gegen das er läuft.
+**Start** (`next` → `in-progress`): `slice-138`, [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md)
+und [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`. `blf-security`
+führt die produktiven Umsetzungen von `ReidentificationPort` und `PseudonymizationRunPort`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Szenarien teilen sich nach Port: Rückführung (`SEC-24`)
   und Läufe (`REKEY_VAULT`, 501 Objekte).
-- `in-progress` → `open` (blockiert — Carveout?): Der Slice, der die Läufe in `blf-security` baut, ist noch nicht
-  geschnitten oder ändert die Ports.
+- `in-progress` → `open` (blockiert — Carveout?): Eine Änderung an den Port-Verträgen blockiert die Kernszenarien.
 
 ## 5. Closure-Trigger
 

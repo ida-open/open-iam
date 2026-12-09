@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-004-kern` (Zeile der [Roadmap](../in-progress/roadmap.md), zur Eröffnung aufzunehmen).
+**Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5 a).

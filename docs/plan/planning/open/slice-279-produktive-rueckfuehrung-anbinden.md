@@ -1,0 +1,177 @@
+# Slice slice-279: Produktive Rückführung anbinden
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) und
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-239` · `SPEC-300` · `SPEC-348` · `SPEC-382` · `SPEC-441` ·
+`SPEC-443` · `SPEC-484` · `ARC-061` · `ARC-089`
+
+**Verantwortlich:** —
+**Autor:** Codex (Planner). **Datum:** 2026-12-09.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** `blf-security` setzt `ReidentificationPort` für Anforderung, Lesen, Entscheidung und einmalige
+Ausführung mit realem Objektbestand, persistierter Freigabe und Audit um. Der Kernpfad ist mit und ohne
+eingebundene Identitätsverwaltung nutzbar.
+
+**Ausdrücklich NICHT in diesem Slice**
+
+- Schlüsselwechsel und Migrationsläufe gehören zu `slice-280`, da dieser Port einzelne Freigaben trägt.
+- Die breite Kern-Fixture, der Scanner und die vollständigen E2E-Fälle gehören zu
+  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md). Dieser Slice belegt
+  die Zustandsübergänge und die einmalige Ausgabe am realen Einstieg.
+- Transportabbildung und produktive Zusammenstellung weiterer Kompositionen folgen der bestehenden Aufteilung;
+  der Lieferwert ist der aufrufbare BLF-Kernport in der Basiskomposition.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] `request`, `read`, `decide` und `execute` erreichen in der Basiskomposition die Kernimplementierung.
+      Der produktive Pfad hält Mandant, Rechte je Attribut, `requestedBy`, Vier-Augen-Regel und Prüfreihenfolge.
+- [ ] `commandId` für `request` und `decide`, persistierter Ablauf ab `expiresAt`, genau eine erfolgreiche
+      Ausführung unter konkurrierenden Aufrufen und `REIDENTIFICATION` in der jeweiligen Transaktion sind
+      im gezielten Kern- und PostgreSQL-Fall belegt. Klartext bleibt allein in der erfolgreichen Antwort.
+- [ ] Die Kernprobe unterscheidet fehlende Leserechte, stabile Attribute, fehlenden Tresoreintrag, vernichteten
+      Schlüssel und Ausfall der Auflösung. Der folgende Szenario-Slice kann den realen Port anbinden.
+- [ ] `make gates` grün.
+- [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
+      Stand und die drei nach der ADR erforderlichen Durchstiche.
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)
+- [ ] Doku-Update für die Referenzkomposition, falls sich die Bedienung ändert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung
+      anfällt, hält §7 das fest.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — die nächste Welle-Closure prüft sie.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-security` | neu | Kernport, Freigabezustand und Fehlerabbildung |
+| `DefaultAuthorizationStep` | anbinden | Zugangsprüfung im Kern |
+| `DefaultCommandLedger` und `ChainedAuditWriter` | anbinden | Wiederholung und Commit des Audits |
+| Schemaressource in `blf-security` | erweitern | Mandantenbezogene Freigabe und persistierte Zeitgrenze |
+| `RecordStore` und `UnitOfWork` | anbinden | Bedingte Zustandswechsel und Commit vor Ausgabe |
+| Basiskomposition | anbinden | Objekt-, Schlüssel-, Tresor- und Auditpfad |
+| PostgreSQL-Durchstich | erweitern | Gezielte Fälle aus `PSEUDO-E2E-006` und `SEC-24` |
+
+- `request` erzeugt `REQUESTED`; ein zulässiges `APPROVE` setzt eine neue Frist ab der Freigabe. Die andere
+  Person wird nach dem vorhandenen Vertrag zur Principal-Zuordnung geprüft. `REJECT` folgt seiner eigenen
+  Zustandsregel. Die persistierte Fristprüfung läuft nach den Berechtigungen und bei `execute` nach `requestedBy`.
+- `execute` prüft die Freigabe vor Schlüsselzugriff und lässt die `APPROVED`-Zeile genau einmal auf `USED` wechseln.
+  Signalisierter Verlust von Schlüssel oder Eintrag bleibt vom technischen Ausfall unterscheidbar. Fehlerpfade
+  behalten den Freigabezustand mit Ausnahme von `EXPIRED`. Benutze den bestehenden Auditvertrag und liefere Werte
+  ausschließlich nach erfolgreichem Commit. Die Antwort von `execute` ist außerhalb des Command-Ledgers.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet, das Referenzschema übernimmt Erweiterungen des
+`blf-security`-Moduls und der Plan weist die realen Zugänge zu Policy, pseudonymisiertem Objekt, Tresor, Schlüsseln
+und Principal-Zuordnung aus. Der Fall ohne eingebundene Identitätsverwaltung verwendet den Principal aus dem
+Sicherheitskontext.
+
+**Rückführungen**
+
+- `in-progress` → `next` (Zerlegung): Der produktive Weg verlangt eine zusätzliche allgemeine Objekt- oder
+  Schlüsselverarbeitung mit eigenem Lieferwert.
+- `in-progress` → `open` (blockiert): Der Zugriff auf pseudonymisierte Objekte oder die Zuordnung für entscheidende
+  Handlungen fehlt am Kernpfad und hat einen eigenen offenen Träger.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Der Kernport ist in der Basiskomposition gebunden und seine gezielten realen Gegenproben sind grün. Unabhängiger
+Review und Verifikation benennen den geprüften Stand. Die Closure-Notiz hält den Lerneintrag und die Übergabe an
+[`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) fest.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Rollback einer abgewiesenen Ausführung verwirft den zuvor festgestellten Ablauf oder ein paralleler Aufruf kann
+  dieselbe Freigabe verbrauchen. **Ausgang:** bei Closure.
+- Existenzaussagen, Inhalt des Command-Ledgers oder Auditdaten überschreiten die erlaubte Sicht.
+  **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene Beobachtung **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** Übergabe bei Closure prüfen.
+  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md)
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (Default `ALL`, `harness/conventions.md`). Kernport,
+Referenzkomposition und Durchstich tragen denselben Fachvertrag.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/eingabepruefung-vor-berechtigung` (offen, zwei
+Belege): Operation, Kontext, Form der `commandId`, fachliche Berechtigung und Replay-Reihenfolge getrennt prüfen.
+`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar` ist verkörpert; die Fälle setzen persistierte Freigaben und echte
+Objektzustände über die genannten Kernzugänge auf.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

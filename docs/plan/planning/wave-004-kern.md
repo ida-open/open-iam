@@ -1,0 +1,246 @@
+# Welle wave-004-kern: Regeln, Neuberechnung und Prozesskern
+
+**Lifecycle:** Diese Datei entsteht bei der **Eröffnung** der Welle und liegt
+flach unter `docs/plan/planning/`; bei Closure wandert sie per `git mv` nach
+`done/` (neben ihre `wave-<Kennung>-results.md`). Der Zustand ist die
+Verzeichnis-Position — kein Status-Feld. **Geplante Wellen bekommen noch keine
+Datei:** Sie stehen in der Roadmap unter *Nächste Wellen* und nirgends sonst —
+zwei Positionen, nicht drei.
+
+**Zielmeilenstein:** Beitrag zu M4 Funktionsumfang.
+
+**Verantwortlich:** Codex. **Datum:** 2026-12-09.
+
+---
+
+## 1. Welle-Ziel
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht.
+
+Der Kern verarbeitet deklarierte Regeln und Prozesse mit demselben fachlichen Ergebnis nach einem
+Wiederanlauf. Eine Objektänderung entlang einer deklarierten Relation führt über den gespeicherten
+berechneten Wert zur Zuweisung oder zum Entzug einer Rolle. Die ausgelieferte Policy, die produktiven
+Prozessports und die Audit-Prüfung gehören zum Kern.
+
+## 2. Trigger (Welle startet)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Regeln — ein Trigger ist **beobachtbar** dann, wenn ein *anderer*
+Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähnt
+werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
+dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
+
+- [Wave 003](done/wave-003-persistenz-results.md) liegt in `done/`.
+- Die Spezifikation auf `main` führt Ausdrücke, Regeln, Prozessdefinitionen und Paketdateien
+  ([SPEC-460](../../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) bis SPEC-463).
+- [ADR-0061](../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) steht auf `Accepted`.
+  Die Spezifikation führt die Entscheidung zum Rückschreiben abgelöster Regelstände.
+
+## 3. Closure-Trigger (Welle schließt)
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wann Arbeit eine Welle braucht — der Trigger muss das *Mehr* gegenüber den
+einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
+
+- Alle zugeordneten Slices liegen in `done/` und der gemeinsame Stand ist auf `main` integriert.
+- `make gates` und `make durchstich-ganzer-weg` bestehen auf diesem Stand. Eine Objektänderung über einen
+  Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
+  Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
+  ihren Entzug.
+- Die aktivierten Regelstände, die Wiederholung der Aufträge und der Lauf ohne auswertbares Ereignis sind
+  an den Pflichtfällen der Slice-Pläne belegt.
+- Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.
+
+## 4. Slices in dieser Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine — der Zustand eines Slice ist sein
+Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
+
+Die Kennung verweist auf die Slice-Datei in ihrem Lifecycle-Verzeichnis.
+Der Pfad nennt den Ort, keinen Status — er wird beim Übergang des Slice wie jeder
+andere Link nachgezogen, und ein Link-Check meldet das fehlende Ziel, wenn es
+vergessen wird.
+
+| Slice | Titel | Bezug |
+|---|---|---|
+| [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Entscheiden auf dem Stand des Ereignisses | SPEC-386, SPEC-402 |
+| [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und weitere Auslöser | SPEC-402, SPEC-459 |
+| [slice-062](open/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
+| [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
+| [slice-153](open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) | Prüfwert und Szenarien der Prozess- und Messaging-Ports | SPEC-429, SPEC-454 |
+| [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
+| [slice-181](open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md) | Objektbefehle und Abfragen einschließlich Relationen | SPEC-440, SPEC-441 |
+| [slice-244](open/slice-244-prozessstart-aus-rollenzuweisung.md) | Prozessstart aus Rollenzuweisung | SPEC-005, SPEC-462 |
+| [slice-273](open/slice-273-audit-verifier-und-kanonische-governance.md) | AuditVerifier und kanonische Governance-Hashform | SPEC-123, SPEC-222 |
+| [slice-277](open/slice-277-produktiven-nachrichteneingang-anbinden.md) | Produktiver Nachrichteneingang | SPEC-402, SPEC-429 |
+| [slice-278](open/slice-278-produktive-prozessports-anbinden.md) | Produktive Prozessports | SPEC-454, SPEC-491 |
+| [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |
+| [slice-280](open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Produktive Pseudonymisierungsläufe | SPEC-241, SPEC-484, SPEC-486 |
+| [slice-281](open/slice-281-skalare-relationspfade-in-regeln-auswerten.md) | Skalare Relationspfade in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
+| [slice-282](open/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) | Betroffene Objekte rückwärts bestimmen | SPEC-026, SPEC-125, SPEC-291 |
+| [slice-283](open/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) | Regelaktivierung in Gruppen abarbeiten | SPEC-004, SPEC-041, SPEC-441 |
+| [slice-284](open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) | Neuberechnung aus offenen Urhebern nachholen | SPEC-386, SPEC-402, SPEC-419 |
+| [slice-285](open/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) | Mehrfachpfade und Listen in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
+| [slice-286](open/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
+
+### Anschlussbedingungen aus der Roadmap
+
+- Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
+  (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und
+  [`slice-153`](open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) und
+  [`slice-168`](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) (Prüfwert-Fall
+  `MSG-CT-15` und Szenarien gegen die Umsetzungen von `MessageIntakePort`, `ProcessStepPort` und
+  `ProcessInstanceQueryPort` ) und
+  [`slice-181`](open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
+  (Umsetzung von `delete`, `list` und den Relationen in `ObjectComponent`, Szenarien `OCP` und `OQP`, verwaltete
+  Abweisungen bei Löschung sowie direkten und eingebetteten Relationsänderungen aus `SEC-103` (a)).
+- Fall `revokedAt` gleich dem Zeitpunkt der Aktivierung (`SPEC-041` e)); Freigabenachweis der Regelpakete:
+  Base64-Form, Vergleich, `signedAt` (`slice-110`); Installations-Allowlist der Freigabeschlüssel und vollständige
+  Initialisierung von `AllowlistPort`; die Mandanten-Übernahme mit kanonischer Schlüsselprüfung ist in
+  [slice-269](done/wave-003-persistenz/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) belegt.
+- Pflichtfälle zu `SPEC-454` Nr. 7, benannt statt gebaut: Vormerken ohne wartende Instanz setzt nichts, eine Instanz
+  in anderem Zustand als wartend wird nicht vorgezogen, die wartende wird mit und ohne Adapter auf `now` gesetzt
+  (`slice-093`).
+- Obergrenze der Abweisungen am Aussteller (`SPEC-352` Nr. 7): in `blf-security` der Zählerdatensatz
+  `blf_installation_issuer_rejection` mit Schemaressource, das Sammelereignis `ISSUER_REJECTION_SUMMARY` mit Feld
+  `rejectionSummary` und Aktion im Audit-Ereignis, die Metrik `blf.issuer.rejections` und die Konfigurationswerte
+  `ISSUER_REJECTION_LIMIT` und `ISSUER_REJECTION_WINDOW` samt Umsetzung von `IssuerRejectionPort` (die Art in
+  `BackgroundWork` trägt `slice-179` ); liest vor dem Bauen `SEC-112` bis `SEC-114` und `E2E-056`; Trigger: Start
+  des Slice, der `blf-security` an den Zähler bindet.
+- liest vor dem Bauen: `slice-017` M-13, soweit er den Prüfwert der Urheber (`SPEC-402`) betrifft ; aus `slice-135`
+  weiter offen: die Folge je Wirkung („zu Gunsten“ bzw. Versuch) beim Abweisen eines Befehls (`SPEC-401` Nr. 3 e)
+  (3)), die `CommandRejected` nicht trägt, Trigger Start des Slice, der `CommandRejected` im Prozesskern erzeugt;
+  aus `slice-052` weiter offen, je mit Trigger: `CauseSet` mit `onlyBy`, `checked`, `exemptAt`, Vereinigung,
+  `unknown` mit `CAUSES_UNKNOWN` und `PrincipalIdentity` (`SPEC-348` Nr. 7), Trigger Start des Slice, der einen
+  Erzeuger außer `COMMAND` baut; `StepInputs.trace` statt `decisionId`, `eventTypes` und `activities` von
+  `ProcessDeclarations`, `validFrom?` und `validTo?` von `ASSIGN_ROLE` (`SPEC-457`, `SPEC-401` Nr. 1), Trigger
+  Start des Slice, der sie liest. Speichert dieser Weg erstmalig das Gültigkeitsende, belegt derselbe Slice atomar
+  `RoleAssignmentChanged.v1.validTo?` (CO-008 R-44).
+- aus `slice-055` weiter offen: die Prüfoperation des Audits bildet den kanonischen Inhalt mit der Lesart, dass
+  leere Objekte und Listen in `before` und `after` auf jeder Tiefe samt Schlüssel entfallen (`SPEC-123` a) (2) und
+  (4); `SPEC-314` Nr. 4 c) nennt sie nicht als optional), Trigger: Start des Slice, der `AuditVerifier` umsetzt;
+  ebenso Zahlen über 2^53 und einzelne Surrogate in `CanonicalJson` (RFC 8785 gibt einen Doppelwert aus und verlangt
+  Wohlgeformtheit; die Spezifikation nennt keine Obergrenze), und die Maskierung nach RFC 8785, die `Jcs`
+  (Paketdateien) und `CanonicalJson` je für sich führen (Trigger: ein dritter Nutzer oder eine Änderung der
+  Maskierung in einem von beiden).
+- [slice-244](open/slice-244-prozessstart-aus-rollenzuweisung.md) trägt aus `slice-071` die Anlage einer Instanz aus
+  `RoleAssignmentChanged.v1` mit passender wirksamer Definition (`CO-008` R-31b, `SPEC-005` Nr. 5, `SPEC-462` Nr.
+  2), einschließlich des festenentyps `identity` und der Ablehnung unzulässiger Filter. Trigger: `wave-004-kern` ist
+  eröffnet, `slice-071` liegt in `done/`; als eigener Prüfpunkt aus `slice-071` bleibt die ungetypte Fehlform von
+  `EventTrigger.of`; ohne Fall unter Mutation bleiben `subjectId ?: return` in `ProcessKernel.start` (äquivalent,
+  solange jedes Ereignis des Wegs ein Objekt hat; Trigger wie oben) und die Lesart von `change` aus `payload` in
+  `EventTrigger` (Trigger: Start des Slice, der eine Definition mit `change` im Auslöser in den Fall nimmt), und die
+  Reihenfolge von `events.append` vor `recalculation.schedule` in `ObjectComponent` (Trigger: Start des Slice, der
+  `RecalculationScheduler` testbar macht).
+- aus `slice-139` weiter offen: Code weicht von der Spezifikation ab: `StepInputs.decisionId` statt
+  `trace: DecisionTrace?`, `ProcessDeclarations` nur `commands`, `ProcessCommands` und `ProcessCommand` fehlen in
+  `blf-api` (`SPEC-457`, `SPEC-401` Nr. 3), Trigger: Start des Slice im Prozesskern.
+- aus `slice-145` weiter offen, je mit Trigger: `OutboxEventWriter` setzt `schemaVersion` von `ObjectChanged.v2` aus
+  `SchemaSnapshot.version` (`SPEC-465` Nr. 1; `SchemaSnapshot` führt die Version, der Schreiber setzt sie nicht),
+  Trigger: Start des Slice, der den `EventWriter` an die Typregistratur bindet; die Nutzung von
+  `propertyDefinitions` in `RuleChecker`, `Evaluator` und den verbliebenen Verbrauchern (`SPEC-002`), die Bindung
+  von `BusinessLogicRuntime.validate` an die Snapshot-Prüfung und von `findByAttribute` an die typisierte Suche aus
+  dem Anschluss von `slice-266` sowie Berechnung, Vorschau und Baseline-Replay der erweiterten Objektwerte
+  (`SPEC-386`, `SPEC-388`, `SPEC-403`; Anschlussstellen in `slice-266` §3), Trigger: Start des ersten Slice mit
+  Laufzeitvalidierung bzw. einer Berechnung dieser Typen, der vorhandene öffentliche Objekteingang liegt in
+  `wave-003-persistenz`; der Konstruktor `SchemaSnapshot(typeId, attributes)` ohne Version und die Sicht
+  `attributes` entfallen nach Umstellung der letzten Aufrufer; der Mapper zwischen Typ und `properties` mit mehreren
+  Sichten je Typ (`SPEC-253` Nr. 5 und Nr. 9), Trigger: Start des Slice, der die Anwendungsfälle der Objekte auf die
+  Typregistratur stützt; die Prüfung der verlangten Typen je IAM-Modul in der Initialisierung (`SPEC-253` Nr. 11,
+  `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
+  `FrameworkLifecycle` in `blf-engine` baut.
+- aus `slice-149` weiter offen: `OBJECT_REFERENCED` bei ausgehenden Relationen (der Anwendungsfall entfernt sie
+  vorher, `SPEC-440` Nr. 2 f)) und `RELATION_INVALID` bei fehlender Quelle (Sache des Anwendungsfalls, `SPEC-441`
+  Nr. 4 c)), Trigger: Start des Slice, der `ObjectCommandPort` oder `ObjectQueryPort` umsetzt (`slice-181`; die
+  Festlegung des Architects führt `slice-180` ).
+- aus `slice-150` weiter offen: Zustellen und Wiederholen der Outbox, Abarbeiten der Aufträge und der Aktivierungen,
+  Übernehmen des Trace-Kontexts und die Wirkung von `DISCARDED` im `RecalculationRunner`, Trigger: Start des Slice,
+  der `RecalculationRunner` und die Zustellung der Outbox an die Ports bindet.
+- aus `slice-162` weiter offen: die Abbildung von `RuleSeed.fails` und `HIDE` (Verbot für `attribute.read` ohne
+  `attributeId` im Prüffall) auf eine Auswertung der Umsetzung, die Fixture setzt beide abstrakt, Trigger: Start von
+  `slice-073`.
+- aus `slice-196` weiter offen: `PSEUDONYM_QUERY_UNSUPPORTED` ohne Fall (der Port könnte ihn über `addressUse`
+  `VALUE` oder `OTHER` auf einem pseudonymisierten Attribut auslösen, die Fixture führt kein solches Attribut und
+  nicht die Berechtigung `pseudonym.query` samt Audit, `SPEC-238` Nr. 3), liest vor dem Bauen `slice-196` §3
+  „Benannt statt gebaut“, Trigger: Start des ersten Slice, der die Gleichheitsauswahl über ein pseudonymisiertes
+  Attribut in `blf-engine` oder `blf-security` umsetzt; er erweitert die Fixture um ein pseudonymisiertes Attribut
+  und baut den Fall. Aus
+  [`slice-193`](done/wave-002-ports/slice-193-luecken-der-policy-ports-architect-entscheid-danach-faelle.md):
+  fehlender aktueller Signierschlüssel bei benötigtem Folgecursor liefert `POLICY_UNAVAILABLE` für die ganze Seite
+  (`SPEC-387`). Trigger: Bau der produktiven Berechtigungsabfrage mit Cursor-Kodierung.
+- aus [`slice-242`](done/wave-002-ports/slice-242-unbekannte-cursor-am-auditchainstore-abweisen.md):
+  `AuditQueryPort` bildet `AuditCursorNotFound` hinter der Zugangsprüfung auf `SCHEMA_VALIDATION_FAILED` ab
+  (`SPEC-481` Nr. 3); Trigger: Start des Slices für die Audit-Abfrage.
+- Bei Anbindung der produktiven Verwahrung die widersprüchliche Festlegung aktiver Pseudonymschlüssel nach
+  SPEC-236 Nr. 8 h) gegen getrennte, konsistente Instanzsichten prüfen. Befund aus
+  [Slice 169][slice169].
+- Aus dem Prüffall
+  [`slice-173`](done/wave-002-ports/slice-173-luecken-der-einstiegs-ports-architect-entscheid-danach-faelle.md)
+  : die kanonische Bytefolge von `previewDigest` nach `SPEC-403` gegen einen unabhängig berechneten SHA-256-Wert
+  prüfen; Auslöser: produktive Vorschau von `UndeterminedValuePort`.
+- am produktiven Anschluss von `UndeterminedValuePort` Initialisierung, weitere Mandantenzustände und unabhängige
+  Policy-Leserechte an Objekt und Attribut belegen. In `E2E-054` beim Bestätigungspfad
+  `CALCULATION_CONFIRMATION.actor` mit `issuer` und `principalId` des bestätigenden Principals prüfen (`slice-243`,
+  `SPEC-403` Nr. 4 und `SPEC-123` ).
+- am produktiven Anschluss von `AllowlistPort` und `OperatorBindingPort` Initialisierung und Registrierung,
+  Aktivierungen nach Schreibfehler, wirksame Quellen- und Zielläufe nach Änderung und konkurrierende Übernahme mit
+  Versionsschutz belegen (`slice-198`, `SPEC-336`, `SPEC-357` ).
+- `PSEUDO-E2E-011` (`SPEC-242`) beim Bau der produktiven Kern-Pseudonymisierung: Provider-/Tresorausfall, fehlender
+  aktiver Schlüssel und Siegelungsgrenze prüfen, mit unverändertem Objekt, Tresor und Outbox, neutraler Antwort und
+  Log ohne Klartext sowie erfolgreicher Wiederholung nach Wiederherstellung (`slice-225`).
+- [slice-273](open/slice-273-audit-verifier-und-kanonische-governance.md) bindet den AuditVerifier und die
+  kanonische Governance-Hashform (CO-004 Teil 4b).
+
+### Sichtung des Beobachtungs-Registers
+
+Die offenen Beobachtungen mit Bezug zum Kern bleiben in den Slice-Planungen sichtbar. Bei der Eröffnung erreicht
+keine offene Beobachtung die Schwelle für einen eigenen Slice.
+
+| Beobachtung | Planungsbezug |
+|---|---|
+| [Urheber über offene Verarbeitungsketten](observations/BEO-ALL/urheberregeln-oeffnen-ketten/state.md) | Urheber über Relationspfade, produktiver Nachrichteneingang und Nachholen. |
+| [Verhalten im gesamten Durchstich](observations/BEO-ALL/verhalten-erst-im-ganzen-weg/state.md) | Rollenvergabe und Rollenentzug im gemeinsamen Wellenlauf. |
+| [Mittel des Aufrufers](observations/BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation/state.md) | Vertragsfälle von Slice 153 und Slice 168. |
+| [Eingabeprüfung und Berechtigung](observations/BEO-ALL/eingabepruefung-vor-berechtigung/state.md) | Produktive Prozessports, Rückführung und Pseudonymisierung. |
+| [Adapterfehler und technischer Vertrag](observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/state.md) | AuditVerifier und produktive Audit-Abfrage. |
+
+## 5. Abhängigkeiten
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Roadmap-Struktur: fünf Abschnitte.
+
+- Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
+- Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung und die Läufe aus
+  Slice 279 und 280 gehen Slice 168 voraus.
+- Wave 005 baut auf dem Kern auf. Wave 007 belegt die gemeinsame Komposition mit den weiteren Adaptern.
+- Slice 281 liefert skalare Pfade für Slice 282. Slice 285 belegt die Mehrfachpfade.
+- Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
+- Slice 057 liefert den Ereignisstand für Slice 061.
+- Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
+
+## 6. Out-of-Scope für diese Welle
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Wellen-Closure-Prozedur, Eröffnung Schritt 1 — Out-of-Scope gehört zur
+Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
+der Closure-Trigger unerreichbar wird.
+
+- IAM-Fachanwendungen wie Governance, Identity und Provisionierung im vollen Umfang gehören zu Wave 005.
+- Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
+- Die vollständige E2E-Parität beider Kompositionen gehört zum gemeinsamen Meilenstein M4 über Wave 004 bis Wave 007.
+- Release-Abnahme und releasebindendes Last-Gate liegen in Wave 008.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
+§Herkunfts-Anker für Steering-Loop-Regeln — dort die **Ruheort-Regel**: Die
+beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
+nicht vom Schreibort.
+
+Ergebnis: `wave-004-kern-results.md` entsteht bei der Closure in `done/`.
+
+Zähler: ../observations/README.md (Ruheort-Pfad, aktueller Link in §4).
+
+[slice169]: done/wave-002-ports/slice-169-luecken-von-tresor-und-schluesselsatz-architect-entscheid-danach-faelle.md
