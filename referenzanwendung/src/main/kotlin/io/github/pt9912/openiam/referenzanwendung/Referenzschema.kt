@@ -58,9 +58,11 @@ object Referenzschema {
             return
         }
         if (profile == "provenance-upgrade-plan") {
-            ObjectVersionProvenanceUpgrade.prepare(Path.of(args.first()), requiredEnv("OPENIAM_PROVENANCE_UPGRADE_REVISION"),
+            ObjectVersionProvenanceUpgrade.prepare(
+                Path.of(args.first()), requiredEnv("OPENIAM_PROVENANCE_UPGRADE_REVISION"),
                 { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL")) },
-                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL")) })
+                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL")) },
+            )
             return
         }
         if (profile == "provenance-upgrade") {

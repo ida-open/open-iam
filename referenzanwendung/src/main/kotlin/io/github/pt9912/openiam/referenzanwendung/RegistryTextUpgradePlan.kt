@@ -26,7 +26,9 @@ internal class RegistryTextUpgradePlan(directory: Path) : CatalogBoundUpgradePla
     private val target = Files.readString(directory.resolve("target.yaml"))
     private val reportText = Files.readString(directory.resolve("report.json"))
     override val ddl: String = Files.readString(directory.resolve("up.sql"))
-    override val tables: Set<String> = tablesOf(source).also { require(it == tablesOf(target)) { "Geänderte Tabellenmenge" } }
+    override val tables: Set<String> = tablesOf(source).also {
+        require(it == tablesOf(target)) { "Geänderte Tabellenmenge" }
+    }
     override val sourceDigest: String = Sha256.hex(source)
     override val targetDigest: String = Sha256.hex(target)
     override val ddlDigest: String = Sha256.hex(ddl)
