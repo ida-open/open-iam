@@ -110,6 +110,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) oder
 ihre Folge steht auf `Accepted`, und die Spezifikation ist nachgezogen.
 
+Für die offenen Befunde K-1 und K-2 aus der fachlichen Nachschau trägt
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) den Vorschlag. Der Start wartet
+auf dessen Review und Annahme sowie die daraus folgende Spezifikations- und Portgrundlage.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Das Lesen einer Version verlangt eine Änderung an einem Port in `blf-api`; die
