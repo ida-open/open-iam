@@ -46,8 +46,8 @@ abgestimmte Sperr- und Vorteilsprüfung.
   trägt die Principal- und Ruhenssicht.
   [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
   bindet die Wächter und Mitschreiber am Identity-Objektpfad. Die Access-Pflichtquellen liefert
-  [Slice 299](../in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md). Der verbundene Prozessweg des
-  Rollenzuweisens und Entziehens folgt in [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
+  [Slice 299](../in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md).
+  [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet Zuweisung und Entzug im Prozess an.
 
 ## 2. Definition of Done
 
