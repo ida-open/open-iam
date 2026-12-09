@@ -13,10 +13,12 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -130,6 +132,31 @@ class RecalculationTest {
         assertEquals(2, state.outbox.size)
         assertEquals(job.causes, state.outbox.last().second.causes)
         assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single().status)
+    }
+
+    @Test
+    fun `Attributänderung am selben Typ gilt nicht als direkter Zugriff eines Relationspfads`() {
+        val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
+            relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
+        )
+        val withPaths = StubCatalog(listOf(snapshot)).apply {
+            activate(a, """
+                {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["identity"],"rules":[
+                  {"ruleId":"managername","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                    "attributeId":"display_name","value":{"op":"attr","source":"resource","name":"given_name",
+                      "path":["manager"]}}}
+                ]}
+            """.trimIndent())
+        }
+        val local = RecalculationScheduler(RuleStands(withPaths, ProcessDeclarations(emptyList())), jobs, clock)
+        val source = ObjectInstance(a, UUID(0, 33), "identity", "", 1, names("Ada", "Lovelace"))
+        val updated = source.copy(version = 2, properties = names("Augusta", "Lovelace"))
+        val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            assertEquals(source.id, local.schedule(tx, a, null, source, causes).single().objectId)
+            assertTrue(local.schedule(tx, a, source, updated, causes).isEmpty())
+        }
+        assertEquals(1, jobsOf(a).size)
     }
 
     @Test
