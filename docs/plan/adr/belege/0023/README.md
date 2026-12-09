@@ -170,3 +170,8 @@ Der [Messbericht zu Slice 274](messbericht-slice-274.md) wertet die bereits ver�
 Der [Messbericht zu Slice 275](messbericht-slice-275.md) zeigt den kurzen Aus/An-Vergleich und die
 kontrollierte PostgreSQL-Sperrprobe. Die [Rohbelege](skalierung-slice-275/README.md) halten Images,
 Messfenster, JFR-Daten, Sperrsicht und Gegenproben mit Prüfsummen fest.
+
+## Schlüsselhistorie beim Paketladen
+
+Der [Messbericht zu Slice 276](messbericht-slice-276.md) dokumentiert die PostgreSQL-Gegenprobe,
+die Versionen der tatsächlich gespeicherten Signaturen und den kurzen Zeitvergleich für den Referenzladepfad.
