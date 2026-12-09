@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Welle 004 ist eröffnet.
-[Slice 298](../next/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) liegt in `done/`.
+[Slice 298](../in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) liegt in `done/`.
 Principal- und Ruhend-Leser sind in derselben Mandantentransaktion ansprechbar.
 Das Referenzprofil hat keinen Governance-Antragsweg.
 Bestehende Zuweisungssätze und die registrierte Rolle sind über den PostgreSQL-Aufbau lesbar.

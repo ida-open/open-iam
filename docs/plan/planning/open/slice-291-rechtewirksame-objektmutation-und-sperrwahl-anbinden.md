@@ -42,7 +42,7 @@ abgestimmte Sperr- und Vorteilsprüfung.
 - Den Writer für den bestehenden abgegrenzten Create-/Update-Pfad liefert Slice 287. Die lesende Policy samt
   PostgreSQL-Sicht liefert [Slice 294](../done/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md).
   Den Modellersatz im gemeinsamen Durchstich trägt Slice 073.
-- [Slice 298](../next/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md)
+- [Slice 298](../in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md)
   trägt die Principal- und Ruhenssicht.
   [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
   bindet die Wächter und Mitschreiber am Identity-Objektpfad. Die Access-Pflichtquellen liefert
