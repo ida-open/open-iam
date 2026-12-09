@@ -125,7 +125,8 @@ class BrokerIntakePostgresTest {
         rejection(fixture, port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "CAUSES_MISSING", OBJECT)
 
         val foreignSameId = foreign.message(id = eventId(message))
-        foreign.storedDigest(foreignSameId, fixture.trace(message)?.messageDigest)
+        val writerDigest = checkNotNull(fixture.trace(message)?.messageDigest)
+        foreign.storedDigest(foreignSameId, writerDigest)
         rejection(fixture, port, PROCESS, InboundMessage(OBJECT, wrongTenant, message.body), "EVENT_MESSAGE_MISMATCH", OBJECT)
         rejection(fixture, port, PROCESS, InboundMessage(OBJECT, message.headers - "tenantId", message.body),
             "TENANT_CONTEXT_MISSING", OBJECT)
