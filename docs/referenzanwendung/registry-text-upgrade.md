@@ -42,3 +42,25 @@ Der physische Vergleich erfasst Tabellen, Spalten mit Typ und Kollation, Constra
 Registry-Schemas im Namensraum `public`. Die zugehörigen Tabellen bleiben während der Ausführung gesperrt.
 Der Generator markiert den Rückweg der Textumwandlung als manuell. Ein Abbruch der Up-Transaktion erhält
 den Ausgangsstand.
+
+## Neuberechnungsaufträge separat umstellen
+
+Das Paar für die Registry-Textprobe liegt unter
+[`registry-text-v1.yaml`](../../referenzanwendung/src/durchstich/resources/schema/registry-text-v1.yaml) und
+[`registry-text-v2.yaml`](../../referenzanwendung/src/durchstich/resources/schema/registry-text-v2.yaml).
+Der historische Durchstichtest leitete das Ziel auf Commit `752c1dfb33064bfc2a2cf6fc8332f1f83093e599` ab.
+Die abgelegten Zieldaten haben den SHA-256-Wert `5ff6128e9f8bb60b162d65094be5e1b01114dd64f12483cd36b42a485a4540e0`.
+
+Für die Auftragstabelle werden das neutrale Schema des installierten Stands und die aktuell abgeleitete
+Fassung als eigenes Paar verwendet. Das gepinnte d-migrate erzeugt Vorwärts- und Rückwärtsskript.
+
+```sh
+d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
+  --source=target.yaml --target=file:source.yaml --output=up.sql \
+  --generate-rollback --rollback-output=down.sql
+```
+
+Die Installation verwendet eine Transaktion je Skript. Vor dem Commit muss der neue Katalog dem Katalog
+einer frischen Installation aus dem Ziel-YAML entsprechen. Das Vorwärtsskript erhält alle UUID-Aufträge.
+Das Rückwärtsskript setzt die UUID-Spalte wieder auf `NOT NULL`. Eine vorhandene Textursache bricht deshalb
+seine Transaktion ab, bevor sie eine Auftragszeile verändern kann. Die Aufträge und der Zielkatalog bleiben erhalten.

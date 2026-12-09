@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStoreJobs
@@ -62,7 +63,7 @@ class MemoryRecalculationStoreJobs(private val defect: Defect?) : RecalculationS
         tx.checkScope(defect, tenantId)
         return jobs(tx).firstOrNull {
             (defect == Defect.IGNORES_TENANT_SELECTION || it.tenantId == tenantId) && it.objectId == objectId &&
-                it.ruleVersion == ruleVersion && it.causeId == causeId && it.causeVersion == causeVersion
+                it.ruleVersion == ruleVersion && it.cause == RecalculationCause.Change(causeId) && it.causeVersion == causeVersion
         }
     }
 

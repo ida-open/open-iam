@@ -65,7 +65,8 @@ object RegistryTextUpgrade {
     fun catalogDigest(connection: Connection, directory: Path): String =
         catalogDigest(connection, RegistryTextUpgradePlan(directory).tables)
 
-    private fun catalogDigest(connection: Connection, tables: Collection<String>): String {
+    /** Prüfsumme über Tabellen, Spalten, Constraints und Indizes der genannten Tabellen im Schema `public`. */
+    fun catalogDigest(connection: Connection, tables: Collection<String>): String {
         val names = connection.createArrayOf("text", tables.toTypedArray())
         try {
             return connection.prepareStatement(catalogQuery).use { statement ->

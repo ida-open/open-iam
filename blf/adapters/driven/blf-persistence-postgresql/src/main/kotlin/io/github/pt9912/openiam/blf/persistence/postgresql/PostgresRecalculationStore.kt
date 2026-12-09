@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -10,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import java.sql.ResultSet
 import java.time.Instant
 import java.util.UUID
@@ -52,12 +54,16 @@ class PostgresRecalculationStore :
     override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
         val connection = tx.jdbc(tenantId)
         if (job.tenantId != tenantId) throw ScopeViolation()
-        connection.prepareStatement(
+        val causeColumn = when (job.cause) {
+            is RecalculationCause.Change -> "cause_id"
+            is RecalculationCause.Activation -> "activation_cause_package_id"
+        }
+        val inserted = connection.prepareStatement(
             "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
-                "rule_package_version, cause_id, cause_version, causes, status, attempts, next_run_at, " +
+                "rule_package_version, $causeColumn, cause_version, causes, status, attempts, next_run_at, " +
                 "lease_version, lease_until, next_run_at_submicro, lease_until_submicro) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-                "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, cause_id, cause_version) " +
+                "ON CONFLICT (tenant_id, object_id, rule_package_id, rule_package_version, $causeColumn, cause_version) " +
                 "DO NOTHING",
         ).use {
             it.setString(1, tenantId.value)
@@ -66,7 +72,10 @@ class PostgresRecalculationStore :
             it.setString(4, job.typeId)
             it.setString(5, job.ruleVersion.packageId)
             it.setString(6, job.ruleVersion.version)
-            it.setObject(7, job.causeId)
+            when (val cause = job.cause) {
+                is RecalculationCause.Change -> it.setObject(7, cause.id)
+                is RecalculationCause.Activation -> it.setString(7, cause.packageId)
+            }
             it.setLong(8, job.causeVersion)
             it.bindRecalculationJson(9, CauseSetCodec.write(job.causes))
             it.setString(10, job.status.name)
@@ -74,7 +83,17 @@ class PostgresRecalculationStore :
             it.bindRecalculationInstant(12, 15, job.nextRunAt)
             it.setLong(13, job.leaseVersion)
             it.bindRecalculationInstant(14, 16, job.leaseUntil)
-            it.executeUpdate()
+            it.executeUpdate() == 1
+        }
+        if (!inserted) checkReplayedJobId(tx, tenantId, job)
+    }
+
+    private fun checkReplayedJobId(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
+        val existing = find(tx, tenantId, job.jobId, false) ?: return
+        if (existing.objectId != job.objectId || existing.ruleVersion != job.ruleVersion ||
+            existing.cause != job.cause || existing.causeVersion != job.causeVersion
+        ) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
     }
 
@@ -201,7 +220,7 @@ class PostgresRecalculationStore :
             objectId = rows.getObject("object_id", UUID::class.java),
             typeId = rows.getString("type_id"),
             ruleVersion = RuleVersion(rows.getString("rule_package_id"), rows.getString("rule_package_version")),
-            causeId = rows.getObject("cause_id", UUID::class.java),
+            cause = cause(rows),
             causeVersion = rows.getLong("cause_version"),
             causes = rows.recalculationCauses(),
             status = RecalculationStatus.valueOf(rows.getString("status")),
@@ -210,6 +229,14 @@ class PostgresRecalculationStore :
             leaseVersion = rows.getLong("lease_version"),
             leaseUntil = rows.recalculationInstant("lease_until"),
         )
+    }
+
+    private fun cause(rows: ResultSet): RecalculationCause {
+        val change = rows.getObject("cause_id", UUID::class.java)
+        val activation = rows.getString("activation_cause_package_id")
+        check((change == null) != (activation == null)) { "Neuberechnungsauftrag ohne eindeutigen Ursachentyp" }
+        return if (change != null) RecalculationCause.Change(change)
+        else RecalculationCause.Activation(checkNotNull(activation))
     }
 
     private fun lock(forUpdate: Boolean) = if (forUpdate) " FOR UPDATE" else ""

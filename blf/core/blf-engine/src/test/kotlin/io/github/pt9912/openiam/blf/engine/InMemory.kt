@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -266,7 +267,7 @@ class InMemoryJobs(private val state: InMemoryState) :
         causeVersion: Long,
         forUpdate: Boolean,
     ) = state.jobs.values.singleOrNull {
-        it.tenantId == tenantId && it.objectId == objectId && it.ruleVersion == ruleVersion && it.causeId == causeId &&
+        it.tenantId == tenantId && it.objectId == objectId && it.ruleVersion == ruleVersion && it.cause == RecalculationCause.Change(causeId) &&
             it.causeVersion == causeVersion
     }
 

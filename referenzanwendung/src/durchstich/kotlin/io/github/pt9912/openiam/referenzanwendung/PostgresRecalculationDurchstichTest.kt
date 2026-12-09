@@ -8,12 +8,14 @@ import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -29,8 +31,10 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.DriverManager
+import java.sql.SQLException
 import java.time.Instant
 import java.util.Properties
 import java.util.UUID
@@ -48,6 +52,7 @@ class PostgresRecalculationDurchstichTest {
     private val b = ContractTenants.B
     private val now = Instant.parse("2030-06-01T12:00:00.123456Z")
     private val store = PostgresRecalculationStore()
+    private val jobTables = setOf("blf_recalculation_job")
     private val escaped = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp", "a\u0000b\nq")))
     private val ordinary = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
 
@@ -60,21 +65,147 @@ class PostgresRecalculationDurchstichTest {
 
     @Test
     fun `vorhandene Auftragszeile und öffentliche Verträge auf dem additiven Referenzschema`() {
-        val db = Database(createProbeDatabase("recalculation_reference"))
-        val legacy = checkNotNull(javaClass.getResource("/schema/recalculation-job-legacy.sql")).readText()
-        db.ddl(legacy)
+        val historical = historicalJobSchema()
+        val legacy = historical.decodeToString().lineSequence()
+            .filterNot { it.trimStart().startsWith("next_run_at_submicro:") || it.trimStart().startsWith("lease_until_submicro:") }
+            .joinToString("\n").encodeToByteArray()
+        val legacyDdl = schemaResource("/schema/recalculation-job-legacy.sql").decodeToString()
+        val db = Database(installProbeDdl("recalculation_reference", legacyDdl))
         assertFalse(db.hasColumn("next_run_at_submicro"))
+        insertLegacyJob(db)
+        val precision = generatePostgresMigration(Files.createDirectory(work.resolve("precision")), legacy, historical)
+        db.migrate(precision.first)
+        val (up, _) = jobMigration()
+        db.migrate(up)
+        db.ddl(Basiskomposition.schema())
+        assertTrue(db.hasColumn("next_run_at_submicro"))
+        assertEquals(listOf(job(51, ordinary)), db.inTenant(a) { store.due(it, a, now, 10) })
+        contract(db, "postgresql-reference")
+        exactValues(db)
+    }
+
+    @Test
+    fun `neutrales Upgrade erhält UUID-Aufträge und rollt vor der ersten Aktivierungsursache zurück`() {
+        val source = historicalJobSchema()
+        val target = currentJobSchema()
+        val db = Database(installProbeDdl("recalculation_cause_upgrade", generatePostgresDdl(work, source)))
+        val fresh = Database(installProbeDdl("recalculation_cause_fresh", generatePostgresDdl(work, target)))
+        val oldCatalog = db.catalog()
+        insertLegacyJob(db)
+        val (up, down) = jobMigration()
+        db.migrate(up)
+        assertEquals(fresh.catalog(), db.catalog())
+        val old = job(51, ordinary)
+        assertEquals(listOf(old), db.inTenant(a) { store.due(it, a, now, 10) })
+        assertEquals(old, db.inTenant(a) { store.findByCause(it, a, old.objectId, old.ruleVersion, old.causeId, 3, false) })
+        db.migrate(down)
+        assertEquals(oldCatalog, db.catalog())
+        db.migrate(up)
+        assertEquals(old, db.inTenant(a) { store.find(it, a, old.jobId, false) })
+
+        val activation = activationJob(52, "rules.active")
+        db.inTenant(a) { store.insert(it, a, activation) }
+        val error = assertThrows(SQLException::class.java) { db.migrate(down) }
+        assertEquals("23502", error.sqlState)
+        assertEquals(fresh.catalog(), db.catalog())
+        assertEquals(listOf(old, activation), db.inTenant(a) { store.due(it, a, now, 10) })
+        val claimed = activation.copy(status = RecalculationStatus.IN_PROGRESS, leaseUntil = now.plusSeconds(5),
+            attempts = 1, leaseVersion = 2)
+        assertTrue(db.inTenant(a) { store.update(it, a, claimed, 1) })
+        assertEquals(claimed, db.inTenant(a) { store.find(it, a, claimed.jobId, false) })
+    }
+
+    @Test
+    fun `UUID und gleichlautende Paketkennung trennen Identität und deduplizieren gleichzeitige Einfügungen`() {
+        val db = Database(derivedDatabase("recalculation_cause_variants"))
+        val uuid = id(151)
+        val packageId = uuid.toString()
+        val change = job(51, ordinary).copy(ruleVersion = RuleVersion(packageId, "1"))
+        val activation = activationJob(52, packageId)
+        insertConcurrently(db, change, change.copy(jobId = id(57)))
+        insertConcurrently(db, activation, activation.copy(jobId = id(53)))
+        db.inTenant(a) { store.insert(it, a, activation.copy(jobId = id(54))) }
+        val saved = db.inTenant(a) { store.due(it, a, now, 10) }
+        assertEquals(setOf(RecalculationCause.Change(uuid), RecalculationCause.Activation(packageId)),
+            saved.map { it.cause }.toSet())
+        assertEquals(2, saved.size)
+        val conflict = assertThrows(TransactionFailed::class.java) {
+            db.inTenant(a) { store.insert(it, a, change.copy(causeVersion = 4)) }
+        }
+        assertEquals(TransactionFailed.Kind.CONFLICT, conflict.kind)
+        val occupiedId = assertThrows(TransactionFailed::class.java) {
+            db.inTenant(a) { store.insert(it, a, activation.copy(jobId = change.jobId)) }
+        }
+        assertEquals(TransactionFailed.Kind.CONFLICT, occupiedId.kind)
+        val changedVersion = activation.copy(jobId = id(55), causeVersion = 4)
+        val otherStand = activation.copy(jobId = id(56), ruleVersion = RuleVersion(packageId, "2"))
+        db.inTenant(a) {
+            store.insert(it, a, changedVersion)
+            store.insert(it, a, otherStand)
+        }
+        assertEquals(4, db.inTenant(a) { store.due(it, a, now, 10) }.size)
+        db.inTenant(b) { store.insert(it, b, activation.copy(tenantId = b)) }
+        assertEquals(listOf(activation.copy(tenantId = b)), db.inTenant(b) { store.due(it, b, now, 10) })
+    }
+
+    @Test
+    fun `Store weist gespeicherte Aufträge mit beiden oder ohne Ursache ab`() {
+        val db = Database(derivedDatabase("recalculation_cause_invalid"))
+        val old = job(51, ordinary)
+        db.inTenant(a) { store.insert(it, a, old) }
+        val row = "WHERE tenant_id = '${a.value}' AND job_id = '${old.jobId}'"
+        db.ddl("UPDATE blf_recalculation_job SET activation_cause_package_id = 'p' $row")
+        assertThrows(IllegalStateException::class.java) { db.inTenant(a) { store.find(it, a, old.jobId, false) } }
+        db.ddl("UPDATE blf_recalculation_job SET activation_cause_package_id = NULL, cause_id = NULL $row")
+        assertThrows(IllegalStateException::class.java) { db.inTenant(a) { store.find(it, a, old.jobId, false) } }
+    }
+
+    private fun insertConcurrently(db: Database, first: RecalculationJob, second: RecalculationJob) {
+        val entered = CountDownLatch(1)
+        val finish = CountDownLatch(1)
+        Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            val owner = threads.submit {
+                db.connectionAs("recalc-owner").execute(TransactionScope.Tenant(a)) { tx ->
+                    store.insert(tx, a, first)
+                    entered.countDown()
+                    check(finish.await(10, TimeUnit.SECONDS)) { "Der Controller gab die Einfügung nicht frei" }
+                }
+            }
+            val waiting = try {
+                assertTrue(entered.await(5, TimeUnit.SECONDS))
+                threads.submit {
+                    db.connectionAs("recalc-waiter").execute(TransactionScope.Tenant(a)) { tx ->
+                        store.insert(tx, a, second)
+                    }
+                }.also(db::awaitLock)
+            } finally {
+                finish.countDown()
+            }
+            owner.get(5, TimeUnit.SECONDS)
+            waiting.get(5, TimeUnit.SECONDS)
+        }
+    }
+
+    private fun activationJob(number: Long, packageId: String) = job(number, ordinary).copy(
+        ruleVersion = RuleVersion(packageId, "1"), cause = RecalculationCause.Activation(packageId),
+    )
+
+    private fun historicalJobSchema() = schemaTables(schemaResource("/schema/registry-text-v2.yaml"), jobTables)
+
+    private fun currentJobSchema() =
+        PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), jobTables).toByteArray()
+
+    private fun jobMigration() =
+        generatePostgresMigration(Files.createDirectory(work.resolve("job-migration")), historicalJobSchema(),
+            currentJobSchema())
+
+    private fun insertLegacyJob(db: Database) {
         db.ddl(
             "INSERT INTO blf_recalculation_job (tenant_id, job_id, object_id, type_id, rule_package_id, " +
                 "rule_package_version, cause_id, cause_version, causes, status, attempts, next_run_at, lease_version) " +
                 "VALUES ('${a.value}', '${id(51)}', '${id(101)}', 'person', 'p', '1', '${id(151)}', 3, " +
                 "'{\"actors\":[],\"origins\":[\"OPERATION\"]}', 'PENDING', 0, '$now', 1)",
         )
-        db.ddl(Basiskomposition.schema())
-        assertTrue(db.hasColumn("next_run_at_submicro"))
-        assertEquals(listOf(job(51, ordinary)), db.inTenant(a) { store.due(it, a, now, 10) })
-        contract(db, "postgresql-reference")
-        exactValues(db)
     }
 
     @Test
@@ -117,7 +248,7 @@ class PostgresRecalculationDurchstichTest {
                     db.connectionAs("recalc-waiter").execute(TransactionScope.Tenant(a)) { tx ->
                         store.completeJob(tx, a, second)
                     }
-                }.also(db::awaitCompletionLock)
+                }.also(db::awaitLock)
             } finally {
                 finish.countDown()
             }
@@ -233,6 +364,22 @@ class PostgresRecalculationDurchstichTest {
             DriverManager.getConnection(url).use { connection -> connection.createStatement().use { it.execute(sql) } }
         }
 
+        fun catalog(): String =
+            DriverManager.getConnection(url).use { RegistryTextUpgrade.catalogDigest(it, setOf("blf_recalculation_job")) }
+
+        fun migrate(sql: String) {
+            DriverManager.getConnection(url).use { connection ->
+                connection.autoCommit = false
+                try {
+                    connection.createStatement().use { it.execute(sql) }
+                    connection.commit()
+                } catch (failure: SQLException) {
+                    connection.rollback()
+                    throw failure
+                }
+            }
+        }
+
         fun hasColumn(name: String): Boolean = check(
             "SELECT EXISTS (SELECT 1 FROM information_schema.columns " +
                 "WHERE table_name = 'blf_recalculation_job' AND column_name = '$name')",
@@ -247,17 +394,17 @@ class PostgresRecalculationDurchstichTest {
             DriverManager.getConnection(url, info)
         }
 
-        fun awaitCompletionLock(waiting: Future<*>) {
+        fun awaitLock(waiting: Future<*>) {
             val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
             val query = "SELECT EXISTS (SELECT 1 FROM pg_stat_activity waiter JOIN pg_stat_activity owner " +
                 "ON owner.pid = ANY(pg_blocking_pids(waiter.pid)) WHERE waiter.application_name = 'recalc-waiter' " +
                 "AND owner.application_name = 'recalc-owner' AND waiter.wait_event_type = 'Lock')"
             do {
                 if (check(query)) return
-                check(!waiting.isDone) { "Der zweite Abschluss wartete nicht auf den gesperrten offenen Eintrag" }
+                check(!waiting.isDone) { "Die zweite Transaktion wartete nicht auf die erste" }
                 Thread.sleep(10)
             } while (System.nanoTime() < until)
-            error("PostgreSQL meldet keinen wartenden Auftragsabschluss")
+            error("PostgreSQL meldet keine wartende Transaktion")
         }
 
         private fun check(sql: String): Boolean = DriverManager.getConnection(url).use { connection ->
