@@ -78,8 +78,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `RecalculationScheduler` und Rückwärtssuche | update / neu | Am Pfadende nach Typ und geändertem Attribut wählen, deklarierte Max-1-Schritte rückwärts seitenweise lesen, Aufträge je Stand und Wurzel zusammenfassen. |
+| Sensor-Index und PostgreSQL-Sensorseite | update | Benennen die zusätzlichen Nachweise beider Targets. |
 | Referenzkompositionen | update | Vorhandenen Relationsspeicher auch am Scheduler verdrahten. |
-| PostgreSQL-Durchstich und Engine-Gegenfall | neu / update | Öffentlichen Objektport, Sollmenge aus Vorwärtsscan, Seitengrenze, Replay, getrennte Ursachen und Arbeitsergebnis prüfen. |
+| PostgreSQL-Durchstich und Engine-Gegenfall | neu / update | Öffentlichen Objektport, Sollmenge aus Vorwärtsscan, Seitengrenze, Replay und Arbeitsergebnis prüfen. Engine-Fall beobachtet Mandant, offenen Endwert und gebundene Aufträge. |
 
 Der bestehende Objektport ruft den Scheduler im Schreibcommit auf. Der Änderungsdatensatz trägt Kennung, Version und
 Urheber des geänderten Endobjekts. Im Profil für offene Urheber hängt der Scheduler alle Auftragskennungen einmal an

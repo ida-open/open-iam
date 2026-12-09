@@ -9,6 +9,8 @@ import io.github.pt9912.openiam.blf.api.OutboxTrace
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationStoreInputs
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import java.time.Instant
@@ -40,7 +42,35 @@ object UnusedOutbox : OutboxStore {
         throw UnsupportedOperationException()
 }
 
-/** Aktivierungsaufträge, offene Urheber und `eraseTenant`: kein Test des Kerns braucht sie. */
+/** Relationsoperationen, die ein Test für seinen konkreten Pfad überschreibt. */
+object UnusedRelations : RelationStore {
+    override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID): RelationInstance? =
+        throw UnsupportedOperationException()
+
+    override fun between(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
+    ): RelationInstance? = throw UnsupportedOperationException()
+
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) =
+        throw UnsupportedOperationException()
+
+    override fun delete(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+    ): Boolean = throw UnsupportedOperationException()
+
+    override fun bySource(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+    ): List<RelationInstance> = throw UnsupportedOperationException()
+
+    override fun byTarget(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
+    ): List<RelationInstance> = throw UnsupportedOperationException()
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
+        throw UnsupportedOperationException()
+}
+
+/** Testfälle überschreiben die verwendeten Operationen für Aktivierungsaufträge und offene Urheber. */
 object UnusedRecalculationInputs : RecalculationStoreInputs {
     override fun insertActivation(tx: Transaction, tenantId: TenantId, activation: ActivationJob) =
         throw UnsupportedOperationException()
