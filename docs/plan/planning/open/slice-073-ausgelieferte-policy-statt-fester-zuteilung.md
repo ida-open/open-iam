@@ -51,6 +51,12 @@ Compiler und lesende Policy am PostgreSQL-Bestand.
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
+[Slice 298](slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) und
+[Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) liefern Principal, Schutz und
+produktive Access-Quellen. [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
+führt die geschützte Prozesszuweisung und den Entzug aus. Welle 004 nutzt dafür die Referenzinstallation ohne
+Governance-Antragsweg nach SPEC-314 Nr. 1.
+
 Die Vorteilsprüfung für rechtewirksame Relationswerte vereinigt die offenen Urheber aller tatsächlich gelesenen
 Kanten und Endobjekte nach `SPEC-386` Nr. 8 b) und e). Der gemeinsame Durchstich belegt, dass die Policy einen
 aus einer Relationsänderung neu berechneten Wert zur Zuweisung und zum Entzug einer Rolle verwendet.
@@ -78,6 +84,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Referenzanwendung liefert ein Modell für die Berechtigungen des Wegs und aktiviert es; `GrantPolicy` steht
       in keiner Komposition mehr; `make durchstich` , `make durchstich-keycloak` und `make durchstich-ganzer-weg`
       grün.
+      Ein tatsächlicher Relationswechsel ändert den berechneten Wert. Zuweisung und Entzug der Rolle werden für
+      denselben Mandanten in PostgreSQL, im Policy-Entscheid und am Ziel Keycloak sichtbar. Ein fehlender aktiver
+      Modellstand sowie eine fehlende Pflichtbindung haben ihren eigenen Abweisungsfall.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -110,9 +119,11 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet. Slice 294 und Slice 291 liegen in `done/`.
-Die nach SPEC-341 Nr. 1 erforderlichen Teilnehmer und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
-Referenzkomposition bindbar. Der Träger für den Rollenweg weist die benötigten Relationswirkungen aus.
+**Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299 und 300 liegen in `done/`.
+Die Teilnehmer nach SPEC-341 Nr. 1 und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
+Referenzkomposition bindbar. Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
+aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, ist auch dessen in Slice 057
+nachgewiesener Kandidatenweg aufrufbar.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

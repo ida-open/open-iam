@@ -95,6 +95,9 @@ vergessen wird.
 | [slice-295](in-progress/slice-295-herkunft-von-objektversionen-bewahren.md) | Herkunft von Objektversionen bewahren | SPEC-256, SPEC-402, SPEC-440, SPEC-441 |
 | [slice-296](open/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
+| [slice-298](open/slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) | Principal und Identity-Objektschutz | SPEC-341, SPEC-346, SPEC-348, SPEC-366 |
+| [slice-299](open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) | Produktive Policy-Leser für Zugriffsdaten | SPEC-314, SPEC-316, SPEC-388 |
+| [slice-300](open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) | Geschützte Prozesszuweisung und Entzug | SPEC-309, SPEC-386, SPEC-401 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -230,8 +233,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Slice 281 liefert skalare Pfade für Slice 282. Der lokale Attributpfad kann vorhandene Relationen verwenden.
   Öffentliche Relationsänderungen und der Löschpfad folgen auf Slice 287 und Slice 181.
 - Slice 285 belegt die Mehrfachpfade.
-- Slice 294 liefert die lesende Policy für 291. Slice 291 bindet die Objektmutationen, bevor Slice 073 die
-  Referenzkomposition umstellt und den gemeinsamen Nachweis führt.
+- Slice 298 liefert Principal- und Ruhenssicht sowie den Schutz des Identity-Objektpfads. Slice 299 verwendet
+  beide Lesesichten für die produktiven Access-Quellen. Zusammen mit der lesenden Policy aus Slice 294 sind
+  sie Voraussetzungen für Slice 291. Slice 300 bindet die Zuweisungsschranke und den Entzug an dessen
+  Rechtevergleich. Slice 073 führt anschließend den gemeinsamen Rollenweg in PostgreSQL und Keycloak.
+- Für den Befehlsweg, der die Kandidatenwahl nach SPEC-401 Nr. 4 erreicht, liefert Slice 057 die produktive
+  Standwahl. Die abschließende Prüfung verfolgt bis zum Ziel dieselbe persistierte Rollenzuweisung.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
 - Slice 295 liefert den Versionsherkunftsvertrag für Slice 057. Die K-Fälle aus Slice 057 nutzen den
@@ -250,6 +257,10 @@ der Closure-Trigger unerreichbar wird.
 - IAM-Fachanwendungen wie Governance, Identity und Provisionierung im vollen Umfang gehören zu Wave 005.
 - Wave 005 bindet die vier eingebauten Policy-Datensatzpfade aus SPEC-384 Nr. 2 c) an die produktiven Leser
   von Zuweisungen, Anträgen und Kampagnen. Wave 004 belegt die Objekt- und Relationsregeln.
+- Die W4-Referenzinstallation bindet für den Rollenweg `open-iam-access` ohne `open-iam-governance`.
+  Nach SPEC-314 Nr. 1 gibt es dort keine Anträge. Die Access-Quellen lesen Zuweisungen, vorgemerkte Zugriffe
+  und Rollenverantwortung aus ihrem wirklichen Bestand. W5 bindet auch die Governance-Beiträge zu
+  `unended` und `planned`, sobald das Governance-Modul zur Komposition gehört.
 - Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
 - Die vollständige E2E-Parität beider Kompositionen gehört zum gemeinsamen Meilenstein M4 über Wave 004 bis Wave 007.
 - Release-Abnahme und releasebindendes Last-Gate liegen in Wave 008.

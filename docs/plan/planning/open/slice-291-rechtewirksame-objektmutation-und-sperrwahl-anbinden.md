@@ -42,6 +42,10 @@ abgestimmte Sperr- und Vorteilsprüfung.
 - Den Writer für den bestehenden abgegrenzten Create-/Update-Pfad liefert Slice 287. Die lesende Policy samt
   PostgreSQL-Sicht liefert [Slice 294](../in-progress/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md).
   Den Modellersatz im gemeinsamen Durchstich trägt Slice 073.
+- [Slice 298](slice-298-principal-und-schutz-der-identitaetsobjekte-anbinden.md) trägt die Principal-Auflösung,
+  den Schutz und das Mitschreiben am Identity-Objektpfad. Die Access-Pflichtquellen liefert
+  [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md). Der verbundene Prozessweg des
+  Rollenzuweisens und Entziehens folgt in [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
 
 ## 2. Definition of Done
 
@@ -77,17 +81,24 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | ObjectWriter, Autorisierung, `RightsChangeGuard`, `MutationGuard` und Komposition | update | Dynamische Sperrwahl und Prüfungen am produktiven Mutationspfad |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+Der produktive Objektpfad verwendet den registrierten Typ `identity` und die Kundenrelation aus dem Rollenweg.
+Er gleicht Modell-, Regel- und gegebenenfalls Abbildungsstand nach der Rechtezählersperre ab. Er öffnet den
+RightsChangeGuard vor dem ersten Lesen von Objekten und Relationen und hält die Sperrfolge nach SPEC-386 Nr. 6.
+Autorisierung und Versionsprüfung gehen den fachlichen Wächtern voraus. Die Vorschau und der Guard verwenden
+wirkliche Akteure, berechnete Abhängigkeiten und das vollständige Delta des Mandanten. Der Rückschreibepfad
+führt die offenen Urheber tatsächlich gelesener Kanten und Endobjekte nach SPEC-386 Nr. 8 b) und e) in die
+Prüfung zusammen. Mitschreiben, Aufträge, Outbox und Audit schließen mit der Wirkung atomar ab. Der Gegenfall
+beobachtet eine unzulässige Begünstigung und das Audit der Abweisung bei unverändertem Fachbestand.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 287 und Slice 294 liegen in `done/`. Ein aktives Modell ist mit den
-für den Objektpfad erforderlichen Quellen für Akteure, Rollen und vorgemerkte Beziehungen lesbar gebunden
-(SPEC-348 Nr. 7 und SPEC-388 Nr. 1). Für den benutzten IAM-Objekttyp sind die fachlichen Schutzregeln und
-Mitschreiber nach SPEC-341 bzw. SPEC-366 mit Träger benannt und ihre Daten lesbar. Ein identitätsfreies
-Modellprofil allein trägt den Startnachweis nicht.
+**Start** (`next` → `in-progress`): Slices 287, 294, 298 und 299 liegen in `done/`. Ein aktives Modell liest im
+Mandantenstand einen tatsächlich zugeordneten Principal und die drei Access-Pflichtquellen. Die W4-Komposition
+bindet kein Governance-Modul. Die produktive `identity`-Mutation bindet Schutz, Ruhenssicht und Mitschreiber
+nach SPEC-341 und SPEC-366. Der Aufbau kann die für die Prüfung gewählte Rolle und Kundenrelation lesbar anlegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

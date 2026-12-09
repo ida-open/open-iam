@@ -1,0 +1,180 @@
+# Slice slice-300: Prozesszuweisung und Entzug geschützt ausführen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[ADR-0021](../../adr/0021-workflow-engine.md) ·
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
+[ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) ·
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+
+**Berührte Spec-Stellen:** `SPEC-309` Nr. 3 · `SPEC-314` Nr. 1 und 4 · `SPEC-341` Nr. 9 · `SPEC-348` Nr. 5 und 7 ·
+`SPEC-382` Nr. 5 f) · `SPEC-386` Nr. 6–8 · `SPEC-401` Nr. 1 und 3–4 · `SPEC-451` Nr. 6.
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner, Entwurf). **Datum:** 2026-12-09.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die bestehende Zuweisungsschranke nutzt IAM-Schutz und Rechtevergleich für Zuweisen und Beenden
+einer Rolle über die produktiven Prozessbefehle.
+
+**Abgrenzung**
+
+- Der belegte Referenzpfad nutzt sofortige, unbefristete `RULE`-Zuweisungen an aktive Personen für Rollen
+  ohne Genehmigungspflicht. Die Referenzinstallation bindet keine Governance-Antrags- oder Kampagnenwege.
+  Anwendbare Funktionstrennung bleibt gemäß SPEC-314 Nr. 1 wirksam.
+- Der erste Writer mit Gültigkeitsende, dessen `RoleAssignmentChanged.v1.validTo?`-Nachweis (CO-008 R-44)
+  und direkte IAM-Schreibports folgen in W5. Die breite Ablösung von `GrantPolicy` trägt
+  [Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] `ASSIGN_ROLE` nutzt die vorhandene Zuweisungsschranke mit tatsächlichem Lifecycle, Rollenart,
+      Genehmigungspflicht, Sperr- und Urheberregeln. Der produktive Fall trennt zulässige Zuweisung
+      von einer abgewiesenen Zuweisung an einen auslösenden Akteur.
+- [ ] `END_ASSIGNMENT` bindet den Rechtezähler und prüft die vorgesehene Änderung mit den tatsächlichen
+      Identitäten und Rollenzuweisungen. Entfällt durch den Entzug ein eigenes Verbot, schreibt allein
+      die Abweisung ihr Audit. Beendet wird nur eine lebende `RULE`-Zuweisung desselben Pakets.
+- [ ] PostgreSQL belegt für zulässige Zuweisung, Entzug, Wiederholung und Rollback die erwarteten Änderungen
+      an Zuweisung, Relation, `assignmentRevision`, Outbox, Audit und Sollzustandsauftrag. Ein lokal
+      eingebundener echter Zielpfad bestätigt Zuweisung und Entzug in Keycloak. Die integrierte
+      Umstellung des produktiven Modells folgt in Slice 073.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
+      `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Bei Abschluss steht der Ausgang in §7.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `open-iam-access` `AssignmentGate` | Update | Bestehende Prozesshandler um die fachlichen Schranken ergänzen. |
+| Prozesskern und Referenzkomposition | Update | Sperrfolge, produktive Leser und Rechteprüfung. |
+| PostgreSQL-/Keycloak-Durchstiche | Update | Zuweisung, Entzug, Rechteprüfung, Rollback und Wiederholung. |
+
+Die Schutzprüfung hält die Sperrfolge nach SPEC-386 Nr. 6 und die Probe die realen Lesebindungen der
+Slices 298 und 299. Der Rechtevergleich für Entzug nutzt die Delta-Sicht des produktiven Guards aus
+Slice 291. Der Scope der Kandidatenprüfung nach SPEC-401 Nr. 4 bleibt bei Slice 057. Für einen
+Befehlsfall aus `ObjectChanged.v2`, der darunter fällt, braucht der gemeinsame Nachweis dessen
+produktiv gebundene Kandidatenwahl. Eine isolierte Rollenprobe kann den vorhandenen unterstützten
+Prozesspfad außerhalb dieses Profils nutzen.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Welle 004 ist eröffnet.
+[Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+[Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) liegen
+in `done/`. Die Prozesshandler `ASSIGN_ROLE` und `END_ASSIGNMENT` stehen in der Referenzkomposition
+zur Verfügung. Der PostgreSQL-Aufbau kann die geprüften Rechte- und Urheberquellen binden.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Entzug fordert einen Rechtevertrag außerhalb
+  des Guards aus Slice 291.
+- `in-progress` → `open` (blockiert — Carveout?): Guard, Rollenquellen oder vorgesehenes Prozessprofil fehlt.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die beiden geschützten Prozessbefehle sind auf `main` integriert. Die Durchstiche und `make gates`
+bestehen. §7 verankert unabhängigen Review, Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Ein Entzug könnte vor der Rechteprüfung Folgen bei einem Ziel auslösen. **Ausgang:** bei Closure.
+- Eine bereits festgeschriebene Prozesswirkung könnte beim Wiederanlauf erneut auftreten.
+  **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** [Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (`ALL` in `harness/conventions.md`).
+Die Pfade gehören zum bestehenden BLF-Kern.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
+(ein Beleg). Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
