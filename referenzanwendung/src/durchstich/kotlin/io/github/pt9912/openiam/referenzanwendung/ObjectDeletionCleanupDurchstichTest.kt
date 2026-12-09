@@ -226,7 +226,8 @@ class ObjectDeletionCleanupDurchstichTest {
         const val TYPE = "deletion_probe"
         const val OBJECTS = "obj_deletion_probe"
         const val HISTORY = "obj_deletion_probe_history"
-        const val FORMS = "pfm_c43b2bb18e8596777"
+        // SPEC-256 Nr. 9: erste 16 Hexziffern von SHA-256 über deletion_probe.email.
+        const val FORMS = "pfm_c43b2bb18e859677"
         const val CAUSES = "blf_open_input_cause"
         const val BLOCKS = "blf_recalculation_block"
         const val JOBS = "blf_recalculation_job"
