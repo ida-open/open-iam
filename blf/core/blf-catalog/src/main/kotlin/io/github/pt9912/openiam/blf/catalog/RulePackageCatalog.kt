@@ -478,15 +478,6 @@ class RulePackageCatalog private constructor(
         return calculated.filterNot(old::contains).mapTo(sortedSetOf()) { it.typeId }
     }
 
-    private fun activationCauses(caller: Caller, signers: Set<Actor>): CauseSet {
-        val principal = caller.principal
-        val identity = caller.identity?.identityId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-        val activator = ActorRecord(principal.issuer, principal.principalId, identity)
-        val actors = signers.filterNot { it.issuer == principal.issuer && it.principalId == principal.principalId }
-            .mapTo(mutableSetOf(activator)) { ActorRecord(it.issuer, it.principalId) }
-        return CauseSet.of(setOf(CauseOrigin.ACTIVATION), actors)
-    }
-
     override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> =
         buildList {
             var after: RecordCursor? = null
@@ -766,4 +757,13 @@ class RulePackageCatalog private constructor(
         private val DIGEST = Regex("sha256:[0-9a-f]{64}")
         private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     }
+}
+
+private fun activationCauses(caller: Caller, signers: Set<Actor>): CauseSet {
+    val principal = caller.principal
+    val identity = caller.identity?.identityId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    val activator = ActorRecord(principal.issuer, principal.principalId, identity)
+    val actors = signers.filterNot { it.issuer == principal.issuer && it.principalId == principal.principalId }
+        .mapTo(mutableSetOf(activator)) { ActorRecord(it.issuer, it.principalId) }
+    return CauseSet.of(setOf(CauseOrigin.ACTIVATION), actors)
 }
