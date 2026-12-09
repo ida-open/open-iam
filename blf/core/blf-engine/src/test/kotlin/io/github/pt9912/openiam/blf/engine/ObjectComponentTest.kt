@@ -339,7 +339,7 @@ class ObjectComponentTest {
     fun `Anlage schreibt Objekt, Outbox, Mitschreibende und zuletzt das Audit`() {
         val result = create()
         assertEquals(1, result.version)
-        assertEquals(listOf("object", "outbox", "participant", "audit"), state.writes)
+        assertEquals(listOf("object", "outbox", "participant", "ledger", "audit"), state.writes)
         val (tenant, entry) = state.outbox.single()
         assertEquals(TenantId("a"), tenant)
         assertEquals("ObjectChanged.v2", entry.type)

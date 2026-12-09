@@ -46,6 +46,9 @@ für ihre Änderungen. Der aufrufende Anwendungsfall führt die Transaktion, ste
   [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - Vorrang beim Neuberechnen und Änderung der Ausgabe von `writeBack` gehören zur Neuberechnung. Ihr bereits
   produktiver Abschluss samt Lease-Fencing bleibt beim bestehenden Aufrufer.
+- Schreibt eine Änderung einen Eingang des aktiven Modells, bleibt die bestehende Abweisung `POLICY_UNAVAILABLE`
+  vor der ersten Mutation wirksam. Die produktive Sperrwahl und Guards trägt
+  [slice-291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -56,7 +59,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `blf-api` führt den internen Vertrag `ObjectWriter` mit `prepare`, `open`, `apply`, transaktionsgebundenem
       `WriteHandle` und dem Ergebnis mit Audit-Entwürfen und `subjects`. `blf-engine` bindet ihn an `create` und
-      `update`. Der Writer führt keine Policy-Frage aus und besitzt keinen Audit-Append oder Commit. Die Operationen,
+      `update`. Der produktive Pfad verwendet `SHARED` und weist modellrelevante Vorschauänderungen ab.
+      Der Writer führt keine Policy-Frage aus und besitzt keinen Audit-Append oder Commit. Die Operationen,
       die Slice 181 erst liefert, erhalten keinen produktiven Einstieg aus diesem Slice.
 - [ ] Der Aufrufer verwendet den bestehenden `AuthorizationStep`, hält den Rechtezähler und die weitere
       Sperrreihenfolge nach SPEC-440 Nr. 5. Er prüft verwaltete Typen, wiederholt nur nach einem Konflikt und hält
@@ -90,14 +94,21 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-security`, `DefaultAuthorizationStep` | bestehende Umsetzung verwenden | `resolve` und `authorize` bleiben Aufrufe der führenden Komponente. |
 | `ObjectComponentSpecTest`, `ObjectComponentTest` und PostgreSQL-Durchstich | ergänzen | Normalfall und Gegenproben am bestehenden Anwendungsfall, Atomarität auf realer Datenhaltung. |
 
-Der Plan ordnet die aktuell gemeinsamen Schreibschritte erst in den bestehenden Ablauf ein. `prepare` bestimmt den
-Modus vor der Rechtezählersperre nach SPEC-386 Nr. 6. Die Entscheidung über den Modus gilt für den Stand unter der
-Sperre. `open` erhält die Transaktion des Aufrufers und erwirbt die weiteren Sperren in der vorgesehenen Reihenfolge.
-Bei einem Replay endet der Aufruf vor `open` und `apply`. `apply` erzeugt die Schreibwirkung und liefert die
-Audit-Entwürfe. Der Aufrufer schreibt Mitschreibende, Befehlsaufzeichnung und abschließendes Audit in der vorgesehenen
-Reihenfolge. `AuthorizationStep` in `blf-api` und `DefaultAuthorizationStep` in `blf-security` bilden den Bestand.
-Die Komposition bindet dieselbe Writer-Umsetzung wie der Standard-Einstieg. Die Schnittstelle braucht kein direktes
-Modulwissen über `blf-security`, `blf-process` oder IAM.
+Der Anwendungsfall verwendet vor der Transaktion normalisierte Befehlswerte. `prepare` prüft den Geltungsraum
+und liefert für den heutigen Teilpfad `SHARED`. Der Aufrufer hält Rechtezähler, Mandantenkontext und Replay vor
+`open`. `open` bindet Schema und Objekt an die Transaktion und liest ein vorhandenes Update-Objekt unter Sperre.
+Der Aufrufer verwendet den gelesenen Zustand für die Autorisierung und prüft verwaltete Typen. Die interne
+Writer-Vorbereitung bestimmt Version und Klartextänderung vor dem Befehls-MAC. `apply` erhält dieselbe vorbereitete
+Änderung und hält die existierende Modellabweisung vor dem Schreiben aufrecht. Es legt Outbox und Aufgaben in der
+Transaktion an und liefert dem Aufrufer die geänderten Objekte, Audit-Entwürfe und betroffenen Objekte für den Ledger.
+Der Aufrufer führt Mitschreibende, Ledger und Audit in dieser Reihenfolge aus. Der No-op liefert sein Ergebnis ohne
+Objektmutation, Aufträge, Outbox oder Erfolgsaudit.
+
+Der Vertrag führt in diesem Schnitt je Aufruf eine Create- oder Update-Änderung mit dem angegebenen Typ, bei Update
+mit erwarteter Version. Das Handle gehört zur öffnenden Writer-Instanz und Transaktion. Der produktive Durchstich
+stützt unveränderte Rechtezähler-, Objekt-, Ledger-, Aufgaben- und Outbox-Daten bei Modellabweisung. Beim direkten
+Writer-Test prüft die Probe das Ergebnis vor dem Append durch den Aufrufer. Bestehende Replay-, Managed-Type- und
+Rollback-Fälle bleiben an der angebundenen Objektkomponente.
 
 ## 4. Trigger
 

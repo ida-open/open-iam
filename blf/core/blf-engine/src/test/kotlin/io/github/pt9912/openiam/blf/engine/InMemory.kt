@@ -385,6 +385,7 @@ internal class InMemoryLedger(private val state: InMemoryState) : CommandLedger 
         tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
     ) {
         state.commands[key] = checkNotNull(content) to replay
+        state.writes += "ledger"
     }
 
     override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) = error("nicht gebraucht")
