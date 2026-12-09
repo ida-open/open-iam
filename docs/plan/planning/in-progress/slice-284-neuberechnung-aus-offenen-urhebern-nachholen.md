@@ -1,4 +1,4 @@
-# Slice slice-288: Relationsmutationen und Messaging für die Neuberechnung anbinden
+# Slice slice-284: Neuberechnung aus offenen Urhebern nachholen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -11,15 +11,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
-**Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
-[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
-[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+**Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+· [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0006](../../adr/0006-transaktionale-outbox.md) ·
+[ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-026 · SPEC-125 · SPEC-291 · SPEC-386 · SPEC-402
+**Berührte Spec-Stellen:** SPEC-386 · SPEC-402 · SPEC-419 · SPEC-420 · SPEC-486
 
-**Verantwortlich:** Codex (Zweig `slice-288`).
+**Verantwortlich:** Codex (Zweig `slice-284`).
 
 **Autor:** Codex. **Datum:** 2026-12-09.
 
@@ -34,13 +35,17 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Der lokale Relationspfad und der Calculation-Consumer bestimmen die betroffenen Objekte über dieselbe
-Rückwärtssuche.
+**Ziel:** `RECALCULATION_CATCHUP` verarbeitet offene Urheber bei fehlendem oder abgelaufenem Ereignis.
 
 **Abgrenzung**
 
-- Den lokalen Attributpfad über vorhandene Kanten trägt Slice 282. Den fachlichen gemeinsamen Rollennachweis
-  schließt die Welle.
+- [Slice 282](../done/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) liefert die Rückwärtssuche.
+  [Slice 277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md) bindet den Nachrichteneingang,
+  [Slice 288](../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) bindet den
+  normalen Calculation-Consumer und die Steuerdaten aus Relationsänderungen.
+- [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt E2E-042 mit produktivem
+  Berechtigungsmodell, verteiltem Nachrichteneingang und Prozesspfad. Hier wird der Nachhol-Worker am
+  bestehenden PostgreSQL-Pfad geprüft.
 
 ## 2. Definition of Done
 
@@ -49,11 +54,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Relationsanlage und -löschung bestimmen die Betroffenen ab dem betroffenen Pfadschritt. Beim lokalen Löschen
-      gilt der Stand vor der Änderung. Der Consumer liest die gelöschten Endpunkte aus dem Ereignis.
-- [ ] Pro Objekt, Regelstand und Ursache entsteht genau eine Aufgabe. Wiederholungen und mehrere Routen erhalten
-      die Urheber und lösen keine zweite wirksame Verarbeitung aus.
-- [ ] E2E-002 belegt beide Betriebswege und bei allen verarbeiteten Änderungen das gleiche fachliche Ergebnis.
+- [ ] Die Auswahl erfasst ungebundene Einträge mit fehlender oder abgelaufener Outbox-Zeile. Vorhandene
+      ungesendete Zeilen und gesperrte Mandanten sind Gegenfälle.
+- [ ] Aufträge mit vereinigten Urhebern werden im selben Commit an die offenen Einträge gebunden. Wiederholung und
+      verspätete Zustellung bleiben ohne doppelte Fachwirkung.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -73,7 +77,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `RecalculationScheduler`, Calculation-Consumer, Ereignisse und Objekt-/Relationsports | update | Benutzung der gemeinsamen Suche in beiden Betriebswegen |
+| Hintergrundarbeit, Outbox und offene Urheber | update | Nachholen bei fehlendem und bei abgelaufenem Ereignis |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
 
 ## 4. Trigger
@@ -81,8 +85,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 282 liefert die gemeinsame Suche. Die Relationsmutationen aus Slice 181
-und der Anschluss der Rolle Calculation aus Slice 277 sind fertig.
+**Start** (`next` → `in-progress`): Der gemeinsame Betroffenen-Algorithmus aus Slice 282 steht bereit. Offene
+Urheber und Outbox-Aufbewahrung sind angebunden.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -104,9 +108,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Zeitversetzte Kantenänderungen dürfen das zugesagte gemeinsame Endergebnis beider Betriebswege nicht verändern.
-- Beim Zusammenfassen bleiben die Urheber der gelesenen Kanten und Endobjekte verfügbar. Der Consumer bindet
-  sie an die offenen Einträge nach `SPEC-386` Nr. 8 b) und e).
+- Die bereits vorhandene, aber noch unversandte Outbox-Zeile muss aus der Auswahl fallen.
 
 ## 7. Closure-Notiz
 

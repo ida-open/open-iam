@@ -47,7 +47,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` und `make durchstich-ganzer-weg` bestehen auf diesem Stand. Eine Objektänderung über einen
   Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
   Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
-  ihren Entzug.
+  ihren Entzug. E2E-042 belegt zusätzlich den verteilten Nachholweg am aktiven Modell sowie
+  `CAUSES_MISSING` und das Ausbleiben des Prozessstarts bei verspäteter Zustellung.
 - Die aktivierten Regelstände, die Wiederholung der Aufträge und der Lauf ohne auswertbares Ereignis sind
   an den Pflichtfällen der Slice-Pläne belegt.
 - Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.
@@ -81,11 +82,11 @@ vergessen wird.
 | [slice-281](done/slice-281-skalare-relationspfade-in-regeln-auswerten.md) | Skalare Relationspfade in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
 | [slice-282](done/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md) | Betroffene Objekte rückwärts bestimmen | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-283](done/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) | Regelaktivierung in Gruppen abarbeiten | SPEC-004, SPEC-041, SPEC-441 |
-| [slice-284](open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) | Neuberechnung aus offenen Urhebern nachholen | SPEC-386, SPEC-402, SPEC-419 |
+| [slice-284](in-progress/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) | Neuberechnung aus offenen Urhebern nachholen | SPEC-386, SPEC-402, SPEC-419 |
 | [slice-285](done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) | Mehrfachpfade und Listen in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
 | [slice-286](done/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
 | [slice-287](done/slice-287-objectwriter-und-autorisierung-trennen.md) | ObjectWriter und Autorisierung trennen | SPEC-386, SPEC-440, SPEC-443 |
-| [slice-288](in-progress/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
+| [slice-288](done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
 | [slice-289](open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
 | [slice-291](open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
