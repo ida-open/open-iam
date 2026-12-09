@@ -330,15 +330,16 @@ fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest)
 fun deleteTenant(tenantId: TenantId)
 }
 class AuditedAuthorizationRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
-data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, val actorRecord: ActorRecord? = null, )
+data class Caller( val tenantId: TenantId, val principal: Principal, val call: Call, val identity: CallerIdentity? = null, )
 data class Question(val action: String, val resource: Resource)
 interface AuthorizationStep {
 fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller
 fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision>
 }
+data class MutationCaller(val caller: Caller, val actor: ActorRecord)
 interface MutationAuthorizationStep : AuthorizationStep {
 fun beginMutation(tx: Transaction, context: SecurityContext): Caller
-fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): Caller
+fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CalculatedValuePreview.kt
 package io.github.pt9912.openiam.blf.api
@@ -654,7 +655,7 @@ package io.github.pt9912.openiam.blf.api
 import java.util.UUID
 data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, val createsObject: Boolean = false, )
 data class MutationObjectReference(val typeId: String, val objectId: UUID)
-data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), )
+data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(), )
 sealed interface MutationVerdict {
 data object Allow : MutationVerdict
 data class Reject(val code: ErrorCode) : MutationVerdict
@@ -1004,7 +1005,7 @@ package io.github.pt9912.openiam.blf.api
 import java.time.Instant
 import java.util.UUID
 data class PlannedChange( val objects: List<PlannedObjectChange>, val relations: List<PlannedRelationChange>, )
-data class PlannedObjectChange( val before: ObjectInstance?, val after: ObjectInstance?, val comparedPseudonymAttributes: Set<String> = emptySet(), )
+data class PlannedObjectChange(val before: ObjectInstance?, val after: ObjectInstance?)
 data class PlannedRelationChange(val relation: RelationRef, val before: RelationState?, val after: RelationState?)
 data class RelationState(val dormant: Boolean)
 data class RightsChange( val at: Instant, val context: RightsCheckContext, val planned: PlannedChange, val roles: List<PlannedRoleChange>, val assignments: List<PlannedAssignmentChange>, val records: List<PlannedRecordChange>, val identityMembership: IdentityMembershipChange, val excludedRequestId: String?, val accessException: RightsAccessException?, )

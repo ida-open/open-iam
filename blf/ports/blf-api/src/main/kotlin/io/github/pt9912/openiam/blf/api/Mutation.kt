@@ -18,6 +18,7 @@ data class MutationChange(
     val objects: List<PlannedObjectChange> = emptyList(),
     val addedRelations: List<RelationRef> = emptyList(),
     val removedRelations: List<RelationRef> = emptyList(),
+    val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(),
 )
 
 sealed interface MutationVerdict {
