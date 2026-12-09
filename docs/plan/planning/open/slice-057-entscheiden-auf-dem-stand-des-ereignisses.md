@@ -56,7 +56,8 @@ Befehl verfügbar. Die Wahl und ihre Sperren verhindern die Zuweisung aus dem Be
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   `slice-071`.
-- Ablage und Lesen der Versionsherkunft liefert [Slice 295](../in-progress/slice-295-herkunft-von-objektversionen-bewahren.md).
+- Ablage und Lesen der Versionsherkunft liefert
+  [Slice 295](../in-progress/slice-295-herkunft-von-objektversionen-bewahren.md).
   Dieser Slice erzeugt Positions- und Wegbelege für Prozessschreibungen und verwendet sie bei der Kandidatenwahl.
 
 ## 2. Definition of Done
