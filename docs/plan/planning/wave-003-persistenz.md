@@ -177,6 +177,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md` §Herkunf
 Die Zeiger lösen vom Ruheort `done/` auf.
 
 Ergebnis: `wave-003-persistenz-results.md`, Geschwisterdatei im Ruheort.
+Die Gates und drei Pflichtdurchstiche sind auf `4de9eb8b8` belegt.
 Zähler: ../observations/README.md (Ruheort-Pfad, aktueller Link in §4).
 
 [ablage-ports]: ../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter

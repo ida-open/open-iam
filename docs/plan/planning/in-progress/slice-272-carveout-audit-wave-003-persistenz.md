@@ -25,17 +25,17 @@ bleibt bei den ausgewiesenen Trägern.
 
 ## 2. Definition of Done
 
-- [ ] Jeder weiterhin aktive Carveout trägt im Feld `Letzte Prüfung:` das Datum der tatsächlich ausgeführten
+- [x] Jeder weiterhin aktive Carveout trägt im Feld `Letzte Prüfung:` das Datum der tatsächlich ausgeführten
   Prüfung.
-- [ ] Jeder Carveout mit eingetretenem vollständigem Auflösungs-Trigger liegt per reinem Move in `done/`.
-- [ ] Jeder seit mehr als zwei Wellen aktive Carveout ist mit belegtem Grund bestätigt oder in eine entschiedene ADR
+- [x] Jeder Carveout mit eingetretenem vollständigem Auflösungs-Trigger liegt per reinem Move in `done/`.
+- [x] Jeder seit mehr als zwei Wellen aktive Carveout ist mit belegtem Grund bestätigt oder in eine entschiedene ADR
   überführt.
-- [ ] Der Audit-Block der Wellen-Ergebnisdatei trägt Datum, Hauptstand, Einzelbelege und Ausgänge.
-- [ ] `make gates` ist grün.
-- [ ] Unabhängiger Review und Verifikation sind belegt.
-- [ ] Der Carveout-Index führt die verbliebenen Trigger und Träger.
-- [ ] Closure-Notiz, Steering-Loop-Eintrag, Registersichtung und Risikoausgänge liegen vor.
-- [ ] Die Wellen-Closure prüft die drei Paarungen.
+- [x] Der Audit-Block der Wellen-Ergebnisdatei trägt Datum, Hauptstand, Einzelbelege und Ausgänge.
+- [x] `make gates` ist grün.
+- [x] Unabhängiger Review und Verifikation sind belegt.
+- [x] Der Carveout-Index führt die verbliebenen Trigger und Träger.
+- [x] Closure-Notiz, Steering-Loop-Eintrag, Registersichtung und Risikoausgänge liegen vor.
+- [x] Die Wellen-Closure prüft die drei Paarungen.
 
 ## 3. Plan (vor Code)
 
@@ -69,16 +69,22 @@ und Verifikation liegen vor. Danach folgt der reine Slice-Move vor dem reinen We
 
 ## 6. Risiken und offene Punkte
 
-- CO-002 führt einen abgeschlossenen Teiltrigger als künftige Aufgabe. Index und Ausgang gegen den
-  produktiven Beleg und den verbleibenden Träger prüfen. **Ausgang:** offen bis zum Audit.
-- CO-004 verwechselt gespeicherte Audit-Feldgruppen mit der Anwendung des Kettenprüfers. Beide Auslöser mit
-  eigenen Belegen prüfen. **Ausgang:** offen bis zum Audit.
-- CO-008 R-44 nennt im Wellenplan nur einen bedingten Schreiber. Den ersten tatsächlichen Schreibpfad
-  und seinen Nachweisort festhalten. **Ausgang:** offen bis zum Audit.
+- CO-002: entfallen. Der Index führt als verbleibenden Träger der Gegenstellenbindung Slice 250.
+- CO-004: entfallen. Speicherbeleg und produktiver Prüfpfad haben getrennte Auslöser. Slice 273 trägt den Prüfpfad.
+- CO-008 R-44: eingetreten. Die Snapshot-Bindung steht in Wave 004, der Nachweis des Gültigkeitsendes am ersten
+  tatsächlichen Schreiber der Gültigkeit. Die Roadmap erwartet diesen in Wave 005 und sichert den früheren Kernfall.
 
 ## 7. Closure-Notiz
 
-Offen bis zur Closure.
+Prüfstand `4de9eb8b8` auf `main`. Alle drei aktiven Carveouts haben einen nachgewiesenen offenen Auslöser.
+Die bestätigten Ausgänge und die beiden tatsächlich verkörperten Beobachtungen stehen im
+[Ergebnis der Persistenzwelle](../done/wave-003-persistenz-results.md#carveout-audit).
+
+- [Unabhängiger Review](../../../reviews/2026-12-09-slice-272-review.md) und
+  [unabhängige Verifikation](../../../reviews/2026-12-09-slice-272-verifikation.md).
+- Das verbindliche Gleichheitsorakel liegt in `AGENTS.md §3.9`. Der Messsensor unterscheidet den
+  fachlichen Ausgang von GNU Makes Rezeptfehler. Beide Gegenzeiger lösen auf die Regelanker auf.
+- Bei der unabhängigen Prüfung der Carveout-Ausgänge entstand keine weitere Beobachtung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

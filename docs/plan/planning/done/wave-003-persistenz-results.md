@@ -84,8 +84,12 @@ Audit-/Outbox-Szenarien und die vorgelagerte Spec-Reihenfolge.
 
 ## Verifikation
 
-- Gemeinsamer Stand `4de9eb8b8`. `make gates` und die PostgreSQL-/Keycloak-Durchstiche stehen im
-  unabhängigen Wellenbeleg.
+- Gemeinsamer Hauptstand `4de9eb8b89876bb20e4b072a53d0e5c8342e762d`.
+- `make gates` endete mit Exit 0 nach 364 s. 42 von 44 Prüfeinheiten wurden übernommen.
+- Im frischen Klon dieses Stands bestanden `make durchstich` (203 Fälle), `make durchstich-keycloak`
+  (13 Fälle) und `make durchstich-ganzer-weg` (ein Fall) jeweils mit Exit 0. Die XML-Berichte weisen
+  keine Fehler, Fehlschläge oder übersprungene Fälle aus.
+- [Unabhängige Verifikation des gemeinsamen Stands](../../../reviews/2026-12-09-slice-272-verifikation.md).
 - Slice 270 belegt die gekoppelten Neuaufbau-, Upgrade-, Rollback- und Laufzeitpfade.
 - Die vorhandenen unabhängigen Sammelberichte benennen die einzelnen geprüften Slices und ihre Hauptstände.
 
@@ -123,8 +127,8 @@ Am Hauptstand `4de9eb8b8` schreibt `AssignmentGate.changed`
   Trigger aus [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) nicht. Die Betreiberentscheidung bestätigt
   beide ADRs und behält 1,600 als Zielwert.
 - **Gates und Stempel.** Warmlauf auf `5cc8d3b1b` mit 37 von 44 übernommenen Einheiten: 92 s.
-  Eine vergleichbare Reihe über die Welle fehlt. Die Einzelwerte tragen keine Aussage über den
-  Wellenmittel-Trigger. Die bestehende Prüffolge bleibt verbindlich. Der erste vergleichbar protokollierte
+  Der gemeinsame Hauptstand `4de9eb8b8` lief mit 42 von 44 übernommenen Einheiten in 364 s.
+  Eine vergleichbare Reihe über die Welle fehlt. Die Einzelwerte tragen keine Aussage über den Wellenmittel-Trigger. Die bestehende Prüffolge bleibt verbindlich. Der erste vergleichbar protokollierte
   Warmlauf der Kernwelle führt den Vergleich fort. Einzelstempel stammen aus ihren Prüfeinheiten.
   [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
   [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)
