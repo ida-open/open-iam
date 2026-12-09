@@ -183,8 +183,9 @@ class Basiskomposition(
     private val tenantAllowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val typeRegistry = registry ?: LEGACY_REGISTRY
+    private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog = RulePackageCatalog(
-        unitOfWork, records, authorization, audit, registry?.snapshots ?: listOf(IDENTITY),
+        unitOfWork, records, authorization, audit, processObjectSnapshots,
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
@@ -218,8 +219,11 @@ class Basiskomposition(
         eventTypes = AssignmentGate.DECLARATIONS.eventTypes, execution = processExecution,
     )
 
-    val processQueries: ProcessInstanceQueryPort =
-        ProcessInstanceQueries(unitOfWork, records, objectStore, authorization, counters, initialized::get)
+    /** Die Lesesicht sucht den Objekttyp in denselben Snapshots, die der Paketkatalog veröffentlicht. */
+    val processQueries: ProcessInstanceQueryPort = ProcessInstanceQueries(
+        unitOfWork, records, registry?.let { objectStore } ?: PostgresRegisteredObjectStore(processObjectSnapshots),
+        authorization, counters, initialized::get,
+    )
 
     val processSteps: ProcessStepPort = ProcessStepPort { ref ->
         if (!initialized.get()) throw BlfException(ErrorCode.NOT_INITIALIZED)

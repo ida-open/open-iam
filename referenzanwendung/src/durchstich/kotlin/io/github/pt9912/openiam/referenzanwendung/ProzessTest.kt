@@ -18,6 +18,8 @@ import io.github.pt9912.openiam.blf.api.ProcessInstanceFilter
 import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.ProcessStatus
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -33,6 +35,7 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
@@ -641,6 +644,100 @@ class ProzessTest {
             assertEquals(ProcessNext.DONE, response.next)
             assertEquals(setOf("RUNNING", "COMPLETED"), instances(tenant).map { it.status }.toSet())
         }
+    }
+
+    @Test
+    fun `wartende Prozessinstanz verbraucht eine fruehe Vormerkung und bereinigt abgelaufene Eintraege`() {
+        val tenant = tenant()
+        val packageBytes = """
+            {"formatVersion":"1","packageId":"warten","version":"1","schemaRefs":["identity"],"rules":[],
+             "processes":[{"id":"warten","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
+              "steps":[{"stepId":"anfang","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+                        "change":"UPDATED","timeoutSeconds":"60"},
+                       {"stepId":"ende","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}]}
+        """.trimIndent().toByteArray()
+        val stand = app.rules.submit(context(tenant), packageBytes, freigabe.nachweis(tenant, packageBytes)).stand
+        app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+        val correlation = UUID.randomUUID().toString()
+        val subject = UUID.randomUUID()
+        val triggerTime = clock.now().minusSeconds(1)
+        val early = processEvent(subject, correlation, "UPDATED", triggerTime.plusMillis(100))
+        val trigger = processEvent(subject, correlation, "CREATED", triggerTime)
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            app.processes.start(tx, tenant, early)
+            app.processes.start(tx, tenant, trigger)
+            app.processes.start(tx, tenant, early)
+        }
+        val ref = query(
+            "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = 'warten'", tenant.value,
+        ) { ProcessExecutionRef(tenant, it.getObject(1, UUID::class.java), correlation) }.single()
+        assertEquals(2, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", tenant))
+        assertEquals(ProcessNext.CONTINUE, app.processSteps.advance(ref).next)
+        assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+        val consumed = query(
+            "SELECT awaited FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?", tenant.value, ref.instanceId,
+        ) { JsonReader.read(it.getString(1)) as List<*> }.single().single() as Map<*, *>
+        assertEquals(early.eventId.toString(), consumed["eventId"])
+        assertEquals("anfang", consumed["consumedBy"])
+        val previous = offset
+        try {
+            offset += Duration.ofDays(31)
+            assertEquals(ProcessNext.DONE, app.processSteps.advance(ref).next)
+            assertEquals(2, app.processes.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.Tenant(tenant)).processed)
+            assertEquals(0, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", tenant))
+        } finally {
+            offset = previous
+        }
+    }
+
+    @Test
+    fun `spaete Wake-Quittung waescht die juengere Cancel-Vormerkung nicht aus`() {
+        val tenant = tenant()
+        val records = PostgresRecordStore()
+        lateinit var external: Basiskomposition
+        val wakes = mutableListOf<ProcessExecutionRef>()
+        val cancels = mutableListOf<ProcessExecutionRef>()
+        val adapter = object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) {
+                wakes += execution
+                external.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val changed = records.update(tx, tenant, "blf_process_instance",
+                        listOf(RecordValue.Uuid(execution.instanceId)), Record(mapOf("status" to TypedValue.Text("RUNNING"))),
+                        Record(mapOf("status" to TypedValue.Text("ABORTED"))))
+                    check(changed)
+                    external.processes.enqueueCancellation(tx, execution)
+                }
+            }
+
+            override fun cancel(execution: ProcessExecutionRef) {
+                cancels += execution
+            }
+        }
+        Basiskomposition(connections, clock = clock, processExecution = adapter).use { configured ->
+            external = configured
+            create(tenant, "einkauf", "cancel-1", configured)
+            val work = WorkScope.Tenant(tenant)
+            assertEquals(1, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+            val ref = wakes.single()
+            assertEquals("CANCEL", query(
+                "SELECT execution_pending FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?",
+                tenant.value, ref.instanceId,
+            ) { it.getString(1) }.single())
+            assertEquals(ProcessNext.DONE, configured.processSteps.advance(ref).next)
+            assertEquals(1, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+            assertEquals(listOf(ref), cancels)
+            assertEquals(0, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+        }
+    }
+
+    private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
+        val eventId = UUID.randomUUID()
+        val body = CanonicalJson.bytes(mapOf(
+            "correlationId" to correlation,
+            "payload" to mapOf("typeId" to "identity", "change" to change),
+        ))
+        return OutboxEntry(eventId, subject, occurredAt, "ObjectChanged.v2", subject.toString(), emptyMap(),
+            null, body, Sha256.hex(body), CAUSES)
     }
 
     private companion object {

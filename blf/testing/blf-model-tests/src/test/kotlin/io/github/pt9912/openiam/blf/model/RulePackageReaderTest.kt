@@ -297,6 +297,25 @@ class RulePackageReaderTest {
     }
 
     @Test
+    fun `Wartefristen folgen kanonischem Text und der geschlossenen Grenze`() {
+        fun timer(duration: String): ByteArray = """
+            {"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["identity"],"rules":[],
+             "processes":[{"id":"d","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity"},
+              "steps":[{"stepId":"warten","type":"WAIT_FOR_TIMER","durationSeconds":$duration}]}]}
+        """.trimIndent().toByteArray()
+
+        for (limit in listOf(1L, 315_360_000L)) {
+            val result = RulePackageReader.read(timer("\"$limit\""), null)
+            assertEquals(Step.WaitForTimer("warten", null, limit), result.content.processes.single().steps.single())
+        }
+        for (invalid in listOf("0", "01", "315360001", "0.5")) {
+            val failure = assertThrows<PackageFormatException> { RulePackageReader.read(timer("\"$invalid\""), null) }
+            assertEquals("$.processes[0].steps[0].durationSeconds", failure.path)
+        }
+        assertThrows<PackageFormatException> { RulePackageReader.read(timer("1"), null) }
+    }
+
+    @Test
     fun `falsche Zahl der Argumente, doppelte ruleId und zu tiefe Ausdruecke weisen ab`() {
         val oneArg = variant(
             "{\"op\": \"literal\", \"type\": \"TEXT\", \"value\": \" \"}, {\"op\": \"attr\", \"source\": \"resource\", \"name\": \"family_name\"}",
