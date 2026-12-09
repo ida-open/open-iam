@@ -1,0 +1,87 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.AttributeDeclaration
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import kotlin.random.Random
+
+internal abstract class RecalculationFixture {
+    protected val a = TenantId("a")
+    protected val b = TenantId("b")
+    protected val state = InMemoryState().apply { tenants += a; tenants += b }
+    protected val tenantStates = mutableMapOf(a to TenantState.ACTIVE, b to TenantState.ACTIVE)
+    protected val unitOfWork = InMemoryUnitOfWork(state)
+    protected val objects = InMemoryObjects(state)
+    protected val audit = InMemoryAudit(state)
+    protected val catalog = StubCatalog(
+        listOf(
+            SchemaSnapshot(
+                "identity",
+                listOf(
+                    AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
+                    AttributeDeclaration("family_name", AttributeType.TEXT, required = true),
+                    AttributeDeclaration("email", AttributeType.TEXT, required = false),
+                    AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
+                    AttributeDeclaration("search_name", AttributeType.TEXT, required = false, calculated = true),
+                ).associateBy { it.attributeId },
+            ),
+        ),
+    )
+    protected var now = Instant.parse("2026-12-01T10:00:00Z")
+    protected val clock = io.github.pt9912.openiam.blf.api.Clock { now }
+    protected val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
+    protected val jobs = InMemoryJobs(state)
+    protected val noRights = RecalculationRightsSource { _, _ -> RecalculationRights(null, emptyMap()) }
+    protected val scheduler = RecalculationScheduler(stands, jobs, clock)
+    protected val component = ObjectComponent(
+        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), audit, catalog,
+        emptyList(), clock, recalculation = scheduler,
+        ledger = InMemoryLedger(state), counters = SharedCounter,
+    )
+
+    protected fun runner(
+        maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
+        rights: RecalculationRightsSource = noRights,
+        counter: CounterStore = SharedCounter,
+        ruleStands: RuleStands = stands,
+        beforeFind: (TenantId) -> Unit = {},
+    ) = RecalculationRunner(
+        unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobs, objects, ruleStands, component, clock, counter, rights,
+        leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
+    )
+
+    protected val anzeige = """
+        {"formatVersion": "1", "packageId": "anzeige", "version": "1.0.0", "schemaRefs": ["identity"],
+         "rules": [{"ruleId": "display_name", "typeId": "identity",
+           "effect": {"kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "display_name",
+             "value": {"op": "concat", "args": [{"op": "attr", "source": "resource", "name": "given_name"},
+               {"op": "literal", "type": "TEXT", "value": " "}, {"op": "attr", "source": "resource", "name": "family_name"}]}}}]}
+    """.trimIndent()
+
+    protected fun context(tenant: TenantId) = SecurityContext(
+        principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
+        permissions = setOf("object.create", "object.update", "object.read"), authenticatedAt = Instant.EPOCH,
+        correlationId = UUID.randomUUID().toString(),
+    )
+
+    protected fun names(given: String, family: String) =
+        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
+
+    protected fun create(tenant: TenantId = a, commandId: String = "c-1"): ObjectWriteResult =
+        component.create(context(tenant), ObjectCreation(commandId, "identity", names("Ada", "Lovelace")))
+
+    protected fun stored(id: ObjectWriteResult, tenant: TenantId = a) = state.objects.getValue(Triple(tenant, "identity", id.objectId))
+
+    protected fun jobsOf(tenant: TenantId) = state.jobs.values.filter { it.tenantId == tenant }
+}

@@ -17,6 +17,8 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.loadRejection
 import java.util.UUID
 
 /** Transaktionsgrenze, Wiederholung und Abweisungs-Audit der Objekt- und Relationsports. */
@@ -26,6 +28,8 @@ internal class ObjectTransactions(
     private val audit: AuditWriter,
     private val mutations: ObjectMutationHooks,
     private val maxAttempts: Int,
+    private val clock: Clock,
+    private val effectIds: () -> UUID,
 ) {
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -37,9 +41,12 @@ internal class ObjectTransactions(
      * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
      */
     fun <T> execute(
-        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+        tenantId: TenantId, correlationId: String, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
     ): T = try {
         attempts(tenantId, source, work)
+    } catch (failure: RejectedRulePackageLoad) {
+        reject(tenantId, failure.code,
+            failure.rejectedStand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
     } catch (rejection: AuditedAuthorizationRejection) {
         reject(tenantId, rejection.code, rejection.event)
     } catch (rejection: AuditedRejection) {

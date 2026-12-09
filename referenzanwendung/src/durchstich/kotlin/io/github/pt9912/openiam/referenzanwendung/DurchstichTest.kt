@@ -108,6 +108,20 @@ class DurchstichTest {
         }
     }
 
+    @Test
+    fun `gebundener Schemaport verwendet die konfigurierte Kennungsform`() {
+        val readSchema = Grant("iam-admin", "schema.read", typeId = null)
+        Basiskomposition(connections, grants = Basiskomposition.GRANTS + readSchema,
+            correlationIdTokenMaxLength = "40").use { configured ->
+            val caller = context(tenant()).copy(correlationId = "a".repeat(40))
+            assertEquals(Basiskomposition.IDENTITY, configured.schemaQueries.getType(caller, "identity"))
+            val tooLong = caller.copy(correlationId = "a".repeat(41))
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows<BlfException> {
+                configured.schemaQueries.listTypes(tooLong)
+            }.code)
+        }
+    }
+
     private fun tenant(state: TenantState = TenantState.ACTIVE): String {
         val id = "t-" + UUID.randomUUID().toString().take(8)
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->

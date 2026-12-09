@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import java.lang.reflect.Proxy
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -67,10 +68,12 @@ class ObjectComponentTest {
         ), emptyList(),
     )
     private val catalog = CatalogView { typeId -> portableSnapshot.takeIf { it.typeId == typeId } }
-    private val component = ObjectComponent(
+    private val component = component()
+
+    private fun component(correlationIds: CorrelationIdForm = CorrelationIdForm()) = ObjectComponent(
         unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, catalog,
         listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
-        ledger = InMemoryLedger(state), counters = SharedCounter,
+        ledger = InMemoryLedger(state), counters = SharedCounter, correlationIds = correlationIds,
     )
 
     private fun context(tenant: String?, vararg permissions: String) = SecurityContext(
@@ -541,7 +544,7 @@ class ObjectComponentTest {
     @Test
     fun `correlationId ausserhalb der UUID-Form weist vor jedem Zugriff ab, ohne Ereignis und ohne den Wert`() {
         val name = "Ada Lovelace <ada@example.org>"
-        val forms = listOf(name, "x".repeat(100_000), UUID.randomUUID().toString().uppercase(), "")
+        val forms = listOf(name, "x".repeat(100_000), "")
         forms.forEach { correlationId ->
             val error = assertThrows<BlfException> {
                 component.create(writer.copy(correlationId = correlationId), ObjectCreation("c-1", "identity", emptyMap()))
@@ -551,6 +554,41 @@ class ObjectComponentTest {
         }
         assertEquals(0, unitOfWork.attempts)
         assertTrue(state.audit.isEmpty() && state.outbox.isEmpty())
+    }
+
+    @Test
+    fun `UUIDs behalten ihre Schreibweise im Audit`() {
+        val identifiers = listOf(
+            "abcdef01-abcd-abcd-abcd-abcdef012345",
+            "ABCDEF01-ABCD-ABCD-ABCD-ABCDEF012345",
+            "aBcDeF01-aBCd-abCd-abcd-ABcdEf012345",
+        )
+        identifiers.forEachIndexed { index, correlationId ->
+            component.create(writer.copy(correlationId = correlationId),
+                ObjectCreation("c-$index", "identity", mapOf("given_name" to TypedValue.Text("Ada"))))
+        }
+        assertEquals(identifiers, state.audit.map { it.correlationId })
+    }
+
+    @Test
+    fun `installierte Tokenlaenge gilt an der Grenze und laesst bestehende UUIDs zu`() {
+        val configured = component(CorrelationIdForm("40"))
+        val boundary = "A0._:-" + "t".repeat(34)
+        for (invalid in listOf("", "$boundary.", "ticket/7", "ä")) {
+            val error = assertThrows<BlfException> {
+                configured.create(writer.copy(correlationId = invalid), ObjectCreation("c-1", "identity", emptyMap()))
+            }
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, error.code)
+        }
+        assertEquals(0, unitOfWork.attempts)
+        assertTrue(state.audit.isEmpty() && state.outbox.isEmpty())
+
+        val identifiers = listOf(boundary, "x", writer.correlationId)
+        identifiers.forEachIndexed { index, correlationId ->
+            configured.create(writer.copy(correlationId = correlationId),
+                ObjectCreation("c-$index", "identity", mapOf("given_name" to TypedValue.Text("Ada"))))
+        }
+        assertEquals(identifiers, state.audit.map { it.correlationId })
     }
 
     @Test

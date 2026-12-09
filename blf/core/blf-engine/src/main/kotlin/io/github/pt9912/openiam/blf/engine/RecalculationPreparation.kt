@@ -43,7 +43,7 @@ internal class RecalculationPreparation(
         val stand = stands.of(tx, job.tenantId, job.ruleVersion)
             ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
         if (stored == null) return Prepared(null, null, null, CounterMode.SHARED)
-        val active = stands.active(tx, job.tenantId).sortedBy { it.stand.packageId }
+        val active = activeStands(tx, job.tenantId)
         val versions = active.map { it.stand }
         val attributes = priority.eligible(tx, job, active, stand)
         if (attributes.isEmpty()) return Prepared(Inputs(versions, null), stored.version, null, CounterMode.SHARED)
@@ -75,6 +75,17 @@ internal class RecalculationPreparation(
                 matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
         )
     }
+
+    /** Prüft die für den Auftrag jetzt benötigten Regel- und Modellstände ohne fachliche Auswertung. */
+    fun checkReloads(tx: Transaction, job: RecalculationJob) {
+        val stand = stands.of(tx, job.tenantId, job.ruleVersion) ?: return
+        if (objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = false) == null) return
+        val active = activeStands(tx, job.tenantId)
+        if (priority.eligible(tx, job, active, stand).isNotEmpty()) rights.current(tx, job.tenantId)
+    }
+
+    private fun activeStands(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
+        stands.active(tx, tenantId).sortedBy { it.stand.packageId }
 
     private fun requireCoveredRights(typeId: String, changed: Set<String>, graph: List<RuleDependency>) {
         if (changed.isEmpty()) return

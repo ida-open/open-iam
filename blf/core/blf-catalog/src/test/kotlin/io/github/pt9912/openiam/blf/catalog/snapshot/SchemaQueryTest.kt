@@ -1,9 +1,14 @@
 package io.github.pt9912.openiam.blf.catalog.snapshot
 
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -19,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.ScalarsModule
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -64,7 +70,17 @@ class SchemaQueryTest {
         }
     }
 
-    private val query = SchemaQuery(unitOfWork, authorization, { current })
+    private val audit = object : AuditWriter {
+        override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) =
+            error("kein Ereignis erwartet")
+    }
+    private val counters = object : CounterStore {
+        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?) =
+            error("kein Zähler erwartet")
+
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = error("keine Löschung erwartet")
+    }
+    private val query = SchemaQuery(unitOfWork, authorization, { current }, audit, counters)
 
     private fun context(
         permissions: Set<String> = setOf("schema.read"),
@@ -135,6 +151,15 @@ class SchemaQueryTest {
     }
 
     @Test
+    fun `der Schemaport nutzt die installierte Kennungsform vor dem Lesezugriff`() {
+        val tokenQuery = SchemaQuery(unitOfWork, authorization, { current }, audit, counters, correlationIds = CorrelationIdForm("36"))
+        val boundary = "A".repeat(36)
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code { tokenQuery.listTypes(context(correlationId = "$boundary:")) })
+        assertEquals(0, executions)
+        assertEquals(registry.snapshots, tokenQuery.listTypes(context(correlationId = boundary)))
+    }
+
+    @Test
     fun `ein Konflikt der Transaktion führt zu höchstens fünf Ausführungen, UNAVAILABLE zu einer`() {
         failures = MutableList(4) { TransactionFailed.Kind.CONFLICT }
         assertEquals(registry.snapshots, query.listTypes(context()))
@@ -177,6 +202,6 @@ class SchemaQueryTest {
 
     @Test
     fun `maxAttempts unter 1 ist ein Programmfehler`() {
-        assertThrows<IllegalArgumentException> { SchemaQuery(unitOfWork, authorization, { current }, maxAttempts = 0) }
+        assertThrows<IllegalArgumentException> { SchemaQuery(unitOfWork, authorization, { current }, audit, counters, maxAttempts = 0) }
     }
 }

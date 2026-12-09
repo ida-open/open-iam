@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.SchemaQueryPort
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -27,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
+import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -38,6 +40,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
@@ -63,7 +66,11 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Eigenständiger BLF-Einstieg mit echtem Modellkatalog und einer Registrierung ohne IAM-Identitätstyp. */
+/**
+ * Eigenständiger BLF-Einstieg mit Modellkatalog und einer Registrierung ohne IAM-Identitätstyp.
+ * [correlationIdTokenMaxLength] nimmt `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494).
+ * Ohne Angabe gilt die UUID-Form.
+ */
 class BlfModelComposition(
     connections: () -> Connection,
     val installationId: String,
@@ -71,11 +78,14 @@ class BlfModelComposition(
     lease: (() -> Connection) -> () -> Connection = { it },
     workerCatalog: (CatalogView) -> CatalogView = { it },
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
+    correlationIdTokenMaxLength: String? = null,
     clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
     }
+
+    private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
 
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
@@ -105,6 +115,11 @@ class BlfModelComposition(
         clock, installationId, allowlist, counters, modelCompiler = policy,
         registry = REGISTRY,
         activationJobs = jobs::insertActivation,
+        correlationIds = correlationIds,
+    )
+    val schemaQueries: SchemaQueryPort = SchemaQuery(
+        unitOfWork, authorization, { REGISTRY.takeIf { initialized.get() } }, audit, counters,
+        readUnitOfWork = policyReads, correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,
@@ -128,6 +143,7 @@ class BlfModelComposition(
         initialized = initialized::get,
         deletionVault = pseudonymVault,
         readUnitOfWork = policyReads,
+        correlationIds = correlationIds,
         versionProvenance = store,
     )
     val recalculation = RecalculationRunner(

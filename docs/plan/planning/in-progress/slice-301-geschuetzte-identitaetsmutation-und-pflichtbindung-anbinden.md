@@ -41,18 +41,26 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
   Slice 291 trägt die dynamische Sperrwahl und Prüfung der Rechteänderung.
 - Die W4-Referenzinstallation verwendet den Identity-Objektpfad ohne Governance. Schreibwege für `account`
   und seine Zielprüfung bleiben bei der Provisionierung. Bei seiner Registrierung gelten seine Pflichtwächter.
+- [Slice 314](../open/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
+  gemeinsamen Gleichheitsformen für den Schutz pseudonymisierter geführter Werte.
+- Dieser Slice bindet und prüft die aktiven Archivports. Die Wiederanwendung mit vorhandenem Archivbestand
+  trägt [Slice 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nach Slice 300.
+  [Slice 316](../open/slice-316-explizite-archivabschaltung-anbinden.md) trägt die ausdrückliche Betriebsoption.
+  Die Referenz verwendet grundsätzlich den aktiven Weg.
 
 ## 2. Definition of Done
 
 - [ ] `MutationParticipant.lock` steht vor der ersten Objekt-/Relationsabfrage. `MutationGuard` prüft nach
       Berechtigung und Version. Die Mitschreibphase bleibt im Commit. PostgreSQL belegt geschützte Merkmale,
-      legitime Änderung durch das führende Modul und das Abweisungs-Audit bei unverändertem Fachbestand.
+      die erlaubte fachliche Anlage einer Person des Typs `identity` nach SPEC-338 Nr. 2
+      und das Abweisungs-Audit bei unverändertem Fachbestand. Der Guard nutzt die Gleichheitsbindung aus Slice 314.
 - [ ] Der fachliche Teilnehmer führt initialen Lifecycle, Organisationszähler, Zuordnungsrevision und
       `AssignmentRevision` bei den betroffenen Operationen. PostgreSQL beobachtet Zähler, Ruhen, gespeicherte
       Änderung und Audit. Eine zweite Transaktion belegt die notwendige Wartekante vor dem Commit.
 - [ ] Die Produktionskomposition prüft die für den registrierten Typ geltenden Bindungen nach SPEC-341 Nr. 1,
-      bei aktiver Ablage auch `DurableMarkArchive`. Vollständige Bindung startet, fehlende Bindung führt zu
-      `PORT_NOT_CONFIGURED` vor der ersten Anfrage.
+      bei aktiver Ablage `DeletionLogArchive` und `DurableMarkArchive`. Mit vollständig gebundenen Ports und
+      leerem Archiv startet die Komposition. Fehlende Bindung führt vor der ersten Anfrage zu
+      `PORT_NOT_CONFIGURED`. Ein vorhandenes Archiv bestimmt seine Startfreigabe nach Slice 315.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

@@ -107,6 +107,24 @@ class TenantModelPostgresTest {
     }
 
     @Test
+    fun `Schemaport der Modellkomposition verwendet die konfigurierte Kennungsform`() {
+        val allowSchema = rule("schemalesen", "schema.read", "TENANT", permits("read"))
+        val cases = listOf(
+            case("schema-erlaubt", "schema.read", "ALLOW", kind = "TENANT"),
+            case("schema-fehlt", "schema.read", "DENY", kind = "TENANT", permissions = emptyList()),
+        )
+        install(encodeModel("schema-lesen", listOf(allowSchema), cases))
+        BlfModelComposition(::connect, INSTALLATION, correlationIdTokenMaxLength = "40") { now }.use { configured ->
+            configured.attach(tenant)
+            val reader = context.copy(permissions = setOf("read"), correlationId = "b".repeat(40))
+            assertEquals(TYPE, configured.schemaQueries.getType(reader, TYPE)?.typeId)
+            rejected(ErrorCode.SCHEMA_VALIDATION_FAILED) {
+                configured.schemaQueries.listTypes(reader.copy(correlationId = "b".repeat(41)))
+            }
+        }
+    }
+
+    @Test
     fun `Mandant Signatur Paketart und hoechste Aktivierungssequenz bleiben an ihren Geltungsraum gebunden`() {
         val older = submit(packageBytes("frueher"))
         val current = install(packageBytes("spaeter"))
@@ -413,6 +431,11 @@ class TenantModelPostgresTest {
         val loaded = events().single { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
         assertEquals(ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH.name, loaded.reasonCode)
         assertEquals(caller.correlationId, loaded.correlationId)
+        val schemaCaller = caller.copy(correlationId = UUID.randomUUID().toString())
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { app.schemaQueries.listTypes(schemaCaller) }
+        val loadAudits = events().filter { it.ruleApproval?.transition == RuleApprovalTransition.LOADED }
+        assertEquals(listOf(caller.correlationId, schemaCaller.correlationId), loadAudits.map { it.correlationId })
+        assertEquals(listOf(loaded.ruleApproval, loaded.ruleApproval), loadAudits.map { it.ruleApproval })
         assertEquals(active.digest, storedActiveDigest())
     }
 
@@ -598,8 +621,11 @@ class TenantModelPostgresTest {
         ): Map<String, Any> {
             val objectId = OBJECT_ID.toString()
             val obj = mapOf("typeId" to TYPE, "objectId" to objectId, "attributes" to state, "undetermined" to undetermined)
-            val resource = mapOf("kind" to kind, "typeId" to TYPE) +
-                (if (kind == "OBJECT") mapOf("objectId" to objectId) else emptyMap())
+            val resource = when (kind) {
+                "TENANT" -> mapOf("kind" to kind)
+                "OBJECT" -> mapOf("kind" to kind, "typeId" to TYPE, "objectId" to objectId)
+                else -> mapOf("kind" to kind, "typeId" to TYPE)
+            }
             val request = mapOf("action" to action,
                 "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
                 "resource" to resource,

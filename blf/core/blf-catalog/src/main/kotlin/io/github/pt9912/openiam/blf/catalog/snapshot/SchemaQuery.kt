@@ -1,7 +1,12 @@
 package io.github.pt9912.openiam.blf.catalog.snapshot
 
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Question
@@ -16,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 
 /**
  * Umsetzung von [SchemaQueryPort] über der Typregistratur (SPEC-255 Nr. 5). [registry] liefert die Registratur, sobald
@@ -27,13 +33,18 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
  * Typ besteht. Nach einem Konflikt läuft die Transaktion erneut, insgesamt höchstens [maxAttempts] Ausführungen;
  * nach der letzten und bei `UNAVAILABLE` ist das Ergebnis `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 2 e)).
  *
- * Grenze: ohne Audit-Ereignis.
+ * Scheitert die Policy am Laden ihres Stands, hängt eine eigene Transaktion nach Ende des Lesens das
+ * Ereignis der Abweisung an (SPEC-041 i), SPEC-442).
  */
 class SchemaQuery(
     private val unitOfWork: UnitOfWork,
     private val authorization: AuthorizationStep,
     private val registry: () -> TypeRegistry?,
+    private val audit: AuditWriter,
+    private val counters: CounterStore,
+    private val readUnitOfWork: UnitOfWork = unitOfWork,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
+    private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
 ) : SchemaQueryPort {
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -47,27 +58,38 @@ class SchemaQuery(
     private fun <T> read(context: SecurityContext, answer: (TypeRegistry) -> T): T {
         val types = registry() ?: throw BlfException(ErrorCode.NOT_INITIALIZED)
         val tenantId = checkForm(context)
-        attempts(tenantId) { tx ->
-            val caller = authorization.resolve(tx, context, LockMode.SHARED)
-            authorization.authorize(tx, caller, listOf(Question(SCHEMA_READ, Resource(ResourceKind.TENANT, null))))
-        }
+        authorize(tenantId, context)
         return answer(types)
+    }
+
+    private fun authorize(tenantId: TenantId, context: SecurityContext) {
+        val scope = TransactionScope.Tenant(tenantId)
+        try {
+            attempts(scope, readUnitOfWork) { tx ->
+                val caller = authorization.resolve(tx, context, LockMode.SHARED)
+                authorization.authorize(tx, caller, listOf(Question(SCHEMA_READ, Resource(ResourceKind.TENANT, null))))
+            }
+        } catch (rejection: AuditedAuthorizationRejection) {
+            attempts(scope, unitOfWork) { tx ->
+                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+                audit.append(tx, scope, listOf(rejection.event))
+            }
+            throw BlfException(rejection.code)
+        }
     }
 
     private fun checkForm(context: SecurityContext): TenantId {
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
-        if (!CORRELATION_ID.matches(context.correlationId)) {
-            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "correlationId hat nicht die Form nach SPEC-042 h)")
-        }
+        correlationIds.check(context.correlationId)
         return TenantId(tenant)
     }
 
-    private fun attempts(tenantId: TenantId, work: (Transaction) -> Unit) {
+    private fun attempts(scope: TransactionScope.Tenant, source: UnitOfWork, work: (Transaction) -> Unit) {
         var attempt = 1
         while (true) {
             try {
-                unitOfWork.execute(TransactionScope.Tenant(tenantId), work)
+                source.execute(scope, work)
                 return
             } catch (failed: TransactionFailed) {
                 if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) {
@@ -82,6 +104,5 @@ class SchemaQuery(
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         const val TRANSACTION_MAX_ATTEMPTS = 5
         private const val SCHEMA_READ = "schema.read"
-        private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     }
 }

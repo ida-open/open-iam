@@ -63,21 +63,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Objekt-, Schema- und Katalogports prüfen die Korrelationskennung nach SPEC-042 h) und SPEC-494 vor
+- [x] Objekt-, Schema- und Katalogports prüfen die Korrelationskennung nach SPEC-042 h) und SPEC-494 vor
       Datenzugriff. Die Fälle belegen die Installationsgrenzen, ungültige Zeichen und die erhaltene Schreibweise.
-- [ ] Objektmutation, Katalogaktivierung und Neuberechnung melden abgewiesene Ladevorgänge im Audit nach
+- [x] Objektmutation, Katalogaktivierung und Neuberechnung melden abgewiesene Ladevorgänge im Audit nach
       SPEC-041 i). Tests beobachten die Korrelation, den Fehlercode und die ausbleibende Fachwirkung.
-- [ ] `RecalculationRunner` beantwortet andere Arbeit nach `SPEC-486`; Fall je Art der Arbeit.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `RecalculationRunner` beantwortet andere Arbeit nach `SPEC-486`; Fall je Art der Arbeit.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -123,11 +123,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Die produktive Prüfung und der gezielt ausgelöste Audit-Ausfall belegen die Auswirkungen.
 - Die Spezifikation sagt nicht, was ein Worker nach `SPEC-486` mit einem Fehler der Laufzeit (`java.lang.Error`) tut,
   der nach `SPEC-382` Nr. 1 b) den Aufrufer unverändert erreicht: weiterlaufen, Faden verlieren oder den Prozess
   beenden. [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
-  trägt die offene Festlegung mit Betreiber und Architect. **Ausgang:** bei Closure.
+  trägt die offene Festlegung mit Betreiber und Architect.
+  **Ausgang:** weiter offen. Die Betriebsentscheidung bleibt über §7 und Slice 290 nachverfolgbar.
 
 ## 7. Closure-Notiz
 
@@ -143,12 +144,30 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Referenzkompositionen binden dieselbe Formprüfung an Objekt-, Schema-
+  und Katalogports. Die Prüfungen erhalten die Schreibweise und weisen unzulässige Eingaben vor
+  Datenzugriff ab. Der Läufer weist fremde Arbeitsarten nach SPEC-486 ab.
+- **Was ging anders als geplant:** Eine fehlgeschlagene Audit-Transaktion lässt die fällige letzte Lease stehen.
+  Die wiederholte Prüfung liest den Paketstand erneut. Eine bestätigte reguläre Abweisung schreibt Audit
+  und Quarantäne gemeinsam. Die bestätigte Policy-Modellabweisung schreibt Audit und ungezählte Wiederholung
+  in derselben Transaktion. Die Wiederholung prüft den dann relevanten Modellstand.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-062-code.md),
+  [Nachschau R4](../../../reviews/2026-12-09-slice-062-code-r2.md) und
+  [Nachschau R5](../../../reviews/2026-12-09-slice-062-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-062-verifikation.md).
+- **Steering-Loop-Eintrag:** Beim letzten übernommenen Versuch die Fehlerfolge mit und ohne gespeichertes
+  Audit beobachten. Regelpaket und Policy-Modell erhalten getrennte Orakel für Versuchszähler,
+  Lease-Zustand und genau ein Ereignis. Die Installationseinstellung am tatsächlichen Portaufbau prüfen.
+- **Beobachtungs-Register:**
+  [Ladeaudit](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-062.md) und
+  [offene Betriebsregel](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-062.md).
+- **Folge-Slices:** [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
+  trägt die Betriebsregel für Laufzeitfehler.
+  [Slice 310](../open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) trägt E2E-046 und
+  [Slice 311](../open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) die übrigen
+  Ladepfade des Prozessschritts und Aktivierungsauftrags. Die Regelsprache und Runtime-Leser folgen dem Wellenplan.
+- **Risiken aus §6:** Die Fälle beobachten die Formgrenze und den Audit-Ausfall am produktiven Pfad.
+  Entscheidung und Beleg für das Ende eines Workers nach einem Laufzeitfehler bleiben offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
