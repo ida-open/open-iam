@@ -55,6 +55,8 @@ configurations[durchstich.implementationConfigurationName].extendsFrom(configura
 configurations[durchstich.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
 
 tasks.register<Test>("durchstichTest") {
+    dependsOn("auditVerifikationKlassenpfad")
+    systemProperty("openiam.audit.verify.classpath", layout.buildDirectory.dir("audit-chain-verify/lib").get().asFile.path + "/*")
     group = "verification"
     description = "Durchstich gegen PostgreSQL; die Adresse nennt -Popeniam.durchstich.jdbcUrl."
     testClassesDirs = durchstich.output.classesDirs
