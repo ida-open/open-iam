@@ -77,9 +77,9 @@ gegen die vorhandene Zustands- und Schemasicht. Die Lesesicht gibt nur die Felde
 **Startabgleich.** `ProcessKernel` führt `EVALUATE_RULE` und `APPLY_COMMAND` aus. `BRANCH` wird beim Einstieg
 oder Schrittausgang aufgelöst. `advance` und der lokale Worker verwenden dieselbe Schrittausführung. Der gezielte Claim
 ändert allein die angefragte Instanz. Lease, Versuch und Fälligkeit bleiben am Instanzdatensatz.
-`BRANCH`, `WAIT_FOR_EVENT` und
-`WAIT_FOR_TIMER` verbrauchen keinen Versuch und brauchen keine Lease. Der Prozesskern dieses Slice ergänzt beide
-Wartearten im Paketleser, im gebundenen Regelstand und in der Laufzeit. `wait_until` hält ihre Frist und `awaited`
+`BRANCH`, `WAIT_FOR_EVENT` und `WAIT_FOR_TIMER` verbrauchen keinen Versuch und brauchen keine Lease.
+Der Prozesskern dieses Slice ergänzt beide Wartearten im Paketleser, im gebundenen Regelstand und in der Laufzeit.
+`wait_until` hält ihre Frist und `awaited`
 die vorgemerkten Ereignisse samt Verbrauch. Die neutrale Schemaressource `blf-process.yaml` erhält außerdem
 `execution_pending`, den Index dafür, den Index `(correlation_id, status)` sowie die Tabellen für `ExpectedEvent`
 und Korrelationssperren. Der `RecordStore` liefert Schlüssel- und Zeilensperre, bedingtes Schreiben, Einfügen je
@@ -93,13 +93,14 @@ wiederholt den offenen Aufruf mit Backoff und räumt allein den bestätigten Auf
 bei Initialisierung einer laufenden Instanz.
 [Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
 trägt die Abbruchentscheidung der Aktivierung, den Übergang nach `ABORTED` mit Audit und `PROCESS_ABORT`.
-Er verwendet denselben Dispatcher für `CANCEL`. `advance` liefert für eine beendete Instanz `DONE`. Die
-Herkunfts- und Kandidatenwahl bleibt bei Slice 057 nach Slice 295, die Relationenlektüre und weitere Auslöser
+Er verwendet denselben Dispatcher für `CANCEL`. `advance` liefert für beendete und unbekannte Instanzen `DONE`.
+Für einen unbekannten oder gelöschten Mandanten gilt `DONE`, für einen gesperrten Mandanten `WAIT` mit Backoff.
+Die Herkunfts- und Kandidatenwahl bleibt bei Slice 057 nach Slice 295, die Relationenlektüre und weitere Auslöser
 bei Slice 061. Slice 057 braucht für seine Verifikation das produktive `advance` und den konsumierten
 Warteereignispfad aus diesem Slice.
 
-`EMIT_EVENT` und `INVOKE_ACTIVITY` weist der Paketleser derzeit ab. Ihre Ausführung und Nachweise brauchen
-ihre Träger in [Slice 296](slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+Der Paketleser weist `EMIT_EVENT` und `INVOKE_ACTIVITY` derzeit ab. Ausführung und Nachweis liegen in
+[Slice 296](slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md). Die Deklarationsbindung liegt bei Slice 289.
 
 Der gemeinsame Prozesseingang merkt `ExpectedEvent` auch ohne wartende Instanz vor. Der kanonische
