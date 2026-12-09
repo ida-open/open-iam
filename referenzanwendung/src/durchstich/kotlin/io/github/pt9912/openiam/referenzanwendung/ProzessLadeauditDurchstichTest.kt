@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -57,7 +58,7 @@ class ProzessLadeauditDurchstichTest {
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val freigabe = Freigabe()
-    private val mandanten = Mandanten(3)
+    private val mandanten = Mandanten(4)
     private var offset = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
     private val app = Basiskomposition(connections, clock = clock)
@@ -226,15 +227,37 @@ class ProzessLadeauditDurchstichTest {
             assertEquals(expiredLease, lease(tenant))
             assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
             auditUnavailable = false
-            assertEquals(ProcessNext.DONE, worker.advance(ref).next)
+            assertEquals(WorkResult(1, false), worker.runLoadStep(tenant))
             assertEquals(expired.copy(status = "FAILED"), instances(tenant).single())
             assertEquals(expiredLease.first to null, lease(tenant))
             assertEquals(ProcessNext.DONE, worker.advance(ref).next)
+            assertEquals(WorkResult(0, false), worker.runLoadStep(tenant))
         }
         val event = rejectedLoads(tenant).single()
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, event.reasonCode)
         assertEquals(stand.digest, event.ruleApproval?.digest)
         assertEquals(correlationId, event.correlationId)
+        assertLoadHadNoEffect(tenant)
+    }
+
+    @Test
+    fun `Auswertungszeitgrenze nach abgelaufener letzter Lease beendet den Prozess`() {
+        val tenant = start(UUID.randomUUID().toString(), maxAttempts = 1)
+        val ref = executionRef(tenant)
+        val scope = TransactionScope.Tenant(tenant)
+        val catalog = app.rules as CatalogView
+        val stand = app.unitOfWork.execute(scope) { tx -> catalog.activeStands(tx, tenant).single() }
+        val log = ChainedAuditWriter(
+            PostgresAuditLog(Basiskomposition.INSTALLATION_ID), Basiskomposition.INSTALLATION_ID, clock,
+        )
+        val worker = loadWorker(stand, log) { BlfException(ErrorCode.EVALUATION_TIMEOUT) }
+        val claim = worker.claim(tenant).single()
+        withExpiredClock {
+            assertEquals(ProcessNext.DONE, worker.advance(ref).next)
+        }
+        assertEquals("FAILED", instances(tenant).single().status)
+        assertEquals(claim.leaseVersion to null, lease(tenant))
+        assertEquals(emptyList<AuditEventDraft>(), rejectedLoads(tenant))
         assertLoadHadNoEffect(tenant)
     }
 

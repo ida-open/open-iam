@@ -271,7 +271,7 @@ class ProcessKernel(
     private data class Due(val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean)
 
     private fun claimDue(tenantId: TenantId): Due = auditedClaim(
-        ErrorCode.PERSISTENCE_UNAVAILABLE, { readRemainingDue(tenantId) },
+        ErrorCode.PERSISTENCE_UNAVAILABLE, { closed -> readRemainingDue(tenantId, closed) },
     ) {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
@@ -292,11 +292,11 @@ class ProcessKernel(
         }
     }
 
-    private fun readRemainingDue(tenantId: TenantId): Due = persistence {
+    private fun readRemainingDue(tenantId: TenantId, closed: Boolean): Due = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             val more = active(tx, tenantId) &&
                 records.find(tx, tenantId, TABLE, due(clock.now(), 1)).records.isNotEmpty()
-            Due(emptyList(), 0, more)
+            Due(emptyList(), if (closed) 1 else 0, more)
         }
     }
 
@@ -595,24 +595,25 @@ class ProcessKernel(
 
     /** Die Folge-Transaktion schreibt Audit und gegebenenfalls das Ende der erschöpften Instanz. */
     private fun <T> auditedClaim(
-        workerError: ErrorCode? = null, afterExhausted: () -> T, work: () -> T,
+        workerError: ErrorCode? = null, afterExhausted: (Boolean) -> T, work: () -> T,
     ): T = try {
         persistence(work)
     } catch (rejection: ClaimLoadRejected) {
-        recordClaimRejection(rejection)
-        if (rejection.exhausted) afterExhausted()
+        val closed = recordClaimRejection(rejection)
+        if (rejection.exhausted) afterExhausted(closed)
         else throw BlfException(workerError ?: rejection.failure.code)
     }
 
-    private fun recordClaimRejection(rejection: ClaimLoadRejected) {
+    private fun recordClaimRejection(rejection: ClaimLoadRejected): Boolean {
         val tenantId = rejection.instance.tenantId
         val scope = TransactionScope.Tenant(tenantId)
         val draft = loadRejection(rejection.instance, rejection.failure)
-        try {
+        return try {
             retrying(scope) { tx ->
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-                if (rejection.exhausted && !finishExpiredLease(tx, rejection.instance)) return@retrying
+                if (rejection.exhausted && !finishExpiredLease(tx, rejection.instance)) return@retrying false
                 audit.append(tx, scope, listOf(draft))
+                rejection.exhausted
             }
         } catch (failure: RuntimeException) {
             loadRejectionAuditUnavailable(rejection.failure.code)

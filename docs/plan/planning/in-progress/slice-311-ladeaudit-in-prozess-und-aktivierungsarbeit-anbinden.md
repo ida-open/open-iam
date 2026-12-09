@@ -13,9 +13,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
-[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
+[LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) ·
+[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md).
 
-**Berührte Spec-Stellen:** SPEC-041 · SPEC-042 · SPEC-442 · SPEC-454 · SPEC-457 · SPEC-486.
+**Berührte Spec-Stellen:** SPEC-041 · SPEC-042 · SPEC-043 · SPEC-442 · SPEC-454 · SPEC-457 · SPEC-486.
 
 **Verantwortlich:** Codex (Zweig `slice-311`).
 
@@ -78,6 +80,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-process`, `blf-engine`, `blf-catalog` und `blf-model` | Update | Transaktionsübergabe, Audit und Diagnose. |
+| `blf-api` und Portsignaturstand | Update | Bereits spezifizierter Auswertungs-Timeout als Fehlercode. |
 | Referenzkompositionen | Update | Derselbe mandantengebundene Audit-Writer für die Aktivierungsarbeit. |
 | Betreiberhandbuch und Harness-Sensor | Update | Verhalten von Laden, Audit und Wiederholung. |
 | PostgreSQL-Durchstich | Update | Abweisung, Korrelationskennung und ausbleibende Fachwirkung. |
@@ -91,6 +94,8 @@ Aussagen-Berührung steht hier gar nicht.
   Lease den gebundenen Stand über den lesenden Auswertungsvertrag erneut. Bestätigt dieser die Ladeabweisung, enden
   Instanz und Audit im selben Commit. Vor der Übernahme meldet `advance` nach dem Audit den ursprünglichen
   Abweisungscode. Hintergrundarbeit beantwortet einen nicht ausführbaren Vorgang gemäß SPEC-486.
+  Sie zählt einen festgeschriebenen Endzustand aus der Prüfung einmal. Ein Auswertungs-Timeout lässt das
+  zuvor ausgeschöpfte Versuchsbudget bestehen und endet mit `FAILED`.
 - Der Aktivierungsworker liest den über Paket und Sequenz gebundenen Stand vor Cursor und Objektaufträgen.
   Seine bisherige Fehlerantwort bleibt `PERSISTENCE_UNAVAILABLE`. Der Ladefehler trägt den geprüften Stand und
   der abgewiesene Lauf schreibt das Audit erst nach dem Rollback. Die UUID-Korrelation des fälligen
