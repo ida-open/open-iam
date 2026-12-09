@@ -49,19 +49,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Relationsanlage und -löschung bestimmen die Betroffenen ab dem betroffenen Pfadschritt. Beim lokalen Löschen
+- [x] Relationsanlage und -löschung bestimmen die Betroffenen ab dem betroffenen Pfadschritt. Beim lokalen Löschen
       gilt der Stand vor der Änderung. Der Consumer liest die gelöschten Endpunkte aus dem Ereignis.
-- [ ] Pro Objekt, Regelstand und Ursache entsteht genau eine Aufgabe. Wiederholungen und mehrere Routen erhalten
+- [x] Pro Objekt, Regelstand und Ursache entsteht genau eine Aufgabe. Wiederholungen und mehrere Routen erhalten
       die Urheber und lösen keine zweite wirksame Verarbeitung aus.
-- [ ] E2E-002 belegt beide Betriebswege und bei allen verarbeiteten Änderungen das gleiche fachliche Ergebnis.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] E2E-002 belegt beide Betriebswege und bei allen verarbeiteten Änderungen das gleiche fachliche Ergebnis.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -123,8 +123,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Zeitversetzte Kantenänderungen dürfen das zugesagte gemeinsame Endergebnis beider Betriebswege nicht verändern.
+  **Ausgang:** entfallen.
 - Beim Zusammenfassen bleiben die Urheber der gelesenen Kanten und Endobjekte verfügbar. Der Consumer bindet
-  sie an die offenen Einträge nach `SPEC-386` Nr. 8 b) und e).
+  sie an die offenen Einträge nach `SPEC-386` Nr. 8 b) und e). **Ausgang:** entfallen.
 
 ## 7. Closure-Notiz
 
@@ -140,7 +141,27 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Der lokale Relationsweg und die Calculation-Rolle verwenden denselben Pfadleser.
+  Der Rückschreib-Audit bindet die bestimmende Regel und den Decision Trace an die tatsächlich erzeugte Version.
+- **Was ging anders als geplant:** Der Broker liest den bei der Verarbeitung verfügbaren Graphen. Der
+  PostgreSQL-Fall verwendet dieselbe Mehrfachlöschung in beiden Modi und prüft je Lesestand die expliziten
+  Ursachentupel. Ein Blatt-Anlageereignis erhält einen eigenen Auftrag, sobald die verarbeitende Sicht
+  das Blatt über eine Kante erreicht.
+- **Review:** [Erstprüfung](../../../reviews/2026-12-09-slice-288-code.md) und
+  [Nachschau](../../../reviews/2026-12-09-slice-288-code-r2.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-288-verifikation.md).
+- **Prüfstand:** `6cd4b58c`. Der Sensorindex nennt die beiden neuen Fälle im integrierten Stand.
+- **Steering-Loop-Eintrag:** Getrennte Auftragsursachen und Endwert am produktiven Einstieg prüfen.
+  Eine
+  Blatt-Anlage ohne eigene Berechnung und eine Mehrfachlöschung mit vertauschter Zustellung prüfen.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/urheberregeln-oeffnen-ketten/evidence/slice-288.md).
+- **Folge-Slices:** [Slice 284](../open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md),
+  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+  [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+- **Risiken aus §6:** Das erste Risiko entfällt durch den gleichen Endwert nach beiden Broker-Reihenfolgen.
+  Das zweite entfällt durch den Nachweis der getrennten Ursache, der gelesenen Urheber und der
+  wiederholungsfesten Auftragswirkung am gespeicherten Zustand.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
