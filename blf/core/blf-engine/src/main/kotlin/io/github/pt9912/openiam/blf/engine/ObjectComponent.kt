@@ -44,7 +44,6 @@ import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectPage
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
-import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
@@ -77,7 +76,6 @@ import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WriteContext
@@ -106,7 +104,7 @@ import java.util.UUID
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
 class ObjectComponent(
-    private val unitOfWork: UnitOfWork,
+    unitOfWork: UnitOfWork,
     private val objects: ObjectStore,
     events: EventWriter,
     private val authorization: AuthorizationStep,
@@ -115,7 +113,7 @@ class ObjectComponent(
     participants: List<MutationParticipant>,
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
-    private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
+    maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
     private val recalculation: RecalculationScheduler? = null,
     ledger: CommandLedger? = null,
     counters: CounterStore? = null,
@@ -137,6 +135,7 @@ class ObjectComponent(
         ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), objects, authorization, pseudonymKeys,
     )
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+    private val transactions = ObjectTransactions(unitOfWork, this.counters, audit, mutations, maxAttempts)
     private val queries = ObjectListings(objects, catalog, authorization, relations, relationAccess)
     private val relationWriter = ObjectRelationWriter(objects, catalog, authorization, relations, relationAccess, ids) {
         tx, tenantId, ordered ->
@@ -145,10 +144,6 @@ class ObjectComponent(
     private val writer = EngineObjectWriter(
         objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance,
     )
-
-    init {
-        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
-    }
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)
@@ -190,7 +185,8 @@ class ObjectComponent(
             val resource = Resource(ResourceKind.NEW, command.typeId, proposed = properties - protected,
                 proposedProtected = protected.intersect(properties.keys),
                 proposedRelations = content.proposedRelations.takeIf { it.isNotEmpty() })
-            val rejection = RejectionTarget(caller, AUDIT_CREATE, command.typeId, objectId = null, auditDraft = leading?.auditDraft)
+            val rejection = ObjectRejectionTarget(caller, clock, effectIds, AUDIT_CREATE, command.typeId,
+                objectId = null, auditDraft = leading?.auditDraft)
             val question = Question(leading?.permission ?: OBJECT_CREATE, resource)
             val questions = if (leading == null) writeQuestions(question, properties.keys) else listOf(question)
             try {
@@ -246,7 +242,7 @@ class ObjectComponent(
                 removals.map { (removal, found) ->
                     relationWriter.removal(tx, caller, removal.relationTypeId, question.resource, found)
                 }
-            val rejection = RejectionTarget(caller, AUDIT_UPDATE, command.typeId, command.objectId)
+            val rejection = ObjectRejectionTarget(caller, clock, effectIds, AUDIT_UPDATE, command.typeId, command.objectId)
             checkManaged(snapshot?.typeId, relationAuth, rejection)
             val recorded = questions + relationAuth.flatMap { it.questions }
             applyWrite(tx, handle, rejection, key, recorded, caller, content, protected, removals) { removed ->
@@ -258,7 +254,7 @@ class ObjectComponent(
     private fun additionContent(addition: RelationAddition): Map<String, String> =
         mapOf("relationTypeId" to addition.relationTypeId, "targetId" to addition.targetId.toString())
 
-    private fun checkManaged(typeId: String?, auth: List<RelationAuthorization>, rejection: RejectionTarget) {
+    private fun checkManaged(typeId: String?, auth: List<RelationAuthorization>, rejection: ObjectRejectionTarget) {
         if (typeId?.let(isManagedType) == true) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
         val relation = auth.mapNotNull { it.declaration }.firstOrNull(relationWriter::managed)
         if (relation != null) {
@@ -282,7 +278,7 @@ class ObjectComponent(
     }
 
     private fun applyWrite(
-        tx: Transaction, handle: WriteHandle, rejection: RejectionTarget, key: CommandKey,
+        tx: Transaction, handle: WriteHandle, rejection: ObjectRejectionTarget, key: CommandKey,
         questions: List<Question>, caller: Caller, content: ObjectCommandContent, protected: Set<String>,
         removals: List<Pair<RelationToRemove, RelationInstance?>> = emptyList(),
         write: WriteContext = writeContext(caller),
@@ -396,7 +392,7 @@ class ObjectComponent(
     private fun <T> mutation(
         tenantId: TenantId, readReplay: (String) -> T, work: (Transaction) -> T,
     ): T = try {
-        transaction(tenantId, work = work)
+        transactions.execute(tenantId, work = work)
     } catch (replay: ObjectCommandLedger.Replayed) {
         readReplay(replay.result)
     }
@@ -441,7 +437,7 @@ class ObjectComponent(
             val removal = relationWriter.prepareObjectRemoval(tx, tenantId, command.objectId, snapshot)
             val questions = listOf(Question("object.delete", resourceOf(command.typeId, removal.stored)))
             authorization.authorize(tx, caller, questions)
-            val rejection = RejectionTarget(caller, "OBJECT_DELETE", command.typeId, command.objectId)
+            val rejection = ObjectRejectionTarget(caller, clock, effectIds, "OBJECT_DELETE", command.typeId, command.objectId)
             checkManaged(snapshot?.typeId, emptyList(), rejection)
             if (snapshot == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             val deletion = removal.declarations ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -501,7 +497,7 @@ class ObjectComponent(
             val locked = relationWriter.lockCommandObjects(tx, tenantId, source, listOf(requested), emptyList())
             val stored = source?.let(locked::get)
             val authorized = relationWriter.addition(tx, caller, resourceOf(typeId, stored), requested)
-            val rejection = RejectionTarget(caller, "RELATION_CREATE", command.relationTypeId, null)
+            val rejection = ObjectRejectionTarget(caller, clock, effectIds, "RELATION_CREATE", command.relationTypeId, null)
             checkManaged(declaration?.sourceTypeId, listOf(authorized), rejection)
             if (declaration == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             if (stored == null) throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
@@ -541,7 +537,7 @@ class ObjectComponent(
             }
             val resource = resourceOf(typeId, source?.let(locked::get))
             val authorized = relationWriter.removal(tx, caller, command.relationTypeId, resource, stored)
-            val rejection = RejectionTarget(caller, "RELATION_DELETE", command.relationTypeId, command.relationId)
+            val rejection = ObjectRejectionTarget(caller, clock, effectIds, "RELATION_DELETE", command.relationTypeId, command.relationId)
             checkManaged(declaration?.sourceTypeId, listOf(authorized), rejection)
             if (declaration == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
             val relation = stored ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
@@ -570,16 +566,16 @@ class ObjectComponent(
     }
 
     private fun checkMutation(
-        tx: Transaction, caller: Caller, rejection: RejectionTarget, change: () -> MutationChange,
+        tx: Transaction, caller: Caller, rejection: ObjectRejectionTarget, change: () -> MutationChange,
     ) = checkMutation(tx, writeContext(caller), rejection, change)
 
     private fun checkMutation(
-        tx: Transaction, write: WriteContext, rejection: RejectionTarget, change: () -> MutationChange,
+        tx: Transaction, write: WriteContext, rejection: ObjectRejectionTarget, change: () -> MutationChange,
     ) {
         mutations.rejection(tx, write, change)?.let { throw rejection.of(it) }
     }
 
-    private fun checkActiveModel(tx: Transaction, caller: Caller, rejection: RejectionTarget) {
+    private fun checkActiveModel(tx: Transaction, caller: Caller, rejection: ObjectRejectionTarget) {
         try {
             if (catalog.activeModel(tx, TransactionScope.Tenant(caller.tenantId)) != null) {
                 throw rejection.of(ErrorCode.POLICY_UNAVAILABLE)
@@ -620,7 +616,7 @@ class ObjectComponent(
     }
 
     private fun <T> readTransaction(context: SecurityContext, tenantId: TenantId, read: (Transaction, Caller) -> T): T =
-        transaction(tenantId, readUnitOfWork) { tx ->
+        transactions.execute(tenantId, readUnitOfWork) { tx ->
             if (modelAttributeChecks) counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             read(tx, authorization.resolve(tx, context, LockMode.SHARED))
         }
@@ -739,75 +735,6 @@ class ObjectComponent(
         record(result)
         audit.append(tx, TransactionScope.Tenant(caller.tenantId), listOf(event))
         return result
-    }
-
-    /**
-     * Führt [work] aus. Eine Abweisung, die ein Audit verlangt, rollt die Transaktion zurück; danach schreibt eine neue
-     * Transaktion allein ihr Ereignis, und erst nach deren Commit erreicht der Code den Aufrufer (SPEC-442 Nr. 1).
-     * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
-     */
-    private fun <T> transaction(
-        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
-    ): T = try {
-        attempts(tenantId, source, work)
-    } catch (rejection: AuditedAuthorizationRejection) {
-        reject(tenantId, rejection.code, rejection.event)
-    } catch (rejection: AuditedRejection) {
-        reject(tenantId, rejection.code, rejection.event)
-    }
-
-    private fun reject(tenantId: TenantId, code: ErrorCode, event: AuditEventDraft): Nothing {
-        attempts(tenantId) { tx ->
-            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-            audit.append(tx, TransactionScope.Tenant(tenantId), listOf(mutations.rejectionEvent(tx, tenantId, event)))
-        }
-        throw BlfException(code)
-    }
-
-    private fun <T> attempts(
-        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
-    ): T {
-        var attempt = 1
-        while (true) {
-            try {
-                return source.execute(TransactionScope.Tenant(tenantId), work)
-            } catch (failed: TransactionFailed) {
-                if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) {
-                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-                }
-                attempt++
-            }
-        }
-    }
-
-    /** Abweisung einer Schreibanfrage, die ein Ereignis `REJECTED` verlangt (SPEC-123 e)). */
-    private class AuditedRejection(val code: ErrorCode, val event: AuditEventDraft) : RuntimeException(code.name)
-
-    /** Was ein Ereignis der Abweisung nennt: Aktion des Commands und Objektbezug, ohne Attributwerte. */
-    private inner class RejectionTarget(
-        private val caller: Caller,
-        private val action: String,
-        private val typeId: String,
-        private val objectId: UUID?,
-        private val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
-    ) {
-        fun of(code: ErrorCode, managedRelationType: String? = null): RuntimeException {
-            val event = AuditEventDraft(
-                tenantId = caller.tenantId,
-                auditId = effectIds(),
-                actor = Actor(caller.principal.issuer, caller.principal.principalId),
-                action = action,
-                objectRef = ObjectRef("OBJECT", managedRelationType ?: typeId,
-                    objectId?.takeIf { managedRelationType == null || managedRelationType == typeId }
-                        ?.toString().orEmpty(),
-                    null),
-                occurredAt = clock.now(),
-                correlationId = caller.call.correlationId,
-                outcome = "REJECTED",
-                reasonCode = code.name,
-            )
-            return AuditedRejection(code, auditDraft?.invoke(event) ?: event)
-        }
     }
 
     companion object {

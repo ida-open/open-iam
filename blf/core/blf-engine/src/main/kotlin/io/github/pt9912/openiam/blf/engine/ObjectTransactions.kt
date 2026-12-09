@@ -1,0 +1,104 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.util.UUID
+
+/** Transaktionsgrenze, Wiederholung und Abweisungs-Audit der Objekt- und Relationsports. */
+internal class ObjectTransactions(
+    private val unitOfWork: UnitOfWork,
+    private val counters: CounterStore,
+    private val audit: AuditWriter,
+    private val mutations: ObjectMutationHooks,
+    private val maxAttempts: Int,
+) {
+    init {
+        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
+    }
+
+    /**
+     * Führt [work] aus. Eine Abweisung, die ein Audit verlangt, rollt die Transaktion zurück; danach schreibt eine neue
+     * Transaktion allein ihr Ereignis, und erst nach deren Commit erreicht der Code den Aufrufer (SPEC-442 Nr. 1).
+     * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
+     */
+    fun <T> execute(
+        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+    ): T = try {
+        attempts(tenantId, source, work)
+    } catch (rejection: AuditedAuthorizationRejection) {
+        reject(tenantId, rejection.code, rejection.event)
+    } catch (rejection: AuditedRejection) {
+        reject(tenantId, rejection.code, rejection.event)
+    }
+
+    private fun reject(tenantId: TenantId, code: ErrorCode, event: AuditEventDraft): Nothing {
+        attempts(tenantId) { tx ->
+            counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            audit.append(tx, TransactionScope.Tenant(tenantId), listOf(mutations.rejectionEvent(tx, tenantId, event)))
+        }
+        throw BlfException(code)
+    }
+
+    private fun <T> attempts(
+        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+    ): T {
+        var attempt = 1
+        while (true) {
+            try {
+                return source.execute(TransactionScope.Tenant(tenantId), work)
+            } catch (failed: TransactionFailed) {
+                if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) {
+                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+                }
+                attempt++
+            }
+        }
+    }
+}
+
+/** Abweisung einer Schreibanfrage, die ein Ereignis `REJECTED` verlangt (SPEC-123 e)). */
+internal class AuditedRejection(val code: ErrorCode, val event: AuditEventDraft) : RuntimeException(code.name)
+
+/** Was ein Ereignis der Abweisung nennt: Aktion des Commands und Objektbezug, ohne Attributwerte. */
+internal class ObjectRejectionTarget(
+    private val caller: Caller,
+    private val clock: Clock,
+    private val effectIds: () -> UUID,
+    private val action: String,
+    private val typeId: String,
+    private val objectId: UUID?,
+    private val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
+) {
+    fun of(code: ErrorCode, managedRelationType: String? = null): RuntimeException {
+        val event = AuditEventDraft(
+            tenantId = caller.tenantId,
+            auditId = effectIds(),
+            actor = Actor(caller.principal.issuer, caller.principal.principalId),
+            action = action,
+            objectRef = ObjectRef("OBJECT", managedRelationType ?: typeId,
+                objectId?.takeIf { managedRelationType == null || managedRelationType == typeId }
+                    ?.toString().orEmpty(),
+                null),
+            occurredAt = clock.now(),
+            correlationId = caller.call.correlationId,
+            outcome = "REJECTED",
+            reasonCode = code.name,
+        )
+        return AuditedRejection(code, auditDraft?.invoke(event) ?: event)
+    }
+}
