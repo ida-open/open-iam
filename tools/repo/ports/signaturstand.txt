@@ -1071,6 +1071,19 @@ datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyV
 package io.github.pt9912.openiam.blf.api
 data object UndeterminedValue : TypedValue
 data class PseudonymizedValue(val form: String) : TypedValue
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PrincipalIdentity.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+import java.util.UUID
+data class ActorIdentities(val before: Map<UUID, Set<UUID>>, val after: Map<UUID, Set<UUID>>)
+interface PrincipalIdentity {
+fun resolve( tx: Transaction, tenantId: TenantId, principal: Actor, claimedIdentityId: String?, at: Instant, ): CallerIdentity?
+fun actorRecord(tx: Transaction, tenantId: TenantId, principal: Actor, at: Instant): ActorRecord
+fun requireDecisive(tx: Transaction, tenantId: TenantId, principal: Actor, at: Instant)
+fun samePerson(tx: Transaction, tenantId: TenantId, first: ActorRecord, second: ActorRecord): Boolean
+fun belongsTo( tx: Transaction, tenantId: TenantId, actor: ActorRecord, identityId: UUID, previousPersonId: UUID?, ): Boolean
+fun identitiesOfActors( tx: Transaction, tenantId: TenantId, actors: List<ActorRecord>, change: IdentityMembershipChange, ): List<ActorIdentities>
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Process.kt
 package io.github.pt9912.openiam.blf.api
 import java.util.UUID
