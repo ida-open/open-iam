@@ -8,9 +8,6 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
-import io.github.pt9912.openiam.blf.api.Managed
-import io.github.pt9912.openiam.blf.api.ObjectType
-import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -39,6 +36,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.iam.types.identity.OrgUnit
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -185,7 +183,7 @@ class RegistryObjectPortDurchstichTest {
             val inaccessible = context.copy(permissions = emptySet())
             val create = ObjectCreation("managed-create", MANAGED, managed.properties)
             val stale = ObjectUpdate("managed-update", MANAGED, managed.id, 0,
-                mapOf("externalId" to TypedValue.Text("changed")))
+                mapOf("name" to TypedValue.Text("changed")))
             assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { app.commands.create(inaccessible, create) }.code)
             assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { app.commands.update(inaccessible, stale) }.code)
             assertEquals(ErrorCode.MANAGED_TYPE_WRITE_REJECTED,
@@ -298,10 +296,7 @@ class RegistryObjectPortDurchstichTest {
     )
 
     private fun managed() = ObjectInstance(tenant, UUID.randomUUID(), MANAGED,
-        checkNotNull(registry.snapshot(MANAGED)).version, 1, mapOf(
-            "targetId" to TypedValue.Text("target"), "externalId" to TypedValue.Text("unchanged"),
-            "state" to TypedValue.Text("ACTIVE"), "serviceAccount" to TypedValue.Bool(false),
-        ))
+        checkNotNull(registry.snapshot(MANAGED)).version, 1, mapOf("name" to TypedValue.Text("Betrieb")))
 
     private fun database(name: String): String = installDerivedSchema(name, Referenzschema.registry(registry), work)
 
@@ -341,7 +336,7 @@ class RegistryObjectPortDurchstichTest {
                     }
                 })
             }
-            for (table in listOf("blf_outbox", "iam_provisioning_order", "rel_managed_probe_relation")) {
+            for (table in listOf("blf_outbox", "iam_provisioning_order", "rel_org_unit_parent")) {
                 statement.executeQuery("SELECT count(*) FROM $table").use { rows ->
                     assertTrue(rows.next())
                     assertEquals(0, rows.getInt(1))
@@ -355,13 +350,8 @@ class RegistryObjectPortDurchstichTest {
     }
 }
 
-private const val MANAGED = "managed_probe"
+private const val MANAGED = "org_unit"
 
 private object ManagedProbeTypes : TypeModuleProvider {
-    override val types: List<Class<*>> = listOf(ManagedProbe::class.java)
+    override val types: List<Class<*>> = listOf(OrgUnit::class.java)
 }
-
-@ObjectType(MANAGED)
-@Managed
-@Relation(id = "managed_probe_relation", target = "contract_object", min = 0)
-private data class ManagedProbe(val targetId: String, val externalId: String, val state: String, val serviceAccount: Boolean)

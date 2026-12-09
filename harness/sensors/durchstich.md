@@ -51,7 +51,8 @@ Die Probe prüft fehlende Startbindungen, den initialen Lifecycle, die erfasste 
 direkten Organisationsanlage und die Wartekante am Zähler. Der gebundene Anwendungsfall prüft die
 Berechtigung, erfasst die Anlage einer Wurzel und weist beim Replay eine einmalige Revision nach.
 Die erlaubte gewöhnliche Relation
-schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit.
+schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeugte
+d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität

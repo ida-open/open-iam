@@ -379,6 +379,7 @@ class RejectedModelLoad(val stand: RejectedStand, code: ErrorCode) : BlfExceptio
 data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)
 fun interface MutationParticipant {
 fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
+fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
 fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {}
 fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
@@ -649,7 +650,9 @@ fun receive(message: InboundMessage): IntakeResult
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Mutation.kt
 package io.github.pt9912.openiam.blf.api
-data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, )
+import java.util.UUID
+data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, val createsObject: Boolean = false, )
+data class MutationObjectReference(val typeId: String, val objectId: UUID)
 data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), )
 sealed interface MutationVerdict {
 data object Allow : MutationVerdict
@@ -657,6 +660,10 @@ data class Reject(val code: ErrorCode) : MutationVerdict
 }
 fun interface MutationGuard {
 fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
+}
+data class ManagedCreation( val typeId: String, val operation: String, val permission: String, val auditDraft: (AuditEventDraft) -> AuditEventDraft, )
+fun interface ManagedObjectCreator {
+fun create(context: SecurityContext, commandId: String, values: Map<String, ObjectValue>): ObjectWriteResult
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectValue.kt
 package io.github.pt9912.openiam.blf.api
@@ -721,7 +728,7 @@ val properties: Map<String, ObjectValue?>
 data class Create( override val typeId: String, override val schemaVersion: String?, override val properties: Map<String, ObjectValue>, ) : ObjectWriteChange
 data class Update( override val typeId: String, val objectId: UUID, val expectedVersion: Long, override val schemaVersion: String?, override val properties: Map<String, ObjectValue?>, ) : ObjectWriteChange
 }
-enum class WritePath { OBJECT_COMMAND }
+enum class WritePath { OBJECT_COMMAND, LEADING_MODULE }
 enum class WriteValidations { APPLY, NONE }
 data class WriteContext( val tenantId: TenantId, val causes: CauseSet, val actors: List<ActorRecord>, val correlationId: String, val path: WritePath, val validations: WriteValidations, val evaluations: List<AuditEvaluation>? = null, )
 interface WriteHandle {
