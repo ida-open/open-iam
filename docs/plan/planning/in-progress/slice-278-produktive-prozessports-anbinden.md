@@ -83,7 +83,10 @@ Der Prozesskern dieses Slice ergänzt beide Wartearten im Paketleser, im gebunde
 `wait_until` hält ihre Frist und `awaited`
 die vorgemerkten Ereignisse samt Verbrauch. Die neutrale Schemaressource `blf-process.yaml` erhält außerdem
 `execution_pending`, den Index dafür, den Index `(correlation_id, status)` sowie die Tabellen für `ExpectedEvent`
-und Korrelationssperren. Der `RecordStore` liefert Schlüssel- und Zeilensperre, bedingtes Schreiben, Einfügen je
+und Korrelationssperren. Der
+[Upgrade-Weg](../../../referenzanwendung/registry-text-upgrade.md#prozesswartezeiten-und-aufträge-nachrüsten)
+vergleicht den mit d-migrate ergänzten Altbestand gegen den Katalog derselben Tabellen nach einem Neuaufbau.
+Der `RecordStore` liefert Schlüssel- und Zeilensperre, bedingtes Schreiben, Einfügen je
 Schlüssel und begrenzte Abfragen und Löschung. Die Vorsortierung der Kandidaten und die Sperrfolge gelten auch
 bei der Instanzanlage und bei der Wiederaufnahme. Die Instanzabfrage nutzt den Primärschlüssel in UUID-Ordnung
 und bindet Cursor und UND-Filter an dieselbe Anfrage.

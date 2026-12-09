@@ -93,6 +93,22 @@ Sie prüft außerdem Initialisierungsgrenze, Sperrordnung und eine veränderte h
 Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
 Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisung ohne weitere Instanz dafür.
+Der gezielte Schrittaufruf lässt eine andere fällige Instanz unverändert. Im Adapterbetrieb liest ein Wake-Aufruf
+die festgeschriebene Vormerkung aus PostgreSQL. Konkurrierende Worker übernehmen dieselbe Generation einmal.
+Ein ausgefallener Aufruf bleibt bis zur Lease-Wiederaufnahme vorgemerkt. Der Fristfall liest vor und nach
+Fristende vorgemerkte Ereignisse über eine neue Prozesskomposition. Die mandantenübergreifende Bereinigung
+erreicht nach einem Speicherfehler den nächsten Mandanten und meldet anschließend den Fehler.
+Die Prozesslesesicht prüft Mandant und Objektleserecht, bindet
+den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
+Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
+Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht.
+Die Prozessvormerkung, der Broker-Eingang und die Bereinigung verwenden dieselbe konfigurierte Aufbewahrungsfrist.
+Der native Datensatz-Vorschritt und die von d-migrate erzeugte Prozessergänzung erhalten den Altbestand.
+Der Katalogvergleich erfasst die bestehenden und neu ergänzten Tabellen samt Spalten, Constraints und Indizes.
+
+Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
+Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
+Erneute Zustellung wiederholt keine Wirkung. Der Start mit Prozessrolle erfordert eine Brokerbindung.
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, alte Prüfwerte, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit.
@@ -146,3 +162,8 @@ Die Spezifikation führt die Verträge zu
 [RecordStore](../../spec/specification.md#spec-446--datensätze-und-recordstore),
 [Freigeber-Übernahme](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) und
 [Betreiberbindungen](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber).
+
+Der PostgreSQL-Durchstich für das Nachholen offener Neuberechnungen prüft fehlende und abgelaufene Outbox-Zeilen,
+eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zustellung. Er liest Aufträge, Urheber
+und berechnete Werte aus der produktiven Calculation-Komposition. Zwei Sperrproben beobachten die Quellreihenfolge
+nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne Quellenzeile.

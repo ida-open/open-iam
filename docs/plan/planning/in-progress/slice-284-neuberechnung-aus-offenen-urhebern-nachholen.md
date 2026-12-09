@@ -77,8 +77,23 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Hintergrundarbeit, Outbox und offene Urheber | update | Nachholen bei fehlendem und bei abgelaufenem Ereignis |
+| `blf-engine`, Scheduler und Worker | update | Nachholen aus offenen Änderungen und periodischer Lauf |
+| Referenzkomposition | update | Frist des Broker-Eingangs, Gruppenlimit, Bindung des Workports |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+
+
+Eine Fälligkeitsgruppe enthält höchstens die konfigurierte Zahl offener Änderungen. Der BackgroundWork-Port sucht
+seitenweise und prüft die gespeicherte Outbox-Frist. Nach dem geteilten Rechtezähler sperrt sie den Mandantensatz
+für die Gruppe exklusiv. Der Satz schützt auch Änderungen ohne Quellenzeile. Anschließend nimmt sie die
+Objektsperren in der Reihenfolge von Typ und Kennung. Alle Eingaben einer Änderung erhalten im selben Commit
+dieselbe Liste ihrer Aufträge.
+Der Worker beginnt das Nachholen beim Start und ruft anschließend die fälligen Gruppen nach SPEC-419 auf.
+
+Der PostgreSQL-Fall verwendet die produktive Calculation-Komposition. Der vollständige E2E-042 verbleibt in §2.
+Sein Rechteentzug benötigt die bereitgestellte rechtewirksame Relationsmutation und das aktive Modell aus
+[Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+[Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Der Nachweis aus §2 verlangt außerdem
+den produktiv gebundenen Prozesseingang für `ObjectChanged.v2`.
 
 ## 4. Trigger
 
