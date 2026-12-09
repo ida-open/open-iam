@@ -230,7 +230,7 @@ internal class PackageApprovals(
 
     /**
      * Beim Laden (SPEC-041 d), SPEC-185 Anm. 2): Bindung und jede festgehaltene Unterschrift gegen die
-     * Schlüsselhistorie.
+     * Schlüsselhistorie. Je historischer Version gilt für diesen Aufruf die zuerst gelesene Liste.
      */
     fun checkLoad(
         tx: Transaction, tenantId: TenantId, stand: RuleStand, received: ReceivedApproval, requireApprover: Boolean,
@@ -241,22 +241,22 @@ internal class PackageApprovals(
         ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Unterschrift fehlt")
         }
+        val histories = mutableMapOf<Long, List<AllowlistEntry>>()
         received.signatures.forEach { signature ->
             val bytes = tuple(stand, received, signature).bytes(signature.role, signature.signedAt)
-            checkHistoricalSignature(tx, tenantId, signature, bytes)
+            val version = signature.allowlistVersion
+            val entries = if (version == null) legacyKeys(tenantId) else histories.getOrPut(version) {
+                allowlist?.historical(tx, tenantId, version)?.entries.orEmpty()
+            }
+            checkHistoricalSignature(signature, bytes, entries)
         }
     }
 
     private fun checkHistoricalSignature(
-        tx: Transaction,
-        tenantId: TenantId,
         signature: ReceivedSignature,
         bytes: ByteArray,
+        entries: List<AllowlistEntry>,
     ) {
-        val version = signature.allowlistVersion
-        val entries = if (version == null) legacyKeys(tenantId) else {
-            allowlist?.historical(tx, tenantId, version)?.entries.orEmpty()
-        }
         val candidates = if (allowlist == null) {
             listOfNotNull(entries.singleOrNull { it.keyId == signature.keyId })
         } else {
