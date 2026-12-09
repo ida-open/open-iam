@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-001 · SPEC-186 · SPEC-254 · SPEC-255 · SPEC-443 · SPEC-460 · SPEC-461 · SPEC-466
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-285`).
 
 **Autor:** Codex. **Datum:** 2026-12-09.
 
