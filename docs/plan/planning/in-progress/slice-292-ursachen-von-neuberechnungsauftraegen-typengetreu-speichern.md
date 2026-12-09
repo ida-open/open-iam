@@ -45,7 +45,8 @@ und das neutrale Schema übernimmt vorhandene UUID-Aufträge verlustfrei.
 **Abgrenzung**
 
 - Aktivierungsworker, historischer Katalog-Lookup nach Aktivierungsfolge und Urheberbindung bleiben in
-  [slice-283](../open/slice-283-regelaktivierung-in-gruppen-abarbeiten.md). Dieser Slice stellt den benutzbaren Speicher bereit.
+  [slice-283](../open/slice-283-regelaktivierung-in-gruppen-abarbeiten.md).
+  Dieser Slice stellt den benutzbaren Speicher bereit.
 - `OpenInputCause` behält UUID-Kennungen. Sein Vertrag führt Objekt-, Relations- und Ruheeintragsursachen.
 - Die Registry-Textmigration hat ihr eigenes Baseline-Paar. Ihre zugelassenen Planoperationen und die
   Laufzeitabbildung gewöhnlicher Objekttexte folgen weiter
