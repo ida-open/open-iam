@@ -111,7 +111,7 @@ vergessen wird.
 | [slice-310](open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
 | [slice-311](open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) | Ladeaudit in Prozess und Aktivierungsarbeit | SPEC-041, SPEC-442 |
 | [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
-| [slice-313](next/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) | Rückkehrbereiche bei der Paketzulassung | SPEC-401, SPEC-462 |
+| [slice-313](in-progress/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) | Rückkehrbereiche bei der Paketzulassung | SPEC-401, SPEC-462 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -134,7 +134,7 @@ vergessen wird.
   für Prozessschritt und Aktivierungsarbeit.
 - [Slice 312](open/slice-312-produktive-prozessausdruecke-anbinden.md) vervollständigt den Prozesskontext für R-19
   um Relationen und frühere Regelergebnisse als Werte.
-- [Slice 313](next/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) trägt die Prüfung bei
+- [Slice 313](in-progress/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) trägt die Prüfung bei
   der Paketzulassung nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
   Die produktive Standwahl liegt bei
   [Slice 057](in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
