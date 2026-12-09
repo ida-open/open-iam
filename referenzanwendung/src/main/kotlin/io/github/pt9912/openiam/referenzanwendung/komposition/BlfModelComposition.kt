@@ -66,8 +66,13 @@ class BlfModelComposition(
     val persistence: PersistenceSettings = PersistenceSettings(),
     lease: (() -> Connection) -> () -> Connection = { it },
     workerCatalog: (CatalogView) -> CatalogView = { it },
+    eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
+    init {
+        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+    }
+
     private val pool = PostgresConnectionPool(connections, persistence)
     val unitOfWork = PostgresUnitOfWork(lease(pool))
     val tenants = PostgresTenantRegistry()
@@ -95,6 +100,7 @@ class BlfModelComposition(
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,
+        groupSize = eventCausesCleanupBatchSize,
     )
     private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { tx, tenant ->

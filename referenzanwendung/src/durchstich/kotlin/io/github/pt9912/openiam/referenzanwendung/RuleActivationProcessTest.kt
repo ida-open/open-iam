@@ -14,7 +14,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
-import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
@@ -40,7 +39,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** E2E-053 Lauf 2 mit Beendigung des Prozesses nach der ersten festgeschriebenen Gruppe. */
 class RuleActivationProcessTest {
-    private val groupSize = RuleActivationWork.DEFAULT_GROUP_SIZE
+    private val groupSize = 2
     private val firstIds = (1L..(groupSize + 1L)).map { UUID(0, it) }
     private val secondId = UUID(1, 0)
     private val tenant = TenantId("activation-process")
@@ -80,6 +79,7 @@ class RuleActivationProcessTest {
             partial.kill()
         }
         assertNotEquals(0, partial.process.exitValue())
+        assertNotEquals(CHILD_TIMEOUT_EXIT, partial.process.exitValue(), "Die Kindfrist ist vor dem Prozessabbruch abgelaufen")
 
         val restarted = start(work, url, "restart")
         try {
@@ -104,7 +104,7 @@ class RuleActivationProcessTest {
     }
 
     private fun prepare(url: String, registry: TypeRegistry): Pair<RuleStand, RuleStand> =
-        activationComposition(url, registry).use { app ->
+        activationComposition(url, registry, groupSize).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.now()))
             }
@@ -140,7 +140,7 @@ class RuleActivationProcessTest {
         val log = work.resolve("$phase.log")
         val process = ProcessBuilder(
             java.toString(), "-Xms24m", "-Xmx192m", "-XX:ActiveProcessorCount=2", "-cp", classpath,
-            RuleActivationChild::class.java.name, phase, tenant.value, marker.toString(),
+            RuleActivationChild::class.java.name, phase, tenant.value, marker.toString(), groupSize.toString(),
         ).redirectErrorStream(true).redirectOutput(log.toFile())
         process.environment()["OPENIAM_ACTIVATION_PROBE_JDBC"] = url
         return Child(process.start(), marker, log)
@@ -172,10 +172,11 @@ class RuleActivationProcessTest {
 object RuleActivationChild {
     @JvmStatic
     fun main(args: Array<String>) {
-        val (phase, tenantKey, markerFile) = args
+        enforceDeadline()
+        val (phase, tenantKey, markerFile, configuredGroupSize) = args
         val url = checkNotNull(System.getenv("OPENIAM_ACTIVATION_PROBE_JDBC"))
         val tenant = TenantId(tenantKey)
-        activationComposition(url, activationRegistry()).use { app ->
+        activationComposition(url, activationRegistry(), configuredGroupSize.toInt()).use { app ->
             when (phase) {
                 "first" -> {
                     val group = app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(tenant))
@@ -183,11 +184,23 @@ object RuleActivationChild {
                     val temporary = marker.resolveSibling("${marker.fileName}.tmp")
                     Files.writeString(temporary, "${ProcessHandle.current().pid()} ${group.processed} ${group.more}")
                     Files.move(temporary, marker, StandardCopyOption.ATOMIC_MOVE)
-                    CountDownLatch(1).await()
+                    CountDownLatch(1).await(CHILD_DEADLINE_SECONDS, TimeUnit.SECONDS)
+                    error("Der Elternprozess hat die erste JVM nicht beendet")
                 }
                 "restart" -> finish(app, tenant)
                 else -> error("Unbekannte Phase $phase")
             }
+        }
+    }
+
+    private fun enforceDeadline() {
+        // Die Frist gilt auch beim Blockieren eines JDBC-Aufrufs oder beim Schließen des Workers.
+        Thread({
+            TimeUnit.SECONDS.sleep(CHILD_DEADLINE_SECONDS)
+            Runtime.getRuntime().halt(CHILD_TIMEOUT_EXIT)
+        }, "activation-probe-deadline").apply {
+            isDaemon = true
+            start()
         }
     }
 
@@ -204,9 +217,13 @@ object RuleActivationChild {
             worker.lastFailure.get()?.let { throw it }
         }
     }
+
+    private const val CHILD_DEADLINE_SECONDS = 120L
 }
+
+private const val CHILD_TIMEOUT_EXIT = 124
 
 private fun activationRegistry(): TypeRegistry = TypeRegistry.register(listOf(RuleActivationPostgresTest.Types()))
 
-private fun activationComposition(url: String, registry: TypeRegistry) =
-    Basiskomposition({ DriverManager.getConnection(url) }, registry = registry)
+private fun activationComposition(url: String, registry: TypeRegistry, groupSize: Int) =
+    Basiskomposition({ DriverManager.getConnection(url) }, registry = registry, eventCausesCleanupBatchSize = groupSize)

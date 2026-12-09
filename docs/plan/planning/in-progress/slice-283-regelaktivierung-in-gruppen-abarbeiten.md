@@ -84,8 +84,8 @@ Aussagen-Berührung steht hier gar nicht.
   Ein Gegenfall ändert in der echten historischen Quittung nur die kanonischen Bytes. Der Worker meldet
   `PERSISTENCE_UNAVAILABLE` und lässt Cursor, Versionen und Neuberechnungsaufträge unverändert.
 - Die Seite des Typs beginnt hinter dem gespeicherten Cursor. Compare-and-Set auf die Auftragsversion und die
-  Einfügungen gehören zur selben Transaktion. Eine weitere gelesene Kennung entscheidet, ob die letzte Gruppe
-  erreicht ist. Der Worker übernimmt den gespeicherten Urhebersatz und verwendet typisierte Textursachen.
+  Einfügungen gehören zur selben Transaktion. Bei einer vollen Gruppe prüft der Worker, ob hinter dem Cursor
+  noch eine Kennung steht. Der Worker übernimmt den gespeicherten Urhebersatz und verwendet typisierte Textursachen.
   Zwei Worker lesen in der Konkurrenzprobe denselben Startcursor. Nach dem verlorenen Compare-and-Set liest
   der zweite die offenen Aufträge neu. In den Bestandsfällen zu Objektänderungen endet die erste Aktivierung
   im leeren Mandanten vor der Objektanlage. Der öffentliche Worker verwendet das Initialisierungsflag seiner
@@ -93,7 +93,8 @@ Aussagen-Berührung steht hier gar nicht.
 - E2E-053 Lauf 2 beendet die erste Test-JVM nach beobachtetem Commit der ersten Gruppe. Eine zweite JVM öffnet
   dieselbe PostgreSQL-Datenbank mit frischen Verbindungen und startet den öffentlichen periodischen Worker ohne
   erneute Paketaktivierung. Die Probe belegt Cursor und Teilbestand vor dem Abbruch und die vollständige Anlage
-  pro Typ und Stand nach dem Neustart.
+  pro Typ und Stand nach dem Neustart. Beide JVMs erhalten dieselbe kleine Größe für
+  `EVENT_CAUSES_CLEANUP_BATCH_SIZE`. Eine absolute Frist beendet ein Kind auch bei hängendem Datenbankzugriff.
 - Die neutrale Komposition kennt die belegten Principals. Der Plantrigger für `onlyBy` ist die Anbindung einer
   Personenauflösung an `PackageApprovals`. `ReceivedSignature` trägt dann die belegte Identitäts- und Personenbindung
   beim Empfang je Rolle und Schlüssel. Vor Aktivierung vergleicht der Katalog die gespeicherten Bindungen und die

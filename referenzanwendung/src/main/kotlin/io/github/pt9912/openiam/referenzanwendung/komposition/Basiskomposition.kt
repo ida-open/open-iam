@@ -134,8 +134,13 @@ class Basiskomposition(
     sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
     targetRemoval: TargetRemovalParticipant? = null,
     registry: TypeRegistry? = null,
+    eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
 ) : AutoCloseable {
+    init {
+        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+    }
+
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
@@ -176,6 +181,7 @@ class Basiskomposition(
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
+        groupSize = eventCausesCleanupBatchSize,
     )
     private val stands = RuleStands(workerCatalog(catalog), AssignmentGate.DECLARATIONS)
 
@@ -197,7 +203,8 @@ class Basiskomposition(
     /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
     val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
-        processAudit, clock, ledger = ledger, counters = counters, eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
+        processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
+        eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
     )
 
     private val objects = ObjectComponent(
