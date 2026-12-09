@@ -97,6 +97,10 @@ den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audi
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.
 Eine Wake-Quittung trifft auf eine neuere Cancellation-Vormerkung, die anschließend an den Adapter geht.
 
+Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
+Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
+Erneute Zustellung wiederholt keine Wirkung. Der Start mit Prozessrolle erfordert eine Brokerbindung.
+
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, alte Prüfwerte, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit.
 Eine Rollenprobe bindet den Adapter über dieselbe Typdeklaration. Sie prüft die gesperrte Aufnahme vor

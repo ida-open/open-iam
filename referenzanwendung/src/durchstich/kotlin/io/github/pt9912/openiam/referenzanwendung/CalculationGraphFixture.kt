@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.ProcessInstanceFilter
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 internal class CalculationGraphFixture(
     database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false, leafRule: Boolean = false,
+    private val processEventsFromBroker: Boolean = false,
 ) : AutoCloseable {
     private val registry = Basiskomposition.registry(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
@@ -45,8 +47,9 @@ internal class CalculationGraphFixture(
     val app = Basiskomposition(
         { DriverManager.getConnection(url) },
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
-            listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) },
-        registry = registry,
+            listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
+            if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
+        registry = registry, processEventsFromBroker = processEventsFromBroker,
         calculationMessaging = if (broker) CalculationMessaging(publisher, BrokerSignalsProbe()) else null,
     )
     val commands = app.commands
@@ -91,12 +94,15 @@ internal class CalculationGraphFixture(
         outbox.unsent(tx, TENANT, null, 100).filter { it.aggregateId == cause }
     }
 
-    fun deliver(row: OutboxEntry, sent: Boolean = true): IntakeResult {
+    fun deliver(row: OutboxEntry, sent: Boolean = true, subscription: String = SUBSCRIPTION): IntakeResult {
         if (sent) inTenant(TENANT) { tx -> outbox.markSent(tx, TENANT, row.eventId, Instant.now()) }
         return checkNotNull(app.calculationIntake).receive(
-            SUBSCRIPTION, InboundMessage(row.type, row.headers, row.body),
+            subscription, InboundMessage(row.type, row.headers, row.body),
         )
     }
+
+    fun processes(tenant: TenantId = TENANT) =
+        app.processQueries.list(caller(tenant = tenant), ProcessInstanceFilter(definitionId = PROCESS)).items
 
     fun list(tenant: TenantId = TENANT) = inTenant(tenant) { tx -> jobs.list(tx, tenant, null, null, null, 100) }
 
@@ -139,8 +145,12 @@ internal class CalculationGraphFixture(
               "attributeId":"$attribute","value":{"op":"attr","source":"resource","name":"name","path":[$jsonPath]}}}"""
         }
         val schemas = CanonicalJson.write(if (leafRule) listOf(TYPE, LEAF) else listOf(TYPE))
+        val processes = if (processEventsFromBroker) """
+            ,"processes":[{"id":"$PROCESS","trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"UPDATED"},
+              "steps":[{"stepId":"warten","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}]
+        """.trimIndent() else ""
         return """{"formatVersion":"1","packageId":"route","version":"1","schemaRefs":$schemas,
-          "rules":[${rules.joinToString(",")}]}""".trimIndent().encodeToByteArray()
+          "rules":[${rules.joinToString(",")}]$processes}""".trimIndent().encodeToByteArray()
     }
 
     private data class Link(val number: Int, val type: String, val source: Int, val target: Int)
@@ -174,6 +184,8 @@ internal class CalculationGraphFixture(
         const val LEAF = "calculationleaf"
         const val LEAF_LINK = "calc_leaf"
         const val SUBSCRIPTION = "blf_referenzanwendung_recalculation"
+        const val PROCESS_SUBSCRIPTION = "blf_referenzanwendung_process"
+        private const val PROCESS = "route-broker"
         val TENANT = TenantId("berechnung")
         val FOREIGN = TenantId("andere_berechnung")
         private val OPERATIONS =

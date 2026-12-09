@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
 import io.github.pt9912.openiam.blf.api.ProcessStepPort
@@ -65,6 +66,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistr
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
@@ -154,6 +156,9 @@ class Basiskomposition(
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+        if (processEventsFromBroker && calculationMessaging == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MessageIntakePort")
+        }
     }
 
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
@@ -215,9 +220,8 @@ class Basiskomposition(
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, processAudit)
 
     /**
-     * Schreiber der Ereignisse für alle Module: hängt an die Outbox an und ruft im selben Commit den Prozesskern. Der
-     * Kern hält die Handler der Zuweisungsschranke, die Schranke diesen Schreiber; [ProcessStarter] zeigt deshalb erst
-     * beim Aufruf auf [processes].
+     * Hängt für alle Module an die Outbox an. Ohne Broker-Prozessrolle beginnt die Prozessverarbeitung im selben
+     * Commit. Der gebundene [ProcessStarter] greift beim Aufruf auf [processes] zu.
      */
     private val events = OutboxEventWriter(outbox, if (processEventsFromBroker) null else
         ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
@@ -227,7 +231,7 @@ class Basiskomposition(
         objectStore, relations, records, events, processAudit, assignmentParticipant ?: desiredState, clock,
     )
 
-    /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
+    /** Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb. */
     val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
         processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
@@ -246,7 +250,7 @@ class Basiskomposition(
     }
 
     /** Anschluss der Prozessrolle für die verifizierte Nachricht in der Empfangstransaktion. */
-    val processBrokerHandler: BrokerRoleHandler? = if (!processEventsFromBroker) null else
+    private val processBrokerHandler: BrokerRoleHandler? = if (!processEventsFromBroker) null else
         BrokerRoleHandler { tx, event ->
             processes.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
             IntakeResult.ACKNOWLEDGE
@@ -255,16 +259,19 @@ class Basiskomposition(
     private val scheduler = RecalculationScheduler(
         stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
     )
-    private val calculationReception = calculationMessaging?.let { messaging ->
-        val role = CalculationBrokerRole(counters, tenants, objectStore, scheduler)
-        CalculationReception(messaging, installationId, AssignmentGate.DECLARATIONS, role, unitOfWork, outbox, clock)
+    private val brokerReception = calculationMessaging?.let { messaging ->
+        val roles = buildMap {
+            put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
+            processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
+        }
+        ReferenceBrokerReception(messaging, installationId, AssignmentGate.DECLARATIONS, roles, unitOfWork, outbox, clock)
     }
 
-    /** Der Adapter liefert seine unveränderte Nachricht an diesen Eingang. */
-    val calculationIntake: MessageIntakePort? = calculationReception?.port
+    /** Der Adapter liefert seine unveränderte Nachricht mit dem registrierten Abonnement an diesen Eingang. */
+    val calculationIntake: MessageIntakePort? = brokerReception?.port
 
-    /** Die Brokerprüfung kann nach einer vorübergehenden Nichterreichbarkeit wiederholt werden. */
-    fun verifyCalculationBroker(): BrokerVerdict? = calculationReception?.verifyBroker()
+    /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
+    fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
@@ -299,7 +306,7 @@ class Basiskomposition(
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
     override fun close() {
         initialized.set(false)
-        calculationReception?.close()
+        brokerReception?.close()
         pool.close()
     }
 
@@ -323,7 +330,7 @@ class Basiskomposition(
     init {
         try {
             processes.restoreExecutions()
-            calculationReception?.start()
+            brokerReception?.start()
             initialized.set(true)
         } catch (failure: RuntimeException) {
             close()
