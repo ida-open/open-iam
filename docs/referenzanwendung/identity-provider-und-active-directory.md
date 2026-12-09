@@ -209,10 +209,13 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
 `Basiskomposition.identityReads(lookupKeys)` bindet den Lesepfad an die Schlüsselverwahrung
 der betreibenden Anwendung. Übergeben Sie eine Umsetzung von `LookupKeyProvider` mit getrennten
 Schlüsseln je Mandant. Die Komposition gibt den so geschützten Objektleseport sowie die internen
-Principal- und Ruhensleser zurück. Voraussetzung sind das abgeleitete Modulschema von
-`open-iam-identity` und vorhandene Zuordnungen.
+Principal- und Ruhensleser zurück. Das Profil setzt die Typregistratur der Basiskomposition,
+das abgeleitete Modulschema von `open-iam-identity` und erfasste Mandantenzeitzonen voraus.
+Eine fehlende Typregistratur meldet die Bindung mit `PORT_NOT_CONFIGURED`.
 
 Der Objektlesepfad löst die aktuelle Zuordnung im Mandanten vor der Policy-Abfrage auf. Eine
 abweichende Angabe der Identität ergibt `IDENTITY_CONTEXT_MISMATCH`. Ein gelöschtes Ziel, eine
-inaktive Identität oder ein fälliger Austritt ergeben `ACCESS_DENIED`. Bei einem fehlenden
-Suchschlüssel einer anonymisierten Zuordnung oder ruhenden Stellung gilt `PRINCIPAL_KEY_UNAVAILABLE`.
+inaktive Identität oder ein fälliger Austritt ergeben `ACCESS_DENIED`. Der Lesepfad verwendet
+für aktive Identitäten die gespeicherte Mandantenzeitzone. Fehlt der Satz oder enthält er eine
+unbekannte Zone, meldet er `PERSISTENCE_UNAVAILABLE`. Bei einem fehlenden Suchschlüssel einer
+anonymisierten Zuordnung oder ruhenden Stellung gilt `PRINCIPAL_KEY_UNAVAILABLE`.
