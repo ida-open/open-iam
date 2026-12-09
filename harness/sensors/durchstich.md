@@ -67,6 +67,8 @@ Aktivierung eines Folgestands ohne diese Definition bleibt die nächste Zuweisun
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, alte Prüfwerte, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit.
+Eine Rollenprobe bindet den Adapter über dieselbe Typdeklaration und prüft die gesperrte Aufnahme vor
+erfolgreicher Brokerprüfung.
 Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neuberechnungsanschlüsse.
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.

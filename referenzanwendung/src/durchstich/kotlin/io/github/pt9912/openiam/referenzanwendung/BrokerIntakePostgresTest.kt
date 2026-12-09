@@ -1,13 +1,17 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BrokerConsumers
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
+import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InitializationRequest
+import io.github.pt9912.openiam.blf.api.InitializationParticipant
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.LocalEventConsumer
 import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -18,6 +22,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CAUSES
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.CONSUMER
+import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.DECLARED
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.OBJECT
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.OCCURRED
 import io.github.pt9912.openiam.referenzanwendung.BrokerIntakePostgresFixture.Companion.OTHER
@@ -129,8 +134,17 @@ class BrokerIntakePostgresTest {
         rejection(fixture, port, PROCESS, InboundMessage("unregistered-type", message.headers, message.body),
             "unreadable", "unreadable")
 
-        fixture.storedDigest(message, null)
+        fixture.storedDigest(message, "wrong-digest-in-persistence")
         rejection(fixture, port, PROCESS, message, "EVENT_MESSAGE_MISMATCH", OBJECT)
+        val withoutDigest = object : OutboxStore by fixture.outbox {
+            override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID) =
+                fixture.outbox.trace(tx, tenantId, eventId)?.copy(messageDigest = null)
+        }
+        val portWithoutDigest = fixture.port(
+            mapOf(BrokerKernelRole.PROCESS to fixture.handler("process")), adapter = withoutDigest,
+        )
+        portWithoutDigest.startWorkers()
+        rejection(fixture, portWithoutDigest, PROCESS, message, "EVENT_MESSAGE_MISMATCH", OBJECT)
         fixture.unreadableCauses(message)
         rejection(fixture, port, PROCESS, InboundMessage(OBJECT, message.headers, altered), "CAUSES_MISSING", OBJECT)
         assertEquals(0L, fixture.committed("process"))
@@ -190,7 +204,7 @@ class BrokerIntakePostgresTest {
         val valid = InitializationRequest(brokerConsumers = BrokerConsumers(listOf("first", "second")))
         val binding = BrokerIntakePostgresFixture.binding(emptyMap(), valid, listOf(first, second))
         assertEquals(mapOf(CONSUMER to listOf(OBJECT, OTHER).sorted()),
-            binding.subscriptions().associate { it.name to it.types })
+            binding.verification(Durability.REQUIRED).subscriptions.associate { it.name to it.types })
         val invalid = listOf(null, listOf("first"), listOf("first", "unexpected"), listOf("first", "first"))
         for (ids in invalid) {
             val request = InitializationRequest(brokerConsumers = ids?.let(::BrokerConsumers))
@@ -300,6 +314,42 @@ class BrokerIntakePostgresTest {
         assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, message))
         assertEquals(2L, fixture.committed("process"))
         assertTrue(fixture.observed.counts.isEmpty())
+    }
+
+
+    @Test
+    fun `Brokeradapter verifiziert die gemeinsame Typmenge vor der Empfangsfreigabe`() {
+        val fixture = BrokerIntakePostgresFixture(url, "intake-broker-binding")
+        val message = fixture.message(DECLARED)
+        val port = fixture.port(mapOf(
+            BrokerKernelRole.PROCESS to fixture.handler("process"),
+            BrokerKernelRole.RECALCULATION to fixture.handler("recalculation"),
+        ), verified = false)
+        val intake: MessageIntakePort = port
+        val lifecycle: InitializationParticipant = port
+        val adapter = ProbeBrokerPublisher(BrokerVerdict.UNREACHABLE)
+        val before = fixture.connections.get()
+
+        lifecycle.startWorkers()
+        assertEquals(BrokerVerdict.UNREACHABLE, port.verifyBroker(adapter, Durability.REQUIRED))
+        assertEquals(IntakeResult.RETRY, intake.receive(PROCESS, message))
+        assertEquals(before, fixture.connections.get())
+
+        adapter.verdict = BrokerVerdict.VERIFIED
+        assertEquals(BrokerVerdict.VERIFIED, port.verifyBroker(adapter, Durability.REQUIRED))
+        val verification = adapter.requests.last()
+        assertEquals(Durability.REQUIRED, verification.durability)
+        assertEquals(
+            mapOf(PROCESS to listOf(OBJECT, RELATION, OTHER, DECLARED).sorted(),
+                RECALCULATION to listOf(OBJECT, RELATION).sorted()),
+            verification.subscriptions.associate { it.name to it.types },
+        )
+        assertEquals(IntakeResult.ACKNOWLEDGE, intake.receive(PROCESS, message))
+        assertEquals(IntakeResult.ACKNOWLEDGE, intake.receive(RECALCULATION, message))
+        assertEquals(1L, fixture.committed("process"))
+        assertEquals(0L, fixture.committed("recalculation"))
+        lifecycle.stopWorkers()
+        assertEquals(IntakeResult.RETRY, intake.receive(PROCESS, message))
     }
 
 

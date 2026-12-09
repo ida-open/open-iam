@@ -1,16 +1,23 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
+import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.LocalEventConsumer
 import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -80,9 +87,10 @@ internal class BrokerIntakePostgresFixture(private val url: String, name: String
         consumers: List<LocalEventConsumer> = emptyList(),
         adapter: OutboxStore = outbox,
         work: UnitOfWork = unit,
+        verified: Boolean = true,
     ): BrokerMessageIntake = BrokerMessageIntake(
         binding(handlers, request, consumers), work, adapter, { now }, observed,
-    )
+    ).also { if (verified) it.verifyBroker(ProbeBrokerPublisher(), Durability.REQUIRED) }
 
     fun markSent(message: InboundMessage) {
         unit.execute(scope) { assertTrue(outbox.markSent(it, tenant, eventId(message), now)) }
@@ -94,11 +102,11 @@ internal class BrokerIntakePostgresFixture(private val url: String, name: String
         update(message, "causes", "{}")
     }
 
-    fun storedDigest(message: InboundMessage, value: String?) {
+    fun storedDigest(message: InboundMessage, value: String) {
         update(message, "message_digest", value)
     }
 
-    private fun update(message: InboundMessage, column: String, value: String?) {
+    private fun update(message: InboundMessage, column: String, value: String) {
         connection().use { database ->
             database.prepareStatement("UPDATE blf_outbox SET $column = ? WHERE tenant_id = ? AND event_id = ?").use {
                 it.setString(1, value)
@@ -131,6 +139,7 @@ internal class BrokerIntakePostgresFixture(private val url: String, name: String
         const val OBJECT = "ObjectChanged.v2"
         const val RELATION = "RelationChanged.v2"
         const val OTHER = "RoleAssignmentChanged.v1"
+        const val DECLARED = "ReferenceNotice.v1"
         const val RECALCULATION = "blf_Broker_Probe_recalculation"
         const val PROCESS = "blf_Broker_Probe_process"
         const val CONSUMER = "blf_Broker_Probe_consumer"
@@ -143,7 +152,11 @@ internal class BrokerIntakePostgresFixture(private val url: String, name: String
             handlers: Map<BrokerKernelRole, BrokerRoleHandler>,
             request: InitializationRequest,
             consumers: List<LocalEventConsumer>,
-        ) = BrokerIntakeBinding(INSTALLATION, setOf(OBJECT, RELATION, OTHER), request, handlers, consumers)
+        ) = BrokerIntakeBinding(INSTALLATION, DECLARATIONS, request, handlers, consumers)
+
+        private val DECLARATIONS = ProcessDeclarations(
+            emptyList(), listOf(EventTypeDeclaration(OTHER, declared = false), EventTypeDeclaration(DECLARED, declared = true)),
+        )
     }
 }
 
@@ -166,4 +179,15 @@ internal class BrokerSignalsProbe : ObservabilityPort {
     override fun record(name: String, value: Double, attributes: Map<String, String>) = error("Keine Zeitmetrik")
     override fun gauge(name: String, read: () -> List<Sample>) = error("Keine Momentmetrik")
     override fun currentTraceContext() = null
+}
+
+internal class ProbeBrokerPublisher(var verdict: BrokerVerdict = BrokerVerdict.VERIFIED) : MessagePublisher {
+    val requests = mutableListOf<BrokerVerification>()
+
+    override fun verify(request: BrokerVerification): BrokerVerdict {
+        requests += request
+        return verdict
+    }
+
+    override fun publish(message: OutboundMessage) = error("Kein ausgehender Versand im Eingangstest")
 }

@@ -230,11 +230,21 @@ abzuholen und zu bestätigen, und dass keine andere Dienstidentität die Antwort
 
 ### Nachrichteneingang im Kern
 
-Eine Brokerkomposition bindet `BrokerIntakeBinding` zur Konfigurationsphase und
-`BrokerMessageIntake` als `MessageIntakePort` und `InitializationParticipant`. Die Bindung liefert dem
-Adapter die Abonnementnamen und Typmengen zur Prüfung. Sie führt `process` und `recalculation`
-ausschließlich für gebundene Fachhandler. Der Start und Stopp der Aufnahme folgen den Lebenszyklussignalen.
-Der Adapter beginnt den Empfang nach erfolgreicher Brokerprüfung.
+Eine Brokerkomposition erstellt `BrokerIntakeBinding` in der Konfigurationsphase mit der
+Installationskennung, den Modul- und Anwendungsdeklarationen für Prozessereignisse, der
+Initialisierungsanfrage und den gebundenen Handlern. Sie übergibt die Bindung an
+`BrokerMessageIntake`. Die Komposition meldet diese Instanz beim Adapter als
+`MessageIntakePort` und beim Lebenszyklus als `InitializationParticipant` an.
+
+In der Brokerphase ruft die Komposition `verifyBroker(publisher, durability)` auf. Der
+Aufruf reicht die Abonnementnamen und Typmengen an `MessagePublisher.verify`. Die Rolle
+`process` erhält die Grundtypen der Objekt- und Relationsereignisse sowie die Typen der
+gebundenen Modul- und Anwendungsdeklarationen, einschließlich der Typen für wartende
+Instanzen. Für `process` und `recalculation` entsteht nur bei gebundenem Fachhandler ein
+Abonnement. Der Adapter startet den Empfang nach `VERIFIED`. Der Kernport nimmt ihn erst
+mit `VERIFIED` und dem lokalen Startsignal des Lebenszyklus an. Der Aufnahmestopp sperrt
+weitere Zustellungen. Nach erfolgreicher Prüfung verwendet der Prozess den erhaltenen
+Prüfstand bis zur nächsten Initialisierung.
 
 Der Port liest Urheber und Zeit aus der Outbox im Mandanten des empfangenen Headers. Er prüft die
 Aufbewahrungsfrist und anschließend den Digest über Typ, die beiden Identifikationsheader und den

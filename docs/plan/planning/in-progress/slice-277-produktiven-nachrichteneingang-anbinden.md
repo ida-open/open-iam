@@ -82,8 +82,10 @@ Auswahl und Quittung nach SPEC-492 Nr. 8. `receive` liefert vor `READY` und nach
 (SPEC-428 Nr. 2 b)).
 
 Die explizite Brokerbindung erzeugt Abonnements nur für vorhandene Kernhandler und die bei der
-Initialisierung erklärten Verbraucher. Der Nachrichtenport nimmt erst mit dem Lebenszyklussignal neue
-Arbeit an. Der Stopp sperrt auch ein verspätetes Startsignal. Annahme und Stopp werden serialisiert.
+Initialisierung erklärten Verbraucher. Der Prozessfilter übernimmt die Grundtypen des Kernwriters und die
+Modul- und Anwendungsdeklarationen für Trigger und Warteschritte nach SPEC-005 Nr. 5. Der Nachrichtenport
+nimmt neue Arbeit nach erfolgreicher Brokerprüfung und dem Lebenszyklussignal an. Der Stopp sperrt auch ein
+verspätetes Startsignal. Annahme und Stopp werden serialisiert.
 Die neutrale Testkomposition verwendet dieselbe Bindung und den produktiven Writer.
 
 Kernhandler erhalten Mandant, Ereigniskennung, bestätigte Zeit und Urheber in der Transaktion der

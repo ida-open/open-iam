@@ -1,11 +1,14 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InitializationRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.LocalEventConsumer
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SubscriptionRequest
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -53,13 +56,13 @@ internal data class RegisteredBrokerConsumer(val id: String, val types: Set<Stri
 /** Bindung eines Brokerprozesses für die Konfigurationsphase nach SPEC-428 Nr. 3 a). */
 class BrokerIntakeBinding(
     installationId: String,
-    eventTypes: Set<String>,
+    declarations: ProcessDeclarations,
     request: InitializationRequest,
     kernelHandlers: Map<BrokerKernelRole, BrokerRoleHandler> = emptyMap(),
     localConsumers: List<LocalEventConsumer> = emptyList(),
     retentionDays: Int = DEFAULT_RETENTION_DAYS,
 ) {
-    internal val knownTypes = eventTypes.toSet()
+    internal val knownTypes = CORE_EVENTS + declarations.eventTypes.map { it.type }
     internal val retention: Duration
     internal val roles: Map<String, IntakeRoleBinding>
 
@@ -74,10 +77,7 @@ class BrokerIntakeBinding(
         val consumers = consumerBindings(request, localConsumers)
         roles = buildMap {
             for ((role, handler) in kernelHandlers) {
-                val types = if (role == BrokerKernelRole.RECALCULATION) RECALCULATION_TYPES else knownTypes
-                if (!knownTypes.containsAll(types) || types.isEmpty()) {
-                    throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "subscriptions")
-                }
+                val types = if (role == BrokerKernelRole.RECALCULATION) CORE_EVENTS else knownTypes
                 put("blf_${installationId}_${role.subscriptionSuffix}", IntakeRoleBinding.Kernel(types, handler))
             }
             if (consumers.isNotEmpty()) put("blf_${installationId}_consumer", IntakeRoleBinding.Consumers(consumers))
@@ -85,9 +85,10 @@ class BrokerIntakeBinding(
     }
 
     /** Abonnementnamen und Typen werden für die Brokerprüfung aus derselben Bindung gelesen wie beim Eingang. */
-    fun subscriptions(): List<SubscriptionRequest> = roles.map { (name, role) ->
-        SubscriptionRequest(name, role.types.sorted())
-    }
+    fun verification(durability: Durability): BrokerVerification = BrokerVerification(
+        roles.map { (name, role) -> SubscriptionRequest(name, role.types.sorted()) },
+        durability,
+    )
 
     private fun consumerBindings(
         request: InitializationRequest,
@@ -111,6 +112,6 @@ class BrokerIntakeBinding(
         const val DEFAULT_RETENTION_DAYS = 30
         private val INSTALLATION_ID = Regex("[A-Za-z0-9_-]{1,64}")
         private val CONSUMER_ID = Regex("[a-z0-9-]{1,64}")
-        private val RECALCULATION_TYPES = setOf("ObjectChanged.v2", "RelationChanged.v2")
+        private val CORE_EVENTS = setOf("ObjectChanged.v2", "RelationChanged.v2")
     }
 }

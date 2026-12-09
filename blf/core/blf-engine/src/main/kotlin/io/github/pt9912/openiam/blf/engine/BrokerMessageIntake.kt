@@ -1,10 +1,13 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationParticipant
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
+import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -23,6 +26,12 @@ class BrokerMessageIntake(
 ) : MessageIntakePort, InitializationParticipant {
     private val admission = BrokerIntakeAdmission()
     private val signals = BrokerIntakeSignals(observability, clock)
+
+    /** Prüfung der eigenen Abonnements in der Brokerphase nach SPEC-429 Nr. 9. */
+    fun verifyBroker(publisher: MessagePublisher, durability: Durability): BrokerVerdict =
+        publisher.verify(binding.verification(durability)).also {
+            if (it == BrokerVerdict.VERIFIED) admission.brokerVerified()
+        }
 
     override fun startWorkers() = admission.start()
 
@@ -110,6 +119,7 @@ private class BrokerIntakeAdmission {
     private val monitor = Any()
     private var state = State.WAITING
     private var count = 0
+    private var verified = false
 
     fun start() = synchronized(monitor) {
         if (state == State.WAITING) state = State.ACCEPTING
@@ -119,8 +129,12 @@ private class BrokerIntakeAdmission {
         state = State.STOPPED
     }
 
+    fun brokerVerified() = synchronized(monitor) {
+        verified = true
+    }
+
     fun enter(): Boolean = synchronized(monitor) {
-        if (state != State.ACCEPTING) return false
+        if (state != State.ACCEPTING || !verified) return false
         count++
         true
     }
