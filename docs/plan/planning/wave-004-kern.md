@@ -72,7 +72,7 @@ vergessen wird.
 | [slice-153](open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) | Prüfwert und Szenarien der Prozess- und Messaging-Ports | SPEC-429, SPEC-454 |
 | [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
 | [slice-181](open/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md) | Objektbefehle und Abfragen einschließlich Relationen | SPEC-440, SPEC-441 |
-| [slice-244](in-progress/slice-244-prozessstart-aus-rollenzuweisung.md) | Prozessstart aus Rollenzuweisung | SPEC-005, SPEC-462 |
+| [slice-244](done/slice-244-prozessstart-aus-rollenzuweisung.md) | Prozessstart aus Rollenzuweisung | SPEC-005, SPEC-462 |
 | [slice-273](open/slice-273-audit-verifier-und-kanonische-governance.md) | AuditVerifier und kanonische Governance-Hashform | SPEC-123, SPEC-222 |
 | [slice-277](open/slice-277-produktiven-nachrichteneingang-anbinden.md) | Produktiver Nachrichteneingang | SPEC-402, SPEC-429 |
 | [slice-278](open/slice-278-produktive-prozessports-anbinden.md) | Produktive Prozessports | SPEC-454, SPEC-491 |
@@ -129,7 +129,7 @@ vergessen wird.
   Wohlgeformtheit; die Spezifikation nennt keine Obergrenze), und die Maskierung nach RFC 8785, die `Jcs`
   (Paketdateien) und `CanonicalJson` je für sich führen (Trigger: ein dritter Nutzer oder eine Änderung der
   Maskierung in einem von beiden).
-- [slice-244](in-progress/slice-244-prozessstart-aus-rollenzuweisung.md) trägt aus `slice-071` die Instanzanlage.
+- [slice-244](done/slice-244-prozessstart-aus-rollenzuweisung.md) trägt aus `slice-071` die Instanzanlage.
   Der Auslöser `RoleAssignmentChanged.v1` startet sie mit passender wirksamer Definition
   (`CO-008` R-31b, `SPEC-005` Nr. 5, `SPEC-462` Nr. 2). Der feste Typ ist `identity`.
   Unzulässige Filter werden abgewiesen. Trigger: Die Kernwelle ist offen und Slice 071 liegt in `done/`.
