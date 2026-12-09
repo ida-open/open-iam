@@ -33,7 +33,8 @@ Lesen über `ProcessInstanceQueryPort` aus demselben persistenten Prozesszustand
 
 **Abgrenzung:** Die Prozess-Engine und ihr Adapter bleiben eigener Lieferumfang. `advance` ist der interne
 Rückruf des Prozess-Adapters. Die benannten Szenarien `REG-E2E-018`, `SEC-95`, `E2E-040` und `SEC-93`
-bindet [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) an die Kernports.
+bindet [slice-153](../open/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
+an die Kernports.
 Den Rollen-Dispatch zum Prozesseingang trägt
 [slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md). Die gemeinsame Aufnahme und
 Vormerkung wartender Ereignisse nach SPEC-462 Nr. 6 gehört zum Prozesskern dieses Slice.
@@ -101,7 +102,8 @@ Warteereignispfad aus diesem Slice.
 
 Der Paketleser weist `EMIT_EVENT` und `INVOKE_ACTIVITY` derzeit ab. Ausführung und Nachweis liegen in
 [Slice 296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
-[Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md). Die Deklarationsbindung liegt bei Slice 289.
+[Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+Die Deklarationsbindung liegt bei Slice 289.
 
 Der gemeinsame Prozesseingang merkt `ExpectedEvent` auch ohne wartende Instanz vor. Der kanonische
 Sperrpfad ordnet Korrelationsschlüssel vor Instanzzeilen und trägt auch die Wiederaufnahme bei späterer
