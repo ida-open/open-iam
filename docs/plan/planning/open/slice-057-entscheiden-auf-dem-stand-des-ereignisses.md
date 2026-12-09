@@ -112,7 +112,8 @@ ihre Folge steht auf `Accepted`, und die Spezifikation ist nachgezogen.
 
 Für die offenen Befunde K-1 und K-2 aus der fachlichen Nachschau trägt
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) den Vorschlag. Der Start wartet
-auf dessen Review und Annahme sowie die daraus folgende Spezifikations- und Portgrundlage.
+auf dessen Review und Annahme, den Spec-Nachzug und den abgeschlossenen
+[Slice 295](slice-295-herkunft-von-objektversionen-bewahren.md) für die Versionsherkunft.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

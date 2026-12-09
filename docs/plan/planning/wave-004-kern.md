@@ -92,6 +92,7 @@ vergessen wird.
 | [slice-292](done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md) | Ursachen von Neuberechnungsaufträgen typengetreu speichern | SPEC-004, SPEC-441 |
 | [slice-293](in-progress/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) | Daten gewöhnlicher Objekte beim Löschen bereinigen | SPEC-125, SPEC-240, SPEC-443 |
 | [slice-294](open/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) | Signiertes Mandantenmodell und Policy-Lesesicht | SPEC-384, SPEC-385, SPEC-388 |
+| [slice-295](open/slice-295-herkunft-von-objektversionen-bewahren.md) | Herkunft von Objektversionen bewahren | SPEC-256, SPEC-402, SPEC-440, SPEC-441 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -231,7 +232,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Referenzkomposition umstellt und den gemeinsamen Nachweis führt.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 292 bindet die Textursache von Aktivierungsaufträgen und das neutrale Upgrade vor Slice 283.
-- Slice 057 liefert den Ereignisstand für Slice 061.
+- Slice 295 liefert den Versionsherkunftsvertrag für Slice 057. Slice 057 liefert den Ereignisstand für Slice 061.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
 
 ## 6. Out-of-Scope für diese Welle
