@@ -69,14 +69,7 @@ class ObjectDeletionCleanupDurchstichTest {
     @Test
     fun `Löschen gibt historische Referenzen und wartende Werte atomar frei`(@TempDir work: Path) {
         val url = installDerivedSchema("deletion_cleanup", Referenzschema.registry(registry), work)
-        DriverManager.getConnection(url).use { admin ->
-            admin.createStatement().use { sql ->
-                sql.execute("CREATE ROLE deletion_vault_owner NOLOGIN; CREATE ROLE deletion_app LOGIN")
-                sql.execute(PostgresVaultSetup.sql("deletion_vault_owner", "deletion_app"))
-                sql.execute("GRANT USAGE ON SCHEMA public TO deletion_app")
-                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO deletion_app")
-            }
-        }
+        installVaultRoles(url)
         val failNext = AtomicReference<String>()
         val grants = listOf("object.create", "object.delete", "object.read").map { Grant("write", it, TYPE) } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
@@ -132,18 +125,33 @@ class ObjectDeletionCleanupDurchstichTest {
                 app.commands.create(caller, create)
             }.code)
 
-            val claim = checkNotNull(app.recalculation.claim(tenant)).single()
-            assertEquals(job.jobId, claim.jobId)
-            val beforeWork = snapshot(url)
-            assertEquals(JobOutcome.COMPLETED, app.recalculation.process(claim))
-            app.unitOfWork.execute(scope) {
-                assertEquals(RecalculationStatus.COMPLETED, jobs.find(it, tenant, job.jobId, false)?.status)
-            }
-            assertEquals(beforeWork - JOBS, snapshot(url) - JOBS)
+            assertWorkerCompletesWithoutRestoringDeletedData(app, url, job.jobId)
 
             assertEquals(3L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 2)).version)
             assertEquals(listOf(null, null), references(app))
         }
+    }
+
+    private fun installVaultRoles(url: String) {
+        DriverManager.getConnection(url).use { admin ->
+            admin.createStatement().use { sql ->
+                sql.execute("CREATE ROLE deletion_vault_owner NOLOGIN; CREATE ROLE deletion_app LOGIN")
+                sql.execute(PostgresVaultSetup.sql("deletion_vault_owner", "deletion_app"))
+                sql.execute("GRANT USAGE ON SCHEMA public TO deletion_app")
+                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO deletion_app")
+            }
+        }
+    }
+
+    private fun assertWorkerCompletesWithoutRestoringDeletedData(app: Basiskomposition, url: String, jobId: UUID) {
+        val claim = checkNotNull(app.recalculation.claim(tenant)).single()
+        assertEquals(jobId, claim.jobId)
+        val beforeWork = snapshot(url)
+        assertEquals(JobOutcome.COMPLETED, app.recalculation.process(claim))
+        app.unitOfWork.execute(scope) {
+            assertEquals(RecalculationStatus.COMPLETED, jobs.find(it, tenant, jobId, false)?.status)
+        }
+        assertEquals(beforeWork - JOBS, snapshot(url) - JOBS)
     }
 
     private fun assertFailedDeletes(
