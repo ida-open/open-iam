@@ -143,12 +143,7 @@ class RecalculationRunner(
             val now = clock.now()
             jobs.due(tx, tenantId, now, claimSize).mapNotNull { job ->
                 if (job.attempts >= maxAttempts) {
-                    jobs.update(
-                        tx,
-                        tenantId,
-                        job.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null),
-                        job.leaseVersion,
-                    )
+                    quarantineExhausted(tx, job)
                     null
                 } else {
                     val taken = job.copy(
@@ -161,6 +156,25 @@ class RecalculationRunner(
                 }
             }
         }
+    }
+
+    /** Die abgelaufene letzte Lease holt die Ladeprüfung und ihr Audit vor der Quarantäne nach (SPEC-442 Nr. 3). */
+    private fun quarantineExhausted(tx: Transaction, job: RecalculationJob) {
+        val rejection = if (job.status == RecalculationStatus.IN_PROGRESS) rejectedExpiredStand(tx, job) else null
+        val next = job.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
+        if (jobs.update(tx, job.tenantId, next, job.leaseVersion) && rejection != null) {
+            writer.auditRejectedStand(tx, job, rejection.rejectedStand, rejection.code)
+        }
+    }
+
+    private fun rejectedExpiredStand(tx: Transaction, job: RecalculationJob): RejectedRulePackageLoad? = try {
+        preparation.reloadRegularStands(tx, job)
+        null
+    } catch (failure: RejectedRulePackageLoad) {
+        failure
+    } catch (failure: BlfException) {
+        if (failure.code != ErrorCode.RULE_SNAPSHOT_UNAVAILABLE) throw failure
+        null
     }
 
     /** Verarbeitet einen von [claim] übernommenen Auftrag. */

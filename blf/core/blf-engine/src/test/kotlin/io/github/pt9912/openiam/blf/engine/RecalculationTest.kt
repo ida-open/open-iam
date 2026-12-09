@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
@@ -55,6 +56,7 @@ class RecalculationTest {
     private val tenantStates = mutableMapOf(a to TenantState.ACTIVE, b to TenantState.ACTIVE)
     private val unitOfWork = InMemoryUnitOfWork(state)
     private val objects = InMemoryObjects(state)
+    private val audit = InMemoryAudit(state)
     private val catalog = StubCatalog(
         listOf(
             SchemaSnapshot(
@@ -76,7 +78,7 @@ class RecalculationTest {
     private val noRights = RecalculationRightsSource { _, _ -> RecalculationRights(null, emptyMap()) }
     private val scheduler = RecalculationScheduler(stands, jobs, clock)
     private val component = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), InMemoryAudit(state), catalog,
+        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), audit, catalog,
         emptyList(), clock, recalculation = scheduler,
         ledger = InMemoryLedger(state), counters = SharedCounter,
     )
@@ -457,6 +459,52 @@ class RecalculationTest {
         assertEquals(1L, stored(created).version)
         assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
         assertLoadRejection(stand, job.jobId.toString())
+    }
+
+    @Test
+    fun `abgelaufene letzte Lease holt das Ladeaudit mit dem Quarantaenestatus atomar nach`() {
+        val stand = catalog.activate(a, anzeige)
+        val created = create()
+        damageCanonical()
+        val noAudit = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        val worker = runner(maxAttempts = 1, ruleStands = RuleStands(catalog, ProcessDeclarations(emptyList())))
+        val taken = checkNotNull(worker.claim(a)).single()
+        val before = state.outbox.toList()
+        audit.failWith = noAudit
+
+        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
+        assertEquals(taken, jobsOf(a).single())
+        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
+
+        now = now.plusSeconds(31)
+        val recovery = runner(maxAttempts = 1, ruleStands = RuleStands(catalog, ProcessDeclarations(emptyList())))
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { recovery.claim(a) }.code)
+        assertEquals(taken, jobsOf(a).single())
+        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
+
+        audit.failWith = null
+        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
+        assertEquals(taken.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null), jobsOf(a).single())
+        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
+        assertEquals(emptyList<RecalculationJob>(), recovery.claim(a))
+        assertLoadRejection(stand, taken.jobId.toString())
+        assertEquals(1L, stored(created).version)
+        assertEquals(before, state.outbox)
+    }
+
+    @Test
+    fun `abgelaufene letzte Lease belastet das Versuchsbudget auch beim Laeuferabsturz`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val worker = runner(maxAttempts = 1)
+        val taken = checkNotNull(worker.claim(a)).single()
+
+        now = now.plusSeconds(31)
+        assertEquals(emptyList<RecalculationJob>(), runner(maxAttempts = 1).claim(a))
+        assertEquals(taken.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null), jobsOf(a).single())
+        assertEquals(JobOutcome.DISCARDED, worker.process(taken))
+        assertEquals(1L, stored(created).version)
+        assertTrue(state.audit.none { it.action == "RULE_PACKAGE_CHANGE" })
     }
 
     private fun damageCanonical() {

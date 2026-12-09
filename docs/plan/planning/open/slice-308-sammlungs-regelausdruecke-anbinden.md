@@ -1,0 +1,154 @@
+# Slice slice-308: Sammlungen in Regelausdrücken auswerten
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
+[ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
+
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460.
+
+**Verantwortlich:** —
+
+**Autor:** Codex (Planner). **Datum:** 2026-12-09.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Typisierte Listenliterale und Sammlungen aus Relationspfaden stehen der spezifizierten
+Zugehörigkeits- und Sammlungsprüfung zur Verfügung.
+
+**Abgrenzung**
+
+- [Slice 285](../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) trägt die bestehende
+  Relationsauflösung und Ordnung. Dieser Slice verbindet die daraus entstehenden Werte mit den
+  Sammlungsoperatoren und typisierten Literalen.
+- Der interne Ausdruckswert erhält die Elementtypen aus SPEC-460. Registrierte persistierbare
+  Attributtypen und deren Abbildung gelten nach SPEC-253.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`,
+      `distinct` sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste
+      des registrierten Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert
+      an einer Sammlungsposition werden an der Typprüfung abgewiesen.
+- [ ] Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
+      Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen.
+- [ ] Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und Policy dasselbe
+      Ergebnis. Ein PostgreSQL-Fall verwendet eine Mehrfachrelation und prüft das beobachtbare Regelelement
+      bei leerer, mehrfacher und erneut geladener Liste.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+      Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| Paketmodell, `RuleChecker`, `Evaluator` und Policy-Auswertung | Update | Typ und Semantik der Ausdrucksfamilie. |
+| PostgreSQL-Durchstich | Update | Signiertes Paket und produktive Auswertung mit Gegenfällen. |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Listenwerte und Mehrfachpfade aus Slice 285 sind produktiv einlesbar.
+Die Vergleichssemantik der eingesetzten Elementtypen ist typgeprüft.
+
+**Rückführungen**
+
+- `in-progress` → `next`: Die gemeinsame Typ- oder Wertrepräsentation braucht einen eigenen Lieferwert.
+- `in-progress` → `open`: Das benötigte Eingabe- oder Ergebnisformat ist im Produktaufbau nicht bindbar.
+
+## 5. Closure-Trigger
+
+Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
+Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine leere Sammlung könnte in einer Bedingung wie ein fehlender Wert behandelt werden.
+  **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register:** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** `*` (`ALL` in `harness/conventions.md`).
+Die Pfade gehören zum bestehenden BLF-Kern.
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
+Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

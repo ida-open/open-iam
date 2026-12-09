@@ -12,6 +12,8 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
@@ -19,11 +21,17 @@ import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.ProcessExecution
+import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
+import io.github.pt9912.openiam.blf.api.ProcessStepPort
 import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleCatalogPort
+import io.github.pt9912.openiam.blf.api.SchemaQueryPort
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
@@ -34,11 +42,14 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
+import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
@@ -62,6 +73,9 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistr
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
+import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
+import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
@@ -86,7 +100,9 @@ import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
+import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
+import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderProcessor
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningTargetBinding
@@ -95,6 +111,8 @@ import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
+import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -128,8 +146,8 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 class Basiskomposition(
     connections: () -> Connection,
     grants: Collection<Grant> = GRANTS,
-    clock: Clock = Clock { Instant.now() },
-    furtherParticipants: List<MutationParticipant> = emptyList(),
+    private val clock: Clock = Clock { Instant.now() },
+    private val furtherParticipants: List<MutationParticipant> = emptyList(),
     claimSize: Int = RecalculationRunner.RECALCULATION_CLAIM_SIZE,
     leaseDuration: Duration = RecalculationRunner.ORDER_LEASE_DURATION,
     secrets: SecretProvider? = null,
@@ -142,14 +160,28 @@ class Basiskomposition(
     commandRetentionDays: Int = DefaultCommandLedger.DEFAULT_RETENTION_DAYS,
     sourceProfiles: Map<String, OperatorSourceProfile> = emptyMap(),
     targetRemoval: TargetRemovalParticipant? = null,
-    registry: TypeRegistry? = null,
+    private val registry: TypeRegistry? = null,
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
+    private val processExecution: ProcessExecution? = null,
+    private val processEventsFromBroker: Boolean = false,
     calculationMessaging: CalculationMessaging? = null,
+    private val eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
     correlationIdTokenMaxLength: String? = null,
 ) : AutoCloseable {
+    private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
+
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+        if (eventRetentionDays <= 0) {
+            throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
+        }
+        if (processEventsFromBroker && calculationMessaging == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MessageIntakePort")
+        }
+        if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
+            throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
+        }
     }
 
     private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
@@ -196,12 +228,16 @@ class Basiskomposition(
     private val tenantAllowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val typeRegistry = registry ?: LEGACY_REGISTRY
+    private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog = RulePackageCatalog(
-        unitOfWork, records, authorization, audit, registry?.snapshots ?: listOf(IDENTITY),
+        unitOfWork, records, authorization, audit, processObjectSnapshots,
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
         correlationIds = correlationIds,
+    )
+    val schemaQueries: SchemaQueryPort = SchemaQuery(
+        unitOfWork, authorization, { typeRegistry.takeIf { initialized.get() } }, correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get,
@@ -213,39 +249,72 @@ class Basiskomposition(
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, RecordIdentityDirectory(records, relations), targetBindings, clock, processAudit)
 
     /**
-     * Schreiber der Ereignisse für alle Module: hängt an die Outbox an und ruft im selben Commit den Prozesskern. Der
-     * Kern hält die Handler der Zuweisungsschranke, die Schranke diesen Schreiber; [ProcessStarter] zeigt deshalb erst
-     * beim Aufruf auf [processes].
+     * Hängt für alle Module an die Outbox an. Ohne Broker-Prozessrolle beginnt die Prozessverarbeitung im selben
+     * Commit. Der gebundene [ProcessStarter] greift beim Aufruf auf [processes] zu.
      */
-    private val events = OutboxEventWriter(outbox, ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
+    private val events = OutboxEventWriter(outbox, if (processEventsFromBroker) null else
+        ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
     val access = AssignmentGate(
         objectStore, relations, records, events, processAudit, assignmentParticipant ?: desiredState, clock,
     )
 
-    /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
+    /** Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb. */
     val processes: ProcessKernel = ProcessKernel(
         unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end),
         processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
         eventTypes = AssignmentGate.DECLARATIONS.eventTypes,
+        eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
     )
+
+    /** Die Lesesicht sucht den Objekttyp in denselben Snapshots, die der Paketkatalog veröffentlicht. */
+    val processQueries: ProcessInstanceQueryPort = ProcessInstanceQueries(
+        unitOfWork, records, registry?.let { objectStore } ?: PostgresRegisteredObjectStore(processObjectSnapshots),
+        authorization, counters, initialized::get,
+    )
+
+    val processSteps: ProcessStepPort = ProcessStepPort { ref ->
+        if (!initialized.get()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        processes.advance(ref)
+    }
+
+    /** Anschluss der Prozessrolle für die verifizierte Nachricht in der Empfangstransaktion. */
+    private val processBrokerHandler: BrokerRoleHandler? = if (!processEventsFromBroker) null else
+        BrokerRoleHandler { tx, event ->
+            processes.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
+            IntakeResult.ACKNOWLEDGE
+        }
 
     private val scheduler = RecalculationScheduler(
         stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
     )
-    private val calculationReception = calculationMessaging?.let { messaging ->
-        val role = CalculationBrokerRole(counters, tenants, objectStore, scheduler)
-        CalculationReception(messaging, installationId, AssignmentGate.DECLARATIONS, role, unitOfWork, outbox, clock)
+    /** Fälliges Nachholen offener Eingaben über dieselbe Planung wie beim Broker. */
+    val recalculationCatchup: BackgroundWorkPort = RecalculationCatchup(
+        unitOfWork, tenants, counters, jobs, outbox, objectStore, scheduler, clock, initialized::get,
+        Duration.ofDays(eventRetentionDays.toLong()),
+        eventCausesCleanupBatchSize,
+    ) { tx, tenantId, objectId ->
+        if (registry != null) objectStore.typeOf(tx, tenantId, objectId)
+        else objectStore.find(tx, tenantId, IDENTITY.typeId, objectId, forUpdate = false)?.typeId
+    }
+    private val brokerReception = calculationMessaging?.let { messaging ->
+        val roles = buildMap {
+            put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
+            processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
+        }
+        ReferenceBrokerReception(messaging, installationId, AssignmentGate.DECLARATIONS, roles, unitOfWork, outbox, clock)
     }
 
-    /** Der Adapter liefert seine unveränderte Nachricht an diesen Eingang. */
-    val calculationIntake: MessageIntakePort? = calculationReception?.port
+    /** Der Adapter liefert seine unveränderte Nachricht mit dem registrierten Abonnement an diesen Eingang. */
+    val calculationIntake: MessageIntakePort? = brokerReception?.port
 
-    /** Die Brokerprüfung kann nach einer vorübergehenden Nichterreichbarkeit wiederholt werden. */
-    fun verifyCalculationBroker(): BrokerVerdict? = calculationReception?.verifyBroker()
+    /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
+    fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val objects = ObjectComponent(
+    private val objects = objectPorts(authorization)
+
+    private fun objectPorts(authorization: AuthorizationStep) = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
         events = events,
@@ -270,6 +339,17 @@ class Basiskomposition(
     val queries: ObjectQueryPort = objects
     val rules: RuleCatalogPort = catalog
 
+    /** Bindet die Principal- und Ruhenssicht mit Typregistratur und Schlüsselverwahrung des Betreibers. */
+    fun identityReads(lookupKeys: LookupKeyProvider): ReferenceIdentityReads {
+        if (registry?.snapshot("identity") == null) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+        val identityRecords = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-identity"))
+        val directory = RecordIdentityDirectory(identityRecords, relations)
+        val principals = RecordPrincipalIdentity(identityRecords, directory, lookupKeys)
+        val queries: ObjectQueryPort = objectPorts(IdentityReadAuthorization(authorization, principals))
+        return ReferenceIdentityReads(principals, RecordDormancy(identityRecords, lookupKeys),
+            object : ObjectQueryPort by queries {})
+    }
+
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, objectStore, stands, objects, clock, counters,
@@ -279,7 +359,7 @@ class Basiskomposition(
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
     override fun close() {
         initialized.set(false)
-        calculationReception?.close()
+        brokerReception?.close()
         pool.close()
     }
 
@@ -287,10 +367,15 @@ class Basiskomposition(
     fun worker(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
-    ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait, ruleActivation)
+    ): RecalculationWorker = RecalculationWorker(
+        recalculation, threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
+    )
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
-    fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
+    fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
+        ProcessWorker(
+            processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
+        )
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     val provisioningWork: IamBackgroundWorkPort =
@@ -301,7 +386,8 @@ class Basiskomposition(
 
     init {
         try {
-            calculationReception?.start()
+            processes.restoreExecutions()
+            brokerReception?.start()
             initialized.set(true)
         } catch (failure: RuntimeException) {
             close()

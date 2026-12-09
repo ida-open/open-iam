@@ -42,12 +42,12 @@ abgestimmte Sperr- und Vorteilsprüfung.
 - Den Writer für den bestehenden abgegrenzten Create-/Update-Pfad liefert Slice 287. Die lesende Policy samt
   PostgreSQL-Sicht liefert [Slice 294](../done/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md).
   Den Modellersatz im gemeinsamen Durchstich trägt Slice 073.
-- [Slice 298](../in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md)
+- [Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md)
   trägt die Principal- und Ruhenssicht.
   [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
   bindet die Wächter und Mitschreiber am Identity-Objektpfad. Die Access-Pflichtquellen liefert
-  [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md). Der verbundene Prozessweg des
-  Rollenzuweisens und Entziehens folgt in [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
+  [Slice 299](../in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md).
+  [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet Zuweisung und Entzug im Prozess an.
 
 ## 2. Definition of Done
 

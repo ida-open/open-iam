@@ -134,3 +134,28 @@ einen Altstand, dessen gebundene Objekthistorien die Herkunftsspalte noch nicht 
 Der Ergänzungsplan ändert allein die nullable JSON-Spalte in den Objekthistorien. Die Rückkehr zum
 vorigen Anwendungsstand folgt dem gesicherten Ausgangsstand. Bereits erfasste Herkunft ist an
 die Historie des bestätigten Zielschemas gebunden.
+
+## Prozesswartezeiten und Aufträge nachrüsten
+
+Halten Sie die alte Referenzanwendung und alle Worker an und sichern Sie die Datenbank.
+Für einen Bestand mit nativen Datensatztypen verwenden Sie das neutrale
+[Ausgangsschema](../../referenzanwendung/src/durchstich/resources/schema/blf-process-before-waiting.yaml)
+und die aktuelle neutrale
+[Prozessressource](../../blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml).
+Stammt der Bestand aus der Zeit vor den nativen Datensatztypen, führen Sie zuerst den
+[PostgreSQL-Vorschritt](../../blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-record-types.sql)
+des Adapters aus.
+
+Legen Sie die Schemadateien als `before.yaml` und `after.yaml` ab. Verwenden Sie das d-migrate-Image
+aus dem [Durchstich](../../tools/repo/durchstich-schema.sh).
+
+```sh
+d-migrate schema migrate --strict --dialect=postgresql --target-version=19 \
+  --source=after.yaml --target=file:before.yaml --output=up.sql
+```
+
+Spielen Sie das Vorwärtsskript bei angehaltener Anwendung in einer Transaktion ein. Der Durchstich
+belegt am zuvor konvertierten Bestand, dass die bestehenden Instanzwerte erhalten bleiben und
+die neuen Frist-, Vormerkungs- und Auftragsfelder mit SQL-NULL beginnen. Der resultierende Katalog
+entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
+die übrigen Tabellen des Vorschritts. Starten Sie die neue Anwendung nach bestätigtem Commit.

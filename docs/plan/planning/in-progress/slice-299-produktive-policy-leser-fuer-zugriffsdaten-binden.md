@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-308` Nr. 1 · `SPEC-314` Nr. 1 · `SPEC-315` Nr. 1 · `SPEC-316` · `SPEC-340` Nr. 2–3 ·
 `SPEC-382` Nr. 1 c) · `SPEC-386` Nr. 4 c) · `SPEC-388` Nr. 1 e) · `SPEC-446` Nr. 1–2.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-299`).
 
 **Autor:** Codex (Planner, Entwurf). **Datum:** 2026-12-09.
 
@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Welle 004 ist eröffnet.
-[Slice 298](../in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) liegt in `done/`.
+[Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) liegt in `done/`.
 Principal- und Ruhend-Leser sind in derselben Mandantentransaktion ansprechbar.
 Das Referenzprofil hat keinen Governance-Antragsweg.
 Bestehende Zuweisungssätze und die registrierte Rolle sind über den PostgreSQL-Aufbau lesbar.
@@ -152,8 +152,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [Slice 291](slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-  [Slice 300](slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
+- **Folge-Slices:** [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+  [Slice 300](../open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

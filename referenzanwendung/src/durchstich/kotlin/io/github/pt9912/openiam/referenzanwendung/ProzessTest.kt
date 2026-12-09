@@ -2,15 +2,24 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Governance
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessExecution
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessInstanceFilter
+import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.ProcessRef
+import io.github.pt9912.openiam.blf.api.ProcessStatus
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -26,6 +35,8 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.Endpoint
@@ -38,6 +49,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -122,14 +134,16 @@ class ProzessTest {
         return tenant
     }
 
-    private fun create(tenant: TenantId, department: String, commandId: String = "anlage-1"): UUID {
+    private fun create(
+        tenant: TenantId, department: String, commandId: String = "anlage-1", writer: Basiskomposition = app,
+    ): UUID {
         val properties = mapOf(
             "x_given_name" to TypedValue.Text("Ada"),
             "x_family_name" to TypedValue.Text("Lovelace"),
             "x_email" to TypedValue.Text("ada-${UUID.randomUUID().toString().take(8)}@example.org"),
             "x_department" to TypedValue.Text(department),
         )
-        return app.commands.create(context(tenant), ObjectCreation(commandId, "identity", properties)).objectId
+        return writer.commands.create(context(tenant), ObjectCreation(commandId, "identity", properties)).objectId
     }
 
     private fun runDue(app: Basiskomposition, tenant: TenantId) = app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
@@ -561,6 +575,169 @@ class ProzessTest {
         drain(first)
         assertEquals(1, assignments(first).size)
         assertEquals(listOf<Assignment>(), assignments(second))
+    }
+
+    @Test
+    fun `der Prozessport zeigt nur freigegebene Objektkennungen und bindet seinen Cursor an die Filter`() {
+        val tenant = tenant()
+        val foreign = tenant()
+        val firstSubject = create(tenant, "berichte")
+        val secondSubject = create(tenant, "einkauf", "anlage-2")
+        val foreignSubject = create(foreign, "berichte")
+        val grants = Basiskomposition.GRANTS + Grant("process-auditor", "process.read", null)
+        Basiskomposition(connections, grants = grants, clock = clock).use { reads ->
+            val withSubject = context(tenant).copy(permissions = setOf("process-auditor", "iam-admin"))
+            val onlyProcess = withSubject.copy(permissions = setOf("process-auditor"))
+            val filter = ProcessInstanceFilter(status = ProcessStatus.RUNNING)
+            val read = reads.processQueries
+            val before = count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant)
+            val first = read.list(withSubject, filter, limit = 1)
+            val cursor = requireNotNull(first.nextCursor)
+            val second = read.list(withSubject, filter, cursor = cursor, limit = 1)
+            val ids = listOf(first.items.single(), second.items.single())
+            assertEquals(setOf(firstSubject, secondSubject), ids.mapNotNull { it.subjectId }.toSet())
+            assertEquals(ids.map { it.instanceId.toString() }.sorted(), ids.map { it.instanceId.toString() })
+            assertNull(second.nextCursor)
+            assertNull(read.get(onlyProcess, ids.first().instanceId).subjectId)
+            val foreignInstance = query(
+                "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND subject_id = ?",
+                foreign.value, foreignSubject,
+            ) { it.getObject(1, UUID::class.java) }.single()
+            for (id in listOf(foreignInstance, UUID.randomUUID())) {
+                assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { read.get(withSubject, id) }.code)
+            }
+            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+                read.list(context(tenant), filter, limit = 0)
+            }.code)
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, assertThrows<BlfException> {
+                read.list(withSubject, filter.copy(definitionId = "other"), cursor = cursor)
+            }.code)
+            val filtered = filter.copy(definitionId = ids.first().definitionId, correlationId = ids.first().correlationId)
+            assertEquals(listOf(ids.first()), read.list(withSubject, filtered).items)
+            assertEquals(before, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ?", tenant))
+            assertEquals(listOf("check", "check"), instances(tenant).map { it.currentStep })
+        }
+    }
+
+    @Test
+    fun `Adapter sieht eine festgeschriebene Wake-Vormerkung und advance fuehrt nur seine Instanz aus`() {
+        val tenant = tenant()
+        val seen = mutableListOf<ProcessExecutionRef>()
+        val adapter = object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) {
+                val pending = query("SELECT execution_pending FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?",
+                    execution.tenantId.value, execution.instanceId) { it.getString(1) }.single()
+                assertEquals("WAKE", pending)
+                seen += execution
+            }
+
+            override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
+        }
+        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
+            for (seq in 1..2) create(tenant, "einkauf", "extern-$seq", external)
+            assertEquals(emptyList<ProcessExecutionRef>(), seen)
+            assertEquals(0, external.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed)
+            assertEquals(2, external.processes.runDue(BackgroundWork.PROCESS_WAKE, WorkScope.Tenant(tenant)).processed)
+            assertEquals(2, seen.size)
+            assertEquals(0, external.processes.runDue(BackgroundWork.PROCESS_WAKE, WorkScope.Tenant(tenant)).processed)
+            val response = external.processSteps.advance(seen.first())
+            assertEquals(ProcessNext.DONE, response.next)
+            assertEquals(setOf("RUNNING", "COMPLETED"), instances(tenant).map { it.status }.toSet())
+        }
+    }
+
+    @Test
+    fun `wartende Prozessinstanz verbraucht eine fruehe Vormerkung und bereinigt abgelaufene Eintraege`() {
+        val tenant = tenant()
+        val packageBytes = """
+            {"formatVersion":"1","packageId":"warten","version":"1","schemaRefs":["identity"],"rules":[],
+             "processes":[{"id":"warten","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
+              "steps":[{"stepId":"anfang","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+                        "change":"UPDATED","timeoutSeconds":"60"},
+                       {"stepId":"ende","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}]}
+        """.trimIndent().toByteArray()
+        val stand = app.rules.submit(context(tenant), packageBytes, freigabe.nachweis(tenant, packageBytes)).stand
+        app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+        val correlation = UUID.randomUUID().toString()
+        val subject = UUID.randomUUID()
+        val triggerTime = clock.now().minusSeconds(1)
+        val early = processEvent(subject, correlation, "UPDATED", triggerTime.plusMillis(100))
+        val trigger = processEvent(subject, correlation, "CREATED", triggerTime)
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            app.processes.start(tx, tenant, early)
+            app.processes.start(tx, tenant, trigger)
+            app.processes.start(tx, tenant, early)
+        }
+        val ref = query(
+            "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = 'warten'", tenant.value,
+        ) { ProcessExecutionRef(tenant, it.getObject(1, UUID::class.java), correlation) }.single()
+        assertEquals(2, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", tenant))
+        assertEquals(ProcessNext.CONTINUE, app.processSteps.advance(ref).next)
+        assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+        val consumed = query(
+            "SELECT awaited FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?", tenant.value, ref.instanceId,
+        ) { JsonReader.read(it.getString(1)) as List<*> }.single().single() as Map<*, *>
+        assertEquals(early.eventId.toString(), consumed["eventId"])
+        assertEquals("anfang", consumed["consumedBy"])
+        val previous = offset
+        try {
+            offset += Duration.ofDays(31)
+            assertEquals(ProcessNext.DONE, app.processSteps.advance(ref).next)
+            assertEquals(2, app.processes.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.Tenant(tenant)).processed)
+            assertEquals(0, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", tenant))
+        } finally {
+            offset = previous
+        }
+    }
+
+    @Test
+    fun `spaete Wake-Quittung waescht die juengere Cancel-Vormerkung nicht aus`() {
+        val tenant = tenant()
+        val records = PostgresRecordStore()
+        lateinit var external: Basiskomposition
+        val wakes = mutableListOf<ProcessExecutionRef>()
+        val cancels = mutableListOf<ProcessExecutionRef>()
+        val adapter = object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) {
+                wakes += execution
+                external.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val changed = records.update(tx, tenant, "blf_process_instance",
+                        listOf(RecordValue.Uuid(execution.instanceId)), Record(mapOf("status" to TypedValue.Text("RUNNING"))),
+                        Record(mapOf("status" to TypedValue.Text("ABORTED"))))
+                    check(changed)
+                    external.processes.enqueueCancellation(tx, execution)
+                }
+            }
+
+            override fun cancel(execution: ProcessExecutionRef) {
+                cancels += execution
+            }
+        }
+        Basiskomposition(connections, clock = clock, processExecution = adapter).use { configured ->
+            external = configured
+            create(tenant, "einkauf", "cancel-1", configured)
+            val work = WorkScope.Tenant(tenant)
+            assertEquals(1, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+            val ref = wakes.single()
+            assertEquals("CANCEL", query(
+                "SELECT execution_pending FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?",
+                tenant.value, ref.instanceId,
+            ) { it.getString(1) }.single())
+            assertEquals(ProcessNext.DONE, configured.processSteps.advance(ref).next)
+            assertEquals(1, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+            assertEquals(listOf(ref), cancels)
+            assertEquals(0, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
+        }
+    }
+
+    private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
+        val eventId = UUID.randomUUID()
+        val body = CanonicalJson.bytes(mapOf(
+            "correlationId" to correlation,
+            "payload" to mapOf("typeId" to "identity", "change" to change),
+        ))
+        return OutboxEntry(eventId, subject, occurredAt, "ObjectChanged.v2", subject.toString(), emptyMap(),
+            null, body, Sha256.hex(body), CAUSES)
     }
 
     private companion object {

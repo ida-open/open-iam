@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.SchemaQueryPort
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -27,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
+import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -76,8 +78,8 @@ class BlfModelComposition(
     lease: (() -> Connection) -> () -> Connection = { it },
     workerCatalog: (CatalogView) -> CatalogView = { it },
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
-    clock: Clock = Clock(Instant::now),
     correlationIdTokenMaxLength: String? = null,
+    clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
@@ -114,6 +116,9 @@ class BlfModelComposition(
         registry = REGISTRY,
         activationJobs = jobs::insertActivation,
         correlationIds = correlationIds,
+    )
+    val schemaQueries: SchemaQueryPort = SchemaQuery(
+        policyReads, authorization, { REGISTRY.takeIf { initialized.get() } }, correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get,

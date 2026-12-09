@@ -76,6 +76,14 @@ internal class RecalculationPreparation(
         )
     }
 
+    /** Prüft die regulären Stände des letzten fehlgeschlagenen Versuchs ohne fachliche Auswertung. */
+    fun reloadRegularStands(tx: Transaction, job: RecalculationJob) {
+        if (stands.of(tx, job.tenantId, job.ruleVersion) == null) return
+        if (objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = false) != null) {
+            stands.active(tx, job.tenantId)
+        }
+    }
+
     private fun requireCoveredRights(typeId: String, changed: Set<String>, graph: List<RuleDependency>) {
         if (changed.isEmpty()) return
         val writes = changed.mapTo(mutableSetOf()) { AttributeRef(typeId, it) }

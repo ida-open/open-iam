@@ -106,6 +106,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `open-iam-access` (`AssignmentGate`) | update | Reihenfolge der Sperren nach `SPEC-386` Nr. 6 (heute Instanz vor Objekt, ohne Rechtezähler) |
 | Durchstich-Tests | neu | Fälle aus §2 mit erzwungener Reihenfolge |
 
+Der Prozess liest die Herkunft über den Vertrag aus
+[Slice 295](../done/slice-295-herkunft-von-objektversionen-bewahren.md).
+Er unterscheidet regulär gelöschte Ereignisversionen, historisch fehlenden Herkunftsbeleg
+und vorübergehende Lesefehler. Die gemeinsame Schrittausführung aus
+[Slice 278](../in-progress/slice-278-produktive-prozessports-anbinden.md) hält Lease und Command-ID.
+K-1 und K-2 prüfen die tatsächlich gelesenen Positionen sowie die Wegbedingung. Die Sperrfolge
+gilt vor der Kandidatenauswertung. Nur der gewählte Befehl erzeugt eine Fachwirkung.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

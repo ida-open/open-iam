@@ -37,7 +37,7 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 **Abgrenzung**
 
 - Die Principal- und Ruhenssicht liefert
-  [Slice 298](../in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md).
+  [Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md).
   Slice 291 trägt die dynamische Sperrwahl und Prüfung der Rechteänderung.
 - Die W4-Referenzinstallation verwendet den Identity-Objektpfad ohne Governance. Schreibwege für `account`
   und seine Zielprüfung bleiben bei der Provisionierung. Bei seiner Registrierung gelten seine Pflichtwächter.

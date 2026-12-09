@@ -96,12 +96,43 @@ vergessen wird.
 | [slice-295](done/slice-295-herkunft-von-objektversionen-bewahren.md) | Herkunft von Objektversionen bewahren | SPEC-256, SPEC-402, SPEC-440, SPEC-441 |
 | [slice-296](open/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
-| [slice-298](in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) | Mandantengebundene Principal- und Ruhenssicht | SPEC-340, SPEC-346, SPEC-348 |
-| [slice-299](open/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) | Produktive Policy-Leser für Zugriffsdaten | SPEC-314, SPEC-316, SPEC-388 |
+| [slice-298](done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) | Mandantengebundene Principal- und Ruhenssicht | SPEC-340, SPEC-346, SPEC-348 |
+| [slice-299](in-progress/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) | Produktive Policy-Leser für Zugriffsdaten | SPEC-314, SPEC-316, SPEC-388 |
 | [slice-300](open/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) | Geschützte Prozesszuweisung und Entzug | SPEC-309, SPEC-386, SPEC-401 |
 | [slice-301](open/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) | Identity-Objektpfad mit Pflichtbindung | SPEC-341, SPEC-366, SPEC-440 |
+| [slice-302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
+| [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
+| [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
+| [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
+| [slice-306](open/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
+| [slice-307](open/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
+| [slice-308](open/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungen in Regelausdrücken | SPEC-186, SPEC-460 |
+| [slice-309](open/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache | SPEC-186, SPEC-460 |
+| [slice-310](open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
+| [slice-311](open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) | Ladeaudit in Prozess und Aktivierungsarbeit | SPEC-041, SPEC-442 |
+| [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 
 ### Anschlussbedingungen aus der Roadmap
+
+- Für `CO-008` R-19 liefern [Slice 302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+  [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
+  Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
+  [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
+  [Slice 306](open/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
+  von der Typprüfung bis zur Laufzeit. Für die weiteren Familien folgen
+  [Textoperationen](open/slice-307-text-regelausdruecke-anbinden.md),
+  [Sammlungen](open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
+  [Datumsoperationen](open/slice-309-datums-regelausdruecke-anbinden.md).
+  Die Zuordnung der restlichen Fälle bleibt bei
+  [Slice 062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md).
+- [Slice 305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) bindet den typisierten Suchpfad an
+  `findByAttribute` und trägt dessen produktiven Kennungsfall aus E2E-039.
+- [Slice 310](open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) führt E2E-046
+  am produktiven Prozessport und Nachrichteneingang.
+- [Slice 311](open/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) trägt den Ladeaudit aus R-20
+  für Prozessschritt und Aktivierungsarbeit.
+- [Slice 312](open/slice-312-produktive-prozessausdruecke-anbinden.md) vervollständigt den Prozesskontext für R-19
+  um Relationen und frühere Regelergebnisse als Werte.
 
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
   (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und

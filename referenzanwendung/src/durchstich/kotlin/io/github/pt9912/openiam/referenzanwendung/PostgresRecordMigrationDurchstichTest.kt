@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.provisioning.TargetObjectJson
+import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -19,8 +20,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
-/** Der PostgreSQL-Vorschritt konvertiert die alten Referenzspalten gemeinsam. */
+/** Der Vorschritt konvertiert die alten Referenzspalten, d-migrate ergänzt das Prozessschema. */
 class PostgresRecordMigrationDurchstichTest {
     private val correlation = "AbCdEf-".padEnd(128, 'Z')
     private val expectedCauses = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://oidc", "a\u0000b")))
@@ -99,13 +101,37 @@ class PostgresRecordMigrationDurchstichTest {
     }
 
     @Test
-    fun `Vorschritt und Schema-Neuaufbau ergeben denselben Vertrag für alle fünf Tabellen`() {
+    fun `Vorschritt und neutrales Prozessupgrade ergeben den Katalog einer Neuinstallation`(@TempDir work: Path) {
+        val before = schemaResource("/schema/blf-process-before-waiting.yaml")
+        val after = schemaResource("/META-INF/open-iam/schema/blf-process.yaml")
+        val (upgrade, _) = generatePostgresMigration(work, before, after)
         legacy("record_migration_catalog").use { installed ->
             applyMigration(installed)
+            val previousProcess = processRow(installed)
+            installed.autoCommit = false
+            installed.createStatement().use { it.execute(upgrade) }
+            val migratedProcess = processRow(installed)
+            assertEquals(previousProcess, migratedProcess.filterKeys { it !in PROCESS_UPGRADE_COLUMNS })
+            for (column in PROCESS_UPGRADE_COLUMNS) {
+                assertTrue(migratedProcess.containsKey(column), column)
+                assertNull(migratedProcess[column], column)
+            }
             val generatedUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
             DriverManager.getConnection(generatedUrl).use { generated ->
                 assertEquals(catalog(generated), catalog(installed))
             }
+            installed.commit()
+        }
+    }
+
+    private fun processRow(connection: Connection): Map<String, Any?> = connection.createStatement().use { statement ->
+        statement.executeQuery("SELECT * FROM blf_process_instance").use { rows ->
+            assertTrue(rows.next())
+            val columns = (1..rows.metaData.columnCount).associate { index ->
+                rows.metaData.getColumnName(index) to rows.getObject(index)
+            }
+            assertTrue(!rows.next())
+            columns
         }
     }
 
@@ -212,10 +238,13 @@ class PostgresRecordMigrationDurchstichTest {
         const val POSITIVE = 1_710_054_000_001L
         val TRIGGER_AT: Instant = Instant.parse("2026-03-29T00:59:59.124567Z")
         val CORRELATION_TABLES = listOf("blf_process_instance", "blf_audit", "blf_installation_audit_event", "iam_provisioning_order")
+        val PROCESS_UPGRADE_COLUMNS = setOf("awaited", "execution_pending", "execution_generation", "execution_retry_at",
+            "execution_attempts", "wait_until")
+        val CATALOG_TABLES = CORRELATION_TABLES + listOf("iam_account_creation", "blf_process_correlation", "blf_expected_event")
         val CATALOG_QUERY = """
             WITH tables AS (
                 SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname = 'public' AND c.relname IN (${(CORRELATION_TABLES + "iam_account_creation").joinToString(",") { "'$it'" }})
+                WHERE n.nspname = 'public' AND c.relname IN (${CATALOG_TABLES.joinToString(",") { "'$it'" }})
             )
             SELECT t.relname, 'column' AS part, a.attname AS name,
                 concat_ws('|', format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid)) AS definition
