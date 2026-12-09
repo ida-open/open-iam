@@ -35,10 +35,12 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
@@ -143,11 +145,16 @@ class Basiskomposition(
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     workerCatalog: (CatalogView) -> CatalogView = { it },
     calculationMessaging: CalculationMessaging? = null,
+    eventCausesCleanupInterval: Duration = RecalculationWorker.EVENT_CAUSES_CLEANUP_INTERVAL,
 ) : AutoCloseable {
     init {
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+        if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
+            throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
+        }
     }
 
+    private val catchupInterval = eventCausesCleanupInterval
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
@@ -227,6 +234,15 @@ class Basiskomposition(
     private val scheduler = RecalculationScheduler(
         stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
     )
+    /** Fälliges Nachholen offener Eingaben über dieselbe Planung wie beim Broker. */
+    val recalculationCatchup: BackgroundWorkPort = RecalculationCatchup(
+        unitOfWork, tenants, counters, jobs, outbox, objectStore, scheduler, clock, initialized::get,
+        Duration.ofDays((calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS).toLong()),
+        eventCausesCleanupBatchSize,
+    ) { tx, tenantId, objectId ->
+        if (registry != null) objectStore.typeOf(tx, tenantId, objectId)
+        else objectStore.find(tx, tenantId, IDENTITY.typeId, objectId, forUpdate = false)?.typeId
+    }
     private val calculationReception = calculationMessaging?.let { messaging ->
         val role = CalculationBrokerRole(counters, tenants, objectStore, scheduler)
         CalculationReception(messaging, installationId, AssignmentGate.DECLARATIONS, role, unitOfWork, outbox, clock)
@@ -279,7 +295,9 @@ class Basiskomposition(
     fun worker(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
-    ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait, ruleActivation)
+    ): RecalculationWorker = RecalculationWorker(
+        recalculation, threads, idleWait, ruleActivation, recalculationCatchup, catchupInterval,
+    )
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
