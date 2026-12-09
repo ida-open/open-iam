@@ -76,7 +76,6 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       zone: { required: true, type: text }
     primary_key: [tenant_id]
-version: '1.0.0'
   iam_source:
     columns:
       tenant_id: { max_length: 64, required: true, type: text }
@@ -111,3 +110,4 @@ version: '1.0.0'
       tenant_id: { max_length: 64, required: true, type: text }
       revision: { required: true, type: biginteger }
     primary_key: [tenant_id]
+version: '1.0.0'
