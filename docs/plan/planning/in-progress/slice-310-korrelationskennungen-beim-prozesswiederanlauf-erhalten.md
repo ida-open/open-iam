@@ -81,7 +81,8 @@ Aussagen-Berührung steht hier gar nicht.
 | PostgreSQL-Durchstich | Update | E2E-046 am Objektport, Brokereingang und Prozessport. |
 | Harness-Sensor | Update | Bindung des Neustartfalls an den PostgreSQL-Durchstich. |
 
-Die Produktpfade sind durch die Referenzkomposition verbunden. Die lokale Komposition speichert den
+Die Referenzkomposition bindet die Produktpfade mit einem neutralen registrierten Fachtyp.
+Die lokale Komposition speichert den
 erwarteten Treffer beim regulären Objekt-Update. Die neue Komposition weckt dieselbe Instanz über
 die gespeicherte Vormerkung und verbraucht den Treffer am Prozessport. Im Brokerprofil bleibt das
 Änderungsereignis mit seinem Outbox-Prüfwert in PostgreSQL. Die neue Komposition verarbeitet die

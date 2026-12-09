@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.policy.Grant
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -191,7 +192,7 @@ private class CapturedExecution : ProcessExecution {
 }
 
 private class KorrelationsDatenbank(name: String, work: Path) {
-    private val registry = Basiskomposition.registry()
+    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
     private val url = installDerivedSchema(name, Referenzschema.registry(registry), work)
     private val mandanten = Mandanten(4)
     fun tenant(broker: Boolean) = KorrelationsMandant(url, registry, mandanten.next(), broker)
@@ -212,6 +213,12 @@ private class KorrelationsMandant(
     fun open(maximum: String? = null, execution: CapturedExecution? = null) = Basiskomposition(
         connections = { DriverManager.getConnection(url) },
         registry = registry,
+        grants = listOf(
+            Grant("iam-admin", "object.create", CONTRACT_TYPE),
+            Grant("iam-admin", "object.update", CONTRACT_TYPE),
+            Grant("iam-admin", "rulepackage.submit", typeId = null),
+            Grant("iam-admin", "rulepackage.activate", typeId = null),
+        ),
         processExecution = execution,
         processEventsFromBroker = broker,
         calculationMessaging = if (broker) CalculationMessaging(ProbeBrokerPublisher(), observed) else null,
@@ -232,8 +239,8 @@ private class KorrelationsMandant(
         }
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), approval.eintraege)
         val file = """
-            {"formatVersion":"1","packageId":"warten","version":"1","schemaRefs":["identity"],"rules":[],
-             "processes":[{"id":"warten","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
+            {"formatVersion":"1","packageId":"warten","version":"1","schemaRefs":["$CONTRACT_TYPE"],"rules":[],
+             "processes":[{"id":"warten","trigger":{"eventType":"ObjectChanged.v2","typeId":"$CONTRACT_TYPE","change":"CREATED"},
               "steps":[{"stepId":"anfang","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
                         "change":"UPDATED","timeoutSeconds":"60"}]}]}
         """.trimIndent().encodeToByteArray()
@@ -246,11 +253,7 @@ private class KorrelationsMandant(
         now = now.plusMillis(1)
         return app.commands.create(
             context(correlationId),
-            ObjectCreation(UUID.randomUUID().toString(), "identity", mapOf(
-                "x_given_name" to TypedValue.Text("Ada"),
-                "x_family_name" to TypedValue.Text("Lovelace"),
-                "x_email" to TypedValue.Text("ada-${UUID.randomUUID()}@example.org"),
-            )),
+            ObjectCreation(UUID.randomUUID().toString(), CONTRACT_TYPE, mapOf("name" to TypedValue.Text("Anlage"))),
         )
     }
 
@@ -258,8 +261,8 @@ private class KorrelationsMandant(
         now = now.plusMillis(1)
         return app.commands.update(
             context(correlationId),
-            ObjectUpdate(UUID.randomUUID().toString(), "identity", previous.objectId, previous.version,
-                mapOf("x_family_name" to TypedValue.Text(name))),
+            ObjectUpdate(UUID.randomUUID().toString(), CONTRACT_TYPE, previous.objectId, previous.version,
+                mapOf("name" to TypedValue.Text(name))),
         )
     }
 
@@ -338,7 +341,7 @@ private class KorrelationsMandant(
         row.getObject(1, UUID::class.java), row.getString(2), row.getString(3), row.getString(4), row.getString(5),
     )
 
-    private fun counts() = listOf("obj_identity", "blf_audit", "blf_outbox", "blf_process_instance").map { table ->
+    private fun counts() = listOf("obj_$CONTRACT_TYPE", "blf_audit", "blf_outbox", "blf_process_instance").map { table ->
         querySingle("SELECT count(*) FROM $table WHERE tenant_id = ?") { it.getLong(1) }
     }
 
@@ -381,3 +384,5 @@ private data class StoredInstance(
         return event["eventId"] to event["consumedBy"]
     }
 }
+
+private const val CONTRACT_TYPE = "contract_object"
