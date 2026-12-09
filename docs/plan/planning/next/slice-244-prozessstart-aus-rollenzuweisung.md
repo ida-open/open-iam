@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-005` Nr. 1–3 und 5 · `SPEC-462` Nr. 2 · `SPEC-465` Nr. 4
 (`RoleAssignmentChanged.v1`).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Zweig `slice-244`).
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-08.
 
@@ -85,6 +85,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `blf-api` · `ProcessDeclarations` und `AssignmentGate.DECLARATIONS` | update | Ereignisverfügbarkeit aus der expliziten produktiven Modulbindung (`SPEC-457`). |
 | `blf-model` · `RulePackageReader` | update | Definition mit festem Objekttyp einlesen und eventbezogene Filter prüfen (`SPEC-462` Nr. 2 a)). |
 | `blf-rules` · `RuleChecker` und Übergabe des Eingabestands | update | Fester Typ bei der Prüfung der Definition und Verfügbarkeit des Ereignistyps aus der Modulkomposition (`SPEC-005` Nr. 5, `SPEC-462` Nr. 2 b)). |
 | `blf-process` · `EventTrigger` und `ProcessKernel` | prüfen, bei Bedarf update | Auswahl und Bindung der wirksamen Definition am Objekt der Outbox-Zeile (`SPEC-005` Nr. 3 und 5, `SPEC-465` Nr. 4). |
