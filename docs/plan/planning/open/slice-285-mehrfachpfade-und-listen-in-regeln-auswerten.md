@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 · [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
 
-**Berührte Spec-Stellen:** SPEC-186 · SPEC-460 · SPEC-461
+**Berührte Spec-Stellen:** SPEC-001 · SPEC-186 · SPEC-254 · SPEC-255 · SPEC-443 · SPEC-460 · SPEC-461 · SPEC-466
 
 **Verantwortlich:** —
 
@@ -39,6 +39,8 @@ Dezimalwerte.
 **Abgrenzung**
 
 - Der skalare Leseweg gehört zu Slice 281. Die Rückwärtssuche gehört zu Slice 282.
+- Das bestehende Schemadateiformat `json` bleibt die Bindung der Dezimalliste. Bestandsmigrationen für den
+  inkompatiblen Wechsel einer vorhandenen Elementart liegen bei der Anwendung (SPEC-255 Nr. 3).
 
 ## 2. Definition of Done
 
@@ -49,7 +51,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Ausdruckstyp bildet Kardinalität und Elementtyp ab. Die Auswertung liefert die vorgegebene Sortierung
       und erhält Duplikate.
-- [ ] Die Produktfälle von REG-E2E-016 belegen leere und mehrfach belegte Pfade einschließlich Dezimalwerten.
+- [ ] REG-E2E-016 belegt am produktiven PostgreSQL-Pfad leere und mehrfach belegte Pfade einschließlich
+      Dezimalwerten. Nach dem Schreiben liest der Fall den aktuellen Wert und die Historie mit dem Adapter,
+      stößt eine Neuberechnung durch eine Änderung an und liest anschließend beide Versionen.
+- [ ] Die Fälle in §6 belegen Grenzen, Decoderabweisung und unveränderte Text- und Ganzzahllisten.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -70,6 +75,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `RuleChecker`, `Evaluator` und typisierte Schreibwerte | update | Mehrfachpfade, Dezimalwerte und Reihenfolge nach REG-E2E-016 |
+| `ObjectValue`, Typregistratur/Snapshot, PostgreSQL-Objektwertabbildung | update | `LIST<DECIMAL>` von der Deklaration bis zu Rücklesen und Historie, Schemaformat `json` |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
 
 ## 4. Trigger
@@ -86,6 +92,9 @@ Die portable Wertart, die Typdeklaration und der Snapshot für Dezimallisten sin
 - `in-progress` → `next` (zurück zur Zerlegung): Der Produktionspfad benötigt einen eigenen vorgelagerten Slice.
 - `in-progress` → `open` (blockiert): Eine genannte Vorbedingung ist nicht erfüllt.
 
+[Vorabreview](../../../reviews/2026-12-09-slice-285-spec.md) und
+[Nachschau](../../../reviews/2026-12-09-slice-285-spec-r2.md) belegen den Wert- und Speichervertrag.
+
 ## 5. Closure-Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -101,13 +110,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `REG-E2E-016` (SPEC-466) verlangt ein persistiertes berechnetes Dezimallistenattribut. Die geschlossenen
-  Listenformen in SPEC-001, SPEC-254 und SPEC-255 Nr. 1 führen bislang Text und Ganzzahlen. Der Architect
-  gleicht die drei Verträge ab und legt die Geltung von Präzision und Scale für Dezimalelemente fest.
-  Die produktive Probe verwirft Typersatz oder Werteverlust bei Rücklesen, Historie und Neuberechnung.
-- Der Positionsvergleich zählt jeden erreichten Weg, auch wenn zwei Wege dasselbe Objekt erreichen.
-  Eine vertauschte Kennungsvergabe, numerisch verschieden sortierte Texte und derselbe Wert über zwei
-  Pfade machen die Reihenfolge und die erhaltenen Duplikate prüfbar.
+- SPEC-254 Nr. 2 und 6 legen die elementweisen Grenzen und die genaue Speicherform fest. Die Probe verwirft
+  Typersatz oder Werteverlust beim Rücklesen der aktuellen Version, der Historie und bei Neuberechnung. Sie belegt
+  bei `(precision, scale) = (4, 2)` akzeptierte Werte `-2.50`, `0.00`, `0.0100` und `99.99` sowie
+  `EVALUATION_ERROR` ohne Teilmutation bei `0.001`, `1.001` und `100.00`. Bei `(2, 2)` passen `0` und `0.99`,
+  `1` wird abgewiesen. Bei einer Zieldeklaration mit Platz für 39 Ganzzahlstellen belegt ein berechnetes Ergebnis
+  mit 38 Stellen den zulässigen Ausdruck. Eines mit 39 Stellen ohne führende oder abschließende Nullen belegt
+  die unabhängige Ausdrucksgrenze. Der Port unterscheidet `[]` vom fehlenden Attribut. Bei geeigneter Deklaration
+  belegen `9007199254740992.01` und `9007199254740992.02` den exakten Codec.
+- Die Decoderprobe prüft Objektspalte und Historie. `"0"` und `"1E+3"` werden exakt gelesen. Die nichtkanonischen
+  Strings `"-0"`, `"1000"` und `"-2.50"` sowie eine JSON-Zahl und `null` weisen jeweils die ganze Liste ab.
+- Verschieden vergebene Kennungen und numerisch verschieden sortierte Texte machen die Wertordnung prüfbar.
+  Ein gemeinsames Ziel trägt über zwei Wege zweimal bei. Der positionsweise Vergleich behandelt `1.0` und `1`
+  gleich. Die Digestprobe unterscheidet Elementfolge und Anzahl sowie die drei typisierten Leerlisten.
+- Je ein fester Bestandsvektor für Text- und Ganzzahllisten belegt denselben Snapshot-Digest und dieselbe
+  Listenform in der Objektspalte und der Historie einschließlich typisiertem Rücklesen. Kanonische Befehlsbytes
+  und Inhalts-Digest bleiben für beide Vektoren gleich. Der Wechsel eines bestehenden Attributs auf einen anderen
+  Elementtyp liefert `INCOMPATIBLE`, obwohl die Spalte bei allen drei Typen `type: json` führt.
 
 ## 7. Closure-Notiz
 
