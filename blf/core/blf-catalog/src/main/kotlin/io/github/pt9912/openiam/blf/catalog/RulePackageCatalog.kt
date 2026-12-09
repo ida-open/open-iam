@@ -55,7 +55,6 @@ import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.RulePackageReader
-import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
@@ -107,6 +106,7 @@ class RulePackageCatalog private constructor(
     private val activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
 ) : RuleCatalogPort, CatalogView {
     private val types = StaticCatalog(snapshots)
+    private val content = PackageContentReader(approvals, declarations)
     constructor(
         unitOfWork: UnitOfWork,
         records: RecordStore,
@@ -446,7 +446,7 @@ class RulePackageCatalog private constructor(
             val others = activeStands(tx, tenantId)
                 .filter { it.packageId != stand.packageId }
                 .flatMap { graphOf(tx, tenantId, it) }
-            val read = readStand(tx, tenantId, stand, receipt, activating = true)
+            val read = content.regular(tx, tenantId, stand, receipt, activating = true)
             RuleChecker.checkTogether(others + RuleChecker.check(read.content, ::snapshot, declarations))
             val affected = affectedTypes(tx, tenantId, read, state)
             val causes = activationCauses(caller, signers)
@@ -465,7 +465,7 @@ class RulePackageCatalog private constructor(
                 long(state, "active_sequence"),
             )
             val receipt = standReceipt(tx, tenantId, stand)
-            readStand(tx, tenantId, stand, receipt).content.rules.toSet()
+            content.regular(tx, tenantId, stand, receipt).content.rules.toSet()
         }.orEmpty()
         return calculated.filterNot(old::contains).mapTo(sortedSetOf()) { it.typeId }
     }
@@ -518,7 +518,7 @@ class RulePackageCatalog private constructor(
             records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
             ?: return null
         val stand = RuleStand(packageId, version, digest, long(receipt, "sequence"))
-        return RuleStandContent(stand, loaded(tx, tenantId, stand, receipt))
+        return RuleStandContent(stand, content.canonical(tx, tenantId, stand, receipt))
     }
 
     /** Verifizierter veröffentlichter oder abgelöster Stand zur Sequenz eines Aktivierungsauftrags. */
@@ -531,7 +531,7 @@ class RulePackageCatalog private constructor(
         val key = listOf(text(packageId), text(stand.version), text(stand.digest))
         val lifecycle = records.get(tx, tenantId, LIFECYCLE, key, LockMode.NONE) ?: return null
         if (text(lifecycle, "status") !in setOf(PUBLISHED, RETIRED)) return null
-        readStand(tx, tenantId, stand, receipt)
+        content.regular(tx, tenantId, stand, receipt)
         return stand
     }
 
@@ -545,7 +545,7 @@ class RulePackageCatalog private constructor(
         return try {
             val receipt = modelReceipt(tx, tenantId, PackageRef(stand.packageId, stand.version, stand.digest))
                 ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-            RuleStandContent(stand, loaded(tx, tenantId, stand, receipt))
+            RuleStandContent(stand, content.canonical(tx, tenantId, stand, receipt))
         } catch (failure: BlfException) {
             throw RejectedModelLoad(ref, failure.code)
         } catch (_: IllegalArgumentException) {
@@ -564,7 +564,7 @@ class RulePackageCatalog private constructor(
         return try {
             val state = records.get(tx, tenantId, LIFECYCLE, key, LockMode.NONE)
                 ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
-            loaded(tx, tenantId, stand, receipt, requireApprover = text(state, "status") != DRAFT)
+            content.canonical(tx, tenantId, stand, receipt, requireApprover = text(state, "status") != DRAFT)
         } catch (failure: BlfException) {
             throw RejectedModelLoad(RejectedStand(ref.packageId, ref.version, ref.digest), failure.code)
         }
@@ -573,18 +573,6 @@ class RulePackageCatalog private constructor(
     private fun modelReceipt(tx: Transaction, tenantId: TenantId, ref: PackageRef): Record? {
         val key = listOf(text(ref.packageId), text(ref.version), text(ref.digest))
         return records.get(tx, tenantId, RECEIPT, key, LockMode.NONE)
-    }
-
-    /** Kanonische Form eines gespeicherten Stands nach der Prüfung beim Laden (SPEC-041 d), SPEC-185 Anm. 2). */
-    private fun loaded(
-        tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, requireApprover: Boolean = true,
-    ): String {
-        val content = text(receipt, "content")
-        if ("sha256:" + Sha256.hex(content) != stand.digest) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
-        }
-        approvals.checkLoad(tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), requireApprover)
-        return content
     }
 
     /** SPEC-041 g) (3): Zu `(packageId, version)` ist schon ein Stand mit anderem Digest aktiviert worden. */
@@ -603,34 +591,13 @@ class RulePackageCatalog private constructor(
             .let { records.find(tx, tenantId, LIFECYCLE, it).records }
 
     private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> {
-        val read = readStand(tx, tenantId, stand, standReceipt(tx, tenantId, stand))
+        val read = content.regular(tx, tenantId, stand, standReceipt(tx, tenantId, stand))
         return RuleChecker.check(read.content, ::snapshot, declarations)
     }
 
     private fun standReceipt(tx: Transaction, tenantId: TenantId, stand: RuleStand): Record = records.get(
         tx, tenantId, RECEIPT, listOf(text(stand.packageId), text(stand.version), text(stand.digest)), LockMode.NONE,
     ) ?: throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Inhalt fehlt")
-
-    private fun readStand(
-        tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, activating: Boolean = false,
-    ): ReadPackage {
-        val read = try {
-            RulePackageReader.read(loaded(tx, tenantId, stand, receipt).toByteArray(Charsets.UTF_8), declarations)
-        } catch (failure: PackageFormatException) {
-            val code = if (activating && failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
-                else ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
-            throw BlfException(code, "${stand.packageId}: ${failure.message}")
-        }
-        if (read.digest != stand.digest || read.content.packageId != stand.packageId ||
-            read.content.version != stand.version
-        ) {
-            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
-        }
-        if (activating && declarations == null && read.content.processes.isNotEmpty()) {
-            throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes: Prozesskern ist nicht eingebunden")
-        }
-        return read
-    }
 
     private fun nextSequence(tx: Transaction, tenantId: TenantId): Long {
         val key = listOf(text(COUNTER))
