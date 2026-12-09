@@ -50,22 +50,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die paginierte Rückwärtssuche findet am geänderten Zielattribut die betroffenen Ausgangsobjekte im Mandanten.
+- [x] Die paginierte Rückwärtssuche findet am geänderten Zielattribut die betroffenen Ausgangsobjekte im Mandanten.
       Ein vom Sucher unabhängiger Vollscan liefert die Sollmenge. Unbeteiligte Typen, Attribute und Pfade sowie ein
       zweiter Mandant belegen die Grenzen.
-- [ ] Der produktive Objektport legt in derselben Transaktion je betroffenem Objekt, Regelstand und Ursache einen
+- [x] Der produktive Objektport legt in derselben Transaktion je betroffenem Objekt, Regelstand und Ursache einen
       Auftrag an. Mehrfache Routen und Wiederholungen deduplizieren. Gleiche Versionen verschiedener Ursachen
       ergeben eigene Aufträge.
-- [ ] Ein PostgreSQL-Durchstich ändert das Zielattribut über den öffentlichen Objektport und prüft nach Abarbeitung
+- [x] Ein PostgreSQL-Durchstich ändert das Zielattribut über den öffentlichen Objektport und prüft nach Abarbeitung
       den berechneten Wert am erreichbaren Ausgangsobjekt. Der Aufbau setzt die Kanten über den Persistenzport.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -119,11 +119,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Paginierung und mehrere Pfade dürfen gemeinsame Treffer nur einmal melden.
+- **Ausgang:** Entfallen. Der unabhängige Vollscan über die Seitengrenze belegt die deduplizierte Sollmenge.
 - Rechtewirksame Ergebnisse aus Relationspfaden bleiben bis zur Bindung der Urheberprüfung geschützt. Die Suche
   bestimmt betroffene Wurzeln. Der lokale Commit hält das geänderte Endattribut nach SPEC-386 Nr. 8 e) fest.
   Die vollständige Bindung der vom Worker tatsächlich gelesenen Eingaben nach Nr. 8 b) bleibt bei
   [slice-288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md).
+  **Ausgang:** Weiter offen bei Slice 288.
 
 ## 7. Closure-Notiz
 
@@ -139,7 +140,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Die paginierte Relationssuche findet betroffene Wurzeln im Mandanten.
+  Der lokale Objektbefehl legt Aufträge und offene Urheber in derselben Transaktion an. Ein unabhängiger
+  Vollscan vergleicht die Sollmenge. PostgreSQL belegt den berechneten Wert am erreichbaren Ausgangsobjekt.
+- **Prüfstand:** `776d55fcc` bestand `make gates` und die drei Durchstiche mit 211 PostgreSQL-Fällen,
+  13 Keycloak-Fällen und einem Ende-zu-Ende-Fall. Der Lauf erneuerte die Prüfstempel
+  in `2658bc4d6`.
+- **Was ging anders als geplant:** Die Nachschau ergänzt den Urheberfall auf zwei persistierte Auftrags-IDs.
+  Die Gegenprobe mit nur der ersten ID scheitert auf JDK 21 und 25. Die Gegenprobe ohne Folgeseite verfehlt
+  drei erwartete Aufträge.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-282-review.md) und
+  [Nachschau](../../../reviews/2026-12-09-slice-282-review-r2.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-282-verifikation.md).
+- **Steering-Loop-Eintrag:** Ein Orakel für Auftragsbündelung verwendet verschiedene persistierte Kennungen
+  und prüft Bindung und Vollständigkeit getrennt.
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-282.md).
+- **Folge-Slices:** [Slice 284](../open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) verwendet die
+  Suche für die Nachholung.
+  [Slice 288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
+  bindet Relationsmutationen, den Consumer und die wirksamen Eingaben.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -59,28 +59,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der produktive Store liest, beansprucht und ändert bestehende UUID-Aufträge über den bisherigen UUID-Einstieg.
+- [x] Der produktive Store liest, beansprucht und ändert bestehende UUID-Aufträge über den bisherigen UUID-Einstieg.
       Neue Aufträge lesen eine nicht UUID-förmige Paketkennung unverändert. Eine Paketkennung in UUID-Schreibweise und
       dieselbe UUID als Änderungsursache ergeben getrennte Aufträge. Wiederholte und gleichzeitige Einfügungen ergeben
       je Ursachentupel genau eine Zeile. Gleiche Werte in einem anderen Mandanten bleiben unabhängig. Eine Zeile
       mit beiden oder ohne Ursache scheitert beim Lesen. Eine belegte Jobkennung mit einer anderen Ursache bleibt
       ein Fehler.
-- [ ] d-migrate erzeugt den Übergang vom belegten Basisschema der geschlossenen Persistenzwelle und das frische Ziel
+- [x] d-migrate erzeugt den Übergang vom belegten Basisschema der geschlossenen Persistenzwelle und das frische Ziel
       aus neutralem YAML. Beide Zielkataloge stimmen überein. Vor dem Übergang angelegte UUID-Aufträge behalten
       Kennung, Ursachen, Zustand und Fälligkeit. Die transaktionale Rücknahme bewahrt den Ausgangsstand vor der ersten
       Text-Ursache und lässt nach deren Anlage die Zusatzspalte und alle Aufträge bestehen, wenn NOT NULL scheitert.
-- [ ] Der eigenständige Registry-Text-Durchstich verwendet die echten historischen Quell- und Zielstände. Er prüft
+- [x] Der eigenständige Registry-Text-Durchstich verwendet die echten historischen Quell- und Zielstände. Er prüft
       weiter werttreues Upgrade, exakte Gleichheit und Rollback. Die aktuelle Ableitung stimmt für die geprüften
       Registry-Objekt- und Historientabellen mit diesem Ziel überein. Neue Änderungen des Auftragsschemas erfahren
       ihren eigenen Upgrade-Nachweis.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Port-Signaturstand und Anwenderhinweis zum neutralen Upgrade fortgeschrieben.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Port-Signaturstand und Anwenderhinweis zum neutralen Upgrade fortgeschrieben.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -172,11 +172,14 @@ dasteht.
 
 - Die Paketkennung kann im selben Mandanten wie ein UUID-Änderungsschlüssel aussehen. Die Varianten und die
   Dimensionsprüfung des Schlüssels tragen den Gegenfall, einschließlich verschiedener Stände und Ursachenfolgen.
+  **Ausgang:** Entfallen, der Gegenfall ist belegt.
 - Die Rücknahme kann neu entstandene Text-Ursachen nicht als UUID ausdrücken. Sie scheitert am Wiederherstellen der
   Pflichtspalte zuerst. Die Probe verifiziert die Transaktionsgrenze, einschließlich Widerruf des Index-Drops.
+  **Ausgang:** Entfallen, atomare Rücknahme ist belegt.
 - Die Registry-Fixture würde bei einem Ziel aus dem aktuellen Vollschema auch die spätere Auftragstabelle in
   ihren historischen Auftrag einbeziehen. Der Vergleich der beiden Registry-Tabellen hält die aktuelle Ableitung
   an den eingefrorenen Zielstand gebunden.
+  **Ausgang:** Entfallen, Katalogvergleich und Altstand sind belegt.
 
 ## 7. Closure-Notiz
 
@@ -192,7 +195,24 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus dem Store-, Migrations- und Review-Beleg.
+- **Was hat funktioniert:** UUID- und Paketursachen haben getrennte gespeicherte Identitäten. PostgreSQL
+  belegt Altbestand, parallele Deduplizierung, Mandantentrennung und die transaktionale Rücknahme.
+  d-migrate erzeugt Vorwärts- und Rückweg aus neutralen Schemaständen.
+- **Prüfstand:** `776d55fcc` bestand `make gates` und die drei Durchstiche mit 211 PostgreSQL-Fällen,
+  13 Keycloak-Fällen und einem Ende-zu-Ende-Fall. Der Lauf erneuerte die Prüfstempel
+  in `2658bc4d6`.
+- **Was ging anders als geplant:** Das Review ergänzte Gegenfälle für ungültige Paketkennungen und für die
+  Abweichung zwischen Paketursache und Regelstand. Beide Prüfungen sind durch rote Gegenproben belegt.
+  Die Registry-Fixture verwendet ihr historisches Zielartefakt.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-292-code.md) und
+  [Nachschau](../../../reviews/2026-12-09-slice-292-code-r2.md). Die Nachschau hält den ABI-Hinweis
+  für vorab kompilierte Adapter fest.
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-292-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Variantenprüfung belegt die gemeinsame Textdarstellung und die
+  verschiedenen Ursachenformen. Der Adapterfall lässt Parallelität an der Datenbank über die Identität entscheiden.
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-292.md).
+- **Folge-Slice:** [Slice 283](../open/slice-283-regelaktivierung-in-gruppen-abarbeiten.md) bindet die Textursache
+  an die gruppenweise Aktivierung.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
