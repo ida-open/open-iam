@@ -22,9 +22,14 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
+import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.PreparedStatement
 import java.time.Instant
 import java.util.Base64
 import java.util.HexFormat
@@ -278,8 +283,65 @@ class TenantAllowlistPostgresTest {
         }
     }
 
-    private fun app(legacyKeys: List<AllowlistEntry> = emptyList()) =
-        Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { NOW }, allowlist = { legacyKeys })
+    @Test
+    fun `warmer Paketladeaufruf liest gleiche Schluesselhistorie einmal und jeder Folgeaufruf liest neu`() {
+        val history = HistoryReads()
+        app(lease = history::wrap).use { application ->
+            val tenant = tenant(application)
+            application.allowlistPort.apply(tenant, freigabe.eintraege)
+            val stand = submit(application, tenant, "1.0.0")
+            activate(application, tenant, stand)
+            assertEquals(listOf(1L, 1L), receiptVersions(application, tenant, stand))
+            assertEquals(stand, load(application, tenant, stand))
+            history.count = 0
+
+            application.unitOfWork.execute(tenant) { tx ->
+                val catalog = application.rules as CatalogView
+                assertEquals(stand, catalog.standContent(tx, tenant.tenantId, stand.packageId, stand.version)?.stand)
+                assertEquals(1, history.count, "Historien-SELECTs im warmen Ladeaufruf")
+                assertEquals(stand, catalog.standContent(tx, tenant.tenantId, stand.packageId, stand.version)?.stand)
+                assertEquals(2, history.count, "Jeder Aufruf liest seine Historie")
+            }
+        }
+    }
+
+    private class HistoryReads {
+        var count = 0
+
+        fun wrap(lease: () -> Connection): () -> Connection = {
+            val connection = lease()
+            Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, args ->
+                val result = invoke(method, connection, args)
+                if (method.name == "prepareStatement" &&
+                    (args?.firstOrNull() as? String)?.startsWith("SELECT * FROM blf_allowlist WHERE ") == true
+                ) {
+                    countExecution(result as PreparedStatement)
+                } else {
+                    result
+                }
+            } as Connection
+        }
+
+        private fun countExecution(statement: PreparedStatement): PreparedStatement =
+            Proxy.newProxyInstance(
+                PreparedStatement::class.java.classLoader, arrayOf(PreparedStatement::class.java)
+            ) { _, method, args ->
+                val result = invoke(method, statement, args)
+                if (method.name == "executeQuery") count++
+                result
+            } as PreparedStatement
+
+        private fun invoke(method: Method, target: Any, args: Array<out Any?>?): Any? = try {
+            method.invoke(target, *(args ?: emptyArray()))
+        } catch (failure: InvocationTargetException) {
+            throw failure.targetException
+        }
+    }
+
+    private fun app(
+        legacyKeys: List<AllowlistEntry> = emptyList(),
+        lease: (() -> Connection) -> () -> Connection = { it },
+    ) = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { NOW }, allowlist = { legacyKeys }, lease = lease)
 
     private fun scope() = TransactionScope.Tenant(TenantId("allowlist-" + UUID.randomUUID().toString().take(12)))
 
