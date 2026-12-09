@@ -219,6 +219,12 @@ Beim Start prüft dieselbe Archivbindung für die vorhandenen Mandanten die unab
 Enthält sie Löschungen oder Vermerke, verlangt die Initialisierung die fachliche Restore-Anbindung
 und hält den Aufrufzugang bis dahin geschlossen.
 
+Registriert das Identity-Profil pseudonymisierte Attribute, übergeben Sie `pseudonymKeys` als
+`PseudonymKeyProvider`. Die Basiskomposition bindet den erfassten MAC-Schlüsselbestand aus dem
+Modulschema `blf-security` und den PostgreSQL-Tresor. Bei einem quellgeführten Attribut erhält eine
+bestätigte Gleichheit die gespeicherte Form und Objektversion. Fehlt im Provider ein als gebraucht und
+noch nicht als vernichtet erfasster MAC-Schlüssel, meldet der Vergleich `PSEUDONYMIZATION_UNAVAILABLE`.
+
 Der Objektlesepfad löst die aktuelle Zuordnung im Mandanten vor der Policy-Abfrage auf. Eine
 abweichende Angabe der Identität ergibt `IDENTITY_CONTEXT_MISMATCH`. Ein gelöschtes Ziel, eine
 inaktive Identität oder ein fälliger Austritt ergeben `ACCESS_DENIED`. Der Lesepfad verwendet

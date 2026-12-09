@@ -88,7 +88,7 @@ import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
-import io.github.pt9912.openiam.blf.security.pseudonym.RecordedMacKeys
+import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.iam.access.OpenAccessRequests
@@ -193,7 +193,6 @@ class Basiskomposition(
     identityDeletionArchive: PostgresArchive? = null,
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
-    private val recordedPseudonymMacKeys: RecordedMacKeys? = null,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val identityRegistered = registry?.snapshot("identity") != null
@@ -216,8 +215,6 @@ class Basiskomposition(
             }
         ) {
             if (pseudonymKeys == null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
-            if (recordedPseudonymMacKeys == null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED,
-                port = "RecordedMacKeys")
         }
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
@@ -378,7 +375,7 @@ class Basiskomposition(
     private fun bindPseudonymEquality(): PseudonymValueEquality? {
         val guard = identityGuard ?: return null
         val equality = PseudonymEqualityForms(
-            pseudonymKeys ?: return null, pseudonymVault, recordedPseudonymMacKeys ?: return null,
+            pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(records),
         )
         return PseudonymValueEquality { tx, attribute, objectId, mode, stored, proposed ->
             if (guard.isSourceManaged(tx, attribute, objectId)) equality.matches(tx, attribute, mode, stored, proposed)

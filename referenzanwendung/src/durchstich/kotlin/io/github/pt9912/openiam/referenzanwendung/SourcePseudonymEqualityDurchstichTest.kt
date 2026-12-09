@@ -31,6 +31,8 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
+import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import java.nio.ByteBuffer
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -55,6 +57,7 @@ class SourcePseudonymEqualityDurchstichTest {
     private val registry = Basiskomposition.registry(listOf(SourcePseudonymTypes))
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
     private val records = PostgresRecordStore()
+    private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))
     private val lookups = PgLookupKeys().apply { register(tenant) }
     private val keys = SourceProbePseudonymKeys(tenant, now)
     private val caller = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null,
@@ -77,20 +80,10 @@ class SourcePseudonymEqualityDurchstichTest {
             }
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
             assertEquals("PseudonymKeyProvider", missing.port)
-            val missingStock = assertThrows<InitializationFailed> {
-                Basiskomposition({ error("Datenhaltung erreicht") }, registry = registry, identityLookupKeys = lookups,
-                    identityDeletionArchive = checked, identityMarkArchive = checked, pseudonymKeys = keys)
-            }
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingStock.code)
-            assertEquals("RecordedMacKeys", missingStock.port)
             Basiskomposition(
                 { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") },
                 registry = registry, clock = Clock { now }, identityLookupKeys = lookups,
                 identityDeletionArchive = checked, identityMarkArchive = checked, pseudonymKeys = keys,
-                recordedPseudonymMacKeys = { tx, tenantId ->
-                    check(tx.scope == scope && tenantId == tenant)
-                    setOf(keys.previousId)
-                },
             ).use { app ->
                 seed(app)
                 verifySourceWrites(app)
@@ -110,7 +103,11 @@ class SourcePseudonymEqualityDurchstichTest {
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("different", DETERMINISTIC, DIFFERENT) }
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("remove", TOKENIZED, null) }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("not-led", FREE, CLEAR_NFC) }
-        keys.previousVisible = false
+        app.unitOfWork.execute(scope) { tx ->
+            val missing = PseudonymKeyRecord("unavailable", KeyPurpose.MAC,
+                activatedAt = now.minusSeconds(2), retiredAt = now, version = 1)
+            assertTrue(stock.compareAndSetKey(tx, tenant, null, missing))
+        }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("missing-key", DETERMINISTIC, CLEAR_NFC) }
     }
 
@@ -148,6 +145,9 @@ class SourcePseudonymEqualityDurchstichTest {
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
         }
         app.unitOfWork.execute(scope) { tx ->
+            val previous = PseudonymKeyRecord(keys.previousId, KeyPurpose.MAC,
+                activatedAt = now.minusSeconds(1), retiredAt = now, version = 1)
+            assertTrue(stock.compareAndSetKey(tx, tenant, null, previous))
             records.insert(tx, tenant, "iam_principal_state", Record(mapOf(
                 "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
             )))
@@ -231,11 +231,10 @@ private class SourceProbePseudonymKeys(private val tenant: TenantId, now: Instan
     private val previous = PseudonymKeyState("previous", KeyPurpose.MAC, 256, now.minusSeconds(1), retiredAt = now)
     private val active = PseudonymKeyState("current", KeyPurpose.MAC, 256, now)
     val previousId: String get() = previous.keyId
-    var previousVisible = true
 
     override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
         check(tenantId == tenant)
-        return if (previousVisible) listOf(previous, active) else listOf(active)
+        return listOf(previous, active)
     }
 
     override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {

@@ -56,7 +56,14 @@ Die erlaubte gewöhnliche Relation
 schreibt den erhöhten Zähler und ihren Ruheeintrag im selben Commit. Das erzeugte
 d-migrate-Upgrade fügt die Revisionsdatensätze hinzu und erhält bestehende Identitätsdaten.
 Der Quellschutzfall prüft Wertgleichheit und wertfreies Audit. Der fachliche Urheber steht in
-Versionsherkunft und Outbox.
+Versionsherkunft und Outbox. Die pseudonymisierte Abfrage prüft deterministische Form und Token mit
+beibehaltenem Objektstand, Tresorverweis und Befehls-Replay. Ein beim Provider fehlender erfasster
+MAC-Schlüssel beendet den Vergleich wertfrei, auch wenn die gespeicherte Form weiterhin berechenbar ist.
+
+Die Schlüsselbestandsprobe liest erfasste gebrauchte MAC-Schlüssel auch nach erneuter Komposition.
+Sie prüft den leeren Beginn, den Rollback der ersten Siegelzeile, die Wartekante konkurrierender Bindungen
+und den abweichenden Provider-Stand. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
+und erhält vorhandene Betreiberbindungen.
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität

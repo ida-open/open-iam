@@ -22,11 +22,6 @@ import java.security.MessageDigest
 import java.text.Normalizer
 import java.util.Base64
 
-/** Erfasste, gebrauchte und noch nicht als vernichtet erfasste MAC-Kennungen (SPEC-236 Nr. 4 und 5). */
-fun interface RecordedMacKeys {
-    fun read(tx: Transaction, tenantId: TenantId): Set<String>
-}
-
 /** Gleichheitsformen aus dem verfügbaren Schlüsselbestand und dem Tresor desselben Mandanten (SPEC-236/237). */
 class PseudonymEqualityForms(
     private val keys: PseudonymKeyProvider,
