@@ -52,22 +52,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die produktive Mandantenbindung verwendet die spezifizierten Gleichheitsformen für die lesbaren
+- [x] Die produktive Mandantenbindung verwendet die spezifizierten Gleichheitsformen für die lesbaren
       Schlüssel aus dem erfassten Bestand. Die Fälle tragen eine gespeicherte aktuelle und eine noch lesbare
       frühere Form desselben Werts.
-- [ ] Der fachliche Guard akzeptiert denselben geführten Wert. Eine Änderung oder Entfernung weist er mit
+- [x] Der fachliche Guard akzeptiert denselben geführten Wert. Eine Änderung oder Entfernung weist er mit
       `ATTRIBUTE_SOURCE_MANAGED` ab. PostgreSQL belegt Abweisungs-Audit und erhaltenen Fachbestand.
-- [ ] Fehlende oder nicht lesbare Schlüsselbindung liefert den vorgesehenen Fehler ohne geänderten
+- [x] Fehlende oder nicht lesbare Schlüsselbindung liefert den vorgesehenen Fehler ohne geänderten
       Objektzustand. Antwort, Audit und Diagnose halten Werte und Gleichheitsformen aus der Ausgabe.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -122,7 +122,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Drehung des Suchschlüssels könnte einen gleichen geführten Wert wie eine Änderung aussehen lassen.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. PostgreSQL hält eine gespeicherte frühere Form mit noch lesbarem Schlüssel weiterhin gleich.
 
 ## 7. Closure-Notiz
 
@@ -138,12 +138,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Guard akzeptiert denselben geführten Wert aus dem gespeicherten
+  Schlüsselbestand. Änderung und Entfernung lösen das fachliche Abweisungsereignis aus. Beide
+  Wege zu einer neuen Objektversion zählen ein beibehaltenes Tresortoken in ihrer Transaktion.
+- **Was ging anders als geplant:** Die Nachschauen ergänzten Fälle für die Übernahme eines
+  von der Eingabe ausgelassenen Tokens, für das Rückschreiben und für den Ausfall der Referenzerhöhung.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-09-slice-301-slice-314-code.md) ·
+  [Nachschau](../../../reviews/2026-12-09-slice-301-slice-314-code-r2.md) ·
+  [Tresorfehler](../../../reviews/2026-12-09-slice-301-slice-314-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-314-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Prüfung für das Fortführen eines gespeicherten Tokens beobachtet
+  Objektversion und Referenzzahl gemeinsam. Ohne Versionswechsel bleibt auch die Referenzzahl bestehen.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-314.md).
+- **Folge-Slice:** [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+  trägt Pseudonymbildung, Austausch und Entfernung regulär geschriebener Werte.
+- **Risiken aus §6:** Die Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

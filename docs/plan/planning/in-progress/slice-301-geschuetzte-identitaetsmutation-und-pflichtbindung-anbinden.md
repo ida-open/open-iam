@@ -50,26 +50,26 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 
 ## 2. Definition of Done
 
-- [ ] `MutationParticipant.lock` steht vor der ersten Objekt-/Relationsabfrage. `MutationGuard` prüft nach
+- [x] `MutationParticipant.lock` steht vor der ersten Objekt-/Relationsabfrage. `MutationGuard` prüft nach
       Berechtigung und Version. Die Mitschreibphase bleibt im Commit. PostgreSQL belegt geschützte Merkmale,
       die erlaubte fachliche Anlage einer Person des Typs `identity` nach SPEC-338 Nr. 2
       und das Abweisungs-Audit bei unverändertem Fachbestand. Der Guard nutzt die Gleichheitsbindung aus Slice 314.
-- [ ] Der fachliche Teilnehmer führt initialen Lifecycle, Organisationszähler, Zuordnungsrevision und
+- [x] Der fachliche Teilnehmer führt initialen Lifecycle, Organisationszähler, Zuordnungsrevision und
       `AssignmentRevision` bei den betroffenen Operationen. PostgreSQL beobachtet Zähler, Ruhen, gespeicherte
       Änderung und Audit. Eine zweite Transaktion belegt die notwendige Wartekante vor dem Commit.
-- [ ] Die Produktionskomposition prüft die für den registrierten Typ geltenden Bindungen nach SPEC-341 Nr. 1,
+- [x] Die Produktionskomposition prüft die für den registrierten Typ geltenden Bindungen nach SPEC-341 Nr. 1,
       bei aktiver Ablage `DeletionLogArchive` und `DurableMarkArchive`. Mit vollständig gebundenen Ports und
       leerem Archiv startet die Komposition. Fehlende Bindung führt vor der ersten Anfrage zu
       `PORT_NOT_CONFIGURED`. Ein vorhandenes Archiv bestimmt seine Startfreigabe nach Slice 315.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
       `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Bei Abschluss steht der Ausgang in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -145,8 +145,10 @@ und §7 enthält den Lerneintrag. Der nachgewiesene Schreibpfad steht Slice 291 
 
 ## 6. Risiken und offene Punkte
 
-- Ein Mitschreiber könnte eine Änderung nach einer Guard-Abweisung festschreiben. **Ausgang:** bei Closure.
-- Eine Teilbindung könnte den ersten echten Aufruf erreichen. **Ausgang:** bei Closure.
+- Ein Mitschreiber könnte eine Änderung nach einer Guard-Abweisung festschreiben.
+  **Ausgang:** entfallen. PostgreSQL belegt Abweisungs-Audit und erhaltenen Fachbestand ohne Mitschreibwirkung.
+- Eine Teilbindung könnte den ersten echten Aufruf erreichen.
+  **Ausgang:** entfallen. Die getestete Pflichtbindung prüft beide Archivports vor dem ersten Fachaufruf.
 
 ## 7. Closure-Notiz
 
@@ -162,12 +164,25 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Referenzkomposition bindet beide Archivports beim Start. Die reguläre
+  Personenanlage hält Urheber, Lifecycle und Audit in der vorgesehenen Transaktion. Der Objektpfad
+  schützt führende Attribute und die teilnehmenden Operationen ordnen ihre Sperren vor den Objektzugriff.
+- **Was ging anders als geplant:** Der gemeinsame PostgreSQL-Lauf zeigte einen direkten Cast in der
+  älteren Urhebersperrprobe. Die Probe bezieht beide beteiligten Aufrufe nun aus regulären Kompositionen
+  am selben Datenbestand und beobachtet die vorherigen Wartekanten.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-09-slice-301-slice-314-code.md) ·
+  [Nachschau](../../../reviews/2026-12-09-slice-301-slice-314-code-r2.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-301-verifikation.md).
+- **Steering-Loop-Eintrag:** Wenn ein öffentlicher Port intern anders gebunden wird, prüft dieselbe
+  Integrationsprobe weiterhin die Wirkungen über seine regulären Aufrufe.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-301.md).
+- **Folge-Slices:** [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
+  bindet die rechtswirksame Sperrwahl. [Slice 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+  trägt die Wiederanwendung bei vorhandenem Archiv.
+- **Vorgängerberichte:** [Erstprüfung](../../../reviews/2026-12-09-slice-301-code.md) ·
+  [Erste Nachschau](../../../reviews/2026-12-09-slice-301-code-r2.md).
+- **Risiken aus §6:** Die Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

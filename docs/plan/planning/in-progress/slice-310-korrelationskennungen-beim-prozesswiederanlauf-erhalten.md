@@ -49,24 +49,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] E2E-046 belegt die zulässigen und unzulässigen Installationswerte und Aufrufformen am Produktaufbau.
+- [x] E2E-046 belegt die zulässigen und unzulässigen Installationswerte und Aufrufformen am Produktaufbau.
       Bei erfolgreichem Aufruf tragen Ereignis, Audit und wartende Instanz die Kennung buchstabengenau.
       Formfehler eines neuen Aufrufs erreichen weder Fachschreiben noch Audit, Outbox oder Log mit Eingabewert.
-- [ ] Mit konfigurierter Token-Grenze startet ein Prozess mit passender Token-Kennung. Derselbe Datenbestand
+- [x] Mit konfigurierter Token-Grenze startet ein Prozess mit passender Token-Kennung. Derselbe Datenbestand
       wird ohne die Einstellung neu initialisiert. Das erwartete Ereignis schließt die wartende Instanz ab,
       während ein neuer Aufruf mit diesem Token an der Formprüfung endet.
-- [ ] Die erwartete Nachricht für eine UUID in Großschreibung erfüllt die Instanz erst in derselben
+- [x] Die erwartete Nachricht für eine UUID in Großschreibung erfüllt die Instanz erst in derselben
       Schreibweise. Der Fall beobachtet davor die unveränderte wartende Instanz. Empfangene und gespeicherte
       Kennungen und `ProcessExecutionRef` folgen der installationsunabhängigen Form nach SPEC-042 h).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -115,8 +115,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine allgemeine Aufrufformprüfung könnte nach der Neuinitialisierung auch gespeicherte Kennungen zurückweisen.
-  **Ausgang:** bei Closure.
-- Die Umwandlung einer UUID könnte ein Ereignis mit abweichender Schreibung annehmen. **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Beide Referenzpfade konsumieren die gespeicherte Kennung nach Neuinitialisierung.
+- Die Umwandlung einer UUID könnte ein Ereignis mit abweichender Schreibung annehmen.
+  **Ausgang:** entfallen. Die Instanz wartet bei abweichender Schreibung und schließt erst bei gleicher Zeichenfolge
+  ab.
 
 ## 7. Closure-Notiz
 
@@ -132,12 +134,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Referenzkomposition verarbeitet die gespeicherte Korrelationskennung nach
+  Neuinitialisierung unter der UUID-Standardeinstellung. Die fünf PostgreSQL-Fälle beobachten Eingabegrenze,
+  lokale Wiederaufnahme, Brokereingang und die exakte Schreibweise beim Ereignisvergleich.
+- **Was ging anders als geplant:** Der gemeinsame Lauf zeigte, dass der Test eine fremde Identity-Pflichtbindung
+  voraussetzte. Der Fall arbeitet mit einem registrierten Fachtyp und verwendet allein dessen Namensattribut.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-09-slice-310-code.md) ·
+  [Lokale Wiederaufnahme](../../../reviews/2026-12-09-slice-310-code-r2.md) ·
+  [Registrierter Testtyp](../../../reviews/2026-12-09-slice-310-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-310-verifikation.md).
+- **Steering-Loop-Eintrag:** Dieselbe PostgreSQL-Instanz über den Komponentenwechsel öffnen und gespeicherte
+  Kennung, Ausführungsreferenz und konsumierte Ereigniskennung vor und nach dem Wechsel beobachten.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-310.md).
+- **Folge-Nachweis:** Die formalen Laufzeitprofile gehören zu M4 der [Kernwelle](../wave-004-kern.md).
+  Die vollständige Pseudonym-Writer-Bindung trägt
+  [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+- **Risiken aus §6:** Die Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

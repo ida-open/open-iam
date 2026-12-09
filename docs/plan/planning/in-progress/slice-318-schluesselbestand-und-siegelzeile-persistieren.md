@@ -49,25 +49,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Neutrale Datenhaltung und ein mandantenbezogener Leser liefern ausschließlich den erfassten Bestand
+- [x] Neutrale Datenhaltung und ein mandantenbezogener Leser liefern ausschließlich den erfassten Bestand
       und die Siegelzeile. PostgreSQL belegt vorhandenen Zustand nach Neustart und einen echten Erststart
       am leeren Bestand. Der Produktpfad unterscheidet einen erfassten fehlenden Schlüssel von einer neuen
       noch nicht erfassten Meldung des Providers nach SPEC-236 Nr. 3 bis 5.
-- [ ] Die initiale Bindung steht allein der ersten versiegelnden Mutation in ihrer Transaktion zur Verfügung.
+- [x] Die initiale Bindung steht allein der ersten versiegelnden Mutation in ihrer Transaktion zur Verfügung.
       Konkurrierende Prüftransaktionen und ein abweichender Provider-Stand belegen die Fortsetzung und
       den atomaren Abbruch nach SPEC-236 Nr. 7.
-- [ ] Der austauschbare transaktionale Bestandsvertrag unterstützt den Abgleich aus Slice 280.
+- [x] Der austauschbare transaktionale Bestandsvertrag unterstützt den Abgleich aus Slice 280.
       Ein Prüfstand belegt Lesen und bedingtes Fortführen des Mandantenzustands. Die produktive Anwendung
       übernehmen Slice 314 für den Vergleich, Slice 317 für die Mutation und Slice 280 für den Abgleich.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -115,7 +115,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein neutral gespeicherter Bestand könnte fälschlich als ausschließliche Auskunft des Providers behandelt werden.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Der Leser verwendet die erfassten Zustände und weist fehlende bekannte Schlüssel ab.
 
 ## 7. Closure-Notiz
 
@@ -131,12 +131,23 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Ein neutrales Schema-Upgrade erhält den Bestand. Die produktive
+  Gleichheitsbindung liest den pro Mandant dauerhaft erfassten Schlüsselbestand. PostgreSQL belegt
+  Erstbindung, Wiederöffnung, konkurrierende Bindungen und den abgebrochenen Wechsel.
+- **Was ging anders als geplant:** Die Persistenz verwendet für die zeitliche Ordnung einen kanonischen
+  Instant-Text und vergleicht gelesene Zeitpunkte. Die Probe mit einer Nanosekunde Abstand belegt diese
+  Ordnung auch nach persistenter Ablage.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-09-slice-318-code.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-318-verifikation.md).
+- **Steering-Loop-Eintrag:** Eine Probe für die Ordnung gespeicherter Schlüssel wählt den
+  kleinsten unterscheidbaren Zeitpunkt und liest beide Werte durch den regulären Leser wieder.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-318.md).
+- **Folge-Slices:** [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+  übernimmt die Siegelbindung im produktiven Writer.
+  [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+  bindet den periodischen Abgleich.
+- **Risiken aus §6:** Die Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
