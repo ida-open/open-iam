@@ -134,6 +134,11 @@ Synthetische Teilnehmer belegen die getrennte Zustellung an Prozess- und Neubere
 Ein erklärter Verbraucher meldet einmal `RETRY`. Die Wiederholung ruft beide Verbraucher erneut auf,
 und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
 
+Der numerische Durchstich aktiviert signierte Regelpakete und liest die berechneten Objektversionen.
+Er prüft die exakte Auswertung gemischter Ganzzahl- und Dezimalwerte, Rundung, Extremwerte und leere
+numerische Sammlungen. Rechenfehler lassen Objektversionen und Outbox unverändert. Ein signierter
+Policy-Stand prüft dieselbe Gleichheit mit Dezimalwerten aus der PostgreSQL-Referenzkomposition.
+
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten, ruhende Kanten, Mandantentrennung und einen
 zweiten Commit zwischen Modell- und Graphlesung sowie den regulären Objektport. Signierte
