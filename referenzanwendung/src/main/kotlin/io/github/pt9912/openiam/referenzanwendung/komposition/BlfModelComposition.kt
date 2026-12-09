@@ -20,6 +20,8 @@ import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
@@ -106,18 +108,31 @@ class BlfModelComposition(
         ledger = DefaultCommandLedger(PostgresCommandStore(), clock), counters = counters, modelAttributeChecks = true,
         relations = relations,
         relationAccess = REGISTRY.markings::portAccess,
+        initialized = initialized::get,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
         relations = relations,
     )
 
-    override fun close() = pool.close()
+    override fun close() {
+        initialized.set(false)
+        pool.close()
+    }
 
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
     fun initialize(tenant: Tenant) {
         check(REGISTRY.snapshot("identity") == null)
         unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
+        initialized.set(true)
+    }
+
+    /** Bindet ein Replikat an den vorhandenen Mandanten, bevor seine Objektports freigegeben werden. */
+    fun attach(tenantId: TenantId) {
+        unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
+            if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)
+        }
         initialized.set(true)
     }
 

@@ -186,6 +186,10 @@ internal class ObjectRelationWriter(
             val stored = objects.find(tx, tenantId, snapshot.typeId, id, forUpdate = false)
             return ObjectRemovalLocks(stored, emptySet(), null)
         }
+        if (declarations.participantRequired) {
+            val stored = objects.find(tx, tenantId, snapshot.typeId, id, forUpdate = true)
+            return ObjectRemovalLocks(stored, emptySet(), declarations)
+        }
         val self = RelationEnd(snapshot.typeId, id)
         val removable = declarations.incomingRelations.filter { it.removedWithTarget }
         val additional = incoming(tx, tenantId, self, removable).map { (declaration, relation) ->

@@ -21,7 +21,8 @@ import java.util.UUID
 /**
  * Aufzeichnungen der commandId nach SPEC-441 Nr. 8. Die Advisory-Sperre gehört dem vollständigen Schlüssel
  * und bleibt bis zum Transaktionsende auch ohne Zeile bestehen. Erst nach Sperrerwerb liest dieselbe
- * Transaktion die Aufzeichnung im Stand nach dem vorigen Commit.
+ * Transaktion die Aufzeichnung im Stand nach dem vorigen Commit. Die Zeile selbst wird erst beim Schreiben gesperrt,
+ * damit der Digest-Entzug unter der Objektzeilensperre mit einem wartenden Wertbefehl vereinbar ist (SPEC-386 Nr. 6).
  */
 class PostgresCommandStore : CommandStore {
     override fun lock(tx: Transaction, tenantId: TenantId, key: CommandKey): CommandRecord? {
@@ -32,7 +33,7 @@ class PostgresCommandStore : CommandStore {
         return connection.prepareStatement(
             "SELECT created_at, $SUBMICRO_OR_ZERO AS created_at_submicro, " +
                 "digest, mac_key_id, questions, result, subjects FROM blf_command " +
-                "WHERE tenant_id = ? AND caller = ? AND operation = ? AND command_id = ? FOR UPDATE",
+                "WHERE tenant_id = ? AND caller = ? AND operation = ? AND command_id = ?",
         ).use { statement ->
             statement.bindKey(key, caller)
             statement.executeQuery().use { rows -> if (rows.next()) rows.record(key) else null }

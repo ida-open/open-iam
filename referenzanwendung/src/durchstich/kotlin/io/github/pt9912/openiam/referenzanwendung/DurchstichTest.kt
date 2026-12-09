@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -30,6 +31,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
@@ -77,6 +79,33 @@ class DurchstichTest {
     @AfterAll
     fun closeApp() {
         app.close()
+    }
+
+    @Test
+    fun `Legacy-Löschung prüft Berechtigung und Pflichtteilnehmer ohne versuchte Relationstabellenabfrage`() {
+        val tenantId = tenant()
+        val principal = context(tenantId)
+        val created = app.commands.create(principal, ObjectCreation(
+            "legacy-deletion-seed", "identity", mapOf("x_given_name" to TypedValue.Text("Ada")),
+        ))
+        connections().use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT to_regclass('rel_identity_manager') IS NULL").use { rows ->
+                    assertTrue(rows.next() && rows.getBoolean(1))
+                }
+            }
+        }
+        val command = ObjectDeletion("legacy-delete", "identity", created.objectId, created.version)
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+            app.commands.delete(principal, command)
+        }.code)
+        val deletionGrant = Grant("iam-admin", "object.delete", "identity")
+        Basiskomposition(connections, grants = Basiskomposition.GRANTS + deletionGrant).use { granted ->
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> {
+                granted.commands.delete(principal, command)
+            }.code)
+            assertEquals(created.version, granted.queries.get(principal, "identity", created.objectId).version)
+        }
     }
 
     private fun tenant(state: TenantState = TenantState.ACTIVE): String {

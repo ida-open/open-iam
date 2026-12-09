@@ -27,6 +27,11 @@ sowie die abgewiesene Schreibtransaktion mit unverändertem Befehlsledger und di
 Job-Bezüge. Ein erlaubter No-op und sein Replay erzeugen zusammen einen Ledger-Eintrag. Der Writer-Fall prüft die
 Thread- und Transaktionsbindung des Handles für ein unverändertes Update.
 
+Die Lösch- und Relationsfälle beobachten PostgreSQL-Wartebeziehungen zweier Objektbefehle. Sie prüfen den
+Digest-Entzug für abgelaufene und während der Löschplanung geschriebene Wertbefehle sowie die erste
+Objektzeilensperre gegenläufiger Relationen. Der Legacy-Aufbau prüft Berechtigung und Pflichtteilnehmer bei
+fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach geprüfter Anbindung zu.
+
 Die lokale Neuberechnung ändert ein Endattribut über den öffentlichen Objektport. Der Vorwärtsscan des
 Testaufbaus belegt die Sollmenge der Aufträge über mehrere Seiten eingehender Kanten. Der Lauf prüft
 Mandantentrennung, Ursachenversion, Urheber, Wiederholung, Rollback und das Rückschreiben des Workers.
