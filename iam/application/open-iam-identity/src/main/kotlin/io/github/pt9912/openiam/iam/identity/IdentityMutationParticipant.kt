@@ -36,7 +36,11 @@ class IdentityMutationParticipant(
     override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
         requireIdentityScope(tx, tenantId)
         val deletesIdentity = targets.deletesObject && targets.objectTypeId == IDENTITY
-        if (targets.objectTypeId == ORG_UNIT || deletesIdentity || targets.relationTypeIds.any { it in ORGANISATION }) {
+        if (targets.objectTypeId == ORG_UNIT && targets.createsObject) {
+            advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
+        } else if (targets.objectTypeId == ORG_UNIT || deletesIdentity ||
+            targets.relationTypeIds.any { it in ORGANISATION }
+        ) {
             records.get(tx, tenantId, ORGANISATION_TABLE, emptyList(), LockMode.EXCLUSIVE)
         }
         if (deletesIdentity || RESPONSIBLE in targets.relationTypeIds) {
@@ -58,7 +62,7 @@ class IdentityMutationParticipant(
             it.before?.takeIf { old -> old.typeId == IDENTITY && it.after == null }?.id
         }
         val organisationChanged = change.objects.any {
-            it.before == null && it.after?.typeId == ORG_UNIT || it.after == null && it.before?.typeId == ORG_UNIT
+            it.after == null && it.before?.typeId == ORG_UNIT
         } || relations.any { it.relationTypeId in ORGANISATION } || removedIdentities.isNotEmpty()
         if (organisationChanged) advanceRevision(records, tx, tenantId, ORGANISATION_TABLE, emptyList())
         if (removedIdentities.isNotEmpty() || relations.any { it.relationTypeId == RESPONSIBLE }) {

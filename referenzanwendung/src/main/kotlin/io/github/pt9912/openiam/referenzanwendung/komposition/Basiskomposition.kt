@@ -108,6 +108,7 @@ import io.github.pt9912.openiam.iam.identity.IdentityMutationGuard
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
 import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
 import io.github.pt9912.openiam.iam.identity.DormantPosition
+import io.github.pt9912.openiam.iam.identity.OrganisationRootCreation
 import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.identity.RecordPrincipalIdentity
@@ -356,6 +357,10 @@ class Basiskomposition(
     )
 
     val commands: ObjectCommandPort = objects
+
+    /** Führender Anlagefall des registrierten Organisationsmoduls. */
+    val organisationRootCreation: OrganisationRootCreation? =
+        identity?.let { OrganisationRootCreation(objects::managedCreation) }
     val queries: ObjectQueryPort = objects
     val rules: RuleCatalogPort = catalog
 

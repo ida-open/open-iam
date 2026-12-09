@@ -74,7 +74,12 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 
 Die Objektkomponente kennt die generischen Verträge. Das zuständige IAM-Modul liefert die fachlichen Regeln und
 die Teilnehmer. Öffentliche generische Aufrufe auf geführte Merkmale behalten den vorgesehenen Abweisungsweg.
-Der erlaubte Weg aus dem führenden Modul nutzt denselben Transaktionsträger.
+Die Anlage einer wurzelständigen Organisationseinheit verwendet als gebundener Anwendungsfall des führenden
+Moduls denselben Transaktionsträger. Ihr Port nimmt Kennung und Namen an. Die Komposition bindet Typ und
+`organisation.manage`; der Ledger erfasst den Aufruf unter `OrganisationPort.createUnit`. Der Organisationszähler
+steigt vor der ersten Objektlesung. Das Audit führt `CREATE_UNIT` einschließlich Abweisung bei fehlender Berechtigung.
+Die vollständigen Organisations- und Quellenports fallen unter die IAM-Anwendungsfälle, darunter
+[Slice 190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
 
 **Startabgleich.** Der Ledger entscheidet Wiederholungen vor der zusätzlichen Sperrphase.
 Danach erhalten Teilnehmer nur Typ- und Relationskennungen, bevor Objekte und Relationen

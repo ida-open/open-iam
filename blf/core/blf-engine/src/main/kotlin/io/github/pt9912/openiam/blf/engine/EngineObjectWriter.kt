@@ -40,7 +40,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
-import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import java.util.UUID
 
@@ -67,7 +66,7 @@ class EngineObjectWriter(
 
     override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle {
         if (tx.scope != TransactionScope.Tenant(write.tenantId)) throw ScopeViolation()
-        require(write.path == WritePath.OBJECT_COMMAND && write.validations == WriteValidations.APPLY)
+        require(write.validations == WriteValidations.APPLY)
         require(write.actors.size == 1)
         val change = when (val input = changes.single()) {
             is ObjectWriteChange.Create -> input.copy(properties = input.properties.mapValues { (_, value) ->

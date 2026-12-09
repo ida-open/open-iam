@@ -78,7 +78,8 @@ class PrincipalIdentityDurchstichTest {
     fun schema(@TempDir work: Path) {
         url = installDerivedSchema("principal_identity_probe", Referenzschema.registry(registry), work)
         val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read", "relation.create")
-            .map { Grant("iam-admin", it, "principal_probe") } + Grant("iam-admin", "object.create", "org_unit")
+            .map { Grant("iam-admin", it, "principal_probe") } + listOf(Grant("iam-admin", "object.create", "org_unit"),
+                Grant("organisation-admin", "organisation.manage", "org_unit"))
         archive = ArchivePostgresFixture(work.resolve("identity-archive"))
         val checkedArchive = archive.archive()
         app = Basiskomposition({ DriverManager.getConnection(url) }, grants, clock = Clock { now }, registry = registry,
@@ -114,7 +115,7 @@ class PrincipalIdentityDurchstichTest {
         val creation = ObjectCreation("managed-organisation", "org_unit", emptyMap())
         rejected(ErrorCode.MANAGED_TYPE_WRITE_REJECTED) { app.commands.create(context(tenant), creation) }
         tx(tenant) { transaction ->
-            assertNull(records.get(transaction, tenant, "iam_org_revision", emptyList()))
+            assertNull(records.get(transaction, tenant, "iam_org_revision", emptyList(), LockMode.NONE))
             val store = PostgresRegisteredObjectStore(registry.snapshots)
             assertTrue(store.page(transaction, tenant, "org_unit", null, 2).isEmpty())
         }
@@ -133,13 +134,46 @@ class PrincipalIdentityDurchstichTest {
     }
 
     @Test
+    fun `führende Organisation legt Wurzel nach Berechtigung und mit einmaliger Revision an`() {
+        val tenant = tenant()
+        val module = checkNotNull(app.organisationRootCreation)
+        val commandId = "organisation-root"
+        rejected(ErrorCode.ACCESS_DENIED) { module.create(context(tenant), commandId, "Betrieb") }
+        val allowed = context(tenant).copy(permissions = setOf("organisation-admin"))
+        val result = module.create(allowed, commandId, "Betrieb")
+        assertEquals(result, module.create(allowed, commandId, "Betrieb"))
+        tx(tenant) { transaction ->
+            val counter = records.get(transaction, tenant, "iam_org_revision", emptyList(), LockMode.NONE)
+            assertEquals(TypedValue.Integer(1), counter?.fields?.get("revision"))
+            val store = PostgresRegisteredObjectStore(registry.snapshots)
+            val root = store.find(transaction, tenant, "org_unit", result.unitId, false)
+            assertEquals(TypedValue.Text("Betrieb"), root?.properties?.get("name"))
+        }
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement(
+                "SELECT outcome, object_id FROM blf_audit WHERE tenant_id = ? AND action = 'ORGANISATION_CHANGE' ORDER BY sequence",
+            ).use {
+                it.setString(1, tenant.value)
+                it.executeQuery().use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals("REJECTED", rows.getString(1))
+                    assertTrue(rows.next())
+                    assertEquals("EXECUTED", rows.getString(1))
+                    assertEquals(result.unitId.toString(), rows.getString(2))
+                    assertFalse(rows.next())
+                }
+            }
+        }
+    }
+
+    @Test
     fun `gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab`() {
         val tenant = tenant()
         val actorIdentity = create(tenant)
         val departed = create(tenant)
         tx(tenant) { transaction ->
             val initial = records.get(transaction, tenant, "iam_identity_lifecycle",
-                listOf(TypedValue.Text(departed.toString())))
+                listOf(TypedValue.Text(departed.toString())), LockMode.NONE)
             assertEquals(TypedValue.Text("ACTIVE"), initial?.fields?.get("state"))
         }
         seedLink(tenant, principal, actorIdentity)
@@ -164,7 +198,7 @@ class PrincipalIdentityDurchstichTest {
                 pending
             }.get(5, TimeUnit.SECONDS)
             tx(tenant) { transaction ->
-                val row = records.get(transaction, tenant, "iam_assignment_revision", key)
+                val row = records.get(transaction, tenant, "iam_assignment_revision", key, LockMode.NONE)
                 assertEquals(TypedValue.Integer(1), row?.fields?.get("revision"))
                 assertEquals(listOf(true), app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
                 assertEquals(departed, app.relations.find(transaction, tenant, link.relationTypeId, written)?.targetId)
