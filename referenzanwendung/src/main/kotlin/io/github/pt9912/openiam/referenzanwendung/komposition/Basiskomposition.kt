@@ -95,6 +95,8 @@ import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
+import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -126,8 +128,8 @@ import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 class Basiskomposition(
     connections: () -> Connection,
     grants: Collection<Grant> = GRANTS,
-    clock: Clock = Clock { Instant.now() },
-    furtherParticipants: List<MutationParticipant> = emptyList(),
+    private val clock: Clock = Clock { Instant.now() },
+    private val furtherParticipants: List<MutationParticipant> = emptyList(),
     claimSize: Int = RecalculationRunner.RECALCULATION_CLAIM_SIZE,
     leaseDuration: Duration = RecalculationRunner.ORDER_LEASE_DURATION,
     secrets: SecretProvider? = null,
