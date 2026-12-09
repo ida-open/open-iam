@@ -157,7 +157,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/urheberregeln-oeffnen-ketten/evidence/slice-288.md).
 - **Folge-Slices:** [Slice 284](../done/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md),
-  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
+  [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
   [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - **Risiken aus §6:** Das erste Risiko entfällt durch den gleichen Endwert nach beiden Broker-Reihenfolgen.
   Das zweite entfällt durch den Nachweis der getrennten Ursache, der gelesenen Urheber und der
