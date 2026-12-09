@@ -126,12 +126,13 @@ Ereignisgrundlage nicht.
    erforderlichen Folgeinstanz unbelegt, hat der Schritt keine Befehlswirkung, kein `NO_EFFECT` als Erfolg und
    keine Folgeanlage.
    Eine noch lesbare Altversion bleibt als Altversion lesbar, ohne aus der Abwesenheit ihrer Herkunft auf leere
-   Urheber zu schließen. Eine Installation stellt den neuen Pfad für Altinstanzen erst bereit, wenn entweder
-   kein solcher aktiver Altbestand mehr vorhanden ist oder die benötigte Herkunft vollständig nachgewiesen
-   werden kann. Herkunft beruht auf dem gespeicherten ursprünglichen Beleg. Eine regulär gelöschte Ausgangsversion
-   folgt dem vorhandenen `EVALUATION_ERROR`-Pfad. Steht nach erfolgreicher Historienlesung fest, dass ein
-   erforderlicher Herkunftsbeleg dauerhaft fehlt, endet die Instanz in `FAILED`. Derselbe Commit schreibt den
-   wertfreien Fehler ins Audit und lässt den Command-Speicher unverändert. Ein vorübergehender Lesefehler lässt
+   Urheber zu schließen. Eine Installation lässt Altinstanzen erst nach vollständigem Nachweis der benötigten
+   Herkunft in den neuen Wirkungspfad. Der lesende Abklärungspfad mit Fehlerabschluss steht auch aktiven
+   Altinstanzen zur Verfügung. Herkunft beruht auf dem gespeicherten ursprünglichen Beleg. Eine regulär
+   gelöschte Ausgangsversion folgt dem vorhandenen `EVALUATION_ERROR`-Pfad. Ergibt eine erfolgreiche
+   Historienlesung, dass ein erforderlicher Herkunftsbeleg dauerhaft fehlt, endet die Instanz in `FAILED`.
+   Derselbe Commit schreibt den wertfreien Fehler ins Audit und lässt den Command-Speicher unverändert.
+   Ein vorübergehender Lesefehler lässt
    die Instanz auf dem bestehenden Wiederholungsweg. Die Wiederaufnahme eines wegen Herkunftsmangels beendeten
    Altprozesses benötigt einen separat freigegebenen Pfad mit nachgewiesener ursprünglicher Herkunft.
    Fehlercode und Vertragsform folgen in der Spec.
