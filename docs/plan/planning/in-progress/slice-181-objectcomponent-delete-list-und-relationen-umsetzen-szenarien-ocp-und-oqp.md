@@ -87,24 +87,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ObjectComponent` setzt `delete`, `createRelation`, `deleteRelation`, `list`, `getRelation`, `listRelations`
+- [x] `ObjectComponent` setzt `delete`, `createRelation`, `deleteRelation`, `list`, `getRelation`, `listRelations`
       und die Relationen in `create` und `update` um; keine dieser Operationen endet mehr mit
       `UnsupportedOperationException`, und die KDoc der Komponente nennt keinen Vorbehalt dazu.
-- [ ] Die Szenarien `OCP-SC-01` bis `-16` und `OQP-SC-01` bis `-07` laufen gegen die Komponente grün; zu jeder Zusage
+- [x] Die Szenarien `OCP-SC-01` bis `-16` und `OQP-SC-01` bis `-07` laufen gegen die Komponente grün; zu jeder Zusage
       der Operationen (Version plus 1 bei `delete`, Relationen in einer Transaktion, `OBJECT_REFERENCED` bei
       eingehender Referenz, Kardinalität, `limit` und `cursor`, Mandantentrennung) färbt ein Einbau in der Komponente
       mindestens einen Fall rot (Mutationsprobe in der Verifikation).
-- [ ] Der Schutz verwalteter Typen und Relationen weist die neuen Schreibpfade nach der Berechtigungsprüfung ab.
+- [x] Der Schutz verwalteter Typen und Relationen weist die neuen Schreibpfade nach der Berechtigungsprüfung ab.
       Die Fälle belegen `MANAGED_TYPE_WRITE_REJECTED`, Abweisungsaudit und unveränderte Objekt- und Relationsstände.
-- [ ] `make gates` grün; die drei Durchstiche grün, soweit Code in Kern oder Referenzanwendung sich ändert.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün; die drei Durchstiche grün, soweit Code in Kern oder Referenzanwendung sich ändert.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -185,13 +185,15 @@ dasteht.
 
 - Die Komponente braucht `ObjectWriter` (`SPEC-440` Nr. 6 b)).
   [slice-287](../done/slice-287-objectwriter-und-autorisierung-trennen.md) liefert ihn für `create` und `update`.
-  **Ausgang:** bei Closure.
+  **Ausgang:** Entfallen. Der produktive Writer trägt auch Löschung und Relationswirkungen.
 - Relationsschreiber sperren die Quellzeile vor der Mutation. Die Auswertung vorbereiteter Relationspfade
-  liest ihre Grundlage unter derselben Sperre erneut (`SPEC-441` Nr. 4 b)). **Ausgang:** bei Closure.
+  liest ihre Grundlage unter derselben Sperre erneut (`SPEC-441` Nr. 4 b)).
+  **Ausgang:** Entfallen. PostgreSQL belegt gleiche Objektsperrreihenfolge und atomaren Digest-Entzug.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** Eingetreten und behoben. Rot-Belege und gesonderte Transaktionsfälle liegen vor.
 - Die Szenarien setzen einen Aufbau voraus, den die Komponente anders herstellt als das Double
-  (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`) — **Ausgang:** bei Closure.
+  (`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`) —
+  **Ausgang:** Eingetreten und behoben. Der produktive Legacy-Fall belegt die vorgesehenen Abweisungen.
 
 ## 7. Closure-Notiz
 
@@ -207,12 +209,27 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Objekt- und Relationsports sind in beiden Kompositionen gebunden. Die Kernfälle
+  belegen Berechtigungsreihenfolge, Seiten, Mandantentrennung, Versionen und atomare Schreibpfade.
+- **Prüfstand:** `8ff4e7d7` bestand `make gates`. Auf seinem Vorgänger `7fe5909c` bestanden 215
+  PostgreSQL-Fälle, 13 Keycloak-Fälle und der Ende-zu-Ende-Fall. Zwischen beiden Prüfständen liegen
+  Testmodulwechsel, Dokumentation und Prüfstempel. Der Produktcode und die Durchstichquellen sind identisch.
+- **Was ging anders als geplant:** Der Review stellte die Löschschutzgrenzen, die Reihenfolge der Versionsprüfung
+  und die vollständige Rückwärtssicht im Katalog klar. PostgreSQL belegt den Legacy-Pfad, ausstehende
+  Befehlsdigests, zwei gegenläufige Relationsbefehle und die frühe Initialisierungsprüfung.
+- **Review:** [Erstbericht](../../../reviews/2026-12-09-slice-181-code.md),
+  [erste Nachschau](../../../reviews/2026-12-09-slice-181-code-r2.md),
+  [weitere Nachschau](../../../reviews/2026-12-09-slice-181-code-r3.md) sowie
+  [Nachschau der Testbindung](../../../reviews/2026-12-09-slice-181-code-r4.md).
+- **Verifikation:** [Nachweis](../../../reviews/2026-12-09-slice-181-verifikation-r2.md).
+- **Steering-Loop-Eintrag:** Sperrtests beobachten die tatsächlichen PostgreSQL-Wartekanten und zählen die
+  Ausführungsversuche. Eine erfolgreiche Wiederholung allein belegt die vorgesehene Sperrreihenfolge nicht.
+- **Beobachtungs-Register:** [Beleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-181.md).
+- **Folge-Slices:** [Slice 288](../open/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
+  bindet Relationsänderungen an die Neuberechnung.
+  [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) ergänzt die Rechteprüfung
+  für aktive Modelle. [Slice 293](../open/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md)
+  schließt die Bereinigung gespeicherter Neuberechnungsdaten und Tresorreferenzen an.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
