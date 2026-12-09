@@ -84,6 +84,7 @@ vergessen wird.
 | [slice-284](open/slice-284-neuberechnung-aus-offenen-urhebern-nachholen.md) | Neuberechnung aus offenen Urhebern nachholen | SPEC-386, SPEC-402, SPEC-419 |
 | [slice-285](open/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) | Mehrfachpfade und Listen in Regeln auswerten | SPEC-186, SPEC-460, SPEC-461 |
 | [slice-286](open/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
+| [slice-287](open/slice-287-objectwriter-und-autorisierung-trennen.md) | ObjectWriter und Autorisierung trennen | SPEC-386, SPEC-440, SPEC-443 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -125,10 +126,11 @@ vergessen wird.
   Wohlgeformtheit; die Spezifikation nennt keine Obergrenze), und die Maskierung nach RFC 8785, die `Jcs`
   (Paketdateien) und `CanonicalJson` je für sich führen (Trigger: ein dritter Nutzer oder eine Änderung der
   Maskierung in einem von beiden).
-- [slice-244](in-progress/slice-244-prozessstart-aus-rollenzuweisung.md) trägt aus `slice-071` die Anlage einer Instanz aus
-  `RoleAssignmentChanged.v1` mit passender wirksamer Definition (`CO-008` R-31b, `SPEC-005` Nr. 5, `SPEC-462` Nr.
-  2), einschließlich des festenentyps `identity` und der Ablehnung unzulässiger Filter. Trigger: `wave-004-kern` ist
-  eröffnet, `slice-071` liegt in `done/`; als eigener Prüfpunkt aus `slice-071` bleibt die ungetypte Fehlform von
+- [slice-244](in-progress/slice-244-prozessstart-aus-rollenzuweisung.md) trägt aus `slice-071` die Instanzanlage.
+  Der Auslöser `RoleAssignmentChanged.v1` startet sie mit passender wirksamer Definition
+  (`CO-008` R-31b, `SPEC-005` Nr. 5, `SPEC-462` Nr. 2). Der feste Typ ist `identity`.
+  Unzulässige Filter werden abgewiesen. Trigger: Die Kernwelle ist offen und Slice 071 liegt in `done/`.
+  Als eigener Prüfpunkt aus Slice 071 bleibt die ungetypte Fehlform von
   `EventTrigger.of`; ohne Fall unter Mutation bleiben `subjectId ?: return` in `ProcessKernel.start` (äquivalent,
   solange jedes Ereignis des Wegs ein Objekt hat; Trigger wie oben) und die Lesart von `change` aus `payload` in
   `EventTrigger` (Trigger: Start des Slice, der eine Definition mit `change` im Auslöser in den Fall nimmt), und die
@@ -215,7 +217,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung und die Läufe aus
   Slice 279 und 280 gehen Slice 168 voraus.
 - Wave 005 baut auf dem Kern auf. Wave 007 belegt die gemeinsame Komposition mit den weiteren Adaptern.
-- Slice 281 liefert skalare Pfade für Slice 282. Slice 285 belegt die Mehrfachpfade.
+- Slice 281 liefert skalare Pfade für Slice 282. Der lokale Attributpfad kann vorhandene Relationen verwenden.
+  Öffentliche Relationsänderungen und der Löschpfad folgen auf Slice 287 und Slice 181.
+- Slice 285 belegt die Mehrfachpfade.
 - Slice 284 nutzt die Betroffenen-Suche aus Slice 282. Slice 286 schützt die von Slice 283 angelegten Aufgaben.
 - Slice 057 liefert den Ereignisstand für Slice 061.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.

@@ -122,8 +122,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `slice-170` liegt in `done/`, die Welle `wave-004-kern` ist eröffnet, und die
 Spezifikation schließt die Frage `OBJECT_REFERENCED` bei ausgehender Relation und `RELATION_INVALID` bei fehlender
-Quelle (`slice-180`, G-170-8; `slice-180` liegt in `done/`). Kein Slice, der dieselbe Datei in `blf-engine` ändert,
-liegt in `in-progress/`.
+Quelle (`slice-180`, G-170-8; `slice-180` liegt in `done/`). Für den Schreibteil steht der gemeinsame
+`ObjectWriter` aus [slice-287](slice-287-objectwriter-und-autorisierung-trennen.md) bereit. Kein anderer Slice
+in `in-progress/` ändert dieselben Produktionsdateien in `blf-engine`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -147,8 +148,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Komponente braucht `ObjectWriter` (`SPEC-440` Nr. 6 b)), den kein Slice in `open/` trägt — **Ausgang:** bei
-  Closure; Träger: der Schnitt von `wave-004-kern` bei der Eröffnung.
+- Die Komponente braucht `ObjectWriter` (`SPEC-440` Nr. 6 b)).
+  [slice-287](slice-287-objectwriter-und-autorisierung-trennen.md) liefert ihn für `create` und `update`.
+  **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 - Die Szenarien setzen einen Aufbau voraus, den die Komponente anders herstellt als das Double

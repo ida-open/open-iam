@@ -103,7 +103,8 @@ dasteht.
 
 - Ein gemeinsamer Paketleser könnte Pfade an einem Verbraucher zulassen, dessen Kontext keinen Relationsleser
   übergibt. Slice 244 arbeitet in eigener Arbeitskopie an den Auslösern. Beim Integrieren sind die
-  jeweiligen Änderungen in Paketleser und Regelprüfung gemeinsam zu halten. Die Relationsauflösung zählt Tiefe, Schritte und Eingabeumfang nach `SPEC-186`.
+  jeweiligen Änderungen in Paketleser und Regelprüfung gemeinsam zu halten. Die Relationsauflösung zählt Tiefe,
+  Schritte und Eingabeumfang nach `SPEC-186`.
 - Die Zyklusprüfung folgt dem Endtyp und Attribut auch für Kanten mit nichtleerem Pfad.
 
 ## 7. Closure-Notiz

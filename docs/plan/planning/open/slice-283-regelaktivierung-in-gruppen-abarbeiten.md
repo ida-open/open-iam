@@ -102,7 +102,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein abgelöster Aktivierungsstand braucht bis zur vollständigen Materialisierung seinen gepinnten Inhalt.
+- Ein abgelöster Aktivierungsstand braucht bis zur vollständigen Materialisierung seinen gepinnten Inhalt. Der Katalog
+  kann aus der Quittung je Mandant und `sequence` die historische Paketversion auflösen. Paketkennung und Digest
+  müssen mit dem geprüften historischen Stand übereinstimmen.
+- Die Ursache einer Aktivierungsaufgabe ist die Paketkennung als Text. Die bestehende UUID-Form der Objekt- und
+  Relationsursachen bleibt lesbar und eindeutig. Der Upgrade-Beleg läuft mit vorhandener UUID-Zeile und einer
+  Paketkennung, die nicht als UUID darstellbar ist. Das PostgreSQL-DDL entsteht aus dem neutralen Schema.
+- Der Aktivierungsauftrag übernimmt die Urheber bei der bestätigten Aktivierung. `onlyBy` folgt aus den belegten
+  Personenbindungen nach `SPEC-402` Nr. 9 b), sobald diese vorliegen. Der Worker übernimmt den gespeicherten Satz.
 
 ## 7. Closure-Notiz
 

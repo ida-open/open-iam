@@ -20,7 +20,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-004-kern](../wave-004-kern.md)
 
-Nichts in Arbeit.
 
 ## Nächste Wellen
 
