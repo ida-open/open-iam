@@ -26,8 +26,8 @@ SPEC-440 Nr. 2 · SPEC-443 Nr. 7 und 8.
 ## 1. Ziel und Abgrenzung
 
 **Ziel:** Beim Löschen eines gewöhnlichen Objekts räumt der gebundene Kern im Lösch-Commit seine
-Versionsdaten, Gleichheitsformen, Tresorreferenzen, Neuberechnungsdaten und betroffenen Befehlsdigests auf.
-Die Operation und die Rechteprüfung kommen aus
+Versionsdaten, Gleichheitsformen, Tresorreferenzen und Neuberechnungsdaten auf. Die Operation,
+Rechteprüfung und der atomare Entzug werttragender Befehlsdigests kommen aus
 [Slice 181](../done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md).
 
 - Fachliche Folgezustände von Identitäten, Zielkonten und Provisionierungsaufträgen gehören zu
@@ -40,9 +40,9 @@ Die Operation und die Rechteprüfung kommen aus
 
 - [ ] Der produktive Löschpfad gibt vor dem Entfernen der Historie jedes darin gehaltene Token einmal je
       Referenz frei, entfernt die Gleichheitsformen und bereinigt die Vermerke und wartenden Kerndaten des Objekts.
-- [ ] Die Transaktion entfernt die Digests der Befehle mit Werten dieses Objekts. Der Löschbefehl selbst bleibt,
-      soweit berechtigt, wiederholbar. Dieselbe Kennung einer bereinigten Aufzeichnung ergibt
-      `COMMAND_ID_CONFLICT`. Löschung, Audit, Löschprotokoll und neues Ereignis sind atomar.
+- [ ] Die erweiterte Bereinigung bleibt atomar mit Audit, Löschprotokoll, neuem Ereignis und dem vorhandenen
+      Digest-Entzug. Der bestehende Löschbefehl bleibt soweit berechtigt wiederholbar. Ein Altbefehl mit Werten
+      des gelöschten Objekts ergibt weiter `COMMAND_ID_CONFLICT`.
 - [ ] PostgreSQL belegt den Kernanteil von E2E-011 mit synthetischen Personendaten, einem noch geteilten Token
       und einer bereits bestehenden Outbox-Zeile. Die Gegenprobe erzwingt nach der Bereinigung einen Fehler
       und prüft nach dem Rollback denselben Ausgangsstand sowie die erfolgreiche Wiederholung.
@@ -57,7 +57,7 @@ Die Operation und die Rechteprüfung kommen aus
 | Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-engine`, Löschpfad und `ObjectWriter` | ergänzen | Historische Referenzen in derselben Transaktion als letzte Vorbedingung der Löschung lesen. |
-| Bestehende Ports und Adapter | anbinden | `CommandStore.dropDigests`, `RecalculationInputStore.removeOpenCauses`, `PseudonymVault.release` und vorhandene Löschprotokoll-Bindung wiederverwenden. |
+| Bestehende Ports und Adapter | anbinden | `RecalculationInputStore.removeOpenCauses`, `PseudonymVault.release` und vorhandene Ledger- und Löschprotokoll-Bindung wiederverwenden. |
 | Referenzanwendung, Sensorbeschreibung und Prüfaufbau | ergänzen | Vorgänge mit realem PostgreSQL, unverändertem alten Ereignis und einem konkurrierend gehaltenen Token belegen. |
 
 Vor der Implementierung klären, welche wartenden Kerndatensätze eigene Werte oder Tokenreferenzen tragen.
@@ -80,8 +80,8 @@ führen den geprüften Stand. Die Closure-Notiz verankert Beobachtungen und die 
 
 - Die Historie kann dasselbe Token in mehreren Versionen und mehreren Objekten referenzieren. Der Fall
   unterscheidet die Freigabe je Referenz vom endgültigen Entfernen bei Zähler null.
-- Der Command-Digest darf nur entfallen, wenn tatsächlich Werte des gelöschten Objekts eingingen. Ein Wertbefehl
-  und der Löschbefehl selbst werden getrennt wiederholt.
+- Die zusätzliche Bereinigung kann mit dem vorhandenen Digest-Entzug überlappen. Der Gegenfall verwendet
+  den Wertbefehl erneut und prüft, dass der Löschbefehl selbst wiederholbar bleibt.
 - Ausgelöste Nebenwirkungen müssen mit der Löschung zurückrollen. Ein Fehler im letzten Schreibschritt prüft
   die veränderten Speicher gemeinsam.
 
