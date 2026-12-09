@@ -4,6 +4,9 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ObjectStoreDeletions
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -24,7 +27,7 @@ import java.util.UUID
 
 /** Objektwerte und Zustandshistorie auf dem Schema derselben registrierten Snapshots (SPEC-256). */
 class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
-    ObjectStore, ObjectStoreDeletions by PostgresObjectDeletionLog() {
+    ObjectStore, ObjectVersionProvenanceStore, ObjectStoreDeletions by PostgresObjectDeletionLog() {
     private val layouts = snapshots.map(::RegisteredObjectLayout).associateBy { it.typeId }.toSortedMap()
 
     init {
@@ -62,6 +65,22 @@ class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
             it.executeQuery().use { rows -> buildList { while (rows.next()) add(layout.historical(rows, tenantId)) } }
         }
     }
+
+    override fun read(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
+    ): List<ObjectVersionWithProvenance> {
+        val connection = tx.jdbc(tenantId)
+        val layout = layouts[typeId] ?: return emptyList()
+        return PostgresObjectVersionProvenance.read(connection, layout.history, tenantId, objectId,
+            fromVersion, throughVersion) { rows -> layout.historical(rows, tenantId) }
+    }
+
+    override fun record(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+        provenance: ObjectVersionProvenance,
+    ) = PostgresObjectVersionProvenance.record(
+        tx, WrittenObjectVersion(tenantId, typeId, objectId, version), provenance,
+    ) { layout(typeId).history }
 
     override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int): List<ObjectEntry> {
         val connection = tx.jdbc(tenantId)
@@ -165,6 +184,7 @@ class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
                 it.executeUpdate()
             }
             writeVersion(connection, layout, instance, equalityForms)
+            tx.trackWrittenVersion(instance)
         }
     }
 
@@ -193,6 +213,7 @@ class PostgresRegisteredObjectStore(snapshots: Collection<SchemaSnapshot>) :
             }
             if (count == 0) false else {
                 writeVersion(connection, layout, instance, equalityForms)
+                tx.trackWrittenVersion(instance)
                 true
             }
         }

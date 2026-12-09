@@ -8,6 +8,9 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordPage
@@ -189,7 +192,7 @@ class PostgresTenantRegistry : TenantRegistry {
  * Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
  * `wave-003-persistenz` der Roadmap.
  */
-class PostgresObjectStore : ObjectStore {
+class PostgresObjectStore : ObjectStore, ObjectVersionProvenanceStore {
     private val columns = ConcurrentHashMap<String, List<String>>()
 
     private fun unsupported(operation: String): Nothing =
@@ -229,6 +232,7 @@ class PostgresObjectStore : ObjectStore {
         val attributes = attributeColumns(connection, table)
         write(connection, "INSERT INTO $table", tenantId, instance, attributes)
         write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
+        tx.trackWrittenVersion(instance)
     }
 
     override fun update(
@@ -259,6 +263,7 @@ class PostgresObjectStore : ObjectStore {
         }
         if (updated == 0) return false
         write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
+        tx.trackWrittenVersion(instance)
         return true
     }
 
@@ -304,8 +309,23 @@ class PostgresObjectStore : ObjectStore {
         ).use {
             it.setString(1, tenantId.value)
             it.setObject(2, objectId)
-            it.executeQuery().use { rows -> buildList { while (rows.next()) add(instance(typeId, rows)) } }
+            it.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(instance(typeId, rows, historical = true)) }
+            }
         }
+
+    override fun read(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
+    ): List<ObjectVersionWithProvenance> =
+        PostgresObjectVersionProvenance.read(tx.jdbc(tenantId), "${table(typeId)}_history", tenantId, objectId,
+            fromVersion, throughVersion) { rows -> instance(typeId, rows, historical = true) }
+
+    override fun record(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+        provenance: ObjectVersionProvenance,
+    ) = PostgresObjectVersionProvenance.record(
+        tx, WrittenObjectVersion(tenantId, typeId, objectId, version), provenance,
+    ) { "${table(typeId)}_history" }
 
     /** Aufsteigend nach Kennung; `uuid` ordnet in PostgreSQL nach der vorzeichenlosen Bytefolge (SPEC-441 Nr. 4 e)). */
     override fun page(
@@ -404,11 +424,11 @@ class PostgresObjectStore : ObjectStore {
         require(missing.isEmpty()) { "die Tabelle des Typs ${instance.typeId} führt nicht alle Attribute" }
     }
 
-    private fun instance(typeId: String, rows: ResultSet): ObjectInstance {
+    private fun instance(typeId: String, rows: ResultSet, historical: Boolean = false): ObjectInstance {
         val meta = rows.metaData
         val properties = (1..meta.columnCount)
             .map { meta.getColumnName(it) to it }
-            .filter { (name, _) -> name !in FRAMEWORK_COLUMNS }
+            .filter { (name, _) -> name !in FRAMEWORK_COLUMNS && (!historical || name != "provenance") }
             .mapNotNull { (name, index) -> read(rows, index, meta.getColumnType(index))?.let { name to it } }
             .toMap()
         return ObjectInstance(

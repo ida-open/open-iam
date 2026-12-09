@@ -1,0 +1,25 @@
+name: "open-iam"
+schema_format: "1.1"
+tables:
+  obj_account_history:
+    columns:
+      id: { required: true, type: uuid }
+      provenance: { type: json }
+      tenant_id: { required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, id, version]
+  obj_identity_history:
+    columns:
+      id: { required: true, type: uuid }
+      provenance: { type: json }
+      tenant_id: { required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, id, version]
+  obj_role_history:
+    columns:
+      id: { required: true, type: uuid }
+      provenance: { type: json }
+      tenant_id: { required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, id, version]
+version: "1.0.0"

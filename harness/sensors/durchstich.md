@@ -14,6 +14,10 @@ Katalog und Altwerte nach einem Abbruch und nach erfolgreichem Commit.
 Er beobachtet Gleichheit, Seitenbildung und die Eindeutigkeit am Port.
 Der [Registry-Upgrade-Einstieg](../../docs/referenzanwendung/registry-text-upgrade.md) verwendet denselben Runner.
 Die Tests prüfen die Objekt- und Relationsports sowie einen Bestandsausschnitt aus dem Legacy-Aufbau.
+Die Herkunftsprobe prüft die gebundene Version und das tatsächliche Ereignis bei Anlage, Änderung und
+Neuberechnung, Rollback mit Outbox, Lesefehler, den getrennten Altbestand, Schutz und Löschung. Die
+Legacy-Historien erhalten die Herkunftsspalte über die erzeugte Differenz ihrer neutralen Schema-Projektion.
+
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
 über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.

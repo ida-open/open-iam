@@ -110,6 +110,8 @@ class PostgresUnitOfWork private constructor(
 
 /** Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. */
 internal class JdbcTransaction(override val scope: TransactionScope, private val connection: Connection) : Transaction {
+    val writtenObjectVersions = HashSet<WrittenObjectVersion>()
+
     @Volatile
     var closed = false
 
