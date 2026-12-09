@@ -31,9 +31,6 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Der produktive Identitätsobjektpfad löst einen wirklich zugeordneten Principal auf und bindet seinen
-fachlichen Schutz samt Mitschreiben an dieselbe Transaktion.
-
 **Ziel:** Der produktive Objektpfad führt Änderungen des registrierten Identity-Typs mit seinen Wächtern,
 Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus.
 
@@ -46,28 +43,6 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
   und seine Zielprüfung bleiben bei der Provisionierung. Bei seiner Registrierung gelten seine Pflichtwächter.
 
 ## 2. Definition of Done
-
-- [ ] `PrincipalIdentity` löst die persistent gebundene Identität im Mandanten auf, prüft Zustand und
-      fälligen Austritt und bildet `ActorRecord` sowie aktuelle und projizierte Identitäten der Person.
-      Derselbe Mandantenstand trägt die Zuordnung für Rolle und Ruhenssicht. PostgreSQL belegt Fremdmandant,
-      falsche Identitätsangabe, fehlendes Ziel, nicht aktive Identität und fehlenden Suchschlüssel.
-- [ ] Am produktiven Objektpfad sind `MutationGuard`, `MutationParticipant`, `AssignmentRevision` und
-      `RestrictedRelationSource` für `identity` gebunden. Ausgeführte Anlage und Relationsmutation halten
-      initialen Lifecycle, erforderliche Zähler, Ruhen und Audit in ihrer jeweiligen Transaktion.
-      Abweisung eines geschützten Felds lässt die Objekt- und Teilnehmerdaten unverändert.
-- [ ] Die Komposition meldet fehlende Identity-Pflichtbindungen als `PORT_NOT_CONFIGURED`. Ein Fall mit
-      neu gelesener Principal-Zuordnung, Dienstidentität und Ruheeintrag nach Zuordnungswechsel belegt
-      die Lesesicht. Eine erzwungene konkurrierende Zuordnungsänderung beobachtet den Zuordnungszähler.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
-      `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Bei Abschluss steht der Ausgang in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 - [ ] `MutationParticipant.lock` steht vor der ersten Objekt-/Relationsabfrage. `MutationGuard` prüft nach
       Berechtigung und Version. Die Mitschreibphase bleibt im Commit. PostgreSQL belegt geschützte Merkmale,
@@ -90,13 +65,6 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
-
-| Datei / Komponente | Änderungs-Art | Begründung |
-|---|---|---|
-| `blf-api`, `open-iam-api`, `open-iam-identity` | Neu / Update | Principal-, Ruhend- und Schutzverträge. |
-| Neutrale Identity-Schemaressource und Schlüsselbindung | Update | Zuordnung, Zähler und Ruhen. |
-| `ObjectComponent`, Referenzkomposition | Update | Auflösung, Sperrfolge und verbindlicher Teilnehmerschutz. |
-| PostgreSQL-Durchstich, Port- und Negativfälle | Update | Principal-Auflösung, Mandantengrenze und Guard-Rollback. |
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
