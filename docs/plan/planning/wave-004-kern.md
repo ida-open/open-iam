@@ -90,7 +90,7 @@ vergessen wird.
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
 | [slice-291](open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
 | [slice-292](done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md) | Ursachen von Neuberechnungsaufträgen typengetreu speichern | SPEC-004, SPEC-441 |
-| [slice-293](open/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) | Daten gewöhnlicher Objekte beim Löschen bereinigen | SPEC-125, SPEC-240, SPEC-443 |
+| [slice-293](next/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md) | Daten gewöhnlicher Objekte beim Löschen bereinigen | SPEC-125, SPEC-240, SPEC-443 |
 | [slice-294](open/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) | Signiertes Mandantenmodell und Policy-Lesesicht | SPEC-384, SPEC-385, SPEC-388 |
 
 ### Anschlussbedingungen aus der Roadmap
