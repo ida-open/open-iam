@@ -21,7 +21,6 @@ import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandLedger
-import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
@@ -117,7 +116,9 @@ class ObjectComponent(
     private val effectIds: () -> UUID = ids,
     private val deletionRequiresParticipant: (String) -> Boolean = { false },
 ) : ObjectCommandPort, ObjectQueryPort {
-    private val ledger = ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+    private val commands = ObjectCommandLedger(
+        ledger ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), objects, authorization, pseudonymKeys,
+    )
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val queries = ObjectListings(objects, catalog, authorization, relations, relationAccess)
     private val relationWriter = ObjectRelationWriter(objects, catalog, authorization, relations, relationAccess, ids)
@@ -141,7 +142,7 @@ class ObjectComponent(
             val key = key(caller, "ObjectCommandPort.create", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
-            replay(tx, caller, key, content, protected)
+            commands.replay(tx, caller, key, content, protected)
             val handle = writer.open(tx, writeContext(caller), changes)
             val resource = Resource(ResourceKind.NEW, command.typeId, proposed = properties - protected,
                 proposedProtected = protected.intersect(properties.keys),
@@ -184,7 +185,7 @@ class ObjectComponent(
             val key = key(caller, "ObjectCommandPort.update", command.commandId)
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
-            replay(tx, caller, key, content, protected)
+            commands.replay(tx, caller, key, content, protected)
             val handle = writer.open(tx, writeContext(caller), changes)
             val question = Question(OBJECT_UPDATE, resourceOf(command.typeId, handle.before))
             val questions = writeQuestions(question, properties.keys)
@@ -256,7 +257,7 @@ class ObjectComponent(
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)
         })
         val subjects = applied.subjects + (related.requested + related.removed).map { it.targetId }
-        record(tx, key, digest, questions, result, subjects.distinct())
+        commands.record(tx, key, digest, questions, ObjectCommandResultJson.write(result), subjects.distinct())
         if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(key.tenantId), events)
         result
     } catch (rejectionFromWriter: AuditableObjectWriteRejection) {
@@ -302,74 +303,24 @@ class ObjectComponent(
         return digest
     }
 
-    private fun replay(
-        tx: Transaction,
-        caller: Caller,
-        key: CommandKey,
-        content: ObjectCommandContent,
-        protected: Set<String>,
-    ) {
-        val replay = ledger.lookup(tx, key) { content.replay(protected, pseudonymKeys, it) } ?: return
-        val questions = replay.questions.map { question ->
-            val resource = question.resource
-            val now = when (resource.kind) {
-                ResourceKind.NEW -> resource.copy(
-                    proposed = content.properties.filterValues { it != null }
-                        .mapValues { checkNotNull(it.value) } - protected,
-                    proposedProtected = protected.intersect(content.properties.keys),
-                    proposedRelations = content.proposedRelations.takeIf { it.isNotEmpty() },
-                )
-                ResourceKind.OBJECT -> {
-                    val typeId = checkNotNull(resource.typeId)
-                    val exists = objects.find(tx, caller.tenantId, typeId, checkNotNull(resource.objectId), false)
-                    if (exists == null) resource.copy(kind = ResourceKind.ALL_OF_TYPE, objectId = null) else resource
-                }
-                else -> resource
-            }
-            question.copy(resource = now)
-        }
-        for (question in questions) {
-            try {
-                authorization.authorize(tx, caller, listOf(question))
-            } catch (denied: BlfException) {
-                if (question.action == OBJECT_READ && denied.code == ErrorCode.ACCESS_DENIED) {
-                    throw BlfException(ErrorCode.RELATION_INVALID)
-                }
-                throw denied
-            }
-        }
-        throw Replayed(replay.result)
-    }
-
-    private class Replayed(val result: String) : RuntimeException()
-
     private fun <T> mutation(
         tenantId: TenantId, readReplay: (String) -> T, work: (Transaction) -> T,
     ): T = try {
         transaction(tenantId, work)
-    } catch (replay: Replayed) {
+    } catch (replay: ObjectCommandLedger.Replayed) {
         readReplay(replay.result)
     }
 
-    private fun record(
-        tx: Transaction, key: CommandKey, digest: CommandDigest, questions: List<Question>, reply: ObjectWriteResult,
-        subjects: List<UUID>,
-    ) {
-        ledger.record(tx, key, digest, CommandReplay(questions, ObjectCommandResultJson.write(reply)), subjects)
-    }
-
-    override fun get(context: SecurityContext, typeId: String, objectId: UUID): ObjectInstance {
-        val tenantId = checkForm(context, commandId = null, typeId = typeId, attributeIds = emptySet())
-        return transaction(tenantId) { tx ->
-            if (modelAttributeChecks) counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-            val caller = authorization.resolve(tx, context, LockMode.SHARED)
+    override fun get(context: SecurityContext, typeId: String, objectId: UUID): ObjectInstance =
+        listing(context, typeId) { tx, caller ->
             val snapshot = catalog.snapshot(typeId)
-            val stored = snapshot?.let { objects.find(tx, tenantId, typeId, objectId, forUpdate = modelAttributeChecks) }
+            val stored = snapshot?.let {
+                objects.find(tx, caller.tenantId, typeId, objectId, forUpdate = modelAttributeChecks)
+            }
             authorization.authorize(tx, caller, listOf(Question(OBJECT_READ, resourceOf(typeId, stored))))
             if (snapshot == null) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "unbekannter Typ")
             readable(tx, caller, stored ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND))
         }
-    }
 
     private fun writeQuestions(objectQuestion: Question, properties: Set<String>): List<Question> =
         listOf(objectQuestion) + if (modelAttributeChecks) properties.sorted().map {
@@ -396,7 +347,7 @@ class ObjectComponent(
                 "typeId" to command.typeId, "objectId" to command.objectId.toString(),
                 "expectedVersion" to command.expectedVersion,
             ), emptyMap())
-            replay(tx, caller, key, content, emptySet())
+            commands.replay(tx, caller, key, content, emptySet())
             val snapshot = catalog.snapshot(command.typeId)
             val locks = snapshot?.let {
                 relationWriter.lockObjectRemoval(tx, tenantId, command.typeId, command.objectId)
@@ -425,7 +376,8 @@ class ObjectComponent(
             val deletionEvent = writer.effects.deletedObject(tx, before, writeContext(caller))
             val events = relationEvents(tx, caller, removed) + deletionEvent
             val result = objectWriteResult(before).copy(version = before.version + 1)
-            record(tx, key, content.fresh(emptySet(), pseudonymKeys), questions, result, listOf(before.id))
+            commands.record(tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
+                ObjectCommandResultJson.write(result), listOf(before.id))
             audit.append(tx, TransactionScope.Tenant(tenantId), events)
             result
         }
@@ -449,7 +401,7 @@ class ObjectComponent(
             val requested = RelationAddition(command.relationTypeId, command.targetId)
             val content = ObjectCommandContent(tenantId, command.relationTypeId, additionContent(requested) +
                 ("sourceId" to command.sourceId.toString()), emptyMap())
-            replay(tx, caller, key, content, emptySet())
+            commands.replay(tx, caller, key, content, emptySet())
             val declaration = catalog.relation(command.relationTypeId)
             val foundType = objects.typeOf(tx, tenantId, command.sourceId)
             val typeId = foundType ?: declaration?.sourceTypeId ?: command.relationTypeId
@@ -479,7 +431,7 @@ class ObjectComponent(
                 "relationTypeId" to command.relationTypeId, "relationId" to command.relationId.toString(),
                 "expectedVersion" to command.expectedVersion,
             ), emptyMap())
-            replay(tx, caller, key, content, emptySet())
+            commands.replay(tx, caller, key, content, emptySet())
             val declaration = catalog.relation(command.relationTypeId)
             val typeId = declaration?.sourceTypeId ?: command.relationTypeId
             val observed = declaration?.let {
@@ -508,10 +460,9 @@ class ObjectComponent(
         relation: RelationInstance, result: RelationWriteResult, applied: AppliedRelations,
     ): RelationWriteResult {
         val events = relationEvents(tx, caller, applied)
-        ledger.record(
-            tx, key, content.fresh(emptySet(), pseudonymKeys),
-            CommandReplay(questions, ObjectCommandResultJson.writeRelation(result)),
-            listOf(relation.sourceId, relation.targetId).distinct(),
+        commands.record(
+            tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
+            ObjectCommandResultJson.writeRelation(result), listOf(relation.sourceId, relation.targetId).distinct(),
         )
         if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(key.tenantId), events)
         return result

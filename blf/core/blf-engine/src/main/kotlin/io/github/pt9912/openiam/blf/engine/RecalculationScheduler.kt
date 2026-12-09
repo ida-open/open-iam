@@ -39,9 +39,12 @@ class RecalculationScheduler(
         }
     }
 
-    /** Löscht der Aufrufer ein Objekt, darf bis zur Bereinigung kein Auftrag dafür offen bleiben. */
-    internal fun deletionNeedsCleanup(tx: Transaction, stored: ObjectInstance): Boolean =
-        jobs.unfinished(tx, stored.tenantId, listOf(stored.id)).isNotEmpty()
+    /** Offene Aufträge oder Urheber halten das Objekt bis zur Löschbereinigung im Bestand (SPEC-125 d)). */
+    internal fun deletionNeedsCleanup(tx: Transaction, stored: ObjectInstance): Boolean {
+        val subject = listOf(stored.id)
+        return jobs.unfinished(tx, stored.tenantId, subject).isNotEmpty() ||
+            jobs.openCauses(tx, stored.tenantId, subject).isNotEmpty()
+    }
 
     fun schedule(
         tx: Transaction,

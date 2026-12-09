@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -144,15 +145,52 @@ class ObjectPortMutationBoundaryTest {
     }
 
     @Test
+    fun `ein offener Urheber blockiert das Löschen auch ohne Auftrag am Objekt`() {
+        val id = component.create(admin, ObjectCreation("seed", "item", values)).objectId
+        val changeId = UUID.randomUUID()
+        val actors = setOf(ActorRecord(admin.issuer, admin.principalId))
+        val cause = OpenInputCause(
+            tenant, changeId, id, "name", null, null, id, 1, changeId,
+            CauseSet.of(setOf(CauseOrigin.COMMAND), actors), jobs = null,
+        )
+        state.openCauses += cause
+        val deletion = ObjectDeletion("delete", "item", id, 1)
+        rejected(ErrorCode.POLICY_UNAVAILABLE) { component.delete(admin, deletion) }
+        assertEquals(listOf(cause), state.openCauses)
+        state.openCauses.clear()
+        assertEquals(2L, component.delete(admin, deletion).version)
+    }
+
+    @Test
     fun `eine mit dem Ziel zu entfernende Relation speichert die Löschung als eigene Wirkung`() {
         val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
         val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
         component.createRelation(admin, RelationCreation("link", "link", source, target))
         fixture.relationFlags["link"] = RelationPortAccess(removedWithTarget = true)
+        state.objectLocks.clear()
         component.delete(admin, ObjectDeletion("delete-target", "item", target, 1))
+        assertEquals(listOf(source, target), state.objectLocks.map { it.third })
         assertTrue(state.relations.isEmpty())
         assertEquals(1L, component.get(admin, "item", source).version)
         assertEquals(setOf("OBJECT_DELETE", "RELATION_DELETE"), state.audit.takeLast(2).map { it.action }.toSet())
+    }
+
+    @Test
+    fun `beim Replay einer Relationsänderung wird die Lesbarkeit ihres Ziels erneut geprüft`() {
+        val source = component.create(admin, ObjectCreation("source", "item", values)).objectId
+        val target = component.create(admin, ObjectCreation("target", "item", values)).objectId
+        val command = RelationCreation("link", "link", source, target)
+        val first = component.createRelation(admin, command)
+        val before = state.snapshot()
+        fixture.principal(tenant, "admin", rights.copy(readTypes = emptySet(), readObjects = setOf(source)))
+        assertEquals(ErrorCode.RELATION_INVALID, assertThrows<BlfException> {
+            component.createRelation(admin, command)
+        }.code)
+        assertEquals(before.outbox, state.outbox)
+        assertEquals(before.relations, state.relations)
+        assertEquals(before.commands, state.commands)
+        fixture.principal(tenant, "admin", rights)
+        assertEquals(first, component.createRelation(admin, command))
     }
 
     @Test
@@ -197,6 +235,7 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(before.commands, state.commands)
         assertEquals(before.deletions, state.deletions)
         assertEquals(before.jobs, state.jobs)
+        assertEquals(before.openCauses, state.openCauses)
         assertEquals(before.audit.size + 1, state.audit.size)
         val event = state.audit.last()
         assertEquals("REJECTED", event.outcome)

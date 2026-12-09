@@ -46,6 +46,7 @@ import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.ObjectEntry
+import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -63,6 +64,7 @@ import java.util.UUID
 class InMemoryState {
     val tenants = mutableSetOf<TenantId>()
     val objects = mutableMapOf<Triple<TenantId, String, UUID>, ObjectInstance>()
+    val objectLocks = mutableListOf<Triple<TenantId, String, UUID>>()
     val relations = mutableMapOf<Pair<TenantId, UUID>, RelationInstance>()
     val deletions = mutableListOf<DeletionEntry>()
     val history = mutableListOf<Pair<TenantId, ObjectInstance>>()
@@ -71,11 +73,12 @@ class InMemoryState {
     val participated = mutableListOf<Pair<TenantId, ObjectChange>>()
     val writes = mutableListOf<String>()
     val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
+    val openCauses = mutableListOf<OpenInputCause>()
     val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(), relations.toMap(), deletions.toList(),
+        commands.toMap(), relations.toMap(), deletions.toList(), openCauses.toList(),
     )
 
     fun restore(saved: Snapshot) {
@@ -99,6 +102,8 @@ class InMemoryState {
         relations.putAll(saved.relations)
         deletions.clear()
         deletions.addAll(saved.deletions)
+        openCauses.clear()
+        openCauses.addAll(saved.openCauses)
     }
 
     class Snapshot(
@@ -112,6 +117,7 @@ class InMemoryState {
         val commands: Map<CommandKey, Pair<CommandDigest, CommandReplay>>,
         val relations: Map<Pair<TenantId, UUID>, RelationInstance>,
         val deletions: List<DeletionEntry>,
+        val openCauses: List<OpenInputCause>,
     )
 }
 
@@ -142,8 +148,13 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
         state.objects.keys.firstOrNull { it.first == tenantId && it.third == objectId }?.second
 
-    override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
-        state.objects[Triple(tenantId, typeId, objectId)]
+    override fun find(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+    ): ObjectInstance? {
+        val key = Triple(tenantId, typeId, objectId)
+        if (forUpdate && key in state.objects) state.objectLocks += key
+        return state.objects[key]
+    }
 
     override fun insert(
         tx: Transaction,
@@ -331,6 +342,9 @@ class InMemoryJobs(private val state: InMemoryState) :
                 it.status in setOf(RecalculationStatus.PENDING, RecalculationStatus.IN_PROGRESS,
                     RecalculationStatus.QUARANTINED)
         }
+
+    override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>): List<OpenInputCause> =
+        state.openCauses.filter { it.tenantId == tenantId && it.objectId in objectIds }
 
     override fun list(
         tx: Transaction,

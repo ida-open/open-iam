@@ -67,7 +67,7 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
 - Bei aktivem Modell weist der Kern neue Relationswirkungen und Objektlöschungen bis zur Anbindung von
   [Slice 291](../open/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) mit
   `POLICY_UNAVAILABLE` ab (SPEC-388 Nr. 1 und SPEC-386 Nr. 4). Unveränderte Relationen bleiben wiederholbar.
-- Die generische Löschung weist Typen mit Pflichtteilnehmer und Objekte mit offenen Neuberechnungsaufträgen mit
+- Die generische Löschung weist Typen mit Pflichtteilnehmer und Objekte mit offenen Aufträgen oder Urhebern mit
   `POLICY_UNAVAILABLE` ab. Werte im Tresor, auch in älteren Versionen, führen zu `PSEUDONYMIZATION_UNAVAILABLE`.
   Die Bereinigung der Aufträge, der offenen Urheber, der Tresorreferenzen und werttragenden Befehlsdigests
   folgt SPEC-125 d) und SPEC-443 Nr. 7. Die Modulfolgen der Identitätslöschung trägt der Lebenszyklus.
@@ -129,7 +129,7 @@ angegebenen Typkennung; erst danach darf das Fehlen der Deklaration sichtbar wer
 Der Schreibpfad nutzt den gemeinsamen Writer für Objektwerte und den Relationsplan in derselben Unit of Work.
 Er prüft die Kardinalität für den Folgestand und sperrt dazu die Quelle. Die Berechtigung wird beim Replay im
 aktuellen Stand geprüft. Die Fälle beobachten Rollback und Abweisungsaudit für verwaltete Objekte und Relationen,
-ein aktives Modell, einen Pflichtteilnehmer, Tresorhistorie und offene Aufträge.
+ein aktives Modell, einen Pflichtteilnehmer, Tresorhistorie sowie offene Aufträge und offene Urheber.
 
 ## 4. Trigger
 

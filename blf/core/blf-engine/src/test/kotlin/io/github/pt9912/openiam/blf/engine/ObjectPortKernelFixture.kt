@@ -27,7 +27,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.model.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.testing.ObjectPortFixture
 import io.github.pt9912.openiam.blf.testing.ObjectPortsSubject
 import io.github.pt9912.openiam.blf.testing.ObjectRights
