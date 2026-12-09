@@ -1,0 +1,182 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.Calculated
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.policy.Grant
+import java.nio.file.Path
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+
+internal class CalculationGraphFixture(
+    database: String, work: Path, val broker: Boolean, repeatedPrefix: Boolean = false,
+) : AutoCloseable {
+    private val registry = Basiskomposition.registry(listOf(Types))
+    private val snapshot = checkNotNull(registry.snapshot(TYPE))
+    private val store = PostgresRegisteredObjectStore(registry.snapshots)
+    private val jobs = PostgresRecalculationStore()
+    private val outbox = PostgresOutboxStore()
+    private val url = installDerivedSchema(database, Referenzschema.registry(registry), work)
+    val publisher = ProbeBrokerPublisher()
+    val app = Basiskomposition(
+        { DriverManager.getConnection(url) },
+        grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) },
+        registry = registry,
+        calculationMessaging = if (broker) CalculationMessaging(publisher, BrokerSignalsProbe()) else null,
+    )
+    val commands = app.commands
+
+    init {
+        prepare(TENANT, repeatedPrefix)
+        prepare(FOREIGN, repeatedPrefix)
+    }
+
+    private fun prepare(tenant: TenantId, repeated: Boolean) {
+        app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+        val permission = Freigabe()
+        app.allowlistPort.apply(TransactionScope.Tenant(tenant), permission.eintraege)
+        val file = rules(repeated)
+        val stand = app.rules.submit(caller(tenant = tenant), file, permission.nachweis(tenant, file)).stand
+        app.rules.activate(caller(tenant = tenant), stand.packageId, stand.version, stand.digest)
+        inTenant(tenant) { tx ->
+            (1..7).forEach { number ->
+                val props = if (number == 1) mapOf("name" to text("Wurzel"), "summary" to text("alt"), "copy" to text("alt"),
+                    "alternate" to text("alt")) else mapOf("name" to text("alt"))
+                store.insert(tx, tenant, ObjectInstance(tenant, id(number), TYPE, snapshot.version, 1, props))
+            }
+            val links = listOf(
+                Link(11, PREFIX, 1, 2), Link(12, DUPLICATE, 1, 2), Link(13, TAIL, 2, 3),
+                Link(14, ALTERNATE, 1, 4), Link(15, TAIL, 4, 5), Link(16, SPARE, 6, 3),
+            ) + if (repeated) listOf(Link(17, PREFIX, 2, 2)) else emptyList()
+            links.forEach { link ->
+                app.relations.insert(tx, tenant, RelationInstance(
+                    tenant, id(link.number), link.type, id(link.source), id(link.target), 1,
+                ))
+            }
+        }
+    }
+
+    fun change(number: Int, name: String, actor: String) = commands.update(
+        caller(actor), ObjectUpdate("change-$number", TYPE, id(number), 1, mapOf("name" to text(name)), snapshot.version),
+    )
+
+    fun deliveries(cause: UUID): List<OutboxEntry> = inTenant(TENANT) { tx ->
+        outbox.unsent(tx, TENANT, null, 100).filter { it.aggregateId == cause }
+    }
+
+    fun deliver(row: OutboxEntry, sent: Boolean = true): IntakeResult {
+        if (sent) inTenant(TENANT) { tx -> outbox.markSent(tx, TENANT, row.eventId, Instant.now()) }
+        return checkNotNull(app.calculationIntake).receive(
+            SUBSCRIPTION, InboundMessage(row.type, row.headers, row.body),
+        )
+    }
+
+    fun list(tenant: TenantId = TENANT) = inTenant(tenant) { tx -> jobs.list(tx, tenant, null, null, null, 100) }
+
+    fun inputs(vararg sources: Int) = inTenant(TENANT) { tx -> jobs.openCauses(tx, TENANT, sources.map(::id)) }
+
+    fun value(number: Int, attribute: String, tenant: TenantId = TENANT) = inTenant(tenant) { tx ->
+        checkNotNull(store.find(tx, tenant, TYPE, id(number), forUpdate = false)).properties[attribute]
+    }
+
+    fun writeBackAudit() = inTenant(TENANT) { tx ->
+        app.auditChain.records(tx, TransactionScope.Tenant(TENANT), null, 100)
+            .map { it.event.draft }
+            .filter { it.actor.principalId == "recalculation" && it.objectRef.id == id(1).toString() }
+    }
+
+    fun drain() {
+        var due = app.recalculation.claim(TENANT).orEmpty()
+        while (due.isNotEmpty()) {
+            due.forEach { assertEquals(JobOutcome.COMPLETED, app.recalculation.process(it)) }
+            due = app.recalculation.claim(TENANT).orEmpty()
+        }
+    }
+
+    private fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+
+    override fun close() = app.close()
+
+    private fun rules(repeated: Boolean): ByteArray {
+        val summaryPath = if (repeated) listOf(PREFIX, PREFIX, TAIL) else listOf(PREFIX, TAIL)
+        val assignments = if (repeated) mapOf("summary" to summaryPath) else mapOf(
+            "summary" to summaryPath, "copy" to listOf(DUPLICATE, TAIL), "alternate" to listOf(ALTERNATE, TAIL),
+        )
+        val rules = assignments.map { (attribute, path) ->
+            val jsonPath = path.joinToString(",") { "\"$it\"" }
+            """{"ruleId":"$attribute","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+              "attributeId":"$attribute","value":{"op":"attr","source":"resource","name":"name","path":[$jsonPath]}}}"""
+        }
+        return """{"formatVersion":"1","packageId":"route","version":"1","schemaRefs":["$TYPE"],
+          "rules":[${rules.joinToString(",")}]}""".trimIndent().encodeToByteArray()
+    }
+
+    private data class Link(val number: Int, val type: String, val source: Int, val target: Int)
+
+    private object Types : TypeModuleProvider {
+        override val types: List<Class<*>> = listOf(Node::class.java)
+    }
+
+    @ObjectType(TYPE)
+    @Relation(id = PREFIX, target = TYPE, max = 1)
+    @Relation(id = DUPLICATE, target = TYPE, max = 1)
+    @Relation(id = ALTERNATE, target = TYPE, max = 1)
+    @Relation(id = TAIL, target = TYPE, max = 1)
+    @Relation(id = SPARE, target = TYPE, max = 1)
+    private data class Node(
+        val name: String, @Calculated val summary: String?, @Calculated val copy: String?,
+        @Calculated val alternate: String?,
+    )
+
+    companion object {
+        const val TYPE = "calculationnode"
+        const val PREFIX = "calc_prefix"
+        const val DUPLICATE = "calc_duplicate"
+        const val ALTERNATE = "calc_alternate"
+        const val TAIL = "calc_tail"
+        const val SPARE = "calc_spare"
+        const val SUBSCRIPTION = "blf_referenzanwendung_recalculation"
+        val TENANT = TenantId("berechnung")
+        val FOREIGN = TenantId("andere_berechnung")
+        private val OPERATIONS =
+            listOf("object.read", "object.update", "object.delete", "relation.create", "relation.delete")
+
+        fun id(number: Int) = UUID(0, number.toLong())
+
+        fun text(value: String) = TypedValue.Text(value)
+
+        fun causes(actor: String) = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", actor)))
+
+        fun caller(actor: String = "admin", tenant: TenantId = TENANT) = SecurityContext(
+            principalId = actor, principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
+            identityId = null, permissions = setOf("iam-admin"), authenticatedAt = Instant.now(),
+            correlationId = UUID.randomUUID().toString(),
+        )
+    }
+}

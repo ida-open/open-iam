@@ -1,12 +1,16 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.ScopeViolation
@@ -17,9 +21,8 @@ import io.github.pt9912.openiam.blf.rules.AttributeRef
 import java.util.UUID
 
 /**
- * Legt in der Transaktion einer Objektänderung je erreichter Wurzel und aktivem Regelstand einen Auftrag an
- * (SPEC-026, LH-FA-03.a). Bei einer Anlage entstehen die eigenen Berechnungen des angelegten Objekts.
- * Ursache ist das geänderte Objekt in seiner neuen Version.
+ * Plant Aufträge je erreichter Wurzel und aktivem Regelstand (SPEC-026, LH-FA-03.a). Mit Broker schreibt
+ * die Mutation nur offene Eingaben. Die verifizierte Zustellung bestimmt die Wurzeln und bindet die Aufträge.
  */
 class RecalculationScheduler(
     private val stands: RuleStands,
@@ -29,6 +32,7 @@ class RecalculationScheduler(
     private val trackOpenInputs: Boolean = false,
     private val commandRights: RecalculationRightsSource? = null,
     private val relations: RelationStore? = null,
+    private val brokerScheduling: Boolean = false,
 ) {
     /** Die neutrale Komposition weist rechtewirksame Befehle ohne vollständige Vorschau ab. */
     internal fun changesModelInput(tx: Transaction, before: ObjectInstance?, after: ObjectInstance): Boolean {
@@ -75,26 +79,117 @@ class RecalculationScheduler(
                 .toSet()
         }
         val active = stands.active(tx, tenantId)
-        val reverse = ReverseRelationReads(tx, tenantId, ReadObject(after.typeId, after.id), stands, relations)
-        val scheduled = active.flatMap { stand ->
-            val roots = if (changed == null) {
-                setOfNotNull(ReadObject(after.typeId, after.id).takeIf { root ->
-                    stand.graph.any { it.writes.typeId == root.typeId }
-                })
-            } else {
-                affected(stand, after.typeId, changed, reverse)
-            }
-            roots.mapNotNull { root -> scheduleRoot(tx, after, root, stand.ruleVersion, causes) }
+        val change = CalculationChange(tenantId, after.id, after.version, ReadObject(after.typeId, after.id), causes)
+        val inputs = objectInputs(active, change.source, changed, after)
+        if (brokerScheduling) {
+            recordInputs(tx, change, checkNotNull(eventId), inputs)
+            return emptyList()
         }
-        if (trackOpenInputs) {
-            val read = active.flatMap { it.graph }.flatMap { it.readPaths }
-                .filter { it.typeId == after.typeId && (before != null || it.path.isEmpty()) }
-            val changedInputs = read.map { it.attributeId }.toSet().intersect(changed ?: after.properties.keys)
-            val inputs = changedInputs.sorted().map<String, String?> { it } + if (before == null) listOf(null)
-                else emptyList()
-            recordInputs(tx, after, causes, checkNotNull(eventId), inputs, scheduled)
+        val scheduled = scheduleObjects(tx, active, change, changed)
+        if (trackOpenInputs && inputs.isNotEmpty()) {
+            recordInputs(tx, change, checkNotNull(eventId), inputs)
+            attach(tx, change.tenantId, eventId, scheduled)
         }
         return scheduled
+    }
+
+    /** Gelöschte Relationen werden lokal vor der ersten Änderung des Relationsbestands ausgewertet. */
+    internal fun relationChanged(
+        tx: Transaction, relation: RelationInstance, version: Long, eventId: UUID, causes: CauseSet,
+        deletedObject: UUID? = null,
+    ) {
+        val active = stands.active(tx, relation.tenantId)
+        if (active.none { stand -> stand.graph.any { rule ->
+                rule.readPaths.any { relation.relationTypeId in it.path }
+            } }) return
+        val change = relationChange(relation, version, causes)
+        val writeInput = trackOpenInputs || brokerScheduling
+        if (writeInput) recordInputs(tx, change, eventId, listOf(null))
+        if (!brokerScheduling) {
+            val scheduled = scheduleRelation(tx, active, change, deletedObject)
+            if (writeInput) attach(tx, change.tenantId, eventId, scheduled)
+        }
+    }
+
+    internal fun receive(tx: Transaction, event: VerifiedBrokerEvent, objects: ObjectStoreReads) {
+        val mutation = CalculationEvent.read(event, event.causes, stands) ?: return
+        val source = mutation.change.source
+        // Die Quellsperre serialisiert das Lesen und Binden derselben offenen Änderung.
+        val stored = objects.find(tx, event.tenantId, source.typeId, source.id, forUpdate = true)
+        if (stored == null) {
+            jobs.attachJobs(tx, event.tenantId, event.eventId, emptyList())
+            return
+        }
+        val inputs = jobs.openCauses(tx, event.tenantId, listOf(source.id))
+            .filter { it.changeId == event.eventId && it.jobs == null }
+        if (inputs.isEmpty()) return
+        if (inputs.any { !mutation.matches(it) }) reject(IntakeRejection.EVENT_MESSAGE_MISMATCH)
+        val causes = CauseSet.of(
+            event.causes.origins + inputs.flatMap { it.causes.origins },
+            event.causes.actors + inputs.flatMap { it.causes.actors },
+            event.causes.unknown || inputs.any { it.causes.unknown },
+        )
+        val active = stands.active(tx, event.tenantId)
+        val change = mutation.change.copy(causes = causes)
+        val scheduled = if (change.relation == null) {
+            val attributes = inputs.map { it.attributeId }
+            val changed = attributes.filterNotNull().toSet().takeUnless { null in attributes }
+            scheduleObjects(tx, active, change, changed)
+        } else {
+            scheduleRelation(tx, active, change)
+        }
+        attach(tx, event.tenantId, event.eventId, scheduled)
+    }
+
+    private fun objectInputs(
+        active: List<LoadedStand>, source: ReadObject, changed: Set<String>?, after: ObjectInstance,
+    ): List<String?> {
+        if (!trackOpenInputs && !brokerScheduling) return emptyList()
+        val read = active.flatMap { it.graph }.flatMap { it.readPaths }
+            .filter { it.typeId == source.typeId && (changed != null || it.path.isEmpty()) }
+        val changedInputs = read.map { it.attributeId }.toSet().intersect(changed ?: after.properties.keys)
+        val initialInput = changed == null && active.any { stand ->
+            stand.graph.any { it.writes.typeId == source.typeId }
+        }
+        return if (initialInput) changedInputs.sorted() + listOf(null) else changedInputs.sorted()
+    }
+
+    private fun scheduleObjects(
+        tx: Transaction, active: List<LoadedStand>, change: CalculationChange, changed: Set<String>?,
+    ): List<RecalculationJob> {
+        val source = change.source
+        val reverse = ReverseRelationReads(tx, change.tenantId, source, stands, relations)
+        return active.flatMap { stand ->
+            val roots = if (changed == null) {
+                setOfNotNull(source.takeIf { stand.graph.any { it.writes.typeId == source.typeId } })
+            } else {
+                affected(stand, source.typeId, changed, reverse)
+            }
+            roots.mapNotNull { root -> scheduleRoot(tx, change, root, stand.ruleVersion) }
+        }
+    }
+
+    private fun scheduleRelation(
+        tx: Transaction, active: List<LoadedStand>, change: CalculationChange, deletedObject: UUID? = null,
+    ): List<RecalculationJob> {
+        val relation = checkNotNull(change.relation)
+        val reverse = ReverseRelationReads(tx, change.tenantId, change.source, stands, relations)
+        return active.flatMap { stand ->
+            val roots = buildSet {
+                for (rule in stand.graph) {
+                    val rootType = rule.writes.typeId
+                    for (read in rule.readPaths) {
+                        read.path.forEachIndexed { index, step ->
+                            if (step == relation.relationTypeId) {
+                                reverse.roots(rootType, read.path.take(index))
+                                    .filterNot { it == deletedObject }.forEach { add(ReadObject(rootType, it)) }
+                            }
+                        }
+                    }
+                }
+            }
+            roots.mapNotNull { scheduleRoot(tx, change, it, stand.ruleVersion) }
+        }
     }
 
     private fun affected(
@@ -110,38 +205,46 @@ class RecalculationScheduler(
         }
     }
 
+    private fun relationChange(relation: RelationInstance, version: Long, causes: CauseSet): CalculationChange {
+        val type = stands.relation(relation.relationTypeId)?.sourceTypeId
+            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Nicht registrierte Relation")
+        return CalculationChange(
+            relation.tenantId, relation.relationId, version, ReadObject(type, relation.sourceId), causes,
+            RelationInput(relation.relationTypeId, relation.targetId),
+        )
+    }
+
     private fun scheduleRoot(
-        tx: Transaction, cause: ObjectInstance, root: ReadObject, stand: RuleVersion, causes: CauseSet,
+        tx: Transaction, change: CalculationChange, root: ReadObject, stand: RuleVersion,
     ): RecalculationJob? {
-        val tenantId = cause.tenantId
-        val existing = jobs.findByCause(tx, tenantId, root.id, stand, cause.id, cause.version, forUpdate = false)
+        val tenantId = change.tenantId
+        val existing = jobs.findByCause(tx, tenantId, root.id, stand, change.id, change.version, forUpdate = false)
         if (existing != null) {
             return existing.takeIf {
-                trackOpenInputs && it.status != RecalculationStatus.COMPLETED &&
+                (trackOpenInputs || brokerScheduling) && it.status != RecalculationStatus.COMPLETED &&
                     it.status != RecalculationStatus.DISCARDED
             }
         }
         return RecalculationJob(
             tenantId = tenantId, jobId = ids(), objectId = root.id, typeId = root.typeId,
-            ruleVersion = stand, causeId = cause.id, causeVersion = cause.version, causes = causes,
+            ruleVersion = stand, causeId = change.id, causeVersion = change.version, causes = change.causes,
             status = RecalculationStatus.PENDING, attempts = 0, nextRunAt = clock.now(),
             leaseVersion = 0, leaseUntil = null,
         ).also { jobs.insert(tx, tenantId, it) }
     }
 
-    private fun recordInputs(
-        tx: Transaction, after: ObjectInstance, causes: CauseSet, eventId: UUID,
-        inputs: List<String?>, scheduled: List<RecalculationJob>,
-    ) {
-        if (inputs.isEmpty()) return
-        val tenantId = after.tenantId
+    private fun recordInputs(tx: Transaction, change: CalculationChange, eventId: UUID, inputs: List<String?>) {
         for (attribute in inputs) {
-            jobs.addOpenCause(tx, tenantId, OpenInputCause(
-                tenantId = tenantId, changeId = eventId, objectId = after.id, attributeId = attribute,
-                relationTypeId = null, targetId = null, causeId = after.id, causeVersion = after.version,
-                eventId = eventId, causes = causes, jobs = null,
+            jobs.addOpenCause(tx, change.tenantId, OpenInputCause(
+                tenantId = change.tenantId, changeId = eventId, objectId = change.source.id, attributeId = attribute,
+                relationTypeId = change.relation?.relationTypeId, targetId = change.relation?.targetId,
+                causeId = change.id, causeVersion = change.version, eventId = eventId,
+                causes = change.causes, jobs = null,
             ))
         }
+    }
+
+    private fun attach(tx: Transaction, tenantId: TenantId, eventId: UUID, scheduled: List<RecalculationJob>) {
         jobs.attachJobs(tx, tenantId, eventId, scheduled.map { it.jobId }.distinct())
     }
 }

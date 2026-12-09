@@ -43,6 +43,8 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
 
     internal fun snapshot(typeId: String) = catalog.snapshot(typeId)
 
+    internal fun relation(relationTypeId: String) = catalog.relation(relationTypeId)
+
     internal fun uuidAttributes(typeId: String): Set<String> = snapshot(typeId)?.propertyDefinitions.orEmpty()
         .filter { it.dataType == DataType.UUID }.map { it.attributeId }.toSet()
 

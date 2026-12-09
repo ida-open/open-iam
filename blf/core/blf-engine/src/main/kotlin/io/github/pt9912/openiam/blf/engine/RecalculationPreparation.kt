@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -35,6 +36,7 @@ internal class RecalculationPreparation(
         val pathObjects: Set<ReadObject> = emptySet(),
         val standSequence: Long? = null,
         val attributes: Set<String> = emptySet(),
+        val evaluations: List<AuditEvaluation> = emptyList(),
     )
 
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
@@ -69,6 +71,8 @@ internal class RecalculationPreparation(
         return Prepared(
             inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects,
             standSequence = stand.stand.sequence, attributes = values.keys,
+            evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
+                matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
         )
     }
 

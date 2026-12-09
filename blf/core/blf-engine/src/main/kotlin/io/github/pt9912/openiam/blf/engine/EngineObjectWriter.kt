@@ -257,13 +257,22 @@ internal class ObjectWriteEffects(
         return draft(write, "OBJECT_DELETE", stored.typeId, stored.id, version, now)
     }
 
+    fun beforeRelationDeletion(
+        tx: Transaction, relation: RelationInstance, write: WriteContext, deletedObject: UUID?,
+    ): UUID = ids().also { eventId ->
+        recalculation?.relationChanged(tx, relation, relation.version + 1, eventId, write.causes, deletedObject)
+    }
+
     fun relation(
-        tx: Transaction, relation: RelationInstance, write: WriteContext, deleted: Boolean,
+        tx: Transaction, relation: RelationInstance, write: WriteContext, deletionEvent: UUID? = null,
     ): AuditEventDraft {
+        val deleted = deletionEvent != null
         val version = if (deleted) relation.version + 1 else relation.version
+        val eventId = deletionEvent ?: ids()
         val now = clock.now()
         events.append(tx, relation.tenantId, EventDraft(
-            eventId = ids(), type = "RelationChanged.v2", aggregateId = relation.relationId, aggregateVersion = version,
+            eventId = eventId, type = CalculationEvent.RELATION_CHANGED, aggregateId = relation.relationId,
+            aggregateVersion = version,
             occurredAt = now, correlationId = write.correlationId, key = relation.sourceId.toString(),
             payload = mapOf(
                 "relationId" to relation.relationId.toString(), "relationTypeId" to relation.relationTypeId,
@@ -272,6 +281,7 @@ internal class ObjectWriteEffects(
             ),
             causes = write.causes,
         ))
+        if (!deleted) recalculation?.relationChanged(tx, relation, version, eventId, write.causes)
         val action = if (deleted) "RELATION_DELETE" else "RELATION_CREATE"
         return draft(write, action, relation.relationTypeId, relation.relationId, version, now)
     }
