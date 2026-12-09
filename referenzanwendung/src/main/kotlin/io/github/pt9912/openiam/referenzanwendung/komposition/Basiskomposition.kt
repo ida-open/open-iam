@@ -158,14 +158,14 @@ class Basiskomposition(
     ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("blf-security"))
-    private val persistence = if (registry == null) {
+    private val objectPersistence = if (registry == null) {
         val store = PostgresObjectStore()
         ObjectPersistence(store, store)
     } else {
         val store = PostgresRegisteredObjectStore(registry.snapshots)
         ObjectPersistence(store, store)
     }
-    private val objectStore = persistence.store
+    private val objectStore = objectPersistence.store
 
     private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
@@ -235,7 +235,7 @@ class Basiskomposition(
         relationAccess = typeRegistry.markings::portAccess,
         initialized = initialized::get,
         deletionVault = pseudonymVault,
-        versionProvenance = persistence.versionProvenance,
+        versionProvenance = objectPersistence.versionProvenance,
     )
 
     val commands: ObjectCommandPort = objects
