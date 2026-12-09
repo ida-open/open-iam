@@ -18,7 +18,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-003-persistenz](../wave-003-persistenz.md)
 
-Nichts in Arbeit.
 
 ## Nächste Wellen
 
