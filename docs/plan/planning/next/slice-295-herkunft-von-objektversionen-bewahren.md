@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 erforderliche Herkunft. Version, Ereignisbezug und Herkunft werden gemeinsam festgeschrieben. Ein bestätigter Beleg
 bleibt nach Bereinigung der Outbox lesbar und folgt den Vorgaben für Löschung und Pseudonymisierung der Historie.
 
-**Übernimmt:** Den Persistenz-Port aus [Slice 057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+**Übernimmt:** Den Persistenz-Port aus [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 Die Spezifikation aus [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) bestimmt die Form
 des Belegs einschließlich Urhebern, Ereignisbezug und positions- und wegbezogener Herkunft belegter Prozessschreibungen.
 
@@ -116,7 +116,7 @@ Lesefehler bleiben unterscheidbar. §7 verankert Review, Verifikation und Lernei
 - **Was ging anders als geplant:** bei Closure.
 - **Steering-Loop-Eintrag:** bei Closure.
 - **Beobachtungs-Register (`../observations/`):** bei Closure.
-- **Folge-Slices:** [Slice 057](slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+- **Folge-Slices:** [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 - **Risiken aus §6:** bei Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
