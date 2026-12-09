@@ -5292,6 +5292,9 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      count(relationTypeId, nodeId, end: SOURCE | TARGET): Long
      relations(relationTypeId, nodeId, end, after?, limit): List<ViewRelation>   // aufsteigend nach relationId
    }
+   BudgetedPolicyReadView : PolicyReadView {                  // blf-api
+     withinPolicyBudget<T>(timeoutMillis: Long, work: () -> T): T
+   }
    ViewRelation { relation: RelationInstance, dormant: Boolean }
    ```
 
@@ -5303,7 +5306,13 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      es falsch.
    - d) Eine Sicht mit `scope = INSTALLATION` führt weder Objekte noch Beziehungen.
    - e) Den aktiven Modellstand liest `blf-policy` mit `scope` und `transaction` über `CatalogView.activeModel`
-     (SPEC-440 Nr. 6).
+     (SPEC-440 Nr. 6). Eine Sicht mit blockierenden Zugriffen setzt `BudgetedPolicyReadView` um. Dekoratoren
+     erhalten diese Bindung. `withinPolicyBudget` führt die Entscheidung in derselben Transaktion aus und
+     begrenzt jeden blockierenden Zugriff mit der Restfrist, einschließlich Katalog- und Metadatenabfragen.
+     Eine kürzere Frist des Aufrufers gilt weiter. Bei Ablauf liefert der Adapter `POLICY_UNAVAILABLE` und
+     stellt den SQL-Zustand sowie befristete Einstellungen für die weitere Transaktionsführung wieder her.
+     Eine synchrone Sicht ohne blockierende Zugriffe kann `PolicyReadView` direkt umsetzen. Die fachlichen
+     Aufwandsgrenzen gelten in beiden Fällen (SPEC-385 Nr. 6, SPEC-393).
    - f) **Vertragsfälle** (`portId` `policy-data-source`, SPEC-078; `make contract-test`):
 
    | Fall | Aufbau | Orakel |

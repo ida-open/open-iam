@@ -78,7 +78,9 @@ class BlfModelComposition(
     }
 
     private val pool = PostgresConnectionPool(connections, persistence)
-    val unitOfWork = PostgresUnitOfWork.repeatableSnapshot(lease(pool))
+    private val connectionsForWork = lease(pool)
+    val unitOfWork = PostgresUnitOfWork(connectionsForWork)
+    private val policyReads = PostgresUnitOfWork.rightsSnapshot(connectionsForWork)
     val tenants = PostgresTenantRegistry()
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
@@ -125,6 +127,7 @@ class BlfModelComposition(
         relationAccess = REGISTRY.markings::portAccess,
         initialized = initialized::get,
         deletionVault = pseudonymVault,
+        readUnitOfWork = policyReads,
     )
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,

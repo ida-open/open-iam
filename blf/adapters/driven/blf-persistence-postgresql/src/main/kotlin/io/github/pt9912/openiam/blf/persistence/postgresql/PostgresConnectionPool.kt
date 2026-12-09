@@ -142,6 +142,7 @@ class PostgresConnectionPool(
                 }
                 "isClosed" -> returned
                 else -> try {
+                    if (method.name == "abort") held.failed = true
                     method.invoke(held.connection, *(args ?: emptyArray()))
                 } catch (failure: InvocationTargetException) {
                     val cause = failure.targetException
@@ -161,6 +162,7 @@ class PostgresConnectionPool(
             } catch (failure: SQLException) {
                 held.failed = true
             }
+            if (held.failed) discard(slot)
             release(slot)
         }
     }

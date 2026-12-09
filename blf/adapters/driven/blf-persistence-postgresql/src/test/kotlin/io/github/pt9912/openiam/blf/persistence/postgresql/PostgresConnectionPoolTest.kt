@@ -24,6 +24,7 @@ class PostgresConnectionPoolTest {
         var failWith: SQLException? = null
         var validThrows = false
         var rollbackFails = false
+        var abortFails = false
         var validTimeouts = mutableListOf<Int>()
 
         val connection: Connection = Proxy.newProxyInstance(
@@ -40,6 +41,7 @@ class PostgresConnectionPoolTest {
                     closed = true
                     null
                 }
+                "abort" -> if (abortFails) throw SQLException("Abbruch scheitert") else null
                 "getAutoCommit" -> autoCommit
                 "setAutoCommit" -> {
                     autoCommit = args!![0] as Boolean
@@ -134,6 +136,19 @@ class PostgresConnectionPoolTest {
 
             assertEquals(2, source.opened.size)
             assertTrue(source.opened[0].closed)
+        }
+    }
+
+    @Test
+    fun `auch nach fehlschlagendem abort wird die Sitzung bei der Rückgabe geschlossen`() {
+        pool(size = 1).use { pool ->
+            pool().use { lease ->
+                source.opened.single().abortFails = true
+                assertThrows(SQLException::class.java) { lease.abort(Runnable::run) }
+            }
+            assertTrue(source.opened.single().closed)
+            pool().close()
+            assertEquals(2, source.opened.size)
         }
     }
 

@@ -118,6 +118,7 @@ class ObjectComponent(
     private val initialized: () -> Boolean = { true },
     private val effectIds: () -> UUID = ids,
     deletionVault: PseudonymVault? = null,
+    private val readUnitOfWork: UnitOfWork = unitOfWork,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
     private val commands = ObjectCommandLedger(
@@ -309,7 +310,7 @@ class ObjectComponent(
     private fun <T> mutation(
         tenantId: TenantId, readReplay: (String) -> T, work: (Transaction) -> T,
     ): T = try {
-        transaction(tenantId, work)
+        transaction(tenantId, work = work)
     } catch (replay: ObjectCommandLedger.Replayed) {
         readReplay(replay.result)
     }
@@ -515,7 +516,7 @@ class ObjectComponent(
     }
 
     private fun <T> readTransaction(context: SecurityContext, tenantId: TenantId, read: (Transaction, Caller) -> T): T =
-        transaction(tenantId) { tx ->
+        transaction(tenantId, readUnitOfWork) { tx ->
             if (modelAttributeChecks) counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             read(tx, authorization.resolve(tx, context, LockMode.SHARED))
         }
@@ -637,8 +638,10 @@ class ObjectComponent(
      * Transaktion allein ihr Ereignis, und erst nach deren Commit erreicht der Code den Aufrufer (SPEC-442 Nr. 1).
      * Gelingt das Schreiben nicht, ist die Antwort `PERSISTENCE_UNAVAILABLE` (SPEC-442 Nr. 3).
      */
-    private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T = try {
-        attempts(tenantId, work)
+    private fun <T> transaction(
+        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+    ): T = try {
+        attempts(tenantId, source, work)
     } catch (rejection: AuditedAuthorizationRejection) {
         reject(tenantId, rejection.code, rejection.event)
     } catch (rejection: AuditedRejection) {
@@ -653,11 +656,13 @@ class ObjectComponent(
         throw BlfException(code)
     }
 
-    private fun <T> attempts(tenantId: TenantId, work: (Transaction) -> T): T {
+    private fun <T> attempts(
+        tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+    ): T {
         var attempt = 1
         while (true) {
             try {
-                return unitOfWork.execute(TransactionScope.Tenant(tenantId), work)
+                return source.execute(TransactionScope.Tenant(tenantId), work)
             } catch (failed: TransactionFailed) {
                 if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) {
                     throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
