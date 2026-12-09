@@ -40,7 +40,7 @@ import io.github.pt9912.openiam.blf.api.WriteValidations
 import java.util.UUID
 
 /** Create/Update des Objektports. Modellrelevante Eingaben erfordern die produktive Vorschau und werden abgewiesen. */
-internal class EngineObjectWriter(
+class EngineObjectWriter(
     private val objects: ObjectStore,
     private val catalog: CatalogView,
     events: EventWriter,
@@ -91,6 +91,8 @@ internal class EngineObjectWriter(
         ) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         val before = bound.before
         if (before != null && before.properties == values) {
+            val persisted = objects.find(bound.tx, before.tenantId, before.typeId, before.id, forUpdate = false)
+            if (persisted?.version != before.version) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
             return AppliedWrite(
                 listOf(AppliedObjectWrite(false, objectWriteResult(before))),
                 emptyList(), listOf(before.id), emptyList(),
@@ -114,7 +116,9 @@ internal class EngineObjectWriter(
     }
 
     private fun owned(handle: WriteHandle): Handle {
-        require(handle is Handle && handle.owner === this && !handle.used) { "Schreibhandle gehört zum offenen Aufruf" }
+        require(handle is Handle && handle.owner === this) { "Schreibhandle gehört zum öffnenden Writer" }
+        handle.requireOpeningThread()
+        require(!handle.used) { "Schreibhandle wurde bereits verwendet" }
         return handle
     }
 
@@ -187,10 +191,20 @@ internal class EngineObjectWriter(
         val write: WriteContext,
         val change: ObjectWriteChange,
         val snapshot: SchemaSnapshot?,
-        override val before: ObjectInstance?,
+        private val stored: ObjectInstance?,
     ) : WriteHandle {
+        private val openingThread = Thread.currentThread()
         var used = false
         val validated by lazy(LazyThreadSafetyMode.NONE) { owner.validated(this) }
+        override val before: ObjectInstance?
+            get() {
+                requireOpeningThread()
+                return stored
+            }
+
+        fun requireOpeningThread() {
+            require(Thread.currentThread() === openingThread) { "Schreibhandle gehört zum öffnenden Thread" }
+        }
     }
 
     private data class Validated(val snapshot: SchemaSnapshot, val values: Map<String, ObjectValue>)

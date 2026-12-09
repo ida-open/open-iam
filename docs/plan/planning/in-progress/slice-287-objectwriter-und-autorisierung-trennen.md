@@ -105,7 +105,9 @@ Der Aufrufer führt Mitschreibende, Ledger und Audit in dieser Reihenfolge aus. 
 Objektmutation, Aufträge, Outbox oder Erfolgsaudit.
 
 Der Vertrag führt in diesem Schnitt je Aufruf eine Create- oder Update-Änderung mit dem angegebenen Typ, bei Update
-mit erwarteter Version. Das Handle gehört zur öffnenden Writer-Instanz und Transaktion. Der produktive Durchstich
+mit erwarteter Version. Das Handle gehört zur öffnenden Writer-Instanz, Transaktion und ihrem Thread. Bei einem
+No-op prüft derselbe Speicherzugang die bereits gesperrte Zeile noch einmal in der öffnenden Transaktion. Der Durchstich
+weist die fremde Thread-Nutzung und ein nach dem Commit noch unbenutztes Handle ab. Der produktive Durchstich
 stützt unveränderte Rechtezähler-, Objekt-, Ledger-, Aufgaben- und Outbox-Daten bei Modellabweisung. Beim direkten
 Writer-Test prüft die Probe das Ergebnis vor dem Append durch den Aufrufer. Bestehende Replay-, Managed-Type- und
 Rollback-Fälle bleiben an der angebundenen Objektkomponente.
