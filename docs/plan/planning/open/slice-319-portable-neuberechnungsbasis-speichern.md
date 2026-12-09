@@ -32,7 +32,7 @@ Der Aufrufer liest ihn mit demselben Typ und Wert aus der persistenten Zeile.
 **Abgrenzung**
 
 - Die Rechteprüfung, Pfadvorschau und Bedingungen für die Aufhebung eines Vermerks gehören
-  zu [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+  zu [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
   Der portable Ausgangswert ist dessen Speichervoraussetzung.
 - Die PostgreSQL-Tabelle enthält bereits die Spalte für den Ausgangswert. Der Slice ergänzt die
   strukturierte Kodierung und den Speichereinstieg.
@@ -95,7 +95,7 @@ und Verifikation bestehen. §7 hält den Lerneintrag und die Folgebeziehung zu S
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slice:** [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+- **Folge-Slice:** [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

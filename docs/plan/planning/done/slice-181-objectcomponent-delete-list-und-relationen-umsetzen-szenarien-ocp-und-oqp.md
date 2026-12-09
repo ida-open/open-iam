@@ -65,7 +65,7 @@ Slice) und die Festlegung des Architects dazu (`slice-180`, G-170-8). Was die Ko
   [Slice 287](../done/slice-287-objectwriter-und-autorisierung-trennen.md) und seinen Anschlüssen.
   Die Abfragen nutzen die Deklarationssicht aus SPEC-440 Nr. 6 und den gebundenen Relationsspeicher.
 - Bei aktivem Modell weist der Kern neue Relationswirkungen und Objektlöschungen bis zur Anbindung von
-  [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) mit
+  [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) mit
   `POLICY_UNAVAILABLE` ab (SPEC-388 Nr. 1 und SPEC-386 Nr. 4). Unveränderte Relationen bleiben wiederholbar.
 - Die generische Löschung weist Typen mit Pflichtteilnehmer und Objekte mit offenen Aufträgen oder Urhebern mit
   `POLICY_UNAVAILABLE` ab. Werte im Tresor, auch in älteren Versionen, führen zu `PSEUDONYMIZATION_UNAVAILABLE`.
@@ -228,7 +228,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:**
   [Slice 288](../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md)
   bindet Relationsänderungen an die Neuberechnung.
-  [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
+  [Slice 291](../next/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
   ergänzt die Rechteprüfung für aktive Modelle.
   [Slice 293](../done/slice-293-daten-gewoehnlicher-objekte-beim-loeschen-bereinigen.md)
   schließt die Bereinigung gespeicherter Neuberechnungsdaten und Tresorreferenzen an.
