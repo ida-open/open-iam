@@ -47,6 +47,11 @@ val durchstich: SourceSet = sourceSets.create("durchstich") {
     runtimeClasspath += sourceSets.main.get().output
 }
 
+tasks.named<Copy>(durchstich.processResourcesTaskName) {
+    val signatures = "blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv"
+    from(rootProject.layout.projectDirectory.file(signatures))
+}
+
 dependencies.add(durchstich.implementationConfigurationName, project(":blf-testing"))
 
 configurations[durchstich.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
