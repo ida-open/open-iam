@@ -105,8 +105,7 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(1, before.getValue(FORMS).size)
             assertTrue(before.getValue(BLOCKS).any { CANARY in it })
             assertTrue(before.getValue(BLOCKS).any { "2030-07-14" in it })
-            val oldOutbox = before.getValue(OUTBOX)
-            assertTrue(oldOutbox.isNotEmpty())
+            assertTrue(before.getValue(OUTBOX).isNotEmpty())
             assertEquals(listOf(3L, 1L), references(app))
 
             val auditSizeAfterFailure = assertFailedDeletes(app, deletion, failNext, url, before)
@@ -115,19 +114,7 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(5L, result.version)
             assertEquals(listOf(1L, null), references(app))
             val after = snapshot(url)
-            assertEquals(before.getValue(OBJECTS).filterNot { removed.toString() in it }, after.getValue(OBJECTS))
-            assertEquals(before.getValue(HISTORY).filterNot { removed.toString() in it }, after.getValue(HISTORY))
-            assertTrue(after.getValue(FORMS).isEmpty())
-            assertTrue(after.getValue(BLOCKS).isEmpty())
-            assertEquals(listOf(before.getValue(CAUSES).single { retained.toString() in it }), after.getValue(CAUSES))
-            assertEquals(before.getValue(JOBS), after.getValue(JOBS))
-            assertEquals(1, after.getValue(DELETIONS).size)
-            assertTrue(removed.toString() in after.getValue(DELETIONS).single())
-            assertTrue(after.getValue(OUTBOX).containsAll(oldOutbox))
-            assertEquals(oldOutbox.size + 1, after.getValue(OUTBOX).size)
-            assertEquals(auditSizeAfterFailure + 1, after.getValue(AUDIT).size)
-            after.values.flatten().forEach { assertFalse(NAME in it || CANARY in it || PRIVATE in it) }
-            listOf(DELETIONS, OUTBOX, AUDIT, COMMANDS).flatMap(after::getValue).forEach { assertFalse(SHARED in it) }
+            assertDeletionState(before, after, removed, retained, auditSizeAfterFailure)
 
             assertEquals(result, app.commands.delete(caller, deletion))
             assertEquals(after, snapshot(url))
@@ -141,6 +128,29 @@ class ObjectDeletionCleanupDurchstichTest {
             assertEquals(4L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 3)).version)
             assertEquals(listOf(null, null), references(app))
         }
+    }
+
+    private fun assertDeletionState(
+        before: Map<String, List<String>>,
+        after: Map<String, List<String>>,
+        removed: UUID,
+        retained: UUID,
+        auditSizeAfterFailure: Int,
+    ) {
+        val oldOutbox = before.getValue(OUTBOX)
+        assertEquals(before.getValue(OBJECTS).filterNot { removed.toString() in it }, after.getValue(OBJECTS))
+        assertEquals(before.getValue(HISTORY).filterNot { removed.toString() in it }, after.getValue(HISTORY))
+        assertTrue(after.getValue(FORMS).isEmpty())
+        assertTrue(after.getValue(BLOCKS).isEmpty())
+        assertEquals(listOf(before.getValue(CAUSES).single { retained.toString() in it }), after.getValue(CAUSES))
+        assertEquals(before.getValue(JOBS), after.getValue(JOBS))
+        assertEquals(1, after.getValue(DELETIONS).size)
+        assertTrue(removed.toString() in after.getValue(DELETIONS).single())
+        assertTrue(after.getValue(OUTBOX).containsAll(oldOutbox))
+        assertEquals(oldOutbox.size + 1, after.getValue(OUTBOX).size)
+        assertEquals(auditSizeAfterFailure + 1, after.getValue(AUDIT).size)
+        after.values.flatten().forEach { assertFalse(NAME in it || CANARY in it || PRIVATE in it) }
+        listOf(DELETIONS, OUTBOX, AUDIT, COMMANDS).flatMap(after::getValue).forEach { assertFalse(SHARED in it) }
     }
 
     private fun installVaultRoles(url: String) {
