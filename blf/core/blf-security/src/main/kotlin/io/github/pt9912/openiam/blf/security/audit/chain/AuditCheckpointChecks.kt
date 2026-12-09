@@ -1,17 +1,20 @@
 package io.github.pt9912.openiam.blf.security
 
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
-import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditSigningKey
+import io.github.pt9912.openiam.blf.api.AuditVerificationCheckpoint
 import io.github.pt9912.openiam.blf.api.Finding
 import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import java.time.Duration
 import java.time.Instant
 import java.util.TreeSet
+import java.util.UUID
 
 internal class CheckedAuditCheckpoint(val checkpoint: AuditCheckpoint, val signed: Boolean, val key: AuditSigningKey?) {
     var position: Long? = null
+    var nextAuditId: UUID? = null
+    var headMatches = false
 }
 
 internal class AuditCheckpointChecks(
@@ -20,22 +23,36 @@ internal class AuditCheckpointChecks(
     private val findings: MutableList<Finding>,
 ) {
     fun check(
-        checkpoints: List<AuditCheckpoint>,
+        checkpoints: List<AuditVerificationCheckpoint>,
         keys: List<AuditSigningKey>,
         lastKnownSequence: Long?,
         deletedAt: Instant?,
     ): List<CheckedAuditCheckpoint> {
         val scopedKeys = keys.filter { it.tenantId == tenantId }.groupBy { it.keyId }
-        val checked = checkpoints.map { checkSignature(it, scopedKeys[it.keyId].orEmpty()) }
+        val checked = mutableListOf<CheckedAuditCheckpoint>()
         var previous: AuditCheckpoint? = null
-        val gaps = mutableListOf<AuditGap>()
-        for (entry in checked) {
-            val checkpoint = entry.checkpoint
-            checkSequence(entry, previous?.sequence ?: 0L)?.let(gaps::add)
-            previous?.let { checkOverdue(checkpoint, it, deletedAt) }
-            previous = checkpoint
+        var previousSequence = 0L
+        for (row in checkpoints) {
+            when (row) {
+                is AuditVerificationCheckpoint.Readable -> {
+                    val checkpoint = row.checkpoint
+                    val entry = checkSignature(checkpoint, scopedKeys[checkpoint.keyId].orEmpty())
+                    checkSequence(entry, previousSequence)
+                    previous?.let { checkOverdue(checkpoint, it, deletedAt) }
+                    previous = checkpoint
+                    checked += entry
+                }
+                is AuditVerificationCheckpoint.Damaged -> {
+                    findings += Finding(FindingCode.CHECKPOINT_SIGNATURE_INVALID, row.sequence)
+                    if (!nextSequence(previousSequence, row.sequence)) {
+                        findings += Finding(FindingCode.CHECKPOINT_SEQUENCE_GAP, row.sequence)
+                    }
+                    previous = null
+                }
+            }
+            previousSequence = row.sequence
         }
-        checkNewest(lastKnownSequence, previous, gaps)
+        checkNewest(lastKnownSequence, previousSequence)
         checkCompromiseWindows(checked)
         return checked
     }
@@ -58,10 +75,10 @@ internal class AuditCheckpointChecks(
         return CheckedAuditCheckpoint(checkpoint, failure == null, key)
     }
 
-    private fun checkSequence(entry: CheckedAuditCheckpoint, previous: Long): AuditGap? {
+    private fun checkSequence(entry: CheckedAuditCheckpoint, previous: Long) {
         val checkpoint = entry.checkpoint
         val sequence = checkpoint.sequence
-        val next = previous < Long.MAX_VALUE && sequence == previous + 1
+        val next = nextSequence(previous, sequence)
         val gap = checkpoint.gap
         val validGap = entry.signed && gap != null && sequence > previous && sequence > 0 &&
             gap.fromSequence == previous + 1 && gap.from <= gap.to &&
@@ -72,8 +89,10 @@ internal class AuditCheckpointChecks(
         } else if (!next || sequence <= 0 || gap != null) {
             findings += checkpoint.finding(FindingCode.CHECKPOINT_SEQUENCE_GAP)
         }
-        return gap.takeIf { validGap }
     }
+
+    private fun nextSequence(previous: Long, sequence: Long): Boolean =
+        previous < Long.MAX_VALUE && sequence > 0 && sequence == previous + 1
 
     private fun checkOverdue(checkpoint: AuditCheckpoint, previous: AuditCheckpoint, deletedAt: Instant?) {
         val end = deletedAt?.let { minOf(it, checkpoint.signedAt) } ?: checkpoint.signedAt
@@ -82,10 +101,8 @@ internal class AuditCheckpointChecks(
         }
     }
 
-    private fun checkNewest(lastKnown: Long?, newest: AuditCheckpoint?, gaps: List<AuditGap>) {
-        if (lastKnown != null && lastKnown > (newest?.sequence ?: 0L) &&
-            gaps.none { lastKnown in it.fromSequence..it.toSequence }
-        ) {
+    private fun checkNewest(lastKnown: Long?, newest: Long) {
+        if (lastKnown != null && lastKnown > newest) {
             findings += Finding(FindingCode.CHECKPOINT_NEWEST_MISSING, lastKnown)
         }
     }

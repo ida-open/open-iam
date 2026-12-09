@@ -72,11 +72,11 @@ class StoredAuditVerifier(
         }
         val findings = mutableListOf<Finding>()
         val checkpoints = AuditCheckpointChecks(tenantId, signingInterval, findings)
-            .check(chain.checkpoints(tx, scope), keys, lastKnown, deletedAt)
+            .check(chain.verificationCheckpoints(tx, scope), keys, lastKnown, deletedAt)
         val root = tenantId?.let { Sha256.hex(it.value) } ?: AuditJson.installationRoot(installationId)
         val records = AuditRecordChecks(scope, installationId, root, checkpoints, findings)
         do {
-            val page = chain.records(tx, scope, records.lastId, PAGE_SIZE)
+            val page = chain.verificationRecords(tx, scope, records.lastId, PAGE_SIZE)
             page.forEach(records::accept)
         } while (page.size == PAGE_SIZE)
         records.finish(chain.readHead(tx, scope))

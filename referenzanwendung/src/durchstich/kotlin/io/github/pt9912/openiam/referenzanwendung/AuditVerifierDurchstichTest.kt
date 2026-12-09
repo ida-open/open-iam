@@ -3,7 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
-import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -61,10 +61,11 @@ class AuditVerifierDurchstichTest {
         val expectedEnd = db.chain(scope).last().event.draft.auditId
         var pages = 0
         val observed = object : AuditChainStore by db.storage {
-            override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> =
-                db.storage.records(tx, scope, after, limit).also {
-                    if (pages++ == 0) db.append(db.draft(scope, 500), auditVerifyTime, archived = true)
-                }
+            override fun verificationRecords(
+                tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
+            ): List<AuditVerificationRecord> = db.storage.verificationRecords(tx, scope, after, limit).also {
+                if (pages++ == 0) db.append(db.draft(scope, 500), auditVerifyTime, archived = true)
+            }
         }
         val report = db.verifier(observed).verifyChain(tenant, cp.sequence)
         assertTrue(pages > 1)
@@ -76,6 +77,17 @@ class AuditVerifierDurchstichTest {
         assertEquals(
             listOf(FindingCode.HASH_MISMATCH), db.verifier().verifyChain(tenant, cp.sequence).codes(),
         )
+        db.execute(
+            "UPDATE blf_audit SET correlation_id = 'synthetic-canary-100', payload = '[false]' " +
+                "WHERE tenant_id = 'audit-records' AND sequence = 100",
+        )
+        val malformed = db.verifier().verifyChain(tenant, cp.sequence)
+        assertEquals(VerificationResult.FINDINGS, malformed.result)
+        assertEquals(listOf(FindingCode.HASH_MISMATCH), malformed.codes())
+        assertEquals(UUID(0, 100), malformed.findings.single().auditId)
+        assertEquals(UUID(0, 500), malformed.checkedToAuditId)
+        val ordinaryReadFailed = assertThrows(TransactionFailed::class.java) { db.chain(scope) }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, ordinaryReadFailed.kind)
         db.execute("DELETE FROM blf_audit WHERE tenant_id = 'audit-records' AND sequence = 100")
         assertEquals(listOf(FindingCode.CHAIN_BROKEN), db.verifier().verifyChain(tenant, cp.sequence).codes())
     }
@@ -122,6 +134,62 @@ class AuditVerifierDurchstichTest {
         db.setVerificationKeysLoaded(scope, true)
         db.execute("ALTER TABLE blf_audit RENAME TO blf_audit_unreadable")
         assertEquals(unavailable, db.verifier().verifyChain(tenant, null))
+    }
+
+    @Test
+    fun `ein beschädigtes Gap bleibt als Manipulation seiner Sequenz sichtbar`() {
+        val db = derived("audit_verify_malformed_gap")
+        db.tenant(tenant, TenantState.ACTIVE)
+        db.append(db.draft(scope, 1), auditVerifyTime)
+        db.appendCheckpoint(scope, auditVerifyTime.plusSeconds(1))
+        val signer = db.keys.signers(scope).single()
+        val signed = db.checkpoint(scope, 3, auditVerifyTime.plusSeconds(3), signer,
+            gap = AuditGap(2, 2, auditVerifyTime, auditVerifyTime.plusSeconds(2)))
+        db.save(scope, signed)
+        assertEquals(listOf(FindingCode.RESTORE_GAP), db.verifier().verifyChain(tenant, 3).codes())
+
+        db.execute("UPDATE blf_audit_checkpoint SET gap = '[]' WHERE tenant_id = 'audit-records' AND sequence = 3")
+        val malformed = db.verifier().verifyChain(tenant, 3)
+        assertEquals(VerificationResult.FINDINGS, malformed.result)
+        assertEquals(
+            listOf(FindingCode.CHECKPOINT_SIGNATURE_INVALID, FindingCode.CHECKPOINT_SEQUENCE_GAP),
+            malformed.codes(),
+        )
+        assertEquals(listOf(3L, 3L), malformed.findings.map { it.sequence })
+        assertTrue(malformed.findings.all { it.auditId == null && it.severity == FindingSeverity.MANIPULATION })
+        val ordinaryReadFailed = assertThrows(TransactionFailed::class.java) { db.checkpoints(scope) }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, ordinaryReadFailed.kind)
+    }
+
+    @Test
+    fun `ein jüngerer falscher Prüfpunkt schließt das nach dem gültigen Prüfpunkt offene Fenster nicht`() {
+        val db = derived("audit_verify_protection_boundary")
+        db.tenant(tenant, TenantState.ACTIVE)
+        db.append(db.draft(scope, 1), auditVerifyTime)
+        val older = db.appendCheckpoint(scope, auditVerifyTime.plusSeconds(1))
+        val unprotected = db.chain(scope).last().event.draft.auditId
+        val head = db.append(db.draft(scope, 2), auditVerifyTime.plusSeconds(2)).event.draft.auditId
+        val signer = db.keys.signers(scope).single()
+        val latest = db.checkpoint(scope, 2, auditVerifyTime.plusSeconds(3), signer)
+        assertEquals(head, latest.headAuditId)
+        assertEquals(unprotected, db.verifier().verifyChain(tenant, older.sequence).unprotectedFromAuditId)
+
+        db.save(scope, latest.copy(signature = "corrupted"))
+        val badSignature = db.verifier().verifyChain(tenant, latest.sequence)
+        assertEquals(listOf(FindingCode.CHECKPOINT_SIGNATURE_INVALID), badSignature.codes())
+        assertEquals(unprotected, badSignature.unprotectedFromAuditId)
+
+        db.execute("DELETE FROM blf_audit_checkpoint WHERE tenant_id = 'audit-records' AND sequence = 2")
+        db.save(scope, signer.sign(latest.copy(headHash = "9".repeat(64))))
+        val wrongHead = db.verifier().verifyChain(tenant, latest.sequence)
+        assertEquals(listOf(FindingCode.CHECKPOINT_HEAD_MISMATCH), wrongHead.codes())
+        assertEquals(unprotected, wrongHead.unprotectedFromAuditId)
+
+        db.execute("DELETE FROM blf_audit_checkpoint WHERE tenant_id = 'audit-records' AND sequence = 2")
+        db.save(scope, latest)
+        val validHead = db.verifier().verifyChain(tenant, latest.sequence)
+        assertEquals(VerificationResult.OK, validHead.result)
+        assertEquals(null, validHead.unprotectedFromAuditId)
     }
 
     @Test
@@ -287,7 +355,10 @@ class AuditVerifierDurchstichTest {
         val newestExpected = checkpoint.sequence + 1
         val newerScope = "scope\tTENANT\t${tenant.value}\t$newestExpected\n"
         Files.writeString(keyFile, emptyScopes + newerScope + keyLine(db.keys.keys(scope).single()))
-        db.execute("UPDATE blf_audit SET correlation_id='synthetic-rewritten' WHERE tenant_id='audit-records' AND sequence=1")
+        db.execute(
+            "UPDATE blf_audit SET payload = '[\"synthetic-malformed-payload\"]' " +
+                "WHERE tenant_id = 'audit-records' AND sequence = 1",
+        )
         val damaged = operator(db, keyFile)
         assertEquals(1, damaged.first, damaged.second)
         assertTrue(damaged.second.contains(
@@ -297,7 +368,15 @@ class AuditVerifierDurchstichTest {
         assertEquals(1, findings.size)
         assertTrue(findings.single().contains("\"tenantId\":\"audit-records\""))
         assertFalse(damaged.second.contains("synthetic-canary"))
-        assertFalse(damaged.second.contains("synthetic-rewritten"))
+        assertFalse(damaged.second.contains("synthetic-malformed-payload"))
+
+        db.execute("ALTER TABLE blf_audit RENAME TO blf_audit_unreadable")
+        val sqlFailure = operator(db, keyFile)
+        assertEquals(2, sqlFailure.first, sqlFailure.second)
+        assertTrue(sqlFailure.second.lineSequence().any {
+            it.contains("\"tenantId\":\"audit-records\"") && it.contains("\"result\":\"NOT_EXECUTED\"")
+        })
+        assertFalse(sqlFailure.second.contains("HASH_MISMATCH"))
     }
 
     private fun keyLine(key: io.github.pt9912.openiam.blf.api.AuditSigningKey): String =

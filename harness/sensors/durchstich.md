@@ -36,7 +36,8 @@ Einmaligkeit beim konkurrierenden Schreiben. Der separate d-migrate-Plan für di
 den Erhalt alter UUID-Aufträge und den vollständigen Abbruch eines Rollbacks mit vorhandener Paketursache.
 
 Der Audit-Verifier prüft Ketten und Schlüssel je Geltungsraum mit einem schreibfreien Datenbank-Lesebild.
-Die Fälle prüfen Altwerte, signierte Prüfpunkte, einen Archivwechsel und die Statuscodes der Betreiber-JVM.
+Die Fälle prüfen Altwerte, signierte Prüfpunkte, das ungeschützte Fenster, einen Archivwechsel sowie
+die Statuscodes der Betreiber-JVM bei beschädigter Datenstruktur und SQL-Ausfall.
 
 Der Prozessfall aktiviert ein signiertes Paket und löst die Instanz aus einer Rollenzuweisung aus. Er liest
 Paketstand, Identität und Outbox-Kennung aus PostgreSQL und wiederholt den Start mit derselben Zeile. Nach
