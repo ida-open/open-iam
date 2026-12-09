@@ -14,7 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) (Scope);
-[ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md),
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
 **Berührte Spec-Stellen:** `SPEC-462` · `SPEC-454` · `SPEC-401` · `SPEC-124` · `SPEC-386` · `SPEC-123` · `SPEC-309` ·
@@ -45,10 +45,10 @@ findet die Zuweisung vor und endet mit `NO_EFFECT` statt `OWN_ADVANTAGE_REJECTED
 zum Befehl, über einen Warteschritt bis zu dessen Frist. Dazu kommt die Folge derselben Ursache ohne zweite Person:
 Wirkt eine frühere Instanz nach einer späteren, bleibt eine Rolle stehen, deren Regel nicht mehr zutrifft.
 
-**Ziel:** `blf-process` wirkt beim Befehl auf dem neuesten Stand, außer ein hinzugekommener Urheber gewönne dadurch;
-dann wirkt er, was das Ereignis verlangte — nach
-[ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md), sobald sie angenommen und die
-Spezifikation nachgezogen ist. Der Ausgang dieser Bedrohung ist bis dahin *offen*.
+**Ziel:** Der fällige Befehl wählt nach [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md)
+zwischen dem gesperrten Stand mit belegter Fremdherkunft und der dauerhaften Ereignisgrundlage mit belegten
+Eigenänderungen. Ein früher N-Schritt erhält seine Wirkung und lässt die Ereignisgrundlage für den nächsten
+Befehl verfügbar. Die Wahl und ihre Sperren verhindern die Zuweisung aus dem Beispiel.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,6 +56,8 @@ Spezifikation nachgezogen ist. Der Ausgang dieser Bedrohung ist bis dahin *offen
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   `slice-071`.
+- Ablage und Lesen der Versionsherkunft liefert [Slice 295](slice-295-herkunft-von-objektversionen-bewahren.md).
+  Dieser Slice erzeugt Positions- und Wegbelege für Prozessschreibungen und verwendet sie bei der Kandidatenwahl.
 
 ## 2. Definition of Done
 
@@ -64,17 +66,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `APPLY_COMMAND` bildet die Wirkung des Ereignisses und die des neuesten Stands mit den Urhebern der Versionen,
-      die Gelesenes ändern, und wählt nach der Entscheidung; die Versionshistorie trägt die Urheber je Version. Das
-      Beispiel aus §1 endet in beiden Reihenfolgen ohne Zuweisung an P2 und mit `OWN_ADVANTAGE_REJECTED` für I2; dazu
-      Entzug, Befehlsfeld und Selbstpflege; Fälle mit erzwungener Reihenfolge über `advance`, rot unter Mutation.
-- [ ] Sperre an der Stelle nach `SPEC-386` Nr. 6, Wegwechsel und Audit-Ereignis; Fälle: Fehlversuch von `assign` mit
-      späterem Wechsel, zwei Instanzen in beiden Reihenfolgen, dritte Instanz aus dem Zurückschreiben der
-      Neuberechnung. Dazu die Sperren am Prozess-Läufer und an der Zuweisung: Die Übernahme einer Instanz sperrt sie
-      nach `SPEC-454` Nr. 11, das Beenden einer Zuweisung nach `SPEC-309` Nr. 3 a) (Restliste R-15 und R-16 der
-      Carveouts).
-- [ ] Die Fälle laufen im Durchstich ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)):
-      `make durchstich` und `make durchstich-ganzer-weg` grün.
+- [ ] `APPLY_COMMAND` bildet beide Kandidaten nach SPEC-401 mit dem Versionsherkunftsvertrag und schreibt
+      Prozessbelege für die eigene Mutation. Das Beispiel aus §1 endet in beiden Reihenfolgen ohne Zuweisung
+      an P2 und mit `OWN_ADVANTAGE_REJECTED` für I2. Gegenfälle trennen K-1 nach einem konsumierten Warteereignis,
+      K-2 mit fremd beeinflusstem Wert oder Wegbedingung, die gültige Eigenwirkung und den N-Fallback.
+- [ ] Wegwechsel, Folgeinstanz und Audit sind atomar mit den Sperren nach SPEC-386 Nr. 6. Die Fälle unterscheiden
+      Replay, neue relevante Fremdänderung und unveränderte Rückwechselgrundlage. Herkunftslücke mit Endfehler
+      und vorübergehender Lesefehler haben getrennte Ausgänge. Die Definition weist erneut erreichbares
+      `CREATE_OBJECT` auch über implizites `next` ab. Restliste R-15 und R-16 der Carveouts bleiben gebunden.
+- [ ] Fälle mit erzwungener Reihenfolge laufen am produktiven `advance`, mit gezielten Gegenproben und
+      `make durchstich` sowie `make durchstich-ganzer-weg` nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -98,7 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-process` (`ProcessKernel`) | update | Zwei Kandidaten und Wahl beim Befehl, Sperre, Wegwechsel |
-| `blf-engine` (`ObjectComponent`), Persistenzadapter | update | Lesen einer Version und Urheber je Version in der Historie |
+| `blf-engine` und Prozessanbindung | update | Versionsherkunft lesen und Feld- und Wegbelege der Prozessschreibung erzeugen |
 | `open-iam-access` (`AssignmentGate`) | update | Reihenfolge der Sperren nach `SPEC-386` Nr. 6 (heute Instanz vor Objekt, ohne Rechtezähler) |
 | Durchstich-Tests | neu | Fälle aus §2 mit erzwungener Reihenfolge |
 
@@ -107,19 +109,16 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md) oder
-ihre Folge steht auf `Accepted`, und die Spezifikation ist nachgezogen.
-
-Für die offenen Befunde K-1 und K-2 aus der fachlichen Nachschau trägt
-[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) den Vorschlag. Der Start wartet
-auf dessen Review und Annahme, den Spec-Nachzug und den abgeschlossenen
+**Start** (`next` → `in-progress`): Die Spezifikation nach
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) ist nachgezogen. Der Start wartet
+auf den abgeschlossenen
 [Slice 295](slice-295-herkunft-von-objektversionen-bewahren.md) für die Versionsherkunft.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Das Lesen einer Version verlangt eine Änderung an einem Port in `blf-api`; die
-  gehört dann in einen eigenen Slice davor.
-- `in-progress` → `open` (blockiert): Die ADR wird abgelehnt oder durch eine andere Entscheidung ersetzt.
+- `in-progress` → `next` (zu groß): Ein zusätzlicher erforderlicher Portvertrag braucht einen eigenen Lieferwert.
+- `in-progress` → `open` (blockiert): Der nachgezogene Herkunftsvertrag lässt einen für die Auswahl erforderlichen
+  Beleg offen.
 
 ## 5. Closure-Trigger
 

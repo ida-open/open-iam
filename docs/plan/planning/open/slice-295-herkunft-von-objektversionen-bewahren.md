@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
-[ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md).
+[ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
 
 **Berührte Spec-Stellen:** SPEC-256 · SPEC-386 · SPEC-402 · SPEC-440 · SPEC-441.
 
