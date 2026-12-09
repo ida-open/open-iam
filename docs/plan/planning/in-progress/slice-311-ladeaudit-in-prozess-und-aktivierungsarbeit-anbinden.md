@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** SPEC-041 · SPEC-442 · SPEC-454 · SPEC-457 · SPEC-486.
+**Berührte Spec-Stellen:** SPEC-041 · SPEC-042 · SPEC-442 · SPEC-454 · SPEC-457 · SPEC-486.
 
 **Verantwortlich:** Codex (Zweig `slice-311`).
 
@@ -77,8 +77,27 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Prozessschritt, Aktivierungsworker und Katalogleser | Update | Transaktionsübergabe und Abweisungsereignis. |
+| `blf-process`, `blf-engine`, `blf-catalog` und `blf-model` | Update | Transaktionsübergabe, Audit und Diagnose. |
+| Referenzkompositionen | Update | Derselbe mandantengebundene Audit-Writer für die Aktivierungsarbeit. |
+| Betreiberhandbuch und Harness-Sensor | Update | Verhalten von Laden, Audit und Wiederholung. |
 | PostgreSQL-Durchstich | Update | Abweisung, Korrelationskennung und ausbleibende Fachwirkung. |
+
+**Ist-Abgleich und Prüfplan**
+
+- Die Prozessinstanz führt Paketversion, Digest und Korrelationskennung. Die Prüfung dieses Stands kann beim
+  Einlesen der Definition vor der Übernahme oder in der Schrittauswertung abweisen. Beide Einstiege tragen
+  den typisierten Ladefehler über den Rollback zum Audit. Die bereits übernommene Instanz benutzt ihre
+  bestehende Lease und Wiederholung. Eine Abweisung vor der Übernahme hat noch keine Lease.
+- Der Aktivierungsworker liest den über Paket und Sequenz gebundenen Stand vor Cursor und Objektaufträgen.
+  Seine bisherige Fehlerantwort bleibt `PERSISTENCE_UNAVAILABLE`. Der Ladefehler trägt den geprüften Stand und
+  der abgewiesene Lauf schreibt das Audit erst nach dem Rollback. Die UUID-Korrelation des fälligen
+  Systemvorgangs nach SPEC-486 Nr. 2 wird aus dem bestehenden mandantengebundenen Auftragsschlüssel gebildet.
+  Das Aktivierungsereignis behält die Kennung des ursprünglichen Aufrufs. Ein neuer Versuch desselben Auftrags kann
+  eine weitere Abweisung erfassen. Wiederholt der Anwendungsfall die Audit-Transaktion wegen eines Konflikts, bleibt
+  ein Ereignis dieses Versuchs bestehen.
+- PostgreSQL prüft Abweisungsgrund, Stand und unveränderte Kennung, ausbleibende Fachwirkung sowie einen
+  nach dem Audit-Append ausgelösten Datenhaltungsausfall. Der Folgeversuch belegt, dass der Fehler keinen
+  Audit-Eintrag zurücklässt und die nachfolgende Abweisung genau einen schreibt.
 
 ## 4. Trigger
 

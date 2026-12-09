@@ -35,6 +35,7 @@ import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
@@ -54,8 +55,11 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.loadRejection
+import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -265,7 +269,7 @@ class ProcessKernel(
 
     private data class Due(val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean)
 
-    private fun claimDue(tenantId: TenantId): Due = persistence {
+    private fun claimDue(tenantId: TenantId): Due = auditedClaim {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, tenantId)) return@retrying Due(emptyList(), 0, false)
@@ -276,7 +280,7 @@ class ProcessKernel(
             )
             val page = records.find(tx, tenantId, TABLE, due)
             val ordered = page.records.map { instances.decode(tenantId, it) }.sortedBy { it.instanceId.toString() }
-            val candidates = ordered.map { planClaim(it, definition(tx, it), now) }
+            val candidates = ordered.map { planClaim(tx, it, now) }
             candidates.filter { it.terminal }.forEach { clearCommands(tx, it.current) }
             val claimed = mutableListOf<ProcessInstance>()
             var progressed = 0
@@ -299,7 +303,12 @@ class ProcessKernel(
             waitChanges?.get("status") in setOf(TypedValue.Text(COMPLETED), TypedValue.Text(FAILED))
     }
 
-    private fun planClaim(current: ProcessInstance, definition: ProcessDefinition, now: Instant): ClaimPlan {
+    private fun planClaim(tx: Transaction, current: ProcessInstance, now: Instant): ClaimPlan {
+        val definition = try {
+            definition(tx, current)
+        } catch (rejection: RejectedRulePackageLoad) {
+            throw ClaimLoadRejected(current, rejection)
+        }
         val step = definition.step(current.currentStep)
         val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
         val changes = if (waiting) ProcessWaitingSteps.advance(current, definition, step, now) else null
@@ -342,7 +351,7 @@ class ProcessKernel(
     }
 
     override fun advance(execution: ProcessExecutionRef): ProcessAdvance {
-        val attempt = persistence {
+        val attempt = auditedClaim {
             retrying(TransactionScope.Tenant(execution.tenantId)) { tx ->
                 counters.lock(tx, execution.tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val state = tenants.find(tx, execution.tenantId, LockMode.SHARED)?.state
@@ -353,7 +362,7 @@ class ProcessKernel(
                 if (current.status != RUNNING || current.nextRunAt > now) {
                     return@retrying AdvanceRead(null, status(current, now))
                 }
-                val plan = planClaim(current, definition(tx, current), now)
+                val plan = planClaim(tx, current, now)
                 if (plan.terminal) clearCommands(tx, current)
                 AdvanceRead(claimOne(tx, plan, now), null)
             }
@@ -406,23 +415,40 @@ class ProcessKernel(
         )
 
     /** Führt den offenen Schritt einer von [claim] übernommenen Instanz aus. */
-    fun step(claimed: ProcessInstance): StepOutcome = try {
-        val scope = TransactionScope.Tenant(claimed.tenantId)
-        val conflicts = Conflicts(transactionAttempts)
-        val definition = retrying(scope, conflicts) { definition(it, claimed) }
-        val step = definition.step(claimed.currentStep)
-        applyWithRights(scope, claimed, definition, step, conflicts)
-    } catch (resting: Resting) {
-        StepOutcome.RESTING
-    } catch (fenced: Fenced) {
-        StepOutcome.DISCARDED
-    } catch (failure: RuntimeException) {
-        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
+    fun step(claimed: ProcessInstance): StepOutcome {
+        var maxAttempts: Int? = null
+        return try {
+            val scope = TransactionScope.Tenant(claimed.tenantId)
+            val conflicts = Conflicts(transactionAttempts)
+            val definition = retrying(scope, conflicts) { definition(it, claimed) }
+            maxAttempts = definition.maxAttempts ?: MAX_ATTEMPTS
+            val step = definition.step(claimed.currentStep)
+            applyWithRights(scope, claimed, definition, step, conflicts)
+        } catch (resting: Resting) {
+            StepOutcome.RESTING
+        } catch (fenced: Fenced) {
             StepOutcome.DISCARDED
-        } else {
-            val rejection = failure as? CommandRejected
-            val code = (failure as? BlfException)?.code?.name ?: rejection?.reasonCode
-            fail(claimed, rejection?.event, countAttempt = code !in POLICY_RETRY_CODES)
+        } catch (failure: RuntimeException) {
+            finishStepFailure(claimed, maxAttempts, failure)
+        }
+    }
+
+    private fun finishStepFailure(claimed: ProcessInstance, maxAttempts: Int?, failure: RuntimeException): StepOutcome {
+        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
+            return StepOutcome.DISCARDED
+        }
+        val rejection = failure as? CommandRejected
+        val load = failure as? RejectedRulePackageLoad
+        val event = load?.let { loadRejection(claimed, it) } ?: rejection?.event
+        val code = (failure as? BlfException)?.code?.name ?: rejection?.reasonCode
+        val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { load != null }
+        return try {
+            fail(claimed, event, knownLimit, countAttempt = code !in POLICY_RETRY_CODES)
+        } catch (_: Fenced) {
+            StepOutcome.DISCARDED
+        } catch (failed: RuntimeException) {
+            if (load != null) loadRejectionAuditUnavailable(load.code)
+            StepOutcome.DISCARDED
         }
     }
 
@@ -551,13 +577,16 @@ class ProcessKernel(
     /**
      * Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört.
      */
-    private fun fail(claimed: ProcessInstance, rejected: AuditEventDraft?, countAttempt: Boolean): StepOutcome = try {
+    private fun fail(
+        claimed: ProcessInstance, rejected: AuditEventDraft?, maxAttempts: Int?, countAttempt: Boolean,
+    ): StepOutcome =
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
             counters.lock(tx, claimed.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, claimed.tenantId)) return@retrying StepOutcome.RESTING
             val current = held(tx, claimed) ?: return@retrying StepOutcome.DISCARDED
             val attempts = current.stepAttempts - if (countAttempt) 0 else 1
-            val exhausted = countAttempt && attempts >= (definition(tx, current).maxAttempts ?: MAX_ATTEMPTS)
+            val exhausted = countAttempt &&
+                attempts >= (maxAttempts ?: definition(tx, current).maxAttempts ?: MAX_ATTEMPTS)
             val changes = if (exhausted) {
                 mapOf("status" to text(FAILED), "lease_until" to null)
             } else {
@@ -572,8 +601,28 @@ class ProcessKernel(
             rejected?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it)) }
             if (exhausted) StepOutcome.FAILED else StepOutcome.RETRY
         }
-    } catch (failure: RuntimeException) {
-        StepOutcome.DISCARDED
+
+    private fun loadRejection(instance: ProcessInstance, failure: RejectedRulePackageLoad): AuditEventDraft =
+        failure.rejectedStand.loadRejection(
+            instance.tenantId, instance.correlationId, failure.code, clock.now(), UUID.randomUUID(),
+        )
+
+    /** Vor der Übernahme bleibt die Instanz unverändert. Die Abweisung wird nach dem Rollback erfasst. */
+    private fun <T> auditedClaim(work: () -> T): T = try {
+        persistence(work)
+    } catch (rejection: ClaimLoadRejected) {
+        val tenantId = rejection.instance.tenantId
+        val scope = TransactionScope.Tenant(tenantId)
+        val draft = loadRejection(rejection.instance, rejection.failure)
+        try {
+            retrying(scope) { tx ->
+                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+                audit.append(tx, scope, listOf(draft))
+            }
+        } catch (failure: RuntimeException) {
+            loadRejectionAuditUnavailable(rejection.failure.code)
+        }
+        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
     /** Der Stand vor Ausführung. Das abschließende Compare-and-Set hält die Lease über die gesamte Wirkung. */
@@ -616,10 +665,15 @@ class ProcessKernel(
             val read = try {
                 RulePackageReader.read(content.canonical.toByteArray(Charsets.UTF_8), declarations)
             } catch (failure: PackageFormatException) {
-                throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "$packageId: ${failure.message}")
+                throw RejectedRulePackageLoad(
+                    RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                )
             }
-            if (content.stand.digest != digest || read.digest != digest)
-                throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, packageId)
+            if (content.stand.digest != digest || read.digest != digest) {
+                throw RejectedRulePackageLoad(
+                    RejectedStand(packageId, version, digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                )
+            }
             read.content.processes.also { loaded["$tenantId|$packageId|$version|$digest"] = it }
         }
 
@@ -671,6 +725,9 @@ class ProcessKernel(
     private class Resting : RuntimeException()
 
     private class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
+
+    private class ClaimLoadRejected(val instance: ProcessInstance, val failure: RejectedRulePackageLoad) :
+        RuntimeException()
 
     companion object {
         const val TABLE = "blf_process_instance"

@@ -45,6 +45,9 @@ sowie die abgewiesene Schreibtransaktion mit unverändertem Befehlsledger und di
 Job-Bezüge. Ein erlaubter No-op und sein Replay erzeugen zusammen einen Ledger-Eintrag. Der Writer-Fall prüft die
 Thread- und Transaktionsbindung des Handles für ein unverändertes Update.
 
+Das Ladeaudit von Prozess und Aktivierungsarbeit prüft gebundenen Paketstand, Korrelationskennung,
+Rollback bei Ausfall der Audit-Datenhaltung und die ausbleibende Fachwirkung beim nächsten Versuch.
+
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
 die Ruhenssicht und die Sperre am Zuordnungszähler. Weitere Fälle belegen die gespeicherte
 Mandantenzeitzone und die Typregistratur an der Relationsliste. Der Installationslauf erzeugt
