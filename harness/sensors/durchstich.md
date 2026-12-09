@@ -39,6 +39,11 @@ Abhängigkeitsgraph des bereits aktiven Stands.
 Der BLF-Modellfall startet mit einem neutralen registrierten Typ, übernimmt die Freigeberliste und aktiviert signierte
 Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschutz, Abweisungen und Lade-Audit.
 
+Die Probe für rechtewirksame Objektbefehle prüft Objekt und eingebettete Kundenrelation mit produktiver
+Principal- und Rollensicht. Sie beobachtet den Rollback bei eigenem Vorteil und die erneute Sperrwahl
+nach der Aktivierung eines Modellstands über eine zweite Verbindung, die Versuchsschranke bei weiteren
+Standwechseln und die Weitergabe offener Urheber tatsächlich gelesener Kanten beim Rückschreiben.
+
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit
 sowie die abgewiesene Schreibtransaktion mit unverändertem Befehlsledger und die gezielte Entfernung erledigter

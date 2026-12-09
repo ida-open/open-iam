@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
@@ -26,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.TestOutcome
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.ObjectMutationModel
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.JsonValue
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
@@ -109,7 +111,45 @@ class TenantModelPolicy(
         return stand to byType
     }
 
-    private fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
+    /** Typisierte Eingaben für die Sperrwahl des Objektpfads. */
+    fun mutationModel(tx: Transaction, tenantId: TenantId): ObjectMutationModel? {
+        val scope = TransactionScope.Tenant(tenantId)
+        checkScope(tx, scope)
+        val (stand, model) = checkedActive(tx, scope) ?: return null
+        val references = model.rules.flatMap(::mutationAttributes).toSet()
+        val relations = model.rules.flatMap { rule -> (rule.path + rule.target?.path.orEmpty()).map { it.relationId } }
+        return ObjectMutationModel(stand, references, relations.toSet())
+    }
+
+    internal fun mutationAttributes(rule: ModelRule): List<CalculatedAttributeRef> {
+        val resourceType = rule.typeId
+        val targetTypes = rule.target?.typeId?.let(::setOf) ?: resourceType?.let { type ->
+            catalog().snapshot(type)?.relationDefinitions.orEmpty()
+                .filter { rule.relationTypes == null || it.relationId in rule.relationTypes }
+                .mapTo(mutableSetOf()) { it.targetTypeId }
+        }.orEmpty()
+        return (names(rule.condition) + names(rule.target?.condition)).flatMap { name ->
+            val types = when {
+                name.startsWith("subject.") -> setOf("identity")
+                name.startsWith("target.") -> targetTypes
+                '.' !in name -> setOfNotNull(resourceType)
+                else -> emptySet()
+            }
+            types.map { CalculatedAttributeRef(it, name.substringAfter('.')) }
+        }
+    }
+
+    internal fun calculatedSubjectAttributes(): Set<String> =
+        catalog().snapshot("identity")?.propertyDefinitions.orEmpty()
+            .filter { it.calculated }.mapTo(mutableSetOf()) { it.attributeId }
+
+    private fun names(expr: Expr?): List<String> = when (expr) {
+        is Expr.Attr -> listOf(expr.name)
+        is Expr.Call -> expr.args.flatMap(::names)
+        else -> emptyList()
+    }
+
+    internal fun checkedActive(tx: Transaction, scope: TransactionScope.Tenant): Pair<ModelStand, ModelRules>? {
         val active = catalog().activeModel(tx, scope) ?: return null
         val stand = active.stand
         val (rules) = reader.read(checkedEnvelope(active.canonical, stand.ref()), includeCases = false)

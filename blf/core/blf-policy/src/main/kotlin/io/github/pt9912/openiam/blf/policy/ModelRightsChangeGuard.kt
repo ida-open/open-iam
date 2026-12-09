@@ -1,0 +1,221 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.ActorIdentities
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
+import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
+import io.github.pt9912.openiam.blf.api.CalculatedObjectValuePreview
+import io.github.pt9912.openiam.blf.api.EffectiveRoleSource
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.PlannedRelationSource
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.ObjectValuePreviewResult
+import io.github.pt9912.openiam.blf.api.PreviewSelection
+import io.github.pt9912.openiam.blf.api.PrincipalIdentity
+import io.github.pt9912.openiam.blf.api.RelationEnd
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
+import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.MutationReadView
+import java.util.UUID
+
+/** Prüft Auswirkungen eines Objektbefehls auf die Rechte seiner Handelnden (SPEC-386, SPEC-388). */
+class ModelRightsChangeGuard(
+    private val policy: TenantModelPolicy,
+    private val data: PolicyDataSource,
+    private val principals: PrincipalIdentity,
+    private val preview: CalculatedObjectValuePreview,
+    private val roles: EffectiveRoleSource,
+    private val plannedAccess: PlannedRelationSource,
+    private val restricted: RestrictedRelationSource,
+    private val effortLimit: Long = DEFAULT_EFFORT,
+    private val lockAssignments: (Transaction, TenantId) -> Unit,
+) : RightsChangeGuard {
+    override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
+        val scope = TransactionScope.Tenant(tenantId)
+        if (tx.scope != scope) throw ScopeViolation()
+        lockAssignments(tx, tenantId)
+        val active = policy.checkedActive(tx, scope)
+        return Handle(this, tx, tenantId, active?.second, data.view(tx, scope, restricted))
+    }
+
+    override fun check(
+        tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
+    ): RightsCheck {
+        require(handle is Handle) { "Ungültiges Prüfhandle" }
+        if (tx.scope != TransactionScope.Tenant(handle.tenantId)) throw ScopeViolation()
+        require(handle.owner === this && handle.tx === tx && !handle.checked) { "Ungültiges Prüfhandle" }
+        validateScope(change, handle.tenantId)
+        handle.checked = true
+        val rules = handle.model ?: return RightsCheck.Allow(emptySet())
+        if (change.context !in setOf(RightsCheckContext.COMMAND, RightsCheckContext.RECALCULATION_WRITE) ||
+            change.roles.isNotEmpty() || change.assignments.isNotEmpty() || change.records.isNotEmpty()
+        ) return RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        return try {
+            compare(tx, handle, rules, change, actors)
+        } catch (failure: BlfException) {
+            when (failure.code) {
+                ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED -> RightsCheck.Reject(failure.code)
+                else -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+            }
+        }
+    }
+
+    private fun compare(
+        tx: Transaction, handle: Handle, model: ModelRules, change: RightsChange, actors: List<ActorRecord>,
+    ): RightsCheck {
+        val tenantId = handle.tenantId
+        val memberships = principals.identitiesOfActors(tx, tenantId, actors, change.identityMembership)
+        check(memberships.size == actors.size)
+        val before = MutationReadView(handle.view, tenantId, change.planned, false)
+        val after = MutationReadView(handle.view, tenantId, change.planned, true)
+        val budget = MutationEffort(effortLimit)
+        val subjects = memberships.flatMapIndexed { index, membership ->
+            subjects(tx, handle, change, membership, index)
+        }
+        val calculated = policy.calculatedSubjectAttributes()
+        val selection = subjects.associateWith { subject ->
+            model.rules.filter { rule -> relevant(rule, subject, before, after, calculated, budget) }
+        }
+        val attributes = selection.values.flatten().distinct().flatMap(policy::mutationAttributes).toSet()
+        val values = values(tx, handle, change, attributes, subjects.map { it.id }.toSet(), budget)
+        val comparison = MutationModelComparison(change.planned, before, after, values, budget)
+        for (subject in subjects) {
+            val permitted = model.rules.filter { eligible(it, subject) }
+            comparison.check(subject.id, subject.before, subject.after, permitted, subject.access)
+        }
+        return RightsCheck.Allow(subjects.mapTo(linkedSetOf()) { it.actorIndex })
+    }
+
+    private fun subjects(
+        tx: Transaction, handle: Handle, change: RightsChange, membership: ActorIdentities, index: Int,
+    ): List<MutationSubject> {
+        val before = membership.before.values.flatten().toSet()
+        val after = membership.after.values.flatten().toSet()
+        return (before + after).map { identity ->
+            val permissions = roles.unended(tx, handle.tenantId, identity).flatMap {
+                when (it) {
+                    is RoleAssignmentCandidate.Assignment -> it.permissions
+                    is RoleAssignmentCandidate.OpenAssignRequest -> it.permissions
+                }
+            }.toSet()
+            val access = plannedAccess.planned(tx, handle.tenantId, identity, change.excludedRequestId)
+            MutationSubject(identity, index, identity in before, identity in after, permissions, access)
+        }
+    }
+
+    private fun relevant(
+        rule: ModelRule, subject: MutationSubject, before: PolicyReadView, after: PolicyReadView,
+        calculated: Set<String>, budget: MutationEffort,
+    ): Boolean = eligible(rule, subject) &&
+        (subject.before && subjectMatches(rule, subject.id, before, calculated, budget) ||
+            subject.after && subjectMatches(rule, subject.id, after, calculated, budget)) &&
+        reachesIdentity(rule.path, subject, before, after, budget) &&
+        reachesIdentity(rule.target?.path.orEmpty(), subject, before, after, budget)
+
+    private fun eligible(rule: ModelRule, subject: MutationSubject): Boolean =
+        rule.process == null && (rule.permission == null || rule.permission in subject.permissions)
+
+    private fun subjectMatches(
+        rule: ModelRule, id: UUID, view: PolicyReadView, calculated: Set<String>, budget: MutationEffort,
+    ): Boolean {
+        val subject by lazy { view.find("identity", id)?.properties.orEmpty() }
+        val reader = MutationConditionReader(
+            { name -> subject[name.substringAfter('.')] },
+            { name -> !name.startsWith("subject.") || name.substringAfter('.') in calculated },
+        ) { budget.step() }
+        val falseValue = MutationCondition.Fixed(TypedValue.Bool(false))
+        return reader.read(rule.condition) != falseValue && reader.read(rule.target?.condition) != falseValue
+    }
+
+    private fun reachesIdentity(
+        path: List<ModelPathStep>, subject: MutationSubject, before: PolicyReadView, after: PolicyReadView,
+        budget: MutationEffort,
+    ): Boolean {
+        val step = path.lastOrNull() ?: return true
+        if (step.repeat == PathRepeat.ZERO_OR_MORE) return true
+        val end = step.end(forward = false)
+        val proposed = subject.access.any { edge ->
+            budget.step()
+            edge.relationTypeId == step.relationId &&
+                subject.id == if (end == RelationEnd.SOURCE) edge.sourceId else edge.targetId
+        }
+        return proposed || (subject.before && before.count(step.relationId, subject.id, end) > 0) ||
+            (subject.after && after.count(step.relationId, subject.id, end) > 0)
+    }
+
+    private fun values(
+        tx: Transaction, handle: Handle, change: RightsChange, attributes: Set<CalculatedAttributeRef>,
+        identities: Set<UUID>, budget: MutationEffort,
+    ): ObjectValuePreviewResult.Values {
+        if (change.context == RightsCheckContext.RECALCULATION_WRITE || attributes.isEmpty()) {
+            return ObjectValuePreviewResult.Values(emptyList(), 0)
+        }
+        val candidates = change.planned.objects.mapNotNull { it.before }.flatMap { item ->
+            attributes.filter { it.typeId == item.typeId }.map {
+                CalculatedObjectAttributeRef(item.typeId, item.id, it.attributeId)
+            }
+        }.toSet() + identities.flatMap { id ->
+            attributes.filter { it.typeId == "identity" }.map { CalculatedObjectAttributeRef(it.typeId, id, it.attributeId) }
+        }
+        val selection = PreviewSelection(attributes, candidates, budget.remaining)
+        return when (val result = preview.previewObjectValues(tx, handle.tenantId, change.planned, selection)) {
+            is ObjectValuePreviewResult.Values -> result.also { budget.step(it.effort) }
+            ObjectValuePreviewResult.MissingInput -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            ObjectValuePreviewResult.LimitExceeded -> throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        }
+    }
+
+    private fun validateScope(change: RightsChange, tenantId: TenantId) {
+        if (change.planned.objects.any { entry ->
+                listOfNotNull(entry.before, entry.after).any { it.tenantId != tenantId }
+            }) throw ScopeViolation()
+        for (entry in change.planned.objects) {
+            val first = entry.before ?: entry.after ?: throw IllegalArgumentException("Leeres Objektdelta")
+            require(entry.after?.let { it.id == first.id && it.typeId == first.typeId } != false)
+        }
+    }
+
+    private data class MutationSubject(
+        val id: UUID,
+        val actorIndex: Int,
+        val before: Boolean,
+        val after: Boolean,
+        val permissions: Set<String>,
+        val access: List<RelationRef>,
+    )
+
+    private class Handle(
+        val owner: ModelRightsChangeGuard, val tx: Transaction, val tenantId: TenantId,
+        val model: ModelRules?, val view: PolicyReadView,
+    ) : RightsChangeHandle {
+        var checked = false
+    }
+
+    private companion object {
+        const val DEFAULT_EFFORT = 100_000L
+    }
+}
+
+internal class MutationEffort(limit: Long) {
+    var remaining = limit
+        private set
+
+    fun step(count: Long = 1L) {
+        check(count >= 0)
+        if (remaining < count) throw BlfException(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        remaining -= count
+    }
+}

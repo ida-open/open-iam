@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -70,9 +71,13 @@ class RecalculationRunner(
     private val transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
     provenanceOutbox: OutboxStore? = null,
     relations: RelationStore? = null,
+    guard: RightsChangeGuard? = null,
 ) : BackgroundWorkPort {
     private val priority = RecalculationPriority(jobs)
-    private val preparation = RecalculationPreparation(stands, rights, writer, objects, relations, priority)
+    private val productiveRights = guard?.let { RecalculationRightCheck(it, jobs, clock) }
+    private val preparation = RecalculationPreparation(
+        stands, rights, writer, objects, relations, priority, productiveRights != null,
+    )
     private val proof = provenanceOutbox?.let { InitialCalculationProof(jobs, it) }
 
     init {
@@ -227,19 +232,57 @@ class RecalculationRunner(
         val current = jobs.find(tx, tenantId, job.jobId, forUpdate = true) ?: throw Fenced()
         if (!held(job, current)) throw Fenced()
         if (prepared == null) throw changed()
+        val check = productiveRights.takeIf { prepared.relevant.isNotEmpty() }
+        val handle = check?.open(tx, current)
         val stored = lockBasis(tx, current, prepared)
         if (stored?.version != prepared.objectVersion) throw changed()
-        prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
+        val decision = if (stored != null && prepared.changed != null) {
+            check?.check(tx, current, checkNotNull(handle), stored, prepared.changed, prepared)
+        } else null
+        if (decision?.reason != ErrorCode.POLICY_LIMIT_EXCEEDED) {
+            prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
+        }
         if (stored != null && prepared.changed != null) {
-            if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
-            val auditAttributes = if (proof == null) emptySet() else prepared.relevant
-            writer.writeBack(tx, current, stored, prepared.changed, auditAttributes, prepared.evaluations) {
-                finish(tx, current)
-            }
+            if (decision == null) writeWithoutGuard(tx, current, stored, prepared, prepared.changed)
+            else return writeCompared(tx, current, stored, prepared, decision)
         } else {
             finish(tx, current)
         }
         return JobOutcome.COMPLETED
+    }
+
+    private fun writeWithoutGuard(
+        tx: Transaction, current: RecalculationJob, stored: ObjectInstance,
+        prepared: RecalculationPreparation.Prepared, changed: ObjectInstance,
+    ) {
+        if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
+        val auditAttributes = if (proof == null) emptySet() else prepared.relevant
+        writer.writeBack(tx, current, stored, changed, auditAttributes, prepared.evaluations) {
+            finish(tx, current)
+        }
+    }
+
+    private fun writeCompared(
+        tx: Transaction, current: RecalculationJob, stored: ObjectInstance,
+        prepared: RecalculationPreparation.Prepared, decision: RecalculationRightCheck.Decision,
+    ): JobOutcome {
+        val retry = decision.reason == ErrorCode.POLICY_LIMIT_EXCEEDED
+        val settle = {
+            if (retry) {
+                if (recordFailure(tx, current, JobFailure(countsAttempt = false)) != JobOutcome.RETRY) throw Fenced()
+            } else {
+                finish(tx, current)
+            }
+        }
+        val update = decision.changed
+        if (update == null) {
+            settle()
+            decision.reason?.let { writer.auditRejectedWrite(tx, current, stored, prepared.relevant, it) }
+        } else {
+            writer.writeBack(tx, current.copy(causes = decision.causes), stored, update, prepared.relevant,
+                prepared.evaluations, rejection = decision.reason, finish = settle)
+        }
+        return if (retry) JobOutcome.RETRY else JobOutcome.COMPLETED
     }
 
     private fun lockBasis(

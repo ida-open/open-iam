@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -30,7 +31,9 @@ internal class RelationExpressionReads(
     private val relations: RelationStore?,
 ) {
     private val touched = linkedSetOf<ReadObject>()
+    private val followed = linkedSetOf<RelationRef>()
     val pathObjects: Set<ReadObject> get() = touched.toSet()
+    val pathRelations: Set<RelationRef> get() = followed.toSet()
 
     /** Begrenztes Vorablesen in Ausdrucksreihenfolge. Der Evaluator meldet den Fehler beim Zugriff auf den Pfad. */
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
@@ -72,6 +75,7 @@ internal class RelationExpressionReads(
                             if (multiple) prefetch.step()
                             val target = readTarget(source, definition, edge)
                             touched += ReadObject(target.typeId, target.id)
+                            followed += edge.mutationRef()
                             val bytes = ExpressionBudget.sizeOf(target, targetUuids)
                             inputBytes += bytes
                             prefetch.inputBytes(bytes)
