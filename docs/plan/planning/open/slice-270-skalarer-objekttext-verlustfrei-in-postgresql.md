@@ -20,7 +20,7 @@
 **Berührte Spec-Stellen:** SPEC-001 · SPEC-238 · SPEC-253 Nr. 3 und 6 · SPEC-254 · SPEC-256 Nr. 2, 4 und 11 ·
 SPEC-441 Nr. 4 · SPEC-443 Nr. 3 · SPEC-460 Nr. 8 · SPEC-470 Nr. 4.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex
 
 **Autor:** Codex (Architect/Planner). **Datum:** 2026-12-08.
 
@@ -30,13 +30,13 @@ SPEC-441 Nr. 4 · SPEC-443 Nr. 3 · SPEC-460 Nr. 8 · SPEC-470 Nr. 4.
 verlustfrei. Live-Wert, Gleichheitssuche, Eindeutigkeit und Historie erhalten dieselbe fachliche Bedeutung.
 
 Der Betreiber hat die Textdomäne und d-migrate als DDL-Erzeuger für die zusätzlichen Regeln gewählt.
-Die Registry liefert eine neutrale Deklaration. Der
-[Quellcommit](https://github.com/pt9912/d-migrate/commit/9f1b0b3244b48b70d8c182a44c62906347ba4c0d)
-liegt vor. Der Start wartet auf ein veröffentlichtes Release mit beiden Fähigkeiten und die Vorprobe auf dessen
-gepinntem Image. ENUM, Pseudonymformen und `RecordStore` folgen ihren eigenen Typabbildungen. `LIST<TEXT>` liegt in
-257. Die ausdrücklich gewählte Legacy-Komposition und der
-vollständige Kompositions-/Flyway-/Paritätsnachweis bleiben dem vorgesehenen W007-Pfad zugeordnet. 270 belegt
-das konkrete Upgrade des bisherigen Registry-Objektbestands.
+Die Registry liefert eine neutrale Deklaration. [d-migrate 1.18.0](https://github.com/pt9912/d-migrate/releases/tag/v1.18.0)
+enthält die beiden benötigten Funktionen. Der Vorlauf mit dem
+[veröffentlichten Image](https://github.com/pt9912/d-migrate/actions/runs/48220545640/job/148025401774)
+belegt den Übergang von Schemaformat 1.0 auf 1.1. Die produktive Bindung folgt auf die Wiederholungsproben am neuen Pin.
+ENUM, Pseudonymformen und `RecordStore` folgen ihren eigenen Typabbildungen. `LIST<TEXT>` liegt in 257.
+Die Legacy-Komposition und der vollständige Kompositions-/Flyway-/Paritätsnachweis gehören zu W007.
+Dieser Slice belegt das Upgrade des bisherigen Registry-Objektbestands.
 
 ## 2. Definition of Done
 
@@ -120,6 +120,16 @@ Bindung entschieden.
 - `in-progress` → `next`, wenn der Registry-Übergang die vollständige Legacy-Umstellung benötigt.
 - `in-progress` → `open`, falls Release, fachlicher Index-/Umwandlungsvertrag oder physische Ausgangsfassung
   nicht nachweisbar sind.
+
+Der Vorlauf mit d-migrate 1.18.0 verwendet den im Release-Build publizierten JVM-Image-Digest
+`sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10` auf `linux/amd64`.
+Er erzeugt die frische DDL für Schemaformat 1.1 zweimal bytegleich. Ohne gebundenes Overlay blockiert der
+Übergang von Schemaformat 1.0. Mit dem Overlay erzeugt er die PostgreSQL-Typänderung und beide Indexregeln.
+Auf PostgreSQL 19 stimmen der frische und der migrierte Katalog überein. Nach absichtlichem Abbruch bleiben
+die alten Typen und die geprüften Werte lesbar. Eine echte Kollision lässt zwei verschiedene Werte zu.
+Bei einem konkurrierenden identischen Paar schreibt eine Transaktion, die andere erhält `23P01`. Ein Down-Plan
+für die Typüberführung fordert die manuelle Rückprüfung. Das Referenzschema und die Wiederholungsproben zum Pin
+gehören zum Startbeleg.
 
 ## 5. Closure-Trigger
 
