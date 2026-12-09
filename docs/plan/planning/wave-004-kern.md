@@ -66,7 +66,7 @@ vergessen wird.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-057](open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Entscheiden auf dem Stand des Ereignisses | SPEC-386, SPEC-402 |
+| [slice-057](next/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Entscheiden auf dem Stand des Ereignisses | SPEC-386, SPEC-402 |
 | [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und weitere Auslöser | SPEC-402, SPEC-459 |
 | [slice-062](in-progress/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
