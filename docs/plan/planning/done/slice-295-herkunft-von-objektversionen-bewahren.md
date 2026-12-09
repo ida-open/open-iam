@@ -34,7 +34,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 erforderliche Herkunft. Version, Ereignisbezug und Herkunft werden gemeinsam festgeschrieben. Ein bestätigter Beleg
 bleibt nach Bereinigung der Outbox lesbar und folgt den Vorgaben für Löschung und Pseudonymisierung der Historie.
 
-**Übernimmt:** Den Persistenz-Port aus [Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+**Übernimmt:** Den Persistenz-Port aus
+[Slice 057](../in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 Die Spezifikation aus [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) bestimmt die Form
 des Belegs einschließlich Urhebern, Ereignisbezug und positions- und wegbezogener Herkunft belegter Prozessschreibungen.
 

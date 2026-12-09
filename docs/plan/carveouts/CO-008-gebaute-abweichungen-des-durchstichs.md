@@ -149,9 +149,8 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-43 | Review `slice-106` F-1; Verifikation V-7 | `open-iam-provisioning` · `OrderStateMachine.kt` Z. 22 bis 25 `ProvisioningLimits.backoff`, Z. 32 bis 34 `wait` | Backoff ohne Jitter; `blf` (`RecalculationRunner`, `ProcessKernel`) führt ihn | `SPEC-166` (Jitter ±20 %, Höchstwartezeit nach dem Jitter) | aufgelöst mit [`slice-117`](../planning/done/wave-002-ports/slice-117-jitter-im-backoff-der-provisionierung.md) | nein |
 | R-44 | Verifikation `slice-071` V-3; `slice-071` §3 | `blf-engine` · `OutboxEventWriter.kt`, `ObjectComponent.kt`; `open-iam-access` · `AssignmentGate.kt` | `SchemaSnapshot.version` durch [Verifikation 145](../planning/done/wave-002-ports/archive.zip) V-1 belegt. `OutboxEventWriter` setzt `schemaVersion` von `ObjectChanged.v2` noch nicht, `AssignmentGate` setzt `validTo?` von `RoleAssignmentChanged.v1` noch nicht. | `SPEC-465` Nr. 1 und 4 | Zeile `wave-004-kern` der [Roadmap](../planning/in-progress/roadmap.md) beim Anbinden des `EventWriter` an `SchemaSnapshot.version`; der erste produktive Gültigkeitsschreiber aus `wave-005-iam` oder bereits aus `wave-004-kern`, wenn dieser die Gültigkeit speichert | nein |
 
-R-15 und R-16 trägt [`slice-057`](../planning/in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md). Dessen
-Start verlangt die Annahme der
-Entscheidung und die nachgezogene Spezifikation. Die Annahme von
+R-15 und R-16 trägt [`slice-057`](../planning/in-progress/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
+Sein Start verlangt die Annahme der Entscheidung und die nachgezogene Spezifikation. Die Annahme von
 [ADR-0072](../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md)
 ist belegt. Die Reconciliation für R-23 bleibt eine gesonderte Voraussetzung.
 
