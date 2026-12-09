@@ -19,6 +19,11 @@ Ausgaben (`.sql`, `.report.yaml`), die ADR-0034 oder dieses `README.md` beim Nam
 erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausgaben, Zugangsdateien und `.d-migrate.yaml`),
 liegt nicht bei; das Skript erzeugt es wieder. P6 ist nicht vergeben.
 
+## Wiederholung mit d-migrate 1.18.0
+
+Der [Prüfbeleg](versionswechsel-1.18.0/README.md) hält Herkunft, Wiederholungsproben und die neuen
+Gleichheits- und Migrationsproben fest.
+
 ## Wiederholung mit d-migrate 1.17.0
 
 - [P11](p11-schemaformat-1.17.0/run.out) belegt die Korrekturen der Referenzaktionen und der Schlüsseldiagnose.
