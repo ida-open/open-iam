@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -20,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
@@ -105,7 +107,7 @@ class NumericExpressionsDurchstichTest {
                 apply("min", integer("1")) to ".args[0]",
             )
             for ((value, path) in bad) {
-                val failure = assertThrows<BlfException> { fixture.submit(mapOf("total" to value)) }
+                val failure = assertThrows<BlfException> { fixture.submitRejected(mapOf("total" to value)) }
                 assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code)
                 assertTrue(failure.message.orEmpty().contains(".effect.value$path"), failure.message)
             }
@@ -179,6 +181,16 @@ class NumericExpressionsDurchstichTest {
 
         fun submit(values: Map<String, Map<String, Any>>) =
             packageBytes(values).let { bytes -> app.rules.submit(caller, bytes, keys.nachweis(tenant, bytes)).stand }
+
+        fun submitRejected(values: Map<String, Map<String, Any>>) {
+            val bytes = packageBytes(values)
+            val envelope = PackageEnvelope.read(bytes)
+            val approval = PackageApproval(
+                Basiskomposition.INSTALLATION_ID, scope, envelope.packageId, envelope.version, envelope.digest,
+                Freigabe.POLICY, author = null, approver = null,
+            )
+            app.rules.submit(caller, bytes, approval)
+        }
 
         fun activate(values: Map<String, Map<String, Any>>) {
             val stand = submit(values)
