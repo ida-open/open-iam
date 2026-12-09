@@ -54,6 +54,8 @@ class MutationRightsPostgresTest {
             assertTrue((after.jobs - before.jobs).isNotEmpty())
             assertTrue((after.outbox - before.outbox).isNotEmpty())
             assertNull(after.value?.properties?.get("summary"))
+            assertEquals(result, test.app.commands.update(test.context, command))
+            assertEquals(after, test.state())
             assertEquals("EXECUTED", test.outcome())
         }
     }

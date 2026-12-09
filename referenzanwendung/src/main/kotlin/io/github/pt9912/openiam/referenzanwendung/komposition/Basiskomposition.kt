@@ -491,6 +491,7 @@ class Basiskomposition(
         versionProvenance = objectPersistence.versionProvenance,
         moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
         readUnitOfWork = rightsReads,
+        modelAttributeChecks = tenantPolicyEnabled,
         rightsMutation = protectedMutations,
     )
 
