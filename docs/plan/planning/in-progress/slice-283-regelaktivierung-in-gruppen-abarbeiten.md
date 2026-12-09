@@ -72,6 +72,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `RulePackageCatalog`, `PackageApprovals`, Referenzkompositionen | update | Aktivierungsaufträge im Katalog-Commit anlegen |
+| `PackageContentReader` | neu | Digest, Freigabenachweis und Inhalt einer ausgewählten Quittung prüfen |
 | `RuleActivationWork`, `RecalculationWorker` | neu / update | Offene Aufträge gruppenweise fortsetzen |
 | Prüffall des Katalogs, produktiver Durchstich und Sensors | update | Rollback, Neustart und Standbindung beobachten |
 
