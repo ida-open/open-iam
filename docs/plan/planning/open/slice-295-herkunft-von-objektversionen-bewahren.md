@@ -50,9 +50,13 @@ des Belegs einschließlich Urhebern, Ereignisbezug und positions- und wegbezogen
 
 - [ ] Der Port unterscheidet Version mit Beleg, Altversion ohne Beleg, fehlende Version und Lesefehler.
       Der Mandantenfilter trennt gleiche Kennungen. Die vorhandene Versionslesung behält ihr Verhalten.
-- [ ] PostgreSQL belegt echte Versionsschreibungen, gebundene Ereignis- und Ursachenbelege, Wiederanlauf nach
-      Outbox-Bereinigung und gemeinsamen Rollback von Version und Beleg. Das neutral abgeleitete Upgrade erhält
-      alte Versionen. Bereinigung und Löschung halten die Vorgaben für die Historie.
+- [ ] Die produktiven Pfade für Anlage, Änderung und Neuberechnung schreiben Version und Herkunft atomar mit dem
+      Ereignis. PostgreSQL belegt die Kennung, den fachlichen Zeitpunkt und die Korrelation am selben Ereignis.
+      Der Abbruch rollt Version, Beleg und Outbox zurück. `record` weist die Altversion, fehlende Version und
+      den zweiten Beleg für dieselbe Version getrennt ab.
+- [ ] Das neutral abgeleitete Upgrade erhält alte Versionen mit SQL-NULL im Herkunftsfeld. Der Beleg bleibt
+      nach Outbox-Bereinigung in einer frischen Transaktion lesbar. Objekt- und Mandantenlöschung löschen ihn
+      mit der Historie. Die Probe auf einen pseudonymisierten Wert prüft die erlaubte historische Form.
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation mit Report unter `docs/reviews/`.
 - [ ] Doku-Update, soweit ein öffentlicher Vertrag berührt ist.
@@ -66,13 +70,20 @@ des Belegs einschließlich Urhebern, Ereignisbezug und positions- und wegbezogen
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf-api`: Objektversionsleser und Schreibvertrag | ergänzen | Historische Herkunft im Transaktions- und Mandantenkontext lesen und schreiben |
-| `blf-persistence-postgresql`: registrierte Objekthistorie | ergänzen | Atomare Ablage und Löschung der Belege, neutrales Schema und Upgrade |
+| `blf-persistence-postgresql`: Objekthistorie beider Speicherbindungen | ergänzen | Atomare Ablage und Löschung der Belege, neutrales Schema und Upgrade |
+| `blf-engine`: `EngineObjectWriter`, `ObjectComponent.writeBack` | ergänzen | Ereignisgebundene Belege in Anlage, Änderung und Neuberechnung |
 | Kern- und PostgreSQL-Fälle | ergänzen | Vertragsfälle, Altbestand, echter Versionscommit, Rollback und Outbox-Bereinigung |
 
-Die vom Objektbefehl und seinem Ereignis stammende Herkunft am jeweiligen Versionsschreibpfad binden. Testdaten
-für belegte Prozessschreibungen verwenden den neuen Schreibvertrag. Die Löschprüfung benutzt den produktiven
-Objektlöschpfad und prüft das Verschwinden zugehöriger Belege. Die DDL folgt aus dem neutralen Schema und dem
-gepinnten d-migrate.
+Anlage und Änderung laufen über `EngineObjectWriter`, Neuberechnung über den direkten Aufruf in
+`ObjectComponent.writeBack`. Beide Pfade binden genau die im Commit geschriebene Ereigniskennung, den
+fachlichen Zeitpunkt und die Korrelation. Der Beleg für eine Prozessschreibung entsteht im Test über
+denselben Port. Die produktive Erzeugung von Feld- und Wegbelegen folgt in Slice 057.
+
+`record` akzeptiert nach SPEC-441 Nr. 4 f) nur eine in derselben UnitOfWork geschriebene Version und nur
+einen Beleg. Der Versionsleser und der ergänzende Vertrag tragen dieselbe registrierte Historie. Der
+`PostgresObjectStore` bleibt der vorhandene Fallback der Basiskomposition und bindet denselben Vertrag
+für die damit unterstützten Typen. Die DDL für `obj_<typeId>_history.provenance` folgt als nullbares JSON
+nach SPEC-256 Nr. 2 c) aus dem neutralen Schema und dem gepinnten d-migrate.
 
 ## 4. Trigger
 
@@ -87,8 +98,9 @@ gepinnten d-migrate.
 
 ## 5. Closure-Trigger
 
-Der Vertrag und der PostgreSQL-Durchstich belegen zusammen die Schnittstelle, ihre atomare Ablage und ihren
-historischen Lebenszyklus auf dem Hauptzweig. §7 verankert Review, Verifikation und Lerneintrag.
+Der Vertrag und der PostgreSQL-Durchstich belegen zusammen die produktiven Versionsschreibpfade, ihre atomare
+Ablage und ihren historischen Lebenszyklus auf dem Hauptzweig. Version ohne Beleg, fehlende Version und
+Lesefehler bleiben unterscheidbar. §7 verankert Review, Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
