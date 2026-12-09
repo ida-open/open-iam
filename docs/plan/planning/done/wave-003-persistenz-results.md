@@ -101,7 +101,7 @@ Alle aktiven Carveouts wurden am 2026-12-09 gegen `4de9eb8b8` geprüft.
 | Carveout | Ausgang | Verbleibender Nachweis |
 |---|---|---|
 | [CO-002](../../carveouts/CO-002-keycloak-ziel-ohne-mandantenbindung-und-verbote.md) | Weiter aktiv. Slice 249 belegt die Belegung je Mandant. | Slice 250 bindet die Gegenstelle einschließlich Tokenabruf. |
-| [CO-004](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Weiter aktiv für Teil 4b. Die Feldgruppen sind online und im Archiv speicher- und lesbar. | Slice 273 bindet den AuditVerifier und die Governance-Hashform. |
+| [CO-004](../../carveouts/done/CO-004-persistenz-ohne-commandledger-und-verletzungen.md) | Weiter aktiv für Teil 4b. Die Feldgruppen sind online und im Archiv speicher- und lesbar. | Slice 273 bindet den AuditVerifier und die Governance-Hashform. |
 | [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | Weiter aktiv für die offenen Einzelpunkte. R-2, R-7 und R-17 sind über Slice 059 aufgelöst. | R-44 folgt der Snapshot-Bindung im Kern und dem ersten produktiven Schreiber der Gültigkeit, erwartet in Wave 005. Beginnt der Prozesskern in Wave 004 mit dem Schreiben, gehört der Nachweis zu diesem Slice. Die übrigen Träger stehen in der Akte. |
 
 **Einzelbelege.** Die [Verifikation von Slice 249](../../../reviews/2026-12-08-slice-249-verifikation.md)

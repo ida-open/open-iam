@@ -10,7 +10,7 @@
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
 ·
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) ·
-[CO-004 Teil 4b](../../carveouts/CO-004-persistenz-ohne-commandledger-und-verletzungen.md).
+[CO-004 Teil 4b](../../carveouts/done/CO-004-persistenz-ohne-commandledger-und-verletzungen.md).
 
 **Berührte Spec-Stellen:** SPEC-121 Nr. 4 · SPEC-123 Manipulationserkennung a) · SPEC-207 ·
 SPEC-222 Nr. 2, 4 und 6 · SPEC-314 Nr. 4 b) und c) · SPEC-352 · SPEC-441 Nr. 7 · SPEC-458 · SPEC-482.
