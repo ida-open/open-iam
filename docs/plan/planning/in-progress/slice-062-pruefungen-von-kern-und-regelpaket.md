@@ -52,6 +52,8 @@ Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
 [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) führt ihn für `analyzeDependencies`.
 Die Annahme der übrigen Ausdrücke nach SPEC-186 und SPEC-460 sowie der Ladeaudit des Prozessschritts
 und des Aktivierungsauftrags bleiben in R-19 und R-20 offen.
+[Slice 310](../open/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) verbindet
+die Aufrufform aus R-1 mit gespeicherten Kennungen und dem Prozesswiederanlauf in E2E-046.
 
 ## 2. Definition of Done
 
