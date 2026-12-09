@@ -32,8 +32,15 @@ import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.PreparedStatement
+import java.sql.ResultSet
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -55,7 +62,8 @@ class TenantModelPostgresTest {
     private lateinit var scope: TransactionScope.Tenant
     private lateinit var keys: Freigabe
     private lateinit var context: SecurityContext
-    private val receiptRead = java.util.concurrent.atomic.AtomicReference<(() -> Unit)?>()
+    private val receiptRead = AtomicReference<(() -> Unit)?>()
+    private val rightsAdvance = AtomicReference<((Connection) -> Unit)?>()
     private val now = Instant.parse("2099-01-01T00:00:00Z")
 
     @BeforeAll
@@ -68,7 +76,7 @@ class TenantModelPostgresTest {
         tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
         scope = TransactionScope.Tenant(tenant)
         keys = Freigabe(INSTALLATION)
-        app = BlfModelComposition(::connect, INSTALLATION, lease = { take -> { observeReceipt(take()) } }) { now }
+        app = BlfModelComposition(::connect, INSTALLATION, lease = { take -> { observeCatalog(take()) } }) { now }
         app.initialize(Tenant(tenant, TenantState.ACTIVE, 1, now))
         app.allowlist.apply(scope, keys.eintraege)
         context = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null, emptySet(), now, UUID.randomUUID().toString())
@@ -215,9 +223,157 @@ class TenantModelPostgresTest {
         rejected(ErrorCode.POLICY_UNAVAILABLE) { app.objects.get(reader, TYPE, OBJECT_ID) }
     }
 
-    private fun observeReceipt(connection: Connection): Connection = object : Connection by connection {
+    @Test
+    fun `wartende Liste sieht den Rechteentzug nach der regulären exklusiven Sperre`() =
+        assertReaderSeesRevocation(initialCounter = true)
+
+    @Test
+    fun `wartende Liste sieht Rechteentzug auch beim ersten Eintrag des Rechtezählers`() =
+        assertReaderSeesRevocation(initialCounter = false)
+
+    private fun assertReaderSeesRevocation(initialCounter: Boolean) {
+        seed()
+        install(packageBytes("vor-dem-entzug"))
+        val reader = context.copy(permissions = setOf("read"))
+        assertEquals(1, app.objects.list(reader, TYPE, null, null).items.size)
+        val denied = encodeModel("nach-dem-entzug", listOf(rule("verbiete", "object.read", mapOf("typeId" to TYPE),
+            prohibited = true)), listOf(case("entzug", "object.read", "DENY")))
+        val unpublished = submit(denied)
+        if (!initialCounter) deleteRightsCounter()
+        assertEquals(initialCounter, revision() > 0)
+
+        val heldBy = ArrayBlockingQueue<Int>(1)
+        val release = CountDownLatch(1)
+        rightsAdvance.set { connection ->
+            heldBy.add(backendPid(connection))
+            check(release.await(6, TimeUnit.SECONDS)) { "Testschreiber wurde nicht freigegeben" }
+        }
+        Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            val writer = threads.submit { activate(unpublished) }
+            try {
+                val blocker = checkNotNull(heldBy.poll(4, TimeUnit.SECONDS)) { "Rechtefortschreibung hat nicht begonnen" }
+                val listing = threads.submit<ErrorCode?> {
+                    val result = runCatching { app.objects.list(reader, TYPE, null, null) }
+                    (result.exceptionOrNull() as? BlfException)?.code
+                }
+                assertTrue(waitingOnRights(blocker), "reguläre Liste wartet nicht auf den exklusiven Rechtezähler")
+                release.countDown()
+                writer.get(5, TimeUnit.SECONDS)
+                assertEquals(ErrorCode.ACCESS_DENIED, listing.get(5, TimeUnit.SECONDS))
+            } finally {
+                release.countDown()
+                rightsAdvance.set(null)
+            }
+        }
+        rejected(ErrorCode.ACCESS_DENIED) { app.objects.get(reader, TYPE, OBJECT_ID) }
+    }
+
+    private fun deleteRightsCounter() = connect().use { connection ->
+        connection.prepareStatement("DELETE FROM blf_policy_revision WHERE tenant_id = ?").use { statement ->
+            statement.setString(1, tenant.value)
+            assertEquals(1, statement.executeUpdate())
+        }
+    }
+
+    private fun backendPid(connection: Connection): Int = connection.createStatement().use { statement ->
+        statement.executeQuery("SELECT pg_backend_pid()").use { rows ->
+            check(rows.next())
+            rows.getInt(1)
+        }
+    }
+
+    private fun waitingOnRights(blocker: Int): Boolean = connect().use { connection ->
+        val sql = "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE ? = ANY(pg_blocking_pids(pid)) " +
+            "AND query LIKE '%advisory%rights:SHARED%')"
+        connection.prepareStatement(sql).use { statement ->
+            statement.setInt(1, blocker)
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+            while (System.nanoTime() < deadline) {
+                if (statement.executeQuery().use { rows -> rows.next() && rows.getBoolean(1) }) return true
+                Thread.sleep(25)
+            }
+        }
+        false
+    }
+
+    @Test
+    fun `kalter Modellkatalog verwendet nach verzögerter Metadatenabfrage nur seine Restfrist`() {
+        seed()
+        install(packageBytes("kalt"))
+        val reader = context.copy(permissions = setOf("read"))
+        val delayed = AtomicBoolean()
+        val modelSelect = AtomicBoolean()
+        BlfModelComposition(::connect, INSTALLATION, lease = { take ->
+            { observeColdModel(take(), delayed, modelSelect) }
+        }) { now }.use { cold ->
+            cold.attach(tenant)
+            withModelTableLocked {
+                val start = System.nanoTime()
+                rejected(ErrorCode.POLICY_UNAVAILABLE) { cold.objects.get(reader, TYPE, OBJECT_ID) }
+                val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+                assertTrue(delayed.get(), "die kalte Schlüsselabfrage ist vollständig zurückgekehrt")
+                assertTrue(modelSelect.get(), "der Modell-SELECT wurde danach ausgeführt")
+                assertTrue(elapsed < 1_475, "REST-Budget ergibt höchstens 1475 ms, benötigt: $elapsed ms")
+            }
+            assertEquals(properties.getValue("x_display_name"), cold.objects.get(reader, TYPE, OBJECT_ID).properties["x_display_name"])
+        }
+    }
+
+    private fun observeColdModel(connection: Connection, delayed: AtomicBoolean, modelSelect: AtomicBoolean): Connection =
+        object : Connection by connection {
+            override fun prepareStatement(sql: String): PreparedStatement {
+                val statement = connection.prepareStatement(sql)
+                return object : PreparedStatement by statement {
+                    private var keyTable: String? = null
+
+                    override fun setString(parameterIndex: Int, x: String?) {
+                        if (parameterIndex == 1) keyTable = x
+                        statement.setString(parameterIndex, x)
+                    }
+
+                    override fun executeQuery(): ResultSet {
+                        if (sql.startsWith("SELECT a.attname FROM pg_index") && keyTable == "blf_rule_package_state") {
+                            connection.createStatement().use { it.execute("SELECT pg_sleep(0.75)") }
+                            val rows = statement.executeQuery()
+                            delayed.set(true)
+                            return rows
+                        }
+                        if (sql.startsWith("SELECT * FROM blf_rule_package_state")) modelSelect.set(true)
+                        return statement.executeQuery()
+                    }
+                }
+            }
+        }
+
+    private fun withModelTableLocked(work: () -> Unit) {
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        Executors.newVirtualThreadPerTaskExecutor().use { threads ->
+            val holder = threads.submit {
+                connect().use { connection ->
+                    connection.autoCommit = false
+                    connection.createStatement().use {
+                        it.execute("LOCK TABLE blf_rule_package_state IN ACCESS EXCLUSIVE MODE")
+                    }
+                    held.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                    connection.rollback()
+                }
+            }
+            try {
+                assertTrue(held.await(4, TimeUnit.SECONDS), "Modelltabelle wurde nicht gesperrt")
+                work()
+            } finally {
+                release.countDown()
+                holder.get(3, TimeUnit.SECONDS)
+            }
+        }
+    }
+
+    private fun observeCatalog(connection: Connection): Connection = object : Connection by connection {
         override fun prepareStatement(sql: String): PreparedStatement {
             if (sql.startsWith("SELECT * FROM blf_rule_package_receipt WHERE")) receiptRead.getAndSet(null)?.invoke()
+            if (sql.startsWith("INSERT INTO blf_policy_revision")) rightsAdvance.getAndSet(null)?.invoke(connection)
             return connection.prepareStatement(sql)
         }
     }

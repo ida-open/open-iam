@@ -58,7 +58,7 @@ import java.util.concurrent.TimeUnit
 internal class TenantPolicyGraphFixture(private val url: String, val tenant: TenantId) {
     val scope = TransactionScope.Tenant(tenant)
     val transactions = PostgresUnitOfWork(::connect)
-    private val reader = PostgresUnitOfWork.repeatableSnapshot(::connect)
+    private val reader = PostgresUnitOfWork.rightsSnapshot(::connect)
     private val records = PostgresRecordStore(javaClass.classLoader, modules)
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val relations = PostgresRelationStore(registry.snapshots)
@@ -125,7 +125,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
 
     fun <T> readWithCallerTimeout(milliseconds: Int, work: (PolicyReadView, PolicyRequest, Connection) -> T): T {
         lateinit var connection: Connection
-        val timed = PostgresUnitOfWork.repeatableSnapshot {
+        val timed = PostgresUnitOfWork.rightsSnapshot {
             connect().also { raw ->
                 raw.createStatement().use { it.execute("SET statement_timeout = $milliseconds") }
                 connection = raw
