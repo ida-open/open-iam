@@ -51,7 +51,7 @@ Compiler und lesende Policy am PostgreSQL-Bestand.
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
-[Slice 298](../in-progress/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) und
+[Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) und
 [Slice 299](slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md)
 liefern Principal- und Ruhenssicht sowie produktive
 Access-Quellen. [Slice 301](slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
