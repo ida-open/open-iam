@@ -60,7 +60,8 @@ pruefen() {
 	echo "durchstich-kante: keine Datei unter src/test ausser den erlaubten auf der Kante der Durchstiche"
 }
 
-# probe: je Fall ein Baum mit den erlaubten Zeilen, dazu eine Aenderung; der Fall endet mit seinem Exit und seiner Zeile.
+# probe: je Fall ein Baum mit den erlaubten Zeilen (Leerraum an beiden Raendern), dazu eine Aenderung; der Fall endet
+# mit seinem Exit und seiner Zeile.
 probe() {
 	local fehler=0
 	tmp="$(mktemp -d)"
@@ -72,7 +73,7 @@ probe() {
 		git -C "$t" init -q
 		for eintrag in "${ERLAUBT[@]}"; do
 			mkdir -p "$t/$(dirname "${eintrag%%$'\t'*}")"
-			printf '    %s\n' "${eintrag#*$'\t'}" >>"$t/${eintrag%%$'\t'*}"
+			printf '    %s \t\n' "${eintrag#*$'\t'}" >>"$t/${eintrag%%$'\t'*}"
 		done
 		echo "$t"
 	}
