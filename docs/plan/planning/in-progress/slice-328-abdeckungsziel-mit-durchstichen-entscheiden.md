@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-537` Anm. 8 · `SPEC-538` · `SPEC-539` · die `SPEC-<NNN>` des Messlaufs aus slice-327.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-328`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
