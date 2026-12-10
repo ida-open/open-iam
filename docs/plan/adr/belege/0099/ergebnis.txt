@@ -1,0 +1,24 @@
+Modul                                                       Zeilen%  Zeilen  Zweige%  Zweige
+iam/types/open-iam-access-types                                 8.7      23        -       0
+iam/application/open-iam-identity                               9.7     382      5.9     374
+iam/ports/open-iam-api                                         14.0     841     62.5      16
+blf/core/blf-policy                                            15.1    1182      8.1    1431
+referenzanwendung                                              19.1    1144     14.7     729
+blf/adapters/driven/blf-persistence-postgresql                 23.2    3179     21.5    1877
+iam/types/open-iam-provisioning-types                          27.3      11        -       0
+blf/core/blf-security                                          29.0    1017     20.6     976
+iam/types/open-iam-identity-types                              40.0       5        -       0
+blf/core/blf-engine                                            51.1    3146     35.8    2532
+blf/ports/blf-api                                              54.2    2337     80.1    1302
+iam/application/open-iam-access                                59.4     261     14.3      98
+blf/core/blf-process                                           67.6     923     44.2     676
+iam/domain/open-iam-domain                                     73.7      38     44.2      52
+blf/core/blf-rules                                             73.7     179     56.7     187
+blf/core/blf-catalog                                           77.6    1350     71.0    1052
+blf/testing/blf-testing                                        93.7   14619     72.6    4840
+iam/testing/open-iam-testing                                   93.8    7159     71.6    3036
+iam/adapters/driven/connectors/open-iam-connector-keycloak     97.7     399     79.7     403
+iam/application/open-iam-provisioning                          98.7    1036     89.2     631
+blf/testing/blf-model-tests                                       -       0        -       0
+GESAMT LINE: 72.1 % von 39231
+GESAMT BRANCH: 52.3 % von 20212

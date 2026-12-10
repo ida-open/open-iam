@@ -1,0 +1,315 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-observability-otel:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process-temporal:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-messaging-kafka:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model-tests:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-micronaut:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-messaging-nats:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:processResources NO-SOURCE
+> Task :blf-security-oidc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-spring-boot-starter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-messaging-kafka:processResources NO-SOURCE
+> Task :blf-engine:processResources NO-SOURCE
+> Task :open-iam-access-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-observability-otel:processResources NO-SOURCE
+> Task :blf-messaging-nats:processResources NO-SOURCE
+> Task :open-iam-connector-active-directory:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-aws-iam:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-security-oidc:processResources NO-SOURCE
+> Task :blf-testing:processResources NO-SOURCE
+> Task :blf-spring-boot-starter:processResources NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-azure:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process-temporal:processResources NO-SOURCE
+> Task :open-iam-connector-jdbc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-micronaut:processResources NO-SOURCE
+> Task :open-iam-connector-jdbc:processResources NO-SOURCE
+> Task :open-iam-connector-google:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model-tests:compileKotlin NO-SOURCE
+> Task :open-iam-connector-kubernetes:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-connector-ldap:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :open-iam-access-types:processResources UP-TO-DATE
+> Task :open-iam-connector-active-directory:processResources NO-SOURCE
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :open-iam-connector-aws-identity-center:processResources NO-SOURCE
+> Task :blf-process:processResources UP-TO-DATE
+> Task :open-iam-connector-aws-iam:processResources NO-SOURCE
+> Task :open-iam-connector-successfactors:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model-tests:compileJava NO-SOURCE
+> Task :open-iam-connector-azure:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :open-iam-connector-google:processResources NO-SOURCE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :open-iam-connector-scim:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :open-iam-connector-ldap:processResources NO-SOURCE
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-successfactors:processResources NO-SOURCE
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-kubernetes:processResources NO-SOURCE
+> Task :open-iam-governance:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-vault:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model-tests:processResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :open-iam-source-csv:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-source-successfactors:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-scim:processResources NO-SOURCE
+> Task :open-iam-governance:processResources NO-SOURCE
+> Task :blf-model-tests:classes UP-TO-DATE
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :open-iam-source-csv:processResources NO-SOURCE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :open-iam-connector-vault:processResources NO-SOURCE
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :open-iam-provisioning-types:processResources UP-TO-DATE
+> Task :open-iam-source-successfactors:processResources NO-SOURCE
+> Task :open-iam-testing:processResources NO-SOURCE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-messaging-kafka:compileKotlin NO-SOURCE
+> Task :blf-micronaut:compileKotlin NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-spring-boot-starter:compileKotlin NO-SOURCE
+> Task :blf-messaging-nats:compileKotlin NO-SOURCE
+> Task :blf-observability-otel:compileKotlin NO-SOURCE
+> Task :blf-security-oidc:compileKotlin NO-SOURCE
+> Task :blf-process-temporal:compileKotlin NO-SOURCE
+> Task :blf-messaging-kafka:compileJava NO-SOURCE
+> Task :blf-messaging-kafka:classes UP-TO-DATE
+> Task :blf-observability-otel:compileJava NO-SOURCE
+> Task :blf-messaging-nats:compileJava NO-SOURCE
+> Task :blf-micronaut:compileJava NO-SOURCE
+> Task :blf-spring-boot-starter:compileJava NO-SOURCE
+> Task :blf-observability-otel:classes UP-TO-DATE
+> Task :blf-spring-boot-starter:classes UP-TO-DATE
+> Task :blf-messaging-nats:classes UP-TO-DATE
+> Task :blf-micronaut:classes UP-TO-DATE
+> Task :blf-process-temporal:compileJava NO-SOURCE
+> Task :blf-security-oidc:compileJava NO-SOURCE
+> Task :blf-process-temporal:classes UP-TO-DATE
+> Task :blf-security-oidc:classes UP-TO-DATE
+> Task :open-iam-access-types:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning-types:compileKotlin UP-TO-DATE
+> Task :open-iam-access-types:compileJava NO-SOURCE
+> Task :open-iam-provisioning-types:compileJava NO-SOURCE
+> Task :open-iam-access-types:classes UP-TO-DATE
+> Task :open-iam-provisioning-types:classes UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :blf-model:classes UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-process:classes UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-security:classes UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :blf-testing:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :blf-testing:compileJava NO-SOURCE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-process-temporal:jacocoAggregated
+> Task :blf-observability-otel:jacocoAggregated
+> Task :blf-messaging-nats:jacocoAggregated
+> Task :blf-messaging-kafka:jacocoAggregated
+> Task :blf-security-oidc:jacocoAggregated
+> Task :blf-micronaut:jacocoAggregated
+
+> Task :blf-model-tests:jacocoAggregated
+Dependency verification failed for configuration ':blf-model-tests:jacocoAnt'
+17 artifacts failed verification:
+  - asm-9.10.1.jar (org.ow2.asm:asm:9.10.1) from repository MavenRepo
+  - asm-9.10.1.pom (org.ow2.asm:asm:9.10.1) from repository MavenRepo
+  - asm-bom-9.10.1.pom (org.ow2.asm:asm-bom:9.10.1) from repository MavenRepo
+  - asm-commons-9.10.1.jar (org.ow2.asm:asm-commons:9.10.1) from repository MavenRepo
+  - asm-commons-9.10.1.pom (org.ow2.asm:asm-commons:9.10.1) from repository MavenRepo
+  - asm-tree-9.10.1.jar (org.ow2.asm:asm-tree:9.10.1) from repository MavenRepo
+  - asm-tree-9.10.1.pom (org.ow2.asm:asm-tree:9.10.1) from repository MavenRepo
+  - org.jacoco.agent-0.8.15.jar (org.jacoco:org.jacoco.agent:0.8.15) from repository MavenRepo
+  - org.jacoco.agent-0.8.15.pom (org.jacoco:org.jacoco.agent:0.8.15) from repository MavenRepo
+  - org.jacoco.ant-0.8.15.jar (org.jacoco:org.jacoco.ant:0.8.15) from repository MavenRepo
+  - org.jacoco.ant-0.8.15.pom (org.jacoco:org.jacoco.ant:0.8.15) from repository MavenRepo
+  - org.jacoco.build-0.8.15.pom (org.jacoco:org.jacoco.build:0.8.15) from repository MavenRepo
+  - org.jacoco.core-0.8.15.jar (org.jacoco:org.jacoco.core:0.8.15) from repository MavenRepo
+  - org.jacoco.core-0.8.15.pom (org.jacoco:org.jacoco.core:0.8.15) from repository MavenRepo
+  - org.jacoco.report-0.8.15.jar (org.jacoco:org.jacoco.report:0.8.15) from repository MavenRepo
+  - org.jacoco.report-0.8.15.pom (org.jacoco:org.jacoco.report:0.8.15) from repository MavenRepo
+  - ow2-1.5.1.pom (org.ow2:ow2:1.5.1) from repository MavenRepo
+If the artifacts are trustworthy, you will need to update the gradle/verification-metadata.xml file. For more on how to do this, please refer to https://docs.gradle.org/9.9.3/userguide/dependency_verification.html#sec:troubleshooting-verification in the Gradle documentation.
+
+Open this report for more details: file://<wegwerfkopie>/build/reports/dependency-verification/at-1796903931483/dependency-verification-report.html
+
+> Task :blf-spring-boot-starter:jacocoAggregated
+> Task :blf-testing:classes UP-TO-DATE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :open-iam-connector-aws-identity-center:compileKotlin NO-SOURCE
+> Task :open-iam-connector-azure:compileKotlin NO-SOURCE
+> Task :open-iam-connector-azure:compileJava NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:compileJava NO-SOURCE
+> Task :open-iam-connector-aws-iam:compileKotlin NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:classes UP-TO-DATE
+> Task :open-iam-connector-active-directory:compileKotlin NO-SOURCE
+> Task :open-iam-connector-azure:classes UP-TO-DATE
+> Task :open-iam-connector-aws-iam:compileJava NO-SOURCE
+> Task :open-iam-connector-aws-iam:classes UP-TO-DATE
+> Task :open-iam-connector-active-directory:compileJava NO-SOURCE
+> Task :open-iam-connector-active-directory:classes UP-TO-DATE
+> Task :open-iam-provisioning-types:jacocoAggregated
+> Task :open-iam-access-types:jacocoAggregated
+> Task :open-iam-connector-google:compileKotlin NO-SOURCE
+> Task :open-iam-connector-google:compileJava NO-SOURCE
+> Task :open-iam-connector-google:classes UP-TO-DATE
+> Task :open-iam-connector-jdbc:compileKotlin NO-SOURCE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-connector-jdbc:compileJava NO-SOURCE
+> Task :open-iam-connector-jdbc:classes UP-TO-DATE
+> Task :open-iam-identity-types:jacocoAggregated
+> Task :blf-rules:jacocoAggregated
+> Task :open-iam-connector-kubernetes:compileKotlin NO-SOURCE
+> Task :open-iam-connector-aws-identity-center:jacocoAggregated
+> Task :blf-archive-postgresql:jacocoAggregated
+> Task :open-iam-connector-aws-iam:jacocoAggregated
+> Task :open-iam-connector-active-directory:jacocoAggregated
+> Task :open-iam-connector-ldap:compileKotlin NO-SOURCE
+> Task :open-iam-connector-scim:compileKotlin NO-SOURCE
+> Task :open-iam-connector-kubernetes:compileJava NO-SOURCE
+> Task :open-iam-connector-kubernetes:classes UP-TO-DATE
+> Task :open-iam-connector-successfactors:compileKotlin NO-SOURCE
+> Task :open-iam-connector-azure:jacocoAggregated
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :open-iam-connector-scim:compileJava NO-SOURCE
+> Task :open-iam-connector-vault:compileKotlin NO-SOURCE
+> Task :open-iam-connector-successfactors:compileJava NO-SOURCE
+> Task :open-iam-connector-successfactors:classes UP-TO-DATE
+> Task :open-iam-connector-scim:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-ldap:compileJava NO-SOURCE
+> Task :open-iam-connector-ldap:classes UP-TO-DATE
+> Task :open-iam-connector-vault:compileJava NO-SOURCE
+> Task :open-iam-connector-vault:classes UP-TO-DATE
+> Task :open-iam-connector-google:jacocoAggregated
+> Task :open-iam-connector-jdbc:jacocoAggregated
+> Task :open-iam-governance:compileKotlin NO-SOURCE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-governance:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-governance:classes UP-TO-DATE
+> Task :open-iam-connector-kubernetes:jacocoAggregated
+> Task :open-iam-access:jacocoAggregated
+> Task :open-iam-connector-scim:jacocoAggregated
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-source-csv:compileKotlin NO-SOURCE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-source-csv:compileJava NO-SOURCE
+> Task :open-iam-domain:jacocoAggregated
+> Task :open-iam-source-csv:classes UP-TO-DATE
+> Task :open-iam-source-successfactors:compileKotlin NO-SOURCE
+> Task :open-iam-connector-ldap:jacocoAggregated
+> Task :open-iam-connector-vault:jacocoAggregated
+> Task :blf-security:jacocoAggregated
+> Task :open-iam-connector-successfactors:jacocoAggregated
+> Task :blf-process:jacocoAggregated
+> Task :open-iam-source-successfactors:compileJava NO-SOURCE
+> Task :open-iam-source-successfactors:classes UP-TO-DATE
+> Task :open-iam-governance:jacocoAggregated
+> Task :blf-catalog:jacocoAggregated
+> Task :open-iam-source-csv:jacocoAggregated
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:jacocoAggregated
+> Task :blf-model:jacocoAggregated
+> Task :open-iam-source-successfactors:jacocoAggregated
+> Task :blf-policy:jacocoAggregated
+> Task :open-iam-testing:compileKotlin UP-TO-DATE
+> Task :open-iam-testing:compileJava NO-SOURCE
+> Task :open-iam-testing:classes UP-TO-DATE
+> Task :open-iam-identity:jacocoAggregated
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :open-iam-api:jacocoAggregated
+> Task :blf-engine:jacocoAggregated
+> Task :open-iam-provisioning:jacocoAggregated
+> Task :blf-persistence-postgresql:jacocoAggregated
+> Task :referenzanwendung:jacocoAggregated
+> Task :blf-api:jacocoAggregated
+> Task :open-iam-testing:jacocoAggregated
+> Task :blf-testing:jacocoAggregated
+
+[Incubating] Problems report is available at: file://<wegwerfkopie>/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 12s
+88 actionable tasks: 45 executed, 43 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
