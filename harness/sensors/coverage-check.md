@@ -6,14 +6,17 @@ Rot heißt: Ein Modul mit Hauptcode deckt weniger Zeilen, als seine Untergrenze 
 verlangt (Exit 1); die Ausgabe nennt Modul, Ist und Untergrenze. Exit 2 heißt Werkzeugfehler oder ungültiger
 Prüfaufbau, nie grün: Herkunft, Module, Werkzeug oder Konfiguration fehlen oder sind unlesbar, die Konfiguration
 folgt nicht ihrer Form, ein anderes Modul als `blf-testing` und `open-iam-testing` trägt `testkit`, die Herkunft nennt
-keine Einheit, eine gemessene Einheit ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf,
+keine Einheit, eine Kennung der Herkunft ist keine gemessene Einheit aus `make test` (`test-<Projekt>-jdk<z>` mit `<z>`
+dem Übersetzungsziel des Projekts; etwa die Messdatei eines Durchstichs), eine gemessene Einheit ist nicht `PASS`,
+ihre Messdatei fehlt oder trägt einen fremden Kopf,
 eine Messdatei ist unlesbar, eine Klassen-Kennung passt nicht zur übersetzten Klasse, eine Klasse liegt in zwei Modulen,
 ein Modul mit Hauptcode hat keinen Eintrag oder ein Eintrag kein Modul mit Hauptcode. Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Vertrag, Messdatei
 und Bericht nach [`SPEC-537`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 8), Ziel
 [`SPEC-538`](../../spec/specification.md#3-defaults-und-konstanten), Untergrenzen und Regel
 [`SPEC-539`](../../spec/specification.md#3-defaults-und-konstanten); Entscheidung
-[ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
+[ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md); Bezugsgröße des
+Ziels allein `make test`: [ADR-0101](../../docs/plan/adr/0101-abdeckungsziel-allein-an-make-test.md).
 
 `make coverage-check` steht in `make gates` nach `make test` und fährt keinen Test. Gemessen wird in den Test-Tasks von
 `make test`, allein auf dem Übersetzungsziel jedes Projekts; der Lauf legt die Messdatei `stempel/<Kennung>.abdeckung`

@@ -6,7 +6,8 @@
 # beispiel.b (zwei Zeilen), beispiel.Lauf ist die Testklasse. Lauf faehrt mit dem Agent von JaCoCo und fuehrt alpha ganz
 # und beta zur Haelfte aus; openiam.abdeckung.Abdeckung umwandeln schreibt die Textform ohne die Testklasse, der Satz
 # setzt den Kopf der Einheit test-beispiel-jdk21 davor. Die Faelle testkit und doppelt fahren mit eigener Liste der
-# Module (beta als blf-testing; beispiel/b in alpha und beta), unvertraeglich und byte-ordnung mit eigener Messdatei.
+# Module (beta als blf-testing; beispiel/b in alpha und beta), unvertraeglich, byte-ordnung und fremde-einheit mit
+# eigener Messdatei; fremde-einheit stellt die Messdatei eines Durchstichs (Kennung durchstich, hash -) neben die Einheit.
 # Zusage: Exit 0 genau dann, wenn jeder Aufruf von `fall` mit seinem Exit endet und seine Ausgabe die genannte Zeile
 # traegt, die Messdatei genau die Klassen beispiel/a/Gedeckt und beispiel/b/Teil fuehrt und der JSON-Bericht des Falls
 # unter der Untergrenze status FAIL, der XML-Bericht einen failure traegt. Exit 1 sonst. Exit 2, wenn der Aufbau
@@ -128,11 +129,18 @@ fall byte-ordnung 2 "steht nicht in Byte-Ordnung nach der vorigen" "alpha 100, b
 	"$kennung	gelaufen	$hash	PASS	$umgekehrt
 "
 fall ohne-modul 2 "Eintrag gamma" "alpha 100, beta 50, gamma 10"
+durchstich="$arbeit/durchstich.abdeckung"
+{ printf 'format 1\neinheit durchstich\nhash -\n' && tail -n +4 "$messdatei"; } >"$durchstich"
+fall fremde-einheit 2 "durchstich ist keine gemessene Einheit aus make test" "alpha 100, beta 50" \
+	"$kennung	gelaufen	$hash	PASS	$messdatei
+durchstich	nicht-stempelbar	-	PASS	$durchstich
+"
 
 if [ "$fehler" -eq 0 ]; then
 	echo "coverage-fixtures: Messdatei mit beispiel/a/Gedeckt und beispiel/b/Teil; unter der Untergrenze Exit 1," \
 		"auf ihr, mit Hinweis und mit Ausnahme testkit Exit 0; testkit an einem anderen Modul, ohne Messdatei, fremde" \
 		"Klassen-Kennung, ohne PASS, Modul ohne Eintrag, Eintrag ohne Modul, fremder Kopf, leere Herkunft, Klasse in" \
-		"zwei Modulen, unvertraegliche Messdaten und Messdatei ausser Byte-Ordnung Exit 2"
+		"zwei Modulen, unvertraegliche Messdaten, Messdatei ausser Byte-Ordnung und eine Einheit, die keine" \
+		"gemessene aus make test ist, Exit 2"
 fi
 exit "$fehler"
