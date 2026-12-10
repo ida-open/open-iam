@@ -6,8 +6,9 @@ Ein Werkzeug, kein Gate: Es berichtet und hat keine Schwelle, es ist nie gestemp
 [`SPEC-540`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 9); Entscheidung
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9. Die
 Einordnung des Laufs gegenüber den Closure-Pflichten nach
-[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) ist offen und wird mit der
-Festlegung des Abdeckungsziels entschieden (`slice-328`); bis dahin gilt Nr. 3 der ADR wörtlich. Der Lauf ersetzt die
+[ADR-0071](../../docs/plan/adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) entscheidet `slice-328`;
+bis dahin gilt Nr. 3 der ADR wörtlich: Jede Closure mit Codeänderung fährt diesen Lauf zusätzlich zu den drei
+Pflichtläufen und nennt sein Ergebnis. Der Lauf ersetzt die
 Pflichtläufe von `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg` an der Closure nicht:
 Er fährt sie mit Agent.
 

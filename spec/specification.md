@@ -8253,9 +8253,8 @@ Anm. 9: Abdeckung durch die Durchstiche.
 1. **Gegenstand:** `make durchstich-abdeckung` misst, wie viele Zeilen und Zweige der Hauptquellen jedes Projekts die
    Tests mit Testumgebung der Targets `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
    ausführen, allein und vereinigt mit den Messdateien aus `make test`. Es ist kein Gate, hat keine Schwelle und ist
-   nie gestempelt (SPEC-513 Anm. 6 Satz 1). Gegenstand und Zählung folgen Anm. 8 Nr. 1 und Nr. 4. Seine Einordnung
-   gegenüber den Pflichtläufen der Durchstiche an der Closure ist offen und wird mit der Festlegung des
-   Abdeckungsziels entschieden; er ersetzt die Läufe der drei Targets nicht, weil er sie mit Agent fährt.
+   nie gestempelt (SPEC-513 Anm. 6 Satz 1). Gegenstand und Zählung folgen Anm. 8 Nr. 1 und Nr. 4. Er ersetzt die
+   Läufe der drei Targets nicht, weil er sie mit Agent fährt.
 2. **Ablauf:** Das Target läuft nach `make test` und liest dessen Herkunft, Module und Werkzeug (Anm. 8 Nr. 3). Dann
    fährt es die drei Targets nacheinander, jedes mit eigener Testumgebung, die es startet und entfernt; der erste
    Lauf mit einem Exit außer 0 beendet es.
