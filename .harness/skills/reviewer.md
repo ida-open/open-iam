@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 10
+* Version: 11
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -53,7 +53,10 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - **Decken-Regel verletzt** — ein Spec-Stratum nennt etwas außerhalb der
   Straten: das Lastenheft eine `SPEC-*`/`ARC-*`-Kennung, Spezifikation oder
   Sicht eine ADR, einen Slice, eine Welle oder einen Commit-Hash (auch in der
-  Historie), eine Datei außerhalb von `spec/`. Das Doku-Gate fängt nur die
+  Historie), das Lastenheft eine Datei außerhalb von `spec/`. Die Dateien eines
+  Harness-Werkzeugs in der Spezifikation und Pfade zu Code-Modulen in der Sicht
+  verletzen sie nicht (`modul-03-spec.md` §Ziel-Form: Spezifikation und
+  §Ziel-Form: Architektur-Sicht) · seit slice-320. Das Doku-Gate fängt nur die
   Kennungsformen, nicht die umschriebene Nennung (AGENTS.md §3.4)
 - **Anforderung am falschen Ort** — unter einer `SPEC-*` oder `ARC-*` steht
   eine neue Zusage („muss", „darf nicht"), die das Lastenheft nicht trägt: die
@@ -129,6 +132,10 @@ Tippfehler, unbenutzte Imports.
   als 120 Zeichen (Zeichen, nicht Bytes; Importe zählen). Kein Gate hält die Grenze, bis die Regel `MaxLineLength` nach
   der Annahme von ADR-0076 eingeschaltet ist; bis dahin hält sie das Review. Durchsetzung: Review; Auflösungs-Trigger:
   ADR-0076 `Accepted`. · seit slice-111
+  Außerhalb dieses Bereichs (`src/test`, `build-logic`, Skripte, Konfiguration) gilt keine Grenze der Zeilenlänge:
+  Eine längere Zeile dort ist kein Befund, auch nicht INFO, und eine Sensor-Beschreibung nennt dafür keine
+  Review-Regel. Durchsetzung: Review; Auflösungs-Trigger: eine ADR legt eine Grenze über `src/main` hinaus fest.
+  · seit slice-320
 
 - **Worker-Regel ohne Wächter an ihren Rändern** — `forbidden_constructs` (`HEX-03`, `SPEC-279` Nr. 4) prüft einen
   Teilstring und sieht nicht: einen Sternimport des Port-Pakets, einen Port ohne Namen (inferierter Typ), einen

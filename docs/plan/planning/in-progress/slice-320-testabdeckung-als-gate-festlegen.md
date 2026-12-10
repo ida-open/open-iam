@@ -65,23 +65,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine ADR wählt Werkzeug, Messgröße (Zeilen, Zweige) und Messort und vergleicht mindestens drei Alternativen,
+- [x] Eine ADR wählt Werkzeug, Messgröße (Zeilen, Zweige) und Messort und vergleicht mindestens drei Alternativen,
       darunter Kover, JaCoCo und Mutationstest; sie nennt die Fitness Function, die gemessene Laufzeit von `make test`
       mit und ohne Messung und den Re-Evaluierungs-Trigger.
-- [ ] `specification.md` §7 und §3 führen mit neuen `SPEC-<NNN>` Werkzeug, Messgegenstand, Schwellwerte,
+- [x] `specification.md` §7 und §3 führen mit neuen `SPEC-<NNN>` Werkzeug, Messgegenstand, Schwellwerte,
       Ausnahmen mit Ort und Form, Berichtsformat und Exit-Codes sowie die Behandlung übernommener Stempel und der
       JDK-Matrix; die ADR schärft sie in `Schärft:`.
-- [ ] Das Gate steht in `make gates` mit Pin und Prüfsumme des Werkzeugs, Zeile in `harness/README.md` §Sensors und
+- [x] Das Gate steht in `make gates` mit Pin und Prüfsumme des Werkzeugs, Zeile in `harness/README.md` §Sensors und
       einem Fall, der unter der Schwelle rot wird.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind in der Closure geprüft.
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind in der Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -220,8 +220,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Messung verlängert `make test` spürbar oder hebt die Übernahme der Stempel faktisch auf; die ADR nennt die
-  gemessene Laufzeit mit und ohne Messung.
-- Ein Anfangswert unter dem Bestand wirkt nicht; einer darüber bricht Bestandsmodule ohne eigenen Slice.
+  gemessene Laufzeit mit und ohne Messung. — **Ausgang:** entfallen: Die Übernahme wirkt, eine übernommene Einheit
+  liefert ihre Messdatei ohne Lauf (Verifikation: 43 von 45 Einheiten übernommen, Messdatei der Stichprobe
+  byte-gleich). Gemessen nach der Einführung: `make test` mit Übernahme 18 s bis 68 s, ohne Übernahme 10 min 08 s bis
+  10 min 51 s; `make coverage-check` rund 1 s. Den Anteil der Messung an einer gefahrenen Einheit belegt die
+  Erkundung der ADR (303 s ohne, 315 s mit Messung). Einen einzelnen Lauf von `make gates` mit rund 65 s liest das
+  Trigger-Audit von `wave-011-testabdeckung` gegen den Trigger „im Mittel einer Welle über 60 s“ der
+  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) und der
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
+- Ein Anfangswert unter dem Bestand wirkt nicht; einer darüber bricht Bestandsmodule ohne eigenen Slice. —
+  **Ausgang:** entfallen: Die Anfangswerte folgen der Regel aus
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem ersten Lauf des
+  Gates; Review und Verifikation haben alle Zahlenwerte nachgerechnet, kein Modul liegt darunter. Das Anheben auf das
+  Ziel trägt `wave-011-testabdeckung`.
 
 ## 7. Closure-Notiz
 
@@ -237,7 +248,91 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Die Messdatei neben dem Stempel hält die Übernahme: Eine übernommene Einheit liefert ihre
+  Messdaten ohne Lauf, die Auswertung über alle Einheiten misst Module, deren Tests anderswo liegen
+  (`open-iam-access-types` 100 % statt 8,7 % aus den eigenen Tests). Die Mutationsproben von Review, Nachschau und
+  Verifikation fanden jede Lücke im Fallsatz, bevor der Stand nach `main` ging; kein geprüftes Szenario ließ das Gate
+  falsch grün.
+- **Was ging anders als geplant:** Der erste Review fand fünf Exit-2-Zusagen ohne Fall (F-1), eine geschlossene
+  Ausnahmemenge, die das Skript für jedes Modul annahm (F-2), und ein Werkzeug der Probe ohne Inventar (F-3); die
+  Korrektur steht in §3 „Nach dem Code-Review“, die Nachschau hat jede Mutation rot gesehen. Die Artefaktmenge Agent
+  und Core setzte `7310470ad` um, bevor
+  [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) sie in `753e8f3ee` entschied (F-7); §3 führte
+  sie bis dahin als vorgelegt, und die ADR war vor der Closure angenommen.
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-10-slice-320-code.md) ·
+  [Nachschau](../../../reviews/2026-12-10-slice-320-code-r2.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-10-slice-320-verifikation.md).
+- **Belege mit Commit** (`AGENTS.md` §6, Verifikation V-5): `make gates` ist grün auf `4770b9f42` und auf
+  `2352b6a44`, dem Merge in `main`. `make durchstich` (365 Fälle), `make durchstich-keycloak` (13) und
+  `make durchstich-ganzer-weg` (1) liefen grün auf `4770b9f42`; die JUnit-Berichte binden sich über Zeitstempel an
+  diesen Stand, nicht über einen Hash. `4770b9f42` ist zweiter Elter-Vorfahr des Merges und damit Vorfahr von `main`
+  (`git merge-base --is-ancestor`). Bis `2352b6a44` ändern sich allein
+  `docs/reviews/2026-12-10-slice-320-code-r2.md`, `docs/reviews/2026-12-10-slice-320-verifikation.md` und
+  `harness/sensors/coverage-check.md` (`git diff --stat 4770b9f42 2352b6a44`); keine Datei unter `src/`,
+  `build-logic/`, `gradle/` oder `tools/`.
+- **Laufzeit (V-1):** Die DoD-Zeile 1 verlangt die Laufzeit „von `make test`“ mit und ohne Messung;
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) misst die Test-Tasks `test`
+  über Gradle direkt (303 s ohne, 315 s mit Messung, JDK 21) und nennt den Lauf über `make test` als nicht gemessen.
+  Die Zeile ist abgehakt, mit dieser Abweichung im Messweg; ein Nachlauf ist nicht gefordert. Begründung: Der Agent
+  misst in der JVM der Test-Tasks, die `make test` und der Erkundungslauf gleich fahren; `make test` fügt allein das
+  Schreiben der Messdatei hinzu. Was das Risiko in §6 fragt, belegen die Läufe nach der Einführung: mit Übernahme
+  18 s bis 68 s, ohne Übernahme 10 min 08 s bis 10 min 51 s für alle Einheiten auf beiden JDK, davon gemessen nur die
+  auf JDK 21; `make gates` rund 1 min 05 s, `make coverage-check` rund 1 s, weit unter dem Trigger von 15 s. Ein
+  Vergleichslauf ohne Messung verlangte einen Arbeitsbaum mit zurückgenommenem `build-logic` und änderte an dieser
+  Bewertung nichts. Gezählt in `BEO-ALL/dod-messung-auf-anderem-weg-erhoben`.
+- **Notizen mit Ausgang** (Nachschau R-2 bis R-4, Verifikation V-2 bis V-4, Code-Prüfung F-5 bis F-8):
+  - R-1 (LOW, Grenze-Zeile nennt eine Review-Regel ohne Träger): behoben in `3eff49e0d`; die Sensor-Beschreibung sagt,
+    dass für `build-logic` und die Skripte keine Grenze der Zeilenlänge gilt. Mit F-6 gezählt, siehe
+    Steering-Loop-Eintrag.
+  - R-2 (Fall `byte-ordnung` hängt an der Ordnung der Klassen-Kennungen): hingenommen. Kippt die Ordnung mit einem
+    anderen JDK, endet der Fall mit Exit 0 statt 2 und `make coverage-fixtures` wird rot, also laut, nie falsch grün;
+    der Lauf, der die JDK-Pins ändert, sieht es im selben `make gates`.
+  - R-3 (Dateiname des Agent-JARs wiederholt Artefakt und Version): hingenommen; weichen Katalog und Name ab, scheitert
+    `single` beim Konfigurieren laut.
+  - R-4 (Pflichtgrad der Werkzeuge der Proben uneinheitlich): hingenommen; `pflicht` für `od`, `head`, `seq` und
+    `sleep` ist der strengere Wert, `python3` bleibt `optional`, weil kein Gate und kein Skript unter `tools/` es ruft.
+    Keine der beiden Formen lässt eine Prüfung falsch grün.
+  - V-2 (Spezifikation adressiert `SPEC-537` teils mit „Nr.“, teils mit „Anm. 8“): Träger
+    [slice-327](../open/slice-327-abdeckung-durch-die-durchstiche-messen.md), der neben `SPEC-537` den Eintrag der
+    Durchstich-Messung schreibt und die Adressierung im selben Abschnitt angleicht.
+  - V-3 (Datei-Tabelle in §3 ohne `docs/developer/bauen-und-testen.md` und `tools/repo/environment-inventory.txt`):
+    hier festgehalten; die erste ist Doku-Update, die zweite steht unter „Nach dem Code-Review“ (F-3).
+  - V-4 (Signaturprüfung nicht nachfahrbar, Signaturdateien und Schlüsselring nicht abgelegt): hingenommen; §3 nennt
+    Fingerabdrücke und die Grenze der Schlüsselserver, die Prüfsummen hält der strikte Build. Die Grenze trägt die
+    Regel in `AGENTS.md` §3.1 mit ihrem Auflösungs-Trigger.
+  - F-5 (Klassenpfad aus dem Cache von Gradle): als Grenze in `harness/sensors/coverage-check.md` benannt; der
+    Fehlerfall ist Exit 2, nie grün.
+  - F-8 (HIGH „Decken-Regel verletzt“ nennt jede Datei außerhalb von `spec/`): Der Reviewer-Skill nimmt die Dateien
+    eines Harness-Werkzeugs in der Spezifikation und Code-Pfade der Sicht aus, wie Baseline-Regelwerk
+    `modul-03-spec.md` §Ziel-Form: Spezifikation und §Ziel-Form: Architektur-Sicht sie zulassen
+    (`.harness/skills/reviewer.md` Version 11).
+- **Steering-Loop-Eintrag:** Reviewer-Skill geschärft: Eine Zeile über 120 Zeichen außerhalb von `src/main` unter
+  `blf/` und `iam/` ist kein Befund, auch nicht INFO, und eine Sensor-Beschreibung nennt dafür keine Review-Regel —
+  liegt in `.harness/skills/reviewer.md §Klassifikation, „Kotlin-Zeile über 120 Zeichen“`.
+  Auslöser: `BEO-ALL/zeile-ueber-120-ausserhalb-src-main` (slice-177, slice-183, slice-320 — 3×).
+- **Beobachtungs-Register:**
+  `BEO-ALL/zeile-ueber-120-ausserhalb-src-main`
+  ([F-6, R-1](../observations/BEO-ALL/zeile-ueber-120-ausserhalb-src-main/evidence/slice-320.md); 3×, verkörpert) ·
+  `BEO-ALL/tragende-stelle-ohne-fall`
+  ([F-1](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-320.md)) ·
+  `BEO-ALL/zugesagte-grenze-als-verstellbarer-default`
+  ([F-2](../observations/BEO-ALL/zugesagte-grenze-als-verstellbarer-default/evidence/slice-320.md)) ·
+  `BEO-ALL/werkzeug-eines-skripts-ohne-inventar`
+  ([F-3](../observations/BEO-ALL/werkzeug-eines-skripts-ohne-inventar/evidence/slice-320.md)) ·
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt`
+  ([V-5](../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/evidence/slice-320.md)); die vier sind
+  verkörpert, ihre Regel griff im Review bzw. in der Verifikation · neu
+  `BEO-ALL/umsetzung-vor-der-abloesenden-adr`
+  ([F-7](../observations/BEO-ALL/umsetzung-vor-der-abloesenden-adr/evidence/slice-320.md)) · neu
+  `BEO-ALL/dod-messung-auf-anderem-weg-erhoben`
+  ([V-1](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/evidence/slice-320.md)).
+- **Folge-Slices:** [slice-327](../open/slice-327-abdeckung-durch-die-durchstiche-messen.md) misst die Abdeckung durch
+  die Durchstiche nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9
+  (Folgepflicht „eigener Bau“), vorgesehen für `wave-011-testabdeckung`.
+- **Risiken aus §6:** Beide entfallen, siehe §6.
+- **Drei Paarungen** (Slice ohne Welle, hier geprüft): Anker — der Zielort des Steering-Loop-Eintrags trägt
+  `· seit slice-320`; Folge-Slice — `slice-327` liegt als Datei in `open/`; Register — jede genannte
+  `BEO-ALL/<slug>` ist ein Verzeichnis mit nicht leerem `evidence/`. Alle drei grün.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
