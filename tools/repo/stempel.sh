@@ -29,14 +29,24 @@
 # vergleicht ihn in der Stichprobe Byte fuer Byte mit dem frischen. Eine Einheit ohne beide Berichtsdateien mit Kopf
 # PASS passt nicht. abschluss schreibt build/reports/contract-test/<modul>/, je Modul eine Zeile in herkunft
 # (`<modul> <Kennung> <Entscheidung> <Hash oder -> <Ergebnis>`) und am Ende den laufstatus.
+# Gemessene Einheiten (ADR-0099 Nr. 4 und 5) sind test-<projekt>-jdk<z> mit <z> aus gradle/jvm-targets.properties
+# (Zeile des Projekts, sonst default). Ihr Test-Task schreibt die Textform der Messung nach
+# <lauf>/arbeit/<projekt>-test/abdeckung.txt; abschluss setzt die Kopfzeilen format, einheit und hash davor und legt
+# sie nach PASS als stempel/<Kennung>.abdeckung neben den Stempel, auch in der Stichprobe, bei einer nicht stempelbaren
+# Einheit unter build/stempel/abdeckung/. Ein Stempel einer gemessenen Einheit ohne Messdatei mit seinem Hash passt
+# nicht, und ein PASS ohne Textform ist ERROR. Nach gruenem Abschluss stehen unter build/stempel/abdeckung/ herkunft (je
+# gemessener Einheit `<Kennung> TAB <Entscheidung> TAB <Hash oder -> TAB <Ergebnis> TAB <Messdatei>`), module und
+# werkzeug.
 # Kopplung: tools/repo/gradle.sh legt <lauf> an und ruft werte und abschluss; build-logic/src/main/kotlin/
-# openiam.stempel.gradle.kts schreibt die Huelle, liest den Plan und setzt OPENIAM_CONTRACT_BERICHT; repo.mk ruft satz
-# und check; tools/repo/contract-test.sh liest herkunft und Berichte. abschluss legt den Plan der Saetze unter
-# build/stempel/saetze ab, satz liest ihn.
+# openiam.stempel.gradle.kts schreibt die Huelle, die Module und das Werkzeug, liest den Plan und setzt
+# OPENIAM_CONTRACT_BERICHT; repo.mk ruft satz und check; tools/repo/contract-test.sh liest herkunft und Berichte,
+# tools/repo/coverage-check.sh build/stempel/abdeckung/. abschluss legt den Plan der Saetze unter build/stempel/saetze
+# ab, satz liest ihn.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 ENTZUG="$root/build/stempel/entzug"
+ABDECKUNG="$root/build/stempel/abdeckung"
 FORMAT=1
 # Eingangsliste des Rahmens (Pathspecs relativ zur Wurzel); die Hash-Funktion selbst steht darin.
 RAHMEN=(build-logic settings.gradle.kts build.gradle.kts gradle.properties gradle gradlew tools/repo/tool-pins.txt
@@ -50,7 +60,7 @@ BERICHT_KOPF='{"gate":"contract-test","status":"PASS"'
 # Fixture-Saetze (ADR-0070 Nr. 2 b) und c)): je Kennung das Skript des Laufs (Exit 0 PASS, 1 FAIL, sonst ERROR), die
 # Eingaenge (Pathspecs relativ zur Wurzel, durch Leerraum getrennt) und die Namen der Werte aus der Umgebung.
 declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixtures.sh
-	[fixtures-solid-check]=tools/repo/solid-fixtures.sh)
+	[fixtures-solid-check]=tools/repo/solid-fixtures.sh [fixtures-coverage-check]=tools/repo/coverage-fixtures.sh)
 # fixtures-solid-check: Konfiguration, Build und Pruefsummen des Pruefers, Beispiele, Aufruf- und Laufskript, gradle.sh
 # mit den Pins, die es liest (Katalog, Wrapper, JDK).
 declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
@@ -58,7 +68,10 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	tools/repo/stempel.sh"
 	[fixtures-solid-check]="tools/repo/solid/detekt.yml tools/repo/solid/pruefer tools/repo/solid/fixtures
 	tools/repo/solid-check.sh tools/repo/solid-fixtures.sh tools/repo/gradle.sh gradle/libs.versions.toml
-	gradle/wrapper gradle/jvm-targets.properties gradlew tools/repo/tool-pins.txt tools/repo/stempel.sh")
+	gradle/wrapper gradle/jvm-targets.properties gradlew tools/repo/tool-pins.txt tools/repo/stempel.sh"
+	[fixtures-coverage-check]="build-logic tools/repo/coverage/fixtures tools/repo/coverage-check.sh
+	tools/repo/coverage-fixtures.sh gradle/libs.versions.toml gradle/verification-metadata.xml
+	gradle/jvm-targets.properties tools/repo/tool-pins.txt tools/repo/stempel.sh")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Werte der Einheit, die einheit_hash gerade rechnet, je Eintrag name=wert; leer bei Test-Einheiten.
 WERTE=()
@@ -100,6 +113,31 @@ bericht_vorhanden() {
 	bericht_pass "$root/stempel/$1.bericht.json" && [ -f "$root/stempel/$1.bericht.xml" ] &&
 		[ -s "$root/stempel/$1.bericht.xml" ] &&
 		[ ! -L "$root/stempel/$1.bericht.xml" ]
+}
+
+# gemessen <kennung>: wahr fuer test-<projekt>-jdk<z> mit <z> = Uebersetzungsziel des Projekts.
+gemessen() {
+	local projekt jdk ziel
+	[[ "$1" =~ ^test-(.+)-jdk([0-9]+)$ ]] || return 1
+	projekt="${BASH_REMATCH[1]}" jdk="${BASH_REMATCH[2]}"
+	ziel="$(awk -F '=' -v p="$projekt" '$1 == p { z = $2 } $1 == "default" && d == "" { d = $2 }
+		END { print (z != "" ? z : d) }' "$root/gradle/jvm-targets.properties")" || die "awk scheitert"
+	[[ "$ziel" =~ ^[0-9]+$ ]] || die "kein Uebersetzungsziel fuer $projekt in gradle/jvm-targets.properties"
+	[ "$jdk" = "$ziel" ]
+}
+
+# messdatei_passend <datei> <kennung> <hash>: eine regulaere Datei (kein Link), deren drei erste Zeilen format 1,
+# einheit <kennung> und hash <hash> sind.
+messdatei_passend() {
+	[ -f "$1" ] && [ ! -L "$1" ] &&
+		[ "$(head -n 3 "$1")" = "$(printf 'format %s\neinheit %s\nhash %s' "$FORMAT" "$2" "$3")" ]
+}
+
+# messung_vorhanden <kennung> <hash>: wahr fuer eine nicht gemessene Einheit und fuer eine gemessene, zu deren Stempel
+# stempel/<kennung>.abdeckung mit diesem Hash liegt.
+messung_vorhanden() {
+	gemessen "$1" || return 0
+	messdatei_passend "$root/stempel/$1.abdeckung" "$1" "$2"
 }
 
 # Arbeitsdateien eines Aufrufs; der Aufruf raeumt sie beim Ende ab.
@@ -397,7 +435,8 @@ plan() {
 			ENTSCHEIDUNG[$kennung]="nicht-stempelbar"
 		else
 			stempel_lesen "$root/stempel/$kennung" "$kennung"
-			if [ -n "$STEMPEL_HASH" ] && [ "$STEMPEL_HASH" = "${H[$kennung]}" ] && bericht_vorhanden "$kennung"; then
+			if [ -n "$STEMPEL_HASH" ] && [ "$STEMPEL_HASH" = "${H[$kennung]}" ] && bericht_vorhanden "$kennung" &&
+				messung_vorhanden "$kennung" "$STEMPEL_HASH"; then
 				ENTSCHEIDUNG[$kennung]="uebernommen"
 				passend+=("$kennung")
 			else
@@ -458,12 +497,13 @@ ergebnis() {
 }
 
 
-# loeschen <kennung> <entscheidung> <hash> <grund>: entfernt einen vorhandenen Stempel samt Berichtsdateien und nennt
+# loeschen <kennung> <entscheidung> <hash> <grund>: entfernt einen vorhandenen Stempel samt Berichts- und Messdatei und nennt
 # Einheit und Stempel, bei der Stichprobe mit dem Hash, der zugleich der des Stempels ist.
 loeschen() {
 	local was="$1" stempel="stempel/$1" datei vorhanden=0 fehler=0
 	[ "$2" != stichprobe ] || was="Stichprobe $1" stempel="stempel/$1 ($3)"
-	for datei in "$root/stempel/$1" "$root/stempel/$1.bericht.json" "$root/stempel/$1.bericht.xml"; do
+	for datei in "$root/stempel/$1" "$root/stempel/$1.bericht.json" "$root/stempel/$1.bericht.xml" \
+		"$root/stempel/$1.abdeckung"; do
 		if [ -e "$datei" ] || [ -L "$datei" ]; then
 			vorhanden=1
 			rm -f "$datei" || fehler=1
@@ -516,19 +556,19 @@ fehlabschluss() {
 	local kennung="$1" hash="$3"
 	stempel_lesen "$root/stempel/$kennung" "$kennung"
 	if [[ "$hash" =~ ^[0-9a-f]{64}$ ]] && [ -n "$STEMPEL_HASH" ] &&
-		[ "$STEMPEL_HASH" != "$hash" ] && bericht_vorhanden "$kennung"; then
+		[ "$STEMPEL_HASH" != "$hash" ] && bericht_vorhanden "$kennung" && messung_vorhanden "$kennung" "$STEMPEL_HASH"; then
 		echo "stempel: $kennung Altbeleg $STEMPEL_HASH bleibt erhalten (Plan $hash, Gradle-Exit $4)"
 	else
 		loeschen "$kennung" "$2" "$hash" "Gradle-Exit $4"
 	fi
 }
 
-# stempel_ablage <ziel> [<kennung> <hash> <frischer-bericht-oder-leer>]...: publiziert Gruppen und Abschlussstatus.
-# Beim Ersetzen einer Gruppe ist der Stempel abwesend, bis beide neuen Berichte vollständig abgelegt sind.
+# stempel_ablage <ziel> [<kennung> <hash> <frischer-bericht-oder-leer> <messdatei-oder-leer>]...: publiziert Gruppen
+# und Abschlussstatus. Beim Ersetzen einer Gruppe ist der Stempel abwesend, bis Berichte und Messdatei abgelegt sind.
 # Vor der ersten Änderung einer Gruppe steht ihre Kennung im Entzug. Die Freigabe endet mit dem atomaren Verschieben
 # der Vormerkungen in die Ablage auf demselben Dateisystem. Ohne diese Freigabe entzieht der nächste Plan die Gruppen.
 stempel_ablage() (
-	local ziel="$1" kennung hash frisch gruppe ablage rc entzug_angelegt=0
+	local ziel="$1" kennung hash frisch messung gruppe ablage rc entzug_angelegt=0
 	shift
 	ablage="$(mktemp -d "$root/build/stempel/.abschluss.XXXXXX")" || die "mktemp fuer die Beleggruppen scheitert"
 	trap '
@@ -540,8 +580,8 @@ stempel_ablage() (
 	' EXIT
 	trap 'die "Beleggruppe oder Abschlussstatus konnte nicht abgelegt werden"' ERR
 	while [ "$#" -gt 0 ]; do
-		kennung="$1" hash="$2" frisch="$3"
-		shift 3
+		kennung="$1" hash="$2" frisch="$3" messung="$4"
+		shift 4
 		[[ "$hash" =~ ^[0-9a-f]{64}$ ]] || die "$kennung: kein gueltiger Hash im Plan"
 		gruppe="$ablage/$kennung"
 		mkdir "$gruppe"
@@ -549,6 +589,7 @@ stempel_ablage() (
 			cp "$frisch/contract-test.json" "$gruppe/bericht.json"
 			cp "$frisch/contract-test.xml" "$gruppe/bericht.xml"
 		fi
+		[ -z "$messung" ] || cp "$messung" "$gruppe/abdeckung"
 		printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$gruppe/stempel"
 	done
 	mkdir "$ENTZUG"
@@ -563,6 +604,8 @@ stempel_ablage() (
 			mv "$gruppe/bericht.json" "$root/stempel/$kennung.bericht.json"
 			mv "$gruppe/bericht.xml" "$root/stempel/$kennung.bericht.xml"
 		fi
+		rm -f "$root/stempel/$kennung.abdeckung"
+		[ ! -f "$gruppe/abdeckung" ] || mv "$gruppe/abdeckung" "$root/stempel/$kennung.abdeckung"
 		mv "$gruppe/stempel" "$root/stempel/$kennung"
 	done
 	[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
@@ -596,15 +639,37 @@ berichte_ablage() {
 	return "$fehler"
 }
 
+# messung_frisch <lauf> <kennung> <task> <hash> <status>: bei PASS einer gemessenen Einheit die Messdatei aus Kopf
+# und Textform des Test-Tasks unter <lauf>/abdeckung/<kennung>; ohne Textform ERROR. Gibt den Status aus.
+messung_frisch() {
+	local lauf="$1" kennung="$2" task="$3" hash="$4" projekt text
+	if [ "$5" != PASS ] || ! gemessen "$kennung"; then
+		echo "$5"
+		return 0
+	fi
+	projekt="${task%:*}" && projekt="${projekt##*:}"
+	text="$lauf/arbeit/$projekt-${task##*:}/abdeckung.txt"
+	if [ ! -f "$text" ] || [ -L "$text" ]; then
+		echo "stempel: Textform der Messung unter $text fehlt" >&2
+		echo ERROR
+		return 0
+	fi
+	mkdir -p "$lauf/abdeckung" || return 1
+	{ printf 'format %s\neinheit %s\nhash %s\n' "$FORMAT" "$kennung" "$hash" && cat "$text"; } \
+		>"$lauf/abdeckung/$kennung" || return 1
+	echo PASS
+}
+
 # abschluss <lauf> <rc>: bewertet den vollständigen Plan und entwertet Belege vor der Ablage der Diagnoseberichte.
 # build/stempel/einheiten und build/stempel/saetze halten die Einheiten und den Plan der Sätze für ihre Targets.
 abschluss() {
 	local lauf="$1" rc="$2" kennung task verz entscheidung hash grund status rot=0 uebernommen=0 stempelbar=0
-	local modul frisch ziel einheiten="" saetze="" ausgabefehler=0
-	local -a stichprobe=() neu=() berichte=()
+	local modul frisch ziel einheiten="" saetze="" messungen="" ausgabefehler=0 datei
+	local -a stichprobe=() neu=() berichte=() ungestempelt=()
 	ziel="$root/build/reports/contract-test"
 	rm -f "$ziel/laufstatus" || ausgabefehler=1
 	rm -rf "$ziel" || ausgabefehler=1
+	rm -rf "$ABDECKUNG" || ausgabefehler=1
 	[ -f "$lauf/plan" ] || die "kein Plan — die Hash-Funktion oder der Gradle-Lauf davor scheiterte (Gradle-Exit $rc)"
 	if entzug_offen; then die "offener Belegentzug — make test"; fi
 	bericht_init
@@ -622,6 +687,10 @@ abschluss() {
 			if [ -n "$modul" ]; then
 				berichte+=("$modul" "$modul $kennung uebernommen $hash PASS" PASS
 					"$root/stempel/$kennung.bericht.json" "$root/stempel/$kennung.bericht.xml")
+			fi
+			if gemessen "$kennung"; then
+				printf -v messungen '%s%s\tuebernommen\t%s\tPASS\tstempel/%s.abdeckung\n' "$messungen" "$kennung" "$hash" \
+					"$kennung"
 			fi
 			continue
 		fi
@@ -643,6 +712,17 @@ abschluss() {
 			berichte+=("$modul" "$modul $kennung $entscheidung $hash $status" "$status"
 				"$frisch/contract-test.json" "$frisch/contract-test.xml")
 		fi
+		status="$(messung_frisch "$lauf" "$kennung" "$task" "$hash" "$status")" || die "Messdatei von $kennung scheitert"
+		MESSUNG=""
+		[ ! -f "$lauf/abdeckung/$kennung" ] || [ "$status" != PASS ] || MESSUNG="$lauf/abdeckung/$kennung"
+		if gemessen "$kennung"; then
+			datei="stempel/$kennung.abdeckung"
+			if [ "$entscheidung" = nicht-stempelbar ]; then
+				datei="build/stempel/abdeckung/$kennung.abdeckung"
+				[ -z "$MESSUNG" ] || ungestempelt+=("$MESSUNG")
+			fi
+			printf -v messungen '%s%s\t%s\t%s\t%s\t%s\n' "$messungen" "$kennung" "$entscheidung" "$hash" "$status" "$datei"
+		fi
 		case "$entscheidung" in
 		nicht-stempelbar) echo "stempel: $kennung nicht stempelbar ($grund) $status" || ausgabefehler=1 ;;
 		*) echo "stempel: $kennung $entscheidung $status ($hash)" || ausgabefehler=1 ;;
@@ -652,7 +732,9 @@ abschluss() {
 		elif [ "$entscheidung" = stichprobe ] && [ "$status" != PASS ]; then
 			loeschen "$kennung" "$entscheidung" "$hash" "ist $status" || ausgabefehler=1
 		elif [ "$entscheidung" = gelaufen ] && [ "$status" = PASS ]; then
-			neu+=("$kennung" "$hash" "$frisch")
+			neu+=("$kennung" "$hash" "$frisch" "$MESSUNG")
+		elif [ "$entscheidung" = stichprobe ] && [ "$status" = PASS ] && [ -n "$MESSUNG" ]; then
+			neu+=("$kennung" "$hash" "$frisch" "$MESSUNG")
 		fi
 		[ "$status" = PASS ] || rot=1
 	done <"$lauf/plan"
@@ -675,11 +757,29 @@ abschluss() {
 	printf '%s\n' "$rot" >"$ziel/laufstatus.neu" || die "Abschlussstatus konnte nicht vorbereitet werden"
 	if [ "$rot" -eq 0 ]; then
 		stempel_ablage "$ziel" "${neu[@]}"
+		messung_ablage "$lauf" "$messungen" "${ungestempelt[@]}" || die "Herkunft der Messung konnte nicht abgelegt werden"
 	else
 		[ ! -d "$ziel/laufstatus" ] || die "Abschlussstatus ist ein Verzeichnis"
 		mv "$ziel/laufstatus.neu" "$ziel/laufstatus" || die "Abschlussstatus konnte nicht abgelegt werden"
 	fi
 	return "$rot"
+}
+
+# messung_ablage <lauf> <herkunft> [<messdatei einer nicht stempelbaren Einheit>]...: build/stempel/abdeckung/ mit
+# herkunft, module, werkzeug und den Messdateien nicht stempelbarer Einheiten; herkunft entsteht zuletzt.
+messung_ablage() {
+	local lauf="$1" herkunft="$2" datei
+	shift 2
+	mkdir -p "$ABDECKUNG" || return 1
+	for datei in "$@"; do
+		cp "$datei" "$ABDECKUNG/${datei##*/}.abdeckung" || return 1
+	done
+	if [ -d "$lauf/abdeckung-module" ]; then
+		cat "$lauf/abdeckung-module"/* | LC_ALL=C sort >"$ABDECKUNG/module" || return 1
+	fi
+	[ ! -f "$lauf/abdeckung-werkzeug" ] || cp "$lauf/abdeckung-werkzeug" "$ABDECKUNG/werkzeug" || return 1
+	printf '%s' "$herkunft" >"$ABDECKUNG/herkunft.neu" || return 1
+	mv "$ABDECKUNG/herkunft.neu" "$ABDECKUNG/herkunft"
 }
 
 # satz <kennung>: rechnet den Hash des Fixture-Satzes, uebernimmt bei passendem Stempel, faehrt sonst sein Skript und
@@ -734,6 +834,31 @@ satz() {
 	esac
 }
 
+# messdatei_form <datei> <kennung> <hash>: Kopf format 1, einheit, hash, dann je Zeile
+# `klasse <16 Hex> <Name> <Proben aus 0 und 1 mit mindestens einer 1>`, streng aufsteigend nach Name, dann Kennung, in
+# Byte-Ordnung; meldet die erste abweichende Zeile.
+messdatei_form() {
+	LC_ALL=C awk -v k="$2" -v h="$3" -v f="$FORMAT" -v d="stempel/${1##*/}" '
+		function fehler(grund) { printf "stempel-check: %s Zeile %d: %s\n", d, NR, grund > "/dev/stderr"; schlecht = 1; exit 1 }
+		NR == 1 { if ($0 != "format " f) fehler("nicht format " f); next }
+		NR == 2 { if ($0 != "einheit " k) fehler("nicht einheit " k); next }
+		NR == 3 { if ($0 != "hash " h) fehler("nicht der Hash des Stempels"); next }
+		{
+			n = split($0, t, " ")
+			if ($0 !~ /^klasse [0-9a-f]+ [^ ]+ [01]*1[01]*$/ || n != 4 || length(t[2]) != 16)
+				fehler("keine Klasse mit ausgefuehrter Probe")
+			if (NR > 4 && (t[3] < name || (t[3] == name && t[2] <= id))) fehler("nicht in Byte-Ordnung")
+			name = t[3]; id = t[2]
+		}
+		END {
+			if (!schlecht && NR < 3) {
+				printf "stempel-check: %s: Kopf unvollstaendig\n", d > "/dev/stderr"
+				exit 1
+			}
+		}
+	' "$1"
+}
+
 check() {
 	local datei kennung k befund=0 gut
 	local liste="$root/build/stempel/einheiten"
@@ -745,6 +870,25 @@ check() {
 		[ -e "$datei" ] || [ -L "$datei" ] || continue
 		kennung="${datei##*/}"
 		case "$kennung" in
+		*.abdeckung)
+			k="${kennung%.abdeckung}"
+			if ! gemessen "$k" || ! grep -qxF -- "$k" "$liste"; then
+				echo "stempel-check: stempel/$kennung gehoert zu keiner gemessenen Einheit des letzten make test" >&2
+				befund=1
+				continue
+			fi
+			stempel_lesen "$root/stempel/$k" "$k"
+			if [ -z "$STEMPEL_HASH" ]; then
+				echo "stempel-check: stempel/$kennung ohne gueltigen Stempel stempel/$k" >&2
+				befund=1
+			elif [ -L "$datei" ] || [ ! -f "$datei" ]; then
+				echo "stempel-check: stempel/$kennung ist keine regulaere Datei" >&2
+				befund=1
+			elif ! messdatei_form "$datei" "$k" "$STEMPEL_HASH"; then
+				befund=1
+			fi
+			continue
+			;;
 		*.bericht.json | *.bericht.xml)
 			k="${kennung%.bericht.*}"
 			gut=1

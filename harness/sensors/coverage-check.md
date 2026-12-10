@@ -1,0 +1,57 @@
+# `make coverage-check` — hält die Zeilenabdeckung der Hauptquellen je Modul über seiner Untergrenze
+
+## Vertrag
+
+Rot heißt: Ein Modul mit Hauptcode deckt weniger Zeilen, als seine Untergrenze in `tools/repo/coverage/untergrenzen.txt`
+verlangt (Exit 1); die Ausgabe nennt Modul, Ist und Untergrenze. Exit 2 heißt Werkzeugfehler oder ungültiger
+Prüfaufbau, nie grün: Herkunft, Module, Werkzeug oder Konfiguration fehlen oder sind unlesbar, die Konfiguration
+folgt nicht ihrer Form, ein anderes Modul als `blf-testing` und `open-iam-testing` trägt `testkit`, die Herkunft nennt
+keine Einheit, eine gemessene Einheit ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf,
+eine Messdatei ist unlesbar, eine Klassen-Kennung passt nicht zur übersetzten Klasse, eine Klasse liegt in zwei Modulen,
+ein Modul mit Hauptcode hat keinen Eintrag oder ein Eintrag kein Modul mit Hauptcode. Exit-Codes nach
+[`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Vertrag, Messdatei
+und Bericht nach [`SPEC-537`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 8), Ziel
+[`SPEC-538`](../../spec/specification.md#3-defaults-und-konstanten), Untergrenzen und Regel
+[`SPEC-539`](../../spec/specification.md#3-defaults-und-konstanten); Entscheidung
+[ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
+
+`make coverage-check` steht in `make gates` nach `make test` und fährt keinen Test. Gemessen wird in den Test-Tasks von
+`make test`, allein auf dem Übersetzungsziel jedes Projekts; der Lauf legt die Messdatei `stempel/<Kennung>.abdeckung`
+neben den Stempel, eine übernommene Einheit liefert ihre
+([`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6 Satz 2). Ausgewertet wird
+mit `openiam.abdeckung.Abdeckung` aus `build-logic`, ohne Gradle, mit dem JDK und dem Klassenpfad, die `make test`
+unter `build/stempel/abdeckung/werkzeug` ablegt.
+
+Bericht unter `build/reports/coverage-check/`
+([`SPEC-081`](../../spec/specification.md#spec-081--ci-gates-und-reports)): je Modul eine Zeile auf stdout,
+`coverage-check.json`, `coverage-check.xml` (JUnit) und `roh.txt` der Auswertung.
+
+## Untergrenzen
+
+Die Untergrenze ist das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0. Anheben schreibt
+`SPEC-539` und die Konfiguration fort; Senken braucht eine ADR (`AGENTS.md` §3.6). Ergibt die Regel eine höhere
+Untergrenze als die geltende, nennt die Ausgabe sie als Hinweis, Exit 0. Die Zeile der Konfiguration und der Code-Span
+in `SPEC-539` hält der Pin `coverage-line-floor` des Moduls `pinsync` von `make docs-check` gleich. `blf-testing` und
+`open-iam-testing` tragen `testkit`: ihr `src/main` ist Testcode, sie werden berichtet, nicht geprüft. Die Menge ist
+geschlossen; `testkit` an jedem anderen Modul endet mit Exit 2, eine weitere Ausnahme braucht eine ADR.
+
+## Beispiele
+
+`make coverage-fixtures` ist der Fixture-Satz `fixtures-coverage-check`: Zwei Beispielmodule unter
+`tools/repo/coverage/fixtures/quelle/` werden übersetzt, mit dem Agent gefahren und umgewandelt; dann fährt das Gate
+mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr. 9. Ein passender Stempel wird
+übernommen.
+
+## Grenze
+
+- Die Durchstiche messen nicht. Für `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung`
+  hält das Gate die Untergrenze aus den Tests ohne Testumgebung — eine Sperrklinke, kein Maß ihrer Prüfung.
+- Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht.
+- Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre Einheit trifft oder ein Eingang
+  sich ändert; `make stempel-check` prüft nur ihre Form.
+- Abdeckung sagt, dass Code lief, nicht, dass ein Test einen Fehler darin fände.
+- Das erste Element des Klassenpfads in `build/stempel/abdeckung/werkzeug` ist die Kopie von `build-logic.jar` im
+  Cache von Gradle, eine interne Lage, die jedes `make test` neu schreibt. Fehlt sie bei einem einzeln gerufenen
+  `make coverage-check` (Cache bereinigt, anderer Arbeitsbaum), endet das Gate mit Exit 2, nie grün.
+- Für `build-logic` und die Skripte dieses Gates gilt keine Grenze der Zeilenlänge; die Grenze von 120 Zeichen des
+  Reviews gilt allein für `src/main` unter `blf/` und `iam/`.

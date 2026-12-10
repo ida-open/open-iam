@@ -156,6 +156,19 @@ port-signaturen-schreiben: ## Signaturstand der Port-Module aus dem Quelltext er
 
 GATE_CHECKS += port-signaturen-check
 
+# Abdeckung der Hauptquellen (SPEC-537 bis SPEC-539; ADR-0099). Gemessen wird in den Test-Tasks von make test; das Gate
+# faehrt nichts, es wertet die Messdateien aus, die tools/repo/stempel.sh aus dem Lauf oder neben dem Stempel nennt.
+.PHONY: coverage-check coverage-fixtures
+
+coverage-check: ## Zeilen je Modul aus den Messdateien der Test-Tasks gegen die Untergrenzen, Bericht in build/reports — in gates
+	@bash tools/repo/coverage-check.sh
+
+coverage-fixtures: ## Die Beispiele von coverage-check in einem Lauf; passender Stempel wird uebernommen — in gates
+	@bash tools/repo/stempel.sh satz fixtures-coverage-check
+
+coverage-check: | test
+GATE_CHECKS += coverage-check coverage-fixtures
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.
@@ -176,8 +189,8 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 	@git config merge.stempel.name "stempel/: eigene Seite behalten"
 	@git config merge.stempel.driver true
 
-stempel-check: | test architecture-fixtures solid-fixtures $(TOOL_CHECKS)
-architecture-fixtures solid-fixtures: | test
+stempel-check: | test architecture-fixtures solid-fixtures coverage-fixtures $(TOOL_CHECKS)
+architecture-fixtures solid-fixtures coverage-fixtures: | test
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 

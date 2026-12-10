@@ -1,0 +1,31 @@
+Stand: 7310470ad, 2026-12-10T12:58Z
+Im Cache unter org.jacoco: org.jacoco.agent org.jacoco.ant org.jacoco.build org.jacoco.core org.jacoco.report 
+== agent
+agent: org.jacoco.agent-0.8.15.jar
+Exit 0
+== core
+core: org.jacoco.core-0.8.15.jar
+core: asm-commons-9.10.1.jar
+core: asm-tree-9.10.1.jar
+core: asm-9.10.1.jar
+Exit 0
+== report
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':report' (registered in build file 'build.gradle.kts').
+> Dependency verification failed for configuration ':detachedConfiguration1'
+  2 artifacts failed verification:
+    - org.jacoco.report-0.8.15.jar (org.jacoco:org.jacoco.report:0.8.15) from repository MavenRepo
+    - org.jacoco.report-0.8.15.pom (org.jacoco:org.jacoco.report:0.8.15) from repository MavenRepo
+Exit 1
+== ant
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':ant' (registered in build file 'build.gradle.kts').
+> Dependency verification failed for configuration ':detachedConfiguration1'
+  4 artifacts failed verification:
+    - org.jacoco.ant-0.8.15.jar (org.jacoco:org.jacoco.ant:0.8.15) from repository MavenRepo
+    - org.jacoco.ant-0.8.15.pom (org.jacoco:org.jacoco.ant:0.8.15) from repository MavenRepo
+    - org.jacoco.report-0.8.15.jar (org.jacoco:org.jacoco.report:0.8.15) from repository MavenRepo
+    - org.jacoco.report-0.8.15.pom (org.jacoco:org.jacoco.report:0.8.15) from repository MavenRepo
+Exit 1

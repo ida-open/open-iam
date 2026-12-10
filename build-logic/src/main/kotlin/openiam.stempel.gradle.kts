@@ -5,16 +5,53 @@
 // nur, wenn der Plan ihn nicht uebernimmt, und laeuft in einem leeren Verzeichnis unter <lauf>/arbeit/.
 // Jeder Test-Task erhaelt OPENIAM_CONTRACT_BERICHT = <arbeit>/bericht; ContractGateTest von blf-testing und
 // open-iam-testing schreibt dort den Bericht von make contract-test, stempel.sh abschluss legt ihn neben den Stempel.
-// Kopplung: Zeilenform von Huelle und Plan in tools/repo/stempel.sh (Funktion plan), Pfad des Berichts in
-// stempel.sh (Funktion abschluss).
+// Abdeckung (ADR-0099): Unter make test misst der Agent von JaCoCo allein am Task `test`, dem Test-Task auf dem
+// Uebersetzungsziel; der Agent jedes anderen Test-Tasks ist aus. Nach dem Lauf wandelt openiam.abdeckung.Abdeckung die
+// Ausfuehrungsdaten in <arbeit>/abdeckung.txt. stempelHuelle schreibt <lauf>/abdeckung-module/<projekt> (Name und
+// Klassenverzeichnisse des Quellsatzes main), Task abdeckungWerkzeug am Wurzelprojekt <lauf>/abdeckung-werkzeug (JDK,
+// Klassenpfad der Auswertung, Agent); ohne make test loest er allein seine Konfiguration auf (gradle.sh fetch, checksums).
+// Kopplung: Zeilenform von Huelle und Plan in tools/repo/stempel.sh (Funktion plan), Pfad des Berichts, der Textform
+// und der Listen in stempel.sh (Funktion abschluss).
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 
 val lauf: File? = providers.gradleProperty("openiam.stempel.lauf").orNull?.let(::File)
 
-if (lauf != null && project == rootProject) {
-    tasks.register<Exec>("stempelPlan") {
-        workingDir = rootDir
-        commandLine("bash", rootDir.resolve("tools/repo/stempel.sh").path, "plan", lauf.path)
+val katalog = the<VersionCatalogsExtension>().named("libs")
+val jacocoVersion = katalog.findVersion("jacoco").get().requiredVersion
+
+if (project == rootProject) {
+    val werkzeug = configurations.create("abdeckungWerkzeug") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+    }
+    dependencies.addProvider(werkzeug.name, katalog.findLibrary("jacoco-core").get())
+    dependencies.addProvider(werkzeug.name, katalog.findLibrary("jacoco-agent").get())
+    val ziel = lauf?.resolve("abdeckung-werkzeug")
+    val abdeckungWerkzeug = tasks.register("abdeckungWerkzeug") {
+        outputs.upToDateWhen { false }
+        doLast {
+            val dateien = werkzeug.resolve().sortedBy { it.name }
+            val agent = dateien.single { it.name == "org.jacoco.agent-$jacocoVersion.jar" }
+            val programm = File(openiam.abdeckung.Abdeckung::class.java.protectionDomain.codeSource.location.toURI())
+            val klassenpfad = listOf(programm) + dateien.filter { it != agent }
+            if (ziel != null) {
+                ziel.parentFile.mkdirs()
+                ziel.writeText(
+                    "java\t${System.getProperty("java.home")}\n" +
+                        "klassenpfad\t${klassenpfad.joinToString(File.pathSeparator) { it.path }}\n" +
+                        "agent\t${agent.path}\n",
+                )
+            }
+        }
+    }
+    if (lauf != null) {
+        tasks.register<Exec>("stempelPlan") {
+            dependsOn(abdeckungWerkzeug)
+            workingDir = rootDir
+            commandLine("bash", rootDir.resolve("tools/repo/stempel.sh").path, "plan", lauf.path)
+        }
     }
 }
 
@@ -32,6 +69,7 @@ if (lauf != null && project != rootProject) {
             .map { configurations.getByName(it).incoming.resolutionResult }
         val einheiten = tasks.withType<Test>().matching { Regex("test|testJdk[0-9]+").matches(it.name) }
         val ziel = lauf.resolve("huelle/$projektName")
+        val modulZiel = lauf.resolve("abdeckung-module/$projektName")
 
         val huelle = tasks.register("stempelHuelle") {
             outputs.upToDateWhen { false }
@@ -53,9 +91,35 @@ if (lauf != null && project != rootProject) {
                 }
                 ziel.parentFile.mkdirs()
                 ziel.writeText(zeilen.joinToString("\n", postfix = "\n"))
+                val klassen = sourceSets.getByName("main").output.classesDirs.files
+                    .map { it.relativeTo(wurzel).invariantSeparatorsPath }
+                modulZiel.parentFile.mkdirs()
+                modulZiel.writeText((listOf(projektName) + klassen).joinToString("\t", postfix = "\n"))
             }
         }
         rootProject.tasks.named("stempelPlan") { dependsOn(huelle) }
+
+        apply(plugin = "jacoco")
+        extensions.configure<JacocoPluginExtension> { toolVersion = jacocoVersion }
+        tasks.withType<Test>().configureEach {
+            val gemessen = name == "test"
+            val arbeit = lauf.resolve("arbeit/$projektName-$name")
+            extensions.configure<JacocoTaskExtension> {
+                isEnabled = gemessen
+                destinationFile = arbeit.resolve("abdeckung.exec")
+                includes = listOf("io.github.pt9912.openiam.*")
+            }
+            if (gemessen) {
+                val testKlassen = testClassesDirs
+                doLast {
+                    openiam.abdeckung.Abdeckung.umwandeln(
+                        arbeit.resolve("abdeckung.exec").toPath(),
+                        arbeit.resolve("abdeckung.txt").toPath(),
+                        testKlassen.files.map { it.toPath() },
+                    )
+                }
+            }
+        }
 
         val plan = lauf.resolve("plan")
         einheiten.configureEach {

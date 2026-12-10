@@ -35,3 +35,4 @@ od|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run
 head|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
 seq|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
 sleep|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (run.sh, kein Gate)|Genutzt wird POSIX-Verhalten, jede Version genuegt
+python3|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (parse.py, probe.py, lauf.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Die Version ist nicht festgelegt

@@ -1,0 +1,5 @@
+format 1
+einheit test-open-iam-provisioning-types-jdk21
+hash 893fae02b9b8067fec6c92edd690be7899b58367ba69cf204fd337790bb39c28
+klasse 9a53bd20987ea5cc io/github/pt9912/openiam/iam/types/provisioning/AccountState 100111
+klasse 4bf3b8051594ab74 io/github/pt9912/openiam/iam/types/provisioning/ProvisioningTypeModule 111

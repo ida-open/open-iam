@@ -1,0 +1,28 @@
+format 1
+einheit test-open-iam-identity-jdk21
+hash 0c6a0b4417a2777b8c1254a1905914338325a16ef0341fed32271637e76a2328
+klasse ccdd1dbee64a3fc3 io/github/pt9912/openiam/blf/api/LockMode 100011
+klasse e74f58964817d526 io/github/pt9912/openiam/blf/api/ObjectChange 111100000000000000000
+klasse e59c5233974801e1 io/github/pt9912/openiam/blf/api/ObjectInstance 110110000000000000000000000000000000000
+klasse 3a79af38752431e7 io/github/pt9912/openiam/blf/api/Record 11100000000000
+klasse 89b64037c0f40a40 io/github/pt9912/openiam/blf/api/RelationInstance 110111100000000000000000000000000000000
+klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001000000000011
+klasse 1113e0dfa58656a8 io/github/pt9912/openiam/blf/api/TenantId$Companion 1001
+klasse 76c4c031d3a83394 io/github/pt9912/openiam/blf/api/TransactionScope$Tenant 11000000000000
+klasse c5bcefbbbd6cda9c io/github/pt9912/openiam/blf/api/TypedValue$Bool 1000000000000
+klasse c2a0cf92782bf72b io/github/pt9912/openiam/blf/api/TypedValue$Integer 1000000000000
+klasse 66e6ffa88871ac4a io/github/pt9912/openiam/blf/api/TypedValue$Text 11100000010001
+klasse 4e61a7749ac1a661 io/github/pt9912/openiam/iam/api/DirectoryLifecycle 110000000000000000001
+klasse 6b1f8588e700a908 io/github/pt9912/openiam/iam/api/DirectoryReason 111011
+klasse 442f017bed4b2350 io/github/pt9912/openiam/iam/api/DirectoryState 111011
+klasse 5d9751a6d1739ee3 io/github/pt9912/openiam/iam/domain/IdentityKind 100011
+klasse f1a4f55a90d58040 io/github/pt9912/openiam/iam/domain/IdentityLifecycle 1100011111110001110000110001011111111100000000000000000000000000000000000001
+klasse d34ba5e6003e2993 io/github/pt9912/openiam/iam/domain/IdentityLifecycle$Companion 1111
+klasse 38ebb02bc0f7b661 io/github/pt9912/openiam/iam/domain/LifecycleReason 100011
+klasse 8a667998960f0c7b io/github/pt9912/openiam/iam/domain/LifecycleState 100011
+klasse 4d298565bd55b9a2 io/github/pt9912/openiam/iam/identity/IdentityLifecycleRecorder 11111100100111111100001
+klasse ba62dc2c5eadee85 io/github/pt9912/openiam/iam/identity/IdentityLifecycleRecorder$Companion 111111111111111
+klasse 768eadf03eb7b58c io/github/pt9912/openiam/iam/identity/PrincipalRecordsKt 0000000001100
+klasse 81dfad50877cdf39 io/github/pt9912/openiam/iam/identity/RecordIdentityDirectory 111111101111111111111111111000000000000000000000000000000000000001110000000000000001
+klasse 8f22e36776918b78 io/github/pt9912/openiam/iam/identity/RecordIdentityDirectory$Companion 11
+klasse d39e4392bd128fee io/github/pt9912/openiam/iam/identity/RecordIdentityDirectoryKt 111111

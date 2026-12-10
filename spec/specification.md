@@ -5615,6 +5615,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-533` | `ISSUER_REJECTION_LIMIT` | 100 (ganze Zahl, mindestens 1), konfigurierbar | Zahl der Abweisungen je Aussteller und Zeitfenster, die einzeln im Audit der Installation stehen; die weiteren gehen in das Sammelereignis ein (SPEC-352 Nr. 7); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze 1 ist eine Lesart der Spezifikation, eine Obergrenze gibt es nicht (SPEC-352 Nr. 7 k)) |
 | `SPEC-534` | `ISSUER_REJECTION_WINDOW` | 1 h (mehr als 0), konfigurierbar | Dauer des Zeitfensters je Aussteller, für das `ISSUER_REJECTION_LIMIT` gilt (SPEC-352 Nr. 7 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze „mehr als 0“ ist eine Lesart der Spezifikation |
 | `SPEC-536` | `ISSUER_REJECTION_CHECK_INTERVAL` | 60 s; fest, nicht konfigurierbar | Abstand, in dem die Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` fällige Sammelereignisse sucht (SPEC-352 Nr. 7 g)); Lesart der Spezifikation: Das Lastenheft nennt keinen Abstand, und ein fester Wert trägt, weil ein Sammelereignis höchstens um ihn nach dem Ende des Fensters steht |
+| `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls (SPEC-537 Anm. 8); keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
+| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 90, blf-archive-postgresql 0, blf-catalog 75, blf-engine 60, blf-model 75, blf-persistence-postgresql 20, blf-policy 15, blf-process 65, blf-rules 85, blf-security 25, blf-testing testkit, open-iam-access 55, open-iam-access-types 95, open-iam-api 70, open-iam-connector-keycloak 95, open-iam-domain 70, open-iam-identity 5, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 15` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort; Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -7839,7 +7841,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 |---|---|---|
 | `SPEC-022` | `make architecture-check` | Das eine Gate für Zyklen, Importverbote und Modulgrenzen: Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter (Regeln und Umfang: SPEC-076, SPEC-111; die Regeln der hexagonalen Struktur: SPEC-279) |
 | `SPEC-023` | `make docs-check` | Links und Anker lösen auf; jede `LH-*`-Kennung außerhalb ihrer Definition trägt einen Link auf das Lastenheft; Referenz-Richtung der Spec-Straten (Spezifikation und Sicht nennen keine ADR, keinen Slice, keine Welle); Pfadangaben lösen auf. Das Gate prüft die Auflösung der Entscheidungs- und `LH-`-Kennungen; die Auflösung von `SPEC-*`- und `ARC-*`-Kennungen und die Pflichtabschnitte der Spec-Dateien prüft es nicht |
-| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8); einen Test-Task mit passendem Stempel übernimmt der Lauf, statt ihn zu fahren (SPEC-513); die Test-Tasks von `blf-testing` und `open-iam-testing` legen den Bericht von `make contract-test` ab (SPEC-081) |
+| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8); einen Test-Task mit passendem Stempel übernimmt der Lauf, statt ihn zu fahren (SPEC-513); die Test-Tasks von `blf-testing` und `open-iam-testing` legen den Bericht von `make contract-test` ab (SPEC-081); die gemessenen Einheiten (SPEC-537 Nr. 1) legen ihre Messdatei ab |
 | `SPEC-036` | `make conformance-check` | Gleiche Fixtures in der Basiskomposition und in jeder weiteren Komposition; kanonische fachliche Ergebnisse identisch; Timeout und Diff als Fehler; der Lauf gegen eine weitere Komposition findet in jedem Release je weiterer Komposition der Referenzanwendung statt (SPEC-121 Nr. 3) |
 | `SPEC-037` | `make embedded-smoke` | Lauf der Basiskomposition: Monolith ohne Kubernetes, Messaging-Broker und Temporal initialisieren, Commit/Crash-Recovery und lokale Port-Aufrufe prüfen |
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, gültige Prozessdefinitionen (SPEC-005 Nr. 2, SPEC-186 Nr. 1, SPEC-401), gültige `segregationRules` (SPEC-311 Nr. 1), unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
@@ -7847,8 +7849,9 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 | `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
-| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make contract-test`, `make stempel-check` | Anm. 6 |
+| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make contract-test`, `make stempel-check` | Anm. 6 |
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
+| `SPEC-537` | `make coverage-check`, `make coverage-fixtures` | Anm. 8 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -7862,7 +7865,8 @@ Konfiguration von d-check und ist die einzige Stelle, die sie nennt.
 
 Anm. 3: Das Modul `pinsync` von d-check läuft in `make docs-check`. Jeder Pin, den die Konfiguration von d-check für das
 Modul führt, hat in allen dort genannten Quellen denselben Wert. Pins sind die Image-Digests der SCIM-Testinstanz und
-ihres Prüfwerkzeugs (SPEC-221 Nr. 1); die Spezifikation ist eine ihrer Quellen. Ein abweichender Wert ist ein Befund
+ihres Prüfwerkzeugs (SPEC-221 Nr. 1) und die Zeile der Untergrenzen der Abdeckung (SPEC-539) mit
+`tools/repo/coverage/untergrenzen.txt`; die Spezifikation ist eine ihrer Quellen. Ein abweichender Wert ist ein Befund
 (`pinsync-mismatch`), ebenso eine Quelle, in der das Muster des Pins in keiner Zeile trifft (`pinsync-no-match`) oder in
 mehr als einer (`pinsync-ambiguous`); ein Muster, das nicht genau eine Zeile trifft, besteht nie still.
 
@@ -7900,8 +7904,9 @@ Anm. 6: Stempel je Prüfeinheit.
    Testumgebung (`test`, `testJdk<n>`), Kennung `test-<Name des Gradle-Projekts>-jdk<n>`; dazu je Gate ein
    Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`. Fixture-Sätze
    sind `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082), und
-   `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080); ein weiterer wird Einheit mit
-   seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
+   `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080), und
+   `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Nr. 9); ein weiterer wird Einheit
+   mit seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
    gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`, `make compose-pin-check`,
    `make architecture-check`, das Übersetzen aller Artefakte samt Quellsatz `durchstich`, `make durchstich`, jeder Test
    mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test mit Testumgebung und jeder
@@ -7919,6 +7924,12 @@ Anm. 6: Stempel je Prüfeinheit.
    JUnit XML, ohne Rechner und Zeit). Der Test-Task schreibt ihn in einen Unterordner seines Arbeitsverzeichnisses; der
    Lauf legt ihn mit dem Stempel ab, und nur ein Bericht mit Status `PASS` gehört zu einem Stempel. Ein Stempel ohne
    beide Berichtsdateien passt nicht: Die Einheit fährt. Auch diese Dateien schreibt allein der Lauf der Einheit.
+   **Messdatei der gemessenen Einheit:** Eine gemessene Einheit (SPEC-537 Nr. 1) trägt zum Stempel die Messdatei
+   `stempel/<Kennung>.abdeckung` (SPEC-537 Nr. 2); ein Stempel, dessen Messdatei fehlt, keine reguläre Datei ist oder im
+   Kopf eine andere Kennung oder einen anderen Hash nennt, passt nicht: Die Einheit fährt. Zur Beleggruppe einer
+   gemessenen Einheit gehört die Messdatei; was Satz 5 und 8 über die Berichtsdateien sagen, gilt für sie ebenso. Sie
+   ist kein Eingang einer Einheit. Trifft die Stichprobe (Satz 6) eine gemessene Einheit mit `PASS`, schreibt ihr Lauf
+   die Messdatei neu; eine Abweichung zur vorigen ist kein Befund.
 3. **Eingänge** einer Einheit: der Rahmen — `build-logic/`, `settings.gradle.kts`, `build.gradle.kts` und
    `gradle.properties` der Wurzel, `gradle/`, `gradlew`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
    `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk` —, die Hash-Funktion samt ihrer Eingangsliste
@@ -7936,6 +7947,10 @@ Anm. 6: Stempel je Prüfeinheit.
    `tools/repo/solid/fixtures/`, das Aufrufskript `tools/repo/solid-check.sh`, das Skript des Laufs
    `tools/repo/solid-fixtures.sh`, `tools/repo/gradle.sh` mit den Pins, die es liest (`gradle/libs.versions.toml`,
    `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`, `tools/repo/tool-pins.txt`), und
+   `tools/repo/stempel.sh`. Bei `fixtures-coverage-check`: die Auswertung unter `build-logic/`, die Beispiele unter
+   `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`, das Skript des Laufs
+   `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
+   `gradle/verification-metadata.xml`, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und
    `tools/repo/stempel.sh`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
@@ -7998,11 +8013,14 @@ Anm. 6: Stempel je Prüfeinheit.
    Rot (Exit 1) sind ein Stempel ohne Einheit — darunter einer für eine Prüfung, die nie gestempelt wird, und einer für
    eine entfernte Einheit —, ein anderes Ergebnis als `PASS`, ein unbekanntes oder fehlendes Feld und eine Kennung, die
    nicht dem Dateinamen gleicht. Dazu gehört eine Berichtsdatei (Satz 2) ohne Stempel ihrer Einheit, ohne ihre zweite
-   Datei, für eine andere Einheit als die zwei Testkit-Einheiten oder mit einem Status des Berichts außer `PASS`.
+   Datei, für eine andere Einheit als die zwei Testkit-Einheiten oder mit einem Status des Berichts außer `PASS`;
+   ebenso eine Messdatei ohne gültigen Stempel ihrer Einheit, für eine Einheit, die nicht gemessen ist, mit einem Kopf,
+   der nicht Kennung und Hash des Stempels nennt, oder mit einer Zeile, die nicht der Form nach SPEC-537 Nr. 2 folgt.
 9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
    Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
    Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
-   Eingang ändert; ebenso ein von Hand geänderter Bericht einer Testkit-Einheit neben passendem Stempel; ebenso
+   Eingang ändert; ebenso ein von Hand geänderter Bericht einer Testkit-Einheit oder eine von Hand geänderte Messdatei
+   neben passendem Stempel; ebenso
    eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
    `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in einer Projektquelle steht
    auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`. Einen Test-Task
@@ -8167,6 +8185,65 @@ oder Kompatibilität (Nr. 1).
    bleibt, was der Text der Port-Module nicht zeigt: wohin ein Name zeigt (ein Typ derselben Datei oder einer Bibliothek
    mit anderem Inhalt, Verhalten eines Typs aus einer Bibliothek oder dem JDK; ein umgelenkter Import ist als Zeile
    sichtbar), die Binärform und die Kotlin-Metadaten; sie prüft ab dem ersten Release SPEC-079.
+
+Anm. 8: Abdeckung der Hauptquellen.
+1. **Messung:** Gemessen wird mit JaCoCo in der Version aus `gradle/libs.versions.toml`, der Agent im Test-JVM, allein
+   unter `make test` (SPEC-513 Anm. 6 Satz 5). Je Gradle-Projekt misst allein die Einheit auf seinem Übersetzungsziel,
+   `test-<Projekt>-jdk<z>` mit `<z>` aus dem Eintrag des Projekts in `gradle/jvm-targets.properties`, sonst `default`;
+   die Einheiten der übrigen JDK fahren ohne Agent. Erfasst sind die Klassen unter `io.github.pt9912.openiam`.
+   Gegenstand sind die Hauptquellen (Quellsatz `main`, Kotlin und Java) jedes Projekts; Testquellen, der Quellsatz
+   `durchstich`, `build-logic` und Werkzeuge sind nie Gegenstand.
+2. **Messdatei:** Text in UTF-8 mit LF. Die ersten drei Zeilen sind `format 1`, `einheit <Kennung>` und
+   `hash <Eingangs-Hash der Einheit>`. Es folgt je Klasse mit mindestens einer ausgeführten Probe eine Zeile
+   `klasse <Klassen-Kennung> <Name> <Proben>`: die Kennung nach JaCoCo mit 16 Hex-Ziffern in Kleinbuchstaben, der
+   Name in der Form der JVM (`io/github/pt9912/openiam/...`), die Proben als Folge von `0` und `1`. Die Zeilen stehen
+   aufsteigend nach Name in Byte-Ordnung, bei gleichem Namen nach Kennung. Die Testklassen des Projekts fallen weg.
+   Die Datei trägt keine Sitzung, keinen Rechner und keine Zeit.
+3. **Herkunft:** Nach einem Lauf von `make test`, der alle Einheiten mit `PASS` abschließt, nennt
+   `build/stempel/abdeckung/herkunft` je gemessener Einheit Kennung, Entscheidung (`gelaufen`, `stichprobe`,
+   `uebernommen`, `nicht-stempelbar`), Hash (`-` ohne Stempel), Ergebnis und Pfad der Messdatei, durch Tabulator
+   getrennt. Die Messdatei einer nicht stempelbaren Einheit liegt unter `build/stempel/abdeckung/`, nicht unter
+   `stempel/`, mit dem Hash `-`. Daneben liegen die Klassenverzeichnisse des Quellsatzes `main` je Projekt (`module`)
+   und das Werkzeug der Auswertung (`werkzeug`). Der Test-Einstieg entfernt das Verzeichnis.
+4. **Auswertung:** `make coverage-check` läuft in `make gates` nach `make test` und fährt keinen Test. Es führt die
+   Messdateien der Herkunft zusammen — eine Probe gilt als ausgeführt, wenn eine Einheit sie ausführte — und zählt
+   gegen die Hauptklassen, die derselbe Lauf übersetzt hat, je Projekt Zeilen und Zweige, wie JaCoCo sie zählt. Ein
+   Projekt hat Hauptcode, wenn es mindestens eine Zeile zählt. Das Gate prüft die Zeilen gegen die Untergrenze nach
+   SPEC-539: Es hält sie, wenn gedeckte Zeilen mal 100 mindestens Untergrenze mal Zeilen gesamt sind.
+5. **Konfiguration:** `tools/repo/coverage/untergrenzen.txt`; Zeilen mit `#` und Leerzeilen zählen nicht. Genau eine
+   Zeile `untergrenzen: <Eintrag>, <Eintrag>, …`, aufsteigend nach Projekt in Byte-Ordnung, je Eintrag
+   `<Projekt> <ganze Zahl von 0 bis 100>` oder `<Projekt> testkit`. `testkit` tragen allein `blf-testing` und
+   `open-iam-testing`, deren `src/main` Testcode ist; das Gate prüft für sie keine Untergrenze und berichtet ihre Werte.
+   Ein Projekt ohne Hauptcode steht nicht in der Konfiguration.
+6. **Exit:** 0, wenn jedes Projekt mit Hauptcode außer `testkit` seine Untergrenze hält. 1, wenn eines darunter liegt;
+   die Ausgabe nennt Projekt, Ist und Untergrenze. 2 nach SPEC-121 Nr. 4, nie grün: Herkunft, Module, Werkzeug oder
+   Konfiguration fehlen oder sind unlesbar; die Konfiguration folgt nicht Nr. 5, darunter `testkit` an einem anderen
+   Projekt als `blf-testing` und `open-iam-testing`; die Herkunft nennt keine Einheit; eine Einheit der Herkunft ist
+   nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre Kennung und ihren Hash; eine Messdatei folgt nicht
+   Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten Klasse gleichen Namens; Messdaten derselben Klasse sind
+   unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
+   kein Projekt mit Hauptcode; die Auswertung scheitert.
+7. **Bericht** unter `build/reports/coverage-check/` nach SPEC-081: `coverage-check.json` mit `gate`, `status`, dem
+   Ziel nach SPEC-538 und `befunde[]`, je Projekt `ruleId` `COVERAGE_LINE_FLOOR`, `modul`, `ergebnis`, `exceptionId`
+   (`null`), `ausnahme` (`testkit` oder `null`), Zeilen und Zweige je gedeckt und gesamt, `untergrenze`,
+   `abstandZiel` in Prozentpunkten und `regelUntergrenze`, dazu `einheiten[]` mit Kennung, Herkunft, Hash und Ergebnis;
+   `coverage-check.xml` als JUnit XML mit einem Fall je Projekt. Die Ausgabe nennt je Projekt eine Zeile mit Zeilen,
+   Zweigen, Untergrenze, Abstand zum Ziel und Ergebnis.
+8. **Hinweis:** Ergibt die Regel nach SPEC-539 für ein Projekt eine höhere Untergrenze als die geltende, nennt die
+   Ausgabe sie als Hinweis und der Bericht sie in `regelUntergrenze`; Exit 0.
+9. **Beispiele:** `make coverage-fixtures` ist der Fixture-Satz `fixtures-coverage-check` (SPEC-513 Anm. 6). Es
+   übersetzt zwei Beispielprojekte mit dem JDK aus `werkzeug`, fährt sie mit dem Agent, wandelt die Messdaten in die
+   Form nach Nr. 2 und fährt `make coverage-check` mit gestellter Herkunft und Konfiguration. Fälle: ein Projekt unter
+   seiner Untergrenze (Exit 1, JSON `FAIL`, ein `failure` im JUnit XML), eines genau auf ihr (Exit 0), eine höhere
+   Untergrenze nach der Regel (Hinweis, Exit 0), `testkit` an `blf-testing` (Exit 0); je Exit 2 `testkit` an einem
+   anderen Projekt, eine fehlende Messdatei, eine fremde Klassen-Kennung, eine Einheit ohne `PASS`, ein Projekt ohne
+   Eintrag, ein Eintrag ohne Projekt, ein Kopf mit anderem Hash als die Herkunft, eine leere Herkunft, eine Klasse in
+   zwei Projekten, unverträgliche Messdaten zweier Messdateien und eine Messdatei außer Byte-Ordnung.
+10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
+    Testumgebung (Quellsatz `durchstich`) messen nicht; für die Adapter mit Durchstich hält das Gate die Untergrenze aus
+    den Tests ohne Testumgebung. Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre
+    Einheit trifft oder sich ein Eingang ändert (SPEC-513 Anm. 6 Satz 9). Zeilen, die der Kotlin-Compiler erzeugt,
+    zählt JaCoCo teils als ungedeckt.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -22803,3 +22880,6 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-09 | Audit-Prüfung liest Kopf und Bestand aus demselben schreibfreien Lesebild (SPEC-441 Nr. 7) |
 | 2026-12-09 | Audit-Prüfung meldet gespeicherte Formatfehler als Manipulation und begrenzt das ungeschützte Fenster am gültigen Kopf (SPEC-222, SPEC-441 Nr. 7) |
 | 2026-12-09 | Portable Dezimallisten für berechnete Mehrfachpfade, mit Elementgrenzen und neutraler Speicherung (SPEC-001, SPEC-254, SPEC-255, SPEC-443, SPEC-466) |
+| 2026-12-10 | Abdeckung der Hauptquellen als Gate: Messung allein auf dem Übersetzungsziel unter `make test`, Messdatei neben dem Stempel, Herkunft, Auswertung, Konfiguration, Exit-Codes, Bericht, Fixture-Satz `fixtures-coverage-check` (SPEC-537, SPEC-513 Anm. 6, SPEC-024) |
+| 2026-12-10 | Ziel der Zeilenabdeckung 80 % ohne Schwelle; Untergrenzen je Modul mit Regel und Anfangswerten, Pin der Zeile in `pinsync` (SPEC-538, SPEC-539, SPEC-294 Anm. 3) |
+| 2026-12-10 | Abdeckung: `testkit` an einem anderen Projekt als den zwei Testkits ist Exit 2; Beispiele für jeden Exit-2-Zweig der Auswertung und der Herkunft (SPEC-537 Anm. 8 Nr. 6 und 9) |

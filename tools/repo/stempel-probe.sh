@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# stempel-probe.sh — Faelle der Berichts-Zweige von tools/repo/stempel.sh fuer die Testkit-Einheiten (ADR-0094;
-# LH-FA-21, LH-QA-19).
+# stempel-probe.sh — Faelle der Berichts- und Mess-Zweige von tools/repo/stempel.sh fuer die Testkit-Einheiten und
+# die gemessenen Einheiten (ADR-0094, ADR-0099; LH-FA-21, LH-QA-19).
 # Aufruf: stempel-probe.sh
 # Zusage: Je Fall liegt eine Kopie von stempel.sh in einem temporaeren git-Baum mit einer Testkit-Einheit (test-blf-
 # testing-jdk21). `plan` uebernimmt die Einheit allein, wenn zum Stempel mit gleichem Hash beide Berichtsdateien als
@@ -8,8 +8,13 @@
 # Bericht nach PASS neben den Stempel, macht ein PASS ohne Bericht zu ERROR (bericht_status), vergleicht den Bericht
 # der Stichprobe Byte fuer Byte (cmp), loescht bei einer Abweichung Stempel und Berichtsdateien und schreibt herkunft
 # und build/reports/contract-test/. `check` weist jede Berichtsdatei ab, deren Stempel, zweite Datei oder Kopf PASS
-# fehlt, oder die keiner Testkit-Einheit gehoert. Jeder Fall prueft Exit UND einen Satz der Ausgabe oder den Zustand
-# von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des aktuellen Laufs.
+# fehlt, oder die keiner Testkit-Einheit gehoert. Die Einheit ist zugleich gemessen (Uebersetzungsziel 21): `plan`
+# uebernimmt sie allein mit stempel/<Kennung>.abdeckung zum Hash des Stempels (messung_vorhanden), `abschluss` legt die
+# Textform aus <arbeit>/abdeckung.txt mit Kopf neben den Stempel, auch in der Stichprobe, macht ein PASS ohne Textform
+# zu ERROR und schreibt build/stempel/abdeckung/herkunft; `check` weist eine Messdatei ohne Stempel, mit fremdem Kopf,
+# fremder Zeile, ohne Byte-Ordnung oder einer nicht gemessenen Einheit ab. Jeder Fall prueft Exit UND einen Satz der
+# Ausgabe oder den Zustand von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des
+# aktuellen Laufs.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Gradle laeuft nicht; die Dateien des Laufs (huelle, plan, arbeit, test-results) stellt die Probe. Dass die
 # Test-Tasks den Bericht schreiben, belegt allein make test.
@@ -30,6 +35,10 @@ kopf='{"gate":"contract-test","status":"PASS","befunde":['
 json_a="$kopf"$'\n{"ruleId":"A-01","ergebnis":"PASS"}\n]}'
 json_b="$kopf"$'\n{"ruleId":"B-01","ergebnis":"PASS"}\n]}'
 xml='<testsuite name="contract-test" tests="1" failures="0" errors="0"/>'
+text_a='klasse 0123456789abcdef io/github/pt9912/openiam/A 0110'
+text_b='klasse 0123456789abcdef io/github/pt9912/openiam/A 0111'
+# Textform, die frisch in das Arbeitsverzeichnis legt; leer heisst: keine.
+text_frisch="$text_a"
 
 # baum: ein frischer Baum mit stempel.sh, einer Quelldatei und leerem stempel/; $t ist seine Wurzel, $l der Lauf.
 baum() {
@@ -48,9 +57,15 @@ baum() {
 	: >"$l/werte"
 }
 
-# stempel_hash <hash>: stempel/<kennung> mit dem Hash.
+# stempel_hash <hash>: stempel/<kennung> mit dem Hash und die Messdatei der Einheit dazu.
 stempel_hash() {
 	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$kennung" "$1" >"$t/stempel/$kennung"
+	messung "$kennung" "$1" "$text_a"
+}
+
+# messung <kennung> <hash> <text>: stempel/<kennung>.abdeckung mit Kopf und Text.
+messung() {
+	printf 'format 1\neinheit %s\nhash %s\n%s\n' "$1" "$2" "$3" >"$t/stempel/$1.abdeckung"
 }
 
 # berichte <json>: die abgelegten Berichtsdateien.
@@ -68,6 +83,9 @@ frisch() {
 		printf '%s\n' "$xml" >"$d/contract-test.xml"
 	fi
 	[ "$2" = PASS ] || fehlt=1
+	mkdir -p "$l/arbeit/blf-testing-test"
+	rm -f "$l/arbeit/blf-testing-test/abdeckung.txt"
+	[ -z "$text_frisch" ] || printf '%s\n' "$text_frisch" >"$l/arbeit/blf-testing-test/abdeckung.txt"
 	mkdir -p "$t/blf-testing/build/test-results/test"
 	printf '<testsuite name="x" tests="1" failures="%s" errors="0"/>\n' "$fehlt" \
 		>"$t/blf-testing/build/test-results/test/TEST-x.xml"
@@ -134,6 +152,17 @@ rm "$t/stempel/$kennung.bericht.json"
 ln -s "$tmp/baum/stempel/$kennung" "$t/stempel/$kennung.bericht.json"
 ist "plan: Berichtsdatei als Link faehrt die Einheit" "$(plan_entscheidung)" gelaufen
 ist "plan: der Stempel selbst bleibt vier Zeilen" "$(wc -l <"$t/stempel/$kennung")" 4
+rm "$t/stempel/$kennung.bericht.json"
+berichte "$json_a"
+rm "$t/stempel/$kennung.abdeckung"
+plan_fall "plan: gemessene Einheit ohne Messdatei faehrt" gelaufen
+messung "$kennung" "$(printf '%064d' 7)" "$text_a"
+plan_fall "plan: Messdatei mit anderem Hash faehrt" gelaufen
+messung "$kennung" "$h" "$text_a"
+plan_fall "plan: Messdatei mit dem Hash des Stempels wird uebernommen" uebernommen
+mv "$t/stempel/$kennung.abdeckung" "$tmp/messung"
+ln -s "$tmp/messung" "$t/stempel/$kennung.abdeckung"
+plan_fall "plan: Messdatei als Link faehrt" gelaufen
 
 # abschluss
 baum
@@ -214,6 +243,48 @@ ist "abschluss uebernommen: herkunft" "$(cat "$herkunft")" "blf-testing $kennung
 gleich=$(cmp -s "$t/stempel/$kennung.bericht.json" "$t/build/reports/contract-test/blf-testing/contract-test.json" &&
 	echo gleich || echo anders)
 ist "abschluss uebernommen: Bericht aus dem Stempel" "$gleich" gleich
+messherkunft="$t/build/stempel/abdeckung/herkunft"
+ist "abschluss uebernommen: Herkunft der Messung" "$(cat "$messherkunft")" \
+	"$kennung	uebernommen	$h	PASS	stempel/$kennung.abdeckung"
+
+baum
+E=gelaufen H="$h"
+frisch "$json_a" PASS
+abschluss 0
+ist "abschluss gelaufen PASS: Messdatei mit Kopf" "$(cat "$t/stempel/$kennung.abdeckung")" \
+	"$(printf 'format 1\neinheit %s\nhash %s\n%s' "$kennung" "$h" "$text_a")"
+ist "abschluss gelaufen PASS: Herkunft der Messung" "$(cat "$messherkunft")" \
+	"$kennung	gelaufen	$h	PASS	stempel/$kennung.abdeckung"
+
+baum
+E=gelaufen H="$h"
+text_frisch="" frisch "$json_a" PASS
+abschluss 0
+ist "abschluss PASS ohne Textform: Exit" "$RC" 1
+ist "abschluss PASS ohne Textform: Meldung" "$(grep -c 'Textform der Messung' <<<"$AUS")" 1
+vorhanden "abschluss PASS ohne Textform: kein Stempel" "stempel/$kennung" nein
+vorhanden "abschluss PASS ohne Textform: keine Herkunft der Messung" "build/stempel/abdeckung/herkunft" nein
+
+baum
+stempel_hash "$h"
+berichte "$json_a"
+E=stichprobe H="$h"
+text_frisch="$text_b" frisch "$json_a" PASS
+abschluss 0
+ist "abschluss Stichprobe, Messung weicht ab: Exit" "$RC" 0
+ist "abschluss Stichprobe, Messung weicht ab: Messdatei neu" "$(tail -n 1 "$t/stempel/$kennung.abdeckung")" "$text_b"
+vorhanden "abschluss Stichprobe, Messung weicht ab: Stempel bleibt" "stempel/$kennung" ja
+
+baum
+E=nicht-stempelbar H=-
+frisch "$json_a" PASS
+abschluss 0
+ist "abschluss nicht stempelbar PASS: Exit" "$RC" 0
+vorhanden "abschluss nicht stempelbar PASS: keine Messdatei unter stempel/" "stempel/$kennung.abdeckung" nein
+ist "abschluss nicht stempelbar PASS: Messdatei unter build/" \
+	"$(head -n 3 "$t/build/stempel/abdeckung/$kennung.abdeckung" | tail -n 1)" "hash -"
+ist "abschluss nicht stempelbar PASS: Herkunft der Messung" "$(cat "$messherkunft")" \
+	"$kennung	nicht-stempelbar	-	PASS	build/stempel/abdeckung/$kennung.abdeckung"
 
 # Ein früherer erfolgreich abgeschlossener Eingang H0 lässt sich vom aktuellen Eingang H1 unterscheiden.
 anderer_eingang() {
@@ -224,7 +295,8 @@ anderer_eingang() {
 	abschluss 0
 	ist "Vorbereitung Altbeleg: Exit" "$RC" 0
 	mkdir -p "$tmp/alt"
-	cp "$t/stempel/$kennung" "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml" "$tmp/alt/"
+	cp "$t/stempel/$kennung" "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml" \
+		"$t/stempel/$kennung.abdeckung" "$tmp/alt/"
 	printf 'geaenderte Quelle\n' >"$t/blf-testing/Quelle.kt"
 	neu="$(plan_hash)"
 	ist "geaenderte Quelle: anderer Hash" "$([ "$alt" != "$neu" ] && echo ja || echo nein)" ja
@@ -234,7 +306,7 @@ anderer_eingang() {
 
 gruppe_fehlt() {
 	local endung
-	for endung in "" .bericht.json .bericht.xml; do
+	for endung in "" .bericht.json .bericht.xml .abdeckung; do
 		vorhanden "$1: $kennung$endung fehlt" "stempel/$kennung$endung" nein
 	done
 }
@@ -250,7 +322,7 @@ for status in FAIL ERROR PASS; do
 	abschluss 17
 	ist "Gradle rot, Task $status: Exit" "$RC" 1
 	ist "Gradle rot, Task $status: laufstatus" "$(cat "$t/$aktuell/laufstatus")" 1
-	for endung in "" .bericht.json .bericht.xml; do
+	for endung in "" .bericht.json .bericht.xml .abdeckung; do
 		ist "Gradle rot, Task $status: Altbeleg$endung bytegleich" 			"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
 	done
 	ist "Gradle rot, Task $status: herkunft zu H1" "$(cat "$herkunft")" "blf-testing $kennung gelaufen $neu $status"
@@ -364,9 +436,11 @@ for gradle_exit in 0 17; do
 	frisch "$json_b" PASS
 	iam=test-open-iam-testing-jdk21
 	printf 'format 1\neinheit %s\nhash %s\nergebnis PASS\n' "$iam" "$h" >"$t/stempel/$iam"
+	messung "$iam" "$h" "$text_a"
 	printf '%s\n' "$json_a" >"$t/stempel/$iam.bericht.json"
 	printf '%s\n' "$xml" >"$t/stempel/$iam.bericht.xml"
 	mkdir -p "$t/open-iam-testing/build/test-results/test" "$l/arbeit/open-iam-testing-test/bericht/open-iam-testing"
+	printf '%s\n' "$text_a" >"$l/arbeit/open-iam-testing-test/abdeckung.txt"
 	printf '<testsuite name="iam" failures="0" errors="0"/>\n' >"$t/open-iam-testing/build/test-results/test/TEST-iam.xml"
 	iam_bericht="$json_b"
 	[ "$gradle_exit" -eq 0 ] || iam_bericht="$json_a"
@@ -378,7 +452,7 @@ for gradle_exit in 0 17; do
 	AUS="$(PATH="$tmp/kopierfehler:$PATH" PROBE_CP="$cp_befehl" bash "$t/tools/repo/stempel.sh" abschluss "$l" "$gradle_exit" 2>&1)" || RC=$?
 	ist "Kopierfehler bei Gradle-Exit $gradle_exit vor roter Stichprobe: Exit" "$RC" 2
 	ist "Kopierfehler bei Gradle-Exit $gradle_exit: Werkzeugdiagnose" "$(grep -c 'Vertragsberichte konnten nicht abgelegt werden' <<<"$AUS")" 1
-	for endung in "" .bericht.json .bericht.xml; do
+	for endung in "" .bericht.json .bericht.xml .abdeckung; do
 		vorhanden "Kopierfehler bei Gradle-Exit $gradle_exit: spaetere Stichprobe entwertet ($endung)" "stempel/$iam$endung" nein
 		ist "Kopierfehler bei Gradle-Exit $gradle_exit: verschiedener Altbeleg bytegleich ($endung)" \
 			"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
@@ -435,6 +509,7 @@ zwei_gruppen() {
 	iam=test-open-iam-testing-jdk21
 	iam_frisch="$l/arbeit/open-iam-testing-test/bericht/open-iam-testing"
 	mkdir -p "$iam_frisch" "$t/open-iam-testing/build/test-results/test"
+	printf '%s\n' "$text_a" >"$l/arbeit/open-iam-testing-test/abdeckung.txt"
 	printf '%s\n' "$json_b" >"$iam_frisch/contract-test.json"
 	printf '%s\n' "$xml" >"$iam_frisch/contract-test.xml"
 	printf '%s\n' "$xml" >"$t/open-iam-testing/build/test-results/test/TEST-iam.xml"
@@ -452,7 +527,7 @@ for fehlerstelle in gruppe status freigabe; do
 	ist "Ablagefehler $fehlerstelle: Exit" "$RC" 2
 	ist "Ablagefehler $fehlerstelle: erste Gruppe zuvor veroeffentlicht" "$(cat "$l/begonnen" 2>/dev/null || true)" ja
 	for einheit in "$kennung" "$iam"; do
-		for endung in "" .bericht.json .bericht.xml; do
+		for endung in "" .bericht.json .bericht.xml .abdeckung; do
 			vorhanden "Ablagefehler $fehlerstelle: $einheit$endung entzogen" "stempel/$einheit$endung" nein
 		done
 	done
@@ -468,7 +543,7 @@ cat >"$tmp/verschiebefehler/rm" <<'PROBE_RM'
 #!/usr/bin/env bash
 if [ -n "${PROBE_RM_SPERRE:-}" ] && grep -Fxq "hash $PROBE_HASH" "$PROBE_RM_SPERRE"; then
 	for datei in "$@"; do
-		case "$datei" in "$PROBE_RM_SPERRE"|"$PROBE_RM_SPERRE".bericht.*) exit 48 ;; esac
+		case "$datei" in "$PROBE_RM_SPERRE"|"$PROBE_RM_SPERRE".bericht.*|"$PROBE_RM_SPERRE".abdeckung) exit 48 ;; esac
 	done
 fi
 exec "$PROBE_RM" "$@"
@@ -483,7 +558,7 @@ zweite_zeile="$iam_zeile" PATH="$tmp/verschiebefehler:$PATH" PROBE_MV="$mv_befeh
 ist "Ablage und Entzug blockiert: Exit" "$RC" 2
 ist "Ablage und Entzug blockiert: erste Gruppe zuvor veroeffentlicht" "$(cat "$l/begonnen")" ja
 ist "Ablage und Entzug blockiert: Vormerkung gemeldet" "$(grep -c 'offener Belegentzug bleibt vorgemerkt' <<<"$AUS")" 1
-for endung in "" .bericht.json .bericht.xml; do
+for endung in "" .bericht.json .bericht.xml .abdeckung; do
 	vorhanden "blockierter Entzug: erste Gruppe$endung liegt noch" "stempel/$kennung$endung" ja
 	vorhanden "moeglicher Entzug: zweite Gruppe$endung fehlt" "stempel/$iam$endung" nein
 done
@@ -523,7 +598,7 @@ PATH="$tmp/vormerkfehler:$PATH" PROBE_MKDIR="$mkdir_befehl" PROBE_KENNUNG="$kenn
 ist "Vormerkung kann nicht geschrieben werden: Exit" "$RC" 2
 ist "Vormerkung kann nicht geschrieben werden: Ablagefehler gemeldet" \
 	"$(grep -c 'Beleggruppe oder Abschlussstatus konnte nicht abgelegt werden' <<<"$AUS")" 1
-for endung in "" .bericht.json .bericht.xml; do
+for endung in "" .bericht.json .bericht.xml .abdeckung; do
 	ist "Vormerkung kann nicht geschrieben werden: Altbeleg$endung bytegleich" \
 		"$(cmp -s "$tmp/alt/$kennung$endung" "$t/stempel/$kennung$endung" && echo ja || echo nein)" ja
 done
@@ -584,6 +659,27 @@ check_fall "check: Berichtsdatei einer anderen Einheit" 1 "gehoert zu keiner Tes
 check_baum
 printf '%s\n' "$json_a" >"$t/stempel/$kennung.bericht.txt"
 check_fall "check: fremde Endung unter stempel/" 1 "kein Stempel einer Einheit"
+check_baum
+rm "$t/stempel/$kennung" "$t/stempel/$kennung.bericht.json" "$t/stempel/$kennung.bericht.xml"
+check_fall "check: Messdatei ohne Stempel" 1 "ohne gueltigen Stempel"
+check_baum
+messung "$kennung" "$(printf '%064d' 7)" "$text_a"
+check_fall "check: Messdatei mit anderem Hash als der Stempel" 1 "nicht der Hash des Stempels"
+check_baum
+messung "$kennung" "$h" "$text_a frei"
+check_fall "check: Messdatei mit fremdem Feld" 1 "keine Klasse mit ausgefuehrter Probe"
+check_baum
+messung "$kennung" "$h" "klasse 0123456789abcdef io/github/pt9912/openiam/A 0000"
+check_fall "check: Messdatei mit einer Klasse ohne ausgefuehrte Probe" 1 "keine Klasse mit ausgefuehrter Probe"
+check_baum
+messung "$kennung" "$h" "klasse 0123456789abcdef io/github/pt9912/openiam/B 1
+$text_a"
+check_fall "check: Messdatei ausser Byte-Ordnung" 1 "nicht in Byte-Ordnung"
+check_baum
+printf '%s\n' test-blf-testing-jdk25 >>"$t/build/stempel/einheiten"
+printf 'format 1\neinheit test-blf-testing-jdk25\nhash %s\nergebnis PASS\n' "$h" >"$t/stempel/test-blf-testing-jdk25"
+messung test-blf-testing-jdk25 "$h" "$text_a"
+check_fall "check: Messdatei einer nicht gemessenen Einheit" 1 "keiner gemessenen Einheit"
 
 echo "stempel-probe: $faelle Faelle, $fehler anders als erwartet"
 [ "$fehler" -eq 0 ] || exit 1

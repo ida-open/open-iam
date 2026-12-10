@@ -55,9 +55,10 @@ esac
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
 unset GRADLE_OPTS JAVA_OPTS JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
 
-# Der aktuelle Testlauf entzieht den vorigen Nachweis vor den Werkzeugprüfungen.
+# Der aktuelle Testlauf entzieht den vorigen Nachweis vor den Werkzeugprüfungen, auch die Herkunft der Messung.
 if [ "$command" = test ]; then
 	rm -f "$root/build/reports/contract-test/"{laufstatus,contract-test.json,contract-test.xml}
+	rm -rf "$root/build/stempel/abdeckung"
 fi
 
 # Physischer Pfad: die Caches liegen ausserhalb des Repositorys.
@@ -155,10 +156,14 @@ fetch)
 	for major in "${majors[@]}"; do
 		[ "$major" -le "$default" ] || args+=("testJdk$major" --test-dry-run)
 	done
-	# Der Durchstich-Test loest den Laufzeit-Klassenpfad der Referenzanwendung samt JDBC-Treiber auf.
-	args+=(jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run)
+	# Der Durchstich-Test loest den Laufzeit-Klassenpfad der Referenzanwendung samt JDBC-Treiber auf;
+	# abdeckungWerkzeug loest Agent und Auswertung von JaCoCo auf.
+	args+=(jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run abdeckungWerkzeug)
 	;;
-checksums) args+=(--write-verification-metadata sha256 jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run) ;;
+checksums)
+	args+=(--write-verification-metadata sha256 jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run
+		abdeckungWerkzeug)
+	;;
 esac
 # Der Build des Pruefers von make solid-check hat eigene Pruefsummen; fetch und checksums holen ihn nach dem Build der
 # Artefakte.
