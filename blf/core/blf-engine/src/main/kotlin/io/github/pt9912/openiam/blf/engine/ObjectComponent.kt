@@ -1,12 +1,9 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.RejectedStand
-import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
@@ -44,7 +41,6 @@ import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectPage
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
-import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
@@ -58,7 +54,6 @@ import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.ProposedRelation
 import io.github.pt9912.openiam.blf.api.Question
-import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
@@ -71,7 +66,6 @@ import io.github.pt9912.openiam.blf.api.RelationToRemove
 import io.github.pt9912.openiam.blf.api.RelationWriteResult
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
-import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -153,6 +147,7 @@ class ObjectComponent(
         objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality, deletionVault,
         rightsMutation,
     )
+    internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)
@@ -692,51 +687,6 @@ class ObjectComponent(
         if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
         else Resource(ResourceKind.OBJECT, typeId, stored.id)
 
-    /**
-     * Schreibt die vorbereitete berechnete Version [changed] an das gesperrte [stored] zurück.
-     * Outbox, Mitschreibende, Aufträge und Audit-Ereignis gehören zur Transaktion des Aufrufers (SPEC-004, SPEC-123).
-     */
-    internal fun writeBack(
-        tx: Transaction,
-        job: RecalculationJob,
-        stored: ObjectInstance,
-        changed: ObjectInstance,
-        relevant: Set<String> = emptySet(),
-        evaluations: List<AuditEvaluation> = emptyList(),
-        rejection: ErrorCode? = null,
-        finish: () -> Unit = {},
-    ) {
-        check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
-        writer.addTokenReferences(tx, changed)
-        write(
-            tx,
-            Writer(job.tenantId, RECALCULATION_ACTOR, job.jobId.toString(), job.causes, job.ruleVersion),
-            stored,
-            changed,
-            rightsChange = relevant.takeIf { it.isNotEmpty() }?.let { AuditRightsChange(it.sorted(), emptyList()) },
-            evaluations = evaluations.takeIf { it.isNotEmpty() },
-            rejection = rejection,
-        ) { finish() }
-    }
-
-    internal fun auditRejectedWrite(
-        tx: Transaction, job: RecalculationJob, stored: ObjectInstance, relevant: Set<String>, reason: ErrorCode,
-    ) {
-        val event = AuditEventDraft(
-            tenantId = job.tenantId, auditId = effectIds(), actor = RECALCULATION_ACTOR, action = AUDIT_UPDATE,
-            objectRef = ObjectRef("OBJECT", stored.typeId, stored.id.toString(),
-                stored.version),
-            occurredAt = clock.now(), correlationId = job.jobId.toString(), outcome = "REJECTED",
-            reasonCode = reason.name, rightsChange = AuditRightsChange(relevant.sorted(), emptyList()),
-        )
-        audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(event))
-    }
-
-    internal fun auditRejectedStand(tx: Transaction, job: RecalculationJob, stand: RejectedStand, code: ErrorCode) {
-        val event = stand.loadRejection(job.tenantId, job.jobId.toString(), code, clock.now(), ids())
-        audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(event))
-    }
-
     internal fun calculatedChange(stored: ObjectInstance, values: Map<String, ObjectValue?>): ObjectInstance? {
         val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
         val calculated = snapshot.propertyDefinitions.filter { it.calculated }.associateBy { it.attributeId }
@@ -755,38 +705,6 @@ class ObjectComponent(
         }
         if (merged == stored.properties) return null
         return stored.copy(schemaVersion = snapshot.version, version = stored.version + 1, properties = merged)
-    }
-
-    /** Angaben zur bestehenden Rückschreibetransaktion des Workers. */
-    private class Writer(
-        val tenantId: TenantId,
-        val actor: Actor,
-        val correlationId: String,
-        val causes: CauseSet,
-        val ruleVersion: RuleVersion?,
-    )
-
-    /** Outbox, Aufträge, Mitschreibende und zuletzt Audit in der Rückschreibetransaktion (SPEC-004, SPEC-440). */
-    private fun write(
-        tx: Transaction,
-        caller: Writer,
-        before: ObjectInstance?,
-        after: ObjectInstance,
-        rightsChange: AuditRightsChange? = null,
-        evaluations: List<AuditEvaluation>? = null,
-        rejection: ErrorCode? = null,
-        record: (ObjectWriteResult) -> Unit = {},
-    ): ObjectWriteResult {
-        val event = writer.effects.write(
-            tx, before, after, caller.actor, caller.correlationId, caller.causes, caller.ruleVersion,
-            rightsChange, evaluations,
-        )
-        mutations.applied(tx, caller.tenantId, MutationChange(listOf(PlannedObjectChange(before, after))))
-        val result = objectWriteResult(after)
-        record(result)
-        val reported = if (rejection == null) event else event.copy(outcome = "REJECTED", reasonCode = rejection.name)
-        audit.append(tx, TransactionScope.Tenant(caller.tenantId), listOf(reported))
-        return result
     }
 
     companion object {

@@ -84,6 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | ObjectWriter, Autorisierung, `RightsChangeGuard`, `MutationGuard` und Komposition | update | Dynamische Sperrwahl und Prüfungen am produktiven Mutationspfad |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `ObjectWriteBack` (neu, aus `ObjectComponent`) und `RecalculationRunner` | neu / update | `solid-check` (`SPEC-180`, `SPEC-178`): Die Rückschreibung des Workers liegt in eigener Klasse; `complete` gibt Eingabeabgleich und Schreibzweig an eigene Funktionen ab. |
 Der produktive Objektpfad verwendet den registrierten Typ `identity` und die Kundenrelation aus dem Rollenweg.
 Er gleicht Modell-, Regel- und gegebenenfalls Abbildungsstand nach der Rechtezählersperre ab. Er öffnet den
 RightsChangeGuard vor dem ersten Lesen von Objekten und Relationen und hält die Sperrfolge nach SPEC-386 Nr. 6.
