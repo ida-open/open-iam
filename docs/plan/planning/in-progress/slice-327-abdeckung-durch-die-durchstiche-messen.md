@@ -17,8 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md). Keine Anforderung des Lastenhefts: Die Abdeckung ist
 ein Werkzeug der Entwicklung, keine Zusage an den Auftraggeber.
 
-**Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge; neue `SPEC-<NNN>` neben
-`SPEC-537`) · `SPEC-537` Anm. 8 (Adressierung) · `SPEC-024`.
+**Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge; neue `SPEC-540` mit Anm. 9
+neben `SPEC-537`) · `SPEC-537` Anm. 8 Nr. 1 und 10 (Verweis auf den Lauf) · Adressierung „`SPEC-537` Anm. 8 Nr. …“
+in `SPEC-024` und `SPEC-513` Anm. 6 · Historie.
 
 **Verantwortlich:** Claude (Zweig `slice-327`).
 
@@ -171,16 +172,31 @@ Entscheidung der ADR):
 - Ein Wächter, ob das Skript direkt auf einer veralteten Herkunft läuft: Eine geänderte Klasse fällt als fremde
   Klassen-Kennung auf (Exit 2), geänderte Tests bei unveränderten Klassen nicht.
 
-**Mutationsproben** — je Liefer-Punkt in einem Arbeitsbaum des committeten Stands
-(`git worktree add ../open-iam-mut-327 <commit>`), danach entfernt; Ergebnis bei der Übergabe:
+**Mutationsproben** — je Liefer-Punkt in einem Arbeitsbaum des committeten Stands `0999b2e7d`
+(`git worktree add --detach ../open-iam-mut-327 0999b2e7d`, dort einmal `make test` ohne Mutation, dann je Mutation
+`bash tools/repo/durchstich-abdeckung.sh` direkt; danach entfernt). Beobachtet, je ein Lauf:
 
-| Liefer-Punkt | Mutation | Erwartet |
-|---|---|---|
-| 1 Target | Agent an den Durchstich-Tasks aus (`isEnabled = false`) | Exit 2 nach `make durchstich`, Messdatei fehlt, kein Bericht |
-| 1 Target | `tools/repo/durchstich.sh` endet nach dem Testlauf mit Exit 1 | Exit 2, kein Bericht |
-| 1 Target | Filter des Agents auf ein fremdes Paket | Exit 2, Messdatei ohne Klasse, kein Bericht |
-| 2 Spezifikation (Vereinigung) | Kopf einer Messdatei unter `stempel/` nennt einen anderen Hash | Exit 2 vor dem ersten Durchstich |
-| 3 Bericht | Herkunft aus `make test` fehlt (`build/stempel/abdeckung/herkunft` entfernt) | Exit 2, kein Bericht allein über die Durchstiche |
+| Liefer-Punkt | Mutation | Erwartet | Beobachtet |
+|---|---|---|---|
+| 1 Target | Agent an den Durchstich-Tasks aus (`isEnabled = false`) | Exit 2 nach `make durchstich`, Messdatei fehlt, kein Bericht | Exit 2 nach `make durchstich`: „keine Ausfuehrungsdaten … der Agent lief nicht“; Bericht leer |
+| 1 Target | `tools/repo/durchstich.sh` endet nach dem Testlauf mit Exit 1 | Exit 2, kein Bericht | Exit 2: „durchstich endet mit Exit 1 — kein Bericht ueber einen roten Lauf“; Bericht leer |
+| 1 Target | Filter des Agents auf ein fremdes Paket (`nichts.da.*`) | Exit 2, Messdatei ohne Klasse, kein Bericht | Exit 2: „… nennt keine Klasse — der Agent erfasste nichts“; Ausführungsdaten 43 Byte, Textform leer; Bericht leer |
+| 2 Spezifikation (Vereinigung) | Kopf von `stempel/test-blf-api-jdk21.abdeckung` nennt einen anderen Hash | Exit 2 vor dem ersten Durchstich | Exit 2 ohne Durchstich: „traegt nicht den Kopf format 1, einheit test-blf-api-jdk21, hash …“ |
+| 3 Bericht | Herkunft aus `make test` fehlt (`build/stempel/abdeckung/herkunft` entfernt) | Exit 2, kein Bericht allein über die Durchstiche | Exit 2: „… herkunft fehlt — make test“; Bericht leer |
+
+**Befunde des engsten Sensors** (Rücksprung 5→4, vor dem Commit behoben):
+
+- Das Skript exportierte `LC_ALL=C`; die Durchstiche erbten es, und `compileDurchstichKotlin` brach an Klassendateien
+  mit Umlauten im Namen. Der Lauf endete mit Exit 2 ohne Bericht — der Zweig „roter Durchstich“ einmal am echten
+  Fehler gesehen. Das Skript setzt keine Locale mehr.
+- Der Agent las `testClassesDirs` bei der Konfiguration, bevor `referenzanwendung/build.gradle.kts` sie auf den
+  Quellsatz `durchstich` setzt; die Testklassen der Durchstiche blieben in den Messdaten, und die Auswertung wies ihre
+  Zeilen (Namen mit Leerzeichen) als unlesbar ab, Exit 2. Gelesen wird jetzt im Lauf des Tasks.
+
+**Laufzeit** (je ein Lauf, Gradle-Zeit des Testlaufs von `make durchstich`): mit Agent 6 min 35 s (Beleg) und 6 min
+59 s (Mutation „Exit 1“), ohne Agent 7 min 16 s und 7 min 30 s (Mutationen „Agent aus“ und „fremdes Paket“, der Agent
+erfasst dort nichts). Ein Mehraufwand durch den Agent ist in diesen Läufen nicht sichtbar; im Messfenster lief auf dem
+Rechner zeitweise ein Durchstich eines anderen Laufs.
 
 ## 4. Trigger
 
