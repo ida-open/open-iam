@@ -88,9 +88,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `open-iam-access` `AssignmentGate` | Update | Bestehende Prozesshandler um die fachlichen Schranken ergänzen. |
-| Prozesskern und Referenzkomposition | Update | Sperrfolge, produktive Leser und Rechteprüfung. |
-| PostgreSQL-/Keycloak-Durchstiche | Update | Zuweisung, Entzug, Rechteprüfung, Rollback und Wiederholung. |
+| `open-iam-access` `AssignmentGate`, neu `AssignmentPeople` | Update / neu | Schranke nach SPEC-309 Nr. 3 a) bis e), h) und Nr. 5 an den Prozessbefehlen. |
+| `open-iam-api` `IdentityDirectory` | Update | Lesende Operation `assignee`: Art, Zustand mit Grund, `everActive`, wirksame Verantwortliche (SPEC-341 Nr. 1 a)). |
+| `open-iam-identity` `RecordIdentityDirectory` | Update | Umsetzung von `assignee`; wirksam nach SPEC-338 Nr. 3. |
+| `blf-policy` `ModelRightsChangeGuard`, neu `AssignmentEndComparison` | Update / neu | Der Guard prüft `PROCESSING` mit beendeter Zuweisung nach SPEC-386 Nr. 7 b). |
+| `blf-process` `ProcessKernel` | Update | `OWN_ADVANTAGE_REJECTED` und `CAUSES_MISSING` führen die Instanz ohne Wiederholung nach `FAILED` (SPEC-401 Nr. 3 e) (3), SPEC-402 Nr. 8). |
+| `open-iam-provisioning` Testdouble `FakeDirectory` | Update | Folge der neuen Operation des Vertrags. |
+| Referenzkomposition `Basiskomposition` | Update | Bindet Verzeichnis, `assignmentRevision`, Personenvergleich und Guard an die Schranke. |
+| PostgreSQL-Durchstich, neu `ProzessRechteFixture`, `ProzessRechtePostgresTest` | neu / Update | Die Liefer-Punkte aus §2 am produktiven Einstieg mit aktivem Modell. |
+
+**Berührte Module für `wave-011`:** `blf-process`, `open-iam-api` und der Guard in `blf-policy`. Nicht berührt sind
+`open-iam-domain`, `blf-catalog` und `blf-model`.
 
 Die Schutzprüfung hält die Sperrfolge nach SPEC-386 Nr. 6 und die Probe die realen Lesebindungen der
 Slices 298 und 299. Der Rechtevergleich für Entzug nutzt die Delta-Sicht des produktiven Guards aus
@@ -98,6 +106,72 @@ Slice 291. Der Scope der Kandidatenprüfung nach SPEC-401 Nr. 4 bleibt bei Slice
 Befehlsfall aus `ObjectChanged.v2`, der darunter fällt, braucht der gemeinsame Nachweis dessen
 produktiv gebundene Kandidatenwahl. Eine isolierte Rollenprobe kann den vorhandenen unterstützten
 Prozesspfad außerhalb dieses Profils nutzen.
+
+**Weg des Zuweisens** (`ASSIGN_ROLE`, SPEC-309 Nr. 3). Der Kern hält den Rechtezähler geteilt. Die Schranke nimmt den
+Zähler der Zuordnungen (SPEC-348 Nr. 7) und erhöht danach die `assignmentRevision` der Identität und ihrer Person
+(a)). Dann prüft sie in dieser Reihenfolge: Mandant führt die Identität (`OBJECT_NOT_FOUND`), Zustand und
+Verantwortliche (b), `IDENTITY_NOT_ASSIGNABLE`), Rolle (`OBJECT_NOT_FOUND`), `identityKinds` (c),
+`IDENTITY_KIND_NOT_ALLOWED`), `approvalRequired` (d), `ROLE_APPROVAL_REQUIRED`) und eine bestehende Zuweisung (e)).
+Bei bestehender Zuweisung gilt zuerst h), danach `NO_EFFECT`. Auslösend ist jeder Urhebereintrag ohne `onlyBy`
+`ACTIVATION` oder `TARGET_CHANGE` (SPEC-402 Nr. 9 g)). Seine Person nach SPEC-348 Nr. 5 vergleicht die Schranke mit
+der Identität (`OWN_ADVANTAGE_REJECTED`). Ohne `everActive` entsteht `SCHEDULED` ohne Relation, sonst `ACTIVE` mit
+Relation. Ein `CauseSet` mit `unknown` ist `CAUSES_MISSING`.
+
+**Weg des Beendens** (`END_ASSIGNMENT`, SPEC-309 Nr. 5). Der Kern hält den Rechtezähler mit `ADVANCE`. Mit gebundenem
+Guard öffnet die Schranke ihn, danach erhöht sie die `assignmentRevision`. Sie sucht die lebende `RULE`-Zuweisung
+desselben Pakets, sonst `NO_EFFECT`. Der Guard prüft `PROCESSING` mit den Urhebereinträgen als `actors`, der
+beendeten Zuweisung in `assignments` und dem Wegfall von `role_assignment` in `planned`. Eine Abweisung ist
+`CommandRejected` mit dem Code des Guards und dem Ereignis `REJECTED`, `transition` `END`. Die Fachwirkung entsteht
+erst nach `Allow`.
+
+**Lückentabelle.** Stand vor dem Code: `AssignmentGate` prüft allein Identität, Rolle und `approvalRequired`.
+`ModelRightsChangeGuard` weist jede Zuweisungsänderung mit `POLICY_UNAVAILABLE` ab. Der Kern wiederholt
+`OWN_ADVANTAGE_REJECTED` nach `retryPolicy`.
+
+| Liefer-Punkt | Fehlender Fall | Rot unter |
+|---|---|---|
+| 1 | `AssignmentGateTest`: Identität in `DISABLED` mit `LEFT` und in `DELETED` sowie Dienstidentität ohne wirksame Verantwortliche ergeben `IDENTITY_NOT_ASSIGNABLE`. `DISABLED` mit anderem Grund und `PLANNED` sind zuweisbar | Wegfall der Zustandsprüfung |
+| 1 | `AssignmentGateTest`: fehlende Art in `identityKinds` ergibt `IDENTITY_KIND_NOT_ALLOWED` vor `ROLE_APPROVAL_REQUIRED` | Wegfall oder Tausch der Prüfung |
+| 1 | `AssignmentGateTest`: Identität der Person eines auslösenden Urhebers ergibt `OWN_ADVANTAGE_REJECTED`, auch bei bestehender Zuweisung. `onlyBy` `ACTIVATION` zählt nicht | Wegfall von h); h) nach `NO_EFFECT` |
+| 1 | `AssignmentGateTest`: `everActive` falsch ergibt `SCHEDULED` ohne Relation | konstanter Zustand `ACTIVE` |
+| 1 | `AssignmentGateTest`: `assignmentRevision` von Identität und Person in jeder Wirkung und vor dem ersten Lesen | Wegfall der Erhöhung |
+| 2 | `AssignmentEndComparisonTest`: Wegfall eines von einem Verbot genannten Namens ist Vorteil. Bleibt er über eine andere Zuweisung erhalten, ist es keiner, ebenso bei einer Identität außerhalb `P` | Vergleich ohne verbleibende Zuweisungen; Vergleich ohne Verbot |
+| 2 | `AssignmentGateTest`: Abweisung des Guards hinterlässt weder Zuweisung noch Relation, Ereignis, Audit der Wirkung oder Auftrag | Schreiben vor der Prüfung |
+| 2 | `ProcessKernelTest`: `OWN_ADVANTAGE_REJECTED` führt nach `FAILED` ohne Wiederholung mit Ereignis | Abweisung als Versuch gezählt |
+| 1–3 | PostgreSQL: zulässige Zuweisung an eine fremde Identität, Abweisung an die Identität des auslösenden Principals; Entzug einer fremden Zuweisung; abgewiesener Entzug eines eigenen Verbots. Je Fall Zuweisung, Relation, `assignmentRevision`, Outbox, Audit und Auftrag | Schranke ohne h) bzw. Guard ungebunden |
+| 3 | PostgreSQL: Wiederholung des Schritts liefert das erste Ergebnis ohne zweite Wirkung; ein scheiternder Mitschreiber rollt die ganze Wirkung zurück | Ledger umgangen; Teilwirkung |
+
+Keycloak: `make durchstich-ganzer-weg` führt Zuweisung und Entzug über die geänderte Schranke bis zum Ziel. Die
+Referenzinstallation dort bindet kein aktives Modell; den Guard belegt der PostgreSQL-Durchstich.
+
+**Gegen die Kriterien im Bezug:**
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) „die Verarbeitung weist keiner Identität
+dieser Personen eine Rolle zu“ und h) „niemand entzieht … wenn damit ein Verbot gegen sie nicht mehr zutrifft“ halten
+die Fälle oben. „Negative (eigene Vorteile)“ hält dieser Slice allein für Zuweisen und Beenden im Prozess.
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) „Boundary“ und
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) hält der Fall zur Wiederholung.
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation): Verzeichnis, Personenvergleich und Guard
+lesen allein den Mandanten der Transaktion; einen eigenen Fall über die Mandantengrenze baut dieser Slice nicht.
+[LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) „Negative (Mandant)“ gilt dem
+Rollenkatalog und hat hier keinen Fall.
+
+**Benannt statt gebaut** — je Punkt mit Träger:
+
+- Funktionstrennung und Ausnahmen (SPEC-309 Nr. 3 g), j)): Der Katalog liest `segregationRules` nicht, im
+  Referenzpfad gibt es keine anwendbare Regel.
+  [Slice 233](../open/slice-233-vertragsfaelle-ausfuehrung-lebenszyklus-funktionstrennung-und-nachweise.md).
+- Gültigkeit, Höchstdauer und die Felder `validFrom?`, `validTo?` (Nr. 3 f)): `wave-005-iam`, erster Schreiber der
+  Zuweisungsgültigkeit (§1).
+- Beginn einer `SCHEDULED`-Zuweisung mit der ersten Aktivierung (SPEC-339 Nr. 6 b)): `wave-005-iam`, Zeile zu
+  `IdentityLifecyclePort`.
+- Mehrnutzer- und Service-Account-Rechte (Nr. 8): Die Referenzkomposition weist `account` ab; ohne `account` hat keine
+  Rolle solche Rechte. Keine Lücke.
+- `onlyBy` `OWN_ASSIGNMENT` zählt in h) als auslösend; die Ausnahme braucht den Antragsweg.
+  [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md).
+- `END_ASSIGNMENT` mit `unknown` (SPEC-402 Nr. 8: unterbleibt bei einer Berechtigung, die ein Verbot nennt): Träger
+  fehlt; die Closure legt ihn an.
+- Die Kandidatenwahl nach SPEC-401 Nr. 4 beim Prozessbefehl:
+  [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
 ## 4. Trigger
 
