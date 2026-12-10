@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Hauptcode** außer den Testkits, woran die Welle das Zeilenziel nach `SPEC-538` misst und wie sie die Messung der
 Durchstiche hält; die Spezifikation trägt die Entscheidung, und der Slice baut, was sie für den Messlauf verlangt. Die
 zweite Messgröße der Welle, die Abdeckung der Festlegungen aus Spezifikation und Lastenheft durch Tests, entscheidet und
-baut [slice-342](slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). Die ADR beantwortet:
+baut [slice-342](../open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). Die ADR beantwortet:
 
 **Vorgaben des Operators (2026-12-10)** — die Folge-ADR hält sie fest und begründet sie, sie entscheidet sie nicht neu:
 
