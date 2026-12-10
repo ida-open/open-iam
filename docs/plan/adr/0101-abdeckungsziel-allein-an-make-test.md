@@ -6,21 +6,24 @@
 
 **Autor:** Claude (Architect)
 
-**Supersedes:** [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), allein in der Stelle, die
-§Umfang der Ablösung nennt: „jedes spätere Target nach Nr. 1“ in Nr. 3, soweit es `make durchstich-abdeckung` trifft.
+**Supersedes:** [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), allein in den zwei Stellen, die
+§Umfang der Ablösung nennt: Nr. 3, „dazu jedes spätere Target nach Nr. 1“, abgelöst, soweit es
+`make durchstich-abdeckung` trifft; Nr. 4, die Messwerkzeuge außerhalb von `make gates`, um dieses Target ergänzt.
 Alle übrigen Punkte der ADR-0071 gelten fort, auch der Pflichtlauf der drei Durchstich-Targets an jeder Closure.
 
 **Bezug:** keine Anforderung des Lastenhefts; die Abdeckung ist ein Werkzeug der Entwicklung.
 [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 3, Nr. 7 und Nr. 9 — präzisiert,
 nicht abgelöst; [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md),
 [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md),
-[ADR-0100](0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 3
+[ADR-0100](0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 3 — unberührt
 
 **Schärft:** [`SPEC-538`](../../../spec/specification.md#3-defaults-und-konstanten),
-[`SPEC-539`](../../../spec/specification.md#3-defaults-und-konstanten)
+[`SPEC-539`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-537`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 
-Fortgeschrieben wird allein der Wortlaut beider Zeilen in §3 der Spezifikation: Ziel und Untergrenze messen dieselbe
-Größe, die Zusammenführung der Messdateien aus `make test`. Die Festlegung des Messlaufs der Durchstiche
+Fortgeschrieben werden die zwei Zeilen in §3 der Spezifikation — Ziel und Untergrenze messen dieselbe Größe, die
+Zusammenführung der Messdateien aus `make test` — und `SPEC-537` Anm. 8 Nr. 6 und Nr. 9: Eine Kennung der Herkunft,
+die keine gemessene Einheit ist, ist Exit 2, mit Beispiel. Die Festlegung des Messlaufs der Durchstiche
 (Gegenstand, Bericht, Exit, ohne Schwelle, nie gestempelt) trägt diese Entscheidung unverändert.
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
@@ -45,7 +48,8 @@ gestempelt ist (Nr. 9). Offen blieben zwei Fragen:
   zu dieser Entscheidung gilt Nr. 3 wörtlich.
 
 Gemessen: der erste Bericht von `make durchstich-abdeckung`, abgelegt bei den Belegen der
-[ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) im Verzeichnis `durchstiche`
+[ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) in
+[`belege/0099/durchstiche/`](belege/0099/durchstiche/README.md)
 (Stand `0999b2e7d`, ein Lauf auf JDK 21, Arbeitsbaum sauber). Zeilen gedeckt durch `make test` allein und vereinigt mit
 den Durchstichen, je Modul mit Hauptcode außer den Testkits, Prozent auf ein Zehntel abgeschnitten:
 
@@ -73,8 +77,8 @@ den Durchstichen, je Modul mit Hauptcode außer den Testkits, Prozent auf ein Ze
 | `referenzanwendung` | 1144 | 218 (19,0 %) | 84,4 % | 15 |
 
 An `make test` allein liegen 13 von 20 Modulen unter 80 %, vereinigt eines (`open-iam-api`, dort decken die
-Durchstiche zwei Zeilen dazu). Die Untergrenzen nach `SPEC-539` sind nach der Regel der Nr. 7 aus der Spalte
-`make test` gebildet, nicht aus der Spalte „vereinigt“.
+Durchstiche zwei Zeilen dazu). Die Untergrenzen nach `SPEC-539` stammen aus dem ersten Lauf des Gates;
+die Regel der Nr. 7 ergibt aus der Spalte `make test` dieselben Werte, aus der Spalte „vereinigt“ andere.
 
 Vorgaben des Operators (2026-12-10), die diese ADR festhält und begründet, nicht neu entscheidet:
 
@@ -116,8 +120,10 @@ bestehende Skript als sein Werkzeug** (a: Option A2, b: Option B4, d: Option D1)
    Lauf von `make durchstich-abdeckung` ersetzt sie nicht, weil er sie mit Agent fährt.
 6. **Werkzeug des Messlaufs.** Es bleibt das Skript, das die Messdaten der drei Targets mit dem Agent erzeugt und sie
    mit derselben Auswertung (`openiam.abdeckung.Abdeckung` aus `build-logic`, allein `org.jacoco.core`) zählt wie
-   `make coverage-check`. `org.jacoco.ant` und `org.jacoco.report` kommen nicht hinzu;
-   [ADR-0100](0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 1 gilt für den Messlauf wie für das Gate.
+   `make coverage-check`; kein Umbau auf `JacocoReport` und `org.jacoco.ant`. Die Zählung des Messlaufs bleibt die
+   des Gates. [ADR-0100](0100-jacoco-artefakte-allein-agent-und-core.md) bleibt unberührt: Braucht der Messlauf
+   später ein weiteres JaCoCo-Artefakt, etwa `org.jacoco.report` für einen Bericht in HTML neben dem Bericht nach
+   `SPEC-540`, kommt es nach deren Nr. 3 ohne neue ADR hinzu.
 
 Dass der Messlauf keinen Pflichtlauf hat, ist keine Lockerung nach `AGENTS.md` §3.6: Er hat keine Schwelle, die
 gesenkt würde, und die Tests, die er fährt, laufen an jeder Closure weiter über die drei Targets nach Nr. 5.
@@ -158,7 +164,7 @@ Nr. 1 für die drei Durchstich-Targets, Nr. 2, Nr. 3 a) bis c) für sie und Nr. 
 | Stelle | Ausgang |
 |---|---|
 | Nr. 3, „dazu jedes spätere Target nach Nr. 1“, soweit es `make durchstich-abdeckung` trifft | abgelöst durch Nr. 4 hier: Messwerkzeug ohne Pflichtlauf |
-| Nr. 4, „Messwerkzeug“, allein `make skalierungsmessung` | ergänzt durch Nr. 4 hier: auch `make durchstich-abdeckung` |
+| Nr. 4, „Messwerkzeug“, bisher allein `make skalierungsmessung` | ergänzt durch Nr. 4 hier: auch `make durchstich-abdeckung` |
 
 [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) wird nicht abgelöst: Nr. 1 und Nr. 2
 präzisieren Nr. 7, Nr. 4 und Nr. 6 präzisieren Nr. 9, ohne einem ihrer Sätze zu widersprechen.
@@ -179,11 +185,16 @@ präzisieren Nr. 7, Nr. 4 und Nr. 6 präzisieren Nr. 9, ohne einem ihrer Sätze 
 - Negativ, akzeptiert: `open-iam-api` liegt mit wie ohne Durchstiche unter dem Ziel (71,7 % gegen 71,9 %); für dieses
   Modul ändert a) nichts. Grund: Sein Code ist mit keinem Lauf erreicht; nur Fälle ohne Testumgebung decken ihn.
 - Folgepflicht (Spezifikation, mit dieser ADR): `SPEC-538` nennt die Bezugsgröße; `SPEC-539` nennt, dass Ziel und
-  Untergrenze dieselbe Größe messen; die Historie nennt es.
+  Untergrenze dieselbe Größe messen; `SPEC-537` Anm. 8 Nr. 6 nennt den Exit 2 für eine Kennung, die keine gemessene
+  Einheit ist, Nr. 9 das Beispiel; die Historie nennt es.
+- Folgepflicht (Gate, mit dieser ADR): `make coverage-check` weist eine solche Herkunftszeile ab,
+  `make coverage-fixtures` trägt den Fall; die Beschreibung des Gates unter `harness/sensors/` nennt den Zweig. Die
+  Mechanik trägt [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 4 und Nr. 6 schon
+  („je gemessener Einheit“); hier wird sie gehalten, nicht neu entschieden.
+- Folgepflicht (mit dieser ADR): Die Beschreibung von `make durchstich-abdeckung` unter `harness/sensors/` und seine
+  Zeile in `harness/README.md` §Sensors nennen diese ADR als Bindung für die Einordnung.
 - Folgepflicht (bei Annahme): Der ADR-Index vermerkt bei
-  [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) die Teilablösung. Die Beschreibung von
-  `make durchstich-abdeckung` unter `harness/sensors/` und seine Zeile in `harness/README.md` §Sensors nennen diese
-  ADR als Bindung für die Einordnung.
+  [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) die Teilablösung.
 - Keine Folgepflicht an den Trägern des Pflichtlaufs (`.claude/commands/implement-slice.md` Schritt 18,
   `.claude/commands/close-welle.md` Schritt 1, `.claude/agents/verifier.md`): Sie nennen die drei Durchstich-Targets
   und nach Nr. 5 bleibt es dabei.
@@ -192,10 +203,11 @@ präzisieren Nr. 7, Nr. 4 und Nr. 6 präzisieren Nr. 9, ohne einem ihrer Sätze 
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| JaCoCo-Auswertung der Messdateien aus `make test` | Hält Nr. 1 und Nr. 2: zählt allein die Messdateien der Herkunft aus `make test`, prüft je Modul die Untergrenze nach `SPEC-539` (darunter Exit 1) und nennt den Abstand zum Ziel nach `SPEC-538` auf derselben Zählung; eine Messdatei der Durchstiche liest es nicht | `make coverage-check` |
+| JaCoCo-Auswertung der Messdateien aus `make test` | Hält Nr. 1 und Nr. 2: nimmt eine Herkunftszeile nur an, wenn ihre Kennung eine gemessene Einheit aus `make test` ist (`test-<Projekt>-jdk<z>`, `<z>` das Übersetzungsziel nach [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 4), sonst Exit 2 — auch für die Messdatei eines Durchstichs; prüft je Modul die Untergrenze nach `SPEC-539` (darunter Exit 1) und nennt den Abstand zum Ziel nach `SPEC-538` auf derselben Zählung | `make coverage-check` |
+| Fixture-Satz `fixtures-coverage-check` | Fall `fremde-einheit`: neben der gemessenen Einheit eine Herkunftszeile `durchstich` mit `hash -` und passendem Kopf; Exit 2 | `make coverage-fixtures` |
 | Stempel-Prüfung nach [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) | Hält „nie gestempelt“ aus Nr. 4: ein Stempel für eine Prüfung, die nie gestempelt wird, macht sie rot | `make stempel-check` |
 | d-check `pinsync` | Die Untergrenzen in Spezifikation und Konfiguration des Gates sind gleich | `make docs-check` |
-| Grenze, kein Gate | Dass das Ziel nicht an einem Wert aus dem Messlauf gemessen wird, dass ein Slice Fälle ohne Testumgebung schreibt statt auf Durchstiche zu verweisen, und dass die Closure die drei Targets nach Nr. 5 fährt: Review, Verifikation und Trigger-Audit der Welle-Closure | — |
+| Grenze, kein Gate | Dass ein Slice das Ziel nicht mit einem Wert aus dem Bericht des Messlaufs belegt, dass ein Slice Fälle ohne Testumgebung schreibt statt auf Durchstiche zu verweisen, und dass die Closure die drei Targets nach Nr. 5 fährt: Review, Verifikation und Trigger-Audit der Welle-Closure | — |
 
 ## Re-Evaluierungs-Trigger
 
@@ -204,18 +216,22 @@ Erneut prüfen, wenn
 - die Abdeckung der Festlegungen durch Tests gemessen wird und für ein Modul zeigt, dass seine Festlegungen allein die
   Durchstiche prüfen — dann ist zu entscheiden, ob für dieses Modul die Ausführung durch Durchstiche zählt;
 - ein Modul das Ziel an `make test` nur mit Fällen erreichen kann, die eine Testumgebung nachbauen (Messgröße: ein
-  Modul, für das zwei Slices nacheinander keine Fälle ohne Testumgebung finden);
+  Modul, für das zwei Slices nacheinander in ihrer Closure-Notiz festhalten, dass sie keine Fälle ohne Testumgebung
+  fanden);
 - ein Slice oder eine Welle-Closure den Bericht des Messlaufs als Beleg verlangt — dann hat er einen Anlass, und
   Nr. 4 trägt nicht mehr;
 - ein CI-Runner mit Docker und Netz hinzukommt, oder die drei Durchstich-Targets zusammen unter 10 s laufen
   (dieselben Trigger wie [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md));
 - [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) in Nr. 3, Nr. 7 oder Nr. 9 abgelöst
-  wird oder `Deprecated` wird.
+  wird oder `Deprecated` wird;
+- [ADR-0071](0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) in Nr. 3 oder Nr. 4 abgelöst wird oder
+  `Deprecated` wird — dann tragen Nr. 4 und Nr. 5 hier nicht mehr.
 
 ## Belege
 
-Keine eigenen. Die Werte im Kontext stammen aus dem ersten Bericht von `make durchstich-abdeckung` bei den Belegen
-der [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Verzeichnis `durchstiche`. Nicht
+Keine eigenen. Die Werte im Kontext stammen aus dem ersten Bericht von `make durchstich-abdeckung`,
+[`belege/0099/durchstiche/`](belege/0099/durchstiche/README.md) bei den Belegen der
+[ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md). Nicht
 gemessen: ein Vergleich von D1 und D2 auf demselben Stand (Zahlen je Modul, Laufzeit), JDK 25, Streuung.
 
 ## Geschichte
