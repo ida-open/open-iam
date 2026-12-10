@@ -20,7 +20,7 @@ Die Abdeckung ist ein Werkzeug der Entwicklung, keine Zusage an den Auftraggeber
 **Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge) · `specification.md` §3
 (Defaults und Konstanten).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-320`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
