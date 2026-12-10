@@ -40,6 +40,7 @@ import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
 import java.sql.Connection
@@ -94,11 +95,12 @@ internal class MutationRightsFixture(
         val values = mapOf("x_given_name" to text("nachher"))
         val identity = setup.commands.create(context, ObjectCreation("seed-identity", "identity", values)).objectId
         val resource = setup.commands.create(context, ObjectCreation("seed-object", TYPE, mapOf("name" to text("vorher"))))
+        val other = setup.commands.create(context, ObjectCreation("seed-other", "identity", values)).objectId
         setup.unitOfWork.execute(scope) {
             seedAssignment(it, identity)
             seedLink(it, identity)
         }
-        TestIds(identity, resource.objectId)
+        TestIds(identity, resource.objectId, other)
     }
 
     private fun seedAssignment(tx: Transaction, identity: UUID) {
@@ -128,8 +130,9 @@ internal class MutationRightsFixture(
         )))
     }
 
-    fun submit(version: String, readAllowedAfter: Boolean?): RuleStand {
-        val bytes = MutationRightsModel.bytes(version, readAllowedAfter)
+    fun submit(version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false):
+        RuleStand {
+        val bytes = MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group)
         return app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
     }
 
@@ -148,6 +151,20 @@ internal class MutationRightsFixture(
 
     fun createLinked() = ObjectCreation(CREATE_COMMAND, TYPE, mapOf("name" to text("neu")),
         relations = listOf(RelationAddition(LINK, ids.identity)))
+
+    /** Neues Objekt, das über [LINK] auf die zweite Identität und über [OTHER_LINK] auf den Handelnden zeigt. */
+    fun createGroup() = ObjectCreation(CREATE_COMMAND, TYPE, mapOf("name" to text("gruppe")),
+        relations = listOf(RelationAddition(LINK, ids.other), RelationAddition(OTHER_LINK, ids.identity)))
+
+    /** Grund des einzigen abgewiesenen Anlegens der Korrelation; das Seeding legt nur zulässig an. */
+    fun createRejection() = single("SELECT reason_code FROM blf_audit WHERE tenant_id = ? AND correlation_id = ? " +
+        "AND action = 'OBJECT_CREATE' AND outcome = 'REJECTED'", context.correlationId)
+
+    /** Wert und Vermerk von `summary` am Objekt [objectId] nach der Neuberechnung. */
+    fun summary(objectId: UUID): Pair<ObjectValue?, Boolean> = app.unitOfWork.execute(scope) { tx ->
+        objects.find(tx, tenant, TYPE, objectId, forUpdate = false)?.properties?.get("summary") to
+            (jobs.findBlock(tx, tenant, objectId, "summary") != null)
+    }
 
     /** Anzahl der Objekte des Prüftyps im Mandanten, gelesen ohne Autorisierung. */
     fun probeObjects(): Int = app.unitOfWork.execute(scope) { tx -> objects.page(tx, tenant, TYPE, null, 100).size }
@@ -190,6 +207,10 @@ internal class MutationRightsFixture(
         }
     }
 
+    /** Bearbeitet alle fälligen Aufträge und nennt die Ergebnisse je Objekt. */
+    fun calculateAll(): Map<UUID, List<JobOutcome>> = app.recalculation.claim(tenant).orEmpty()
+        .groupBy({ it.objectId }) { app.recalculation.process(it) }
+
     fun calculate(): JobOutcome {
         val job = app.recalculation.claim(tenant).orEmpty().single()
         return app.recalculation.process(job)
@@ -225,13 +246,12 @@ internal class MutationRightsFixture(
         val outbox: Set<UUID>, val command: String?,
     )
 
-    private data class TestIds(val identity: UUID, val resource: UUID)
+    private data class TestIds(val identity: UUID, val resource: UUID, val other: UUID)
 
     companion object {
         const val READ_AUTHOR = "author-read"
         const val READ_END_AUTHOR = "author-read-end"
         const val OTHER_AUTHOR = "author-unread"
-        internal const val OTHER_LINK = "rights_probe_other"
         private const val COMMAND = "update-with-relation"
         private const val CREATE_COMMAND = "create-with-relation"
         private val registry = Basiskomposition.registry(listOf(MutationRightsTypes))
@@ -263,5 +283,5 @@ private object MutationRightsTypes : TypeModuleProvider {
 
 @ObjectType(TYPE)
 @Relation(id = LINK, target = "identity", min = 0, max = 1)
-@Relation(id = MutationRightsFixture.OTHER_LINK, target = "identity", min = 0, max = 1)
+@Relation(id = OTHER_LINK, target = "identity", min = 0, max = 1)
 private data class MutationRightsProbe(val name: String, @Calculated val summary: String?)

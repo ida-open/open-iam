@@ -76,7 +76,8 @@ internal class RecalculationPreparation(
         val inputsRead = readDependencies(direct, stand.graph)
         return Prepared(
             inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects,
-            pathRelations = related.pathRelations, readAttributes = readAttributes, standSequence = stand.stand.sequence, attributes = values.keys,
+            pathRelations = related.pathRelations, readAttributes = readAttributes,
+            standSequence = stand.stand.sequence, attributes = values.keys,
             evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
                 matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
         )

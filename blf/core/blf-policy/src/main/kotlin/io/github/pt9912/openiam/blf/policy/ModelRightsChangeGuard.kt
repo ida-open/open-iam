@@ -168,7 +168,9 @@ class ModelRightsChangeGuard(
                 CalculatedObjectAttributeRef(item.typeId, item.id, it.attributeId)
             }
         }.toSet() + identities.flatMap { id ->
-            attributes.filter { it.typeId == "identity" }.map { CalculatedObjectAttributeRef(it.typeId, id, it.attributeId) }
+            attributes.filter { it.typeId == "identity" }.map {
+                CalculatedObjectAttributeRef(it.typeId, id, it.attributeId)
+            }
         }
         val selection = PreviewSelection(attributes, candidates, budget.remaining)
         return when (val result = preview.previewObjectValues(tx, handle.tenantId, change.planned, selection)) {

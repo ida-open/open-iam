@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
@@ -68,6 +70,33 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
         assertEquals(CounterMode.SHARED, prepare(create).mode)
         activeModel = modelOf(attributes = setOf("display_name"))
         assertEquals(CounterMode.ADVANCE, prepare(create).mode)
+    }
+
+    /** Rot, wenn `prepare` die Relationen auf den Lesewegen der aktiven Regelstände übergeht. */
+    @Test
+    fun `eine Relation auf dem Leseweg eines Regelstands macht die Änderung zur erhöhenden`() {
+        val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
+            relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
+        )
+        val withPaths = StubCatalog(listOf(snapshot))
+        val pathRights = ObjectMutationRights(
+            RuleStands(withPaths, ProcessDeclarations(emptyList())),
+            { _, _ -> modelOf(attributes = setOf("display_name")) },
+            { _, _ -> RecalculationRights(null, emptyMap()) },
+            UnusedGuard,
+        )
+        fun mode() = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            pathRights.prepare(tx, a, update("email"), setOf("manager")).mode
+        }
+        assertEquals(CounterMode.SHARED, mode())
+        withPaths.activate(a, """
+            {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["identity"],"rules":[
+              {"ruleId":"managername","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"display_name","value":{"op":"attr","source":"resource","name":"given_name",
+                  "path":["manager"]}}}
+            ]}
+        """.trimIndent())
+        assertEquals(CounterMode.ADVANCE, mode())
     }
 
     /** Rot, wenn `verify` eine Komponente von `Versions` nicht neu liest oder nicht vergleicht. */

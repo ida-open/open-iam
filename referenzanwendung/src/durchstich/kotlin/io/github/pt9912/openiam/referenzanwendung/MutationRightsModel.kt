@@ -5,14 +5,27 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 internal object MutationRightsModel {
     const val TYPE = "rights_probe"
     const val LINK = "rights_probe_identity"
+    const val OTHER_LINK = "rights_probe_other"
     const val PERMISSION = "probe:read"
 
-    fun bytes(version: String, readAllowedAfter: Boolean?): ByteArray {
+    /**
+     * Regelpaket des Prüftyps. [readAllowedAfter] setzt eine Leseregel über [LINK] mit Bedingung auf `summary`,
+     * [plainRead] eine ohne Wertbedingung; [group] erlaubt `object.update` an einer Identität über ein Objekt des
+     * Prüftyps, das über [LINK] auf sie und über [OTHER_LINK] auf den Handelnden zeigt.
+     */
+    fun bytes(version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false):
+        ByteArray {
         val rules = buildList {
             add(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"))
             add(rule("write", listOf("object.create", "object.update", "attribute.write"), resource()))
             add(rule("link", listOf("relation.create"), resource()) + mapOf("target" to "ANY"))
             add(rule("target", listOf("object.read"), mapOf("typeId" to "identity")))
+            if (plainRead) add(rule("plain", listOf("object.read"), resource()) + mapOf(
+                "permission" to PERMISSION, "path" to listOf(step(LINK, "FORWARD")),
+            ))
+            if (group) add(rule("group", listOf("object.update"), mapOf("typeId" to "identity")) + mapOf(
+                "permission" to PERMISSION, "path" to listOf(step(LINK, "REVERSE"), step(OTHER_LINK, "FORWARD")),
+            ))
             if (readAllowedAfter != null) {
                 val expected = if (readAllowedAfter) "nachher" else "niemals"
                 add(rule("read", listOf("object.read"), resource()) + mapOf(
@@ -40,6 +53,9 @@ internal object MutationRightsModel {
     """.trimIndent().toByteArray()
 
     private fun resource() = mapOf("typeId" to TYPE)
+
+    private fun step(relation: String, direction: String) =
+        mapOf("relation" to relation, "direction" to direction, "repeat" to "ONCE")
 
     private fun rule(id: String, actions: List<String>, resource: Any) =
         mapOf("ruleId" to id, "effect" to "ALLOWANCE", "actions" to actions, "resource" to resource)

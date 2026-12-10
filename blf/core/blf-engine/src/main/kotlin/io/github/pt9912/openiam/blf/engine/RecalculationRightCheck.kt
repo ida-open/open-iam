@@ -51,7 +51,8 @@ internal class RecalculationRightCheck(
             retained.associate { it.attributeId to UndeterminedValue })
         val comparisonCauses = if (retained.isEmpty()) causes else merge(causes, retained.map { it.causes })
         val actors = comparisonCauses.actors.toList()
-        val planned = PlannedChange(listOf(PlannedObjectChange(before, allowedValues)), emptyList())
+        val prior = before.takeUnless { createdHere(job, before, prepared, inputs, comparisonCauses) }
+        val planned = PlannedChange(listOf(PlannedObjectChange(prior, allowedValues)), emptyList())
         val rights = RightsChange(clock.now(), RightsCheckContext.RECALCULATION_WRITE, planned, emptyList(),
             emptyList(), emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null)
         return when (val verdict = guard.check(tx, handle, rights, actors)) {
@@ -88,6 +89,21 @@ internal class RecalculationRightCheck(
                 else -> cause.objectId == job.objectId
             }
         }
+    }
+
+    /**
+     * Wahr für die erste Bestimmung der Attribute aus der Anlage, deren Urheber allein die der Anlage sind; das
+     * Rückschreiben zählt das Objekt dann als in dieser Änderung angelegt (SPEC-386 Nr. 4 e) Satz 2).
+     */
+    private fun createdHere(
+        job: RecalculationJob, before: ObjectInstance, prepared: RecalculationPreparation.Prepared,
+        inputs: List<OpenInputCause>, causes: CauseSet,
+    ): Boolean {
+        val creation = inputs.singleOrNull {
+            it.objectId == job.objectId && it.attributeId == null && it.relationTypeId == null && it.targetId == null
+        } ?: return false
+        val first = prepared.relevant.all { (before.properties[it] ?: UndeterminedValue) == UndeterminedValue }
+        return first && before.version == creation.causeVersion && causes == creation.causes
     }
 
     private fun merge(original: CauseSet, extra: List<CauseSet>): CauseSet = CauseSet.of(

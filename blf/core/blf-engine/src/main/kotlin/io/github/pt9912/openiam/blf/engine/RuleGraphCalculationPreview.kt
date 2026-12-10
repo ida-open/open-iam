@@ -53,8 +53,10 @@ class RuleGraphCalculationPreview(
             val after = MutationReadView(view, tenantId, change, after = true)
             val active = activeDefinitions(tx, tenantId)
             val requested = selection.affectedAttributes + selection.pendingCandidates.map { it.attribute() }
-            val dependencies = readDependencies(requested.mapTo(mutableSetOf()) { AttributeRef(it.typeId, it.attributeId) },
-                active.values.map { it.dependency })
+            val dependencies = readDependencies(
+                requested.mapTo(mutableSetOf()) { AttributeRef(it.typeId, it.attributeId) },
+                active.values.map { it.dependency },
+            )
             val definitions = active.filterKeys { AttributeRef(it.typeId, it.attributeId) in dependencies }
             val first = PreviewImage(tx, tenantId, before, definitions, budget, includeDormant = true)
             val second = PreviewImage(tx, tenantId, after, definitions, budget, includeDormant = true)
@@ -169,14 +171,17 @@ class RuleGraphCalculationPreview(
 
         private fun pendingInputs(ref: CalculatedObjectAttributeRef): Boolean {
             val root = view.find(ref.typeId, ref.objectId) ?: return false
-            if (ref.typeId in activations || jobs.unfinished(tx, tenantId, listOf(ref.objectId)).isNotEmpty()) return true
+            if (ref.typeId in activations) return true
+            if (jobs.unfinished(tx, tenantId, listOf(ref.objectId)).isNotEmpty()) return true
             val rule = definitions[ref.attribute()] ?: return false
             val groups = rule.dependency.readPaths.groupBy { it.path }
             val resolver = RelationExpressionReads(tx, stands, reads, edges)
             val related = resolver.resolve(root, groups.keys.filter { it.isNotEmpty() })
             val inputs = groups.flatMap { (path, reads) ->
                 val targets = if (path.isEmpty()) listOf(root) else related[path]?.targets.orEmpty()
-                targets.flatMap { target -> reads.map { CalculatedObjectAttributeRef(target.typeId, target.id, it.attributeId) } }
+                targets.flatMap { target ->
+                    reads.map { CalculatedObjectAttributeRef(target.typeId, target.id, it.attributeId) }
+                }
             }
             val objects = (resolver.pathObjects.map { it.id } + root.id).distinct()
             val open = jobs.openCauses(tx, tenantId, objects)
@@ -220,7 +225,8 @@ class RuleGraphCalculationPreview(
                 Evaluator.evaluate(rule.expr, local, related, stands.uuidAttributes(stored.typeId),
                     ExpressionBudget(onStep = budget::step))
             } catch (failure: BlfException) {
-                if (failure.code !in setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED)) throw failure
+                val evaluation = setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED)
+                if (failure.code !in evaluation) throw failure
                 stored.properties[ref.attributeId]
             }
             return result

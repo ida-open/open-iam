@@ -116,11 +116,11 @@ class MutationRightsPostgresTest {
         }
     }
 
-    /** Ein in der Änderung angelegtes Objekt zählt nicht als Gegenstand eines Vorteils (SPEC-386 Nr. 4 e)). */
+    /** Ein in der Änderung angelegtes Objekt zählt nicht als Gegenstand eines Vorteils (SPEC-386 Nr. 4 e) Satz 1). */
     @Test
     fun `Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt`() {
         fixture("rights-create").use { test ->
-            test.activate("1", true)
+            test.activate(test.submit("1", null, plainRead = true))
             test.installCalculation()
             val before = test.state()
             val count = test.probeObjects()
@@ -168,6 +168,35 @@ class MutationRightsPostgresTest {
             val authors = test.eventActors(after.outbox - before.outbox)
             assertTrue(MutationRightsFixture.READ_AUTHOR in authors)
             assertFalse(MutationRightsFixture.OTHER_AUTHOR in authors)
+        }
+    }
+
+    /** Ein bestehendes Objekt hinter dem angelegten zählt als Gegenstand (SPEC-386 Nr. 4 d), e)). */
+    @Test
+    fun `Anlegen mit Relationen, das über das neue Objekt ein Recht an einer Identität gibt, wird abgewiesen`() {
+        fixture("rights-group").use { test ->
+            test.activate(test.submit("1", null, group = true))
+            test.installCalculation()
+            val before = test.state()
+            val count = test.probeObjects()
+            val failure = assertThrows<BlfException> { test.app.commands.create(test.context, test.createGroup()) }
+            assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, failure.code)
+            assertEquals(count, test.probeObjects())
+            assertEquals(before, test.state())
+            assertNull(test.createCommand())
+            assertEquals("OWN_ADVANTAGE_REJECTED", test.createRejection())
+        }
+    }
+
+    /** Erste Bestimmung aus der Anlage mit allein deren Urhebern zählt das Objekt als angelegt (Nr. 4 e) Satz 2). */
+    @Test
+    fun `Rückschreiben der Erstbestimmung aus der Anlage gibt das Recht am neuen Objekt`() {
+        fixture("rights-first").use { test ->
+            test.activate("1", true)
+            test.installCalculation()
+            val created = test.app.commands.create(test.context, test.createLinked())
+            assertEquals(setOf(JobOutcome.COMPLETED), test.calculateAll()[created.objectId]?.toSet())
+            assertEquals(TypedValue.Text("nachher") to false, test.summary(created.objectId))
         }
     }
 

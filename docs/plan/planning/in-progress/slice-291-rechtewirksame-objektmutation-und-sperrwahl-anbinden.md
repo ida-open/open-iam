@@ -125,16 +125,18 @@ Je Liefer-Punkt fehlt:
 | 1, 3 | PostgreSQL: Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl mit `ADVANCE` | Abgleich ohne Regelstände |
 | 2 | `blf-engine`: Eine Abweisung der Versionsprüfung oder eines `MutationGuard` erreicht den `RightsChangeGuard` nicht; eine Abweisung des `RightsChangeGuard` hinterlässt weder Objekt noch Relation, Auftrag, Outbox oder Befehlseintrag | Prüfung der Rechte vor Versions- bzw. Wächterprüfung |
 | 3 | PostgreSQL: Der Fall mit Modellwechsel belegt zusätzlich Aufträge, Outbox und Audit der Wirkung | — (Beleglücke, keine Mutation) |
-| 3 | PostgreSQL: Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt mit Objekt, Relation, Auftrag, Outbox und Audit (SPEC-386 Nr. 4 e)) | angelegtes Objekt zählt als Gegenstand eines Vorteils |
+| 3 | PostgreSQL: Anlegen mit eingebetteter Relation, das über eine Regel ohne Wertbedingung allein am neuen Objekt ein Recht gibt, gelingt mit Objekt, Relation, Auftrag, Outbox und Audit (SPEC-386 Nr. 4 e) Satz 1) | angelegtes Objekt zählt als Gegenstand eines Vorteils |
+| 3 | PostgreSQL: Anlegen mit eingebetteten Relationen, das über einen Weg durch das neue Objekt ein Recht an einer bestehenden Identität gibt, wird ohne Objekt, Auftrag und Outbox abgewiesen und auditiert ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (Anlegen zu eigenen Gunsten)“) | Anlegen ohne Rechteprüfung; jedes Ziel hinter dem neuen Objekt als angelegt |
+| 2, 3 | `blf-engine` und PostgreSQL: Die erste Bestimmung eines berechneten Attributs aus der Anlage, deren Urheber allein die der Anlage sind, prüft das Rückschreiben mit dem Objekt als angelegt, auch im Auftrag einer eingebetteten Relation; ein fremder Urheber, eine spätere Version oder ein bestimmter Vorwert prüft es als bestehendes (SPEC-386 Nr. 4 e) Satz 2) | Rückschreiben mit Guard ohne die Ausnahme |
+| 1 | Sperrwahl in `blf-engine`: Eine Relation auf dem Leseweg eines aktiven Regelstands ergibt `ADVANCE` | Wegfall der Lesewege in `prepare` |
 | 3 | PostgreSQL: Ein offener Urheber am gelesenen Endobjekt geht in die Prüfung des Rückschreibens ein, einer an einem nicht gelesenen Objekt nicht | Zusammenführung allein über Kanten |
 
 Gegen die Kriterien im Bezug: [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
 „Negative (eigene Vorteile)“ hält dieser Slice für die Relation eines Wegs am Objektbefehl. Gruppenmitgliedschaft,
 Vorgesetztenverhältnis, Abteilungsattribut und der zweite Principal stehen ohne Fall in diesem Slice. Ebenso ohne Fall
-bleiben „Negative (Anlegen zu eigenen Gunsten)“, das Rechte an bestehenden Objekten betrifft, „Boundary
-(Hintergrundverarbeitung)“ mit Prozess, „Boundary (Zusammenwirken)“ und „Boundary (Aktivierung eines Regelpakets)“
-mit zwei Unterzeichnenden. Die Closure nennt für jedes dieser Kriterien einen Träger mit Kennung
-oder legt einen Slice in `open/` an.
+bleiben „Boundary (Hintergrundverarbeitung)“ mit Prozess, „Boundary (Zusammenwirken)“ und „Boundary
+(Aktivierung eines Regelpakets)“ mit zwei Unterzeichnenden. Die Closure nennt für jedes dieser Kriterien einen Träger
+mit Kennung oder legt einen Slice in `open/` an.
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary“ (Versionskonflikt) und
 „Negative (autoritativer Writer)“ halten die bestehenden Fälle der Objektports und `make architecture-check`; der Fall
 zur Versionsprüfung aus Zeile 4 der Tabelle belegt den Konflikt am geänderten Pfad.

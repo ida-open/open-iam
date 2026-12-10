@@ -178,8 +178,9 @@ class ObjectComponent(
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
             val operation = leading?.operation ?: "ObjectCommandPort.create"
-            val (caller, key, commandWrite, handleRights) = commandAccess(tx, context, tenantId, operation, command.commandId,
-                content, targets, protected, changes, prepared)
+            val (caller, key, commandWrite, handleRights) = commandAccess(
+                tx, context, tenantId, operation, command.commandId, content, targets, protected, changes, prepared,
+            )
             relationWriter.lockCommandObjects(tx, tenantId, null, command.relations, emptyList())
             val path = if (leading == null) WritePath.OBJECT_COMMAND else WritePath.LEADING_MODULE
             val write = commandWrite.copy(path = path)
@@ -206,7 +207,8 @@ class ObjectComponent(
                 ))
             }
             applyWrite(tx, handle, rejection, key, recorded, caller, content, protected,
-                write = write, auditDraft = leading?.auditDraft, prepared = prepared, handleRights = handleRights) { removed ->
+                write = write, auditDraft = leading?.auditDraft, prepared = prepared, handleRights = handleRights,
+            ) { removed ->
                 embeddedPlan(tx, caller, snapshot, null, command.relations, removed, relationAuth)
             }
         }
@@ -234,8 +236,10 @@ class ObjectComponent(
         return plannedMutation(tenantId, context.correlationId, changes, relationTypes) { tx, prepared ->
             val snapshot = catalog.snapshot(command.typeId)
             val protected = protectedAttributes(snapshot)
-            val (caller, key, write, handleRights) = commandAccess(tx, context, tenantId, "ObjectCommandPort.update", command.commandId,
-                content, MutationTargets(command.typeId, relationTypes), protected, changes, prepared)
+            val (caller, key, write, handleRights) = commandAccess(
+                tx, context, tenantId, "ObjectCommandPort.update", command.commandId, content,
+                MutationTargets(command.typeId, relationTypes), protected, changes, prepared,
+            )
             val removals = relationWriter.lockUpdateRelations(tx, tenantId, snapshot, command)
             val handle = writer.open(tx, write, changes)
             val question = Question(OBJECT_UPDATE, resourceOf(command.typeId, handle.before))
