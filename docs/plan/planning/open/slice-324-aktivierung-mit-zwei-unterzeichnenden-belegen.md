@@ -49,6 +49,10 @@ Rückschreiben eines Aktivierungsauftrags mit dem Objekt als bestehendem; die Zu
   Slice startet erst, wenn sie gebunden ist.
 - Prozess-Wirkbeginn bei der Aktivierung —
   [Slice 289](slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+- Die Bedingung von SPEC-402 Nr. 9 e) an der Zuweisungsschranke (Ausnahme aus `ACTIVATION` nur, solange Ersteller
+  und Freigebender beim Stand der Prüfung verschiedene Personen sind) —
+  [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md). Schreibt dieser
+  Slice als erster `onlyBy` `ACTIVATION` (SPEC-402 Nr. 9 b)), landet er nicht vor slice-356 (§4).
 
 ## 2. Definition of Done
 
@@ -91,6 +95,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Die Referenzkomposition bindet eine Umsetzung von `DerivedEffectGuard` nach
 SPEC-404; ohne sie endet ihr Start mit `PORT_NOT_CONFIGURED`.
+Schreibt der Slice als erster `onlyBy` `ACTIVATION`, liegt
+[slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) in `done/` oder
+läuft vor ihm; sonst nimmt die Zuweisungsschranke die Einträge der Unterzeichnenden ohne die Personenbedingung aus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

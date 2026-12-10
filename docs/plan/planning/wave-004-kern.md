@@ -188,7 +188,9 @@ vergessen wird.
   (3)), die `CommandRejected` nicht trägt, Trigger Start des Slice, der `CommandRejected` im Prozesskern erzeugt;
   aus `slice-052` weiter offen, je mit Trigger: `CauseSet` mit `onlyBy`, `checked`, `exemptAt`, Vereinigung,
   `unknown` mit `CAUSES_UNKNOWN` und `PrincipalIdentity` (`SPEC-348` Nr. 7), Trigger Start des Slice, der einen
-  Erzeuger außer `COMMAND` baut; `StepInputs.trace` statt `decisionId`, `eventTypes` und `activities` von
+  Erzeuger außer `COMMAND` baut; der erste Erzeuger von `unknown` landet nicht vor
+  [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md); `StepInputs.trace`
+  statt `decisionId`, `eventTypes` und `activities` von
   `ProcessDeclarations`, `validFrom?` und `validTo?` von `ASSIGN_ROLE` (`SPEC-457`, `SPEC-401` Nr. 1), Trigger
   Start des Slice, der sie liest. Speichert dieser Weg erstmalig das Gültigkeitsende, belegt derselbe Slice atomar
   `RoleAssignmentChanged.v1.validTo?` (CO-008 R-44).

@@ -58,26 +58,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ASSIGN_ROLE` nutzt die vorhandene Zuweisungsschranke mit tatsächlichem Lifecycle, Rollenart,
+- [x] `ASSIGN_ROLE` nutzt die vorhandene Zuweisungsschranke mit tatsächlichem Lifecycle, Rollenart,
       Genehmigungspflicht, Sperr- und Urheberregeln; SPEC-309 Nr. 3 h) mit der heutigen Person der Identität,
-      ihre Person beim Auslösen trägt [Folge-Slice B (§3)](#3-plan-vor-code). Der produktive Fall trennt
-      zulässige Zuweisung von einer abgewiesenen Zuweisung an einen auslösenden Akteur.
-- [ ] `END_ASSIGNMENT` bindet den Rechtezähler und prüft die vorgesehene Änderung mit den tatsächlichen
+      ihre Person beim Auslösen trägt
+      [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md). Der
+      produktive Fall trennt zulässige Zuweisung von einer abgewiesenen Zuweisung an einen auslösenden Akteur.
+- [x] `END_ASSIGNMENT` bindet den Rechtezähler und prüft die vorgesehene Änderung mit den tatsächlichen
       Identitäten und Rollenzuweisungen. Entfällt durch den Entzug ein eigenes Verbot, schreibt allein
       die Abweisung ihr Audit. Beendet wird nur eine lebende `RULE`-Zuweisung desselben Pakets.
-- [ ] PostgreSQL belegt für zulässige Zuweisung, Entzug, Wiederholung und Rollback die erwarteten Änderungen
+- [x] PostgreSQL belegt für zulässige Zuweisung, Entzug, Wiederholung und Rollback die erwarteten Änderungen
       an Zuweisung, Relation, `assignmentRevision`, Outbox, Audit und Sollzustandsauftrag. Ein lokal
       eingebundener echter Zielpfad bestätigt Zuweisung und Entzug in Keycloak. Die integrierte
       Umstellung des produktiven Modells folgt in Slice 073.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Neues Verzeichnis
       `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Bei Abschluss steht der Ausgang in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -169,15 +170,22 @@ Rollenkatalog und hat hier keinen Fall.
 - Mehrnutzer- und Service-Account-Rechte (Nr. 8): Sie hängen an der wirksamen Abbildung der Ziele und an `account`;
   die Schranke liest beides nicht. Träger: `wave-005-iam`, Angleichung von `ProvisioningTarget` und `TargetMapping`.
 - Person der Identität beim Stand des Auslösens (h)): Verglichen wird die Person, die der Urhebereintrag trägt, und die
-  heutige. Die frühere Person der Identität liest die Schranke nicht. Träger: Folge-Slice B (Entscheidungsvermerk
-  des Architects unten).
+  heutige. Die frühere Person der Identität liest die Schranke nicht. Träger:
+  [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md)
+  (Entscheidungsvermerk des Architects unten).
 - `responsibility.lost` (SPEC-338 Nr. 3): Der Datensatz führt das Feld nicht; wirksam heißt hier vorhanden, `ACTIVE`
   und ohne fälligen Austritt. Träger: `wave-005-iam`, Zeile zu den Operationen von `IdentityDirectory`.
 - `onlyBy` `OWN_ASSIGNMENT` zählt in h) als auslösend; die Ausnahme braucht den Antragsweg.
   [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md).
 - `END_ASSIGNMENT` mit `unknown` (SPEC-402 Nr. 8: unterbleibt bei einer Berechtigung, die ein Verbot nennt, oder bei
-  neuem Bedarf nach SPEC-404): Träger: Folge-Slice A für das Verbot; der Bedarf nach SPEC-404 hängt an
-  `DerivedEffectGuard` in `wave-005-iam` (Entscheidungsvermerk des Architects unten).
+  neuem Bedarf nach SPEC-404): Träger:
+  [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) für das Verbot; der
+  Bedarf nach SPEC-404 hängt an `DerivedEffectGuard` in `wave-005-iam` (Entscheidungsvermerk des Architects unten).
+- Die Bedingung von SPEC-402 Nr. 9 e) an der Auswahl der auslösenden Einträge: `ACTIVATION` und `TARGET_CHANGE`
+  nehmen aus, solange Ersteller und Freigebender bzw. Vorlegender und Freigebender beim Stand der Prüfung nicht
+  dieselbe Person sind. Die Auswahl prüft das nicht; heute setzt kein Hauptquelltext diese `onlyBy` (Verifikation V-2).
+  Träger: [slice-356](../open/slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md),
+  mit der Korrektur des KDoc von `AssignmentGate` als erstem Schritt.
 - Die Kandidatenwahl nach SPEC-401 Nr. 4 beim Prozessbefehl:
   [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
@@ -212,8 +220,8 @@ Die Auswahl der Verbote im Guard (`prohibited` auf `rule.prohibited`) belegt die
 | Befund | Vorgehen | Fall und Gegenfall | Rot unter |
 |---|---|---|---|
 | F-1 | Das Beenden reicht dem Guard allein die auslösenden Einträge; Zuweisen und Beenden teilen den Filter nach SPEC-386 Nr. 3 und SPEC-402 Nr. 9 e) und g). Dieselbe Befundklasse (Ausnahme der Spezifikation im zweiten Pfad ohne Träger) trat im Code-Review von [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) als F-1 auf; dies ist ihr zweites Auftreten. | `AssignmentGateTest`: Einträge mit `ACTIVATION` und `TARGET_CHANGE` fehlen in `actors`; ein Eintrag ohne `onlyBy` und einer mit `OWN_ASSIGNMENT` bleiben | Beenden reicht alle Einträge |
-| F-2 | Nicht gebaut; akzeptiertes Negativ bis Folge-Slice A (Entscheidungsvermerk des Architects unten). | — | — |
-| F-3 | Nicht gebaut; Lücke der Spezifikation, Träger Folge-Slice B (Entscheidungsvermerk des Architects unten). | — | — |
+| F-2 | Nicht gebaut; akzeptiertes Negativ bis `slice-354` (Entscheidungsvermerk des Architects unten). | — | — |
+| F-3 | Nicht gebaut; Lücke der Spezifikation, Träger `slice-355` (Entscheidungsvermerk des Architects unten). | — | — |
 | F-4 | `endsAssignmentsOnly` verlangt zusätzlich leere `identityMembership`, kein `excludedRequestId` und keine `accessException`; damit stimmt das KDoc. | PostgreSQL `ProzessRechtePostgresTest`, Guard direkt im Kontext `PROCESSING`: Beenden allein ergibt `Allow`; mit Relationsdelta, Objekt, Rolle, Vermerk, neuer Zuweisung, `identityMembership`, `excludedRequestId` oder `accessException` je `POLICY_UNAVAILABLE` | Bedingung `relations.isEmpty()` entfernt (Mutation des Reviews); Bedingung zu `identityMembership` entfernt |
 | F-5 | Der Fall zur Wiederholung setzt dieselbe Instanz auf den Befehlsschritt zurück; der Schritt läuft mit derselben `commandId` erneut. Die Probe hält dafür die Instanzen nach dem Befehl in einem Zeitgeberschritt, sodass die Ablage nicht mit dem Ende der Instanz entfällt. | Zuweisen und Beenden: gleiche Zuweisungen, Ereignisse, Audits, Meldungen und `assignmentRevision` | Ablage beim Ausführen nicht gelesen |
 | F-6 | Das KDoc des PostgreSQL-Tests nennt je Fall, was er prüft; der Entzugsfall prüft zusätzlich Meldung und `assignmentRevision`. | — | — |
@@ -267,36 +275,36 @@ Festlegung der Spezifikation. Zur Entscheidung an den Architect.
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
 und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neue Entscheidung, keine ADR.
 
-*F-2 — nicht in diesem Slice; bis zu Folge-Slice A ein akzeptiertes Negativ.*
+*F-2 — nicht in diesem Slice; bis zu `slice-354` ein akzeptiertes Negativ.*
 
 - Die Verbotsbedingung von SPEC-402 Nr. 8 braucht eine Änderung des Vertrags `RightsChangeGuard` (SPEC-388 Nr. 1):
   Die Verbote kennt allein der Guard, und `RightsChange` führt kein `unknown`. Das ist die in §4 vorab benannte
   Rückführung („Rechtevertrag außerhalb des Guards aus Slice 291“); statt den Slice zurückzuführen, geht allein dieser
-  Fall an Folge-Slice A. Die Bedingung nach SPEC-404 hat an keinem Weg einen Träger, `DerivedEffectGuard` ist nicht
+  Fall an `slice-354`. Die Bedingung nach SPEC-404 hat an keinem Weg einen Träger, `DerivedEffectGuard` ist nicht
   gebaut.
 - „Unterbleibt so“ verweist auf den Satz davor: Die Instanz geht ohne Wirkung nach `FAILED` mit `CAUSES_MISSING`,
-  nicht `NO_EFFECT`. Die Lesart braucht einen Satz in SPEC-402 Nr. 8 (Bedarf der Spezifikation, Folge-Slice A).
+  nicht `NO_EFFECT`. Die Lesart braucht einen Satz in SPEC-402 Nr. 8 (Bedarf der Spezifikation, `slice-354`).
 - Grund des Negativs: Kein Hauptquelltext bildet ein `CauseSet` mit `unknown`; der Kern gibt es nur weiter,
   `CauseSetCodec` liest es, ein Audit `CAUSES_UNKNOWN` schreibt niemand. Ein gespeichertes `unknown` entstünde nur durch
   eine Änderung in der Datenhaltung selbst, die SPEC-402 Nr. 3 i) ausnimmt. Der Pfad ist im Bestand nicht erreichbar;
   der Stand bleibt wie gebaut, das KDoc von `AssignmentGate` nennt die Grenze (Verbote, Konten und Zuordnungen nach
   SPEC-402 Nr. 8). Satzende nachgezogen nach Nachschau F-15 (Code-Review r3), vom Architect zu bestätigen.
-- Bindung: Der erste Erzeuger eines `CauseSet` mit `unknown` landet nicht vor Folge-Slice A.
+- Bindung: Der erste Erzeuger eines `CauseSet` mit `unknown` landet nicht vor `slice-354`.
 
-*F-3 — Lücke der Spezifikation; bis zu Folge-Slice B gilt der Bau, die DoD wird eingeengt.*
+*F-3 — Lücke der Spezifikation; bis zu `slice-355` gilt der Bau, die DoD wird eingeengt.*
 
 - SPEC-309 Nr. 3 h) verweist auf SPEC-348 Nr. 6, dort zählt die „beim früheren Stand festgehaltene Person“ der
   betroffenen Identität; SPEC-348 Nr. 4 verlangt, dass ein Bezug auf einen Betroffenen dessen Person hält. An der
   Instanz nennt SPEC-402 Nr. 7 allein `causes`, und die zugewiesene Identität steht oft erst mit den Befehlsfeldern des
-  Schritts fest. Welcher Träger die Person hält und wann sie festgehalten wird, legt Folge-Slice B fest.
+  Schritts fest. Welcher Träger die Person hält und wann sie festgehalten wird, legt `slice-355` fest.
 - Bis dahin gilt der Bau: Verglichen werden die Personen des Urhebers nach SPEC-348 Nr. 5, beim Auslösen festgehalten
   und heute, mit der heutigen Person der Identität. Offen bleibt allein eine Dienstidentität, deren Verantwortliche
   zwischen Auslösen und Schritt vom auslösenden Urheber weg wechselt. Er verantwortet sie beim Schritt nicht mehr;
   eine Rückbenennung unterliegt nach SPEC-386 Nr. 2 selbst der Prüfung auf Vorteile, und der Hauptquelltext setzt
-  `IdentityPort.assignResponsible` nicht um. Ausgang: offen, Träger Folge-Slice B.
+  `IdentityPort.assignResponsible` nicht um. Ausgang: offen, Träger `slice-355`.
 - DoD: „erfüllt“ oder „teilweise erfüllt“ ist kein Zustand einer DoD-Zeile. Der Planner engt Liefer-Punkt 1 vor der
   Verifikation ein, etwa „… Sperr- und Urheberregeln; h) mit der heutigen Person der Identität, ihre Person beim
-  Auslösen trägt Folge-Slice B“. So eingeengt ist die Zeile erfüllt.
+  Auslösen trägt `slice-355`“. So eingeengt ist die Zeile erfüllt.
 
 *F-9 — bestätigt.*
 
@@ -308,7 +316,9 @@ und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neu
 
 *Folge-Slices* (legt der Planner bei der Closure an):
 
-- **A — Entziehende Prozessbefehle mit unbekannten Urhebern begrenzen.** Ziel: `END_ASSIGNMENT` mit `unknown`
+- **A — Entziehende Prozessbefehle mit unbekannten Urhebern begrenzen.**
+  Kennung: [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md).
+  Ziel: `END_ASSIGNMENT` mit `unknown`
   unterbleibt bei einer Rolle mit einem von einem Verbot genannten Namen (SPEC-402 Nr. 8); `DELETE_RELATION` steht im
   selben Satz und wird mitgeprüft. Zuerst die Spezifikation: Vertrag des Guards (SPEC-388 Nr. 1), Lesart
   „unterbleibt“, was ohne aktives Modell als Verbot zählt; Empfehlung: Die Schranke übergibt dem Guard `unknown`, die
@@ -317,7 +327,9 @@ und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neu
   [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md),
   [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md). Abhängigkeit: slice-300 in `done/`.
   Trigger: Start des Slice, der den ersten Erzeuger eines `CauseSet` mit `unknown` baut.
-- **B — Person der Betroffenen beim Auslösen eines Prozessbefehls festhalten.** Ziel: Die Spezifikation legt Träger
+- **B — Person der Betroffenen beim Auslösen eines Prozessbefehls festhalten.**
+  Kennung: [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md).
+  Ziel: Die Spezifikation legt Träger
   und Zeitpunkt der Person der zugewiesenen Identität beim Stand des Auslösens fest; die Schranke reicht sie an
   `PrincipalIdentity.belongsTo` als frühere Person. Bezug:
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
@@ -390,9 +402,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Entzug könnte vor der Rechteprüfung Folgen bei einem Ziel auslösen. **Ausgang:** bei Closure.
+- Ein Entzug könnte vor der Rechteprüfung Folgen bei einem Ziel auslösen. **Ausgang:** entfallen. Der abgewiesene
+  Entzug eines eigenen Verbots in `ProzessRechtePostgresTest` hinterlässt keine Meldung an den Sollzustand und
+  keine Änderung an Zuweisung, Relation, Outbox oder `assignmentRevision`; die Fachwirkung entsteht erst nach `Allow`
+  (Mutation P3 rot).
 - Eine bereits festgeschriebene Prozesswirkung könnte beim Wiederanlauf erneut auftreten.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Der Wiederholungsfall setzt dieselbe Instanz auf denselben Befehlsschritt zurück; mit
+  derselben `commandId` bleiben Zuweisungen, Ereignisse, Audits, Meldungen und `assignmentRevision` gleich (Mutation F5
+  rot).
 
 ## 7. Closure-Notiz
 
@@ -408,12 +425,85 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Lückentabelle nannte je Liefer-Punkt den fehlenden Fall und die Mutation, die ihn rot
+  färbt; 13 Mutationen in `make test` und vier am PostgreSQL-Durchstich sind vor dem Review rot beobachtet. Die
+  Zuweisungsschranke trägt Zuweisen und Beenden mit einer gemeinsamen Auswahl der auslösenden Einträge, und
+  `make durchstich-ganzer-weg` führt beide über die geänderte Schranke bis `VERIFIED` in Keycloak.
+- **Was ging anders als geplant:** Das erste Review fand das Beenden ohne die Ausnahme für `ACTIVATION` und
+  `TARGET_CHANGE` (F-1, HIGH) und drei tragende Stellen ohne Fall (F-4, F-5). Die Korrektur zu F-4 ließ drei Teile
+  derselben Bedingung ohne Fall (F-12), erst die dritte Runde mutierte jeden Teil. F-2 und F-3 waren nicht spec-treu
+  baubar und gingen über den Entscheidungsvermerk des Architects an Folge-Slices; die DoD wurde für h) eingeengt. Die
+  Verifikation fand, dass die Bindung des akzeptierten Negativs und die Folge-Slices allein in §3 standen (V-1) und
+  die Bedingung von SPEC-402 Nr. 9 e) weder gebaut noch benannt war (V-2).
+- **Review:** [Code-Prüfung](../../../reviews/2026-12-10-slice-300-code.md) ·
+  [Nachschau](../../../reviews/2026-12-10-slice-300-code-r2.md) ·
+  [zweite Nachschau](../../../reviews/2026-12-10-slice-300-code-r3.md).
+- **Verifikation:** [Prüfbericht](../../../reviews/2026-12-10-slice-300-verifikation.md); DoD erfüllt, Liefer-Punkt 3
+  mit der Grenze aus V-3, kein Befund blockiert den Merge.
+- **Belege mit Commit** (`AGENTS.md` §6, V-8): Der Merge-Commit `72c438628` führt den Zweig nach `main`; `74541d53b`,
+  `e314be19c` und die Stände der Mutationsproben (`795b4816b`, `ba86a9163`, `13e8d21a9`, `fbecb4c64`) sind Vorfahren
+  von `main` (`git merge-base --is-ancestor`). `make gates`, `make durchstich` (372 Fälle), `make durchstich-keycloak`
+  (13) und `make durchstich-ganzer-weg` (1) liefen beim Verifier grün auf `74541d53b`, der Beleg nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 a). Von `74541d53b` bis
+  `e314be19c` ändern sich allein Markdown-Dateien (`git diff --stat 74541d53b e314be19c -- . ':!*.md'` ist leer).
+  `make gates` ist grün auf `c2c4f20cf`, dem Merge mit den Stempeln des Laufs.
+- **Sollzustandsauftrag** (Liefer-Punkt 3, V-3, F-11): Die Zusage tragen zwei Läufe gemeinsam. Unter gebundenem Guard
+  prüft der PostgreSQL-Fall in `make durchstich` die Meldung an `DesiredStateParticipant` in der Transaktion des
+  Schritts: je eine bei Zuweisung und Entzug, keine bei Abweisung und Wiederholung, beim Rollback scheitert der
+  Teilnehmer und nichts bleibt. Den echten Auftrag über dieselbe Schranke zeigt `make durchstich-ganzer-weg`, ohne
+  aktives Modell und ohne Guard. Einen Auftrag in PostgreSQL unter gebundenem Guard zeigt kein Fall; die Fixture des
+  Durchstichs bindet kein Ziel.
+- **Vermerk des Architects** (V-5, Review r3 F-15): Den nachgezogenen Satzteil zu F-2 („das KDoc von `AssignmentGate`
+  nennt die Grenze“) trägt der Operator; er stimmt mit dem Code. Der Kennzeichnungssatz im Vermerk bleibt stehen.
+- **Hinweise:** V-6 — §1 sagt, anwendbare Funktionstrennung bleibe gemäß SPEC-314 Nr. 1 wirksam. Die Schranke prüft
+  SPEC-309 Nr. 3 g) nicht, und der Katalog liest `segregationRules` nicht; der Satz gilt allein, weil im Referenzpfad
+  keine Regel anwendbar ist. Er ist keine wirksame Funktionstrennung; Träger ist
+  [Slice 233](../open/slice-233-vertragsfaelle-ausfuehrung-lebenszyklus-funktionstrennung-und-nachweise.md). V-7 —
+  „Genehmigungspflicht“ in Liefer-Punkt 1 liest allein `approvalRequired`; gleichwertig nach SPEC-309 Nr. 8 c) und
+  f) nur, weil `Basiskomposition` `account` beim Start abweist. Den Rest trägt die Zeile „Mehrnutzer- und
+  Service-Account-Rechte“ in `wave-005-iam`.
+- **Notizen mit Ausgang:** V-4 (Wortlaut des Sensorblatts) behoben in `e314be19c`. F-20 (zwei Teile der Bedingung
+  ohne Fall, heute ohne erreichbaren Aufrufer) und F-18 (öffentlicher Rechtevergleich der Komposition):
+  hingenommen, keine Aktion verlangt. F-21 behoben im Plan.
+- **Steering-Loop-Eintrag (geschärfte Regel, nicht verkörpert):** Bei einem Befund der Klasse „Tragende Stelle ohne
+  Fall“ verlangt der Auftrag an den Implementer, dass jeder Teil der Bedingung mutiert wird, nicht nur der genannte
+  (Entscheid des Operators). Auslöser: F-12 nach F-4 — die Korrektur schloss den einen genannten Teil und ließ drei
+  weitere ohne Fall; `BEO-ALL/tragende-stelle-ohne-fall` ist verkörpert (Reviewer-Skill), die Regel griff im Review,
+  nicht im Auftrag. Vorgeschlagener zweiter Zielort: `.claude/commands/implement-slice.md` Schritt 19. Aufgabe der
+  Closure von `wave-004-kern`; vermerkt in der `state.md` der Beobachtung. Die vom Reviewer als fällig genannte Pflege
+  des Reviewer-Skills geht in dieselbe Aufgabe.
+- **Beobachtungs-Register:**
+  `BEO-ALL/tragende-stelle-ohne-fall`
+  ([F-4, F-5, F-12](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-300.md)) ·
+  `BEO-ALL/korrektur-erzeugt-neue-luecke`
+  ([F-12, F-21](../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/evidence/slice-300.md)) ·
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger`
+  ([V-1, V-2](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-300.md)) ·
+  `BEO-ALL/auslassung-ohne-benennung`
+  ([F-1, V-2](../observations/BEO-ALL/auslassung-ohne-benennung/evidence/slice-300.md);
+  die Klasse „Ausnahme der Spezifikation im zweiten Pfad ohne Träger“ aus dem Review, Wiederauftreten nach
+  `slice-291`) ·
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt`
+  ([V-8](../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/evidence/slice-300.md)) ·
+  `BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge`
+  ([F-14, F-21](../observations/BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge/evidence/slice-300.md);
+  3×) · neu `BEO-ALL/vermerk-einer-anderen-rolle-ohne-ihr-zeichen-geaendert`
+  ([V-5](../observations/BEO-ALL/vermerk-einer-anderen-rolle-ohne-ihr-zeichen-geaendert/evidence/slice-300.md);
+  1×). Die fünf mit Ausgang `verkörpert` griffen erst im Review bzw. in der Verifikation.
+  `plan-abschnitte-nennen-eine-verlassene-ausgangsmenge` erreicht mit diesem Slice 3× und wandert in die
+  Steering-Loop-Einträge der Closure von `wave-004-kern` (Lese-Schritt); der Ausgang steht danach in ihrer `state.md`.
+- **Folge-Slices:**
+  [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) mit der Bindung
+  des ersten Erzeugers von `unknown` ·
+  [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md) ·
+  [slice-356](../open/slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md), erster
+  Schritt: das KDoc von `AssignmentGate` ·
+  [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Der Fall „`END_ASSIGNMENT` mit
+  `unknown`“ bei `DerivedEffectGuard` und die Bindungen stehen in der Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen);
+  [slice-324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) nennt die Bindung an `slice-356` in
+  §1 und §4.
+- **Risiken aus §6:** Beide entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
