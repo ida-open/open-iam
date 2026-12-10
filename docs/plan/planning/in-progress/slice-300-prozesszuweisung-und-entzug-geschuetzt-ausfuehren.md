@@ -59,8 +59,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `ASSIGN_ROLE` nutzt die vorhandene Zuweisungsschranke mit tatsächlichem Lifecycle, Rollenart,
-      Genehmigungspflicht, Sperr- und Urheberregeln. Der produktive Fall trennt zulässige Zuweisung
-      von einer abgewiesenen Zuweisung an einen auslösenden Akteur.
+      Genehmigungspflicht, Sperr- und Urheberregeln; SPEC-309 Nr. 3 h) mit der heutigen Person der Identität,
+      ihre Person beim Auslösen trägt [Folge-Slice B (§3)](#3-plan-vor-code). Der produktive Fall trennt
+      zulässige Zuweisung von einer abgewiesenen Zuweisung an einen auslösenden Akteur.
 - [ ] `END_ASSIGNMENT` bindet den Rechtezähler und prüft die vorgesehene Änderung mit den tatsächlichen
       Identitäten und Rollenzuweisungen. Entfällt durch den Entzug ein eigenes Verbot, schreibt allein
       die Abweisung ihr Audit. Beendet wird nur eine lebende `RULE`-Zuweisung desselben Pakets.
