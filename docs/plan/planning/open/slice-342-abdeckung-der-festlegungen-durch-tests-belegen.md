@@ -1,0 +1,221 @@
+# Slice slice-342: Abdeckung der Festlegungen durch Tests belegen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
+
+**Bezug:** [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ·
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
+[ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) ·
+[ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md). Keine Anforderung des Lastenhefts: Die
+Abdeckung ist ein Werkzeug der Entwicklung; gemessen wird, welche Festlegungen aus Lastenheft und Spezifikation ein Test
+nachweist.
+
+**Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge; neue `SPEC-<NNN>`) · `SPEC-024` ·
+`SPEC-513`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-10.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Eine Matrix zeigt je Festlegung aus Spezifikation (`SPEC-<NNN>`) und Lastenheft (`LH-FA-<NN>`,
+`LH-QA-<NN>`, bei Bedarf je Kriterium Happy, Boundary, Negative), welche bestandenen Tests sie nachweisen und welche
+ohne Nachweis sind. Die Welle braucht beide Messgrößen: Die Zeilenabdeckung
+([slice-328](slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)) sagt, was ausgeführt wird; die Matrix sagt,
+welche Festlegung ein Test meint. Sie ist die Grundlage, von der der Neuschnitt der Fall-Slices ausgeht.
+
+Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
+
+- **a) Tag-Form am Test.** `@spec SPEC-<NNN>` im KDoc der Testfunktion und die Form für `LH-FA-<NN>`, `LH-QA-<NN>` und
+  ihr Kriterium.
+- **b) Erzeuger und Matrix.** Nach dem Muster des Schwesterrepos tdswire: `make spec-abdeckung` liest die Tags,
+  gleicht sie mit den JUnit-Berichten desselben Laufs ab und schreibt je Festlegung die Zahl der bestandenen getaggten
+  Tests nach Art, die Festlegungen ohne Nachweis und die getaggten, nicht bestandenen Tests;
+  `make spec-abdeckung-selbsttest` prüft den Erzeuger mit Mutationen; `make e2e-abdeckung` deklariert je E2E-Stufe ihre
+  Kennungen und einen Block „Nicht belegt“. Quellen dort, nur lesend: `tools/spec-abdeckung.sh`,
+  `spec-abdeckung.md` und `e2e-abdeckung.md` unter `docs/plan/`, `harness/README.md` (§Sensors).
+- **c) Testarten und Stempel.** Welche Arten zählen — Unit (`make test`), Durchstich, Contract (`make contract-test`) —
+  und wie Bestanden-Ergebnisse übernommener Stempel einfließen: Eine übernommene Einheit fährt nicht und schreibt keinen
+  neuen JUnit-Bericht ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)); die Stempel bleiben,
+  sonst dauert `make gates` zu lange. Vorbild im Repo ist der Bericht von `make contract-test` aus dem gestempelten
+  Test-Task ([ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)).
+- **d) Gate oder Werkzeug.** Ob die Matrix ein Gate in `make gates` oder ein Werkzeug wird, und ob ein strenger Modus
+  bei Festlegungen ohne Nachweis bricht (tdswire: `SPEC_ABDECKUNG_STRENG=1`).
+- **e) Bestand.** Wie die vorhandenen Kommentare nachgetaggt werden: Die Tests unter `blf/`, `iam/` und
+  `referenzanwendung/` nennen schon 212 verschiedene `SPEC-*`-Kennungen, ohne Tag-Form; die Spezifikation führt rund
+  278 Festlegungen.
+- **f) Grenze.** tdswire hält fest: Der Tag nennt die gemeinte Festlegung, ob die Assertions sie belegen, urteilt der
+  Leser. Die ADR sagt, wer hier urteilt, und ob gezielte Mutationsproben je Modul dort ergänzen, wo die Durchstiche
+  Code nur ausführen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine neuen Fälle für Festlegungen ohne Nachweis — die Matrix nennt sie; die Fälle tragen die Fall-Slices nach ihrem
+  Neuschnitt.
+- Keine Zeilenabdeckung und keine Entscheidung über die Messung der Durchstiche — das trägt
+  [slice-328](slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
+- Kein Wegfall der Stempel und kein Lauf der Durchstiche in `make gates` — die Laufzeit von `make gates` hängt an den
+  Stempeln ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)), die Testumgebung bleibt außerhalb
+  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)).
+- Keine Änderung an Lastenheft oder Wortlaut der Festlegungen — die Matrix liest Kennungen; eine Festlegung ohne
+  prüfbares Kriterium ist eine benannte Spec-Lücke, kein Gegenstand dieses Slice.
+- Kein Neuschnitt der Fall-Slices — ihn macht der Planner nach beiden ADRs ([Welle](../wave-011-testabdeckung.md) §5).
+
+## 2. Definition of Done
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Eine ADR ist `Accepted` und beantwortet a) bis f) aus §1, je Frage mit mindestens drei verglichenen Wegen und
+      einer Fitness Function; die Spezifikation trägt Tag-Form, Matrix und Ausgänge des Erzeugers als `SPEC-<NNN>` mit
+      Zeile in der Historie; der ADR-Index nennt die ADR.
+- [ ] Erzeuger und Selbsttest sind nach der ADR gebaut, mit Zeile in `harness/README.md` §Sensors und Beschreibung
+      unter `harness/sensors/`; der Selbsttest wird mit jeder Mutation des Erzeugers rot.
+- [ ] Der Bestand ist nach e) nachgetaggt, und die erste Matrix liegt mit Commit vor: je Festlegung Nachweise nach Art,
+      Festlegungen ohne Nachweis, getaggte und nicht bestandene Tests.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags (`docs/developer/bauen-und-testen.md`).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `docs/plan/adr/` (neue ADR, Index) | neu | Form der Matrix nach a) bis f); Rolle: Architect |
+| `spec/specification.md` §7 und Historie | update | neue `SPEC-<NNN>`: Tag-Form, Eingänge, Ausgänge und Exit des Erzeugers |
+| `tools/repo/` (Erzeuger, Selbsttest), `repo.mk` | neu | Erzeuger der Matrix und Selbsttest mit Mutationen |
+| Matrix unter `docs/plan/` | neu | erzeugt, mit Commit |
+| Tests unter `blf/`, `iam/`, `referenzanwendung/` | update | Kommentare mit `SPEC-*` in Tag-Form, nur Kommentare, kein Testcode |
+| `harness/README.md`, `harness/sensors/`, `docs/developer/bauen-und-testen.md` | update | Zeile, Vertrag, Grenze |
+
+**Optional: Ansatz als Liste, wenn eine Zeile pro Datei nicht trägt** — z. B.
+eine Schnittstellenänderung über viele gleichrangige Dateien mit derselben
+Begründung, oder ein Ansatz, der sich nicht auf eine Datei herunterbrechen
+lässt. Ergänzt die Tabelle, ersetzt sie nicht:
+
+- Das Nachtaggen ist eine Gruppen-Änderung über viele Testdateien mit derselben Begründung: Ein Kommentar, der eine
+  `SPEC-*` schon nennt, bekommt die Tag-Form; ob der Test die Festlegung prüft, liest der Reviewer gegen ihren Wortlaut
+  (`AGENTS.md` §3.7, letzter Absatz). Eine Kennung, die der Test nicht prüft, verliert den Tag statt ihn zu behalten.
+- c) wird am Bestand gemessen, bevor die ADR entscheidet: welche Einheiten in einem typischen `make gates` übernommen
+  werden und ob ihre JUnit-Berichte dann noch vorliegen.
+- Weil Tests nur Kommentare ändern, ändert sich der Hash ihrer Einheiten; der Slice committet die Stempel, die
+  `make gates` schreibt (`AGENTS.md` §3.8).
+
+## 4. Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): slice-327 liegt in `done/`; kein anderer Slice dieser Welle hält `in-progress/`.
+Unabhängig von slice-328.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Nachtaggen des Bestands wächst über einen Liefer-Punkt
+  oder c) braucht einen Umbau von `openiam.stempel`; dann trägt ein eigener Slice diesen Teil, und die Fall-Slices
+  warten auf ihn.
+- `in-progress` → `open` (blockiert): Ein Slice außerhalb dieser Welle ändert dieselben Testdateien in großem Umfang
+  (`in-progress/`); das Nachtaggen wartet auf dessen Closure.
+
+## 5. Closure-Trigger
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die ADR ist `Accepted`, die Spezifikation trägt sie, die erste Matrix liegt mit Commit vor, der Selbsttest ist grün,
+und `make gates` ist grün.
+
+## 6. Risiken und offene Punkte
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Matrix zählt Tags, nicht Prüfungen: Ein Tag an einem Test, der die Festlegung nicht prüft, meldet einen Nachweis,
+  den es nicht gibt.
+- Übernommene Stempel liefern keinen frischen JUnit-Bericht; ohne Antwort auf c) zählt die Matrix nur, was zuletzt
+  gefahren ist, oder `make gates` muss jede Einheit fahren.
+- Rund 278 Festlegungen gegen 212 genannte Kennungen: Viele Festlegungen sind Defaults oder Werkzeug-Festlegungen, die
+  ein Gate statt eines Tests nachweist; ohne Klasse dafür (tdswire: „Gate-Festlegung, ungemessen“) erscheinen sie als
+  Lücke.
+
+## 7. Closure-Notiz
+
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt ADR, Spezifikation,
+Werkzeuge und Kommentare in Tests.
+
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
+`BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name, f) beantwortet sie;
+`BEO-ALL/zusage-ohne-prueffall` und `BEO-ALL/tragende-stelle-ohne-fall` — genau diese Lücken soll die Matrix sichtbar
+machen; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` — wird die Matrix ein Gate mit strengem Modus, entscheidet
+die ADR vor dem Gate über die Festlegungen ohne Nachweis.
+
+Alle berührten Sub-Areas GF.

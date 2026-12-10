@@ -1,4 +1,4 @@
-# Slice slice-328: Abdeckungsziel der Adapter mit Durchstichen entscheiden
+# Slice slice-328: Abdeckungsziel mit Durchstichen entscheiden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -13,7 +13,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 und Nr. 9 ·
 [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) ·
-[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md). Keine Anforderung des Lastenhefts.
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
+[ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 3. Keine Anforderung des Lastenhefts.
 
 **Berührte Spec-Stellen:** `SPEC-537` Anm. 8 · `SPEC-538` · `SPEC-539` · die `SPEC-<NNN>` des Messlaufs aus slice-327.
 
@@ -33,22 +34,51 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Der Architect entscheidet mit einer Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9, wie
-`blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung` das Ziel nach `SPEC-538` erreichen, und
-die Spezifikation trägt die Entscheidung. Grundlage ist der Bericht aus
-[slice-327](../in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md): Was die Durchstiche schon decken,
-bekommt keinen zweiten Fall ohne Testumgebung nur für die Prozentzahl.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) für **jedes Modul mit
+Hauptcode** außer den Testkits, woran die Welle das Zeilenziel nach `SPEC-538` misst und wie sie die Messung der
+Durchstiche hält; die Spezifikation trägt die Entscheidung, und der Slice baut, was sie für den Messlauf verlangt. Die
+zweite Messgröße der Welle, die Abdeckung der Festlegungen aus Spezifikation und Lastenheft durch Tests, entscheidet und
+baut [slice-342](slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). Die ADR beantwortet:
+
+- **a) Bezugsgröße.** Bezieht sich das Ziel von 80 % nach `SPEC-538` auf die Abdeckung durch `make test` zusammen mit
+  den Durchstichen?
+- **b) Regelmäßiger Lauf.** Wann wird die Messung der Durchstiche gefahren und woran gehalten, etwa an jeder
+  Welle-Closure mit eigener Untergrenze, weiterhin außerhalb von `make gates`
+  ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md))?
+- **c) Gate — gesetzt, nicht zu entscheiden.** `make coverage-check` bleibt in `make gates` die Sperrklinke der Tests
+  ohne Testumgebung und liest die Messdateien der gestempelten Einheiten
+  ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)); ohne Stempel dauert `make gates` zu lange.
+  Die ADR nennt, wie sich die Untergrenzen nach `SPEC-539` zur Bezugsgröße aus a) verhalten.
+- **d) Werkzeug des Messlaufs.** Ersetzt Standard-Gradle das Skript aus slice-327 — das Plugin `jacoco` an den Tasks
+  der Durchstiche mit `JacocoReport` und `org.jacoco.ant`, das nach
+  [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 3 ohne neue ADR hinzukommen darf? Nur für
+  die Messung der Durchstiche zu prüfen: Sie sind nie gestempelt; das Gate bleibt bei Agent und Core.
+
+**Grundlage** ist der erste Bericht von `make durchstich-abdeckung` aus
+[slice-327](../in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md), `bericht.tsv` im Verzeichnis
+`durchstiche` der Belege zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+(Stand `0999b2e7d`, bis zur Closure von slice-327 allein auf dessen Zweig). Zeilen, zusammen mit den Durchstichen gegen
+`make test` allein: Jedes Modul mit Hauptcode liegt zusammen über 80 % außer `open-iam-api` (71,9 % gegen 71,7 %, die
+Durchstiche decken dort fast nichts dazu); etwa `blf-policy` 84,8 % gegen 15,1 %, `blf-security` 96,2 % gegen 29,1 %,
+`open-iam-identity` 94,5 % gegen 9,7 %, `blf-persistence-postgresql` 95,6 % gegen 23,3 %, `blf-archive-postgresql`
+87,1 % gegen 0 %, `referenzanwendung` 84,4 % gegen 19,1 %, `blf-engine` 91,4 % gegen 64,2 %. Was die Durchstiche schon
+ausführen, bekommt keinen zweiten Fall ohne Testumgebung nur für die Prozentzahl.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Fälle und kein Umbau des Gates in diesem Slice — er liefert die Entscheidung und ihre Spezifikation; den Bau
-  tragen [slice-338](slice-338-objekt-und-befehlsspeicher-der-postgresql-persistenz-abdecken.md) bis
-  [slice-341](slice-341-archiv-und-referenzanwendung-abdecken.md), soweit die Entscheidung Fälle verlangt, sonst ein
-  eigener Slice für den Umbau des Gates.
-- Keine Änderung an [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) oder
-  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) — beide sind `Accepted`; die
-  Entscheidung ist eine Folge-ADR mit `Supersedes` oder einer Schärfung, `AGENTS.md` §3.5.
-- Keine Senkung des Ziels für die übrigen Module — sie liegt außerhalb der Frage dieser ADR.
+- Keine Abdeckung der Festlegungen (Tag-Form, Erzeuger, Matrix) und keine Antwort darauf, wo die Durchstiche Code nur
+  ausführen, statt Kriterien zu prüfen — das trägt slice-342; die Zeilenabdeckung misst Ausführung.
+- Keine Fälle und kein Umbau von `make coverage-check` — Fälle schreiben die Fall-Slices nach ihrem Neuschnitt; das Gate
+  bleibt nach c).
+- Kein Neuschnitt der Fall-Slices — ihn macht der Planner, wenn die ADRs aus diesem Slice und aus slice-342 `Accepted`
+  sind ([Welle](../wave-011-testabdeckung.md) §5).
+- Keine Änderung an [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md),
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md),
+  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) oder
+  [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) — alle sind `Accepted`; die Entscheidung ist eine
+  Folge-ADR mit `Supersedes` oder einer Schärfung, `AGENTS.md` §3.5.
+- Keine andere Zahl als 80 % und keine weitere Ausnahme neben den Testkits — das wäre eine Lockerung nach
+  `AGENTS.md` §3.6 und gehört nicht zu den Fragen a) bis d).
 
 ## 2. Definition of Done
 
@@ -57,15 +87,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Eine Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9 ist
-      `Accepted` und vergleicht mindestens drei Wege mit gemessenem Beleg aus dem Bericht von slice-327: etwa (a) Fälle
-      ohne Testumgebung bis zum Ziel, (b) die Messung der Durchstiche geht mit eigenem Nachweis in die Untergrenze ein,
-      (c) für die drei Adapter gilt das Ziel auf dem Bericht der Durchstiche, das Gate hält die Sperrklinke. Sie nennt,
-      wo die 80 % dieser drei Module gemessen werden, und eine Fitness Function.
+- [ ] Eine Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist
+      `Accepted` und beantwortet a), b) und d) aus §1 für jedes Modul mit Hauptcode außer den Testkits, mit c) als
+      gesetzter Randbedingung. Je Frage vergleicht sie mindestens drei Wege, mit Beleg aus dem Bericht von slice-327, wo
+      die Frage eine Zahl hat. Sie nennt je Modul, woran sein Ziel gemessen wird, und eine Fitness Function.
 - [ ] Die Spezifikation trägt die Entscheidung in `SPEC-537` bis `SPEC-539` oder der `SPEC-<NNN>` des Messlaufs, mit
       Zeile in der Historie; der ADR-Index nennt die neue ADR.
-- [ ] Der Schnitt von slice-338 bis slice-341 ist gegen die Entscheidung geprüft: Jeder Plan nennt, wo seine Fälle
-      liegen und woran sein Ziel gemessen wird, oder geht mit `Gegenstand:` nach `done/`.
+- [ ] Der Messlauf ist nach b) und d) gebaut (Anlass und Untergrenze, Werkzeug), seine Zeile in `harness/README.md`
+      §Sensors und seine Beschreibung unter `harness/sensors/` sind nachgezogen, und ein Bericht mit Commit liegt vor.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -84,17 +113,23 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` (neue ADR, Index) | neu | Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9; Rolle: Architect |
+| `docs/plan/adr/` (neue ADR, Index) | neu | Folge-ADR zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md); Rolle: Architect |
 | `spec/specification.md` | update | Festlegung der Entscheidung, Historie |
-| `docs/plan/planning/open/` (slice-338 bis slice-341) | update | Schnitt an die Entscheidung angleichen (Planner) |
+| `tools/repo/durchstich-abdeckung.sh`, `build-logic/`, `repo.mk` | update | Messlauf nach b) und d); bei Standard-Gradle Ersatz des Skripts |
+| `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` | update | nur bei d) mit `org.jacoco.ant`: Eintrag, Prüfsumme, Herkunft nach `AGENTS.md` §3.1 |
+| `harness/README.md`, `harness/sensors/durchstich-abdeckung.md`, `harness/sensors/coverage-check.md` | update | Vertrag, Anlass und Grenze des Laufs; das Gate nur, wenn die ADR seine Grenze ändert | <!-- d-check:ignore (die Beschreibung des Laufs entsteht mit slice-327) -->
 
-- Der Architect liest den Bericht aus slice-327 und die Grenze aus
-  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) „Negativ, akzeptiert: Für die
-  drei Adapter mit Durchstichen …“; er misst den Bestand, bevor er das Gate ändert.
-- Eine Messung der Durchstiche im Gate verlangt eine Antwort auf
-  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) (Testumgebung außerhalb von
-  `make gates`) und [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (Stempel je Prüfeinheit); die ADR
-  nennt beides.
+- Der Architect liest den Bericht aus slice-327, die Grenzen „Negativ, akzeptiert“ aus
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (Adapter mit Durchstichen;
+  Ausführung ist nicht Prüfung) und die Grenze des Messlaufs in seiner Beschreibung unter `harness/sensors/`: Prozesse,
+  die ein Durchstich startet, laufen ohne Agent.
+- Für a) und b): Eine Messung der Durchstiche im Gate verlangt eine Antwort auf
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) und
+  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); die ADR nennt beides, auch wenn sie den Lauf
+  außerhalb lässt.
+- Für d): Vergleich auf demselben Stand — gleiche Zahlen je Modul, Laufzeit, neue Artefakte mit Herkunft, und was das
+  Skript prüft, das `JacocoReport` nicht prüft (Exit 2 bei rotem Durchstich, Kopf der Messdateien, `PASS` der
+  Herkunft).
 
 ## 4. Trigger
 
@@ -102,12 +137,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): slice-327 liegt in `done/`; kein anderer Slice dieser Welle hält `in-progress/`. Der
-Bericht aus slice-327 liegt mit Commit vor.
+Bericht aus slice-327 liegt mit Commit auf `main` vor.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Entscheidung braucht eine zweite Frage, die eine eigene
-  ADR trägt; dann wird der Slice geteilt.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): d) braucht einen eigenen Vergleich der Werkzeuge mit
+  Probelauf, oder der Bau des Messlaufs wächst über einen Liefer-Punkt; dann trägt ein eigener Slice den Bau, und die
+  Fall-Slices warten weiter auf die ADR.
 - `in-progress` → `open` (blockiert): Der Bericht aus slice-327 trägt eine der verglichenen Optionen nicht, weil ein
   Durchstich rot ist oder ein Modul nicht misst.
 
@@ -117,8 +153,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Folge-ADR ist `Accepted`, die Spezifikation trägt sie, `make gates` ist grün, und die Pläne von slice-338 bis
-slice-341 sind angeglichen.
+Die Folge-ADR ist `Accepted`, die Spezifikation trägt sie, der Messlauf nach b) und d) liefert einen Bericht mit Commit,
+und `make gates` ist grün.
 
 ## 6. Risiken und offene Punkte
 
@@ -129,8 +165,11 @@ dasteht.
 
 - Die Entscheidung kehrt [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) um und macht
   `make gates` von Docker abhängig.
-- Die drei Adapter bleiben unter dem Ziel, weil ihr Code nur gegen die Testumgebung läuft und kein Weg ihn im Gate
-  misst.
+- Ein Messlauf außerhalb von `make gates` ohne festen Anlass läuft nicht wieder, und die Bezugsgröße aus a) veraltet
+  gegen den Code.
+- Das Zeilenziel wird auf der Vereinigung erreicht, bevor slice-342 die Abdeckung der Festlegungen misst; bis dahin
+  verdeckt die Prozentzahl Code, den die Durchstiche nur ausführen.
+- `open-iam-api` liegt auch zusammen unter dem Ziel; die ADR behandelt es eigens.
 
 ## 7. Closure-Notiz
 
