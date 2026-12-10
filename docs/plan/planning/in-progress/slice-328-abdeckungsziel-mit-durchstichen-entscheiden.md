@@ -150,6 +150,32 @@ Aussagen-Berührung steht hier gar nicht.
   Skript prüft, das `JacocoReport` nicht prüft (Exit 2 bei rotem Durchstich, Kopf der Messdateien, `PASS` der
   Herkunft).
 
+**Stand des Architect (2026-12-10).** Die Folge-ADR ist
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md), `Proposed`; sie hält die Vorgaben des Operators zu
+a), b) und d) fest und begründet sie, c) ist Randbedingung:
+
+- a) Das Ziel misst allein die Zusammenführung der Messdateien aus `make test`, für jedes Modul mit Hauptcode außer
+  den Testkits, auch für die Adapter; die Untergrenzen nach `SPEC-539` liegen auf derselben Größe. Je Modul nennt die
+  ADR die Werte aus dem Bericht von slice-327 (`make test` allein, vereinigt, Untergrenze).
+- b) `make durchstich-abdeckung` ist Messwerkzeug wie in Nr. 4 der
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), ohne Pflichtlauf an der Closure und
+  ohne Untergrenze. Weil Nr. 3 ihn wörtlich trifft, löst die ADR dort genau diese Stelle ab (`Supersedes`, §Umfang
+  der Ablösung); [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) präzisiert
+  sie nur. Der Pflichtlauf der drei Durchstich-Targets bleibt; ihre Träger in `.claude/` ändern sich nicht.
+- d) Das Skript aus slice-327 bleibt; der Vergleich mit `JacocoReport` auf demselben Stand entfällt mit der Vorgabe.
+- Spezifikation: `SPEC-538` nennt die Bezugsgröße, `SPEC-539` dieselbe Größe für die Untergrenze, eine Zeile in der
+  Historie. Die Festlegung des Messlaufs aus slice-327 trägt die Entscheidung unverändert.
+- Gebaut wird nach b) und d) nichts Neues: kein Anlass, keine Untergrenze, kein neues Werkzeug.
+  `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, `build-logic/`, `repo.mk` und
+  `harness/sensors/coverage-check.md` bleiben unberührt. Der Bericht mit Commit ist der Bericht von slice-327.
+- Offen bis zum Merge von slice-327 auf `main`: Die Beschreibung von `make durchstich-abdeckung` unter
+  `harness/sensors/` und seine Zeile in `harness/README.md` §Sensors nennen dann
+  [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) als Bindung statt des Verweises auf die
+  Folge-ADR aus diesem Slice; das zieht dieser Slice nach dem Merge nach. Beim Merge stoßen in
+  `spec/specification.md` zwei neue Zeilen am Ende der Historie aufeinander; beide bleiben.
+- Bei Annahme der ADR: ADR-Index vermerkt die Teilablösung der
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), Geschichte der ADR die Annahme.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
