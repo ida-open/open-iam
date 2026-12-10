@@ -48,7 +48,7 @@ für ihre Änderungen. Der aufrufende Anwendungsfall führt die Transaktion, ste
   produktiver Abschluss samt Lease-Fencing bleibt beim bestehenden Aufrufer.
 - Schreibt eine Änderung einen Eingang des aktiven Modells, bleibt die bestehende Abweisung `POLICY_UNAVAILABLE`
   vor der ersten Mutation wirksam. Die produktive Sperrwahl und Guards trägt
-  [slice-291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+  [slice-291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -210,5 +210,5 @@ internen Kernvertrag und den bereits vorhandenen Sicherheitseinstieg.
 **Modus:** Alle berührten Sub-Areas sind laut [Konventionen](../../../../harness/conventions.md) GF.
 
 [Beleg]: ../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-287.md
-[rights]: ../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md
+[rights]: ../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md
 [relations]: ../done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md

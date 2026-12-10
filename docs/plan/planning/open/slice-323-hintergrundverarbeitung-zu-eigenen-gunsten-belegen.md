@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 unter einem Modell ohne Erlaubnis dafür. Zugunsten einer anderen Person wirken beide, zugunsten der auslösenden wird die
 Änderung abgewiesen und auditiert, auch über mehrere Verarbeitungsschritte.
 
-[Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) bindet den
+[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) bindet den
 Objektbefehl und das Rückschreiben, nicht den Weg über Prozess und mehrere Schritte.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

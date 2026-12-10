@@ -177,7 +177,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Integrationsprobe weiterhin die Wirkungen über seine regulären Aufrufe.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-301.md).
-- **Folge-Slices:** [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
+- **Folge-Slices:** [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
   bindet die rechtswirksame Sperrwahl. [Slice 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
   trägt die Wiederanwendung bei vorhandenem Archiv.
 - **Vorgängerberichte:** [Erstprüfung](../../../reviews/2026-12-09-slice-301-code.md) ·

@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** `delete`, `createRelation` und `deleteRelation` von `ObjectCommandPort` laufen bei aktivem Mandantenmodell
 über Sperrwahl, Standabgleich und `RightsChangeGuard`, wie der Objektbefehl aus
-[Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
+[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md).
 
 Heute enden die drei Operationen bei aktivem Modell immer mit `POLICY_UNAVAILABLE`, auch mit gebundenem Guard. Das ist
 fail-closed, aber SPEC-386 Nr. 2 nennt die Objekt- und Relationsports als geprüfte Wege, und

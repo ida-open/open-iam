@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 SPEC-388 Nr. 1 d) zeigt einen Vertrag `CalculatedValuePreview` mit `PreviewValues { before: ObjectValue?, after:
 ObjectValue? }`. Der Code führt `CalculatedValuePreview` mit skalaren Werten weiter und trägt die Form der
 Spezifikation unter dem zweiten Namen `CalculatedObjectValuePreview`
-([Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md), Verifikation V-5).
+([Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md), Verifikation V-5).
 Der Architect entscheidet zwischen zwei Wegen: Die Spezifikation nennt beide Verträge und ihr Verhältnis, oder
 `CalculatedValuePreview` trägt `ObjectValue`, und der skalare Vertrag samt zweitem Namen entfällt.
 

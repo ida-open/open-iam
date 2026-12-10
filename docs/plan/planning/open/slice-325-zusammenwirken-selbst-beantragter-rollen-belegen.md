@@ -39,7 +39,7 @@ auf eigene Vorteile geprüftes Attribut ergeben zusammen einen berechneten Wert,
 Die Person erhält Wert und Zuordnung, gleich in welcher Reihenfolge die Zuweisungen und ihre Verarbeitung laufen.
 
 Die W4-Referenzinstallation bindet keinen Governance-Antragsweg (SPEC-314 Nr. 1) und keinen `DerivedEffectGuard`;
-[Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) hält das Kriterium
+[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) hält das Kriterium
 deshalb nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

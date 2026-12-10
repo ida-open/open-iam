@@ -39,7 +39,7 @@ Attribut eine Zuordnung im Ziel verlangt, gibt beiden wie allen anderen Wert und
 (Aktivierung ohne zwei Personen)“ läuft mit, weil die Boundary ohne ihn auch eine Regel hält, die alle Unterzeichnenden
 ausnimmt.
 
-[Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) prüft das
+[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) prüft das
 Rückschreiben eines Aktivierungsauftrags mit dem Objekt als bestehendem; die Zuordnung im Ziel prüft der
 `DerivedEffectGuard` nach SPEC-404, den die Referenzkomposition noch nicht bindet.
 
