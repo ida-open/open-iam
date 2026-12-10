@@ -23,7 +23,8 @@ Festlegung aus Lastenheft und Spezifikation, die ein Test nachweisen kann, hat e
 Form, Erzeuger und Matrix entscheidet und baut
 [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). **Zeilenabdeckung:** Jedes Modul mit
 Hauptcode außer den Testkits (`blf-testing`, `open-iam-testing`) erreicht das Ziel von 80 % der Zeilen nach `SPEC-538`
-an dem Ort, den die Folge-ADR aus [slice-328](in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) festlegt,
+an dem Ort, den die Folge-ADR aus
+[slice-328](in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) festlegt,
 und seine Untergrenze in `make coverage-check` ist nach
 [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf den erreichten Stand
 angehoben; `make coverage-check` bleibt mit Stempeln in `make gates`. Die Fälle prüfen Zusagen aus Lastenheft und

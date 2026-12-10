@@ -40,8 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Eine Matrix zeigt je Festlegung aus Spezifikation (`SPEC-<NNN>`) und Lastenheft (`LH-FA-<NN>`,
 `LH-QA-<NN>`, bei Bedarf je Kriterium Happy, Boundary, Negative), welche bestandenen Tests sie nachweisen und welche
 ohne Nachweis sind. Die Welle braucht beide Messgrößen: Die Zeilenabdeckung
-([slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)) sagt, was ausgeführt wird; die Matrix sagt,
-welche Festlegung ein Test meint. Sie ist die Grundlage, von der der Neuschnitt der Fall-Slices ausgeht.
+([slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)) sagt, was ausgeführt wird; die
+Matrix sagt, welche Festlegung ein Test meint. Sie ist die Grundlage, von der der Neuschnitt der Fall-Slices ausgeht.
 
 Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
 
