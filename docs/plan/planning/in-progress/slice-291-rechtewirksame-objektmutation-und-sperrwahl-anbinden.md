@@ -152,8 +152,13 @@ Fall über die Mandantengrenze baut dieser Slice nicht.
 | `verify` vergleicht die Versionen nicht | rot: Abgleich der Versionen |
 | Rechteprüfung vor `MutationGuard` | rot: drei der vier Reihenfolgefälle |
 | `validateVersion` am Anfang von `applyWrite` entfällt | grün: `writer.validate` prüft die Version vor `MutationGuard` und Rechteprüfung, die Reihenfolge nach SPEC-440 Nr. 5 bleibt |
+| `prepare` übergeht die Lesewege der Regelstände | rot: Sperrwahl über den Leseweg |
+| `RecalculationRightCheck` übergibt immer das Vorherbild | rot: Erstbestimmung aus der Anlage (`RecalculationRightCheckTest`) |
+| Die Erstbestimmung vergleicht die Urheber nicht | rot: fremder Urheber (`RecalculationRightCheckTest`) |
 
-Die Proben der Zeilen 3, 6 und 7 der oberen Tabelle sind nicht gefahren; ihre Fälle laufen in `make durchstich`.
+Die Proben der PostgreSQL-Zeilen der oberen Tabelle sind nicht gefahren; ihre Fälle laufen in `make durchstich`.
+Der Fall zum Rückschreiben der Erstbestimmung war dort vor der Korrektur in `RecalculationRightCheck` rot
+(`UndeterminedValue` mit Vermerk), der Gruppenfall schon vorher grün.
 `MutationRightsModel` nennt das Ziel der Relationsregel und erlaubt das Lesen der Zielidentität, weil der Regelleser
 und die Relationsprüfung beides verlangen.
 
