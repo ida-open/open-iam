@@ -121,7 +121,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): slice-327 liegt in `done/`; kein anderer Slice dieser Welle hält `in-progress/`, und
 keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296, slice-297, slice-303 für `blf-catalog` und
-`blf-model`). Unabhängig von slice-328.
+`blf-model`). Die ADRs aus slice-328 und slice-342 sind `Accepted`, und dieser Plan ist nach ihnen neu geschnitten
+(Welle §5).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

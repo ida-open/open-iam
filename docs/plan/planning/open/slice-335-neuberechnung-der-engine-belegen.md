@@ -113,7 +113,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): slice-334 liegt in `done/`; kein anderer Slice dieser Welle hält `in-progress/`, und
-keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-289, slice-290, slice-304).
+keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-289, slice-290, slice-304). Die ADRs aus slice-328 und
+slice-342 sind `Accepted`, und dieser Plan ist nach ihnen neu geschnitten (Welle §5).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

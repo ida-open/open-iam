@@ -18,23 +18,27 @@ zwei Positionen, nicht drei.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Wann Arbeit eine Welle braucht.
 
-Jedes Modul mit Hauptcode außer den Testkits (`blf-testing`, `open-iam-testing`) erreicht in `make coverage-check` das
-Ziel von 80 % der Zeilen nach `SPEC-538`, und seine Untergrenze ist nach
+Die Welle misst die Tests an zwei Größen und schließt die Lücken, die beide zeigen. **Abdeckung der Festlegungen:** Jede
+Festlegung aus Lastenheft und Spezifikation, die ein Test nachweisen kann, hat einen bestandenen Test, der sie nennt;
+Form, Erzeuger und Matrix entscheidet und baut
+[slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). **Zeilenabdeckung:** Jedes Modul mit
+Hauptcode außer den Testkits (`blf-testing`, `open-iam-testing`) erreicht das Ziel von 80 % der Zeilen nach `SPEC-538`
+an dem Ort, den die Folge-ADR aus [slice-328](open/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) festlegt,
+und seine Untergrenze in `make coverage-check` ist nach
 [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf den erreichten Stand
-angehoben. Die Fälle prüfen Zusagen aus Lastenheft und Spezifikation; ein Modul, dessen ungedeckte Zeilen keine Zusage
-tragen, bleibt mit benannter Spec-Lücke darunter, statt Fälle ohne Prüfung zu bekommen.
+angehoben; `make coverage-check` bleibt mit Stempeln in `make gates`. Die Fälle prüfen Zusagen aus Lastenheft und
+Spezifikation; ein Modul, dessen ungedeckte Zeilen keine Zusage tragen, bleibt mit benannter Spec-Lücke darunter, statt
+Fälle ohne Prüfung zu bekommen.
 
-Für `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung` misst `make coverage-check` nach
-[ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9 nur die Tests ohne
-Testumgebung. Wo ihre 80 % gemessen werden, entscheidet die Folge-ADR aus
-[slice-328](open/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) auf dem Bericht von
-[slice-327](in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md). Legt sie einen anderen Ort als
-`make coverage-check` fest, gilt er für diese drei Module, und das Drift-Log der Roadmap nennt die Umplanung.
+Der Bericht von [slice-327](in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md) (Stand `0999b2e7d`, bis zu
+dessen Closure allein auf dem Zweig `slice-327`) zeigt: Rechnet man Durchstiche und `make test` zusammen, liegt jedes
+Modul mit Hauptcode über 80 % der Zeilen außer `open-iam-api` (71,9 %). Ausgeführt heißt nicht geprüft; deshalb
+entscheidet die Welle beide Messgrößen, bevor sie Fälle schreibt.
 
-Stand der Messung am 2026-12-10 (`2352b6a44`), Zeilen: `blf-policy` 15,1 %, `blf-security` 29,1 %, `blf-engine` 64,2 %,
-`blf-process` 67,6 %, `blf-catalog` 77,6 %, `blf-model` 78,2 %, `open-iam-identity` 9,6 %, `open-iam-access` 59,3 %,
-`open-iam-api` 71,7 %, `open-iam-domain` 73,6 %, `blf-persistence-postgresql` 23,2 %, `blf-archive-postgresql` 0 %,
-`referenzanwendung` 19,0 %; alle übrigen Module liegen über 80 %.
+Stand der Messung allein durch `make test` am 2026-12-10 (`2352b6a44`), Zeilen: `blf-policy` 15,1 %, `blf-security`
+29,1 %, `blf-engine` 64,2 %, `blf-process` 67,6 %, `blf-catalog` 77,6 %, `blf-model` 78,2 %, `open-iam-identity` 9,6 %,
+`open-iam-access` 59,3 %, `open-iam-api` 71,7 %, `open-iam-domain` 73,6 %, `blf-persistence-postgresql` 23,2 %,
+`blf-archive-postgresql` 0 %, `referenzanwendung` 19,0 %; alle übrigen Module liegen über 80 %.
 
 ## 2. Trigger (Welle startet)
 
@@ -56,15 +60,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
 - Alle Slices aus §4 liegen in `done/`.
-- `make coverage-check` auf `main` meldet jedes Modul aus §1 mindestens beim Ziel nach `SPEC-538`, ausgenommen die drei
-  Adapter, wenn die Folge-ADR aus slice-328 ihren Ort anders festlegt, und Module mit benannter Spec-Lücke; jede
-  Untergrenze in `SPEC-539` ist nach [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
-  Nr. 7 auf dem Closure-Stand angehoben.
+- Jedes Modul aus §1 erreicht das Zeilenziel nach `SPEC-538` an dem Ort, den die Folge-ADR aus slice-328 festlegt,
+  ausgenommen Module mit benannter Spec-Lücke; jede Untergrenze in `SPEC-539` ist nach
+  [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 auf dem Closure-Stand
+  angehoben.
+- Die Matrix der Festlegungen aus slice-342 ist auf dem Closure-Stand erzeugt; jede Festlegung ohne Nachweis hat einen
+  bestandenen Test oder ist als Spec-Lücke oder als Festlegung, die ein Gate nachweist, benannt.
 - `make gates` ist auf `main` grün; die Durchstiche laufen auf dem Stand grün, der die letzte Untergrenze anhebt.
 - Trigger-Audit mit gemessenen Werten: [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (`make gates` im
   Mittel der Welle über 60 s; Einzelwert der Einführung rund 65 s, aus der Closure von `slice-320`),
   [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (`make coverage-check` über 15 s,
-  Messdateien über 5 MB) und die Folge-ADR aus slice-328.
+  Messdateien über 5 MB) und die ADRs aus slice-328 und slice-342.
 - Closure-Notiz in `wave-011-testabdeckung-results.md`.
 
 ## 4. Slices in dieser Welle
@@ -81,7 +87,8 @@ vergessen wird.
 | Slice | Titel | Module | Bezug |
 |---|---|---|---|
 | [slice-327](in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md) | Abdeckung durch die Durchstiche messen | Messlauf der Durchstiche (`build-logic`, `tools/repo/`) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0100](../adr/0100-jacoco-artefakte-allein-agent-und-core.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
-| [slice-328](open/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) | Abdeckungsziel der Adapter mit Durchstichen entscheiden | Folge-ADR, Spezifikation (Architect) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| [slice-328](open/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md) | Abdeckungsziel mit Durchstichen entscheiden | Folge-ADR, Spezifikation, Messlauf der Durchstiche (Architect) | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0071](../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) |
+| [slice-342](open/slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md) | Abdeckung der Festlegungen durch Tests belegen | ADR, Spezifikation, Erzeuger der Matrix, Tags im Bestand | [ADR-0099](../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), [ADR-0070](../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), [ADR-0094](../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) |
 | [slice-329](open/slice-329-abdeckungsluecken-in-katalog-modell-und-iam-ports-schliessen.md) | Abdeckungslücken in Katalog, Modell und IAM-Ports schließen | `blf-catalog`, `blf-model`, `open-iam-api`, `open-iam-domain` | [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-01](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-45](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-38](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
 | [slice-330](open/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md) | Laden und Auswerten des Berechtigungsmodells belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-331](open/slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md) | Rechtewächter und Änderungsvergleich der Policy belegen | `blf-policy` | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-FA-40](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod) |
@@ -105,14 +112,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - Reihenfolge: `slice-327` zuerst, weil er die Folgepflicht aus `slice-320` und die Datengrundlage von `slice-328` ist.
-  Dann `slice-328` (Architect), dann die Fälle: `slice-329` (kleinster Abstand, erprobt den Ablauf) → `slice-330` →
-  `slice-331` (nutzt den Testaufbau aus `slice-330`) → `slice-332` → `slice-333` → `slice-334` → `slice-335` →
-  `slice-336` → `slice-337` (Prozessschritt in `blf-engine` nach deren Testaufbau) → `slice-338` → `slice-339` →
-  `slice-340` → `slice-341`. Die Module ohne Testumgebung kommen vor den Adaptern, weil ihr Weg feststeht; die
-  Reihenfolge darunter folgt dem Abstand zum Ziel, größter Hebel zuerst nach dem Probelauf.
-- `slice-329` darf nach `slice-327` beginnen, ohne `slice-328` abzuwarten; `slice-338` bis `slice-341` beginnen erst,
-  wenn die Folge-ADR aus `slice-328` `Accepted` ist. Danach prüft der Planner ihren Schnitt gegen die ADR; ändert sie
-  den Weg, wird umgeschnitten, und das Drift-Log der Roadmap nennt es.
+  Dann `slice-328` (Zeilenabdeckung) und `slice-342` (Abdeckung der Festlegungen), nacheinander nach dem WIP-Limit
+  unten, in beliebiger Folge. Danach die Fall-Slices `slice-329` bis `slice-341`.
+- `slice-329` bis `slice-341` beginnen erst, wenn die ADRs aus `slice-328` und `slice-342` `Accepted` sind. Danach
+  schneidet der Planner sie neu: Ausgang sind die Festlegungen ohne Nachweis aus der Matrix von `slice-342`, ergänzt um
+  die Module unter dem Zeilenziel nach der Bezugsgröße aus `slice-328`; Grundlage des Schnitts ist der erste Bericht
+  beider Messgrößen. Der Neuschnitt steht im Drift-Log der Roadmap. Bis dahin gelten Schnitt und Reihenfolge der
+  Fall-Slices als vorläufig.
 - Je Zeitpunkt hält höchstens ein Slice dieser Welle `in-progress/`: Jeder schreibt dieselbe Zeile in
   `tools/repo/coverage/untergrenzen.txt` und `SPEC-539`, zwei parallele Läufe kollidierten dort.
 - Läuft neben `wave-004-kern`. Ein Slice dieser Welle startet nicht, solange ein Slice aus `wave-004-kern`, der dieselbe
@@ -122,9 +128,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Blockiert: keine Welle. Wird blockiert von: keiner Welle; der Trigger in §2 ist ein Slice.
 - Register-Sichtung (2026-12-10): `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — Module mit Tests in
   einem anderen Modul (`blf-model`, `open-iam-access-types`) messen über die Vereinigung aller Einheiten;
-  `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Adapter bekommen ihre Entscheidung vor dem Gate
-  (`slice-328`); `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — kein Plan hat mehr als drei
-  Liefer-Punkte, die Engine und die Persistenz sind je dreifach geschnitten;
+  `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Module bekommen ihre Entscheidung vor den
+  Fällen (`slice-328`, `slice-342`); `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — kein Plan hat
+  mehr als drei Liefer-Punkte, die Matrix der Festlegungen ist darum ein eigener Slice;
   `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (offen, 7×; Ausgang steht aus, nicht Gegenstand dieser Welle)
   — wer in einem Slice dieser Welle eine solche Lücke findet, zählt sie dort.
 
