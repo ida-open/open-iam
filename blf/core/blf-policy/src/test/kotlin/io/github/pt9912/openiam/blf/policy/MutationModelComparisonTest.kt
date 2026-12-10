@@ -1,0 +1,61 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValuePreviewResult
+import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.RelationEnd
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.ViewRelation
+import io.github.pt9912.openiam.blf.model.Expr
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
+import org.junit.jupiter.api.assertThrows
+
+/** Ein ohne Vorherbild geplantes Objekt bleibt als `i` geprüft, auch wenn es als `x` nicht zählt (SPEC-386 Nr. 4 e)). */
+class MutationModelComparisonTest {
+    private val tenant = TenantId("a")
+    private val id = UUID(0, 9)
+    private val identity = ObjectInstance(tenant, id, "identity", "", 1, mapOf("level" to UndeterminedValue))
+    private val raised = identity.copy(properties = mapOf("level" to TypedValue.Text("hoch")))
+    private val rule = ModelRule(
+        null, setOf("object.read"), null, false,
+        Expr.Call("eq", listOf(Expr.Attr("subject.level"), Expr.Literal(AttributeType.TEXT, TypedValue.Text("hoch")))),
+        null, emptyList(), null, null, null,
+    )
+
+    private fun compare(before: ObjectInstance?, stored: ObjectInstance?, after: ObjectInstance) {
+        val change = PlannedChange(listOf(PlannedObjectChange(before, after)), emptyList())
+        MutationModelComparison(change, View(stored), View(after), ObjectValuePreviewResult.Values(emptyList(), 0),
+            MutationEffort(1000)).check(id, true, true, listOf(rule), emptyList())
+    }
+
+    /** Rot, wenn die Subjektregel für eine bleibend zugeordnete, ohne Vorherbild geplante Identität entfällt. */
+    @Test
+    fun `angelegte Identität des Handelnden bleibt als i geprüft`() {
+        val failure = assertThrows<BlfException> { compare(null, null, raised) }
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, failure.code)
+        assertThrows<BlfException> { compare(identity, identity, raised) }
+        assertDoesNotThrow { compare(raised, raised, raised) }
+    }
+
+    private class View(private val identity: ObjectInstance?) : PolicyReadView {
+        override val scope = TransactionScope.Tenant(TenantId("a"))
+        override val transaction: Transaction get() = error("keine Transaktionsoperation")
+        override fun find(typeId: String, objectId: UUID): ObjectInstance? = identity?.takeIf { it.id == objectId }
+        override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> = emptyList()
+        override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd) = 0L
+        override fun relations(relationTypeId: String, nodeId: UUID, end: RelationEnd, after: UUID?, limit: Int):
+            List<ViewRelation> = emptyList()
+    }
+}

@@ -129,6 +129,7 @@ Je Liefer-Punkt fehlt:
 | 3 | PostgreSQL: Anlegen mit eingebetteten Relationen, das über einen Weg durch das neue Objekt ein Recht an einer bestehenden Identität gibt, wird ohne Objekt, Auftrag und Outbox abgewiesen und auditiert ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (Anlegen zu eigenen Gunsten)“) | Anlegen ohne Rechteprüfung; jedes Ziel hinter dem neuen Objekt als angelegt |
 | 2, 3 | `blf-engine` und PostgreSQL: Die erste Bestimmung eines berechneten Attributs aus der Anlage, deren Urheber allein die der Anlage sind, prüft das Rückschreiben mit dem Objekt als angelegt, auch im Auftrag einer eingebetteten Relation; ein fremder Urheber, eine spätere Version oder ein bestimmter Vorwert prüft es als bestehendes (SPEC-386 Nr. 4 e) Satz 2) | Rückschreiben mit Guard ohne die Ausnahme |
 | 1 | Sperrwahl in `blf-engine`: Eine Relation auf dem Leseweg eines aktiven Regelstands ergibt `ADVANCE` | Wegfall der Lesewege in `prepare` |
+| 2 | `blf-policy`: Ein ohne Vorherbild geplantes Objekt zählt nicht als `x`, eine so geplante Identität des Handelnden wird als `i` weiter geprüft (SPEC-386 Nr. 4 e) Satz 1) | Subjektregel nur für Objekte mit Vorherbild |
 | 3 | PostgreSQL: Ein offener Urheber am gelesenen Endobjekt geht in die Prüfung des Rückschreibens ein, einer an einem nicht gelesenen Objekt nicht | Zusammenführung allein über Kanten |
 
 Gegen die Kriterien im Bezug: [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
@@ -155,6 +156,7 @@ Fall über die Mandantengrenze baut dieser Slice nicht.
 | `prepare` übergeht die Lesewege der Regelstände | rot: Sperrwahl über den Leseweg |
 | `RecalculationRightCheck` übergibt immer das Vorherbild | rot: Erstbestimmung aus der Anlage (`RecalculationRightCheckTest`) |
 | Die Erstbestimmung vergleicht die Urheber nicht | rot: fremder Urheber (`RecalculationRightCheckTest`) |
+| `MutationModelComparison` prüft die Subjektregel ohne angelegte Objekte | rot: `MutationModelComparisonTest` (vor der Korrektur beobachtet) |
 
 Die Proben der PostgreSQL-Zeilen der oberen Tabelle sind nicht gefahren; ihre Fälle laufen in `make durchstich`.
 Der Fall zum Rückschreiben der Erstbestimmung war dort vor der Korrektur in `RecalculationRightCheck` rot

@@ -28,6 +28,10 @@ internal class MutationModelComparison(
     private val values = preview.entries.associateBy { it.ref }
     private val roots = change.objects.mapNotNull { it.before?.let { node -> PathNode(node.typeId, node.id) } }
         .toSet() + values.keys.map { PathNode(it.typeId, it.objectId) }
+    /** Ohne Vorherbild geplante Objekte; sie zählen nicht als `x`, als `i` aber weiter (SPEC-386 Nr. 4 e)). */
+    private val created = change.objects.mapNotNull { entry ->
+        entry.after?.takeIf { entry.before == null }?.let { PathNode(it.typeId, it.id) }
+    }.toSet()
     private val outside = change.objects.filter { it.before == null || it.after == null }.map { entry ->
         val node = checkNotNull(entry.before ?: entry.after)
         PathNode(node.typeId, node.id)
@@ -46,7 +50,7 @@ internal class MutationModelComparison(
 
     private fun compareRule(rule: ModelRule, identity: UUID, was: Boolean, will: Boolean, old: Side, new: Side) {
         val subject = PathNode("identity", identity)
-        if (was != will || subject in roots) {
+        if (was != will || subject in roots || subject in created) {
             val left = old.condition(rule, subject, null, null, was)
             val right = new.condition(rule, subject, null, null, will)
             if (advantage(left, right, rule.prohibited)) reject()
