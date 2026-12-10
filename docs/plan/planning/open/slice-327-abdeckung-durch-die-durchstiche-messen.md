@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** wave-011-testabdeckung.
+**Welle:** [wave-011-testabdeckung](../wave-011-testabdeckung.md).
 
 **Bezug:** [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9 ·
 [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) ·
@@ -39,15 +39,17 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 des Quellsatzes `durchstich` ausführen, allein und vereinigt mit den Messdateien aus `make test`, und berichtet es ohne
 Schwelle ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9).
 
-Der Bericht ist die Datengrundlage, auf der der Architect in der Welle entscheidet, wie `blf-persistence-postgresql`,
-`blf-archive-postgresql` und `referenzanwendung` das Ziel von 80 % erreichen. Folge-Slice von `slice-320` (Folgepflicht
-„eigener Bau“ der ADR).
+Der Bericht ist die Datengrundlage, auf der
+[slice-328](slice-328-abdeckungsziel-der-adapter-mit-durchstichen-entscheiden.md) entscheidet, wie
+`blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung` das Ziel von 80 % erreichen. Folge-Slice
+von `slice-320` (Folgepflicht „eigener Bau“ der ADR).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Schwelle und kein Stempel — der Lauf berichtet nur,
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9; ob eine Messung der
-  Durchstiche in das Gate eingeht, entscheidet der Architect in der Welle.
+  Durchstiche in das Gate eingeht, entscheidet
+  [slice-328](slice-328-abdeckungsziel-der-adapter-mit-durchstichen-entscheiden.md).
 - Kein Lauf in `make gates` — die Durchstiche brauchen eine Testumgebung
   ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)); `make gates` bleibt ohne
   Docker-Testumgebung.
@@ -112,8 +114,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-320` liegt in `done/`. Kein anderer Slice hält `in-progress/`. Docker und die
-Images der Durchstiche liegen lokal.
+**Start** (`next` → `in-progress`): `slice-320` liegt in `done/`. Kein anderer Slice dieser Welle hält `in-progress/`.
+Docker und die Images der Durchstiche liegen lokal.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

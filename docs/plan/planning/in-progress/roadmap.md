@@ -16,7 +16,10 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
+Nichts in Arbeit.
+
 - [wave-004-kern](../wave-004-kern.md)
+- [wave-011-testabdeckung](../wave-011-testabdeckung.md)
 
 
 ## Nächste Wellen
@@ -76,6 +79,7 @@ flowchart LR
     W9[wave-009 Spec-Review]
     W1 --> W10[wave-010 Durchstich]
     W10 --> W2
+    W11[wave-011 Testabdeckung]
 ```
 
 Parallele Sessions:
@@ -83,6 +87,9 @@ Parallele Sessions:
 - Ab M2 läuft `wave-006-adapter` neben `wave-003-persistenz` bis `wave-005-iam`.
 - Jede Session beansprucht einen Slice durch den `git mv` auf `main` und nennt in `Verantwortlich:` ihren Zweig.
 - Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.
+- `wave-011-testabdeckung` hat keine Vorgänger-Welle, ihr Trigger ist `slice-320` in `done/`; sie läuft neben
+  `wave-004-kern`. Ein Slice der Testabdeckung startet nicht, solange ein Slice aus `wave-004-kern` an derselben
+  Komponente in `in-progress/` liegt; die Reihenfolge ihrer Slices steht in §5 der Welle.
 
 ## Abgeschlossene Wellen
 
