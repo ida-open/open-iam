@@ -49,6 +49,10 @@ Policy und Worker.
 Compiler und lesende Policy am PostgreSQL-Bestand.
 [Slice 291](../in-progress/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
 bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
+Die `Basiskomposition` bindet den Vorteilsweg nur mit `tenantPolicyEnabled = true`; mit dem Default `false` bleibt
+`GrantPolicy` die Policy. Mit DoD 2 entfällt dieser Default.
+[Slice 321](slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet Löschen und
+Relationsbefehle unter aktivem Modell, die der Relationswechsel und die Löschung einer gelesenen Relation brauchen.
 Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
 
 [Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) und
@@ -125,7 +129,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299, 300 und 301 liegen in `done/`.
+**Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299, 300, 301 und 321 liegen in
+`done/`.
 Die Teilnehmer nach SPEC-341 Nr. 1 und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
 Referenzkomposition bindbar. Slice 284 und der für E2E-042 verwendete Prozesspfad sind produktiv gebunden.
 Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
