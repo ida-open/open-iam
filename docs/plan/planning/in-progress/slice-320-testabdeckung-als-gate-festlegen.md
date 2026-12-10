@@ -133,8 +133,9 @@ Stempel, JDK-Matrix, Lizenz und Herkunft entscheidet
   (`build-logic`, Skripte, Fixtures), Pins (`gradle/libs.versions.toml`, `gradle/verification-metadata.xml`,
   `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und `stempel.sh`.
 
-**Werkzeug-Abweichung, zur Bestätigung vorgelegt:** Die Auswertung braucht allein `org.jacoco.core` mit ASM, die
-Messung `org.jacoco.agent`. `org.jacoco.ant` und `org.jacoco.report` aus
+**Werkzeug-Abweichung, entschieden in**
+[ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md)**:** Die Auswertung braucht allein
+`org.jacoco.core` mit ASM, die Messung `org.jacoco.agent`. `org.jacoco.ant` und `org.jacoco.report` aus
 [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 1 bezieht der Build nicht,
 weil der Bericht nach `SPEC-081` aus dem Skript kommt und kein Report-Task läuft.
 
