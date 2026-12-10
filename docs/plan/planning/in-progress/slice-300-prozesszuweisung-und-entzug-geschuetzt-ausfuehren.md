@@ -179,8 +179,9 @@ Rollenkatalog und hat hier keinen Fall.
 - Die Kandidatenwahl nach SPEC-401 Nr. 4 beim Prozessbefehl:
   [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
-**Beobachtete Mutationen.** Je Zeile eine Änderung im Wegwerfbaum `../open-iam-mut-300` auf `795b4816b`. Gefahren wurde
-der engste Sensor, danach wurde zurückgesetzt; der Baum ist entfernt. M12 lief mit der Testdatei aus `fbecb4c64`.
+**Beobachtete Mutationen.** Je Zeile eine Änderung im Wegwerfbaum open-iam-mut-300 neben dem Repo auf `795b4816b`.
+Gefahren wurde der engste Sensor, danach wurde zurückgesetzt; der Baum ist entfernt. M12 lief mit der Testdatei aus
+`fbecb4c64`.
 
 | Nr. | Änderung am geprüften Code | Sensor | Ergebnis |
 |---|---|---|---|
@@ -203,9 +204,11 @@ der engste Sensor, danach wurde zurückgesetzt; der Baum ist entfernt. M12 lief 
 | P4 | keine Abweisung ohne Wiederholung | `ProzessRechtePostgresTest` | rot, Zuweisung und Entzug |
 
 Keine Mutation belegt die Auswahl der Verbote im Guard (`prohibited` auf `rule.prohibited`): Im PostgreSQL-Modell nennt
-allein das Verbot eine Berechtigung. Diese Lücke trägt das Review.
+allein das Verbot eine Berechtigung. Träger fehlt; die Closure legt ihn an.
 
-**Gelesen wurden:** LH-FA-50 g) und h) mit „Negative (eigene Vorteile)“, LH-FA-04, LH-FA-38, SPEC-308 Nr. 1,
+**Gelesen wurden:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h) mit „Negative
+(eigene Vorteile)“, [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), SPEC-308 Nr. 1,
 SPEC-309 Nr. 2 bis 5 und Nr. 8, SPEC-311 Nr. 3, SPEC-338 Nr. 3, SPEC-386 Nr. 6 und Nr. 7, SPEC-401 Nr. 3 e) und
 Nr. 9 b), SPEC-402 Nr. 8 und Nr. 9, SPEC-451 Nr. 6, dazu Slice 291 als Vorbild.
 
