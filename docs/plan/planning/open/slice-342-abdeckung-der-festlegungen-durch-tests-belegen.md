@@ -41,7 +41,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `LH-QA-<NN>`, bei Bedarf je Kriterium Happy, Boundary, Negative), welche bestandenen Tests sie nachweisen und welche
 ohne Nachweis sind. Die Welle braucht beide Messgrößen: Die Zeilenabdeckung
 ([slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)) sagt, was ausgeführt wird; die
-Matrix sagt, welche Festlegung ein Test meint. Sie ist die Grundlage, von der der Neuschnitt der Fall-Slices ausgeht.
+Matrix sagt, welche Festlegung ein Test meint. Aus ihren Festlegungen ohne Nachweis schneidet der Planner eigene
+Fall-Slices; die Modul-Slices der Welle warten nicht auf sie.
 
 Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
 
@@ -69,8 +70,8 @@ Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine neuen Fälle für Festlegungen ohne Nachweis — die Matrix nennt sie; die Fälle tragen die Fall-Slices nach ihrem
-  Neuschnitt.
+- Keine neuen Fälle für Festlegungen ohne Nachweis — die Matrix nennt sie; die Fälle tragen Fall-Slices, die der
+  Planner nach der Matrix schneidet.
 - Keine Zeilenabdeckung und keine Entscheidung über die Messung der Durchstiche — das trägt
   [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md).
 - Kein Wegfall der Stempel und kein Lauf der Durchstiche in `make gates` — die Laufzeit von `make gates` hängt an den
@@ -78,7 +79,8 @@ Der Architect entscheidet mit einer ADR die Form; die Matrix selbst ist gesetzt:
   ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)).
 - Keine Änderung an Lastenheft oder Wortlaut der Festlegungen — die Matrix liest Kennungen; eine Festlegung ohne
   prüfbares Kriterium ist eine benannte Spec-Lücke, kein Gegenstand dieses Slice.
-- Kein Neuschnitt der Fall-Slices — ihn macht der Planner nach beiden ADRs ([Welle](../wave-011-testabdeckung.md) §5).
+- Kein Schnitt von Fall-Slices — ihn macht der Planner nach der Matrix; die Modul-Slices sind schon geschnitten
+  ([Welle](../wave-011-testabdeckung.md) §5).
 
 ## 2. Definition of Done
 
@@ -148,7 +150,7 @@ Unabhängig von slice-328.
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Nachtaggen des Bestands wächst über einen Liefer-Punkt
   oder c) braucht einen Umbau von `openiam.stempel`; dann trägt ein eigener Slice diesen Teil, und die Fall-Slices
-  warten auf ihn.
+  nach der Matrix warten auf ihn.
 - `in-progress` → `open` (blockiert): Ein Slice außerhalb dieser Welle ändert dieselben Testdateien in großem Umfang
   (`in-progress/`); das Nachtaggen wartet auf dessen Closure.
 

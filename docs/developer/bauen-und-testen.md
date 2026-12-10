@@ -40,6 +40,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make durchstich` | fährt den Durchstich der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose; kein Gate | beim ersten Lauf |
 | `make durchstich-keycloak` | fährt die Tests der Provisionierung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
 | `make durchstich-ganzer-weg` | fährt den ganzen Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
+| `make durchstich-abdeckung` | fährt nach `make test` die drei Durchstiche mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige der Durchstiche allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
 
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 

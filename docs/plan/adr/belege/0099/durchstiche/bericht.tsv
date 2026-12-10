@@ -1,0 +1,25 @@
+# stand	0999b2e7d3046b14da81ee966fbade6b10816dcd	sauber
+# messdateien	3 durchstiche	21 make-test
+modul	zeilen_gesamt	zeilen_durchstiche	zeilen_test	zeilen_vereinigt	zweige_gesamt	zweige_durchstiche	zweige_test	zweige_vereinigt
+blf-api	2337	1788	2142	2242	1302	638	1100	1119
+blf-archive-postgresql	309	269	0	269	173	105	0	105
+blf-catalog	1350	1133	1048	1311	1052	659	747	939
+blf-engine	3146	2786	2020	2874	2532	1639	1180	1853
+blf-model	1394	1283	1091	1343	1175	828	780	965
+blf-persistence-postgresql	3179	3003	740	3038	1877	1471	404	1535
+blf-policy	1182	997	179	1002	1431	869	116	879
+blf-process	923	874	624	886	676	453	299	477
+blf-rules	179	158	156	163	187	132	134	148
+blf-security	1017	925	296	978	976	709	202	756
+blf-testing	14619	4547	13877	13881	4840	878	3570	3570
+open-iam-access	261	254	155	254	98	83	14	86
+open-iam-access-types	23	10	23	23	0	0	0	0
+open-iam-api	841	110	603	605	16	3	16	16
+open-iam-connector-keycloak	399	329	390	391	403	186	321	323
+open-iam-domain	38	34	28	36	52	26	23	37
+open-iam-identity	382	361	37	361	374	239	22	244
+open-iam-identity-types	5	5	5	5	0	0	0	0
+open-iam-provisioning	1036	806	1023	1023	631	287	563	563
+open-iam-provisioning-types	11	11	11	11	0	0	0	0
+open-iam-testing	7159	0	6717	6717	3036	0	2175	2175
+referenzanwendung	1144	938	218	966	729	392	107	434

@@ -16,6 +16,9 @@
 # Umgebung, nie als Argument; die Datei mit den Zugangsdaten nennt OPENIAM_KEYCLOAK_SECRET_FILE (nur der Pfad ist
 # Argument). tools/repo/durchstich-keycloak.sh setzt alles. `ganzer-weg` faehrt mit denselben Eingaben
 # den Test mit dem Tag ganzer-weg.
+# Nennt OPENIAM_DURCHSTICH_ABDECKUNG ein Verzeichnis, reichen `durchstich`, `keycloak` und `ganzer-weg` es als
+# Eigenschaft openiam.durchstich.abdeckung weiter: der Agent von JaCoCo misst den Test-Task (openiam.stempel); Aufrufer
+# ist tools/repo/durchstich-abdeckung.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
 # `audit-chain-verify` bezieht den Klassenpfad und reicht den Status der Operator-JVM unveraendert weiter.
@@ -163,6 +166,12 @@ fetch)
 checksums)
 	args+=(--write-verification-metadata sha256 jvmMatrixTest :referenzanwendung:durchstichTest --test-dry-run
 		abdeckungWerkzeug)
+	;;
+esac
+case "$command" in
+durchstich | keycloak | ganzer-weg)
+	[ -z "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ] ||
+		args+=("-Popeniam.durchstich.abdeckung=$OPENIAM_DURCHSTICH_ABDECKUNG")
 	;;
 esac
 # Der Build des Pruefers von make solid-check hat eigene Pruefsummen; fetch und checksums holen ihn nach dem Build der

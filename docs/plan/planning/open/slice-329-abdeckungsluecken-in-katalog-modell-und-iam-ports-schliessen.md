@@ -24,7 +24,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-027`, `SPEC-041`, `SPEC-336` (Regelpaket, Freigabe, Freigeberschlüssel) ·
 [LH-FA-14.a](../../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle) ·
 [LH-FA-36.a](../../../../spec/specification.md#lh-fa-36a--mandantenkontext-und-isolation) · `SPEC-460` (Ausdrücke) ·
-`SPEC-123` (Audit-Ereignis) · `SPEC-358` (Port der führenden Quelle) · `SPEC-338` (Verantwortliche).
+`SPEC-123` (Audit-Ereignis) · `SPEC-358` (Port der führenden Quelle) · `SPEC-338` (Verantwortliche) · `SPEC-539`
+(Untergrenzen).
 
 **Verantwortlich:** —
 
@@ -41,19 +42,31 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `blf-catalog`, `blf-model`, `open-iam-api` und `open-iam-domain` erreichen das Ziel nach `SPEC-538`, mit
-Fällen zu den Zusagen ihrer ungedeckten Teile. Der Slice ist der erste mit Fällen der Welle: Er hat den kleinsten
-Abstand und erprobt den Ablauf aus Fällen, Mutationsproben und Anheben der Untergrenzen.
+**Ziel:** Regelpaket-Katalog, Mandanten-Allowlist und Freigeberschlüssel in `blf-catalog`, Zahlausdrücke und
+Audit-Ergänzungen in `blf-model` und die Typen der IAM-Ports in `open-iam-api` und `open-iam-domain` sind mit Unit-Tests
+zu ihren Zusagen belegt. Der Slice hat die kleinsten Abstände der Welle und erprobt zuerst den Ablauf aus Fällen,
+Mutationsproben je Teil einer Bedingung und Anheben der Untergrenzen.
+
+**Ist und Ziel:** `blf-catalog` 77,6 % (1048 von 1350 Zeilen, Untergrenze 75); `blf-model` 78,3 % (1091 von 1394 Zeilen,
+Untergrenze 75); `open-iam-api` 71,7 % (603 von 841 Zeilen, Untergrenze 70); `open-iam-domain` 73,7 % (28 von 38 Zeilen,
+Untergrenze 70) im Bericht von `make coverage-check` auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 800 Zeilen.
+Ziel: `blf-catalog` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `make test`; `blf-model` erreicht mit
+diesem Slice mindestens 80 % der Zeilen aus `make test`; `open-iam-api` erreicht mit diesem Slice mindestens 80 % der
+Zeilen aus `make test`; `open-iam-domain` erreicht mit diesem Slice mindestens 80 % der Zeilen aus `make test`. Gemessen
+wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
+[slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-
+- Keine Durchstich-Tests als Ersatz — die Fälle liegen im Quellsatz `test` und laufen unter `make test`; das Ziel misst
+  allein sie. Was bisher nur ein Durchstich erreicht, bekommt einen Unit-Test. `make durchstich-abdeckung` zeigt diese
+  Zeilen als Diagnose, sein Ergebnis zählt nicht.
+- Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
+  Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
   der Spezifikationsstelle, die sie verfeinert; eine ausgeführte Zeile ohne Zusicherung zählt im Gate, belegt aber
   nichts ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md), Konsequenz
   „Zeilenabdeckung misst Ausführung“).
-- Kein Umbau des Hauptcodes — der Slice liefert Fälle. Braucht ein Fall eine Naht (Sichtbarkeit, Konstruktor), nennt §3
-  sie mit Grund vor dem Code; mehr ist eine Plan-Änderung.
 - Kein Fall, der ein Verhalten gegen die Spezifikation festschreibt — zeigt ein Fall eine Abweichung, bekommt sie einen
   Träger mit Kennung (Folge-Slice in `open/`), und der Fall prüft die Zusage, nicht das Ist.
 
@@ -64,24 +77,39 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Katalog: Regelpaket-Katalog, Mandanten-Allowlist und Freigeberschlüssel (`RulePackageCatalog`, `TenantAllowlist`,
-      `AllowlistRecords`, `ApprovalKeys`, `Ed25519PublicPoint`) haben Fälle zu Happy, Boundary und Negative aus
+- [ ] Katalog: `RulePackageCatalog`, `TenantAllowlist`, `AllowlistRecords`, `ApprovalKeys` und `Ed25519PublicPoint`
+      haben Fälle zu Happy, Boundary und Negative aus
       [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und
       [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), darunter eine
       abgewiesene Unterschrift und ein fremder Mandant.
 - [ ] Modell: Zahlausdrücke (`NumericExpressions`) und die Audit-Ergänzungen (`Audit*Supplement`, `AuditJson`) haben
       Fälle zu `SPEC-460` und `SPEC-123`; die Fälle liegen in `blf-model-tests`.
-- [ ] IAM-Ports: `SourcePort` und die kleineren Typen in `open-iam-api` sowie `RoleOwnerPrincipal` in `open-iam-domain`
-      haben Fälle zu
+- [ ] IAM-Ports: `SourcePort` mit seinen Sichten und die kleineren Typen in `open-iam-api` sowie `RoleOwnerPrincipal` in
+      `open-iam-domain` haben Fälle zu
       [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) und
       [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog).
-- [ ] Die Untergrenzen der berührten Module sind nach
-      [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem
-      Closure-Stand angehoben, in `SPEC-539` und `tools/repo/coverage/untergrenzen.txt` gleich; `make coverage-check`
-      meldet für sie keinen Hinweis auf eine höhere Untergrenze.
-- [ ] Gezielte Mutationsproben: Je Liefer-Punkt ist mindestens eine Mutation einer geprüften Stelle in einem eigenen
-      Arbeitsbaum des committeten Stands rot beobachtet; die Tabelle steht in §3.
-- [ ] `make gates` grün.
+- [ ] Untergrenze: Die Zeilen von `blf-catalog`, `blf-model`, `open-iam-api` und `open-iam-domain` in
+      `tools/repo/coverage/untergrenzen.txt` und `SPEC-539` sind nach der Sperrklinke
+      ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7: größtes Vielfaches
+      von 5 unter dem Ist) aus dem Lauf auf dem Closure-Stand angehoben, beide gleich, mit Zeile in der Historie der
+      Spezifikation; `make coverage-check` meldet für sie keinen Hinweis auf eine höhere Untergrenze. `blf-catalog`,
+      `blf-model`, `open-iam-api` und `open-iam-domain` liegen bei mindestens 80 % und Untergrenze 80, oder §7 nennt die
+      Spec-Lücke mit Träger, die es verhindert.
+- [ ] Erwartungen aus Spezifikation und Lastenheft: Jeder Fall nennt im KDoc die `LH-*`- oder `SPEC-*`-Stelle, deren
+      Zusage er prüft; keine Erwartung ist aus der Ausgabe eines Laufs des Ist-Codes übernommen.
+- [ ] Mutationsproben: Für jede tragende Bedingung im Gegenstand ist jeder Teil einzeln mutiert — jedes Glied einer Und-
+      oder Oder-Verknüpfung, jeder Vergleich, jede Grenze um eins — und mit einem roten Fall beobachtet, in einem
+      eigenen Arbeitsbaum des committeten Stands (`AGENTS.md` §6); die Tabelle aus Stelle, Mutation und rotem Fall steht
+      in §3. Ein Teil, dessen Mutation grün bleibt, bekommt einen Fall oder ist in §7 als Spec-Lücke benannt (Lehre aus
+      slice-300).
+- [ ] Reiner Test-Slice, belegt in §7 mit `git diff --stat` vom Start- bis zum Closure-Commit: Außer den Plan- und
+      Review-Dokumenten unter `docs/plan/` und `docs/reviews/` ändern sich nur `blf/core/blf-catalog/src/test/`,
+      `blf/testing/blf-model-tests/src/test/`, `iam/ports/open-iam-api/src/test/`,
+      `iam/domain/open-iam-domain/src/test/`, `spec/specification.md` (`SPEC-539`, Historie),
+      `tools/repo/coverage/untergrenzen.txt` und `stempel/`, dazu allein die Testnähte aus §3.
+- [ ] `make gates` grün. Pflicht-Durchstiche entfallen für den reinen Test-Slice; ändert eine Testnaht Hauptcode, gelten
+      für das berührte Modul die Durchstiche nach
+      [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
@@ -99,38 +127,49 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-catalog/src/test/` | neu, update | Fälle zu Katalog, Allowlist, Schlüsseln |
-| `blf/testing/blf-model-tests/src/test/` | neu, update | Fälle zu Zahlausdrücken und Audit-Ergänzungen; `blf-model` hat keine eigenen Tests (`make architecture-check`) |
-| `iam/ports/open-iam-api/src/test/`, `iam/domain/open-iam-domain/src/test/` | neu, update | Fälle zu Quellport und Verantwortlichen |
+| `blf/core/blf-catalog/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
+| `blf/testing/blf-model-tests/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
+| `iam/ports/open-iam-api/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
+| `iam/domain/open-iam-domain/src/test/` | neu, update | Fälle zu den Liefer-Punkten aus §2 |
 | `spec/specification.md` (`SPEC-539`, Historie), `tools/repo/coverage/untergrenzen.txt` | update | Untergrenzen nach [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 7 aus dem Lauf auf dem Closure-Stand; beide Zeilen gleich (Pin in `make docs-check`) |
 | `stempel/` | update | Stempel und Messdateien, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
+- Gegenstand, nach ungedeckten Zeilen je Klasse beim Neuschnitt (Messdateien unter `stempel/`, ausgewertet mit JaCoCo je
+  Klasse): `RulePackageCatalog` (113), `TenantAllowlist` (82), `Ed25519PublicPoint` (31), `AllowlistRecords` (28),
+  `ApprovalKeys` (26); `NumericExpressions` (58), `Audit*Supplement` (134), `AuditJson` (34), `RulePackageReader` (45);
+  in `open-iam-api` die Sichten der Quelle und kleinere Typen (zusammen 238), `RoleOwnerPrincipal` (10). Die Liste ist
+  der Ausgang, nicht die Grenze: §1 hält die Abgrenzung, die Zahlen misst der Lauf beim Start neu.
+- Vor dem ersten Fall zeigt `make durchstich-abdeckung`, welche Zeilen des Gegenstands bisher allein die Durchstiche
+  erreichen; das sind die ersten Kandidaten. Der Lauf ist Diagnose, kein Beleg und keine Bedingung der Closure.
 - Erwartungen kommen aus den Kriterien der Anforderungen im Bezug und aus den genannten Spec-Stellen, nicht aus der
   Ausgabe des Ist-Codes. Ein Fall, der nur mit dem Ist grün wird, ist ein Befund, kein Fall.
 - Fehlt die Zusage für eine ungedeckte Zeile in der Spezifikation, bekommt sie keinen Fall; §7 nennt die Stelle als
   Spec-Lücke mit Träger. Ein Modul, das so unter dem Ziel bleibt, bleibt dort, bis der Träger entschieden ist.
-- Die Abstände sind klein (gemessen 2026-12-10: Katalog 77,6 %, Modell 78,2 %, Ports 71,7 %, Domäne 73,6 %); der Slice
-  nimmt die Zeilen mit Zusage, nicht die billigsten.
-- Mutationsproben (Tabelle im Lauf, je Liefer-Punkt mindestens eine): Unterschriftsprüfung der Freigabe immer wahr;
-  Allowlist ignoriert den Mandanten; Rundung eines Zahlausdrucks vertauscht.
+- Testnähte: Keine erwartet. `blf-model` hat keine eigenen Tests, seine Fälle liegen in `blf-model-tests`
+  (`make architecture-check`); das ist der vorhandene Ort, keine Naht.
+- Mutationsproben (Tabelle im Lauf, je tragender Bedingung jeder Teil): Unterschriftsprüfung der Freigabe immer wahr;
+  Allowlist ignoriert den Mandanten; Rundung eines Zahlausdrucks vertauscht; in jeder Prüfung mit mehreren Gliedern
+  jedes Glied einzeln.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-327 liegt in `done/`; kein anderer Slice dieser Welle hält `in-progress/`, und
-keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296, slice-297, slice-303 für `blf-catalog` und
-`blf-model`). Die ADRs aus slice-328 und slice-342 sind `Accepted`, und dieser Plan ist nach ihnen neu geschnitten
-(Welle §5).
+**Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
+liegt in `done/`, und seine Folge-ADR zu
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`; kein anderer
+Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296,
+slice-297, slice-303 für `blf-catalog` und `blf-model`), liegt in `in-progress/`. slice-342 ist keine Bedingung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Fälle eines Liefer-Punkts brauchen eine Naht im Hauptcode,
-  die über Sichtbarkeit oder Konstruktor hinausgeht; dann trägt ein vorgelagerter Slice den Umbau.
-- `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert (slice-296,
-  slice-297, slice-303 für `blf-catalog` und `blf-model`), geht nach `in-progress/`; dieser Slice wartet auf dessen
-  Closure, weil seine Fälle sonst einen Stand prüfen, der gerade wechselt.
+  die über Sichtbarkeit oder Konstruktor hinausgeht, oder der Gegenstand passt nicht in einen Lauf; dann teilt der
+  Planner ihn nach den Klassen aus §3, und ein vorgelagerter Slice trägt einen Umbau.
+- `in-progress` → `open` (blockiert): Ein Slice aus `wave-004-kern`, der dieselbe Komponente ändert, geht nach
+  `in-progress/`; dieser Slice wartet auf dessen Closure, weil seine Fälle sonst einen Stand prüfen, der gerade
+  wechselt.
 
 ## 5. Closure-Trigger
 
@@ -138,9 +177,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für die berührten Module mindestens
-das Ziel nach `SPEC-538` oder §7 nennt die Spec-Lücke, die es verhindert, und die Closure-Notiz verankert Review und
-Verifikation.
+Die DoD ist erfüllt, `make gates` ist auf `main` grün, `make coverage-check` meldet für `blf-catalog`, `blf-model`,
+`open-iam-api` und `open-iam-domain` mindestens 80 % der Zeilen oder §7 nennt die Spec-Lücke, die es verhindert, und die
+Closure-Notiz verankert Review und Verifikation.
 
 ## 6. Risiken und offene Punkte
 
@@ -188,8 +227,12 @@ Hälften.
 Untergrenzen in Spezifikation und Gate-Konfiguration.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
-`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` — ein Fall prüft die Zusage, nicht das Ist;
-`BEO-ALL/fitness-mutation-wirkungslos` — die Mutationsproben der DoD laufen in einem eigenen Arbeitsbaum und müssen rot
-werden; `BEO-ALL/tragende-stelle-ohne-fall` — jede Exit- oder Fehlerzusage im Gegenstand bekommt ihren Fall.
+`BEO-ALL/fitness-mutation-wirkungslos` (offen, 1×) — die Mutationsproben laufen in einem eigenen Arbeitsbaum und müssen
+rot werden, je Teil einer Bedingung; `BEO-ALL/slice-ueber-der-grenze-der-liefer-punkte` (offen, 1×) — höchstens drei
+Liefer-Punkte; `BEO-ALL/gate-ueber-rotem-bestand-ohne-entscheidung` (offen, 1×) — die Bezugsgröße entscheidet die
+Folge-ADR aus slice-328 vor den Fällen; `BEO-ALL/abdeckung-beim-umzug-der-tests-verloren` (offen, 1×) — `blf-model`
+misst über die Einheit von `blf-model-tests`; ein Fall im falschen Projekt zählt dort nicht; verkörpert und weiter zu
+beachten: `BEO-ALL/tragende-stelle-ohne-fall`, `BEO-ALL/erwartungsmenge-aus-dem-ist-abgeleitet`,
+`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`.
 
 Alle berührten Sub-Areas GF.

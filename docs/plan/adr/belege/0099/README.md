@@ -30,3 +30,6 @@ Pfade des Rechners und des Arbeitsverzeichnisses, das es nicht mehr gibt.
 
 Nicht gemessen: die JDK 25, ein Lauf über `make test` mit Stempeln, die Größe einer Messdatei in der Form der ADR,
 die Dauer der Auswertung ohne Gradle-Start, Streuung.
+
+**Erster Bericht des Laufs nach Nr. 9.** [`durchstiche/`](durchstiche/README.md): `make durchstich-abdeckung` auf Commit
+`0999b2e7d`, Abdeckung je Modul durch die Durchstiche, durch `make test` und vereinigt, mit Laufzeit.
