@@ -146,6 +146,15 @@ internal class MutationRightsFixture(
     fun update() = ObjectUpdate(COMMAND, TYPE, ids.resource, 1, mapOf("name" to text("nachher")),
         addRelations = listOf(RelationAddition(LINK, ids.identity)))
 
+    fun createLinked() = ObjectCreation(CREATE_COMMAND, TYPE, mapOf("name" to text("neu")),
+        relations = listOf(RelationAddition(LINK, ids.identity)))
+
+    /** Anzahl der Objekte des Prüftyps im Mandanten, gelesen ohne Autorisierung. */
+    fun probeObjects(): Int = app.unitOfWork.execute(scope) { tx -> objects.page(tx, tenant, TYPE, null, 100).size }
+
+    fun createCommand() =
+        single("SELECT digest FROM blf_command WHERE tenant_id = ? AND command_id = ?", CREATE_COMMAND)
+
     fun state(): State = app.unitOfWork.execute(scope) { tx ->
         State(
             counter.lock(tx, tenant, CounterKey.Rights, CounterMode.READ),
@@ -168,6 +177,19 @@ internal class MutationRightsFixture(
         }
     }
 
+    /**
+     * Offener Urheber [READ_END_AUTHOR] an dem Attribut des Endobjekts, das die Berechnung liest, und
+     * [OTHER_AUTHOR] an demselben Attribut eines Objekts, das sie nicht liest.
+     */
+    fun addOpenEndCauses() = app.unitOfWork.execute(scope) { tx ->
+        for ((objectId, author) in listOf(ids.identity to READ_END_AUTHOR, UUID.randomUUID() to OTHER_AUTHOR)) {
+            val cause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, author)))
+            jobs.addOpenCause(tx, tenant, OpenInputCause(
+                tenant, UUID.randomUUID(), objectId, "x_given_name", null, null, objectId, 2, null, cause, null,
+            ))
+        }
+    }
+
     fun calculate(): JobOutcome {
         val job = app.recalculation.claim(tenant).orEmpty().single()
         return app.recalculation.process(job)
@@ -180,6 +202,9 @@ internal class MutationRightsFixture(
 
     fun outcome() = single("SELECT outcome FROM blf_audit WHERE tenant_id = ? AND correlation_id = ? " +
         "AND action = 'OBJECT_UPDATE'", context.correlationId)
+
+    fun createOutcome(objectId: UUID) = single("SELECT outcome FROM blf_audit WHERE tenant_id = ? " +
+        "AND object_id::text = ? AND action = 'OBJECT_CREATE'", objectId.toString())
 
     private fun single(sql: String, argument: String) = connect().use { connection ->
         connection.prepareStatement(sql).use { statement ->
@@ -204,9 +229,11 @@ internal class MutationRightsFixture(
 
     companion object {
         const val READ_AUTHOR = "author-read"
+        const val READ_END_AUTHOR = "author-read-end"
         const val OTHER_AUTHOR = "author-unread"
         internal const val OTHER_LINK = "rights_probe_other"
         private const val COMMAND = "update-with-relation"
+        private const val CREATE_COMMAND = "create-with-relation"
         private val registry = Basiskomposition.registry(listOf(MutationRightsTypes))
         fun schema() = Referenzschema.registry(registry)
     }

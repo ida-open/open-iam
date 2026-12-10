@@ -87,8 +87,52 @@ class MutationRightsPostgresTest {
                 assertEquals(2L, writer.commands.update(test.context, test.update()).version)
             }
             assertEquals(listOf("SHARED", "ADVANCE"), probe.modes)
-            assertEquals(before.revision + 2, test.state().revision)
-            assertNotNull(test.state().relation)
+            val after = test.state()
+            assertEquals(before.revision + 2, after.revision)
+            assertNotNull(after.relation)
+            assertTrue((after.jobs - before.jobs).isNotEmpty())
+            assertTrue((after.outbox - before.outbox).isNotEmpty())
+            assertNotNull(after.command)
+            assertEquals("EXECUTED", test.outcome())
+        }
+    }
+
+    @Test
+    fun `Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl`() {
+        fixture("rights-rule-switch").use { test ->
+            test.activate("1", false)
+            val probe = MutationRightsLockProbe { if (it == 0) test.installCalculation() }
+            val before = test.state()
+            test.replica(probe).use { writer ->
+                assertEquals(2L, writer.commands.update(test.context, test.update()).version)
+            }
+            assertEquals(listOf("ADVANCE", "ADVANCE"), probe.modes)
+            val after = test.state()
+            assertEquals(before.revision + 2, after.revision)
+            assertNotNull(after.relation)
+            assertTrue((after.jobs - before.jobs).isNotEmpty())
+            assertTrue((after.outbox - before.outbox).isNotEmpty())
+            assertEquals("EXECUTED", test.outcome())
+        }
+    }
+
+    /** Ein in der Änderung angelegtes Objekt zählt nicht als Gegenstand eines Vorteils (SPEC-386 Nr. 4 e)). */
+    @Test
+    fun `Anlegen mit eingebetteter Relation, das allein am neuen Objekt ein Recht gibt, gelingt`() {
+        fixture("rights-create").use { test ->
+            test.activate("1", true)
+            test.installCalculation()
+            val before = test.state()
+            val count = test.probeObjects()
+            val result = test.app.commands.create(test.context, test.createLinked())
+            assertEquals(listOf(LINK), result.relations.map { it.relationTypeId })
+            assertEquals(count + 1, test.probeObjects())
+            val after = test.state()
+            assertEquals(before.revision + 1, after.revision)
+            assertTrue((after.jobs - before.jobs).isNotEmpty())
+            assertTrue((after.outbox - before.outbox).isNotEmpty())
+            assertNotNull(test.createCommand())
+            assertEquals("EXECUTED", test.createOutcome(result.objectId))
         }
     }
 
@@ -123,6 +167,23 @@ class MutationRightsPostgresTest {
             assertEquals(TypedValue.Text("nachher"), after.value?.properties?.get("summary"))
             val authors = test.eventActors(after.outbox - before.outbox)
             assertTrue(MutationRightsFixture.READ_AUTHOR in authors)
+            assertFalse(MutationRightsFixture.OTHER_AUTHOR in authors)
+        }
+    }
+
+    @Test
+    fun `Rückschreiben führt den offenen Urheber allein des gelesenen Endobjekts`() {
+        fixture("rights-end").use { test ->
+            test.activate("1", false)
+            test.installCalculation()
+            test.app.commands.update(test.context, test.update())
+            test.addOpenEndCauses()
+            val before = test.state()
+            assertEquals(JobOutcome.COMPLETED, test.calculate())
+            val after = test.state()
+            assertEquals(TypedValue.Text("nachher"), after.value?.properties?.get("summary"))
+            val authors = test.eventActors(after.outbox - before.outbox)
+            assertTrue(MutationRightsFixture.READ_END_AUTHOR in authors)
             assertFalse(MutationRightsFixture.OTHER_AUTHOR in authors)
         }
     }

@@ -11,7 +11,8 @@ internal object MutationRightsModel {
         val rules = buildList {
             add(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"))
             add(rule("write", listOf("object.create", "object.update", "attribute.write"), resource()))
-            add(rule("link", listOf("relation.create"), resource()))
+            add(rule("link", listOf("relation.create"), resource()) + mapOf("target" to "ANY"))
+            add(rule("target", listOf("object.read"), mapOf("typeId" to "identity")))
             if (readAllowedAfter != null) {
                 val expected = if (readAllowedAfter) "nachher" else "niemals"
                 add(rule("read", listOf("object.read"), resource()) + mapOf(
