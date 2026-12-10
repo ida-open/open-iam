@@ -52,6 +52,11 @@ Zweigen. „Abdeckung“ meint dort die Matrix Anforderung → Szenario und die 
   ([ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md)); die SPEC nennt diese Grenze.
 - Kein Nachziehen fehlender Tests in Bestandsmodulen — liegt ein Modul unter der Schwelle, nennt die Spezifikation
   den Anfangswert oder die Ausnahme mit Grund; das Schließen der Lücke ist Arbeit der Slices des Moduls.
+- Kein Lauf der Durchstich-Messung nach
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9 — er misst die
+  Tasks des Quellsatzes `durchstich` mit Testumgebung und hat keine Schwelle; er wird ein eigener Folge-Slice mit
+  seinem Eintrag in der Spezifikation. Bis dahin hält das Gate für die drei Adapter mit Durchstichen allein die
+  Sperrklinke aus den Tests ohne Testumgebung.
 
 ## 2. Definition of Done
 
@@ -88,20 +93,81 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/plan/adr/` und ADR-Index | neu / update | Wahl von Werkzeug, Messgröße und Messort |
-| `spec/specification.md` §3, §7 und Historie | update | Festlegungen und Schwellwerte als `SPEC-<NNN>` |
-| `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, Build-Konfiguration | update | Werkzeug gepinnt und ohne Netz lauffähig ([ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)) |
-| `repo.mk`, `harness/README.md` §Sensors, `harness/sensors/` | neu / update | Target in `make gates`, Bindung und Grenze des Gates |
-| Fall des Gates | neu | Ein Messstand unter der Schwelle ergibt den Bruch, einer auf der Schwelle besteht |
+| `spec/specification.md` §3, §7 und Historie | update | `SPEC-537` bis `SPEC-539` neu; `SPEC-513` Anm. 6, `SPEC-024`, `SPEC-294` Anm. 3 fortgeschrieben |
+| `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` | update | JaCoCo 0.8.15 mit Prüfsummen ([ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)) |
+| `build-logic/build.gradle.kts`, `openiam.stempel.gradle.kts`, neu `Abdeckung.java` unter `build-logic/src/main/java` | update / neu | Agent am Test-Task `test`, Umwandlung in die Textform, Liste der Module, Auswertung |
+| `tools/repo/stempel.sh`, `tools/repo/gradle.sh` | update | Messdatei in der Beleggruppe, Herkunft der Messung, Satz `fixtures-coverage-check`, Prüfung |
+| `tools/repo/coverage-check.sh`, `tools/repo/coverage-fixtures.sh`, `tools/repo/coverage/` | neu | Gate, Konfiguration mit Untergrenzen und Ausnahmen, Fixture-Satz |
+| `tools/repo/stempel-probe.sh` | update | Fälle der Messdatei in Plan, Abschluss und Prüfung |
+| `repo.mk`, `.d-check.yml`, `harness/README.md` §Sensors, `harness/sensors/coverage-check.md` | neu / update | Targets in `make gates`, Pin der Untergrenzen, Bindung, Grenze und Ausgänge |
 
-Vorab zu klären, und deshalb Gegenstand der ADR:
+Stempel, JDK-Matrix, Lizenz und Herkunft entscheidet
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 1 bis 11.
 
-- **Stempel** ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)): Eine übernommene Einheit läuft
-  nicht und liefert keine Messdaten. Entweder liegen die Messdaten beim Stempel, oder das Gate misst allein gelaufene
-  Einheiten und nennt das als Grenze.
-- **JDK-Matrix:** Je Modul laufen mehrere Test-Tasks; festzulegen ist, welcher misst und ob Ergebnisse
-  zusammengeführt werden.
-- **Lizenz und Herkunft:** Das Werkzeug kommt mit Version, Repository und geprüfter Signatur in den Plan, bevor die
-  Prüfsumme committet wird (`AGENTS.md` §3.1).
+**Weg (Implementer).**
+
+- **Gemessene Einheit:** `test-<Projekt>-jdk<z>` mit `<z>` aus `gradle/jvm-targets.properties` (Eintrag des Artefakts,
+  sonst `default`), das ist der Task `test`. `openiam.stempel` wendet unter `make test` das Gradle-Plugin `jacoco` an,
+  schaltet den Agent an jedem anderen Test-Task ab und setzt am Task `test` `includes = io.github.pt9912.openiam.*`
+  und die Ausführungsdaten ins Arbeitsverzeichnis.
+- **Textform:** Ein `doLast` am Task `test` wandelt die Ausführungsdaten mit `org.jacoco.core` in Zeilen
+  `klasse <Kennung, 16 Hex> <Name> <Proben als 0 und 1>`, in Byte-Ordnung des Namens; weg fallen Klassen ohne
+  ausgeführte Probe und die Testklassen des eigenen Projekts. `stempel.sh abschluss` setzt die drei Kopfzeilen
+  `format 1`, `einheit`, `hash` davor und legt `stempel/<Kennung>.abdeckung` mit dem Stempel ab (wie die Berichte nach
+  [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md)). Ein Stempel einer gemessenen
+  Einheit ohne passende Messdatei wird nicht übernommen. Die Stichprobe schreibt die Messdatei neu.
+- **Auswertung:** Dieselbe Java-Klasse (`Abdeckung`, im Build `build-logic`, ohne Kotlin zur Laufzeit) läuft in
+  `make coverage-check` ohne Gradle-Start: `make test` legt unter `build/stempel/abdeckung/` die Herkunft je gemessener
+  Einheit, die Liste der Module mit ihren Klassenverzeichnissen und den Klassenpfad samt JDK ab. Sie zählt Zeilen und
+  Zweige je Modul aus den Bündel-Zählern von JaCoCo und meldet fremde Klassen-Kennungen. Untergrenzen, Ausnahmen,
+  Exit-Codes und Bericht nach [`SPEC-081`](../../../../spec/specification.md#spec-081--ci-gates-und-reports) trägt
+  `tools/repo/coverage-check.sh`, wie bei `solid-check`.
+- **Konfiguration:** `tools/repo/coverage/untergrenzen.txt`, eine Zeile `untergrenzen:` mit allen Modulen und je
+  Modul einer Zahl oder `testkit`; der Pin `coverage-line-floor` in `.d-check.yml` hält die Zeile gleich der Zelle von
+  `SPEC-539`.
+- **Fixture-Satz `fixtures-coverage-check`:** übersetzt zwei Beispielmodule und eine Testklasse aus
+  `tools/repo/coverage/fixtures/` mit dem gepinnten JDK, fährt sie mit dem Agent, wandelt mit `Abdeckung` und fährt
+  `coverage-check.sh` gegen eigene Herkunft, Module und Konfiguration. Fälle: unter der Untergrenze Exit 1, genau auf
+  ihr Exit 0, über ihr mit Hinweis auf eine höhere Untergrenze Exit 0, `testkit` Exit 0, fehlende Messdatei, fremde
+  Klassen-Kennung, Einheit ohne `PASS`, Modul ohne Eintrag, Eintrag ohne Modul je Exit 2. Eingänge: Prüfer
+  (`build-logic`, Skripte, Fixtures), Pins (`gradle/libs.versions.toml`, `gradle/verification-metadata.xml`,
+  `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und `stempel.sh`.
+
+**Werkzeug-Abweichung, zur Bestätigung vorgelegt:** Die Auswertung braucht allein `org.jacoco.core` mit ASM, die
+Messung `org.jacoco.agent`. `org.jacoco.ant` und `org.jacoco.report` aus
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 1 bezieht der Build nicht,
+weil der Bericht nach `SPEC-081` aus dem Skript kommt und kein Report-Task läuft.
+
+**Bindung der Fälle:** Keine `LH-*`; die Fälle binden an die Fitness Function von
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md): `make coverage-fixtures`
+(Nr. 10), `make stempel-probe` und `make stempel-check` (Messdatei der Beleggruppe), `make docs-check` (`pinsync`),
+`make build-tools-verify` und der Build mit Prüfsummen.
+
+**Benannt statt gebaut:** Die Durchstich-Messung (Nr. 9, §1). Ein Pfad, der nur unter einer anderen JDK als dem
+Übersetzungsziel läuft, zählt nicht (Nr. 4, Grenze). Eine von Hand geänderte Messdatei mit passendem Hash hält, bis die
+Stichprobe sie überschreibt (Nr. 5, Grenze).
+
+**Herkunft der Komponenten** (`AGENTS.md` §3.1, Nr. 11), geprüft am 2026-12-10 vor dem Commit der Prüfsummen: Jede
+Datei und ihre `.asc` aus Maven Central (`https://repo1.maven.org/maven2/`) in ein leeres Verzeichnis geladen, SHA-256
+gegen den Eintrag in `gradle/verification-metadata.xml` gehalten (alle 13 gleich), Schlüssel von `keyserver.ubuntu.com`
+und `keys.openpgp.org` in einen leeren Schlüsselring, `gpg --verify` je Datei. Keine Vorabversion; kein Schlüssel
+abgelaufen oder widerrufen.
+
+| Komponente | Version | Repository | Dateien | Signatur | Fingerabdruck |
+|---|---|---|---|---|---|
+| `org.jacoco:org.jacoco.agent` | 0.8.15 | Maven Central | jar, pom | gültig | `A413 F67D 71BE EC23 ADD0 CE0A CB43 338E 060C F9FA` (Evgeny Mandrikov, CODE SIGNING KEY) |
+| `org.jacoco:org.jacoco.core` | 0.8.15 | Maven Central | jar, pom | gültig | wie oben |
+| `org.jacoco:org.jacoco.build` (Eltern-POM) | 0.8.15 | Maven Central | pom | gültig | wie oben |
+| `org.ow2.asm:asm` | 9.10.1 | Maven Central | jar, pom | gültig | `A5BD 02B9 3E7A 4048 2EB1 D66A 5F69 AD08 7600 B22C` (Eric Bruneton) |
+| `org.ow2.asm:asm-commons` | 9.10.1 | Maven Central | jar, pom | gültig | wie `asm` |
+| `org.ow2.asm:asm-tree` | 9.10.1 | Maven Central | jar, pom | gültig | wie `asm` |
+| `org.ow2.asm:asm-bom` | 9.10.1 | Maven Central | pom | gültig | wie `asm` |
+| `org.ow2:ow2` (Eltern-POM) | 1.5.1 | Maven Central | pom | gültig | `10F3 C7A0 2ECA 55E5 02BA DCF3 991E FB94 DB91 127D` (Antoine Mottier, OW2) |
+
+Grenze: Die Schlüssel kommen von Schlüsselservern; dass ein Fingerabdruck dem Herausgeber gehört, belegt kein
+unabhängiger Kanal. Beide Server lieferten für JaCoCo und ASM denselben Schlüssel, der für `ow2` liegt nur bei
+`keys.openpgp.org`. Gradle prüft die Signaturen nicht selbst (`verify-signatures` bleibt aus); die Prüfsumme hält die
+Artefakte ab jetzt.
 
 ## 4. Trigger
 
