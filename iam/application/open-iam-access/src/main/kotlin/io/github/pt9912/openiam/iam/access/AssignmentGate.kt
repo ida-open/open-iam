@@ -83,7 +83,7 @@ import java.util.UUID
  * Grenze: ohne Mehrnutzer- und Service-Account-Rechte, Gültigkeit und Höchstdauer, Funktionstrennung und Ausnahmen
  * (SPEC-309 Nr. 3 d) mit Nr. 8, f), g), j)); `onlyBy` der Art `OWN_ASSIGNMENT` zählt als auslösend. h) vergleicht die
  * heutige Person der Identität, nicht die beim Auslösen. Ein Beenden mit `unknown` läuft ohne die Bedingungen nach
- * SPEC-402 Nr. 8 zu Verboten und Konten.
+ * SPEC-402 Nr. 8 zu Verboten, Konten und Zuordnungen.
  */
 class AssignmentGate(
     private val objects: ObjectStore,

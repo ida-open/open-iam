@@ -159,10 +159,11 @@ erreicht nach einem Speicherfehler den nächsten Mandanten und meldet anschließ
 Die Prozessrechteprobe läuft mit aktivem Modell und zugeordnetem Principal. Die Verarbeitung weist der Identität eines
 fremden Auslösers die Rolle zu, der eigenen nicht, und beendet eine fremde Zuweisung, aber keine, deren Ende ein
 Verbot gegen die auslösende Person aufhebt. Beide Abweisungen enden ohne Wiederholung in `FAILED`. Eine Erlaubnis mit
-dem Namen der Rolle hindert das Beenden nicht. Sie prüft je Fall Zuweisung, Relation, Ereignis, Audit und
-`assignmentRevision`. Dazu kommen ein erneuter Lauf desselben Schritts mit derselben `commandId` ohne zweite Wirkung und
-der Rollback beim Scheitern des Sollzustands. Im Kontext `PROCESSING` lässt der Rechtevergleich allein das Beenden zu;
-jedes weitere Delta ist `POLICY_UNAVAILABLE`.
+einem Berechtigungsnamen der Rolle hindert das Beenden nicht. Sie prüft je Fall Zuweisung, Relation, Ereignis, Audit
+und `assignmentRevision`. Dazu kommen ein erneuter Lauf desselben Schritts mit derselben `commandId` ohne zweite Wirkung
+und der Rollback beim Scheitern des Sollzustands. Im Kontext `PROCESSING` lässt der Rechtevergleich allein das Beenden
+nicht beendeter Zuweisungen zu; jedes weitere Delta, ein Verlängern und eine schon beendete Zuweisung sind
+`POLICY_UNAVAILABLE`.
 Die Prozesslesesicht prüft Mandant und Objektleserecht, bindet
 den Cursor an die Filter und liest auch bei einer Abweisung ohne fachliches Audit. Der Wartefall verbraucht eine
 Vormerkung aus der Zeit vor der Instanzanlage, setzt die Timerfrist und bereinigt nach Ablauf die erwarteten Ereignisse.

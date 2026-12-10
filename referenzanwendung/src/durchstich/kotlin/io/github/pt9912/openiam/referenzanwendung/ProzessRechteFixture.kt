@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -136,10 +137,6 @@ internal class ProzessRechteFixture(
     fun move(context: SecurityContext, identity: UUID, department: String, command: String) =
         update(context, identity, "x_department", department, command)
 
-    /** Ändert allein den Vornamen von [identity]; die Abteilung bleibt. */
-    fun rename(context: SecurityContext, identity: UUID, name: String, command: String) =
-        update(context, identity, "x_given_name", name, command)
-
     private fun update(context: SecurityContext, identity: UUID, attribute: String, value: String, command: String) {
         val version = app.unitOfWork.execute(scope) { tx ->
             checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
@@ -171,11 +168,14 @@ internal class ProzessRechteFixture(
         drain()
     }
 
-    /** Prüft [change] mit dem Rechtevergleich der Komposition ohne Handelnde in einer eigenen Transaktion. */
-    fun checkRights(change: RightsChange): RightsCheck {
+    /** Prüft [change] mit dem Rechtevergleich der Komposition und den Handelnden [actors] in eigener Transaktion. */
+    fun checkRights(change: RightsChange, actors: List<ActorRecord> = emptyList()): RightsCheck {
         val guard = checkNotNull(app.rightsChangeGuard)
-        return app.unitOfWork.execute(scope) { tx -> guard.check(tx, guard.open(tx, tenant), change, emptyList()) }
+        return app.unitOfWork.execute(scope) { tx -> guard.check(tx, guard.open(tx, tenant), change, actors) }
     }
+
+    /** Der Urhebereintrag des Principals, dessen Zuordnung auf [own] zeigt. */
+    val operatorRecord = ActorRecord(operator.issuer, operator.principalId, identityId = own, personId = own)
 
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {

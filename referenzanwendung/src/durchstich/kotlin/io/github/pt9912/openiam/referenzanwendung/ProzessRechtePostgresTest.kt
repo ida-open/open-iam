@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AssignmentState
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
@@ -11,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRecordChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.PlannedRoleChange
+import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.RecordKind
 import io.github.pt9912.openiam.blf.api.RecordLinks
 import io.github.pt9912.openiam.blf.api.RecordState
@@ -24,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.RoleState
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Audit
 import java.nio.file.Path
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
@@ -41,7 +44,8 @@ import org.junit.jupiter.api.io.TempDir
  * und Entzugsfall prüfen Zuweisung, Relation `role_assignment`, `RoleAssignmentChanged.v1`, Audit, Instanz, Meldung an
  * den Sollzustand und `assignmentRevision`. Die Wiederholung läuft denselben Schritt mit derselben `commandId` erneut
  * und vergleicht den ganzen Stand samt Meldungen; der Rollback prüft alles außer der Meldung, die dort scheitert. Die
- * Erlaubnis und die Ausnahme im Kontext `PROCESSING` prüfen Ausgang bzw. Ergebnis des Rechtevergleichs.
+ * Erlaubnis prüft den Ausgang des Beendens; Ausnahme und Verlängern im Kontext `PROCESSING` prüfen das Ergebnis des
+ * Rechtevergleichs.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProzessRechtePostgresTest {
@@ -132,7 +136,7 @@ class ProzessRechtePostgresTest {
     }
 
     @Test
-    fun `eine Erlaubnis mit dem Namen der Rolle ist kein Verbot, die eigene Zuweisung endet`() {
+    fun `eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet`() {
         fixture("prozess-erlaubnis", forbidden = "reports.export").use { test ->
             test.move(test.otherContext, test.own, "berichte", "fremde-abteilung")
             test.drain()
@@ -144,6 +148,23 @@ class ProzessRechtePostgresTest {
             assertEquals(listOf(Assignment(test.own, "ENDED", "REVOKED", "RULE")), ended.assignments)
             assertEquals(Audit("EXECUTED", null, "END"), ended.audits.last())
             assertTrue(ended.instances.all { it.status == "COMPLETED" })
+        }
+    }
+
+    @Test
+    fun `im Kontext PROCESSING ist das Verlaengern einer Zuweisung mit erlaubtem Berechtigungsnamen kein Beenden`() {
+        fixture("prozess-verlaengern", forbidden = "reports.export").use { test ->
+            val before = AssignmentState(test.own, ProzessRechteFixture.ROLE.toString(), AT, AT.plus(Duration.ofDays(1)),
+                ended = false)
+            val longer = before.copy(validTo = AT.plus(Duration.ofDays(30)))
+            val change = RightsChange(
+                AT, RightsCheckContext.PROCESSING, PlannedChange(emptyList(), emptyList()), emptyList(),
+                listOf(PlannedAssignmentChange("verlaengern", before, longer)), emptyList(),
+                IdentityMembershipChange(emptyList(), emptyList()), null, null,
+            )
+            assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), test.checkRights(change, listOf(test.operatorRecord)))
+            val end = change.copy(assignments = listOf(PlannedAssignmentChange("verlaengern", before, before.copy(ended = true))))
+            assertEquals(RightsCheck.Allow(setOf(0)), test.checkRights(end, listOf(test.operatorRecord)), "Beenden allein")
         }
     }
 
@@ -172,6 +193,10 @@ class ProzessRechtePostgresTest {
                 "neue Zuweisung" to base.copy(assignments = listOf(end, PlannedAssignmentChange("neu", null, before))),
                 "Zuordnung" to base.copy(identityMembership = IdentityMembershipChange(
                     listOf(IdentityPersonChange(identity, null, test.own)), emptyList())),
+                "Principal-Zuordnung" to base.copy(identityMembership = IdentityMembershipChange(emptyList(),
+                    listOf(PrincipalIdentityChange(Actor("https://idp.example", "dritter"), null, identity)))),
+                "schon beendet" to base.copy(assignments = listOf(
+                    PlannedAssignmentChange("beendet", before.copy(ended = true), before.copy(ended = true)))),
                 "Anfrage" to base.copy(excludedRequestId = "anfrage"),
                 "Ausnahme" to base.copy(accessException = RightsAccessException(identity, relation, emptySet())),
             )
@@ -182,7 +207,7 @@ class ProzessRechtePostgresTest {
     }
 
     @Test
-    fun `derselbe Schritt mit derselben commandId liefert das erste Ergebnis ohne zweite Wirkung`() {
+    fun `derselbe Schritt mit derselben commandId hat keine zweite Wirkung`() {
         fixture("prozess-wiederholung", hold = true).use { test ->
             val other = test.create(test.operatorContext, "berichte", "anlage-fremd")
             test.drain()
