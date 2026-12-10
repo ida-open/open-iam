@@ -277,10 +277,10 @@ und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neu
 - „Unterbleibt so“ verweist auf den Satz davor: Die Instanz geht ohne Wirkung nach `FAILED` mit `CAUSES_MISSING`,
   nicht `NO_EFFECT`. Die Lesart braucht einen Satz in SPEC-402 Nr. 8 (Bedarf der Spezifikation, Folge-Slice A).
 - Grund des Negativs: Kein Hauptquelltext bildet ein `CauseSet` mit `unknown`; der Kern gibt es nur weiter,
-  `CauseSetCodec` liest es, ein Audit `CAUSES_UNKNOWN` schreibt niemand. Ein gespeichertes `unknown` entstünde nur
-  durch eine Änderung in der Datenhaltung selbst, die SPEC-402 Nr. 3 i) ausnimmt. Der Pfad ist im Bestand nicht
-  erreichbar; der Stand bleibt wie gebaut, das KDoc von `AssignmentGate` nennt die Grenze (Verbote, Konten und
-  Zuordnungen nach SPEC-402 Nr. 8).
+  `CauseSetCodec` liest es, ein Audit `CAUSES_UNKNOWN` schreibt niemand. Ein gespeichertes `unknown` entstünde nur durch
+  eine Änderung in der Datenhaltung selbst, die SPEC-402 Nr. 3 i) ausnimmt. Der Pfad ist im Bestand nicht erreichbar;
+  der Stand bleibt wie gebaut, das KDoc von `AssignmentGate` nennt die Grenze (Verbote, Konten und Zuordnungen nach
+  SPEC-402 Nr. 8). Satzende nachgezogen nach Nachschau F-15 (Code-Review r3), vom Architect zu bestätigen.
 - Bindung: Der erste Erzeuger eines `CauseSet` mit `unknown` landet nicht vor Folge-Slice A.
 
 *F-3 — Lücke der Spezifikation; bis zu Folge-Slice B gilt der Bau, die DoD wird eingeengt.*
