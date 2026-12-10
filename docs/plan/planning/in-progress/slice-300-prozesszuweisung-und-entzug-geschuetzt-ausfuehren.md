@@ -141,7 +141,7 @@ erst nach `Allow`.
 | 2 | `AssignmentGateTest`: Abweisung des Guards hinterlässt weder Zuweisung noch Relation, Ereignis, Audit der Wirkung oder Auftrag | Schreiben vor der Prüfung |
 | 2 | `ProcessKernelTest`: `OWN_ADVANTAGE_REJECTED` führt nach `FAILED` ohne Wiederholung mit Ereignis | Abweisung als Versuch gezählt |
 | 1–3 | PostgreSQL: zulässige Zuweisung an eine fremde Identität, Abweisung an die Identität des auslösenden Principals; Entzug einer fremden Zuweisung; abgewiesener Entzug eines eigenen Verbots. Je Fall Zuweisung, Relation, `assignmentRevision`, Outbox, Audit und Auftrag | Schranke ohne h) bzw. Guard ungebunden |
-| 3 | PostgreSQL: Derselbe Schritt läuft mit derselben `commandId` erneut und liefert das erste Ergebnis ohne zweite Wirkung, auch ohne Erhöhung der `assignmentRevision`; ein scheiternder Mitschreiber rollt die ganze Wirkung zurück | Ledger umgangen; Teilwirkung |
+| 3 | PostgreSQL: Derselbe Schritt läuft mit derselben `commandId` erneut und hat keine zweite Wirkung, auch keine Erhöhung der `assignmentRevision`; ein scheiternder Mitschreiber rollt die ganze Wirkung zurück | Ledger umgangen; Teilwirkung |
 
 Keycloak: `make durchstich-ganzer-weg` führt Zuweisung und Entzug über die geänderte Schranke bis zum Ziel. Die
 Referenzinstallation dort bindet kein aktives Modell; den Guard belegt der PostgreSQL-Durchstich.
@@ -279,7 +279,8 @@ und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neu
 - Grund des Negativs: Kein Hauptquelltext bildet ein `CauseSet` mit `unknown`; der Kern gibt es nur weiter,
   `CauseSetCodec` liest es, ein Audit `CAUSES_UNKNOWN` schreibt niemand. Ein gespeichertes `unknown` entstünde nur
   durch eine Änderung in der Datenhaltung selbst, die SPEC-402 Nr. 3 i) ausnimmt. Der Pfad ist im Bestand nicht
-  erreichbar; der Stand bleibt wie gebaut, ohne Grenze im KDoc.
+  erreichbar; der Stand bleibt wie gebaut, das KDoc von `AssignmentGate` nennt die Grenze (Verbote, Konten und
+  Zuordnungen nach SPEC-402 Nr. 8).
 - Bindung: Der erste Erzeuger eines `CauseSet` mit `unknown` landet nicht vor Folge-Slice A.
 
 *F-3 — Lücke der Spezifikation; bis zu Folge-Slice B gilt der Bau, die DoD wird eingeengt.*
