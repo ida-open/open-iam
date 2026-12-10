@@ -109,6 +109,73 @@ Aussagen-Berührung steht hier gar nicht.
 - Mutationsproben: Agent an den Tasks aus → Bericht mit 0 gedeckten Zeilen muss als Werkzeugfehler enden; ein roter
   Durchstich → Exit 2 ohne Bericht.
 
+**Wahlen des Implementers** (Fortschreibung vor dem Code; offen gelassen von
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9, keine berührt eine
+Entscheidung der ADR):
+
+- **Target und Ablauf.** `make durchstich-abdeckung` in `repo.mk`, Skript `tools/repo/durchstich-abdeckung.sh`, mit der
+  Ordnungskante `| test` wie `make coverage-check`: `make test` läuft zuerst und legt Herkunft, Module und Werkzeug
+  unter `build/stempel/abdeckung/` für genau diesen Stand ab. Danach fährt das Skript nacheinander die drei
+  vorhandenen Einstiege `tools/repo/durchstich.sh`, `tools/repo/durchstich-keycloak.sh` und
+  `tools/repo/durchstich-keycloak.sh ganzer-weg`; der erste rote beendet den Lauf mit Exit 2 ohne Bericht.
+- **Testumgebung je Target neu.** Jeder Einstieg startet und entfernt seine Compose-Umgebung wie beim einzelnen
+  Target; das Skript teilt keine Umgebung zwischen den Tasks. Grund: Die Messung soll denselben Lauf messen, den die
+  Pflichtläufe nach [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3 fahren.
+- **Agent.** Die Umgebungsvariable `OPENIAM_DURCHSTICH_ABDECKUNG` (Verzeichnis) setzt allein das Skript;
+  `tools/repo/gradle.sh` reicht sie bei `durchstich`, `keycloak` und `ganzer-weg` als Gradle-Eigenschaft
+  `openiam.durchstich.abdeckung` weiter. Nur mit ihr wendet `openiam.stempel` das Plugin `jacoco` außerhalb von
+  `make test` an: Agent allein an `durchstichTest`, `keycloakTest`, `ganzerWegTest`, Klassen unter
+  `io.github.pt9912.openiam`, Version aus dem Katalog (kein weiteres JaCoCo-Artefakt,
+  [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md)); der Task gilt in diesem Lauf nie als aktuell.
+  Nach dem Lauf wandelt `Abdeckung.umwandeln` die Ausführungsdaten ohne die Testklassen des Quellsatzes `durchstich`
+  in die Klassenzeilen nach `SPEC-537` Anm. 8 Nr. 2; ohne Ausführungsdaten schreibt er nichts.
+- **Ort und Form der Messdaten.** `build/durchstich-abdeckung/<Target>.abdeckung` in der Form der Messdatei nach
+  `SPEC-537` Anm. 8 Nr. 2 mit Kopf `format 1`, `einheit <Target>`, `hash -`; nie unter `stempel/`, kein Eingang eines
+  Hashes. Das Verzeichnis entfernt das Skript zu Beginn.
+- **Vereinigung mit `make test`.** Die Auswertung bleibt `Abdeckung.auswerten`, unverändert, dreimal gegen dieselbe
+  Liste der Module aus `make test`: die drei Messdateien der Durchstiche allein, die Messdateien der Herkunft allein,
+  beide vereinigt. Abweichend vom Satz darüber gibt es keinen Bericht allein über die Durchstiche: Fehlen Herkunft,
+  Module oder Werkzeug, endet der Lauf mit Exit 2 — die Liste der Hauptklassen und das Werkzeug der Auswertung stammen
+  aus `make test`, ohne sie gibt es nichts, wogegen gezählt wird. Die Ordnungskante macht den Fall im Target
+  unerreichbar; er trifft nur den direkten Aufruf des Skripts.
+- **Bericht.** `build/reports/durchstich-abdeckung/bericht.tsv`: Kopf mit Stand (Commit, Arbeitsbaum sauber oder
+  geändert), dann je Modul mit Hauptcode Zeilen und Zweige gesamt und gedeckt durch die Durchstiche, durch `make test`
+  und vereinigt; dazu die Rohausgaben der drei Auswertungen und je Modul eine Zeile auf stdout mit Prozent. Kein JSON
+  und kein JUnit XML: Der Lauf ist kein Gate (`SPEC-081` gilt für Gates).
+- **Exit.** 0 mit Bericht. 2 ohne Bericht: falscher Aufruf; Herkunft, Module oder Werkzeug fehlen; eine Einheit der
+  Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen anderen Kopf; ein Durchstich endet nicht mit 0;
+  die Messdatei eines Durchstichs fehlt oder nennt keine Klasse; die Auswertung scheitert oder meldet einen Befund; die
+  Durchstiche decken zusammen keine Zeile.
+- **Einordnung.** Der Lauf ist ein Messwerkzeug nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 4 („misst, es prüft nicht“), kein
+  Target nach Nr. 1 mit Pflichtlauf an der Closure; er ersetzt die drei Pflichtläufe nach Nr. 3 nicht, weil er mit
+  Agent fährt. Diese Lesart legt der Implementer dem Operator im Bericht vor.
+- **Spezifikation.** Neue Kennung `SPEC-540` in §7 mit eigener Anm. 9 (Gegenstand, Messung, Messdaten und Ort,
+  Vereinigung, Bericht, Exit, Grenze). `SPEC-537` Anm. 8 Nr. 1 und Nr. 10 nennen den Lauf; die Verweise in `SPEC-024`
+  und `SPEC-513` Anm. 6 lauten „`SPEC-537` Anm. 8 Nr. …“. Die Spezifikation nennt keine ADR und keinen Slice.
+
+**Benannt statt gebaut** (sagt die DoD nicht zu):
+
+- Kindprozesse der Durchstich-Tests (der zweite Prozess von `RuleActivationProcessTest`, die Prüfung der Auditkette in
+  `AuditVerifierDurchstichTest`) laufen ohne Agent; ihr Code zählt nicht. Ein Agent dort hieße, `src/durchstich` zu
+  ändern (§1).
+- Ein Wert je einzelnem Durchstich-Target und die Zeilen, die allein ein Target erreicht: Der Bericht nennt die drei
+  Targets vereinigt.
+- Ein HTML- oder XML-Bericht von JaCoCo ([ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 3).
+- Ein Wächter, ob das Skript direkt auf einer veralteten Herkunft läuft: Eine geänderte Klasse fällt als fremde
+  Klassen-Kennung auf (Exit 2), geänderte Tests bei unveränderten Klassen nicht.
+
+**Mutationsproben** — je Liefer-Punkt in einem Arbeitsbaum des committeten Stands
+(`git worktree add ../open-iam-mut-327 <commit>`), danach entfernt; Ergebnis bei der Übergabe:
+
+| Liefer-Punkt | Mutation | Erwartet |
+|---|---|---|
+| 1 Target | Agent an den Durchstich-Tasks aus (`isEnabled = false`) | Exit 2 nach `make durchstich`, Messdatei fehlt, kein Bericht |
+| 1 Target | `tools/repo/durchstich.sh` endet nach dem Testlauf mit Exit 1 | Exit 2, kein Bericht |
+| 1 Target | Filter des Agents auf ein fremdes Paket | Exit 2, Messdatei ohne Klasse, kein Bericht |
+| 2 Spezifikation (Vereinigung) | Kopf einer Messdatei unter `stempel/` nennt einen anderen Hash | Exit 2 vor dem ersten Durchstich |
+| 3 Bericht | Herkunft aus `make test` fehlt (`build/stempel/abdeckung/herkunft` entfernt) | Exit 2, kein Bericht allein über die Durchstiche |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
