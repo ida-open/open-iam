@@ -24,6 +24,9 @@ class RecordPrincipalIdentity(
 ) : PrincipalIdentity {
     private val links = PrincipalRecords(records, PrincipalKeys(keys))
 
+    /** Sperrt die Zuordnungssicht vor dem Lesen von Objekt- und Relationsdaten. */
+    fun lockAssignments(tx: Transaction, tenantId: TenantId) = links.lock(tx, tenantId)
+
     override fun resolve(
         tx: Transaction, tenantId: TenantId, principal: Actor, claimedIdentityId: String?, at: Instant,
     ): CallerIdentity? {

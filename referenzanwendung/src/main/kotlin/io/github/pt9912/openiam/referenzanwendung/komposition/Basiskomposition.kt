@@ -1,6 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
+import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
 import io.github.pt9912.openiam.blf.api.AuditChainStore
@@ -56,6 +62,10 @@ import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
+import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
+import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
+import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
+import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
@@ -75,8 +85,11 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObj
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.policy.ModelRightsChangeGuard
+import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
@@ -193,11 +206,15 @@ class Basiskomposition(
     identityDeletionArchive: PostgresArchive? = null,
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
+    private val tenantPolicyEnabled: Boolean = false,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val identityRegistered = registry?.snapshot("identity") != null
 
     init {
+        if (tenantPolicyEnabled && (!identityRegistered || registry?.snapshot("role") == null)) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
+        }
         if (registry?.snapshot("account") != null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
         }
@@ -233,7 +250,9 @@ class Basiskomposition(
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
     private val pool = PostgresConnectionPool(connections, persistence)
-    val unitOfWork: UnitOfWork = PostgresUnitOfWork(lease(pool))
+    private val connectionsForWork = lease(pool)
+    val unitOfWork: UnitOfWork = PostgresUnitOfWork(connectionsForWork)
+    private val rightsReads = if (tenantPolicyEnabled) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
     private val identityArchiveStartup = if (identityRegistered) {
         IdentityArchiveStartup(checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive), unitOfWork, tenants)
@@ -262,8 +281,22 @@ class Basiskomposition(
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val identity = if (identityRegistered) identityBindings(checkNotNull(identityLookupKeys)) else null
-    private val authorization: AuthorizationStep = DefaultAuthorizationStep(tenants, GrantPolicy(grants), NoPolicyData, clock)
-        .let { base -> identity?.let { IdentityReadAuthorization(base, it.principals) } ?: base }
+    private val tenantPolicy: TenantModelPolicy? by lazy {
+        if (tenantPolicyEnabled) {
+            val configured = checkNotNull(registry)
+            TenantModelPolicy({ catalog }, configured::snapshot, { tx, scope, ref ->
+                catalog.modelCandidate(tx, scope, ref)
+            }, configured.snapshots)
+        } else null
+    }
+    private val rightsData = if (tenantPolicyEnabled) PostgresPolicyDataSource(checkNotNull(registry).snapshots) else null
+    private val policyData = rightsData?.let { source ->
+        PolicyDataSource { tx, scope, _ -> source.view(tx, scope, checkNotNull(identity).dormancy) }
+    } ?: NoPolicyData
+    private val configuredAccess by lazy { accessReads() }
+    private val authorization: AuthorizationStep = DefaultAuthorizationStep(
+        tenants, if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
+    ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
@@ -278,11 +311,12 @@ class Basiskomposition(
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val typeRegistry = registry ?: LEGACY_REGISTRY
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
-    private val catalog = RulePackageCatalog(
+    private val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, processObjectSnapshots,
         AssignmentGate.DECLARATIONS, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
+        modelCompiler = tenantPolicy,
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(
@@ -339,8 +373,17 @@ class Basiskomposition(
             IntakeResult.ACKNOWLEDGE
         }
 
+    private val targetRights = ReferenceRecalculationRights(targetBindings)
+    private val modelRights = RecalculationRightsSource { tx, tenant ->
+        val model = tenantPolicy?.mutationModel(tx, tenant)?.let { active ->
+            ModelRecalculationRights(active.stand, active.attributes.groupBy { it.typeId }
+                .mapValues { (_, attributes) -> attributes.mapTo(mutableSetOf()) { it.attributeId } })
+        }
+        targetRights.current(tx, tenant).copy(model = model)
+    }
     private val scheduler = RecalculationScheduler(
         stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
+        commandRights = modelRights.takeIf { tenantPolicyEnabled },
     )
     /** Fälliges Nachholen offener Eingaben über dieselbe Planung wie beim Broker. */
     val recalculationCatchup: BackgroundWorkPort = RecalculationCatchup(
@@ -383,6 +426,42 @@ class Basiskomposition(
         }
     }
 
+    private fun policyWithRoles(): PolicyPort = object : PolicyPort {
+        override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
+            val roles = request.subject.identity?.let { subject ->
+                configuredAccess.roles.effective(view.transaction, request.tenantId, UUID.fromString(subject.identityId),
+                    request.call?.time ?: clock.now())
+            }.orEmpty()
+            return checkNotNull(tenantPolicy).decideForAuthorization(
+                view, request.copy(subject = request.subject.copy(roles = roles)),
+            )
+        }
+
+        override fun decideBatch(view: PolicyReadView, requests: List<PolicyRequest>): List<PolicyDecision> =
+            requests.map { decide(view, it) }
+
+        override fun decideInstallation(
+            view: PolicyReadView, request: InstallationPolicyRequest,
+        ): PolicyDecision = checkNotNull(tenantPolicy).decideInstallation(view, request)
+
+        override fun deleteTenant(tenantId: TenantId) = checkNotNull(tenantPolicy).deleteTenant(tenantId)
+    }
+
+    private fun objectMutationRights(): ObjectMutationRights? {
+        val policy = tenantPolicy ?: return null
+        val data = checkNotNull(rightsData)
+        val identity = checkNotNull(identity)
+        val access = configuredAccess
+        val preview = RuleGraphCalculationPreview(stands, catalog, objectStore, relations, jobs, data, identity.dormancy)
+        val guard = ModelRightsChangeGuard(
+            policy, data, identity.principals, preview, access.roles, access.planned, identity.dormancy,
+            lockAssignments = identity.principals::lockAssignments,
+        )
+        return ObjectMutationRights(stands, policy::mutationModel, targetRights, guard, identity.dormancy)
+    }
+
+    private val protectedMutations = objectMutationRights()
+
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
@@ -411,6 +490,9 @@ class Basiskomposition(
         correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
         moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
+        readUnitOfWork = rightsReads,
+        modelAttributeChecks = tenantPolicyEnabled,
+        rightsMutation = protectedMutations,
     )
 
     val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
@@ -470,7 +552,8 @@ class Basiskomposition(
     /** Umsetzung von `BackgroundWorkPort` für die Neuberechnung; [RecalculationRunner.claim] und `process` einzeln. */
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, objectStore, stands, objects, clock, counters,
-        ReferenceRecalculationRights(targetBindings), claimSize, leaseDuration, relations = relations,
+        modelRights, claimSize, leaseDuration, relations = relations,
+        guard = protectedMutations?.guardForRecalculation,
     )
 
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */

@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -12,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -42,11 +44,19 @@ internal class ObjectTransactions(
      */
     fun <T> execute(
         tenantId: TenantId, correlationId: String, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+    ): T = executePrepared(tenantId, correlationId, source, { Unit }) { tx, _ -> work(tx) }
+
+    fun <P, T> executePrepared(
+        tenantId: TenantId, correlationId: String, source: UnitOfWork = unitOfWork,
+        prepare: () -> P, work: (Transaction, P) -> T,
     ): T = try {
-        attempts(tenantId, source, work)
+        attempts(tenantId, source, prepare, work)
     } catch (failure: RejectedRulePackageLoad) {
         reject(tenantId, failure.code,
             failure.rejectedStand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
+    } catch (failure: RejectedModelLoad) {
+        reject(tenantId, ErrorCode.POLICY_UNAVAILABLE,
+            failure.stand.loadRejection(tenantId, correlationId, failure.code, clock.now(), effectIds()))
     } catch (rejection: AuditedAuthorizationRejection) {
         reject(tenantId, rejection.code, rejection.event)
     } catch (rejection: AuditedRejection) {
@@ -63,11 +73,16 @@ internal class ObjectTransactions(
 
     private fun <T> attempts(
         tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
+    ): T = attempts(tenantId, source, { Unit }) { tx, _ -> work(tx) }
+
+    private fun <P, T> attempts(
+        tenantId: TenantId, source: UnitOfWork, prepare: () -> P, work: (Transaction, P) -> T,
     ): T {
         var attempt = 1
         while (true) {
             try {
-                return source.execute(TransactionScope.Tenant(tenantId), work)
+                val prepared = prepare()
+                return source.execute(TransactionScope.Tenant(tenantId)) { tx -> work(tx, prepared) }
             } catch (failed: TransactionFailed) {
                 if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) {
                     throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
@@ -91,7 +106,9 @@ internal class ObjectRejectionTarget(
     private val objectId: UUID?,
     private val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
 ) {
-    fun of(code: ErrorCode, managedRelationType: String? = null): RuntimeException {
+    fun of(
+        code: ErrorCode, managedRelationType: String? = null, rightsChange: AuditRightsChange? = null,
+    ): RuntimeException {
         val event = AuditEventDraft(
             tenantId = caller.tenantId,
             auditId = effectIds(),
@@ -105,6 +122,7 @@ internal class ObjectRejectionTarget(
             correlationId = caller.call.correlationId,
             outcome = "REJECTED",
             reasonCode = code.name,
+            rightsChange = rightsChange,
         )
         return AuditedRejection(code, auditDraft?.invoke(event) ?: event)
     }

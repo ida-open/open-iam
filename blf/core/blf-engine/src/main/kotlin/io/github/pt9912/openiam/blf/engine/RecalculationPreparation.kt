@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -15,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import io.github.pt9912.openiam.blf.rules.RuleDependency
+import java.util.UUID
 
 internal class RecalculationPreparation(
     private val stands: RuleStands,
@@ -23,6 +25,7 @@ internal class RecalculationPreparation(
     private val objects: ObjectStoreReads,
     private val relations: RelationStore?,
     private val priority: RecalculationPriority,
+    private val productiveRights: Boolean = false,
 ) {
     internal data class Inputs(val active: List<RuleStand>, val rights: RecalculationRights?)
 
@@ -34,6 +37,8 @@ internal class RecalculationPreparation(
         val relevant: Set<String> = emptySet(),
         val inputsRead: Set<AttributeRef> = emptySet(),
         val pathObjects: Set<ReadObject> = emptySet(),
+        val pathRelations: Set<RelationRef> = emptySet(),
+        val readAttributes: Set<Pair<UUID, String>> = emptySet(),
         val standSequence: Long? = null,
         val attributes: Set<String> = emptySet(),
         val evaluations: List<AuditEvaluation> = emptyList(),
@@ -50,7 +55,8 @@ internal class RecalculationPreparation(
         val rights = rights.current(tx, job.tenantId).snapshot()
         val inputs = Inputs(versions, rights)
         val related = RelationExpressionReads(tx, stands, objects, relations)
-        val values = calculate(stand, stored, related, attributes)
+        val readAttributes = mutableSetOf<Pair<UUID, String>>()
+        val values = calculate(stand, stored, related, attributes, readAttributes)
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
             return Prepared(
@@ -64,12 +70,13 @@ internal class RecalculationPreparation(
             .filter { stored.properties[it] != changed.properties[it] && AttributeRef(stored.typeId, it) in relevant }
             .toSet()
         val mode = if (outputs.isEmpty()) CounterMode.SHARED else CounterMode.ADVANCE
-        requireCoveredRights(stored.typeId, outputs, guardedGraph)
+        if (!productiveRights) requireCoveredRights(stored.typeId, outputs, guardedGraph)
         val written = values.keys.map { AttributeRef(stored.typeId, it) }.toSet()
         val direct = stand.graph.filter { it.writes in written }.flatMap { it.reads }.toSet()
         val inputsRead = readDependencies(direct, stand.graph)
         return Prepared(
             inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects,
+            pathRelations = related.pathRelations, readAttributes = readAttributes,
             standSequence = stand.stand.sequence, attributes = values.keys,
             evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
                 matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
@@ -101,15 +108,19 @@ internal class RecalculationPreparation(
         stored: ObjectInstance,
         related: RelationExpressionReads,
         attributes: Set<String>,
+        readAttributes: MutableSet<Pair<UUID, String>>,
     ): Map<String, ObjectValue?> {
         val dependencies = stand.graph.associateBy { it.ruleId }
         val uuidAttributes = stands.uuidAttributes(stored.typeId)
         return stand.rules.filter { it.typeId == stored.typeId }.mapNotNull { rule ->
             val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
             if (effect.attributeId !in attributes) return@mapNotNull null
-            val paths = dependencies.getValue(rule.ruleId).readPaths.map { it.path }
-                .filter { it.isNotEmpty() }.distinct()
-            val inputs = related.resolve(stored, paths)
+            val reads = dependencies.getValue(rule.ruleId).readPaths
+            val inputs = related.resolve(stored, reads.map { it.path }.filter { it.isNotEmpty() }.distinct())
+            reads.forEach { read ->
+                val targets = if (read.path.isEmpty()) listOf(stored) else inputs[read.path]?.targets.orEmpty()
+                targets.mapTo(readAttributes) { it.id to read.attributeId }
+            }
             effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) {
                 Evaluator.evaluate(effect.value, stored, inputs, uuidAttributes)
             }

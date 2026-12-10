@@ -60,15 +60,21 @@ class EngineObjectWriter(
     versionProvenance: ObjectVersionProvenanceStore? = null,
     private val pseudonymEquality: PseudonymValueEquality? = null,
     private val vault: PseudonymVault? = null,
+    private val rights: ObjectMutationRights? = null,
 ) : ObjectWriter {
     internal val effects = ObjectWriteEffects(
         events, clock, eventIds, recalculation, versionProvenance,
     )
 
-    override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode {
+    override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode =
+        prepareMutation(tx, tenantId, changes, emptySet())?.mode ?: CounterMode.SHARED
+
+    internal fun prepareMutation(
+        tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>, relations: Set<String>,
+    ): ObjectMutationRights.Prepared? {
         if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
         require(changes.size == 1) { "Der Objektpfad schreibt je Aufruf genau eine Änderung" }
-        return CounterMode.SHARED
+        return rights?.prepare(tx, tenantId, changes.single(), relations)
     }
 
     override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle {
@@ -116,7 +122,10 @@ class EngineObjectWriter(
     override fun apply(handle: WriteHandle): AppliedWrite = afterObjectWrite(handle) { }.first
 
     /** Eingebettete Relationen stehen vor der Veröffentlichung des Objektereignisses in derselben Transaktion. */
-    internal fun <T> afterObjectWrite(handle: WriteHandle, related: (UUID) -> T): Pair<AppliedWrite, T> {
+    internal fun <T> afterObjectWrite(
+        handle: WriteHandle, effectiveWrite: WriteContext? = null,
+        auditRights: AuditRightsChange? = null, rightsChecked: Boolean = false, related: (UUID) -> T,
+    ): Pair<AppliedWrite, T> {
         val bound = owned(handle)
         val (snapshot, values, _, unchangedPseudonyms) = bound.validated
         bound.used = true
@@ -135,17 +144,17 @@ class EngineObjectWriter(
             ) to related(before.id)
         }
         val after = bound.proposed
-        if (recalculation?.changesModelInput(bound.tx, before, after) == true) {
+        if (!rightsChecked && recalculation?.changesModelInput(bound.tx, before, after) == true) {
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
         storeObject(bound.tx, snapshot, before, after)
         addTokenReferences(bound.tx, after)
         val relations = related(after.id)
-        val actor = bound.write.actors.single()
+        val write = effectiveWrite ?: bound.write
+        val actor = write.actors.single()
         val event = effects.write(
             bound.tx, before, after, Actor(actor.issuer, actor.principalId),
-            bound.write.correlationId, bound.write.causes,
-            evaluations = bound.write.evaluations,
+            write.correlationId, write.causes, rightsChange = auditRights, evaluations = write.evaluations,
         )
         return AppliedWrite(
             listOf(AppliedObjectWrite(true, objectWriteResult(after))), listOf(event), listOf(after.id),

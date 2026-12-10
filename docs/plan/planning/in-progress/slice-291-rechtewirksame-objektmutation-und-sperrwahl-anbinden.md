@@ -84,6 +84,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | ObjectWriter, Autorisierung, `RightsChangeGuard`, `MutationGuard` und Komposition | update | Dynamische Sperrwahl und Prüfungen am produktiven Mutationspfad |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
+| `ObjectWriteBack` (neu, aus `ObjectComponent`) und `RecalculationRunner` | neu / update | `solid-check` (`SPEC-180`, `SPEC-178`): Die Rückschreibung des Workers liegt in eigener Klasse; `complete` gibt Eingabeabgleich und Schreibzweig an eigene Funktionen ab. |
 Der produktive Objektpfad verwendet den registrierten Typ `identity` und die Kundenrelation aus dem Rollenweg.
 Er gleicht Modell-, Regel- und gegebenenfalls Abbildungsstand nach der Rechtezählersperre ab. Er öffnet den
 RightsChangeGuard vor dem ersten Lesen von Objekten und Relationen und hält die Sperrfolge nach SPEC-386 Nr. 6.
@@ -92,6 +93,77 @@ wirkliche Akteure, berechnete Abhängigkeiten und das vollständige Delta des Ma
 führt die offenen Urheber tatsächlich gelesener Kanten und Endobjekte nach SPEC-386 Nr. 8 b) und e) in die
 Prüfung zusammen. Mitschreiben, Aufträge, Outbox und Audit schließen mit der Wirkung atomar ab. Der Gegenfall
 beobachtet eine unzulässige Begünstigung und das Audit der Abweisung bei unverändertem Fachbestand.
+
+
+**Prüfplan.** Vor dem Schreibversuch erfasst die Komposition den aktiven Modellstand, die Regelstände,
+die wirksamen Abbildungen und die typisierten Eingaben der betroffenen Pfade. Nach dem Rechtezähler
+gleicht sie die Stände ab. Ein Replikatwechsel der Modellversion prüft in PostgreSQL, dass der zweite
+Versuch mit der zum neuen Modell gehörigen Sperre läuft. Die Berechnung verwendet ein getrenntes
+Vorher- und Nachherbild derselben sichtbaren Objekt- und Relationsdaten.
+
+- Ein zulässiger Schreibversuch belegt Objektzustand, eingebettete Relation, Auftrag, Outbox und Audit gemeinsam.
+- Eine fachliche Abweisung belegt den unveränderten Mandantenbestand, den unveränderten Rechtezähler und das
+  getrennt geschriebene Abweisungsaudit. Beide Fälle verwenden dieselbe reguläre Berechtigung und dieselbe
+  registrierte Kundenrelation.
+- Die lesende Vorschau verfolgt die tatsächlich verwendeten Kanten und Endobjekte. Der Fall mit einem offenen
+  Urheber am Endobjekt unterscheidet sich vom Fall mit einem Urheber auf einer unbenutzten Kante.
+
+**Benannt statt gebaut.** Die Slice-eigenen Belege betreffen den Objektbefehl und seine eingebetteten
+Relationen. Der Modellersatz im gemeinsamen Durchstich, die Standwahl beim Prozessbefehl, Governance-Listen
+und produktive Befehle zur Prozesszuweisung behalten ihre benannten Träger.
+
+**Abgleich vor dem weiteren Code.** Stand des Zweigs nach dem Zusammenführen mit Slice 319: Die fünf Fälle in
+`MutationRightsPostgresTest` (`make durchstich`) belegen den zulässigen und den abgewiesenen Änderungsbefehl, den
+Modellwechsel zwischen Vorbereitung und Sperre, die Versuchsschranke und den offenen Urheber der gelesenen Kante.
+`ObjectMutationRights`, `ModelRightsChangeGuard` und `MutationModelComparison` haben keinen Fall in `make gates`.
+Je Liefer-Punkt fehlt:
+
+| Liefer-Punkt | Fehlender Fall | Rot unter |
+|---|---|---|
+| 1 | Sperrwahl in `blf-engine`: eine Änderung außerhalb der rechterelevanten Attribute und Relationen ergibt `SHARED`; ein rechterelevantes Attribut, eine Relation eines Wegs, eine Eingabe eines Regelstands oder einer Abbildung und das Anlegen ergeben `ADVANCE` | konstanter Sperrmodus; Wegfall einer der Quellen in `prepare` |
+| 1 | Abgleich in `blf-engine`: eine geänderte Version von Modell, Regelstand oder Abbildung nach der Sperre ergibt `CONFLICT` | Wegfall einer Komponente in `Versions` |
+| 1, 3 | PostgreSQL: Aktivierung eines Regelpakets zwischen Vorbereitung und Sperre wiederholt den Befehl mit `ADVANCE` | Abgleich ohne Regelstände |
+| 2 | `blf-engine`: Eine Abweisung der Versionsprüfung oder eines `MutationGuard` erreicht den `RightsChangeGuard` nicht; eine Abweisung des `RightsChangeGuard` hinterlässt weder Objekt noch Relation, Auftrag, Outbox oder Befehlseintrag | Prüfung der Rechte vor Versions- bzw. Wächterprüfung |
+| 3 | PostgreSQL: Der Fall mit Modellwechsel belegt zusätzlich Aufträge, Outbox und Audit der Wirkung | — (Beleglücke, keine Mutation) |
+| 3 | PostgreSQL: Anlegen mit eingebetteter Relation, das über eine Regel ohne Wertbedingung allein am neuen Objekt ein Recht gibt, gelingt mit Objekt, Relation, Auftrag, Outbox und Audit (SPEC-386 Nr. 4 e) Satz 1) | angelegtes Objekt zählt als Gegenstand eines Vorteils |
+| 3 | PostgreSQL: Anlegen mit eingebetteten Relationen, das über einen Weg durch das neue Objekt ein Recht an einer bestehenden Identität gibt, wird ohne Objekt, Auftrag und Outbox abgewiesen und auditiert ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Negative (Anlegen zu eigenen Gunsten)“) | Anlegen ohne Rechteprüfung; jedes Ziel hinter dem neuen Objekt als angelegt |
+| 2, 3 | `blf-engine` und PostgreSQL: Die erste Bestimmung eines berechneten Attributs aus der Anlage, deren Urheber allein die der Anlage sind, prüft das Rückschreiben mit dem Objekt als angelegt, auch im Auftrag einer eingebetteten Relation; ein fremder Urheber, eine spätere Version oder ein bestimmter Vorwert prüft es als bestehendes (SPEC-386 Nr. 4 e) Satz 2) | Rückschreiben mit Guard ohne die Ausnahme |
+| 1 | Sperrwahl in `blf-engine`: Eine Relation auf dem Leseweg eines aktiven Regelstands ergibt `ADVANCE` | Wegfall der Lesewege in `prepare` |
+| 2 | `blf-policy`: Ein ohne Vorherbild geplantes Objekt zählt nicht als `x`, eine so geplante Identität des Handelnden wird als `i` weiter geprüft (SPEC-386 Nr. 4 e) Satz 1) | Subjektregel nur für Objekte mit Vorherbild |
+| 3 | PostgreSQL: Ein offener Urheber am gelesenen Endobjekt geht in die Prüfung des Rückschreibens ein, einer an einem nicht gelesenen Objekt nicht | Zusammenführung allein über Kanten |
+
+Gegen die Kriterien im Bezug: [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
+„Negative (eigene Vorteile)“ hält dieser Slice für die Relation eines Wegs am Objektbefehl. Gruppenmitgliedschaft,
+Vorgesetztenverhältnis, Abteilungsattribut und der zweite Principal stehen ohne Fall in diesem Slice. Ebenso ohne Fall
+bleiben „Boundary (Hintergrundverarbeitung)“ mit Prozess, „Boundary (Zusammenwirken)“ und „Boundary
+(Aktivierung eines Regelpakets)“ mit zwei Unterzeichnenden. Die Closure nennt für jedes dieser Kriterien einen Träger
+mit Kennung oder legt einen Slice in `open/` an.
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary“ (Versionskonflikt) und
+„Negative (autoritativer Writer)“ halten die bestehenden Fälle der Objektports und `make architecture-check`; der Fall
+zur Versionsprüfung aus Zeile 4 der Tabelle belegt den Konflikt am geänderten Pfad.
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation): Der Wächter öffnet je Mandant; einen
+Fall über die Mandantengrenze baut dieser Slice nicht.
+
+**Beobachtete Mutationsproben.** Gefahren in einem eigenen Arbeitsbaum des committeten Stands mit
+`ObjectMutationRightsTest` und `ObjectMutationRightsOrderTest`; der unveränderte Stand ist grün.
+
+| Mutation | Ergebnis |
+|---|---|
+| `prepare` wählt immer `SHARED` | rot: Sperrwahl und alle vier Reihenfolgefälle |
+| `verify` vergleicht die Versionen nicht | rot: Abgleich der Versionen |
+| Rechteprüfung vor `MutationGuard` | rot: drei der vier Reihenfolgefälle |
+| `validateVersion` am Anfang von `applyWrite` entfällt | grün: `writer.validate` prüft die Version vor `MutationGuard` und Rechteprüfung, die Reihenfolge nach SPEC-440 Nr. 5 bleibt |
+| `prepare` übergeht die Lesewege der Regelstände | rot: Sperrwahl über den Leseweg |
+| `RecalculationRightCheck` übergibt immer das Vorherbild | rot: Erstbestimmung aus der Anlage (`RecalculationRightCheckTest`) |
+| Die Erstbestimmung vergleicht die Urheber nicht | rot: fremder Urheber (`RecalculationRightCheckTest`) |
+| Die Erstbestimmung vergleicht allein die Handelnden | rot: fremde Herkunftsart (`RecalculationRightCheckTest`) |
+| `MutationModelComparison` prüft die Subjektregel ohne angelegte Objekte | rot: `MutationModelComparisonTest` (vor der Korrektur beobachtet) |
+
+Die Proben der PostgreSQL-Zeilen der oberen Tabelle sind nicht gefahren; ihre Fälle laufen in `make durchstich`.
+Der Fall zum Rückschreiben der Erstbestimmung war dort vor der Korrektur in `RecalculationRightCheck` rot
+(`UndeterminedValue` mit Vermerk), der Gruppenfall schon vorher grün.
+`MutationRightsModel` nennt das Ziel der Relationsregel und erlaubt das Lesen der Zielidentität, weil der Regelleser
+und die Relationsprüfung beides verlangen.
 
 ## 4. Trigger
 

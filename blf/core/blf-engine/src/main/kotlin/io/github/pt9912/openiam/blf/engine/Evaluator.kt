@@ -178,11 +178,13 @@ internal class ExpressionBudget(
     private val maxSteps: Int = ENGINE_MAX_STEPS,
     private val maxInputBytes: Long = ENGINE_MAX_INPUT_BYTES,
     private val maxValueBytes: Long = ENGINE_MAX_VALUE_BYTES,
+    private val onStep: () -> Unit = {},
 ) {
     private var steps = 0
     private var inputBytes = 0L
 
     fun step(depth: Int = 1) {
+        onStep()
         if (depth > RulePackageReader.MAX_EXPRESSION_DEPTH) throw EvaluationBudgetExceeded("maxDepth")
         if (++steps > maxSteps) throw EvaluationBudgetExceeded("maxSteps")
     }

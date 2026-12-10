@@ -1,0 +1,198 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.ObjectValuePreviewResult
+import io.github.pt9912.openiam.blf.api.ObjectPreviewValues
+import io.github.pt9912.openiam.blf.api.RelationEnd
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.MutationReadView
+import java.util.UUID
+
+/** Vergleicht jede berührte Modellregel einzeln, getrennt für beide Ruhenssichten. */
+internal class MutationModelComparison(
+    private val change: PlannedChange,
+    private val before: PolicyReadView,
+    private val after: PolicyReadView,
+    preview: ObjectValuePreviewResult.Values,
+    private val budget: MutationEffort,
+) {
+    private val values = preview.entries.associateBy { it.ref }
+    private val roots = change.objects.mapNotNull { it.before?.let { node -> PathNode(node.typeId, node.id) } }
+        .toSet() + values.keys.map { PathNode(it.typeId, it.objectId) }
+    /** Ohne Vorherbild geplante Objekte; sie zählen nicht als `x`, als `i` aber weiter (SPEC-386 Nr. 4 e)). */
+    private val created = change.objects.mapNotNull { entry ->
+        entry.after?.takeIf { entry.before == null }?.let { PathNode(it.typeId, it.id) }
+    }.toSet()
+    private val outside = change.objects.filter { it.before == null || it.after == null }.map { entry ->
+        val node = checkNotNull(entry.before ?: entry.after)
+        PathNode(node.typeId, node.id)
+    }.toSet()
+
+    fun check(identity: UUID, was: Boolean, will: Boolean, rules: List<ModelRule>, access: List<RelationRef>) {
+        if (rules.isEmpty()) return
+        val previous = withAccess(before, access)
+        val planned = withAccess(after, access)
+        for (includeDormant in listOf(true, false)) {
+            val old = Side(previous, false, includeDormant)
+            val new = Side(planned, true, includeDormant)
+            for (rule in rules) compareRule(rule, identity, was, will, old, new)
+        }
+    }
+
+    private fun compareRule(rule: ModelRule, identity: UUID, was: Boolean, will: Boolean, old: Side, new: Side) {
+        val subject = PathNode("identity", identity)
+        if (was != will || subject in roots || subject in created) {
+            val left = old.condition(rule, subject, null, null, was)
+            val right = new.condition(rule, subject, null, null, will)
+            if (advantage(left, right, rule.prohibited)) reject()
+        }
+
+        val typeId = rule.typeId ?: return
+        val affected = roots.filterTo(mutableSetOf()) { it.typeId == typeId }
+        affected += changedPathRoots(rule.path, identity, was, will, old, new)
+        for (resource in affected.sortedBy { it.id.toString() }) {
+            if (resource in outside) continue
+            val left = old.condition(rule, subject, resource, null, was)
+            val right = new.condition(rule, subject, resource, null, will)
+            if (advantage(left, right, rule.prohibited)) reject()
+        }
+
+        rule.target?.let { target ->
+            val typed = roots.filterTo(mutableSetOf()) { target.typeId == null || it.typeId == target.typeId }
+            typed += changedPathRoots(target.path, identity, was, will, old, new)
+            for (node in (typed - outside).sortedWith(compareBy({ it.typeId }, { it.id.toString() }))) {
+                val left = old.condition(rule, subject, null, node, was)
+                val right = new.condition(rule, subject, null, node, will)
+                if (advantage(left, right, rule.prohibited)) reject()
+            }
+        }
+    }
+
+    private fun changedPathRoots(
+        path: List<ModelPathStep>, identity: UUID, was: Boolean, will: Boolean, old: Side, new: Side,
+    ): Set<PathNode> = buildSet {
+        path.forEachIndexed { index, step ->
+            for (relation in change.relations) {
+                if (relation.relation.relationTypeId != step.relationId) continue
+                val end = step.end(forward = true)
+                val id = if (end == RelationEnd.SOURCE) relation.relation.sourceId else relation.relation.targetId
+                val origin = PathNode(step.type(end), id)
+                val remaining = path.drop(index)
+                val before = was && old.graph.matches(origin, identity, remaining)
+                val after = will && new.graph.matches(origin, identity, remaining)
+                if (before == after) continue
+                val side = if (before) old else new
+                val prefix = if (step.repeat == PathRepeat.ONCE) path.take(index)
+                    else path.take(index) + step.copy(repeat = PathRepeat.ZERO_OR_MORE)
+                addAll(side.graph.ends(origin, prefix, forward = false))
+            }
+        }
+    }
+
+    private fun withAccess(view: PolicyReadView, access: List<RelationRef>): PolicyReadView {
+        if (access.isEmpty()) return view
+        val tenantId = (view.scope as TransactionScope.Tenant).tenantId
+        val additions = access.distinct().mapNotNull { relation ->
+            val present = existing(view, relation)
+            if (present == false) null else PlannedRelationChange(
+                relation, present?.let(::RelationState), RelationState(false),
+            )
+        }
+        return MutationReadView(view, tenantId, PlannedChange(emptyList(), additions), true)
+    }
+
+    private fun existing(view: PolicyReadView, relation: RelationRef): Boolean? {
+        var after: UUID? = null
+        do {
+            val page = view.relations(relation.relationTypeId, relation.sourceId, RelationEnd.SOURCE, after, PAGE_SIZE)
+            for (edge in page) {
+                budget.step()
+                if (edge.relation.targetId == relation.targetId) return edge.dormant
+            }
+            after = page.lastOrNull()?.relation?.relationId
+        } while (page.size == PAGE_SIZE)
+        return null
+    }
+
+    private inner class Side(
+        private val view: PolicyReadView,
+        private val later: Boolean,
+        private val includeDormant: Boolean,
+    ) {
+        val graph = ModelPath(view, includeDormant) { budget.step() }
+
+        fun condition(
+            rule: ModelRule, subject: PathNode, resource: PathNode?, target: PathNode?, eligible: Boolean,
+        ): MutationCondition {
+            if (!eligible) return FALSE
+            val base = path(rule.path, resource, subject)
+            val targetPath = path(rule.target?.path.orEmpty(), target, subject)
+            val reader = MutationConditionReader(
+                { name -> attribute(name, subject, resource, target) },
+                { name -> unbound(name, resource, target) },
+            ) { budget.step() }
+            val condition = reader.read(rule.condition)
+            val targetCondition = reader.read(rule.target?.condition)
+            return combine(base, targetPath, condition, targetCondition)
+        }
+
+        private fun path(steps: List<ModelPathStep>, node: PathNode?, subject: PathNode): MutationCondition {
+            if (steps.isEmpty()) return TRUE
+            if (node == null) return MutationCondition.Open("Weg")
+            return if (graph.matches(node, subject.id, steps)) TRUE else FALSE
+        }
+
+        private fun attribute(
+            name: String, subject: PathNode, resource: PathNode?, target: PathNode?,
+        ): ObjectValue? {
+            val node = when {
+                name.startsWith("subject.") -> subject
+                name.startsWith("target.") -> target
+                else -> resource
+            } ?: return null
+            val id = name.substringAfter('.')
+            val ref = CalculatedObjectAttributeRef(node.typeId, node.id, id)
+            val planned = values[ref]
+            if (planned == null) return view.find(node.typeId, node.id)?.properties?.get(id)
+            val value: ObjectPreviewValues = if (includeDormant) planned.all else planned.withoutDormant
+            return if (later) value.after else value.before
+        }
+
+        private fun unbound(name: String, resource: PathNode?, target: PathNode?) =
+            name.startsWith("call.") || name.startsWith("principal.") ||
+                name.startsWith("target.") && target == null || '.' !in name && resource == null
+    }
+
+    private fun advantage(before: MutationCondition, after: MutationCondition, prohibited: Boolean): Boolean {
+        if (before == after) return false
+        return if (prohibited) before.possible(true) && !after.certain(true)
+            else after.possible(false) && !before.certain(false)
+    }
+
+    private fun combine(vararg parts: MutationCondition): MutationCondition {
+        if (FALSE in parts) return FALSE
+        val residual = parts.filterNot { it == TRUE }
+        return when (residual.size) {
+            0 -> TRUE
+            1 -> residual.single()
+            else -> MutationCondition.Call("and", residual)
+        }
+    }
+
+    private fun reject(): Nothing = throw BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED)
+
+    private companion object {
+        const val PAGE_SIZE = 64
+        val TRUE = MutationCondition.Fixed(TypedValue.Bool(true))
+        val FALSE = MutationCondition.Fixed(TypedValue.Bool(false))
+    }
+}

@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -70,9 +71,13 @@ class RecalculationRunner(
     private val transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
     provenanceOutbox: OutboxStore? = null,
     relations: RelationStore? = null,
+    guard: RightsChangeGuard? = null,
 ) : BackgroundWorkPort {
     private val priority = RecalculationPriority(jobs)
-    private val preparation = RecalculationPreparation(stands, rights, writer, objects, relations, priority)
+    private val productiveRights = guard?.let { RecalculationRightCheck(it, jobs, clock) }
+    private val preparation = RecalculationPreparation(
+        stands, rights, writer, objects, relations, priority, productiveRights != null,
+    )
     private val proof = provenanceOutbox?.let { InitialCalculationProof(jobs, it) }
 
     init {
@@ -220,26 +225,77 @@ class RecalculationRunner(
         val tenantId = job.tenantId
         counters.lock(tx, tenantId, CounterKey.Rights, prepared?.mode ?: CounterMode.SHARED)
         if (!active(tx, tenantId)) throw InactiveTenant()
-        val inputs = prepared?.inputs
-        if (inputs != null && inputs != preparation.current(tx, tenantId, verifyRights = inputs.rights != null)) {
-            throw changed()
-        }
+        checkInputs(tx, tenantId, prepared)
         val current = jobs.find(tx, tenantId, job.jobId, forUpdate = true) ?: throw Fenced()
         if (!held(job, current)) throw Fenced()
         if (prepared == null) throw changed()
+        return completeHeld(tx, current, prepared)
+    }
+
+    /** Die Eingaben der Vorbereitung gelten unter der Rechtezählersperre unverändert fort. */
+    private fun checkInputs(tx: Transaction, tenantId: TenantId, prepared: RecalculationPreparation.Prepared?) {
+        val inputs = prepared?.inputs ?: return
+        if (inputs != preparation.current(tx, tenantId, verifyRights = inputs.rights != null)) throw changed()
+    }
+
+    private fun completeHeld(
+        tx: Transaction,
+        current: RecalculationJob,
+        prepared: RecalculationPreparation.Prepared,
+    ): JobOutcome {
+        val check = productiveRights.takeIf { prepared.relevant.isNotEmpty() }
+        val handle = check?.open(tx, current)
         val stored = lockBasis(tx, current, prepared)
         if (stored?.version != prepared.objectVersion) throw changed()
+        val update = prepared.changed
+        if (stored == null || update == null) {
+            recordStand(tx, current, prepared)
+            finish(tx, current)
+            return JobOutcome.COMPLETED
+        }
+        val decision = check?.check(tx, current, checkNotNull(handle), stored, update, prepared)
+        if (decision?.reason != ErrorCode.POLICY_LIMIT_EXCEEDED) recordStand(tx, current, prepared)
+        if (decision != null) return writeCompared(tx, current, stored, prepared, decision)
+        writeWithoutGuard(tx, current, stored, prepared, update)
+        return JobOutcome.COMPLETED
+    }
+
+    private fun recordStand(tx: Transaction, current: RecalculationJob, prepared: RecalculationPreparation.Prepared) {
         prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
-        if (stored != null && prepared.changed != null) {
-            if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
-            val auditAttributes = if (proof == null) emptySet() else prepared.relevant
-            writer.writeBack(tx, current, stored, prepared.changed, auditAttributes, prepared.evaluations) {
-                finish(tx, current)
-            }
-        } else {
+    }
+
+    private fun writeWithoutGuard(
+        tx: Transaction, current: RecalculationJob, stored: ObjectInstance,
+        prepared: RecalculationPreparation.Prepared, changed: ObjectInstance,
+    ) {
+        if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
+        val auditAttributes = if (proof == null) emptySet() else prepared.relevant
+        writer.writeBack.write(tx, current, stored, changed, auditAttributes, prepared.evaluations) {
             finish(tx, current)
         }
-        return JobOutcome.COMPLETED
+    }
+
+    private fun writeCompared(
+        tx: Transaction, current: RecalculationJob, stored: ObjectInstance,
+        prepared: RecalculationPreparation.Prepared, decision: RecalculationRightCheck.Decision,
+    ): JobOutcome {
+        val retry = decision.reason == ErrorCode.POLICY_LIMIT_EXCEEDED
+        val settle = {
+            if (retry) {
+                if (recordFailure(tx, current, JobFailure(countsAttempt = false)) != JobOutcome.RETRY) throw Fenced()
+            } else {
+                finish(tx, current)
+            }
+        }
+        val update = decision.changed
+        if (update == null) {
+            settle()
+            decision.reason?.let { writer.writeBack.auditRejectedWrite(tx, current, stored, prepared.relevant, it) }
+        } else {
+            writer.writeBack.write(tx, current.copy(causes = decision.causes), stored, update, prepared.relevant,
+                prepared.evaluations, rejection = decision.reason, finish = settle)
+        }
+        return if (retry) JobOutcome.RETRY else JobOutcome.COMPLETED
     }
 
     private fun lockBasis(
@@ -313,7 +369,7 @@ class RecalculationRunner(
         if (!jobs.update(tx, current.tenantId, next, expectedLeaseVersion = current.leaseVersion)) {
             return JobOutcome.DISCARDED
         }
-        result.rejection?.let { (stand, code) -> writer.auditRejectedStand(tx, current, stand, code) }
+        result.rejection?.let { (stand, code) -> writer.writeBack.auditRejectedStand(tx, current, stand, code) }
         return if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
     }
 

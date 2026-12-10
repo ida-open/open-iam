@@ -77,6 +77,13 @@ internal class ModelPath(
         return matches(starts.associateWith { 1 }, identity, tail)
     }
 
+    /** Verfolgt einen Wegabschnitt vom erhaltenen Ende bis zu den anderen Enden. */
+    fun ends(origin: PathNode, steps: List<ModelPathStep>, forward: Boolean): Set<PathNode> {
+        val traversal = if (forward) steps else steps.asReversed()
+        val end = traversal.fold(mapOf(origin to 0)) { nodes, step -> expand(nodes, step, forward, 0) }
+        return end.keys
+    }
+
     private fun depth(nodes: Map<PathNode, Int>) = nodes.values.maxOrNull() ?: 0
 
     private fun count(nodes: Map<PathNode, Int>, step: ModelPathStep, forward: Boolean): Long {
