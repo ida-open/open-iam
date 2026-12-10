@@ -169,13 +169,15 @@ Rollenkatalog und hat hier keinen Fall.
 - Mehrnutzer- und Service-Account-Rechte (Nr. 8): Sie hängen an der wirksamen Abbildung der Ziele und an `account`;
   die Schranke liest beides nicht. Träger: `wave-005-iam`, Angleichung von `ProvisioningTarget` und `TargetMapping`.
 - Person der Identität beim Stand des Auslösens (h)): Verglichen wird die Person, die der Urhebereintrag trägt, und die
-  heutige. Die frühere Person der Identität liest die Schranke nicht. Angehalten, siehe F-3 unten.
+  heutige. Die frühere Person der Identität liest die Schranke nicht. Träger: Folge-Slice B (Entscheidungsvermerk
+  des Architects unten).
 - `responsibility.lost` (SPEC-338 Nr. 3): Der Datensatz führt das Feld nicht; wirksam heißt hier vorhanden, `ACTIVE`
   und ohne fälligen Austritt. Träger: `wave-005-iam`, Zeile zu den Operationen von `IdentityDirectory`.
 - `onlyBy` `OWN_ASSIGNMENT` zählt in h) als auslösend; die Ausnahme braucht den Antragsweg.
   [Slice 325](../open/slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md).
 - `END_ASSIGNMENT` mit `unknown` (SPEC-402 Nr. 8: unterbleibt bei einer Berechtigung, die ein Verbot nennt, oder bei
-  neuem Bedarf nach SPEC-404): Angehalten, siehe F-2 unten.
+  neuem Bedarf nach SPEC-404): Träger: Folge-Slice A für das Verbot; der Bedarf nach SPEC-404 hängt an
+  `DerivedEffectGuard` in `wave-005-iam` (Entscheidungsvermerk des Architects unten).
 - Die Kandidatenwahl nach SPEC-401 Nr. 4 beim Prozessbefehl:
   [Slice 057](../open/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 
@@ -210,8 +212,8 @@ Die Auswahl der Verbote im Guard (`prohibited` auf `rule.prohibited`) belegt die
 | Befund | Vorgehen | Fall und Gegenfall | Rot unter |
 |---|---|---|---|
 | F-1 | Das Beenden reicht dem Guard allein die auslösenden Einträge; Zuweisen und Beenden teilen den Filter nach SPEC-386 Nr. 3 und SPEC-402 Nr. 9 e) und g). Dieselbe Befundklasse (Ausnahme der Spezifikation im zweiten Pfad ohne Träger) trat im Code-Review von [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) als F-1 auf; dies ist ihr zweites Auftreten. | `AssignmentGateTest`: Einträge mit `ACTIVATION` und `TARGET_CHANGE` fehlen in `actors`; ein Eintrag ohne `onlyBy` und einer mit `OWN_ASSIGNMENT` bleiben | Beenden reicht alle Einträge |
-| F-2 | Angehalten, nicht gebaut; Konfliktpfad an den Architect (Gründe unten). | — | — |
-| F-3 | Angehalten, nicht gebaut; Konfliktpfad an den Architect (Gründe unten). | — | — |
+| F-2 | Nicht gebaut; akzeptiertes Negativ bis Folge-Slice A (Entscheidungsvermerk des Architects unten). | — | — |
+| F-3 | Nicht gebaut; Lücke der Spezifikation, Träger Folge-Slice B (Entscheidungsvermerk des Architects unten). | — | — |
 | F-4 | `endsAssignmentsOnly` verlangt zusätzlich leere `identityMembership`, kein `excludedRequestId` und keine `accessException`; damit stimmt das KDoc. | PostgreSQL `ProzessRechtePostgresTest`, Guard direkt im Kontext `PROCESSING`: Beenden allein ergibt `Allow`; mit Relationsdelta, Objekt, Rolle, Vermerk, neuer Zuweisung, `identityMembership`, `excludedRequestId` oder `accessException` je `POLICY_UNAVAILABLE` | Bedingung `relations.isEmpty()` entfernt (Mutation des Reviews); Bedingung zu `identityMembership` entfernt |
 | F-5 | Der Fall zur Wiederholung setzt dieselbe Instanz auf den Befehlsschritt zurück; der Schritt läuft mit derselben `commandId` erneut. Die Probe hält dafür die Instanzen nach dem Befehl in einem Zeitgeberschritt, sodass die Ablage nicht mit dem Ende der Instanz entfällt. | Zuweisen und Beenden: gleiche Zuweisungen, Ereignisse, Audits, Meldungen und `assignmentRevision` | Ablage beim Ausführen nicht gelesen |
 | F-6 | Das KDoc des PostgreSQL-Tests nennt je Fall, was er prüft; der Entzugsfall prüft zusätzlich Meldung und `assignmentRevision`. | — | — |
@@ -325,6 +327,19 @@ und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neu
   `wave-005-iam`.
 - Die Hälfte von F-2 nach SPEC-404 bekommt keinen eigenen Slice: Sie hängt an `DerivedEffectGuard`. Der Planner nimmt
   den Fall „`END_ASSIGNMENT` mit `unknown`“ in die Zeile `wave-005-iam` der Roadmap bei `DerivedEffectGuard` auf.
+
+**Befunde der Nachschau** (Report vom 2026-12-10, zweite Fassung). Plan der dritten Runde, vor dem Code:
+
+| Befund | Vorgehen | Fall | Rot unter |
+|---|---|---|---|
+| F-12 | Je Teil von `endsAssignmentsOnly` ohne Fall eine Variante im PostgreSQL-Fall zur Ausnahme im Kontext `PROCESSING`, je mit `POLICY_UNAVAILABLE` | (1) Zuordnung allein über `principalLinks`; (2) Verlängern einer nicht beendeten Zuweisung der eigenen Identität des Handelnden, deren Berechtigungsname `reports.read` eine Erlaubnis nennt (Modellvariante aus F-8); (3) eine schon beendete Zuweisung als beendet gemeldet | ohne `principalLinks.isEmpty()`; ohne `it.after?.ended == true`; ohne `it.before?.ended == false` |
+| F-13 | Fallname und Sensorzeile sprechen vom Berechtigungsnamen der Rolle | — | — |
+| F-14 | „Benannt statt gebaut“ und Befundtabelle nennen Folge-Slice A bzw. B als Träger | — | — |
+| F-15 | Die Grenze im KDoc von `AssignmentGate` nennt Verbote, Konten und Zuordnungen | — | — |
+| F-16 | `ProzessRechteFixture.rename` entfällt | — | — |
+| F-17 | Der Name des Wiederholungsfalls nennt allein das Fehlen der zweiten Wirkung | — | — |
+
+F-18 bleibt, F-19 liegt bei Verifier und Planner.
 
 **Gelesen wurden:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h) mit „Negative
 (eigene Vorteile)“, [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
