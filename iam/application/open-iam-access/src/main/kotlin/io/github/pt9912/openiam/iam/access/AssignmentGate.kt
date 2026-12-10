@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.access
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -68,10 +69,10 @@ import java.util.UUID
  *
  * Beenden trifft allein eine nicht beendete Zuweisung mit Herkunft `RULE` aus dem Paket des Prozesses (SPEC-401
  * Nr. 1 b)), sonst `NO_EFFECT`. Ist [rights] gebunden, öffnet die Schranke die Prüfung vor `assignmentRevision` und
- * prüft das Beenden im Kontext `PROCESSING` mit den Urhebereinträgen als Handelnde (SPEC-309 Nr. 5, SPEC-386 Nr. 7 b));
- * eine Abweisung trägt den Code der Prüfung. Jede Abweisung ist [CommandRejected] mit dem Ereignis
- * `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`; sie schreibt nichts außer der `assignmentRevision`, die mit der Transaktion
- * des Schritts zurückgeht.
+ * prüft das Beenden im Kontext `PROCESSING` mit den auslösenden Urhebereinträgen als Handelnde (SPEC-309 Nr. 5,
+ * SPEC-386 Nr. 3 und Nr. 7 b)); eine Abweisung trägt den Code der Prüfung. Jede Abweisung ist [CommandRejected] mit
+ * dem Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`; sie schreibt nichts außer der `assignmentRevision`, die mit der
+ * Transaktion des Schritts zurückgeht.
  *
  * Jedes Ereignis trägt in `governance` Identität und Rolle und `transition` (`CREATE` beim Zuweisen, auch bei einer
  * Abweisung, `END` beim Beenden mit `endReason` `REVOKED`), bei einer Wirkung die Zuweisung; die übrigen Felder nach
@@ -80,7 +81,9 @@ import java.util.UUID
  * `RoleAssignmentChanged.v1` und die Meldung an [desiredState] (SPEC-309 Nr. 3, SPEC-451 Nr. 6).
  *
  * Grenze: ohne Mehrnutzer- und Service-Account-Rechte, Gültigkeit und Höchstdauer, Funktionstrennung und Ausnahmen
- * (SPEC-309 Nr. 3 d) mit Nr. 8, f), g), j)); `onlyBy` der Art `OWN_ASSIGNMENT` zählt als auslösend.
+ * (SPEC-309 Nr. 3 d) mit Nr. 8, f), g), j)); `onlyBy` der Art `OWN_ASSIGNMENT` zählt als auslösend. h) vergleicht die
+ * heutige Person der Identität, nicht die beim Auslösen. Ein Beenden mit `unknown` läuft ohne die Bedingungen nach
+ * SPEC-402 Nr. 8 zu Verboten und Konten.
  */
 class AssignmentGate(
     private val objects: ObjectStore,
@@ -193,11 +196,16 @@ class AssignmentGate(
     private fun identityKinds(role: ObjectInstance): List<String> =
         (role.properties["identityKinds"] as? ObjectValue.TextList)?.values ?: listOf(IdentityKind.PERSON.name)
 
-    /** h): Ein für die Identität auslösender Urheber gehört zu ihrer Person (SPEC-402 Nr. 9 e) und g)). */
+    /** h): Ein für die Identität auslösender Urheber gehört zu ihrer Person. */
     private fun triggeredBy(tx: Transaction, context: ProcessCommandContext, identityId: UUID): Boolean =
-        context.causes.actors
-            .filter { it.onlyBy !is OnlyBy.Activation && it.onlyBy !is OnlyBy.TargetChange }
-            .any { people.belongs(tx, context.tenantId, it, identityId) }
+        triggering(context).any { people.belongs(tx, context.tenantId, it, identityId) }
+
+    /**
+     * Die für jede Identität auslösenden Urhebereinträge: ohne `onlyBy` `ACTIVATION` oder `TARGET_CHANGE` (SPEC-402
+     * Nr. 9 e) und g)). Zuweisen und Beenden lesen dieselbe Auswahl.
+     */
+    private fun triggering(context: ProcessCommandContext): List<ActorRecord> =
+        context.causes.actors.filter { it.onlyBy !is OnlyBy.Activation && it.onlyBy !is OnlyBy.TargetChange }
 
     private fun end(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): CommandResult {
         val handle = rights?.open(tx, context.tenantId)
@@ -218,7 +226,7 @@ class AssignmentGate(
                 listOf(PlannedAssignmentChange(assignmentId.toString(), before, before.copy(ended = true))),
                 emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
             )
-            val check = checkNotNull(rights).check(tx, handle, change, context.causes.actors.toList())
+            val check = checkNotNull(rights).check(tx, handle, change, triggering(context))
             if (check is RightsCheck.Reject) {
                 val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), version)
                 val governance = Governance(

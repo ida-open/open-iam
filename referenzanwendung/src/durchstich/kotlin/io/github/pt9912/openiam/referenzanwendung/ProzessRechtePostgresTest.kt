@@ -1,8 +1,30 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AssignmentState
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
+import io.github.pt9912.openiam.blf.api.IdentityPersonChange
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.PlannedAssignmentChange
+import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PlannedRecordChange
+import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PlannedRoleChange
+import io.github.pt9912.openiam.blf.api.RecordKind
+import io.github.pt9912.openiam.blf.api.RecordLinks
+import io.github.pt9912.openiam.blf.api.RecordState
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationState
+import io.github.pt9912.openiam.blf.api.RightsAccessException
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.RoleState
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Audit
 import java.nio.file.Path
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,9 +37,11 @@ import org.junit.jupiter.api.io.TempDir
 /**
  * Zuweisungsschranke und Entzug am Prozessbefehl gegen PostgreSQL mit aktivem Modell (LH-FA-50 g) und h)): Die
  * Verarbeitung weist der Identität eines fremden Auslösers die Rolle zu und keiner Identität der auslösenden Person;
- * sie beendet eine fremde Zuweisung und keine, deren Ende ein Verbot gegen die auslösende Person aufhebt. Je Fall
- * Zuweisung, Relation `role_assignment`, `RoleAssignmentChanged.v1`, Audit, Instanz, Meldung an den Sollzustand und
- * `assignmentRevision`.
+ * sie beendet eine fremde Zuweisung und keine, deren Ende ein Verbot gegen die auslösende Person aufhebt. Zuweisungs-
+ * und Entzugsfall prüfen Zuweisung, Relation `role_assignment`, `RoleAssignmentChanged.v1`, Audit, Instanz, Meldung an
+ * den Sollzustand und `assignmentRevision`. Die Wiederholung läuft denselben Schritt mit derselben `commandId` erneut
+ * und vergleicht den ganzen Stand samt Meldungen; der Rollback prüft alles außer der Meldung, die dort scheitert. Die
+ * Erlaubnis und die Ausnahme im Kontext `PROCESSING` prüfen Ausgang bzw. Ergebnis des Rechtevergleichs.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProzessRechtePostgresTest {
@@ -35,7 +59,12 @@ class ProzessRechtePostgresTest {
         if (::archive.isInitialized) archive.close()
     }
 
-    private fun fixture(name: String) = ProzessRechteFixture(url, name, archive.archive())
+    private fun fixture(name: String, forbidden: String = Basiskomposition.REPORTS_READ, hold: Boolean = false) =
+        ProzessRechteFixture(url, name, archive.archive(), forbidden, hold)
+
+    private companion object {
+        val AT: Instant = Instant.parse("2099-01-01T00:00:00Z")
+    }
 
     @Test
     fun `die Verarbeitung weist einer fremden Identitaet die Rolle zu, der eigenen nicht`() {
@@ -83,6 +112,9 @@ class ProzessRechtePostgresTest {
             assertEquals(listOf(test.own), ended.relations)
             assertEquals(Audit("EXECUTED", null, "END"), ended.audits.last())
             assertEquals(assigned.events.size + 1, ended.events.size)
+            assertEquals(setOf(listOf(other), listOf(test.own)), test.reported.take(2).toSet())
+            assertEquals(listOf(listOf(other)), test.reported.drop(2))
+            assertEquals(checkNotNull(assigned.revisions[other]) + 1, ended.revisions[other])
 
             test.move(test.operatorContext, test.own, "vertrieb", "entzug-eigen")
             test.drain()
@@ -95,34 +127,82 @@ class ProzessRechtePostgresTest {
             assertEquals(listOf("COMPLETED", "FAILED"), own.map { it.status }.sorted())
             assertEquals(1L, own.single { it.status == "FAILED" }.attempts, "ohne Wiederholung")
             assertEquals(ended.revisions, rejected.revisions)
+            assertEquals(3, test.reported.size)
         }
     }
 
     @Test
-    fun `eine wiederholte Zuweisung und ein wiederholter Entzug haben keine zweite Wirkung`() {
-        fixture("prozess-wiederholung").use { test ->
+    fun `eine Erlaubnis mit dem Namen der Rolle ist kein Verbot, die eigene Zuweisung endet`() {
+        fixture("prozess-erlaubnis", forbidden = "reports.export").use { test ->
+            test.move(test.otherContext, test.own, "berichte", "fremde-abteilung")
+            test.drain()
+            assertEquals(listOf(Assignment(test.own, "ACTIVE", null, "RULE")), test.state().assignments)
+
+            test.move(test.operatorContext, test.own, "vertrieb", "entzug-eigen")
+            test.drain()
+            val ended = test.state()
+            assertEquals(listOf(Assignment(test.own, "ENDED", "REVOKED", "RULE")), ended.assignments)
+            assertEquals(Audit("EXECUTED", null, "END"), ended.audits.last())
+            assertTrue(ended.instances.all { it.status == "COMPLETED" })
+        }
+    }
+
+    @Test
+    fun `im Kontext PROCESSING laesst der Rechtevergleich allein das Beenden zu`() {
+        fixture("prozess-ausnahme").use { test ->
+            val identity = UUID.randomUUID()
+            val before = AssignmentState(identity, ProzessRechteFixture.ROLE.toString(), AT, null, ended = false)
+            val end = PlannedAssignmentChange("beenden", before, before.copy(ended = true))
+            val relation = RelationRef("identity_manager", identity, test.own)
+            val base = RightsChange(
+                AT, RightsCheckContext.PROCESSING, PlannedChange(emptyList(), emptyList()), emptyList(), listOf(end),
+                emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
+            )
+            assertEquals(RightsCheck.Allow(emptySet()), test.checkRights(base))
+
+            val identityObject = ObjectInstance(test.tenant, identity, "identity", "1", 1, emptyMap())
+            val variants = mapOf(
+                "Relation" to base.copy(planned = PlannedChange(emptyList(),
+                    listOf(PlannedRelationChange(relation, null, RelationState(dormant = false))))),
+                "Objekt" to base.copy(planned = PlannedChange(listOf(PlannedObjectChange(null, identityObject)),
+                    emptyList())),
+                "Rolle" to base.copy(roles = listOf(PlannedRoleChange("rolle", null, RoleState(setOf("x"), emptyList())))),
+                "Vermerk" to base.copy(records = listOf(PlannedRecordChange(RecordKind.ASSIGNMENT, "vermerk", null,
+                    RecordState(emptyMap(), RecordLinks())))),
+                "neue Zuweisung" to base.copy(assignments = listOf(end, PlannedAssignmentChange("neu", null, before))),
+                "Zuordnung" to base.copy(identityMembership = IdentityMembershipChange(
+                    listOf(IdentityPersonChange(identity, null, test.own)), emptyList())),
+                "Anfrage" to base.copy(excludedRequestId = "anfrage"),
+                "Ausnahme" to base.copy(accessException = RightsAccessException(identity, relation, emptySet())),
+            )
+            for ((name, change) in variants) {
+                assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), test.checkRights(change), name)
+            }
+        }
+    }
+
+    @Test
+    fun `derselbe Schritt mit derselben commandId liefert das erste Ergebnis ohne zweite Wirkung`() {
+        fixture("prozess-wiederholung", hold = true).use { test ->
             val other = test.create(test.operatorContext, "berichte", "anlage-fremd")
             test.drain()
             val assigned = test.state()
-            test.rename(test.operatorContext, other, "Ada", "erneut-berichte")
-            test.drain()
-            val repeated = test.state()
-            assertEquals(assigned.assignments, repeated.assignments)
-            assertEquals(assigned.events, repeated.events)
-            assertEquals(assigned.audits, repeated.audits)
-            assertEquals(listOf("rolle_bei_aenderung" to "COMPLETED", "rolle_bei_anlage" to "COMPLETED"),
-                repeated.instances.map { it.definition to it.status })
+            assertEquals(listOf(Assignment(other, "ACTIVE", null, "RULE")), assigned.assignments)
+            assertEquals(1L, assigned.revisions[other])
+
+            test.repeat("rolle_bei_anlage", other, "assign")
+            assertEquals(assigned, test.state())
+            assertEquals(listOf(listOf(other)), test.reported)
 
             test.move(test.operatorContext, other, "vertrieb", "entzug")
             test.drain()
-            test.move(test.operatorContext, other, "einkauf", "entzug-erneut")
-            test.drain()
             val ended = test.state()
             assertEquals(listOf(Assignment(other, "ENDED", "REVOKED", "RULE")), ended.assignments)
-            assertEquals(2, ended.events.size)
-            assertEquals(emptyList<UUID>(), ended.relations)
-            assertEquals(listOf("EXECUTED" to "CREATE", "EXECUTED" to "END"), ended.audits.map { it.outcome to it.transition })
-            assertEquals(4, ended.instances.count { it.status == "COMPLETED" })
+            assertEquals(2L, ended.revisions[other])
+
+            test.repeat("rolle_bei_aenderung", other, "revoke")
+            assertEquals(ended, test.state())
+            assertEquals(listOf(listOf(other), listOf(other)), test.reported)
         }
     }
 

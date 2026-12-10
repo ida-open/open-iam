@@ -9,6 +9,8 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -19,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
@@ -33,12 +36,16 @@ import java.util.UUID
  * Registrierte Komposition mit aktivem Modell, Rolle [ROLE] (`reports.read`, ohne Genehmigung), dem Paket [PACKAGE] mit
  * den Prozessen des Referenzpakets und dem Principal [operator], dessen Zuordnung auf die Identität [own] zeigt. Das
  * Modell erlaubt jedem das Schreiben von Identitäten und verbietet `object.delete` an Identitäten für Inhaber von
- * `reports.read`. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
+ * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
+ * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ein Fall je
+ * Mandant; die Uhr steht, bis ein Fall [advance] ruft.
  */
 internal class ProzessRechteFixture(
     private val url: String,
     name: String,
     private val archive: PostgresArchive,
+    private val forbidden: String = Basiskomposition.REPORTS_READ,
+    private val hold: Boolean = false,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -61,8 +68,8 @@ internal class ProzessRechteFixture(
     val own: UUID = seed()
     val app = composition(true).also {
         it.allowlistPort.apply(scope, signing.eintraege)
-        submit(it, model())
-        submit(it, processes())
+        submit(it, model(forbidden))
+        submit(it, processes(hold))
     }
 
     private fun context(actor: Actor) = SecurityContext(actor.principalId, "USER", actor.issuer, tenant.value, null,
@@ -148,6 +155,28 @@ internal class ProzessRechteFixture(
         error("Schritte enden nicht")
     }
 
+    /**
+     * Setzt die Instanz [definition] zu [subject] auf ihren Schritt [step] zurück und lässt ihn erneut laufen: derselbe
+     * Schritt mit derselben `commandId`.
+     */
+    fun repeat(definition: String, subject: UUID, step: String) {
+        val instance = query("SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = " +
+            "'$definition' AND subject_id = '$subject'") { UUID.fromString(it.getString(1)) }.single()
+        app.unitOfWork.execute(scope) { tx ->
+            check(records.update(tx, tenant, "blf_process_instance", listOf(RecordValue.Uuid(instance)),
+                Record(mapOf("current_step" to text(HOLD))),
+                Record(mapOf("current_step" to text(step), "wait_until" to null,
+                    "next_run_at" to RecordValue.DateTime(now))))) { "Instanz wartet nicht" }
+        }
+        drain()
+    }
+
+    /** Prüft [change] mit dem Rechtevergleich der Komposition ohne Handelnde in einer eigenen Transaktion. */
+    fun checkRights(change: RightsChange): RightsCheck {
+        val guard = checkNotNull(app.rightsChangeGuard)
+        return app.unitOfWork.execute(scope) { tx -> guard.check(tx, guard.open(tx, tenant), change, emptyList()) }
+    }
+
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {
         now = now.plus(Duration.ofHours(1))
@@ -204,6 +233,7 @@ internal class ProzessRechteFixture(
     companion object {
         val ROLE: UUID = Basiskomposition.ROLLE_BERICHTE
         const val PACKAGE = "prozessrolle"
+        const val HOLD = "halten"
         private const val DRAIN_LIMIT = 20
         private val TRANSITION = Regex("\"transition\":\"([A-Z_]+)\"")
         private val registry = Basiskomposition.registry(listOf(ProzessRechteTypes))
@@ -211,17 +241,20 @@ internal class ProzessRechteFixture(
 
         private fun text(value: String) = TypedValue.Text(value)
 
-        /** Modell: Paketsteuerung und Identitäten für alle; `object.delete` an Identitäten verboten mit `reports.read`. */
-        fun model(): ByteArray {
+        /**
+         * Modell: Paketsteuerung und Identitäten für alle; `object.delete` an Identitäten verboten mit [forbidden].
+         * Ist [forbidden] nicht `reports.read`, erlaubt `lesen` Inhabern von `reports.read` das Lesen von Identitäten.
+         */
+        fun model(forbidden: String): ByteArray {
             fun rule(id: String, actions: List<String>, resource: Any, effect: String = "ALLOWANCE") =
                 mapOf("ruleId" to id, "effect" to effect, "actions" to actions, "resource" to resource)
             val identity = mapOf("typeId" to "identity")
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
                 rule("write", listOf("object.create", "object.update", "attribute.write", "object.read"), identity),
-                rule("verbot", listOf("object.delete"), identity, "PROHIBITION") +
-                    ("permission" to Basiskomposition.REPORTS_READ),
-            )
+                rule("verbot", listOf("object.delete"), identity, "PROHIBITION") + ("permission" to forbidden),
+            ) + listOfNotNull((rule("lesen", listOf("object.read"), identity) +
+                ("permission" to Basiskomposition.REPORTS_READ)).takeIf { forbidden != Basiskomposition.REPORTS_READ })
             val objectId = "00000000-0000-0000-0000-000000000300"
             val case = mapOf("caseId" to "write", "expected" to "ALLOW",
                 "state" to mapOf("objects" to listOf(identity + mapOf("objectId" to objectId, "attributes" to
@@ -236,17 +269,33 @@ internal class ProzessRechteFixture(
             )).toByteArray()
         }
 
-        /** Die Regel `in_berichte` und die Prozesse des Referenzpakets 1.1.0, ohne berechnetes Attribut. */
-        fun processes(): ByteArray {
+        /**
+         * Die Regel `in_berichte` und die Prozesse des Referenzpakets 1.1.0, ohne berechnetes Attribut. Mit [hold] folgt
+         * jedem Befehl der Zeitgeberschritt [HOLD] über einen Tag.
+         */
+        fun processes(hold: Boolean): ByteArray {
             val source = String(Basiskomposition.anzeigenameMitRolle())
             val start = source.indexOf("    {\n      \"ruleId\": \"display_name\"")
             val end = source.indexOf("    {\n      \"ruleId\": \"in_berichte\"")
             check(start in 0 until end) { "Aufbau des Referenzpakets geändert" }
-            return (source.substring(0, start) + source.substring(end))
+            val text = (source.substring(0, start) + source.substring(end))
                 .replace("\"packageId\": \"anzeigename\"", "\"packageId\": \"$PACKAGE\"")
                 .replace("\"version\": \"1.1.0\"", "\"version\": \"1.0.0\"")
-                .toByteArray()
+            if (!hold) return text.toByteArray()
+            val pkg = entries(JsonReader.read(text))
+            val processes = (pkg["processes"] as List<*>).map { process ->
+                val fields = entries(process)
+                val steps = (fields["steps"] as List<*>).map { step ->
+                    val entry = entries(step)
+                    if (entry["type"] == "APPLY_COMMAND") entry + ("next" to HOLD) else entry
+                } + mapOf("stepId" to HOLD, "type" to "WAIT_FOR_TIMER", "durationSeconds" to "86400", "next" to "END")
+                fields + ("steps" to steps)
+            }
+            return CanonicalJson.write(pkg + ("processes" to processes)).toByteArray()
         }
+
+        private fun entries(value: Any?): Map<String, Any?> =
+            (value as Map<*, *>).entries.associate { (key, entry) -> key as String to entry }
     }
 }
 

@@ -104,9 +104,12 @@ class ModelRightsChangeGuard(
         return RightsCheck.Allow(subjects.mapTo(linkedSetOf()) { it.actorIndex })
     }
 
+    /** Allein beendete Zuweisungen: jedes andere Delta, auch eine Zuordnung, Anfrage oder Ausnahme, fehlt. */
     private fun endsAssignmentsOnly(change: RightsChange): Boolean =
         change.planned.objects.isEmpty() && change.planned.relations.isEmpty() && change.roles.isEmpty() &&
-            change.records.isEmpty() && change.assignments.isNotEmpty() &&
+            change.records.isEmpty() && change.identityMembership.identities.isEmpty() &&
+            change.identityMembership.principalLinks.isEmpty() && change.excludedRequestId == null &&
+            change.accessException == null && change.assignments.isNotEmpty() &&
             change.assignments.all { it.before?.ended == false && it.after?.ended == true }
 
     /** SPEC-386 Nr. 7 b): Die beendeten Zuweisungen je Identität aus `P` gegen ihre nicht beendeten Zuweisungen. */

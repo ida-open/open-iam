@@ -555,6 +555,24 @@ class AssignmentGateTest {
     }
 
     @Test
+    fun `Beenden reicht der Rechtepruefung allein die ausloesenden Eintraege, ohne ACTIVATION und TARGET_CHANGE`() {
+        guarded = true
+        gate.assign.execute(tx, context, fields)
+        val activation = ActorRecord("test", "a", onlyBy = OnlyBy.Activation("pkg"))
+        val target = ActorRecord("test", "t", onlyBy = OnlyBy.TargetChange("c"))
+        val plain = ActorRecord("test", "p")
+        val own = ActorRecord("test", "o", onlyBy = OnlyBy.OwnAssignment("r"))
+
+        gate.end.execute(tx, by(activation, target), fields)
+        assertEquals(emptyList<ActorRecord>(), checked.single().second)
+
+        checked.clear()
+        gate.assign.execute(tx, context, fields)
+        gate.end.execute(tx, by(activation, plain, target, own), fields)
+        assertEquals(setOf(plain, own), checked.single().second.toSet(), "ohne onlyBy und OWN_ASSIGNMENT bleiben")
+    }
+
+    @Test
     fun `ein abgewiesenes Beenden schreibt nichts als das Ereignis der Abweisung`() {
         guarded = true
         val created = checkNotNull(gate.assign.execute(tx, context, fields).resourceId)

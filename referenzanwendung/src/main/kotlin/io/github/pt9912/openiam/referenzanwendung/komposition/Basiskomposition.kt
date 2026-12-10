@@ -89,6 +89,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSou
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.policy.ModelRightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
@@ -346,6 +347,9 @@ class Basiskomposition(
             lockAssignments = identity.principals::lockAssignments,
         )
     }
+
+    /** Der Rechtevergleich, den Objektbefehle und Zuweisungsschranke binden; ohne `tenantPolicyEnabled` fehlt er. */
+    val rightsChangeGuard: RightsChangeGuard? get() = rightsGuard
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
     val desiredState: DesiredStateParticipant = DesiredStateRecorder(
