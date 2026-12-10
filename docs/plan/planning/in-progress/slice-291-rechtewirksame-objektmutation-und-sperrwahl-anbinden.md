@@ -156,6 +156,7 @@ Fall über die Mandantengrenze baut dieser Slice nicht.
 | `prepare` übergeht die Lesewege der Regelstände | rot: Sperrwahl über den Leseweg |
 | `RecalculationRightCheck` übergibt immer das Vorherbild | rot: Erstbestimmung aus der Anlage (`RecalculationRightCheckTest`) |
 | Die Erstbestimmung vergleicht die Urheber nicht | rot: fremder Urheber (`RecalculationRightCheckTest`) |
+| Die Erstbestimmung vergleicht allein die Handelnden | rot: fremde Herkunftsart (`RecalculationRightCheckTest`) |
 | `MutationModelComparison` prüft die Subjektregel ohne angelegte Objekte | rot: `MutationModelComparisonTest` (vor der Korrektur beobachtet) |
 
 Die Proben der PostgreSQL-Zeilen der oberen Tabelle sind nicht gefahren; ihre Fälle laufen in `make durchstich`.

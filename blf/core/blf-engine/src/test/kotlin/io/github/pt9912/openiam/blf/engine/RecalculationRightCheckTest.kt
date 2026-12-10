@@ -91,10 +91,12 @@ class RecalculationRightCheckTest {
         assertNull(before(job.copy(cause = RecalculationCause.Change(UUID.randomUUID()))))
     }
 
-    /** Rot, wenn die Ausnahme fremde Urheber, spätere Versionen oder bestimmte Vorwerte erfasst. */
+    /** Rot, wenn die Ausnahme fremde Urheber oder Herkunftsarten, spätere Versionen oder bestimmte Vorwerte erfasst. */
     @Test
     fun `jede andere Berechnung prüft das Objekt als bestehendes`() {
         open[1] = open[1].copy(causes = other)
+        assertEquals(stored, before())
+        open[1] = open[1].copy(causes = CauseSet.of(setOf(CauseOrigin.APPROVAL), creator.actors))
         assertEquals(stored, before())
         open[1] = open[1].copy(causes = creator)
         val second = stored.copy(version = 2)
