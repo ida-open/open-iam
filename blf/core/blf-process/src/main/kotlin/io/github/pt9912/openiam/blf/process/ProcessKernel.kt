@@ -431,7 +431,7 @@ class ProcessKernel(
         val code = (failure as? BlfException)?.code?.name ?: rejection?.reasonCode
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { load != null }
         return try {
-            fail(claimed, event, knownLimit, countAttempt = code !in POLICY_RETRY_CODES)
+            fail(claimed, event, knownLimit, countAttempt = code !in POLICY_RETRY_CODES, final = code in FINAL_CODES)
         } catch (_: Fenced) {
             StepOutcome.DISCARDED
         } catch (failed: RuntimeException) {
@@ -561,17 +561,19 @@ class ProcessKernel(
         ledger.removeByCaller(tx, instance.tenantId, CommandCaller.Process(instance.instanceId))
 
     /**
-     * Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört.
+     * Ereignis der Abweisung, Backoff nach `PROVISIONING_BACKOFF` (SPEC-166) bzw. `FAILED`, solange die Lease gehört;
+     * mit [final] `FAILED` ohne Wiederholung.
      */
     private fun fail(
         claimed: ProcessInstance, rejected: AuditEventDraft?, maxAttempts: Int?, countAttempt: Boolean,
+        final: Boolean = false,
     ): StepOutcome =
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
             counters.lock(tx, claimed.tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, claimed.tenantId)) return@retrying StepOutcome.RESTING
             val current = held(tx, claimed) ?: return@retrying StepOutcome.DISCARDED
             val attempts = current.stepAttempts - if (countAttempt) 0 else 1
-            val exhausted = countAttempt &&
+            val exhausted = final || countAttempt &&
                 attempts >= (maxAttempts ?: definition(tx, current).maxAttempts ?: MAX_ATTEMPTS)
             val changes = if (exhausted) {
                 mapOf("status" to text(FAILED), "lease_until" to null)
@@ -741,6 +743,9 @@ class ProcessKernel(
         const val DUE_INDEX = "blf_process_instance_due"
         private val DONE = ProcessAdvance(ProcessNext.DONE)
         private val POLICY_RETRY_CODES = setOf(ErrorCode.POLICY_UNAVAILABLE.name, ErrorCode.POLICY_LIMIT_EXCEEDED.name)
+
+        /** Abweisungen ohne Wiederholung (SPEC-401 Nr. 3 e) (3), SPEC-402 Nr. 8). */
+        private val FINAL_CODES = setOf(ErrorCode.OWN_ADVANTAGE_REJECTED.name, ErrorCode.CAUSES_MISSING.name)
         const val RUNNING = "RUNNING"
         const val COMPLETED = "COMPLETED"
         const val FAILED = "FAILED"

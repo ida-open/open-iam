@@ -30,18 +30,33 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import io.github.pt9912.openiam.iam.api.DirectoryAssignee
+import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.DirectoryState
+import io.github.pt9912.openiam.iam.api.IdentityDirectory
+import io.github.pt9912.openiam.iam.api.IdentityKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.util.UUID
 
 /**
- * `transition` und `validFrom` der Ereignisse der Zuweisungsschranke (SPEC-314 Nr. 4 b), SPEC-465 Nr. 4) gegen
- * Speicher im Arbeitsspeicher: Zuweisen, Abweisen und Beenden, ohne Datenbank. Das Bild gegen PostgreSQL liefern
- * `ProzessTest` und `GanzerWegTest` unter `make durchstich`.
+ * Prüfungen und Ereignisse der Zuweisungsschranke (SPEC-309 Nr. 2, Nr. 3 a) bis e), h) und Nr. 5, SPEC-314 Nr. 4 b),
+ * SPEC-465 Nr. 4) gegen Speicher im Arbeitsspeicher, ohne Datenbank. [log] hält die Reihenfolge von Sperre,
+ * `assignmentRevision`, Öffnen der Rechteprüfung und erstem Lesen. Das Bild gegen PostgreSQL liefern `ProzessTest`,
+ * `ProzessRechtePostgresTest` und `GanzerWegTest`.
  */
 class AssignmentGateTest {
     private val tenant = TenantId("a")
@@ -61,13 +76,26 @@ class AssignmentGateTest {
 
     private var now = Instant.parse("2026-12-03T10:00:00.123456Z")
     private var identityExists = true
-    private var approvalRequired = false
+    private var approvalRequired: Boolean? = false
+    private var approvalAttribute = AssignmentGate.APPROVAL_REQUIRED
+    private var identityKinds: List<String>? = null
+    private var assignee: DirectoryAssignee? = assignee()
+    private val persons = mutableMapOf<UUID, UUID>()
+    private val triggering = mutableSetOf<String>()
+    private val log = mutableListOf<String>()
+    private val relationWrites = mutableListOf<String>()
+    private val reported = mutableListOf<List<UUID>>()
+    private val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
+    private var verdict: RightsCheck = RightsCheck.Allow(setOf(0))
+    private var guarded = false
     private val assignments = mutableListOf<MutableMap<String, RecordValue?>>()
     private val events = mutableListOf<AuditEventDraft>()
     private val appended = mutableListOf<Pair<TenantId, EventDraft>>()
     private var counter = 0L
 
-    private val gate = AssignmentGate(
+    /** Entsteht beim ersten Zugriff; [guarded] davor bindet die Rechteprüfung. */
+    private val gate by lazy {
+        AssignmentGate(
         objects = object : ObjectStore {
             override fun find(
                 tx: Transaction,
@@ -77,10 +105,13 @@ class AssignmentGateTest {
                 forUpdate: Boolean,
             ): ObjectInstance? = when {
                 typeId == AssignmentGate.IDENTITY && identityExists ->
-                    ObjectInstance(tenantId, objectId, typeId, "", 1, emptyMap())
+                    ObjectInstance(tenantId, objectId, typeId, "", 1, emptyMap()).also { log += "identity" }
                 typeId == AssignmentGate.ROLE -> ObjectInstance(
                     tenantId, objectId, typeId, "", 1,
-                    mapOf(AssignmentGate.APPROVAL_REQUIRED to TypedValue.Bool(approvalRequired)),
+                    listOfNotNull(
+                        approvalRequired?.let { approvalAttribute to TypedValue.Bool(it) },
+                        identityKinds?.let { "identityKinds" to ObjectValue.TextList(it) },
+                    ).toMap(),
                 )
                 else -> null
             }
@@ -147,7 +178,9 @@ class AssignmentGateTest {
             override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = error("nicht erwartet")
         },
         relations = object : RelationStore {
-            override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) = Unit
+            override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+                relationWrites += "insert ${relation.relationId}"
+            }
 
             override fun delete(
                 tx: Transaction,
@@ -155,7 +188,10 @@ class AssignmentGateTest {
                 relationTypeId: String,
                 relationId: UUID,
                 expectedVersion: Long,
-            ) = true
+            ): Boolean {
+                relationWrites += "delete $relationId"
+                return true
+            }
 
             override fun byTarget(
                 tx: Transaction,
@@ -232,10 +268,12 @@ class AssignmentGateTest {
             override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
                 throw UnsupportedOperationException()
 
-            override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage =
-                RecordPage(
+            override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+                log += "live"
+                return RecordPage(
                     assignments.filter { it["live_key"] == query.equals.single() }.map { Record(it.toMap()) },
                 )
+            }
         },
         events = EventWriter { _, tenantId, event ->
             appended += tenantId to event
@@ -245,10 +283,58 @@ class AssignmentGateTest {
                 this@AssignmentGateTest.events += events
             }
         },
-        desiredState = DesiredStateParticipant { _, _, _, _, _ -> },
+        desiredState = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
         clock = Clock { now },
+        directory = object : IdentityDirectory {
+            override fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID) = error("nicht erwartet")
+
+            override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID) =
+                listOf((persons[identityId] ?: identityId).toString())
+
+            override fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant) =
+                assignee.also { log += "assignee" }
+        },
+        revision = { _, _, identityIds -> log += "revision $identityIds" },
+        people = object : AssignmentPeople {
+            override fun lock(tx: Transaction, tenantId: TenantId) {
+                log += "lock"
+            }
+
+            override fun belongs(tx: Transaction, tenantId: TenantId, actor: ActorRecord, identityId: UUID) =
+                actor.principalId in triggering
+        },
+        rights = object : RightsChangeGuard {
+            override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
+                log += "open"
+                return object : RightsChangeHandle {}
+            }
+
+            override fun check(
+                tx: Transaction,
+                handle: RightsChangeHandle,
+                change: RightsChange,
+                actors: List<ActorRecord>,
+            ): RightsCheck {
+                checked += change to actors
+                return verdict
+            }
+        }.takeIf { guarded },
         ids = { UUID(0, ++counter) },
     )
+    }
+
+    private fun assignee(
+        kind: IdentityKind = IdentityKind.PERSON,
+        state: DirectoryState = DirectoryState.ACTIVE,
+        reason: DirectoryReason? = null,
+        everActive: Boolean = true,
+        responsible: Boolean = false,
+    ) = DirectoryAssignee(kind, DirectoryLifecycle(state, reason), everActive, responsible)
+
+    private fun rejection(command: ProcessCommandContext = context): String =
+        assertThrows(CommandRejected::class.java) { gate.assign.execute(tx, command, fields) }.reasonCode
+
+    private fun by(vararg actors: ActorRecord) = context.copy(causes = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet()))
 
     private fun transitions() = events.map { it.governance?.transition }
 
@@ -318,11 +404,202 @@ class AssignmentGateTest {
 
         val rejected = assertThrows(CommandRejected::class.java) { gate.assign.execute(tx, context, fields) }
 
-        assertEquals("IDENTITY_NOT_ASSIGNABLE", rejected.reasonCode)
+        assertEquals("IDENTITY_NOT_ASSIGNABLE", rejected.reasonCode, "Lebenszyklus ohne Objekt")
         val event = checkNotNull(rejected.event) { "die Abweisung trägt kein Ereignis" }
         assertEquals("CREATE", event.governance?.transition)
         assertEquals(identity.toString(), event.governance?.identityId)
         assertNull(event.governance?.endReason)
         assertEquals(emptyList<EventDraft>(), drafts(), "eine Abweisung schreibt keine Nachricht")
+    }
+
+    @Test
+    fun `eine Identitaet ohne Lebenszyklus und ohne Objekt fuehrt der Mandant nicht`() {
+        identityExists = false
+        assignee = null
+
+        assertEquals("OBJECT_NOT_FOUND", rejection())
+        identityExists = true
+        assertEquals("IDENTITY_NOT_ASSIGNABLE", rejection(), "Objekt ohne Lebenszyklus")
+    }
+
+    @Test
+    fun `ausgetretene, geloeschte und unverantwortete Identitaeten sind nicht zuweisbar`() {
+        for (state in listOf(
+            assignee(state = DirectoryState.DISABLED, reason = DirectoryReason.LEFT),
+            assignee(state = DirectoryState.DELETED, reason = DirectoryReason.LEFT),
+            assignee(kind = IdentityKind.SERVICE, responsible = false),
+        )) {
+            assignee = state
+            identityKinds = listOf("PERSON", "SERVICE")
+            assertEquals("IDENTITY_NOT_ASSIGNABLE", rejection(), "$state")
+        }
+        assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
+    }
+
+    @Test
+    fun `DISABLED aus anderem Grund ist zuweisbar, PLANNED ohne everActive wird SCHEDULED ohne Relation`() {
+        assignee = assignee(state = DirectoryState.DISABLED, reason = DirectoryReason.SECURITY_HOLD)
+        val held = gate.assign.execute(tx, context, fields)
+        assertEquals(CommandResult.Outcome.APPLIED, held.outcome)
+        assertEquals(listOf("insert ${held.resourceId}"), relationWrites)
+        assertEquals("ACTIVE", drafts().single().payload["state"])
+
+        assignments.clear()
+        assignee = assignee(state = DirectoryState.PLANNED, everActive = false)
+        val planned = gate.assign.execute(tx, context, fields)
+
+        assertEquals(CommandResult.Outcome.APPLIED, planned.outcome)
+        assertEquals(TypedValue.Text("SCHEDULED"), assignments.single()["state"])
+        assertEquals(listOf("insert ${held.resourceId}"), relationWrites, "keine Relation bei SCHEDULED")
+        assertEquals("SCHEDULED", drafts().last().payload["state"])
+    }
+
+    @Test
+    fun `die Art der Identitaet steht in identityKinds, geprueft vor der Genehmigungspflicht`() {
+        approvalRequired = true
+        identityKinds = listOf("SERVICE")
+        assertEquals("IDENTITY_KIND_NOT_ALLOWED", rejection())
+
+        identityKinds = listOf("PERSON")
+        assertEquals("ROLE_APPROVAL_REQUIRED", rejection())
+
+        approvalRequired = false
+        assignee = assignee(kind = IdentityKind.SERVICE, responsible = true)
+        assertEquals("IDENTITY_KIND_NOT_ALLOWED", rejection())
+        identityKinds = listOf("SERVICE")
+        assertEquals(CommandResult.Outcome.APPLIED, gate.assign.execute(tx, context, fields).outcome)
+    }
+
+    @Test
+    fun `ohne identityKinds gilt PERSON, ohne approvalRequired die Genehmigungspflicht, auch unter dem Attributnamen`() {
+        assignee = assignee(kind = IdentityKind.SERVICE, responsible = true)
+        assertEquals("IDENTITY_KIND_NOT_ALLOWED", rejection())
+
+        assignee = assignee()
+        approvalRequired = null
+        assertEquals("ROLE_APPROVAL_REQUIRED", rejection())
+
+        approvalAttribute = "approvalRequired"
+        approvalRequired = true
+        assertEquals("ROLE_APPROVAL_REQUIRED", rejection())
+        approvalRequired = false
+        assertEquals(CommandResult.Outcome.APPLIED, gate.assign.execute(tx, context, fields).outcome)
+    }
+
+    @Test
+    fun `die Identitaet der Person eines ausloesenden Urhebers erhaelt keine Rolle, auch bei bestehender Zuweisung`() {
+        triggering += "p"
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejection())
+        assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
+        assertEquals(emptyList<EventDraft>(), drafts())
+
+        triggering.clear()
+        gate.assign.execute(tx, context, fields)
+        triggering += "p"
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejection(), "h) vor der Rückgabe ohne Wirkung")
+        triggering.clear()
+        assertEquals(CommandResult.Outcome.NO_EFFECT, gate.assign.execute(tx, context, fields).outcome)
+    }
+
+    @Test
+    fun `onlyBy ACTIVATION und TARGET_CHANGE sind nicht ausloesend, OWN_ASSIGNMENT und ein weiterer Eintrag schon`() {
+        triggering += "p"
+        val activation = ActorRecord("test", "p", onlyBy = OnlyBy.Activation("pkg"))
+        val target = ActorRecord("test", "p", onlyBy = OnlyBy.TargetChange("c"))
+        assertEquals(CommandResult.Outcome.APPLIED, gate.assign.execute(tx, by(activation, target), fields).outcome)
+
+        assignments.clear()
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejection(by(ActorRecord("test", "p", onlyBy = OnlyBy.OwnAssignment("r")))))
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejection(by(activation, ActorRecord("test", "p", checked = true))))
+    }
+
+    @Test
+    fun `ein CauseSet mit unknown ist CAUSES_MISSING vor jeder Sperre`() {
+        val unknown = context.copy(causes = CauseSet.of(setOf(CauseOrigin.COMMAND), emptySet(), unknown = true))
+
+        assertEquals("CAUSES_MISSING", rejection(unknown))
+        assertEquals(emptyList<String>(), log)
+    }
+
+    @Test
+    fun `Zuweisen sperrt die Zuordnungen, erhoeht assignmentRevision von Identitaet und Person, dann liest es`() {
+        val person = UUID.fromString("00000000-0000-0000-0000-0000000000c1")
+        persons[identity] = person
+        assignee = assignee(kind = IdentityKind.SERVICE, responsible = true)
+        identityKinds = listOf("SERVICE")
+
+        gate.assign.execute(tx, context, fields)
+
+        assertEquals(listOf("lock", "revision ${listOf(identity, person)}", "assignee", "identity", "live"), log)
+        assertEquals(listOf(listOf(identity)), reported)
+    }
+
+    @Test
+    fun `Beenden mit Rechtepruefung oeffnet sie vor assignmentRevision und prueft das Ende im Kontext PROCESSING`() {
+        guarded = true
+        gate.assign.execute(tx, context, fields)
+        log.clear()
+
+        val result = gate.end.execute(tx, context, fields)
+
+        assertEquals(CommandResult.Outcome.APPLIED, result.outcome)
+        assertEquals(listOf("open", "revision ${listOf(identity)}", "live"), log)
+        val (change, actors) = checked.single()
+        assertEquals(RightsCheckContext.PROCESSING, change.context)
+        assertEquals(context.causes.actors.toList(), actors)
+        val planned = change.assignments.single()
+        assertEquals(result.resourceId.toString(), planned.assignmentId)
+        assertEquals(listOf(false, true), listOf(planned.before?.ended, planned.after?.ended))
+        assertEquals(identity, planned.after?.identityId)
+        assertTrue(change.planned.objects.isEmpty() && change.planned.relations.isEmpty() && change.roles.isEmpty())
+    }
+
+    @Test
+    fun `Beenden reicht der Rechtepruefung allein die ausloesenden Eintraege, ohne ACTIVATION und TARGET_CHANGE`() {
+        guarded = true
+        gate.assign.execute(tx, context, fields)
+        val activation = ActorRecord("test", "a", onlyBy = OnlyBy.Activation("pkg"))
+        val target = ActorRecord("test", "t", onlyBy = OnlyBy.TargetChange("c"))
+        val plain = ActorRecord("test", "p")
+        val own = ActorRecord("test", "o", onlyBy = OnlyBy.OwnAssignment("r"))
+
+        gate.end.execute(tx, by(activation, target), fields)
+        assertEquals(emptyList<ActorRecord>(), checked.single().second)
+
+        checked.clear()
+        gate.assign.execute(tx, context, fields)
+        gate.end.execute(tx, by(activation, plain, target, own), fields)
+        assertEquals(setOf(plain, own), checked.single().second.toSet(), "ohne onlyBy und OWN_ASSIGNMENT bleiben")
+    }
+
+    @Test
+    fun `ein abgewiesenes Beenden schreibt nichts als das Ereignis der Abweisung`() {
+        guarded = true
+        val created = checkNotNull(gate.assign.execute(tx, context, fields).resourceId)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val before = assignments.map { it.toMap() }
+
+        val rejected = assertThrows(CommandRejected::class.java) { gate.end.execute(tx, context, fields) }
+
+        assertEquals("OWN_ADVANTAGE_REJECTED", rejected.reasonCode)
+        val event = checkNotNull(rejected.event)
+        assertEquals(listOf("END", "REJECTED", created.toString()), listOf(event.governance?.transition, event.outcome, event.governance?.assignmentId))
+        assertEquals("ROLE_ASSIGNMENT", event.objectRef.kind)
+        assertEquals(before, assignments.map { it.toMap() })
+        assertEquals(listOf("insert $created"), relationWrites)
+        assertEquals(1, drafts().size)
+        assertEquals(1, reported.size)
+        assertEquals(listOf("CREATE"), transitions())
+    }
+
+    @Test
+    fun `Beenden ohne Rechtepruefung sperrt die Zuordnungen, eine SCHEDULED-Zuweisung hat keine Relation`() {
+        assignee = assignee(state = DirectoryState.PLANNED, everActive = false)
+        gate.assign.execute(tx, context, fields)
+        log.clear()
+
+        assertEquals(CommandResult.Outcome.APPLIED, gate.end.execute(tx, context, fields).outcome)
+        assertEquals("lock", log.first())
+        assertEquals(emptyList<String>(), relationWrites)
     }
 }

@@ -4685,7 +4685,8 @@ jeder.
    Identität verleihen ihre nicht beendeten Zuweisungen, auch noch nicht begonnene, jede für ihren Gültigkeitszeitraum.
    Ein Name kommt hinzu, wenn es einen Zeitraum gibt, in dem er nachher und nicht vorher verliehen ist, und entfällt im
    umgekehrten Fall. Für das Hinzukommen zählen außerdem offene Zugriffsanfragen auf `ASSIGN`, für das Entfallen allein
-   Zuweisungen.
+   Zuweisungen. Der Zeitraum beginnt mit dem Prüfzeitpunkt `at` (SPEC-388 Nr. 1 b)): Was allein vor `at` verliehen
+   war, kommt weder hinzu noch entfällt; noch nicht begonnene Zuweisungen zählen mit den Zeitpunkten nach `at`.
    - a) **Rollenänderung** (Vorschlag mit dem Vorschlagenden, Freigabe mit Vorschlagendem und Freigebendem): Zu Gunsten
      wirkt sie, wenn für ein `i` aus `P` ein Berechtigungsname hinzukommt, den eine Erlaubnis nennt, oder einer
      entfällt, den ein Verbot nennt; eine Objektsuche braucht das nicht. Dazu gilt Nr. 4 für geänderte Werte und
@@ -22922,3 +22923,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-10 | Ziel der Zeilenabdeckung 80 % ohne Schwelle; Untergrenzen je Modul mit Regel und Anfangswerten, Pin der Zeile in `pinsync` (SPEC-538, SPEC-539, SPEC-294 Anm. 3) |
 | 2026-12-10 | Abdeckung: `testkit` an einem anderen Projekt als den zwei Testkits ist Exit 2; Beispiele für jeden Exit-2-Zweig der Auswertung und der Herkunft (SPEC-537 Anm. 8 Nr. 6 und 9) |
 | 2026-12-10 | Abdeckung durch die Durchstiche als Werkzeug ohne Schwelle: Ablauf, Messung, Messdaten unter `build/`, dreifache Auswertung, Bericht, Exit-Codes, Grenze; Verweise auf die Nummern der Anm. 8 einheitlich (SPEC-540, SPEC-537 Anm. 8 Nr. 1 und 10, SPEC-513 Anm. 6, SPEC-024) |
+| 2026-12-10 | Rechtevergleich bei Rollen und Zuweisungen: Der Zeitraum, in dem ein Name hinzukommt oder entfällt, beginnt mit dem Prüfzeitpunkt `at` (SPEC-386 Nr. 7) |

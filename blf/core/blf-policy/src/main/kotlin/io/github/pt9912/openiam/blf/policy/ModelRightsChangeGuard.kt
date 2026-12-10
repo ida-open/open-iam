@@ -31,7 +31,11 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.engine.MutationReadView
 import java.util.UUID
 
-/** Prüft Auswirkungen eines Objektbefehls auf die Rechte seiner Handelnden (SPEC-386, SPEC-388). */
+/**
+ * Prüft Auswirkungen eines Objektbefehls auf die Rechte seiner Handelnden (SPEC-386, SPEC-388). Im Kontext
+ * `PROCESSING` prüft sie allein das Beenden von Zuweisungen nach SPEC-386 Nr. 7 b) an den Identitäten der Personen der
+ * Urheber; jede andere Änderung in diesem Kontext ist `POLICY_UNAVAILABLE`.
+ */
 class ModelRightsChangeGuard(
     private val policy: TenantModelPolicy,
     private val data: PolicyDataSource,
@@ -60,11 +64,12 @@ class ModelRightsChangeGuard(
         validateScope(change, handle.tenantId)
         handle.checked = true
         val rules = handle.model ?: return RightsCheck.Allow(emptySet())
-        if (change.context !in setOf(RightsCheckContext.COMMAND, RightsCheckContext.RECALCULATION_WRITE) ||
-            change.roles.isNotEmpty() || change.assignments.isNotEmpty() || change.records.isNotEmpty()
+        val ending = change.context == RightsCheckContext.PROCESSING && endsAssignmentsOnly(change)
+        if (!ending && (change.context !in setOf(RightsCheckContext.COMMAND, RightsCheckContext.RECALCULATION_WRITE) ||
+            change.roles.isNotEmpty() || change.assignments.isNotEmpty() || change.records.isNotEmpty())
         ) return RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
         return try {
-            compare(tx, handle, rules, change, actors)
+            if (ending) compareEnd(tx, handle, rules, change, actors) else compare(tx, handle, rules, change, actors)
         } catch (failure: BlfException) {
             when (failure.code) {
                 ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED -> RightsCheck.Reject(failure.code)
@@ -97,6 +102,35 @@ class ModelRightsChangeGuard(
             comparison.check(subject.id, subject.before, subject.after, permitted, subject.access)
         }
         return RightsCheck.Allow(subjects.mapTo(linkedSetOf()) { it.actorIndex })
+    }
+
+    /** Allein beendete Zuweisungen: jedes andere Delta, auch eine Zuordnung, Anfrage oder Ausnahme, fehlt. */
+    private fun endsAssignmentsOnly(change: RightsChange): Boolean =
+        change.planned.objects.isEmpty() && change.planned.relations.isEmpty() && change.roles.isEmpty() &&
+            change.records.isEmpty() && change.identityMembership.identities.isEmpty() &&
+            change.identityMembership.principalLinks.isEmpty() && change.excludedRequestId == null &&
+            change.accessException == null && change.assignments.isNotEmpty() &&
+            change.assignments.all { it.before?.ended == false && it.after?.ended == true }
+
+    /** SPEC-386 Nr. 7 b): Die beendeten Zuweisungen je Identität aus `P` gegen ihre nicht beendeten Zuweisungen. */
+    private fun compareEnd(
+        tx: Transaction, handle: Handle, model: ModelRules, change: RightsChange, actors: List<ActorRecord>,
+    ): RightsCheck {
+        val memberships = principals.identitiesOfActors(tx, handle.tenantId, actors, change.identityMembership)
+        check(memberships.size == actors.size)
+        val subjects = memberships.flatMap { it.before.values.flatten() + it.after.values.flatten() }.toSet()
+        val prohibited = model.rules.filter { it.prohibited }.mapNotNull { it.permission }.toSet()
+        val ending = change.assignments.groupBy { checkNotNull(it.before).identityId }
+        for ((identity, changes) in ending) {
+            if (identity !in subjects) continue
+            val before = roles.unended(tx, handle.tenantId, identity)
+                .filterIsInstance<RoleAssignmentCandidate.Assignment>()
+            val after = changes.associate { it.assignmentId to checkNotNull(it.after) }
+            if (AssignmentEndComparison.favours(change.at, prohibited, before, after)) {
+                return RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+            }
+        }
+        return RightsCheck.Allow(memberships.indices.filterTo(linkedSetOf()) { memberships[it].before.isNotEmpty() })
     }
 
     private fun subjects(

@@ -14,9 +14,12 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.DirectoryAssignee
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
+import io.github.pt9912.openiam.iam.api.IdentityKind as AssigneeKind
 import io.github.pt9912.openiam.iam.domain.IdentityKind
 import io.github.pt9912.openiam.iam.domain.IdentityLifecycle
 import io.github.pt9912.openiam.iam.domain.LifecycleReason
@@ -90,6 +93,7 @@ class RecordIdentityDirectoryTest {
         val rows = mutableMapOf<List<RecordValue>, Record>()
 
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? {
+            if (table == "iam_tenant_time_zone") return Record(mapOf("zone" to TypedValue.Text("UTC")))
             require(table == IdentityLifecycleRecorder.TABLE)
             return rows[key]
         }
@@ -122,12 +126,56 @@ class RecordIdentityDirectoryTest {
             throw UnsupportedOperationException()
     }
 
-    private fun store(state: LifecycleState, reason: LifecycleReason?, kind: IdentityKind = IdentityKind.PERSON): UUID {
+    private fun store(
+        state: LifecycleState, reason: LifecycleReason?, kind: IdentityKind = IdentityKind.PERSON, everActive: Boolean = true,
+    ): UUID {
         val id = UUID.randomUUID()
         store.insert(tx, tenant, IdentityLifecycleRecorder.TABLE, IdentityLifecycleRecorder.record(
-            IdentityLifecycle(id, kind, state, true, Instant.EPOCH, 1, reason),
+            IdentityLifecycle(id, kind, state, everActive, Instant.EPOCH, 1, reason),
         ))
         return id
+    }
+
+    private fun responsible(service: UUID, target: UUID) =
+        relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, target, 1))
+
+    private fun dueExit(id: UUID) {
+        val key = listOf<RecordValue>(TypedValue.Text(id.toString()))
+        store.rows[key] = Record(store.rows.getValue(key).fields + ("exit_date" to RecordValue.Date(LocalDate.of(1969, 12, 31))))
+    }
+
+    @Test
+    fun `die Schranke liest Art, Zustand, everActive und die Wirksamkeit der Verantwortlichen`() {
+        val person = store(LifecycleState.ACTIVE, null)
+        assertEquals(
+            DirectoryAssignee(AssigneeKind.PERSON, DirectoryLifecycle(DirectoryState.ACTIVE, null), true, false),
+            directory.assignee(tx, tenant, person, Instant.EPOCH),
+        )
+        val planned = store(LifecycleState.PLANNED, null, everActive = false)
+        assertEquals(false, directory.assignee(tx, tenant, planned, Instant.EPOCH)?.everActive)
+        assertNull(directory.assignee(tx, tenant, UUID.randomUUID(), Instant.EPOCH))
+
+        val service = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
+        assertEquals(false, directory.assignee(tx, tenant, service, Instant.EPOCH)?.responsibleEffective)
+        responsible(service, person)
+        assertEquals(
+            DirectoryAssignee(AssigneeKind.SERVICE, DirectoryLifecycle(DirectoryState.ACTIVE, null), true, true),
+            directory.assignee(tx, tenant, service, Instant.EPOCH),
+        )
+    }
+
+    @Test
+    fun `eine Verantwortliche ausser ACTIVE oder mit fälligem Austritt ist nicht wirksam`() {
+        val held = store(LifecycleState.DISABLED, LifecycleReason.SECURITY_HOLD)
+        val first = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
+        responsible(first, held)
+        assertEquals(false, directory.assignee(tx, tenant, first, Instant.EPOCH)?.responsibleEffective)
+
+        val leaving = store(LifecycleState.ACTIVE, null)
+        dueExit(leaving)
+        val second = store(LifecycleState.ACTIVE, null, IdentityKind.SERVICE)
+        responsible(second, leaving)
+        assertEquals(false, directory.assignee(tx, tenant, second, Instant.EPOCH)?.responsibleEffective)
     }
 
     @Test

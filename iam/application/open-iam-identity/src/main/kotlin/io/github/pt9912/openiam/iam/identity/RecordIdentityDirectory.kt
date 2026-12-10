@@ -12,10 +12,12 @@ import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.DirectoryAssignee
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.IdentityDirectory
+import io.github.pt9912.openiam.iam.api.IdentityKind as AssigneeKind
 import io.github.pt9912.openiam.iam.domain.IdentityKind
 import java.time.DateTimeException
 import java.time.Instant
@@ -27,6 +29,8 @@ import java.util.UUID
  * Umsetzung von [IdentityDirectory] über den Datensatz des Lebenszyklus (SPEC-224 Nr. 1).
  * Die Person einer Identität der Art `PERSON` ist sie selbst, die einer Dienstidentität das Ziel von
  * `identity_responsible`, ohne diese Relation sie selbst (SPEC-348 Nr. 5); sie hängt nicht vom Prinzipal-Link ab.
+ * Wirksam ist eine Verantwortliche, wenn die Zielidentität vorhanden, `ACTIVE` und ohne fälligen Austritt ist
+ * (SPEC-338 Nr. 3). Grenze: Der Datensatz führt `responsibility.lost` nicht; [assignee] liest es nicht.
  */
 class RecordIdentityDirectory(
     private val records: RecordStore,
@@ -49,6 +53,17 @@ class RecordIdentityDirectory(
             null
         }
         return listOf((responsible ?: identityId).toString())
+    }
+
+    override fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): DirectoryAssignee? {
+        val record = stored(tx, tenantId, identityId) ?: return null
+        val lifecycle = checkNotNull(lifecycle(tx, tenantId, identityId))
+        val kind = AssigneeKind.valueOf(record.text("kind"))
+        val effective = kind == AssigneeKind.SERVICE &&
+            relations.bySource(tx, tenantId, IDENTITY_RESPONSIBLE, identityId, after = null, limit = 1)
+                .firstOrNull()
+                ?.let { callerIdentity(tx, tenantId, it.targetId, at)?.active } == true
+        return DirectoryAssignee(kind, lifecycle, record.fields["ever_active"] == TypedValue.Bool(true), effective)
     }
 
     internal fun callerIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): CallerIdentity? {

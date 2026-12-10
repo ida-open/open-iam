@@ -1,0 +1,304 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import io.github.pt9912.openiam.iam.identity.PrincipalPair
+import io.github.pt9912.openiam.iam.types.access.Role
+import java.sql.DriverManager
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * Registrierte Komposition mit aktivem Modell, Rolle [ROLE] (`reports.read`, ohne Genehmigung), dem Paket [PACKAGE] mit
+ * den Prozessen des Referenzpakets und dem Principal [operator], dessen Zuordnung auf die Identität [own] zeigt. Das
+ * Modell erlaubt jedem das Schreiben von Identitäten und verbietet `object.delete` an Identitäten für Inhaber von
+ * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
+ * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ein Fall je
+ * Mandant; die Uhr steht, bis ein Fall [advance] ruft.
+ */
+internal class ProzessRechteFixture(
+    private val url: String,
+    name: String,
+    private val archive: PostgresArchive,
+    private val forbidden: String = Basiskomposition.REPORTS_READ,
+    private val hold: Boolean = false,
+) : AutoCloseable {
+    val tenant = TenantId(name)
+    private val scope = TransactionScope.Tenant(tenant)
+    private var now = Instant.parse("2099-01-01T00:00:00Z")
+    private val lookup = PgLookupKeys()
+    private val signing = Freigabe()
+    private val records = PostgresRecordStore()
+    private val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    private val operator = Actor("https://idp.example", "operator")
+
+    /** Meldungen an den Sollzustand; [failNext] lässt die nächste scheitern. */
+    val reported = mutableListOf<List<UUID>>()
+    var failNext = false
+
+    val operatorContext = context(operator)
+
+    /** Ein Principal ohne Zuordnung zu einer Identität. */
+    val otherContext = context(Actor("https://idp.example", "zweiter"))
+
+    val own: UUID = seed()
+    val app = composition(true).also {
+        it.allowlistPort.apply(scope, signing.eintraege)
+        submit(it, model(forbidden))
+        submit(it, processes(hold))
+    }
+
+    private fun context(actor: Actor) = SecurityContext(actor.principalId, "USER", actor.issuer, tenant.value, null,
+        setOf("iam-admin"), now, UUID.randomUUID().toString())
+
+    private fun composition(enabled: Boolean) = Basiskomposition(
+        ::connect, Basiskomposition.GRANTS, clock = Clock { now },
+        registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
+        tenantPolicyEnabled = enabled,
+        assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ ->
+            if (failNext) {
+                failNext = false
+                error("Sollzustand nicht erreichbar")
+            }
+            reported += identityIds
+        },
+    )
+
+    private fun connect() = DriverManager.getConnection(url)
+
+    private fun seed(): UUID = composition(false).use { setup ->
+        lookup.register(tenant)
+        setup.unitOfWork.execute(TransactionScope.Installation) {
+            setup.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
+        }
+        setup.unitOfWork.execute(scope) {
+            records.insert(it, tenant, "iam_principal_state", Record(mapOf(
+                "revision" to TypedValue.Integer(0), "had_person" to TypedValue.Bool(false),
+            )))
+            records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
+        }
+        val own = setup.commands.create(operatorContext, ObjectCreation("seed-own", "identity",
+            mapOf("x_department" to text("vertrieb")))).objectId
+        setup.unitOfWork.execute(scope) { tx ->
+            val values = mapOf(
+                "name" to text("berichte"), "description" to text("Berichte lesen"),
+                "permissions" to ObjectValue.TextList(listOf(Basiskomposition.REPORTS_READ)),
+                "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
+                "approvalRequired" to TypedValue.Bool(false), "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
+                "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+            )
+            val version = checkNotNull(registry.snapshot("role")).version
+            objects.insert(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
+            records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(operator).fields + mapOf(
+                "link_id" to RecordValue.Uuid(UUID.randomUUID()), "identity_id" to RecordValue.Uuid(own),
+                "version" to TypedValue.Integer(1), "key_id" to text("active"),
+                "principal_key" to text(lookup.digest(tenant, operator, "active")),
+            )))
+        }
+        own
+    }
+
+    private fun submit(app: Basiskomposition, bytes: ByteArray) {
+        val stand = app.rules.submit(operatorContext, bytes, signing.nachweis(tenant, bytes)).stand
+        app.rules.activate(operatorContext, stand.packageId, stand.version, stand.digest)
+    }
+
+    /** Legt eine Identität mit [department] an; [context] ist der auslösende Principal. */
+    fun create(context: SecurityContext, department: String, command: String): UUID =
+        app.commands.create(context, ObjectCreation(command, "identity", mapOf("x_department" to text(department))))
+            .objectId
+
+    /** Setzt die Abteilung von [identity]; [context] ist der auslösende Principal. */
+    fun move(context: SecurityContext, identity: UUID, department: String, command: String) =
+        update(context, identity, "x_department", department, command)
+
+    private fun update(context: SecurityContext, identity: UUID, attribute: String, value: String, command: String) {
+        val version = app.unitOfWork.execute(scope) { tx ->
+            checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
+        }
+        app.commands.update(context, ObjectUpdate(command, "identity", identity, version, mapOf(attribute to text(value))))
+    }
+
+    /** Führt fällige Schritte aus, bis keiner mehr fällig ist. */
+    fun drain() {
+        repeat(DRAIN_LIMIT) {
+            if (app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed == 0) return
+        }
+        error("Schritte enden nicht")
+    }
+
+    /**
+     * Setzt die Instanz [definition] zu [subject] auf ihren Schritt [step] zurück und lässt ihn erneut laufen: derselbe
+     * Schritt mit derselben `commandId`.
+     */
+    fun repeat(definition: String, subject: UUID, step: String) {
+        val instance = query("SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = " +
+            "'$definition' AND subject_id = '$subject'") { UUID.fromString(it.getString(1)) }.single()
+        app.unitOfWork.execute(scope) { tx ->
+            check(records.update(tx, tenant, "blf_process_instance", listOf(RecordValue.Uuid(instance)),
+                Record(mapOf("current_step" to text(HOLD))),
+                Record(mapOf("current_step" to text(step), "wait_until" to null,
+                    "next_run_at" to RecordValue.DateTime(now))))) { "Instanz wartet nicht" }
+        }
+        drain()
+    }
+
+    /** Prüft [change] mit dem Rechtevergleich der Komposition und den Handelnden [actors] in eigener Transaktion. */
+    fun checkRights(change: RightsChange, actors: List<ActorRecord> = emptyList()): RightsCheck {
+        val guard = checkNotNull(app.rightsChangeGuard)
+        return app.unitOfWork.execute(scope) { tx -> guard.check(tx, guard.open(tx, tenant), change, actors) }
+    }
+
+    /** Der Urhebereintrag des Principals, dessen Zuordnung auf [own] zeigt. */
+    val operatorRecord = ActorRecord(operator.issuer, operator.principalId, identityId = own, personId = own)
+
+    /** Rückt die Uhr über den Backoff eines Versuchs. */
+    fun advance() {
+        now = now.plus(Duration.ofHours(1))
+    }
+
+    data class Assignment(val identity: UUID, val state: String, val endReason: String?, val origin: String)
+
+    data class Instance(val definition: String, val subject: UUID, val status: String, val attempts: Long)
+
+    data class Audit(val outcome: String, val reason: String?, val transition: String?)
+
+    /** Zuweisungen, Relationen, Ereignisse, Audit, Instanzen und `assignmentRevision` des Mandanten. */
+    data class State(
+        val assignments: List<Assignment>,
+        val relations: List<UUID>,
+        val events: List<String>,
+        val audits: List<Audit>,
+        val instances: List<Instance>,
+        val revisions: Map<UUID, Long>,
+    )
+
+    fun state(): State = State(
+        query("SELECT identity_id, state, end_reason, origin_kind FROM iam_role_assignment WHERE tenant_id = ? " +
+            "ORDER BY assignment_id") {
+            Assignment(UUID.fromString(it.getString(1)), it.getString(2), it.getString(3), it.getString(4))
+        },
+        query("SELECT target_id FROM rel_role_assignment WHERE tenant_id = ? ORDER BY target_id") {
+            UUID.fromString(it.getString(1))
+        },
+        query("SELECT body FROM blf_outbox WHERE tenant_id = ? AND type = 'RoleAssignmentChanged.v1' " +
+            "ORDER BY occurred_at, event_id") { it.getString(1) },
+        query("SELECT outcome, reason_code, governance FROM blf_audit WHERE tenant_id = ? " +
+            "AND action = 'ROLE_ASSIGNMENT_CHANGE' ORDER BY sequence") {
+            Audit(it.getString(1), it.getString(2), it.getString(3)?.let { g -> TRANSITION.find(g)?.groupValues?.get(1) })
+        },
+        query("SELECT definition_id, subject_id, status, step_attempts FROM blf_process_instance WHERE tenant_id = ? " +
+            "ORDER BY definition_id, subject_id, status") {
+            Instance(it.getString(1), UUID.fromString(it.getString(2)), it.getString(3), it.getLong(4))
+        },
+        query("SELECT identity_id, revision FROM iam_assignment_revision WHERE tenant_id = ?") {
+            UUID.fromString(it.getString(1)) to it.getLong(2)
+        }.toMap(),
+    )
+
+    private fun <T> query(sql: String, read: (java.sql.ResultSet) -> T): List<T> = connect().use { connection ->
+        connection.prepareStatement(sql).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
+        }
+    }
+
+    override fun close() = app.close()
+
+    companion object {
+        val ROLE: UUID = Basiskomposition.ROLLE_BERICHTE
+        const val PACKAGE = "prozessrolle"
+        const val HOLD = "halten"
+        private const val DRAIN_LIMIT = 20
+        private val TRANSITION = Regex("\"transition\":\"([A-Z_]+)\"")
+        private val registry = Basiskomposition.registry(listOf(ProzessRechteTypes))
+        fun schema() = Referenzschema.registry(registry)
+
+        private fun text(value: String) = TypedValue.Text(value)
+
+        /**
+         * Modell: Paketsteuerung und Identitäten für alle; `object.delete` an Identitäten verboten mit [forbidden].
+         * Ist [forbidden] nicht `reports.read`, erlaubt `lesen` Inhabern von `reports.read` das Lesen von Identitäten.
+         */
+        fun model(forbidden: String): ByteArray {
+            fun rule(id: String, actions: List<String>, resource: Any, effect: String = "ALLOWANCE") =
+                mapOf("ruleId" to id, "effect" to effect, "actions" to actions, "resource" to resource)
+            val identity = mapOf("typeId" to "identity")
+            val rules = listOf(
+                rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
+                rule("write", listOf("object.create", "object.update", "attribute.write", "object.read"), identity),
+                rule("verbot", listOf("object.delete"), identity, "PROHIBITION") + ("permission" to forbidden),
+            ) + listOfNotNull((rule("lesen", listOf("object.read"), identity) +
+                ("permission" to Basiskomposition.REPORTS_READ)).takeIf { forbidden != Basiskomposition.REPORTS_READ })
+            val objectId = "00000000-0000-0000-0000-000000000300"
+            val case = mapOf("caseId" to "write", "expected" to "ALLOW",
+                "state" to mapOf("objects" to listOf(identity + mapOf("objectId" to objectId, "attributes" to
+                    mapOf("x_department" to "vertrieb")))),
+                "request" to mapOf(
+                    "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
+                    "action" to "object.update", "resource" to identity + mapOf("kind" to "OBJECT", "objectId" to objectId),
+                ))
+            val policy = mapOf("rules" to rules, "testCases" to listOf(case), "protectedAttributes" to emptyList<String>())
+            return CanonicalJson.write(mapOf(
+                "formatVersion" to "1", "packageId" to "prozess-policy", "version" to "1", "policyModel" to policy,
+            )).toByteArray()
+        }
+
+        /**
+         * Die Regel `in_berichte` und die Prozesse des Referenzpakets 1.1.0, ohne berechnetes Attribut. Mit [hold] folgt
+         * jedem Befehl der Zeitgeberschritt [HOLD] über einen Tag.
+         */
+        fun processes(hold: Boolean): ByteArray {
+            val source = String(Basiskomposition.anzeigenameMitRolle())
+            val start = source.indexOf("    {\n      \"ruleId\": \"display_name\"")
+            val end = source.indexOf("    {\n      \"ruleId\": \"in_berichte\"")
+            check(start in 0 until end) { "Aufbau des Referenzpakets geändert" }
+            val text = (source.substring(0, start) + source.substring(end))
+                .replace("\"packageId\": \"anzeigename\"", "\"packageId\": \"$PACKAGE\"")
+                .replace("\"version\": \"1.1.0\"", "\"version\": \"1.0.0\"")
+            if (!hold) return text.toByteArray()
+            val pkg = entries(JsonReader.read(text))
+            val processes = (pkg["processes"] as List<*>).map { process ->
+                val fields = entries(process)
+                val steps = (fields["steps"] as List<*>).map { step ->
+                    val entry = entries(step)
+                    if (entry["type"] == "APPLY_COMMAND") entry + ("next" to HOLD) else entry
+                } + mapOf("stepId" to HOLD, "type" to "WAIT_FOR_TIMER", "durationSeconds" to "86400", "next" to "END")
+                fields + ("steps" to steps)
+            }
+            return CanonicalJson.write(pkg + ("processes" to processes)).toByteArray()
+        }
+
+        private fun entries(value: Any?): Map<String, Any?> =
+            (value as Map<*, *>).entries.associate { (key, entry) -> key as String to entry }
+    }
+}
+
+private object ProzessRechteTypes : TypeModuleProvider {
+    override val types = listOf(Role::class.java)
+}

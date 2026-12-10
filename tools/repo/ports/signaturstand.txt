@@ -1657,13 +1657,16 @@ datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Id
 package io.github.pt9912.openiam.iam.api
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import java.time.Instant
 import java.util.UUID
 enum class DirectoryState { PLANNED, ACTIVE, DISABLED, DELETED }
 enum class DirectoryReason { LEFT, TEMPORARY_ABSENCE, SECURITY_HOLD }
 data class DirectoryLifecycle(val state: DirectoryState, val reason: DirectoryReason?)
+data class DirectoryAssignee( val kind: IdentityKind, val lifecycle: DirectoryLifecycle, val everActive: Boolean, val responsibleEffective: Boolean, )
 interface IdentityDirectory {
 fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID): DirectoryLifecycle?
 fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String>
+fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): DirectoryAssignee?
 }
 datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentityLifecyclePort.kt
 package io.github.pt9912.openiam.iam.api

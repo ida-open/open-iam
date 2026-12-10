@@ -297,9 +297,11 @@ Nicht zugesagt ist:
 | `timeoutSeconds` (`WAIT_FOR_EVENT`), `durationSeconds` (`WAIT_FOR_TIMER`) | 1 bis 315360000 |
 
 `retryPolicy` und `timeoutPolicy` gelten je Schritt für `EVALUATE_RULE`, `APPLY_COMMAND`, `EMIT_EVENT` und
-`INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Läuft `timeoutSeconds` ab, ohne dass das erwartete
-Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder unbekanntes Feld, ein Sprung nach hinten oder eine
-Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
+`INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Ausgenommen sind zwei Abweisungen eines Befehls:
+`OWN_ADVANTAGE_REJECTED` (der Befehl wirkte zu Gunsten einer auslösenden Person) und `CAUSES_MISSING` (die
+Urheber sind unbekannt). Beide führen die Instanz ohne Wiederholung nach `FAILED`. Läuft `timeoutSeconds` ab, ohne
+dass das erwartete Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder unbekanntes Feld, ein Sprung nach
+hinten oder eine Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
 
 ## Nachschlagen: Befehle eines Prozesses
 

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.access
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -30,6 +31,24 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import io.github.pt9912.openiam.blf.api.AssignmentState
+import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.PlannedAssignmentChange
+import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.iam.api.AssignmentRevision
+import io.github.pt9912.openiam.iam.api.DirectoryAssignee
+import io.github.pt9912.openiam.iam.api.DirectoryReason
+import io.github.pt9912.openiam.iam.api.DirectoryState
+import io.github.pt9912.openiam.iam.api.IdentityDirectory
+import io.github.pt9912.openiam.iam.api.IdentityKind
 import java.time.Instant
 import java.util.UUID
 
@@ -37,22 +56,34 @@ import java.util.UUID
  * Zuweisungsschranke (SPEC-309 Nr. 3) im Umfang der Befehle eines Prozesses: [assign] (`ASSIGN_ROLE`, Herkunft `RULE`)
  * und [end] (`END_ASSIGNMENT`, Ende mit `REVOKED`), je in der Transaktion des Schritts (SPEC-401 Nr. 3).
  *
- * Zuweisen: Die Zeile der Identität wird gesperrt, sodass Änderungen an den Zuweisungen einer Identität nacheinander
- * laufen. Geprüft wird in dieser Reihenfolge: die Identität besteht (`IDENTITY_NOT_ASSIGNABLE`), die Rolle besteht
- * (`OBJECT_NOT_FOUND`), die Rolle verlangt keine Genehmigung (`approval_required`, sonst `ROLE_APPROVAL_REQUIRED`),
- * es besteht keine nicht beendete Zuweisung der Rolle (sonst `NO_EFFECT`). Eine Abweisung ist [CommandRejected] mit dem
- * Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`. Beenden trifft allein eine nicht beendete Zuweisung mit Herkunft
- * `RULE` aus dem Paket des Prozesses (SPEC-401 Nr. 1 b)), sonst `NO_EFFECT`. Jedes Ereignis trägt in `governance`
- * Identität und Rolle und `transition` (`CREATE` beim Zuweisen, auch bei einer Abweisung, `END` beim Beenden mit
- * `endReason` `REVOKED`), bei einer Wirkung die Zuweisung; die übrigen Felder nach SPEC-314 Nr. 4 b) fehlen.
+ * Zuweisen: Ein `CauseSet` mit `unknown` ist `CAUSES_MISSING` (SPEC-402 Nr. 8). Sonst nimmt die Schranke den Zähler der
+ * Zuordnungen ([people]) und erhöht die `assignmentRevision` der Identität und ihrer Person ([revision], a)). Geprüft
+ * wird in dieser Reihenfolge: die Identität ist im Mandanten bekannt (`OBJECT_NOT_FOUND`), weder `DELETED` noch
+ * `DISABLED` mit `LEFT`, als Dienstidentität mit wirksamer Verantwortlicher (b), `IDENTITY_NOT_ASSIGNABLE`); die Rolle
+ * besteht (`OBJECT_NOT_FOUND`) und nennt die Art in `identityKinds` (c), `IDENTITY_KIND_NOT_ALLOWED`); sie verlangt
+ * keine Genehmigung (d), `ROLE_APPROVAL_REQUIRED`). Danach h): Gehört die Identität zur Person eines auslösenden
+ * Urhebers, ist das `OWN_ADVANTAGE_REJECTED`, auch bei bestehender Zuweisung. Auslösend ist jeder Eintrag ohne `onlyBy`
+ * der Art `ACTIVATION` oder `TARGET_CHANGE` (SPEC-402 Nr. 9 e) und g)). Eine bestehende nicht beendete Zuweisung der
+ * Rolle ergibt danach `NO_EFFECT` (e)). Eine neue Zuweisung ist `SCHEDULED` ohne Relation, solange die Identität nie
+ * `ACTIVE` war, sonst `ACTIVE` mit Relation (Nr. 2).
  *
- * Jede Wirkung schreibt gemeinsam die Zuweisung in `iam_role_assignment`, die Relation `role_assignment` (sie besteht,
- * solange die Zuweisung `ACTIVE` ist), `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1` und die Meldung an
- * [desiredState] (SPEC-309 Nr. 3, SPEC-451 Nr. 6).
+ * Beenden trifft allein eine nicht beendete Zuweisung mit Herkunft `RULE` aus dem Paket des Prozesses (SPEC-401
+ * Nr. 1 b)), sonst `NO_EFFECT`. Ist [rights] gebunden, öffnet die Schranke die Prüfung vor `assignmentRevision` und
+ * prüft das Beenden im Kontext `PROCESSING` mit den auslösenden Urhebereinträgen als Handelnde (SPEC-309 Nr. 5,
+ * SPEC-386 Nr. 3 und Nr. 7 b)); eine Abweisung trägt den Code der Prüfung. Jede Abweisung ist [CommandRejected] mit
+ * dem Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`; sie schreibt nichts außer der `assignmentRevision`, die mit der
+ * Transaktion des Schritts zurückgeht.
  *
- * Grenze: ohne `assignmentRevision`, Lebenszyklus, `identityKinds`, Mehrnutzer- und Service-Account-Rechte, Gültigkeit
- * und Höchstdauer, Funktionstrennung, auslösende Personen und Ausnahmen (SPEC-309 Nr. 3 a) bis c), f) bis j)); eine
- * Zuweisung ist sofort `ACTIVE`.
+ * Jedes Ereignis trägt in `governance` Identität und Rolle und `transition` (`CREATE` beim Zuweisen, auch bei einer
+ * Abweisung, `END` beim Beenden mit `endReason` `REVOKED`), bei einer Wirkung die Zuweisung; die übrigen Felder nach
+ * SPEC-314 Nr. 4 b) fehlen. Jede Wirkung schreibt gemeinsam die Zuweisung in `iam_role_assignment`, die Relation
+ * `role_assignment` (sie besteht, solange die Zuweisung `ACTIVE` ist), `ROLE_ASSIGNMENT_CHANGE`,
+ * `RoleAssignmentChanged.v1` und die Meldung an [desiredState] (SPEC-309 Nr. 3, SPEC-451 Nr. 6).
+ *
+ * Grenze: ohne Mehrnutzer- und Service-Account-Rechte, Gültigkeit und Höchstdauer, Funktionstrennung und Ausnahmen
+ * (SPEC-309 Nr. 3 d) mit Nr. 8, f), g), j)); `onlyBy` der Art `OWN_ASSIGNMENT` zählt als auslösend. h) vergleicht die
+ * heutige Person der Identität, nicht die beim Auslösen. Ein Beenden mit `unknown` läuft ohne die Bedingungen nach
+ * SPEC-402 Nr. 8 zu Verboten, Konten und Zuordnungen.
  */
 class AssignmentGate(
     private val objects: ObjectStore,
@@ -62,6 +93,10 @@ class AssignmentGate(
     private val audit: AuditWriter,
     private val desiredState: DesiredStateParticipant,
     private val clock: Clock,
+    private val directory: IdentityDirectory,
+    private val revision: AssignmentRevision,
+    private val people: AssignmentPeople,
+    private val rights: RightsChangeGuard? = null,
     private val ids: () -> UUID = UUID::randomUUID,
 ) {
     val assign: ProcessCommandHandler = Handler(ASSIGN_ROLE_DECLARATION, ::assign)
@@ -87,54 +122,120 @@ class AssignmentGate(
     }
 
     private fun assign(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): CommandResult {
-        objects.find(tx, context.tenantId, IDENTITY, identityId, forUpdate = true)
-            ?: throw rejected(context, identityId, roleId, "IDENTITY_NOT_ASSIGNABLE")
+        val reject = { code: String -> rejected(context, identityId, roleId, code) }
+        if (context.causes.unknown) throw reject("CAUSES_MISSING")
+        people.lock(tx, context.tenantId)
+        serialize(tx, context, identityId)
+        val now = clock.now()
+        val assignee = directory.assignee(tx, context.tenantId, identityId, now)
+        val identity = objects.find(tx, context.tenantId, IDENTITY, identityId, forUpdate = true)
+        if (assignee == null && identity == null) throw reject("OBJECT_NOT_FOUND")
+        if (assignee == null || identity == null || !assignable(assignee)) throw reject("IDENTITY_NOT_ASSIGNABLE")
         val role = objects.find(tx, context.tenantId, ROLE, roleId, forUpdate = false)
-            ?: throw rejected(context, identityId, roleId, "OBJECT_NOT_FOUND")
-        if (role.properties[APPROVAL_REQUIRED] != TypedValue.Bool(false))
-            throw rejected(context, identityId, roleId, "ROLE_APPROVAL_REQUIRED")
+            ?: throw reject("OBJECT_NOT_FOUND")
+        if (assignee.kind.name !in identityKinds(role)) throw reject("IDENTITY_KIND_NOT_ALLOWED")
+        if (attribute(role, "approvalRequired", APPROVAL_REQUIRED) != TypedValue.Bool(false))
+            throw reject("ROLE_APPROVAL_REQUIRED")
+        if (triggeredBy(tx, context, identityId)) throw reject("OWN_ADVANTAGE_REJECTED")
         if (live(tx, context, identityId, roleId) != null) return CommandResult(CommandResult.Outcome.NO_EFFECT)
         val assignmentId = ids()
-        val now = clock.now()
-        records.insert(
-            tx,
-            context.tenantId,
-            TABLE,
-            Record(
-                mapOf(
-                    "assignment_id" to text(assignmentId),
-                    "identity_id" to text(identityId),
-                    "role_id" to text(roleId),
-                    "valid_from" to TypedValue.Text(now.toString()),
-                    "state" to TypedValue.Text(ACTIVE),
-                    "end_reason" to null,
-                    "origin_kind" to TypedValue.Text(RULE),
-                    "origin_package_id" to TypedValue.Text(context.process.packageId),
-                    "origin_definition_id" to TypedValue.Text(context.process.definitionId),
-                    "origin_rule_package_version" to TypedValue.Text(context.process.definitionVersion),
-                    "origin_decision_id" to TypedValue.Text(context.decisionId?.toString() ?: context.commandId),
-                    "origin_causes" to TypedValue.Text(CauseSetCodec.write(context.causes)),
-                    "live_key" to TypedValue.Text(liveKey(identityId, roleId)),
-                    "version" to TypedValue.Integer(1),
-                ),
-            ),
-        )
-        relations.insert(
-            tx,
-            context.tenantId,
-            RelationInstance(context.tenantId, assignmentId, ROLE_ASSIGNMENT, roleId, identityId, 1),
-        )
-        changed(tx, context, Change(assignmentId, identityId, roleId, ACTIVE, 1, now, CREATE))
+        val state = if (assignee.everActive) ACTIVE else SCHEDULED
+        records.insert(tx, context.tenantId, TABLE, created(context, assignmentId, identityId, roleId, state, now))
+        if (state == ACTIVE) {
+            relations.insert(
+                tx,
+                context.tenantId,
+                RelationInstance(context.tenantId, assignmentId, ROLE_ASSIGNMENT, roleId, identityId, 1),
+            )
+        }
+        changed(tx, context, Change(assignmentId, identityId, roleId, state, 1, now, CREATE))
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
 
+    private fun created(
+        context: ProcessCommandContext,
+        assignmentId: UUID,
+        identityId: UUID,
+        roleId: UUID,
+        state: String,
+        now: Instant,
+    ) = Record(
+        mapOf(
+            "assignment_id" to text(assignmentId),
+            "identity_id" to text(identityId),
+            "role_id" to text(roleId),
+            "valid_from" to TypedValue.Text(now.toString()),
+            "state" to TypedValue.Text(state),
+            "end_reason" to null,
+            "origin_kind" to TypedValue.Text(RULE),
+            "origin_package_id" to TypedValue.Text(context.process.packageId),
+            "origin_definition_id" to TypedValue.Text(context.process.definitionId),
+            "origin_rule_package_version" to TypedValue.Text(context.process.definitionVersion),
+            "origin_decision_id" to TypedValue.Text(context.decisionId?.toString() ?: context.commandId),
+            "origin_causes" to TypedValue.Text(CauseSetCodec.write(context.causes)),
+            "live_key" to TypedValue.Text(liveKey(identityId, roleId)),
+            "version" to TypedValue.Integer(1),
+        ),
+    )
+
+    /** Erhöht die `assignmentRevision` der Identität und, ist sie eine andere, der Identität ihrer Person (a)). */
+    private fun serialize(tx: Transaction, context: ProcessCommandContext, identityId: UUID) {
+        val persons = directory.personIds(tx, context.tenantId, identityId).map(UUID::fromString)
+        revision.advance(tx, context.tenantId, (listOf(identityId) + persons).distinct())
+    }
+
+    /** b): `PLANNED` ist zuweisbar; eine Dienstidentität verlangt eine wirksame Verantwortliche. */
+    private fun assignable(assignee: DirectoryAssignee): Boolean {
+        val lifecycle = assignee.lifecycle
+        val gone = lifecycle.state == DirectoryState.DELETED ||
+            lifecycle.state == DirectoryState.DISABLED && lifecycle.reason == DirectoryReason.LEFT
+        return !gone && (assignee.kind == IdentityKind.PERSON || assignee.responsibleEffective)
+    }
+
+    /** `identityKinds` der Rolle; ohne Angabe `[PERSON]` (SPEC-308 Nr. 1). */
+    private fun identityKinds(role: ObjectInstance): List<String> =
+        (role.properties["identityKinds"] as? ObjectValue.TextList)?.values ?: listOf(IdentityKind.PERSON.name)
+
+    /** h): Ein für die Identität auslösender Urheber gehört zu ihrer Person. */
+    private fun triggeredBy(tx: Transaction, context: ProcessCommandContext, identityId: UUID): Boolean =
+        triggering(context).any { people.belongs(tx, context.tenantId, it, identityId) }
+
+    /**
+     * Die für jede Identität auslösenden Urhebereinträge: ohne `onlyBy` `ACTIVATION` oder `TARGET_CHANGE` (SPEC-402
+     * Nr. 9 e) und g)). Zuweisen und Beenden lesen dieselbe Auswahl.
+     */
+    private fun triggering(context: ProcessCommandContext): List<ActorRecord> =
+        context.causes.actors.filter { it.onlyBy !is OnlyBy.Activation && it.onlyBy !is OnlyBy.TargetChange }
+
     private fun end(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): CommandResult {
+        val handle = rights?.open(tx, context.tenantId)
+        if (handle == null) people.lock(tx, context.tenantId)
+        serialize(tx, context, identityId)
         val assignment = live(tx, context, identityId, roleId)
             ?.takeIf { it.fields["origin_kind"] == TypedValue.Text(RULE) }
             ?.takeIf { it.fields["origin_package_id"] == TypedValue.Text(context.process.packageId) }
             ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
         val assignmentId = UUID.fromString((assignment.fields.getValue("assignment_id") as TypedValue.Text).value)
         val version = (assignment.fields.getValue("version") as TypedValue.Integer).value
+        val validFrom = Instant.parse((assignment.fields.getValue("valid_from") as TypedValue.Text).value)
+        val state = (assignment.fields.getValue("state") as TypedValue.Text).value
+        if (handle != null) {
+            val before = AssignmentState(identityId, roleId.toString(), validFrom, validTo(assignment), ended = false)
+            val change = RightsChange(
+                clock.now(), RightsCheckContext.PROCESSING, PlannedChange(emptyList(), emptyList()), emptyList(),
+                listOf(PlannedAssignmentChange(assignmentId.toString(), before, before.copy(ended = true))),
+                emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
+            )
+            val check = checkNotNull(rights).check(tx, handle, change, triggering(context))
+            if (check is RightsCheck.Reject) {
+                val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), version)
+                val governance = Governance(
+                    END, identityId = identityId.toString(), roleId = roleId.toString(),
+                    assignmentId = assignmentId.toString(),
+                )
+                throw CommandRejected(check.code.name, event(context, ref, governance, "REJECTED", check.code.name))
+            }
+        }
         val ended = records.update(
             tx,
             context.tenantId,
@@ -151,13 +252,17 @@ class AssignmentGate(
             ),
         )
         check(ended) { "Zuweisung änderte sich trotz Sperre" }
-        check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) {
-            "Relation der Zuweisung fehlt"
+        if (state == ACTIVE) {
+            check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) {
+                "Relation der Zuweisung fehlt"
+            }
         }
-        val validFrom = Instant.parse((assignment.fields.getValue("valid_from") as TypedValue.Text).value)
         changed(tx, context, Change(assignmentId, identityId, roleId, ENDED, version + 1, validFrom, END, REVOKED))
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
+
+    private fun validTo(assignment: Record): Instant? =
+        (assignment.fields["valid_to"] as RecordValue.DateTime?)?.value
 
     /** Die nicht beendete Zuweisung der Rolle an die Identität, gesperrt (SPEC-309 Nr. 1 b)). */
     private fun live(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): Record? =
@@ -266,6 +371,13 @@ class AssignmentGate(
 
     private fun text(id: UUID) = TypedValue.Text(id.toString())
 
+    /**
+     * Wert eines Attributs der Rolle: Der registrierte Objektspeicher nennt es beim Attributnamen, der Speicher ohne
+     * Registry bei der Spalte.
+     */
+    private fun attribute(role: ObjectInstance, name: String, column: String): ObjectValue? =
+        role.properties[name] ?: role.properties[column]
+
     private fun liveKey(identityId: UUID, roleId: UUID) = "$identityId|$roleId"
 
     companion object {
@@ -290,13 +402,14 @@ class AssignmentGate(
         const val IDENTITY = "identity"
         const val ROLE = "role"
 
-        /** Spalte des Attributs `approvalRequired` (SPEC-253 Nr. 10 a)). */
+        /** Spalte des Attributs `approvalRequired` (SPEC-253 Nr. 10 a)) im Objektspeicher ohne Registry. */
         const val APPROVAL_REQUIRED = "approval_required"
 
         /** Handelnder eines Befehls aus einem Prozess im Systemkontext (SPEC-401 Nr. 3 a)). */
         val PROCESS_ACTOR = Actor("system", "process")
 
         private const val ACTIVE = "ACTIVE"
+        private const val SCHEDULED = "SCHEDULED"
         private const val ENDED = "ENDED"
         private const val CREATE = "CREATE"
         private const val END = "END"
