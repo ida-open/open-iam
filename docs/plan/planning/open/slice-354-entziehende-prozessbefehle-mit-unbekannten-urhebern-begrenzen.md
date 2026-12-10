@@ -40,7 +40,7 @@ nennt (SPEC-402 Nr. 8, [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berec
 steht im selben Satz und wird mitgeprüft.
 
 Zuerst die Spezifikation, nach dem Entscheidungsvermerk des Architects zu F-2 in
-[slice-300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) §3:
+[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) §3:
 
 - der Vertrag des Guards (SPEC-388 Nr. 1): Die Verbote kennt allein der Guard, und `RightsChange` führt kein
   `unknown`. Empfehlung des Architects: Die Schranke übergibt dem Guard `unknown`, die Verbote bleiben in `blf-policy`.
@@ -107,7 +107,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Start des Slice, der den ersten Erzeuger eines `CauseSet` mit `unknown` baut; der
 Planner jenes Slice setzt diesen davor. Abhängigkeit:
-[slice-300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
+[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

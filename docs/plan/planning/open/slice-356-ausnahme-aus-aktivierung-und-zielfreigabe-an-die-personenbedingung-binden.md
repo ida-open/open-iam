@@ -42,7 +42,7 @@ dieselbe Auswahl lesen.
 Heute ist die Bedingung unerreichbar: Kein Hauptquelltext setzt `onlyBy` `ACTIVATION` oder `TARGET_CHANGE`; die
 Aktivierung eines Regelpakets bildet ihre Einträge ohne `onlyBy`. Die Auswahl `triggering` in `AssignmentGate` nimmt
 beide Arten aber ohne die Bedingung aus, und ihr KDoc nennt Nr. 9 e) als erfüllt (Verifikation von
-[slice-300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md), V-2).
+[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md), V-2).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -103,7 +103,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Start des Slice, der als erster `onlyBy` `ACTIVATION` oder `TARGET_CHANGE`
 schreibt; jener Slice landet nicht vor diesem. Kandidat ist
 [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md). Abhängigkeit:
-[slice-300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
+[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

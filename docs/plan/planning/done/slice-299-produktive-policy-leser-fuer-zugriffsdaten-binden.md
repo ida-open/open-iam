@@ -191,7 +191,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-299.md).
 - **Folge-Slices:**
   [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-  [Slice 300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
+  [Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
 - **Risiken aus §6:** Die PostgreSQL-Fälle belegen die getrennte Gültigkeitsprüfung von Rolle und
   Vormerkung sowie die erkennbare Störung einer Datenquelle.
 

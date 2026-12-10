@@ -42,7 +42,7 @@ betroffenen Identität; SPEC-348 Nr. 4 verlangt, dass ein Bezug auf einen Betrof
 Instanz nennt SPEC-402 Nr. 7 allein `causes`, und die zugewiesene Identität steht oft erst mit den Befehlsfeldern des
 Schritts fest. Für eine Dienstidentität ist die Person das Ziel von `identity_responsible`, und das hält heute keine
 Datenquelle mit Stand fest (Entscheidungsvermerk des Architects zu F-3 in
-[slice-300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) §3).
+[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) §3).
 
 Bis zu diesem Slice vergleicht die Schranke die Personen des Urhebers (beim Auslösen festgehalten und heute) mit der
 heutigen Person der Identität. Offen ist allein eine Dienstidentität, deren Verantwortliche zwischen Auslösen und
@@ -100,7 +100,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Start des Slice, der Benennung und Wegfall einer Verantwortlichen produktiv
 schreibt, spätestens Start von `wave-005-iam`. Abhängigkeit:
-[slice-300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
+[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
