@@ -49,7 +49,7 @@ einer Rolle über die produktiven Prozessbefehle.
   Anwendbare Funktionstrennung bleibt gemäß SPEC-314 Nr. 1 wirksam.
 - Der erste Writer mit Gültigkeitsende, dessen `RoleAssignmentChanged.v1.validTo?`-Nachweis (CO-008 R-44)
   und direkte IAM-Schreibports folgen in W5. Die breite Ablösung von `GrantPolicy` trägt
-  [Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
 ## 2. Definition of Done
 
@@ -154,7 +154,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** offen bis zur Closure.
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** [Slice 073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+- **Folge-Slices:** [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
