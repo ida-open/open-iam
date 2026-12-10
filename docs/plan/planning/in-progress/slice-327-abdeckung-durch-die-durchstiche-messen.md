@@ -20,7 +20,7 @@ ein Werkzeug der Entwicklung, keine Zusage an den Auftraggeber.
 **Berührte Spec-Stellen:** `specification.md` §7 (Festlegungen der Harness-Werkzeuge; neue `SPEC-<NNN>` neben
 `SPEC-537`) · `SPEC-537` Anm. 8 (Adressierung) · `SPEC-024`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Zweig `slice-327`).
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-10.
 
