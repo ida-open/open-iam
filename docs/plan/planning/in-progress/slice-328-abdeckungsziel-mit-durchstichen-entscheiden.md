@@ -81,7 +81,7 @@ Folge-ADR nennt diese Kosten bei Frage d) (F-8 in `2026-12-10-slice-327-code.md`
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
 
 **Grundlage** ist der erste Bericht von `make durchstich-abdeckung` aus
-[slice-327](../in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md), `bericht.tsv` im Verzeichnis
+[slice-327](../done/slice-327-abdeckung-durch-die-durchstiche-messen.md), `bericht.tsv` im Verzeichnis
 `durchstiche` der Belege zu [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
 (Stand `0999b2e7d`, mit dem Merge `f1dc964a1` auf `main`). Zeilen, zusammen mit den Durchstichen gegen
 `make test` allein: Jedes Modul mit Hauptcode liegt zusammen über 80 % außer `open-iam-api` (71,9 % gegen 71,7 %, die

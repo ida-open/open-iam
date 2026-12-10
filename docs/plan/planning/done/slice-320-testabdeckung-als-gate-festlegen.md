@@ -293,7 +293,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `sleep` ist der strengere Wert, `python3` bleibt `optional`, weil kein Gate und kein Skript unter `tools/` es ruft.
     Keine der beiden Formen lässt eine Prüfung falsch grün.
   - V-2 (Spezifikation adressiert `SPEC-537` teils mit „Nr.“, teils mit „Anm. 8“): Träger
-    [slice-327](../in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md), der neben `SPEC-537`
+    [slice-327](../done/slice-327-abdeckung-durch-die-durchstiche-messen.md), der neben `SPEC-537`
     den Eintrag der Durchstich-Messung schreibt und die Adressierung im selben Abschnitt angleicht.
   - V-3 (Datei-Tabelle in §3 ohne `docs/developer/bauen-und-testen.md` und `tools/repo/environment-inventory.txt`):
     hier festgehalten; die erste ist Doku-Update, die zweite steht unter „Nach dem Code-Review“ (F-3).
@@ -326,7 +326,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   ([F-7](../observations/BEO-ALL/umsetzung-vor-der-abloesenden-adr/evidence/slice-320.md)) · neu
   `BEO-ALL/dod-messung-auf-anderem-weg-erhoben`
   ([V-1](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/evidence/slice-320.md)).
-- **Folge-Slices:** [slice-327](../in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md) misst die
+- **Folge-Slices:** [slice-327](../done/slice-327-abdeckung-durch-die-durchstiche-messen.md) misst die
   Abdeckung durch die Durchstiche nach
   [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9
   (Folgepflicht „eigener Bau“), vorgesehen für `wave-011-testabdeckung`.
