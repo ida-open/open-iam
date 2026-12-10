@@ -31,12 +31,12 @@ angehoben; `make coverage-check` bleibt mit Stempeln in `make gates`. Die Fälle
 Spezifikation; ein Modul, dessen ungedeckte Zeilen keine Zusage tragen, bleibt mit benannter Spec-Lücke darunter, statt
 Fälle ohne Prüfung zu bekommen.
 
-Der Bericht von [slice-327](in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md) (Stand `0999b2e7d`, bis zu
-dessen Closure allein auf dem Zweig `slice-327`) zeigt: Rechnet man Durchstiche und `make test` zusammen, liegt jedes
+Der Bericht von [slice-327](in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md) (Stand
+`0999b2e7d`, mit dem Merge `f1dc964a1` auf `main`) zeigt: Rechnet man Durchstiche und `make test` zusammen, liegt jedes
 Modul mit Hauptcode über 80 % der Zeilen außer `open-iam-api` (71,9 %). Ausgeführt heißt nicht geprüft; deshalb
 zählen die Durchstiche nicht zum Ziel. Dass viele Module vor allem über die Durchstiche getestet sind, ist historisch;
-die Modul-Slices holen es mit Unit-Tests auf, und `make durchstich-abdeckung` zeigt ihnen als Diagnose, welche Zeilen
-bisher allein die Durchstiche erreichen.
+die Modul-Slices holen es mit Unit-Tests auf, und `make durchstich-abdeckung` zeigt ihnen als Diagnose je Modul, wie
+viele Zeilen die Durchstiche über `make test` hinaus erreichen.
 
 Stand der Messung allein durch `make test` am 2026-12-10 (`2352b6a44`), Zeilen: `blf-policy` 15,1 %, `blf-security`
 29,1 %, `blf-engine` 64,2 %, `blf-process` 67,6 %, `blf-catalog` 77,6 %, `blf-model` 78,2 %, `open-iam-identity` 9,6 %,
