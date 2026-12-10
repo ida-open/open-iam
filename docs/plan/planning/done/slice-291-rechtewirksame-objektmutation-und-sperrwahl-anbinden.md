@@ -47,7 +47,7 @@ abgestimmte Sperr- und Vorteilsprüfung.
   [Slice 301](../done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
   bindet die Wächter und Mitschreiber am Identity-Objektpfad. Die Access-Pflichtquellen liefert
   [Slice 299](../done/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md).
-  [Slice 300](../next/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
+  [Slice 300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
   bindet Zuweisung und Entzug im Prozess an.
 
 ## 2. Definition of Done

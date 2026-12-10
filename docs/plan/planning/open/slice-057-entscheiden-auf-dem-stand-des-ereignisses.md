@@ -149,7 +149,7 @@ Für K-1 und K-2 steht der produktive Schritt- und Warteereignispfad aus
 [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) bereit.
 Die Paketzulassung aus [Slice 313](../done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md)
 und die echten geschützten Rollenbefehle aus
-[Slice 300](../next/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) sind eingebunden.
+[Slice 300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) sind eingebunden.
 DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte

@@ -49,7 +49,7 @@ gelesenen Relation unter aktivem Modell voraus.
 - Organisationsbefehle, `IdentityPort.create` und die übrigen Wege aus SPEC-386 Nr. 2 — `wave-005-iam` mit den
   IAM-Modulen, die sie anbieten.
 - Prozessbefehle `ASSIGN_ROLE` und `END_ASSIGNMENT` —
-  [Slice 300](../next/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
+  [Slice 300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md).
 
 ## 2. Definition of Done
 

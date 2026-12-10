@@ -59,7 +59,7 @@ Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehm
 [Slice 299](../done/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md)
 liefern Principal- und Ruhenssicht sowie produktive
 Access-Quellen. [Slice 301](../done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
-bindet den geschützten Identity-Objektpfad. [Slice 300](../next/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
+bindet den geschützten Identity-Objektpfad. [Slice 300](../in-progress/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
 führt die geschützte Prozesszuweisung und den Entzug aus. Welle 004 nutzt dafür die Referenzinstallation ohne
 Governance-Antragsweg nach SPEC-314 Nr. 1.
 
