@@ -141,6 +141,20 @@ zur Versionsprüfung aus Zeile 4 der Tabelle belegt den Konflikt am geänderten 
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation): Der Wächter öffnet je Mandant; einen
 Fall über die Mandantengrenze baut dieser Slice nicht.
 
+**Beobachtete Mutationsproben.** Gefahren in einem eigenen Arbeitsbaum des committeten Stands mit
+`ObjectMutationRightsTest` und `ObjectMutationRightsOrderTest`; der unveränderte Stand ist grün.
+
+| Mutation | Ergebnis |
+|---|---|
+| `prepare` wählt immer `SHARED` | rot: Sperrwahl und alle vier Reihenfolgefälle |
+| `verify` vergleicht die Versionen nicht | rot: Abgleich der Versionen |
+| Rechteprüfung vor `MutationGuard` | rot: drei der vier Reihenfolgefälle |
+| `validateVersion` am Anfang von `applyWrite` entfällt | grün: `writer.validate` prüft die Version vor `MutationGuard` und Rechteprüfung, die Reihenfolge nach SPEC-440 Nr. 5 bleibt |
+
+Die Proben der Zeilen 3, 6 und 7 der oberen Tabelle sind nicht gefahren; ihre Fälle laufen in `make durchstich`.
+`MutationRightsModel` nennt das Ziel der Relationsregel und erlaubt das Lesen der Zielidentität, weil der Regelleser
+und die Relationsprüfung beides verlangen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
