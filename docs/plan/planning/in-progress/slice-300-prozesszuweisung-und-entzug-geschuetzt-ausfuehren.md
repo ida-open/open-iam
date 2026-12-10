@@ -218,6 +218,19 @@ Die Auswahl der Verbote im Guard (`prohibited` auf `rule.prohibited`) belegt die
 | F-8 | Zweite Modellvariante der Probe: Das Verbot nennt einen anderen Namen, eine Erlaubnis nennt `reports.read`. | PostgreSQL: Das Beenden der eigenen Zuweisung läuft durch | Filter `prohibited` entfernt |
 | F-10 | `docs/user/regelpakete.md` nennt, dass `OWN_ADVANTAGE_REJECTED` und `CAUSES_MISSING` die Instanz ohne Wiederholung nach `FAILED` führen. | — | — |
 
+**Beobachtete Mutationen der zweiten Runde.** Wegwerfbaum open-iam-mut-300 neben dem Repo auf `ba86a9163`. Je Zeile
+lief der engste Sensor, danach wurde zurückgesetzt; der Baum ist entfernt.
+
+| Nr. | Befund | Änderung am geprüften Code | Sensor | Ergebnis |
+|---|---|---|---|---|
+| F1 | F-1 | Beenden reicht alle Urhebereinträge an den Guard | `AssignmentGateTest` | rot, 1 Fall |
+| F4a | F-4 | Bedingung `planned.relations.isEmpty()` entfernt (Mutation des Reviews) | `ProzessRechtePostgresTest` | rot, Ausnahme im Kontext `PROCESSING` |
+| F4b | F-4 | Bedingung zu `identityMembership.identities` entfernt | `ProzessRechtePostgresTest` | rot, ebenso |
+| F4c | F-4 | Bedingung zu `excludedRequestId` entfernt | `ProzessRechtePostgresTest` | rot, ebenso |
+| F4d | F-4 | Bedingung zu `accessException` entfernt | `ProzessRechtePostgresTest` | rot, ebenso |
+| F5 | F-5 | Kern liest die Ablage eines Befehls nicht (`replay` immer leer) | `ProzessRechtePostgresTest` | rot, Wiederholung: `assignmentRevision` 2 statt 1 |
+| F8 | F-8 | Filter `prohibited` entfernt, jede Regel mit `permission` zählt als Verbot | `ProzessRechtePostgresTest` | rot, Erlaubnis: Zuweisung bleibt `ACTIVE` |
+
 Offen und nicht beim Implementer: F-9 (Zeitpunkte erst ab `at` in `AssignmentEndComparison`) entscheidet der Architect,
 F-11 (Sollzustandsauftrag im Durchstich durch eine Liste ersetzt) der Verifier.
 
