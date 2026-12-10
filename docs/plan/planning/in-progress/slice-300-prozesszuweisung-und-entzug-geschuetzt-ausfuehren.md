@@ -341,6 +341,15 @@ und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neu
 
 F-18 bleibt, F-19 liegt bei Verifier und Planner.
 
+**Beobachtete Mutationen der dritten Runde.** Wegwerfbaum open-iam-mut-300 neben dem Repo auf `13e8d21a9`; je Zeile
+der engste Sensor, danach zurückgesetzt; der Baum ist entfernt.
+
+| Nr. | Befund | Änderung am geprüften Code | Sensor | Ergebnis |
+|---|---|---|---|---|
+| F12a | F-12 | ohne `identityMembership.principalLinks.isEmpty()` | `ProzessRechtePostgresTest` | rot, Ausnahme (Principal-Zuordnung) |
+| F12b | F-12 | ohne `it.after?.ended == true` | `ProzessRechtePostgresTest` | rot, Verlängern |
+| F12c | F-12 | ohne `it.before?.ended == false` | `ProzessRechtePostgresTest` | rot, Ausnahme (schon beendet) |
+
 **Gelesen wurden:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h) mit „Negative
 (eigene Vorteile)“, [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), SPEC-308 Nr. 1,
