@@ -40,9 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 des Quellsatzes `durchstich` ausführen, allein und vereinigt mit den Messdateien aus `make test`, und berichtet es ohne
 Schwelle ([ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 9).
 
-Der Bericht ist die Datengrundlage, auf der
-[slice-328](../open/slice-328-abdeckungsziel-der-adapter-mit-durchstichen-entscheiden.md) entscheidet, wie
-`blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung` das Ziel von 80 % erreichen. Folge-Slice
+Der Bericht ist die Datengrundlage, auf der `slice-328` das Abdeckungsziel aller Module mit Durchstichen entscheidet,
+darunter `blf-persistence-postgresql`, `blf-archive-postgresql` und `referenzanwendung`. Folge-Slice
 von `slice-320` (Folgepflicht „eigener Bau“ der ADR).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -153,10 +152,10 @@ Entscheidung der ADR):
   Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen anderen Kopf; ein Durchstich endet nicht mit 0;
   die Messdatei eines Durchstichs fehlt oder nennt keine Klasse; die Auswertung scheitert oder meldet einen Befund; die
   Durchstiche decken zusammen keine Zeile.
-- **Einordnung.** Der Lauf ist ein Messwerkzeug nach
-  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 4 („misst, es prüft nicht“), kein
-  Target nach Nr. 1 mit Pflichtlauf an der Closure; er ersetzt die drei Pflichtläufe nach Nr. 3 nicht, weil er mit
-  Agent fährt. Diese Lesart legt der Implementer dem Operator im Bericht vor.
+- **Einordnung.** Offen: Wie sich der Lauf zu den Closure-Pflichten nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) verhält, entscheidet der Architect in
+  `slice-328` mit der Festlegung des Abdeckungsziels (Entscheid des Operators nach dem Code-Review, F-1). Bis dahin
+  gilt Nr. 3 der ADR wörtlich. Der Lauf ersetzt die drei Pflichtläufe nach Nr. 3 nicht, weil er mit Agent fährt.
 - **Spezifikation.** Neue Kennung `SPEC-540` in §7 mit eigener Anm. 9 (Gegenstand, Messung, Messdaten und Ort,
   Vereinigung, Bericht, Exit, Grenze). `SPEC-537` Anm. 8 Nr. 1 und Nr. 10 nennen den Lauf; die Verweise in `SPEC-024`
   und `SPEC-513` Anm. 6 lauten „`SPEC-537` Anm. 8 Nr. …“. Die Spezifikation nennt keine ADR und keinen Slice.
@@ -267,8 +266,9 @@ Hälften.
 außerhalb der Gate-Kette und die Spezifikation.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-10 durchgegangen. Treffer:
-`BEO-ALL/verhalten-erst-im-ganzen-weg` (1×) — ein Verhalten zeigt erst der ganze Weg; der Bericht macht sichtbar, welche
-Zeilen allein `make durchstich-ganzer-weg` erreicht. `BEO-ALL/durchstich-nach-zusammenfuehrung-unbemerkt-rot` (1×) — der
+`BEO-ALL/verhalten-erst-im-ganzen-weg` (1×) — ein Verhalten zeigt erst der ganze Weg; der Bericht nennt die drei
+Durchstiche vereinigt, welche Zeilen allein `make durchstich-ganzer-weg` erreicht, zeigt er nicht (§3, benannt statt
+gebaut). `BEO-ALL/durchstich-nach-zusammenfuehrung-unbemerkt-rot` (1×) — der
 Messlauf fährt die Durchstiche und zeigt einen solchen Bruch, ersetzt aber nicht den Lauf nach dem Zusammenführen.
 
 Alle berührten Sub-Areas GF.

@@ -169,7 +169,7 @@ coverage-fixtures: ## Die Beispiele von coverage-check in einem Lauf; passender 
 coverage-check: | test
 GATE_CHECKS += coverage-check coverage-fixtures
 
-# Abdeckung durch die Durchstiche (SPEC-540; ADR-0099 Nr. 9, ADR-0071 Nr. 4). Ein Werkzeug, kein Gate: es faehrt nach
+# Abdeckung durch die Durchstiche (SPEC-540; ADR-0099 Nr. 9). Ein Werkzeug, kein Gate: es faehrt nach
 # make test die drei Durchstiche mit dem Agent von JaCoCo und berichtet je Modul ohne Schwelle.
 .PHONY: durchstich-abdeckung
 

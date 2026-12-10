@@ -55,5 +55,3 @@ mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr
 - Das erste Element des Klassenpfads in `build/stempel/abdeckung/werkzeug` ist die Kopie von `build-logic.jar` im
   Cache von Gradle, eine interne Lage, die jedes `make test` neu schreibt. Fehlt sie bei einem einzeln gerufenen
   `make coverage-check` (Cache bereinigt, anderer Arbeitsbaum), endet das Gate mit Exit 2, nie grün.
-- Für `build-logic` und die Skripte dieses Gates gilt keine Grenze der Zeilenlänge; die Grenze von 120 Zeichen des
-  Reviews gilt allein für `src/main` unter `blf/` und `iam/`.

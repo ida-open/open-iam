@@ -8253,7 +8253,9 @@ Anm. 9: Abdeckung durch die Durchstiche.
 1. **Gegenstand:** `make durchstich-abdeckung` misst, wie viele Zeilen und Zweige der Hauptquellen jedes Projekts die
    Tests mit Testumgebung der Targets `make durchstich`, `make durchstich-keycloak` und `make durchstich-ganzer-weg`
    ausführen, allein und vereinigt mit den Messdateien aus `make test`. Es ist kein Gate, hat keine Schwelle und ist
-   nie gestempelt (SPEC-513 Anm. 6 Satz 1). Gegenstand und Zählung folgen Anm. 8 Nr. 1 und Nr. 4.
+   nie gestempelt (SPEC-513 Anm. 6 Satz 1). Gegenstand und Zählung folgen Anm. 8 Nr. 1 und Nr. 4. Seine Einordnung
+   gegenüber den Pflichtläufen der Durchstiche an der Closure ist offen und wird mit der Festlegung des
+   Abdeckungsziels entschieden; er ersetzt die Läufe der drei Targets nicht, weil er sie mit Agent fährt.
 2. **Ablauf:** Das Target läuft nach `make test` und liest dessen Herkunft, Module und Werkzeug (Anm. 8 Nr. 3). Dann
    fährt es die drei Targets nacheinander, jedes mit eigener Testumgebung, die es startet und entfernt; der erste
    Lauf mit einem Exit außer 0 beendet es.
@@ -8270,13 +8272,15 @@ Anm. 9: Abdeckung durch die Durchstiche.
    oder geändert), der Zahl der Messdateien und je Projekt mit Hauptcode einer Zeile mit Zeilen und Zweigen gesamt
    und gedeckt durch die Durchstiche, durch `make test` und vereinigt; daneben die Ausgaben der drei Auswertungen.
    Die Ausgabe nennt je Projekt eine Zeile mit den Werten in Prozent.
-7. **Exit:** 0 mit Bericht. 2 nach SPEC-121 Nr. 4, ohne `bericht.tsv`: Herkunft, Module oder Werkzeug fehlen; eine
-   Einheit der Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder nennt im Kopf nicht ihre Kennung und ihren Hash;
-   die Herkunft nennt keine Einheit; ein Target der Durchstiche endet mit einem Exit außer 0; die Messdatei eines
-   Targets fehlt oder nennt keine Klasse; eine Auswertung scheitert oder meldet einen Befund nach Anm. 8 Nr. 6; die
-   drei Auswertungen zählen für ein Projekt verschiedene Gesamtwerte; die Durchstiche decken zusammen keine Zeile.
+7. **Exit:** 0 mit Bericht. 2 nach SPEC-121 Nr. 4, ohne `bericht.tsv`: ein Aufruf mit Argument; Herkunft, Module
+   oder Werkzeug fehlen; eine Einheit der Herkunft ist nicht `PASS`, ihre Messdatei fehlt oder nennt im Kopf nicht
+   ihre Kennung und ihren Hash; die Herkunft nennt keine Einheit; ein Target der Durchstiche endet mit einem Exit außer
+   0; die Messdatei eines Targets fehlt oder nennt keine Klasse; eine Auswertung scheitert oder meldet einen Befund
+   nach Anm. 8 Nr. 6; die drei Auswertungen zählen für ein Projekt verschiedene Gesamtwerte; die Durchstiche decken
+   zusammen keine Zeile.
 8. **Grenze:** Prozesse, die ein Test der Durchstiche startet, laufen ohne Agent; ihr Code zählt nicht. Gemessen wird
-   auf der JDK, auf der die Targets fahren. Der Bericht nennt die drei Targets vereinigt, nicht je Target. Läuft das
+   auf der JDK, auf der die Targets fahren. Der Bericht nennt die drei Targets vereinigt; einen Wert je Target und die
+   Zeilen, die allein ein Target erreicht, nennt er nicht. Läuft das
    Skript ohne vorigen `make test` auf einer Herkunft eines früheren Stands, fällt eine geänderte Klasse als fremde
    Klassen-Kennung auf (Exit 2), ein geänderter Test bei unveränderten Klassen nicht.
 
