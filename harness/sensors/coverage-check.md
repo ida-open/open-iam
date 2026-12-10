@@ -5,7 +5,8 @@
 Rot heißt: Ein Modul mit Hauptcode deckt weniger Zeilen, als seine Untergrenze in `tools/repo/coverage/untergrenzen.txt`
 verlangt (Exit 1); die Ausgabe nennt Modul, Ist und Untergrenze. Exit 2 heißt Werkzeugfehler oder ungültiger
 Prüfaufbau, nie grün: Herkunft, Module, Werkzeug oder Konfiguration fehlen oder sind unlesbar, die Konfiguration
-folgt nicht ihrer Form, eine gemessene Einheit ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf,
+folgt nicht ihrer Form, ein anderes Modul als `blf-testing` und `open-iam-testing` trägt `testkit`, die Herkunft nennt
+keine Einheit, eine gemessene Einheit ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf,
 eine Messdatei ist unlesbar, eine Klassen-Kennung passt nicht zur übersetzten Klasse, eine Klasse liegt in zwei Modulen,
 ein Modul mit Hauptcode hat keinen Eintrag oder ein Eintrag kein Modul mit Hauptcode. Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Vertrag, Messdatei
@@ -31,7 +32,8 @@ Die Untergrenze ist das größte Vielfache von 5 unter dem Ist, bei einem Ist vo
 `SPEC-539` und die Konfiguration fort; Senken braucht eine ADR (`AGENTS.md` §3.6). Ergibt die Regel eine höhere
 Untergrenze als die geltende, nennt die Ausgabe sie als Hinweis, Exit 0. Die Zeile der Konfiguration und der Code-Span
 in `SPEC-539` hält der Pin `coverage-line-floor` des Moduls `pinsync` von `make docs-check` gleich. `blf-testing` und
-`open-iam-testing` tragen `testkit`: ihr `src/main` ist Testcode, sie werden berichtet, nicht geprüft.
+`open-iam-testing` tragen `testkit`: ihr `src/main` ist Testcode, sie werden berichtet, nicht geprüft. Die Menge ist
+geschlossen; `testkit` an jedem anderen Modul endet mit Exit 2, eine weitere Ausnahme braucht eine ADR.
 
 ## Beispiele
 
@@ -48,3 +50,8 @@ mit gestellter Herkunft und Konfiguration. Die Fälle nennt `SPEC-537` Anm. 8 Nr
 - Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre Einheit trifft oder ein Eingang
   sich ändert; `make stempel-check` prüft nur ihre Form.
 - Abdeckung sagt, dass Code lief, nicht, dass ein Test einen Fehler darin fände.
+- Das erste Element des Klassenpfads in `build/stempel/abdeckung/werkzeug` ist die Kopie von `build-logic.jar` im
+  Cache von Gradle, eine interne Lage, die jedes `make test` neu schreibt. Fehlt sie bei einem einzeln gerufenen
+  `make coverage-check` (Cache bereinigt, anderer Arbeitsbaum), endet das Gate mit Exit 2, nie grün.
+- Die Grenze von 120 Zeichen je Zeile prüft kein Gate für `build-logic` und die Skripte dieses Gates; sie hält das
+  Review.

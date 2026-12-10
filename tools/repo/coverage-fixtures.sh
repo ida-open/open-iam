@@ -5,8 +5,9 @@
 # tools/repo/coverage/fixtures/quelle/ in ein Wegwerfverzeichnis; Modul alpha ist beispiel.a (zwei Zeilen), Modul beta
 # beispiel.b (zwei Zeilen), beispiel.Lauf ist die Testklasse. Lauf faehrt mit dem Agent von JaCoCo und fuehrt alpha ganz
 # und beta zur Haelfte aus; openiam.abdeckung.Abdeckung umwandeln schreibt die Textform ohne die Testklasse, der Satz
-# setzt den Kopf der Einheit test-beispiel-jdk21 davor.
-# Zusage: Exit 0 genau dann, wenn jeder Fall in `faelle` mit seinem Exit endet und seine Ausgabe die genannte Zeile
+# setzt den Kopf der Einheit test-beispiel-jdk21 davor. Die Faelle testkit und doppelt fahren mit eigener Liste der
+# Module (beta als blf-testing; beispiel/b in alpha und beta), unvertraeglich und byte-ordnung mit eigener Messdatei.
+# Zusage: Exit 0 genau dann, wenn jeder Aufruf von `fall` mit seinem Exit endet und seine Ausgabe die genannte Zeile
 # traegt, die Messdatei genau die Klassen beispiel/a/Gedeckt und beispiel/b/Teil fuehrt und der JSON-Bericht des Falls
 # unter der Untergrenze status FAIL, der XML-Bericht einen failure traegt. Exit 1 sonst. Exit 2, wenn der Aufbau
 # scheitert (Werkzeug fehlt, javac, Lauf oder Umwandlung scheitern).
@@ -18,6 +19,7 @@ quelle="$root/tools/repo/coverage/fixtures/quelle"
 werkzeug="$root/build/stempel/abdeckung/werkzeug"
 kennung=test-beispiel-jdk21
 hash=0000000000000000000000000000000000000000000000000000000000000001
+hash2=0000000000000000000000000000000000000000000000000000000000000002
 
 die() {
 	echo "coverage-fixtures: $*" >&2
@@ -55,13 +57,14 @@ if [ "$klassen" != "beispiel/a/Gedeckt beispiel/b/Teil " ]; then
 	fehler=1
 fi
 
-# fall <name> <exit> <zeile> <untergrenzen> [<herkunft>]: ein Lauf von coverage-check mit den Beispielen.
+# fall <name> <exit> <zeile> <untergrenzen> [<herkunft>]: ein Lauf von coverage-check mit den Beispielen; ohne
+# <herkunft> die Einheit mit ihrer Messdatei, eine leere <herkunft> bleibt leer. MODULE nennt die Liste der Module.
 fall() {
 	local name="$1" soll="$2" zeile="$3" rc=0
 	printf '# Fall %s\nuntergrenzen: %s\n' "$name" "$4" >"$arbeit/konfiguration"
-	printf '%s' "${5:-$kennung	gelaufen	$hash	PASS	$messdatei
+	printf '%s' "${5-$kennung	gelaufen	$hash	PASS	$messdatei
 }" >"$arbeit/herkunft"
-	bash "$pruefer" --herkunft "$arbeit/herkunft" --module "$arbeit/module" --werkzeug "$werkzeug" \
+	bash "$pruefer" --herkunft "$arbeit/herkunft" --module "${MODULE:-$arbeit/module}" --werkzeug "$werkzeug" \
 		--konfiguration "$arbeit/konfiguration" --bericht "$arbeit/bericht" >"$arbeit/aus" 2>&1 || rc=$?
 	if [ "$rc" -ne "$soll" ] || ! grep -qF -- "$zeile" "$arbeit/aus"; then
 		echo "coverage-fixtures: $name: Exit $rc, erwartet $soll mit der Zeile '$zeile'"
@@ -87,7 +90,11 @@ if grep -q 'Hinweis: alpha' "$arbeit/aus"; then
 	echo "coverage-fixtures: hinweis: alpha bei 100 % mit Untergrenze 95 % hat keinen Hinweis"
 	fehler=1
 fi
-fall testkit 0 "beta: Zeilen 50.0 % (1/2), Zweige - (0/0), Ausnahme testkit" "alpha 100, beta testkit"
+printf 'alpha\t%s\nblf-testing\t%s\n' "$k/a" "$k/b" >"$arbeit/module-testkit"
+MODULE="$arbeit/module-testkit" fall testkit 0 \
+	"blf-testing: Zeilen 50.0 % (1/2), Zweige - (0/0), Ausnahme testkit" "alpha 100, blf-testing testkit"
+fall testkit-fremd 2 "beta traegt testkit, die Ausnahme gilt allein fuer blf-testing open-iam-testing" \
+	"alpha 100, beta testkit"
 fall ohne-messdatei 2 "test-fehlt-jdk21: Messdatei" "alpha 100, beta 50" \
 	"$kennung	gelaufen	$hash	PASS	$messdatei
 test-fehlt-jdk21	uebernommen	$hash	PASS	$arbeit/fehlt.abdeckung
@@ -99,11 +106,33 @@ fall fremde-kennung 2 "fremde-kennung" "alpha 100, beta 50" "$kennung	gelaufen	$
 fall ohne-pass 2 "$kennung ist FAIL, nicht PASS" "alpha 100, beta 50" "$kennung	gelaufen	$hash	FAIL	$messdatei
 "
 fall ohne-eintrag 2 "Modul beta hat Hauptcode, aber keinen Eintrag" "alpha 100"
+fall fremder-kopf 2 "Messdatei $messdatei traegt nicht den Kopf format 1, einheit $kennung, hash $hash2" \
+	"alpha 100, beta 50" "$kennung	gelaufen	$hash2	PASS	$messdatei
+"
+fall leere-herkunft 2 "nennt keine gemessene Einheit" "alpha 100, beta 50" ""
+printf 'alpha\t%s\t%s\nbeta\t%s\n' "$k/a" "$k/b" "$k/b" >"$arbeit/module-doppelt"
+MODULE="$arbeit/module-doppelt" fall doppelt 2 "Befund der Auswertung: doppelt	beispiel/b/Teil	alpha	beta" \
+	"alpha 100, beta 50"
+zweite="$arbeit/test-zweite-jdk21.abdeckung"
+{
+	printf 'format 1\neinheit test-zweite-jdk21\nhash %s\n' "$hash"
+	awk '$3 == "beispiel/a/Gedeckt" { $4 = $4 "1"; print }' "$arbeit/text"
+} >"$zweite"
+fall unvertraeglich 2 "Befund der Auswertung: unvertraeglich	$zweite	beispiel/a/Gedeckt" "alpha 100, beta 50" \
+	"$kennung	gelaufen	$hash	PASS	$messdatei
+test-zweite-jdk21	gelaufen	$hash	PASS	$zweite
+"
+umgekehrt="$arbeit/umgekehrt.abdeckung"
+{ head -n 3 "$messdatei" && tail -n +4 "$messdatei" | sort -r; } >"$umgekehrt"
+fall byte-ordnung 2 "steht nicht in Byte-Ordnung nach der vorigen" "alpha 100, beta 50" \
+	"$kennung	gelaufen	$hash	PASS	$umgekehrt
+"
 fall ohne-modul 2 "Eintrag gamma" "alpha 100, beta 50, gamma 10"
 
 if [ "$fehler" -eq 0 ]; then
 	echo "coverage-fixtures: Messdatei mit beispiel/a/Gedeckt und beispiel/b/Teil; unter der Untergrenze Exit 1," \
-		"auf ihr, mit Hinweis und mit Ausnahme Exit 0; ohne Messdatei, fremde Klassen-Kennung, ohne PASS, Modul ohne" \
-		"Eintrag und Eintrag ohne Modul Exit 2"
+		"auf ihr, mit Hinweis und mit Ausnahme testkit Exit 0; testkit an einem anderen Modul, ohne Messdatei, fremde" \
+		"Klassen-Kennung, ohne PASS, Modul ohne Eintrag, Eintrag ohne Modul, fremder Kopf, leere Herkunft, Klasse in" \
+		"zwei Modulen, unvertraegliche Messdaten und Messdatei ausser Byte-Ordnung Exit 2"
 fi
 exit "$fehler"

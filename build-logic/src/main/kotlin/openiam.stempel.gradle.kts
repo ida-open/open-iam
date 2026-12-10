@@ -18,17 +18,16 @@ import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 
 val lauf: File? = providers.gradleProperty("openiam.stempel.lauf").orNull?.let(::File)
 
-val jacocoVersion = the<VersionCatalogsExtension>().named("libs").findVersion("jacoco").get().requiredVersion
+val katalog = the<VersionCatalogsExtension>().named("libs")
+val jacocoVersion = katalog.findVersion("jacoco").get().requiredVersion
 
 if (project == rootProject) {
     val werkzeug = configurations.create("abdeckungWerkzeug") {
         isCanBeConsumed = false
         isCanBeResolved = true
     }
-    dependencies {
-        werkzeug("org.jacoco:org.jacoco.core:$jacocoVersion")
-        werkzeug("org.jacoco:org.jacoco.agent:$jacocoVersion")
-    }
+    dependencies.addProvider(werkzeug.name, katalog.findLibrary("jacoco-core").get())
+    dependencies.addProvider(werkzeug.name, katalog.findLibrary("jacoco-agent").get())
     val ziel = lauf?.resolve("abdeckung-werkzeug")
     val abdeckungWerkzeug = tasks.register("abdeckungWerkzeug") {
         outputs.upToDateWhen { false }

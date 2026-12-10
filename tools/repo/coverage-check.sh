@@ -8,17 +8,19 @@
 # relativer Pfad gilt ab der Wurzel. Module: je Zeile Name und Klassenverzeichnisse, durch Tabulator getrennt. Werkzeug:
 # Zeilen `java TAB <JDK>` und `klassenpfad TAB <Pfade>` der Auswertung openiam.abdeckung.Abdeckung.
 # Konfiguration: Zeilen mit # und Leerzeilen zaehlen nicht; genau eine Zeile `untergrenzen: <eintrag>, <eintrag>, ...`,
-# je Eintrag `<modul> <ganze Zahl 0 bis 100>` oder `<modul> testkit`, aufsteigend nach Modul in Byte-Ordnung.
+# je Eintrag `<modul> <ganze Zahl 0 bis 100>` oder `<modul> testkit`, aufsteigend nach Modul in Byte-Ordnung;
+# testkit tragen allein blf-testing und open-iam-testing (TESTKITS).
 # Gezaehlt sind die Zeilen und Zweige des Quellsatzes main je Modul nach JaCoCo ueber alle Messdateien der Herkunft;
 # Hauptcode hat ein Modul mit mindestens einer Zeile.
 # Zusage: Exit 0, wenn jedes Modul ausser testkit seine Untergrenze haelt (gedeckt * 100 >= Untergrenze * gesamt);
 # Exit 1, wenn eines darunter liegt, mit Modul, Ist und Untergrenze; Exit 2 (SPEC-121 Nr. 4), wenn eine Datei fehlt oder
-# unlesbar ist, die Konfiguration nicht dieser Form folgt, eine Einheit der Herkunft nicht PASS ist, ihre Messdatei fehlt
-# oder einen anderen Kopf (format 1, einheit, hash) traegt, die Herkunft leer ist, die Auswertung scheitert oder einen
-# Befund meldet (unlesbare Messdatei, fremde Klassen-Kennung, unvertraegliche Messdaten, Klasse in zwei Modulen), ein
-# Modul mit Hauptcode keinen Eintrag hat oder ein Eintrag kein Modul mit Hauptcode nennt.
-# Bericht: je Modul eine Zeile auf stdout; unter <bericht> coverage-check.json (gate, status, ziel, befunde[] mit ruleId,
-# modul, ergebnis, exceptionId, ausnahme, Zeilen und Zweige gedeckt und gesamt, untergrenze, abstandZiel,
+# unlesbar ist, die Konfiguration nicht dieser Form folgt, ein anderes Modul als TESTKITS testkit traegt, eine Einheit
+# der Herkunft nicht PASS ist, ihre Messdatei fehlt oder einen anderen Kopf (format 1, einheit, hash) traegt, die
+# Herkunft leer ist, die Auswertung scheitert oder einen Befund meldet (unlesbare Messdatei, auch ausser Byte-Ordnung,
+# fremde Klassen-Kennung, unvertraegliche Messdaten, Klasse in zwei Modulen), ein Modul mit Hauptcode keinen Eintrag hat
+# oder ein Eintrag kein Modul mit Hauptcode nennt.
+# Bericht: je Modul eine Zeile auf stdout; unter <bericht> coverage-check.json (gate, status, ziel, befunde[] mit
+# ruleId, modul, ergebnis, exceptionId, ausnahme, Zeilen und Zweige gedeckt und gesamt, untergrenze, abstandZiel,
 # regelUntergrenze; einheiten[] mit einheit, herkunft, hash, ergebnis) und coverage-check.xml (JUnit), dazu roh.txt
 # der Auswertung. Ergibt die Regel nach SPEC-539 eine hoehere Untergrenze als die geltende, nennt der Bericht sie als
 # Hinweis, Exit 0.
@@ -33,6 +35,7 @@ werkzeug="$root/build/stempel/abdeckung/werkzeug"
 konfiguration="$root/tools/repo/coverage/untergrenzen.txt"
 bericht="$root/build/reports/coverage-check"
 ziel=80
+TESTKITS=" blf-testing open-iam-testing "
 regel=COVERAGE_LINE_FLOOR
 
 die() {
@@ -80,7 +83,10 @@ while IFS= read -r zeile || [ -n "$zeile" ]; do
 		eintrag="${eintrag# }"
 		[[ "$eintrag" =~ ^([a-z0-9][a-z0-9.-]*)\ (testkit|[0-9]+)$ ]] || die "$konfiguration: Eintrag '$eintrag'"
 		m="${BASH_REMATCH[1]}" w="${BASH_REMATCH[2]}"
-		if [ "$w" != testkit ]; then
+		if [ "$w" = testkit ]; then
+			[[ "$TESTKITS" == *" $m "* ]] ||
+				die "$konfiguration: $m traegt testkit, die Ausnahme gilt allein fuer$TESTKITS"
+		else
 			[[ "$w" =~ ^(0|[1-9][0-9]?|100)$ ]] || die "$konfiguration: Untergrenze $w von $m liegt nicht in 0 bis 100"
 		fi
 		[ -z "$vorher" ] || [[ "$vorher" < "$m" ]] || die "$konfiguration: $m steht nicht aufsteigend nach $vorher"

@@ -170,6 +170,26 @@ unabhängiger Kanal. Beide Server lieferten für JaCoCo und ASM denselben Schlü
 `keys.openpgp.org`. Gradle prüft die Signaturen nicht selbst (`verify-signatures` bleibt aus); die Prüfsumme hält die
 Artefakte ab jetzt.
 
+**Nach dem Code-Review** (Report `docs/reviews/2026-12-10-slice-320-code.md`):
+
+- **Fälle für jeden Exit-2-Zweig (F-1):** `make coverage-fixtures` nimmt fünf Fälle auf: fremder Kopf, leere Herkunft,
+  Klasse in zwei Modulen, unverträgliche Messdaten, Messdatei außer Byte-Ordnung. Jeder ist an seiner Mutation
+  rot gesehen.
+- **`testkit` als geschlossene Menge (F-2):** `coverage-check.sh` nimmt `testkit` allein für `blf-testing` und
+  `open-iam-testing` an, sonst Exit 2; zwei Fälle (`testkit` an `blf-testing`, an einem anderen Modul).
+- **Python der Probe von [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) (F-3):**
+  Gewählt ist eine Zeile `python3` mit Prüfform `Anwesenheit` und Pflichtgrad `optional` in
+  `tools/repo/environment-inventory.txt`, kein Vermerk im Beleg. Die Belege einer angenommenen ADR werden abgelegt, wie
+  sie gelaufen sind (`docs/plan/adr/belege/README.md`); ihr Aufruf (`parse.py` über `reports.txt`) steht im `README.md`
+  des Belegs schon, ein Vermerk ändert ihn nicht und hielte das Werkzeug weiter aus dem Inventar. Die übrigen Werkzeuge
+  der Proben stehen bereits in diesem Inventar (`od`, `head`, `seq`, `sleep`, Kontext „Proben unter
+  `docs/plan/adr/belege/`"), AGENTS.md §3.1 verlangt den Eintrag. `pflicht` wäre falsch: Kein Gate und kein Skript unter
+  `tools/` ruft Python, die Belege laufen nie in einem Gate, und ein Rechner ohne Python soll die Gates fahren.
+  `optional` meldet ein fehlendes Python als Warnung. Die Zeile deckt auch die Proben anderer ADRs mit Python
+  (`probe.py`, `lauf.sh`).
+- **Koordinaten von JaCoCo (F-4):** `openiam.stempel` liest Agent und Core aus dem Versionskatalog (`jacoco-agent`,
+  `jacoco-core`); keine Zeichenkette nennt sie ein zweites Mal.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

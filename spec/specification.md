@@ -8217,9 +8217,10 @@ Anm. 8: Abdeckung der Hauptquellen.
    Ein Projekt ohne Hauptcode steht nicht in der Konfiguration.
 6. **Exit:** 0, wenn jedes Projekt mit Hauptcode außer `testkit` seine Untergrenze hält. 1, wenn eines darunter liegt;
    die Ausgabe nennt Projekt, Ist und Untergrenze. 2 nach SPEC-121 Nr. 4, nie grün: Herkunft, Module, Werkzeug oder
-   Konfiguration fehlen oder sind unlesbar; die Konfiguration folgt nicht Nr. 5; eine Einheit der Herkunft ist nicht
-   `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre Kennung und ihren Hash; eine Messdatei folgt nicht Nr. 2;
-   die Kennung einer Klasse passt nicht zur übersetzten Klasse gleichen Namens; Messdaten derselben Klasse sind
+   Konfiguration fehlen oder sind unlesbar; die Konfiguration folgt nicht Nr. 5, darunter `testkit` an einem anderen
+   Projekt als `blf-testing` und `open-iam-testing`; die Herkunft nennt keine Einheit; eine Einheit der Herkunft ist
+   nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre Kennung und ihren Hash; eine Messdatei folgt nicht
+   Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten Klasse gleichen Namens; Messdaten derselben Klasse sind
    unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
    kein Projekt mit Hauptcode; die Auswertung scheitert.
 7. **Bericht** unter `build/reports/coverage-check/` nach SPEC-081: `coverage-check.json` mit `gate`, `status`, dem
@@ -8234,8 +8235,10 @@ Anm. 8: Abdeckung der Hauptquellen.
    übersetzt zwei Beispielprojekte mit dem JDK aus `werkzeug`, fährt sie mit dem Agent, wandelt die Messdaten in die
    Form nach Nr. 2 und fährt `make coverage-check` mit gestellter Herkunft und Konfiguration. Fälle: ein Projekt unter
    seiner Untergrenze (Exit 1, JSON `FAIL`, ein `failure` im JUnit XML), eines genau auf ihr (Exit 0), eine höhere
-   Untergrenze nach der Regel (Hinweis, Exit 0), `testkit` (Exit 0), eine fehlende Messdatei, eine fremde
-   Klassen-Kennung, eine Einheit ohne `PASS`, ein Projekt ohne Eintrag und ein Eintrag ohne Projekt (je Exit 2).
+   Untergrenze nach der Regel (Hinweis, Exit 0), `testkit` an `blf-testing` (Exit 0); je Exit 2 `testkit` an einem
+   anderen Projekt, eine fehlende Messdatei, eine fremde Klassen-Kennung, eine Einheit ohne `PASS`, ein Projekt ohne
+   Eintrag, ein Eintrag ohne Projekt, ein Kopf mit anderem Hash als die Herkunft, eine leere Herkunft, eine Klasse in
+   zwei Projekten, unverträgliche Messdaten zweier Messdateien und eine Messdatei außer Byte-Ordnung.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsatz `durchstich`) messen nicht; für die Adapter mit Durchstich hält das Gate die Untergrenze aus
     den Tests ohne Testumgebung. Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre
@@ -22879,3 +22882,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-09 | Portable Dezimallisten für berechnete Mehrfachpfade, mit Elementgrenzen und neutraler Speicherung (SPEC-001, SPEC-254, SPEC-255, SPEC-443, SPEC-466) |
 | 2026-12-10 | Abdeckung der Hauptquellen als Gate: Messung allein auf dem Übersetzungsziel unter `make test`, Messdatei neben dem Stempel, Herkunft, Auswertung, Konfiguration, Exit-Codes, Bericht, Fixture-Satz `fixtures-coverage-check` (SPEC-537, SPEC-513 Anm. 6, SPEC-024) |
 | 2026-12-10 | Ziel der Zeilenabdeckung 80 % ohne Schwelle; Untergrenzen je Modul mit Regel und Anfangswerten, Pin der Zeile in `pinsync` (SPEC-538, SPEC-539, SPEC-294 Anm. 3) |
+| 2026-12-10 | Abdeckung: `testkit` an einem anderen Projekt als den zwei Testkits ist Exit 2; Beispiele für jeden Exit-2-Zweig der Auswertung und der Herkunft (SPEC-537 Anm. 8 Nr. 6 und 9) |
