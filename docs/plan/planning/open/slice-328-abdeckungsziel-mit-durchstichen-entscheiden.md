@@ -53,6 +53,14 @@ baut [slice-342](slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). D
   der Durchstiche mit `JacocoReport` und `org.jacoco.ant`, das nach
   [ADR-0100](../../adr/0100-jacoco-artefakte-allein-agent-und-core.md) Nr. 3 ohne neue ADR hinzukommen darf? Nur für
   die Messung der Durchstiche zu prüfen: Sie sind nie gestempelt; das Gate bleibt bei Agent und Core.
+- **Teil von b) — Einordnung gegenüber den Closure-Pflichten.** Ist der Messlauf ein Target nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 1 mit Pflichtlauf an der Closure
+  nach Nr. 3, oder ein Messwerkzeug wie in Nr. 4, das allein `make skalierungsmessung` beim Namen nennt? Der Lauf fährt
+  dieselben Durchstiche und endet bei einem roten mit Exit 2, er prüft also mit. Bis zur Entscheidung gilt Nr. 3
+  wörtlich. Anlass ist der Befund F-1 im Code-Review von slice-327 (Report vom 2026-12-10 unter `docs/reviews/`,
+  liegt mit dessen Merge auf `main`); die Folge-ADR schärft dafür
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md), nicht nur
+  [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md).
 
 **Grundlage** ist der erste Bericht von `make durchstich-abdeckung` aus
 [slice-327](../in-progress/slice-327-abdeckung-durch-die-durchstiche-messen.md), `bericht.tsv` im Verzeichnis
