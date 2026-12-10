@@ -40,6 +40,17 @@ Durchstiche hält; die Spezifikation trägt die Entscheidung, und der Slice baut
 zweite Messgröße der Welle, die Abdeckung der Festlegungen aus Spezifikation und Lastenheft durch Tests, entscheidet und
 baut [slice-342](slice-342-abdeckung-der-festlegungen-durch-tests-belegen.md). Die ADR beantwortet:
 
+**Vorgaben des Operators (2026-12-10)** — die Folge-ADR hält sie fest und begründet sie, sie entscheidet sie nicht neu:
+
+- **zu a):** Das Ziel von 80 % misst allein die Unit-Tests aus `make test`. Dass Module vor allem über die Durchstiche
+  getestet sind, ist historisch bedingt und wird mit Unit-Tests aufgeholt, nicht über die Durchstiche angerechnet.
+- **zu b):** `make durchstich-abdeckung` ist ein Diagnosewerkzeug: Es zeigt, welche Zeilen bisher allein die
+  Durchstiche erreichen, läuft bei Bedarf und hat keinen Pflichtlauf an der Closure nach
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md) Nr. 3; die Folge-ADR schärft dafür
+  [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
+- **zu d):** Das Skript aus slice-327 bleibt; kein Umbau auf `JacocoReport` und `org.jacoco.ant`. Es rechnet mit
+  derselben Auswertung wie das Gate.
+
 - **a) Bezugsgröße.** Bezieht sich das Ziel von 80 % nach `SPEC-538` auf die Abdeckung durch `make test` zusammen mit
   den Durchstichen?
 - **b) Regelmäßiger Lauf.** Wann wird die Messung der Durchstiche gefahren und woran gehalten, etwa an jeder
