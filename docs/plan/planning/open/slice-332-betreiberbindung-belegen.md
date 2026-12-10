@@ -39,8 +39,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ist und Ziel:** `blf-security` 29,1 % (296 von 1017 Zeilen, Untergrenze 25) im Bericht von `make coverage-check` auf
 `main` am 2026-12-10; ungedeckt im Gegenstand rund 368 Zeilen. Ziel: `blf-security` hebt seine Untergrenze nach der
-Sperrklinke; 80 % erreicht es mit slice-344. Gemessen wird allein `make test`; die Durchstiche zählen nicht (Folge-ADR
-aus [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+Sperrklinke; 80 % erreicht es mit [slice-344](slice-344-auditpruefung-und-schluesselbestand-belegen.md). Gemessen wird
+allein `make test`; die Durchstiche zählen nicht (Folge-ADR aus
+[slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -49,7 +50,8 @@ aus [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entsche
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zu Auditprüfung und Schlüsselbestand — die trägt slice-344; `blf-security` erreicht das Ziel mit ihm.
+- Kein Fall zu Auditprüfung und Schlüsselbestand — die trägt
+  [slice-344](slice-344-auditpruefung-und-schluesselbestand-belegen.md); `blf-security` erreicht das Ziel mit ihm.
 - Keine produktive Anbindung von Rückführung oder Pseudonymisierung — `slice-279`, `slice-280` und `slice-317` aus
   `wave-004-kern` tragen sie; die Fälle hier prüfen die Einheit.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder

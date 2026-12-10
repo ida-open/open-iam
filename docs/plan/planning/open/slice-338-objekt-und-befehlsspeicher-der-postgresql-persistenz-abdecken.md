@@ -41,8 +41,10 @@ mit Unit-Tests gegen Doubles von JDBC zu `SPEC-440`, `SPEC-441` und `SPEC-401` b
 **Ist und Ziel:** `blf-persistence-postgresql` 23,3 % (740 von 3179 Zeilen, Untergrenze 20) im Bericht von
 `make coverage-check` auf `main` am 2026-12-10; ungedeckt im Gegenstand rund 365 Zeilen. Das Ist beim Start misst der
 Lauf neu, weil ein Slice derselben Module davor liegt. Ziel: `blf-persistence-postgresql` hebt seine Untergrenze nach
-der Sperrklinke; 80 % erreicht es mit slice-350. Gemessen wird allein `make test`; die Durchstiche zählen nicht
-(Folge-ADR aus [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
+der Sperrklinke; 80 % erreicht es mit
+[slice-350](slice-350-ausgang-policy-daten-und-mandanten-der-postgresql-persistenz-abdecken.md). Gemessen wird allein
+`make test`; die Durchstiche zählen nicht (Folge-ADR aus
+[slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -51,7 +53,9 @@ der Sperrklinke; 80 % erreicht es mit slice-350. Gemessen wird allein `make test
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zu Datensätzen und registrierten Objekten — die tragen slice-347 und slice-348.
+- Kein Fall zu Datensätzen und registrierten Objekten — die tragen
+  [slice-347](slice-347-datensaetze-und-sperren-der-postgresql-persistenz-abdecken.md) und
+  [slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md).
 - Kein Nachweis der Semantik von PostgreSQL — Sperren, Isolation und Constraints der Datenbank belegen die Durchstiche;
   der Unit-Test belegt, was der Adapter an JDBC übergibt und wie er Ergebnis und Fehler abbildet.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -135,9 +139,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`; slice-348 liegt
-in `done/`; kein anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente
-ändert (slice-317, slice-321), liegt in `in-progress/`. slice-342 ist keine Bedingung.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
+[slice-348](slice-348-registrierte-objekte-der-postgresql-persistenz-abdecken.md) liegt in `done/`; kein anderer Slice
+dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-317, slice-321),
+liegt in `in-progress/`. slice-342 ist keine Bedingung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -55,8 +55,9 @@ die Durchstiche zählen nicht (Folge-ADR aus
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zum Lesen von Modellpaket und Prüffällen und keiner zu Wächter und Änderungsvergleich — die tragen slice-343
-  und [slice-331](slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
+- Kein Fall zum Lesen von Modellpaket und Prüffällen und keiner zu Wächter und Änderungsvergleich — die tragen
+  [slice-343](slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) und
+  [slice-331](slice-331-rechtewaechter-und-aenderungsvergleich-der-policy-belegen.md).
 - Keine Änderung der Zuteilung der Policy — `slice-073` aus `wave-004-kern` ändert sie; die Fälle hier prüfen den
   Vertrag nach `SPEC-385`.
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
@@ -142,9 +143,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-328](../in-progress/slice-328-abdeckungsziel-mit-durchstichen-entscheiden.md)
 liegt in `done/`, und seine Folge-ADR zu
-[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`; slice-343 liegt
-in `done/`; kein anderer Slice dieser Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente
-ändert (slice-073), liegt in `in-progress/`. slice-342 ist keine Bedingung.
+[ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) ist `Accepted`;
+[slice-343](slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) liegt in `done/`; kein anderer Slice dieser
+Welle hält `in-progress/`; keiner aus `wave-004-kern`, der dieselbe Komponente ändert (slice-073), liegt in
+`in-progress/`. slice-342 ist keine Bedingung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -51,7 +51,8 @@ zählen nicht (Folge-ADR aus [slice-328](../in-progress/slice-328-abdeckungsziel
   Zeilen als Diagnose, sein Ergebnis zählt nicht.
 - Kein Produktionscode außer zwingend nötigen Testnähten — §3 nennt jede Naht mit Grund vor dem Code; eine Naht über
   Sichtbarkeit oder Konstruktor hinaus ist eine Plan-Änderung und geht zurück zur Zerlegung.
-- Kein Fall zu Ausführung und Aktivierungsarbeit — die trägt slice-346.
+- Kein Fall zu Ausführung und Aktivierungsarbeit — die trägt
+  [slice-346](slice-346-ausfuehrung-und-aktivierung-der-neuberechnung-belegen.md).
 - Keine Messung der Dauer oder des Durchsatzes — sie trägt `make skalierungsmessung` nach
   [ADR-0071](../../adr/0071-tests-mit-testumgebung-ausserhalb-von-make-gates.md).
 - Kein Fall allein für die Prozentzahl — jeder Fall prüft eine Zusage aus den Kriterien der Anforderungen im Bezug oder
