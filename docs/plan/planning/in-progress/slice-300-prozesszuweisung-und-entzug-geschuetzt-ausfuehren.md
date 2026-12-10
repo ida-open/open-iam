@@ -260,6 +260,71 @@ Datenquelle fest:
 Baubar wäre das erst mit einem neuen Feld an der Instanz, etwa Personen des Subjekts beim Anlegen. Das ist eine
 Festlegung der Spezifikation. Zur Entscheidung an den Architect.
 
+**Entscheidungsvermerk des Architects zu F-2, F-3 und F-9** (2026-12-10). Einordnung im Rahmen von
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md)
+und [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); keine neue Entscheidung, keine ADR.
+
+*F-2 — nicht in diesem Slice; bis zu Folge-Slice A ein akzeptiertes Negativ.*
+
+- Die Verbotsbedingung von SPEC-402 Nr. 8 braucht eine Änderung des Vertrags `RightsChangeGuard` (SPEC-388 Nr. 1):
+  Die Verbote kennt allein der Guard, und `RightsChange` führt kein `unknown`. Das ist die in §4 vorab benannte
+  Rückführung („Rechtevertrag außerhalb des Guards aus Slice 291“); statt den Slice zurückzuführen, geht allein dieser
+  Fall an Folge-Slice A. Die Bedingung nach SPEC-404 hat an keinem Weg einen Träger, `DerivedEffectGuard` ist nicht
+  gebaut.
+- „Unterbleibt so“ verweist auf den Satz davor: Die Instanz geht ohne Wirkung nach `FAILED` mit `CAUSES_MISSING`,
+  nicht `NO_EFFECT`. Die Lesart braucht einen Satz in SPEC-402 Nr. 8 (Bedarf der Spezifikation, Folge-Slice A).
+- Grund des Negativs: Kein Hauptquelltext bildet ein `CauseSet` mit `unknown`; der Kern gibt es nur weiter,
+  `CauseSetCodec` liest es, ein Audit `CAUSES_UNKNOWN` schreibt niemand. Ein gespeichertes `unknown` entstünde nur
+  durch eine Änderung in der Datenhaltung selbst, die SPEC-402 Nr. 3 i) ausnimmt. Der Pfad ist im Bestand nicht
+  erreichbar; der Stand bleibt wie gebaut, ohne Grenze im KDoc.
+- Bindung: Der erste Erzeuger eines `CauseSet` mit `unknown` landet nicht vor Folge-Slice A.
+
+*F-3 — Lücke der Spezifikation; bis zu Folge-Slice B gilt der Bau, die DoD wird eingeengt.*
+
+- SPEC-309 Nr. 3 h) verweist auf SPEC-348 Nr. 6, dort zählt die „beim früheren Stand festgehaltene Person“ der
+  betroffenen Identität; SPEC-348 Nr. 4 verlangt, dass ein Bezug auf einen Betroffenen dessen Person hält. An der
+  Instanz nennt SPEC-402 Nr. 7 allein `causes`, und die zugewiesene Identität steht oft erst mit den Befehlsfeldern des
+  Schritts fest. Welcher Träger die Person hält und wann sie festgehalten wird, legt Folge-Slice B fest.
+- Bis dahin gilt der Bau: Verglichen werden die Personen des Urhebers nach SPEC-348 Nr. 5, beim Auslösen festgehalten
+  und heute, mit der heutigen Person der Identität. Offen bleibt allein eine Dienstidentität, deren Verantwortliche
+  zwischen Auslösen und Schritt vom auslösenden Urheber weg wechselt. Er verantwortet sie beim Schritt nicht mehr;
+  eine Rückbenennung unterliegt nach SPEC-386 Nr. 2 selbst der Prüfung auf Vorteile, und der Hauptquelltext setzt
+  `IdentityPort.assignResponsible` nicht um. Ausgang: offen, Träger Folge-Slice B.
+- DoD: „erfüllt“ oder „teilweise erfüllt“ ist kein Zustand einer DoD-Zeile. Der Planner engt Liefer-Punkt 1 vor der
+  Verifikation ein, etwa „… Sperr- und Urheberregeln; h) mit der heutigen Person der Identität, ihre Person beim
+  Auslösen trägt Folge-Slice B“. So eingeengt ist die Zeile erfüllt.
+
+*F-9 — bestätigt.*
+
+- Eine Änderung zum Prüfzeitpunkt `at` (SPEC-388 Nr. 1 b)) entzieht nichts, was vor `at` verliehen war. Ohne die
+  Grenze wäre jedes Beenden mit früherer Gültigkeit ein Wegfall, auch wenn eine andere Zuweisung den Namen ab `at`
+  verleiht. Noch nicht begonnene Zuweisungen zählen weiter, ihre Zeitpunkte liegen nach `at`.
+- Bedarf der Spezifikation: eine Lesart in SPEC-386 Nr. 7, dass der Zeitraum mit `at` beginnt, mit Zeile in der
+  Historie. Sie gehört in diesen Slice, ohne Code.
+
+*Folge-Slices* (legt der Planner bei der Closure an):
+
+- **A — Entziehende Prozessbefehle mit unbekannten Urhebern begrenzen.** Ziel: `END_ASSIGNMENT` mit `unknown`
+  unterbleibt bei einer Rolle mit einem von einem Verbot genannten Namen (SPEC-402 Nr. 8); `DELETE_RELATION` steht im
+  selben Satz und wird mitgeprüft. Zuerst die Spezifikation: Vertrag des Guards (SPEC-388 Nr. 1), Lesart
+  „unterbleibt“, was ohne aktives Modell als Verbot zählt; Empfehlung: Die Schranke übergibt dem Guard `unknown`, die
+  Verbote bleiben in `blf-policy`. Bezug: [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h),
+  [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md),
+  [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md),
+  [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md). Abhängigkeit: slice-300 in `done/`.
+  Trigger: Start des Slice, der den ersten Erzeuger eines `CauseSet` mit `unknown` baut.
+- **B — Person der Betroffenen beim Auslösen eines Prozessbefehls festhalten.** Ziel: Die Spezifikation legt Träger
+  und Zeitpunkt der Person der zugewiesenen Identität beim Stand des Auslösens fest; die Schranke reicht sie an
+  `PrincipalIdentity.belongsTo` als frühere Person. Bezug:
+  [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
+  [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md),
+  [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md). Abhängigkeit: slice-300 in `done/`, Architect-Durchgang
+  zu Beginn (ein Träger mit Schemawirkung kann eine ADR verlangen).
+  Trigger: Start des Slice, der Benennung und Wegfall einer Verantwortlichen produktiv schreibt, spätestens Start von
+  `wave-005-iam`.
+- Die Hälfte von F-2 nach SPEC-404 bekommt keinen eigenen Slice: Sie hängt an `DerivedEffectGuard`. Der Planner nimmt
+  den Fall „`END_ASSIGNMENT` mit `unknown`“ in die Zeile `wave-005-iam` der Roadmap bei `DerivedEffectGuard` auf.
+
 **Gelesen wurden:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h) mit „Negative
 (eigene Vorteile)“, [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), SPEC-308 Nr. 1,
